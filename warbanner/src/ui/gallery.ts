@@ -13,20 +13,20 @@ export function gallery(container: HTMLElement, which: 'units' | 'buildings') {
   ground.receiveShadow = true;
   r.scene.add(ground);
   const models: Model[] = [];
-  const units: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'tanker', 'destroyer', 'transport', 'battleship', 'critter'];
-  const blds: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'goldmine', 'oilpatch'];
+  const units: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter'];
+  const blds: BuildingKey[] = (new URLSearchParams(location.search).get('set') === 'new' ? ['workshop', 'chapel', 'refinery', 'foundry', 'wall', 'wall'] : ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'goldmine', 'oilpatch']) as BuildingKey[];
   const factions: Faction[] = ['crown', 'horn'];
   factions.forEach((f, fi) => {
     if (which === 'units')
       units.forEach((k, i) => {
         const m = buildUnitModel(k, f, fi as 0 | 1);
-        m.root.position.set((i % 6) * 5 - 12, m.flying ? 3 : 0, fi * 12 + Math.floor(i / 6) * 5.5 - 8);
+        m.root.position.set((i % 8) * 4.5 - 16, m.flying ? 3 : 0, fi * 12 + Math.floor(i / 8) * 5.5 - 8);
         r.scene.add(m.root);
         models.push(m);
       });
     else
       blds.forEach((k, i) => {
-        const m = buildBuildingModel(k, f, fi as 0 | 1);
+        const m = buildBuildingModel(k, f, fi as 0 | 1, k === 'wall' ? (i % 2 ? 10 : 5) : 0);
         m.root.position.set((i % 6) * 10 - 25, 0, fi * 30 + Math.floor(i / 6) * 10 - 25);
         r.scene.add(m.root);
         models.push(m);

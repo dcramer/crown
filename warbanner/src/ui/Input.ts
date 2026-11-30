@@ -31,6 +31,9 @@ export class Input {
   placeTx = 0;
   placeTz = 0;
   placeOk = false;
+  private shiftBuilder: Unit | null = null;
+  /** Tiles already ordered for shift-queued construction (so previews don't overlap). */
+  private reserved = new Set<number>();
   private ray = new THREE.Raycaster();
   private lastClick = { t: 0, e: null as Entity | null };
   private lastGroup = { k: -1, t: 0 };
@@ -251,6 +254,7 @@ export class Input {
 
   setMode(m: Mode | null) {
     this.mode = m;
+    if (!m) this.reserved.clear();
     this.cancelGhost();
     if (m?.kind === 'build') this.beginGhost(m.key);
   }
@@ -397,7 +401,7 @@ export class Input {
         break;
       case 'cast': {
         const sp = SPELLS[m.spell];
-        const casters = units.filter((u) => u.def.spells?.includes(m.spell) || u.key === 'caster');
+        const casters = units.filter((u) => u.spellList().includes(m.spell));
         const c = casters.sort((a, b) => b.mana - a.mana)[0];
         if (!c) break;
         if (sp.target === 'ground') c.command({ type: 'cast', spell: m.spell, x: p.x, z: p.z });
@@ -449,7 +453,7 @@ export class Input {
     this.placeTx = tx;
     this.placeTz = tz;
     const builder = this.ownUnits().find((u) => u.isWorker || u.def.tanker);
-    this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1);
+    this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.reserved.has(tz * N + tx);
     const tiles = g.placementTiles(key, tx, tz);
     this.ghost.position.set((tx + def.size / 2) * TILE, def.placement === 'oil' ? -0.1 : g.map.heightAt((tx + def.size / 2) * TILE, (tz + def.size / 2) * TILE) + 0.05, (tz + def.size / 2) * TILE);
     const mat = this.placeOk ? this.okMat : this.badMat;
@@ -494,9 +498,14 @@ export class Input {
     const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));
     const cx = (this.placeTx + def.size / 2) * TILE,
       cz = (this.placeTz + def.size / 2) * TILE;
-    const b = builders.sort((a, c) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(c.pos.x - cx, c.pos.z - cz))[0];
+    const b = shift && this.shiftBuilder && builders.includes(this.shiftBuilder) ? this.shiftBuilder : builders.sort((a, c) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(c.pos.x - cx, c.pos.z - cz))[0];
     if (!b) return;
-    b.command({ type: 'build', key: m.key, tx: this.placeTx, tz: this.placeTz });
+    const order = { type: 'build' as const, key: m.key, tx: this.placeTx, tz: this.placeTz };
+    if (shift) {
+      this.shiftBuilder = b;
+      b.enqueueOrder(order);
+      this.reserved.add(this.placeTz * N + this.placeTx);
+    } else b.command(order);
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
     g.say(b, 'ack');
     if (!shift) this.setMode(null);

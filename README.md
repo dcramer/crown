@@ -14,15 +14,18 @@ npm run build      # typecheck + production bundle in dist/
 
 A homage to the classic fantasy RTS of the mid-90s: two mirrored factions, one 1v1 map, and the full classic rule set.
 
-- **Factions:** the *Kingdom of Valmire* (Serf, Halberdier, Longbowman/Warden, Knight, Mangonel, Magus, Skyhawk Rider, and ships: Oil Barge, Cutter, Cog, Galleon) against the *Grimhorn Warbands* (Drudge, Marauder, Spearhurler/Trapper, Tusk Rider, Skullflinger, Hexer, Ember Drake, and ships: Oil Hauler, Longship, War Raft, Dreadhulk).
+- **Factions:** the *Kingdom of Valmire* (Serf, Halberdier, Longbowman/Warden, Knight/Paladin, Mangonel, Magus, Skyhawk Rider, Powder Sapper, Ornithopter, and ships: Oil Barge, Cutter, Cog, Galleon, Nautilus) against the *Grimhorn Warbands* (Drudge, Marauder, Spearhurler/Trapper, Tusk Rider/Bloodsworn Rider, Skullflinger, Hexer, Ember Drake, Blastkin, Skull Balloon, and ships: Oil Hauler, Longship, War Raft, Dreadhulk, Snapjaw Turtle).
 - **Economy:** gold mines that run dry, trees that are chopped down one by one, offshore oil seeps worked by platforms and barges, and food from farms.
-- **Building:** workers construct, repair, and can cancel for a 75% refund. Town Hall upgrades to Keep, then Castle. Watchtowers upgrade to guard or cannon towers. Shipyards must be on the coast.
+- **Building:** workers construct, repair, and can cancel for a 75% refund. Town Hall upgrades to Keep, then Castle. Watchtowers upgrade to guard or cannon towers. Walls link to their neighbours (Shift-click lays a line). Shipyards, refineries (+25% oil) and foundries (ship upgrades, heavy warships) sit on the coast. The workshop builds scouts and sappers, and the chapel turns cavalry into spellcasting riders.
 - **Tech:** weapon and armor upgrades, ranged upgrades with Warden/Trapper training, siege and ship upgrades, and spell research.
-- **Spells:** Fireball, Blizzard and Polymorph (Magus). Hex Bolt, Bloodrage and Plague Swarm (Hexer).
+- **Spells:** Fireball, Blizzard and Polymorph (Magus). Hex Bolt, Bloodrage and Plague Swarm (Hexer). Holy Light (Paladin) and Rune Trap (Bloodsworn Rider).
+- **Special units:** sappers detonate powder kegs for heavy splash damage, submarines stay hidden unless an enemy scout or tower is nearby, and scouts are fast unarmed fliers.
 - **Orders:** move, stop, attack, attack-move, patrol, stand ground, attack ground, harvest, return goods, repair, build, board and unload transports, and rally points.
 - **Combat:** classic armor and piercing damage, units that hit ground or air, splash damage, siege minimum range, burning buildings, corpses and rubble.
 - **The rest:** fog of war (shroud plus explored fog), minimap, groups of up to 9, control groups, game speed, a pause menu and an end-of-match tally.
 - **AI:** builds through the tech tiers, expands when its mine runs low, runs a small navy, researches and sends escalating attack waves. Easy, Normal and Hard. The main menu shows a live AI-vs-AI battle, and "Watch the AI Battle" lets you spectate one.
+
+See [`warbanner/docs/ART.md`](warbanner/docs/ART.md) for real-GPU captures, performance numbers and an audio sample.
 
 Direct links: `/warbanner/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/warbanner/?gallery=units` or `?gallery=buildings` for the model gallery.
 

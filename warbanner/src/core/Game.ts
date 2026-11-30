@@ -153,6 +153,7 @@ export class Game {
     this.decor.clear(tx, tz, b.size);
     this.entities.push(b);
     if (team !== 2) this.players[team].buildings.push(b);
+    if (key === 'wall') this.refreshWalls(tx, tz);
     return b;
   }
 
@@ -174,7 +175,7 @@ export class Game {
 
   spawnTrained(b: Building, key: UnitKey) {
     const p = this.players[b.team as Team];
-    const domain = key === 'air' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship'].includes(key) ? 'sea' : 'land';
+    const domain = key === 'air' || key === 'scout' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'].includes(key) ? 'sea' : 'land';
     const spot = this.freeTileNear(b, domain, b.rally ?? new THREE.Vector3(N, 0, N));
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, Math.atan2(spot.x - b.cx, spot.z - b.cz));
@@ -191,6 +192,31 @@ export class Game {
       this.sound.play('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
+  }
+
+  /** Re-link wall segments around a tile. */
+  refreshWalls(tx: number, tz: number) {
+    const at = new Map<number, Building>();
+    for (const e of this.entities) if (e instanceof Building && e.key === 'wall' && !e.dead && Math.abs(e.tx - tx) <= 2 && Math.abs(e.tz - tz) <= 2) at.set(e.tz * N + e.tx, e);
+    for (const w of at.values()) {
+      if (Math.abs(w.tx - tx) > 1 || Math.abs(w.tz - tz) > 1) continue;
+      const has = (dx: number, dz: number) => {
+        const o = at.get((w.tz + dz) * N + w.tx + dx);
+        return !!o && o.team === w.team;
+      };
+      w.setLinks((has(0, -1) ? 1 : 0) | (has(1, 0) ? 2 : 0) | (has(0, 1) ? 4 : 0) | (has(-1, 0) ? 8 : 0));
+    }
+  }
+
+  /** Can `team` see this (possibly stealthed) unit? */
+  detected(u: Unit, team: number): boolean {
+    if (!u.def.stealth || u.team === team) return true;
+    for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
+      if (e.team !== team || e.dead) continue;
+      const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      if (det && e.distTo(u.pos.x, u.pos.z) <= e.sight * TILE) return true;
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------------------
@@ -294,6 +320,7 @@ export class Game {
   // Queries
 
   isVisible(e: Entity): boolean {
+    if (e instanceof Unit && e.def.stealth && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
     if (this.fog.revealAll || e.team === this.localTeam) return true;
     if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
     return this.fog.isVisible(e.pos.x, e.pos.z);
@@ -307,6 +334,7 @@ export class Game {
 
   canHit(a: Unit | Building, t: Entity): boolean {
     if (!this.targetable(t)) return false;
+    if (t instanceof Unit && t.def.stealth && !this.detected(t, a.team)) return false;
     const air = t instanceof Unit && t.domain === 'air';
     if (a instanceof Unit) return air ? a.def.hitsAir : a.def.hitsGround;
     return air ? !!a.def.weapon?.hitsAir : true;
@@ -325,6 +353,7 @@ export class Game {
       if (e.team === a.team || e.team === 2 || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
+      if (e instanceof Unit && e.def.stealth && !this.detected(e, a.team)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       if (a.team === this.localTeam && !this.isVisible(e)) continue;
@@ -388,6 +417,7 @@ export class Game {
       if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
     }
     this.deselect(e);
+    if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     for (const ai of this.ais) ai.onDeath(e);
   }
 

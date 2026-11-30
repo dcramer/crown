@@ -79,8 +79,8 @@ function oak(): THREE.BufferGeometry {
 }
 
 function stump(): THREE.BufferGeometry {
-  const c = new THREE.Color(0.3, 0.2, 0.11);
-  const top = new THREE.Color(0.62, 0.48, 0.3);
+  const c = new THREE.Color(0.06, 0.035, 0.018);
+  const top = new THREE.Color(0.16, 0.1, 0.05);
   const g = vc(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 7).translate(0, 0.15, 0), top, c, 0.25, 0.3);
   g.computeVertexNormals();
   return g;
@@ -189,9 +189,10 @@ export class Forest {
     if (si !== undefined) {
       const tx = tile % N,
         tz = (tile / N) | 0;
-      const x = (tx + 0.5) * TILE,
-        z = (tz + 0.5) * TILE;
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, this.map.heightAt(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), new THREE.Vector3(1, 1, 1));
+      const x = (tx + 0.1 + Math.random() * 0.8) * TILE,
+        z = (tz + 0.1 + Math.random() * 0.8) * TILE;
+      const s = 0.55 + Math.random() * 0.45;
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, this.map.heightAt(x, z) - 0.05, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), new THREE.Vector3(s, s * (0.6 + Math.random() * 0.6), s));
       this.stumps.setMatrixAt(si, m);
       this.stumps.instanceMatrix.needsUpdate = true;
     }

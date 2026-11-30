@@ -793,6 +793,189 @@ function sheep(m: Mats): Model {
   };
 }
 
+
+// --- workshop units ---------------------------------------------------------
+
+function sapper(faction: Faction, m: Mats): Model {
+  const horn = faction === 'horn';
+  const keg = group(at(cyl(0.22, 0.22, 0.42, 10, m.wood), 0, 0, 0), at(torus(0.22, 0.025, Math.PI * 2, m.iron, 4, 12), 0, 0.12, 0, HALF_PI), at(torus(0.22, 0.025, Math.PI * 2, m.iron, 4, 12), 0, -0.12, 0, HALF_PI), at(cyl(0.02, 0.02, 0.25, 4, m.black), 0.1, 0.3, 0, 0, 0, -0.4));
+  const fuse = dyn(at(sphere(0.05, m.fire, 6, 4), 0.16, 0.42, 0));
+  keg.add(fuse);
+  keg.position.set(0, 0.32, -0.26);
+  const h = humanoid({
+    m,
+    horn,
+    torso: horn ? m.hide : m.leather,
+    legs: horn ? m.fur : m.woodDark,
+    arms: horn ? m.skin : m.leather,
+    head: horn ? hornHead(0.5) : (hh, mm) => {
+      hh.add(at(sphere(0.17, mm.iron, 10, 6, Math.PI * 0.55), 0, 0.03, 0));
+      hh.add(at(box(0.24, 0.1, 0.04, mm.black), 0, 0.02, 0.15));
+      hh.add(at(box(0.18, 0.16, 0.08, mm.hay), 0, -0.13, 0.11));
+    },
+    right: group(at(cyl(0.03, 0.03, 0.4, 5, m.woodDark), 0, 0.1, 0), at(sphere(0.06, m.fire, 6, 4), 0, 0.32, 0)),
+    back: keg,
+    pose: 'throw',
+    bulk: 1.3,
+    extra: (t) => t.add(at(box(0.6, 0.1, 0.35, m.cloth), 0, 0.42, 0)),
+  });
+  h.root.scale.set(1.0, 0.78, 1.0);
+  const outer = new THREE.Group();
+  outer.add(h.root);
+  const muzzle = marker(0, 0.5, 0.3);
+  outer.add(muzzle);
+  return {
+    root: outer,
+    body: h.body,
+    height: 1.5,
+    muzzle,
+    emitters: [],
+    animate(dt, a) {
+      h.animate(dt, a);
+      fuse.scale.setScalar(0.8 + Math.abs(Math.sin(a.time * 14)) * 0.6);
+    },
+  };
+}
+
+function scout(faction: Faction, m: Mats): Model {
+  const horn = faction === 'horn';
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  let animate: (dt: number, a: Anim) => void;
+  if (horn) {
+    const balloon = sphere(0.9, m.hide, 16, 12);
+    balloon.scale.set(0.9, 0.85, 1.5);
+    balloon.position.y = 1.1;
+    body.add(balloon);
+    for (let i = 0; i < 4; i++) body.add(at(box(0.04, 0.04, 2.6, m.leather), Math.sin(i * 1.57) * 0.82, 1.1, Math.cos(i * 1.57) * 0.1));
+    body.add(at(cone(0.5, 0.6, 4, m.cloth), 0, 1.1, -1.45, -HALF_PI));
+    const skull2 = group(at(sphere(0.2, m.bone, 8, 6), 0, 0, 0), at(box(0.05, 0.05, 0.02, m.black), 0.07, 0.02, 0.18), at(box(0.05, 0.05, 0.02, m.black), -0.07, 0.02, 0.18));
+    skull2.position.set(0, 1.1, 1.38);
+    body.add(skull2);
+    const gondola = group(at(box(0.7, 0.3, 0.9, m.woodDark), 0, 0, 0), at(box(0.72, 0.06, 0.92, m.cloth), 0, 0.15, 0));
+    gondola.position.y = -0.1;
+    body.add(gondola);
+    for (const [x, z] of [[-0.3, -0.35], [0.3, -0.35], [-0.3, 0.35], [0.3, 0.35]]) body.add(at(cyl(0.01, 0.01, 0.8, 3, m.black), x, 0.35, z));
+    const prop = dyn(group(at(box(0.08, 0.7, 0.04, m.wood), 0, 0, 0), at(box(0.7, 0.08, 0.04, m.wood), 0, 0, 0)));
+    prop.position.set(0, 0, -0.5);
+    body.add(prop);
+    animate = (dt, a) => {
+      prop.rotation.z += dt * 18;
+      body.position.y = Math.sin(a.time * 1.2) * 0.12;
+      body.rotation.z = Math.sin(a.time * 0.8) * 0.05;
+    };
+  } else {
+    const frame = group(at(rbox(0.5, 0.4, 1.4, 0.12, m.wood), 0, 0, 0), at(cone(0.24, 0.5, 8, m.gold), 0, 0, 0.95, HALF_PI), at(box(0.04, 0.5, 0.6, m.cloth), 0, 0.3, -0.7), at(box(0.8, 0.04, 0.3, m.canvas), 0, 0.05, -0.75));
+    body.add(frame);
+    const pilot = group(at(sphere(0.14, m.skin, 8, 6), 0, 0.3, 0.2), at(sphere(0.16, m.leather, 8, 6, Math.PI * 0.5), 0, 0.33, 0.2), at(box(0.2, 0.06, 0.05, m.window), 0, 0.32, 0.34));
+    body.add(pilot);
+    const wings: THREE.Group[] = [];
+    for (const sgn of [-1, 1]) {
+      const w = dyn(new THREE.Group());
+      w.position.set(sgn * 0.25, 0.15, 0.1);
+      const sp = cyl(0.025, 0.025, 1.6, 4, m.woodDark);
+      sp.rotation.z = HALF_PI;
+      sp.position.x = sgn * 0.8;
+      const cloth = box(1.6, 0.02, 0.6, m.canvas);
+      cloth.position.set(sgn * 0.8, 0, -0.25);
+      const stripe = box(0.3, 0.025, 0.6, m.cloth);
+      stripe.position.set(sgn * 1.3, 0, -0.25);
+      w.add(sp, cloth, stripe);
+      wings.push(w);
+      body.add(w);
+    }
+    const prop = dyn(group(at(box(0.06, 0.8, 0.04, m.wood), 0, 0, 0)));
+    prop.position.set(0, 0, 1.22);
+    body.add(prop);
+    animate = (dt, a) => {
+      const f = Math.sin(a.time * 9);
+      wings[0].rotation.z = f * 0.45;
+      wings[1].rotation.z = -f * 0.45;
+      prop.rotation.z += dt * 25;
+      body.position.y = -f * 0.08;
+    };
+  }
+  const muzzle = marker(0, 0, 0.6);
+  body.add(muzzle);
+  return {
+    root,
+    body,
+    height: 1.6,
+    muzzle,
+    emitters: [],
+    flying: true,
+    animate(dt, a) {
+      animate(dt, a);
+      if (a.dead > 0) {
+        body.rotation.z = a.dead * 2;
+      }
+    },
+  };
+}
+
+function submarine(faction: Faction, m: Mats): Model {
+  const horn = faction === 'horn';
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  let animate: (dt: number, a: Anim) => void;
+  if (horn) {
+    const shell = sphere(1.0, m.fur, 14, 8, Math.PI * 0.5);
+    shell.scale.set(1.05, 0.55, 1.3);
+    body.add(shell);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const plate = cyl(0.28, 0.32, 0.08, 6, m.hide);
+      plate.position.set(Math.sin(a) * 0.55, 0.42, Math.cos(a) * 0.7);
+      plate.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5);
+      body.add(plate);
+    }
+    body.add(at(cyl(0.3, 0.34, 0.08, 6, m.hide), 0, 0.56, 0));
+    const head = dyn(group(at(sphere(0.3, m.skin, 10, 8), 0, 0, 0), at(box(0.06, 0.06, 0.03, m.fire), 0.12, 0.08, 0.25), at(box(0.06, 0.06, 0.03, m.fire), -0.12, 0.08, 0.25), at(box(0.26, 0.05, 0.2, m.bone), 0, -0.12, 0.22)));
+    head.position.set(0, 0.12, 1.4);
+    body.add(head);
+    const flippers: THREE.Object3D[] = [];
+    for (const [x, z] of [[-0.95, 0.6], [0.95, 0.6], [-0.85, -0.7], [0.85, -0.7]]) {
+      const f = dyn(at(box(0.6, 0.06, 0.3, m.skin), x, 0.02, z));
+      flippers.push(f);
+      body.add(f);
+    }
+    animate = (_dt, a) => {
+      flippers.forEach((f, i) => (f.rotation.y = Math.sin(a.time * 3 + i) * 0.4));
+      head.rotation.y = Math.sin(a.time * 0.7) * 0.25;
+    };
+  } else {
+    const hullMesh = sphere(0.6, m.gold, 16, 10);
+    hullMesh.scale.set(1.0, 0.7, 2.6);
+    hullMesh.position.y = 0.05;
+    body.add(hullMesh);
+    for (let i = 0; i < 5; i++) body.add(at(torus(0.6, 0.03, Math.PI * 2, m.iron, 4, 18), 0, 0.05, -1.0 + i * 0.5, 0, 0, 0));
+    body.add(at(rbox(0.45, 0.5, 0.7, 0.1, m.iron), 0, 0.5, 0.1), at(cyl(0.12, 0.12, 0.05, 10, m.window), 0, 0.5, 0.47, HALF_PI), at(cyl(0.03, 0.03, 0.7, 5, m.iron), 0.1, 0.9, 0.2), at(box(0.12, 0.05, 0.15, m.iron), 0.1, 1.25, 0.27));
+    body.add(at(box(0.04, 0.5, 0.5, m.cloth), 0, 0.2, -1.55), at(box(0.9, 0.04, 0.35, m.iron), 0, 0.05, -1.4));
+    const screw = dyn(group(at(box(0.5, 0.08, 0.04, m.iron), 0, 0, 0), at(box(0.08, 0.5, 0.04, m.iron), 0, 0, 0)));
+    screw.position.set(0, 0.05, -1.65);
+    body.add(screw);
+    animate = (dt, a) => {
+      if (a.moving) screw.rotation.z += dt * 15;
+    };
+  }
+  const muzzle = marker(0, 0.3, 1.4);
+  body.add(muzzle);
+  return {
+    root,
+    body,
+    height: 1.2,
+    muzzle,
+    emitters: [],
+    animate(dt, a) {
+      animate(dt, a);
+      body.position.y = -0.3 + Math.sin(a.time * 1.1) * 0.05;
+      if (a.dead > 0) body.position.y = -0.3 - a.dead * 2;
+    },
+  };
+}
+
 export function buildUnitModel(key: UnitKey, faction: Faction, team: Team | 2): Model {
   const m = mats(faction, team);
   let model: Model;
@@ -814,6 +997,15 @@ export function buildUnitModel(key: UnitKey, faction: Faction, team: Team | 2): 
       break;
     case 'critter':
       model = sheep(mats('crown', 2));
+      break;
+    case 'sapper':
+      model = sapper(faction, m);
+      break;
+    case 'scout':
+      model = scout(faction, m);
+      break;
+    case 'submarine':
+      model = submarine(faction, m);
       break;
     default:
       model = ship(key, faction, m);

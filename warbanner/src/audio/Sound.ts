@@ -36,6 +36,8 @@ export type SoundName =
 export class Sound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  /** Taps the final mix (used for level meters / diagnostics). */
+  analyser: AnalyserNode | null = null;
   private sfx!: GainNode;
   private musicBus!: GainNode;
   private reverb!: ConvolverNode;
@@ -62,6 +64,9 @@ export class Sound {
     this.master = ctx.createGain();
     this.master.gain.value = 0.6;
     this.master.connect(comp).connect(ctx.destination);
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 2048;
+    comp.connect(this.analyser);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
     this.musicBus = ctx.createGain();
@@ -95,6 +100,20 @@ export class Sound {
     wind.start();
     this.nextBeat = ctx.currentTime + 0.5;
     setInterval(() => this.scheduleMusic(), 120);
+  }
+
+  /** RMS level of the current output (0..1). */
+  level(): number {
+    if (!this.analyser) return 0;
+    const buf = new Float32Array(this.analyser.fftSize);
+    this.analyser.getFloatTimeDomainData(buf);
+    let s = 0;
+    for (const v of buf) s += v * v;
+    return Math.sqrt(s / buf.length);
+  }
+
+  get state() {
+    return this.ctx?.state ?? 'none';
   }
 
   toggleMute() {

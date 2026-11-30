@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, RIDER_SPELL, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildUnitModel, newAnim, type Anim } from './unitModels';
@@ -53,6 +53,8 @@ export class Unit extends Entity {
   gatherState: GatherState = 'seek';
   lastGather: Extract<Order, { type: 'gather' }> | null = null;
   readonly anim: Anim = newAnim();
+  /** Orders queued with shift (e.g. a line of walls). */
+  orderQueue: Order[] = [];
   private cooldown = Math.random() * 0.3;
   private attackT = -1;
   private attackFor: Entity | null = null;
@@ -115,6 +117,17 @@ export class Unit extends Entity {
   get busy() {
     return this.order.type !== 'idle';
   }
+  get maxMana() {
+    if (this.def.mana) return this.def.mana;
+    if (this.key === 'cavalry' && this.team !== 2 && this.game.players[this.team as Team].researched.has('paladin')) return 150;
+    return 0;
+  }
+  /** Spells this unit can currently cast. */
+  spellList(): SpellKey[] {
+    if (this.key === 'caster') return FACTION_SPELLS[this.faction];
+    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    return [];
+  }
 
   private groundY(x: number, z: number) {
     if (this.def.domain === 'air') return this.game.map.heightAt(x, z) * 0.3 + AIR_Y;
@@ -132,8 +145,9 @@ export class Unit extends Entity {
     this.anim.work = -1;
   }
 
-  command(o: Order) {
+  command(o: Order, fromQueue = false) {
     if (this.dead || this.hidden) return;
+    if (!fromQueue) this.orderQueue = [];
     this.clearTask();
     this.order = o;
     this.repathT = 0;
@@ -180,6 +194,39 @@ export class Unit extends Entity {
 
   stop() {
     this.command({ type: 'idle' });
+  }
+
+  /** Finish the current order without dropping shift-queued ones. */
+  idle() {
+    const q = this.orderQueue;
+    this.command({ type: 'idle' });
+    this.orderQueue = q;
+  }
+
+  /** Shift-queue an order after the current one. */
+  enqueueOrder(o: Order) {
+    if (this.order.type === 'idle' && !this.hidden) this.command(o);
+    else this.orderQueue.push(o);
+  }
+
+  /** Sapper: blow up here. */
+  explode() {
+    if (this.dead) return;
+    const g = this.game;
+    const r = (this.def.splash ?? 1) * TILE;
+    this.aimPoint(tmp);
+    g.fx.explosion(tmp, 2.2);
+    g.sound.play('boom', this.pos);
+    for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
+      if (e === this || e.dead || e.team === this.team) continue;
+      if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
+      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + Math.random() * 0.25)), this);
+    }
+    this.hp = 0;
+    this.dead = true;
+    this.setSelected(false);
+    g.onDeath(this, null);
+    this.dispose();
   }
 
   goTo(x: number, z: number, goalTest?: (tx: number, tz: number) => boolean) {
@@ -266,7 +313,9 @@ export class Unit extends Entity {
     }
     this.tick++;
     this.cooldown -= dt;
-    if (this.def.mana) this.mana = Math.min(this.def.mana, this.mana + dt * 0.9);
+    const mm = this.maxMana;
+    if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
+    if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
 
     switch (this.order.type) {
       case 'idle':
@@ -295,8 +344,8 @@ export class Unit extends Entity {
         break;
       case 'attack': {
         const t = this.order.target;
-        if (t.dead || !this.game.targetable(t)) {
-          this.command({ type: 'idle' });
+        if (t.dead || !this.game.targetable(t) || !this.game.canHit(this, t)) {
+          this.idle();
         } else {
           this.target = t;
           this.engage(dt, true);
@@ -372,7 +421,7 @@ export class Unit extends Entity {
   }
 
   private acquire(dt: number, range: number) {
-    if (!this.canFight()) return;
+    if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
     this.scanT -= dt;
@@ -432,7 +481,7 @@ export class Unit extends Entity {
 
   private engageGround(dt: number) {
     const gt = this.groundTarget;
-    if (!gt) return this.command({ type: 'idle' });
+    if (!gt) return this.idle();
     const d = Math.hypot(gt.x - this.pos.x, gt.z - this.pos.z);
     if (d > this.stats.range * TILE) {
       if (!this.moving) this.goTo(gt.x, gt.z);
@@ -469,6 +518,10 @@ export class Unit extends Entity {
     const rage = this.bloodrageUntil > g.time ? 2 : 1;
     this.cooldown = this.def.cooldown;
     const t = this.attackFor;
+    if (this.def.explodes) {
+      this.explode();
+      return;
+    }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
       const dmg = rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t));
@@ -500,7 +553,7 @@ export class Unit extends Entity {
       bd = 1e9;
     for (const b of p.buildings) {
       if (!b.accepts(kind)) continue;
-      if (this.domain === 'sea' && b.key !== 'shipyard') continue;
+      if (this.domain === 'sea' && b.key !== 'shipyard' && b.key !== 'refinery') continue;
       if (this.domain === 'land' && b.key === 'shipyard' && kind !== 'lumber') continue;
       const d = b.distTo(this.pos.x, this.pos.z);
       if (d < bd) {
@@ -520,7 +573,7 @@ export class Unit extends Entity {
       case 'seek': {
         if (o.res === 'gold') {
           if (!o.source || o.source.dead || o.source.gold <= 0) o.source = g.nearestMine(this.pos.x, this.pos.z) ?? undefined;
-          if (!o.source) return this.command({ type: 'idle' });
+          if (!o.source) return this.idle();
           this.goAdjacent(o.source);
           this.gatherState = 'toSource';
         } else if (o.res === 'lumber') {
@@ -534,11 +587,11 @@ export class Unit extends Entity {
           };
           if (hint >= 0 && m.hasTree(hx, hz)) this.goTo(tc(hx), tc(hz), (tx, tz) => Math.abs(tx - hx) <= 1 && Math.abs(tz - hz) <= 1 && m.landFree(tx, tz));
           else this.goTo(this.pos.x, this.pos.z, nearTree);
-          if (!this.path.length && !this.adjacentTree()) return this.command({ type: 'idle' });
+          if (!this.path.length && !this.adjacentTree()) return this.idle();
           this.gatherState = 'toSource';
         } else {
           if (!o.source || o.source.dead || !o.source.built) o.source = g.nearestRig(this) ?? undefined;
-          if (!o.source) return this.command({ type: 'idle' });
+          if (!o.source) return this.idle();
           this.goAdjacent(o.source);
           this.gatherState = 'toSource';
         }
@@ -662,7 +715,7 @@ export class Unit extends Entity {
     }
     if (this.nearBuilding(depot, this.domain === 'sea' ? 2.2 : 1.6)) {
       this.path = [];
-      this.game.players[this.team as Team].deposit(this.carry, 100);
+      this.game.players[this.team as Team].deposit(this.carry, this.carry === 'oil' && depot.key === 'refinery' ? 125 : 100);
       if (this.team === this.game.localTeam) this.game.fx.coin(depot, this.carry);
       this.carry = null;
       done();
@@ -680,12 +733,12 @@ export class Unit extends Entity {
   private updateReturn(dt: number) {
     if (!this.carry) {
       if (this.lastGather) this.command(this.lastGather);
-      else this.command({ type: 'idle' });
+      else this.idle();
       return;
     }
     this.deliver(dt, () => {
       if (this.lastGather) this.command(this.lastGather);
-      else this.command({ type: 'idle' });
+      else this.idle();
     });
   }
 
@@ -694,7 +747,7 @@ export class Unit extends Entity {
     if (b.dead) {
       this.inside = null;
       this.model.root.visible = true;
-      this.command({ type: 'idle' });
+      this.idle();
       return;
     }
     if (this.order.type === 'gather' && this.order.res === 'gold') {
@@ -719,7 +772,7 @@ export class Unit extends Entity {
       if (b.built) {
         b.builder = null;
         this.ejectFrom(b);
-        this.command({ type: 'idle' });
+        this.idle();
         if (this.team === this.game.localTeam) this.game.say(this, 'workDone');
       }
     } else {
@@ -749,7 +802,7 @@ export class Unit extends Entity {
           this.goTo(cx, cz, (tx, tz) => tx >= o.tx - 1 && tx <= o.tx + def.size && tz >= o.tz - 1 && tz <= o.tz + def.size && free(tx, tz));
           if (!this.path.length && dist > TILE * 3) {
             g.notify(this.team as Team, 'Cannot reach building site', 'warn');
-            this.command({ type: 'idle' });
+            this.idle();
           }
         }
       }
@@ -762,17 +815,17 @@ export class Unit extends Entity {
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
-        return this.command({ type: 'idle' });
+        return this.idle();
       }
       const lack = p.lacking(def.cost);
       if (lack) {
         g.notify(this.team as Team, `Not enough ${lack}`, 'warn');
-        return this.command({ type: 'idle' });
+        return this.idle();
       }
       p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
     }
-    if (b.builder && b.builder !== this && !b.builder.dead) return this.command({ type: 'idle' });
+    if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
     b.builder = this;
     this.inside = b;
     this.model.root.visible = false;
@@ -786,7 +839,7 @@ export class Unit extends Entity {
     const g = this.game;
     if (b.dead || b.hp >= b.maxHp || !b.built) {
       this.anim.work = -1;
-      return this.command({ type: 'idle' });
+      return this.idle();
     }
     if (!this.nearBuilding(b)) {
       if (!this.moving) {
@@ -810,7 +863,7 @@ export class Unit extends Entity {
       const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
       if (!p.canAfford(cost)) {
         g.notify(p.team, 'Not enough resources to repair', 'warn');
-        return this.command({ type: 'idle' });
+        return this.idle();
       }
       p.spend(cost);
       b.hp += hp;
@@ -829,7 +882,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'cast' }>;
     const sp = SPELLS[o.spell];
     const g = this.game;
-    if (o.target && o.target.dead) return this.command({ type: 'idle' });
+    if (o.target && o.target.dead) return this.idle();
     const tx = o.target ? o.target.pos.x : o.x!,
       tz = o.target ? o.target.pos.z : o.z!;
     const d = o.target ? o.target.distTo(this.pos.x, this.pos.z) : Math.hypot(tx - this.pos.x, tz - this.pos.z);
@@ -845,7 +898,7 @@ export class Unit extends Entity {
     this.face(tx, tz, dt);
     if (this.mana < sp.mana) {
       if (this.team === g.localTeam) g.notify(this.team as Team, 'Not enough mana', 'warn');
-      return this.command({ type: 'idle' });
+      return this.idle();
     }
     this.mana -= sp.mana;
     this.anim.attack = 0;
@@ -865,7 +918,7 @@ export class Unit extends Entity {
   private updateBoard(dt: number) {
     const o = this.order as Extract<Order, { type: 'board' }>;
     const t = o.transport;
-    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0)) return this.command({ type: 'idle' });
+    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0)) return this.idle();
     const d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);
@@ -902,7 +955,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'unload' }>;
     const g = this.game;
     const m = g.map;
-    if (!this.passengers.length) return this.command({ type: 'idle' });
+    if (!this.passengers.length) return this.idle();
     const coastal = (tx: number, tz: number) => {
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.landFree(tx + dx, tz + dz)) return true;
       return false;
@@ -937,7 +990,7 @@ export class Unit extends Entity {
         this.dockTile = 1;
         if (!this.path.length) {
           g.notify(this.team as Team, 'Cannot find a landing site', 'warn');
-          this.command({ type: 'idle' });
+          this.idle();
         }
       }
     }

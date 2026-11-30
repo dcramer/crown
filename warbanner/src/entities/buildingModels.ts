@@ -864,14 +864,190 @@ function oilPatch(): ReturnType<Builder> {
   };
 }
 
+
+// ---------------------------------------------------------------------------
+// Later additions: walls, workshop, chapel, refinery, foundry
+
+/** Wall segment; `links` bitmask N=1 E=2 S=4 W=8 connects to neighbours. */
+function wall(m: Mats, horn: boolean, links: number): ReturnType<Builder> {
+  const g = new THREE.Group();
+  const dirs: [number, number, number][] = [
+    [1, 0, -1],
+    [2, 1, 0],
+    [4, 0, 1],
+    [8, -1, 0],
+  ];
+  if (horn) {
+    g.add(at(cyl(0.2, 0.24, 2.0, 7, m.woodDark), 0, 1.0, 0), at(cone(0.2, 0.4, 7, m.woodDark), 0, 2.2, 0));
+    for (const [bit, dx, dz] of dirs) {
+      if (!(links & bit)) continue;
+      for (let i = 1; i <= 2; i++) {
+        const h = 1.6 + ((i * 37 + bit) % 5) * 0.08;
+        g.add(at(cyl(0.16, 0.19, h, 6, m.woodDark), dx * i * 0.36, h / 2, dz * i * 0.36), at(cone(0.16, 0.32, 6, m.woodDark), dx * i * 0.36, h + 0.16, dz * i * 0.36));
+      }
+      g.add(at(box(dx ? 0.8 : 0.08, 0.1, dz ? 0.8 : 0.08, m.leather), dx * 0.45, 0.9, dz * 0.45));
+    }
+    if (!links) g.add(at(skull(m, 0.6), 0, 1.6, 0.22));
+  } else {
+    g.add(at(box(0.95, 1.7, 0.95, m.stone), 0, 0.85, 0), at(box(1.05, 0.14, 1.05, m.stoneDark), 0, 1.72, 0));
+    for (const [x, z] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) g.add(at(box(0.26, 0.3, 0.26, m.stone), x, 1.94, z));
+    for (const [bit, dx, dz] of dirs) {
+      if (!(links & bit)) continue;
+      g.add(at(box(dx ? 0.6 : 0.8, 1.45, dz ? 0.6 : 0.8, m.stone), dx * 0.7, 0.72, dz * 0.7));
+      g.add(at(box(0.26, 0.28, 0.26, m.stone), dx * 0.75, 1.6, dz * 0.75));
+    }
+  }
+  g.add(at(box(1.9, 0.3, 1.9, m.stoneDark), 0, -0.1, 0));
+  return { body: g, height: 2.2 };
+}
+
+const crown2: Partial<Record<BuildingKey, Builder>> = {
+  workshop: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    const house = group(at(box(3.6, 1.9, 2.4, m.stone), 0, 0.95, 0), at(box(3.7, 0.16, 2.5, m.woodDark), 0, 1.9, 0));
+    const roof = gable(2.6, 3.9, 1.1, m.roof);
+    roof.rotation.y = HALF_PI;
+    roof.position.y = 1.95;
+    house.add(roof, at(box(0.7, 3.8, 0.7, m.stoneDark), -1.3, 1.9, -0.6), at(box(1.2, 0.8, 0.06, m.window), 0.7, 0.9, 1.22));
+    house.position.set(-0.3, 0.15, -1.0);
+    g.add(house);
+    const gear = dyn(group(at(cyl(0.9, 0.9, 0.16, 16, m.gold), 0, 0, 0, HALF_PI)));
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      gear.add(at(box(0.22, 0.22, 0.16, m.gold), Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0, 0, 0, a));
+    }
+    gear.add(at(cyl(0.2, 0.2, 0.2, 8, m.iron), 0, 0, 0, HALF_PI));
+    gear.position.set(0.9, 1.6, 0.32);
+    g.add(gear);
+    // tethered test balloon
+    const bal = dyn(group(at(sphere(0.6, m.cloth, 12, 10), 0, 0, 0), at(box(0.3, 0.2, 0.3, m.wood), 0, -0.85, 0), at(cyl(0.01, 0.01, 2.6, 3, m.black), 0, -2.0, 0)));
+    bal.position.set(1.9, 4.2, 1.6);
+    g.add(bal);
+    for (let i = 0; i < 3; i++) g.add(at(cyl(0.2, 0.2, 0.45, 10, m.wood), -2.1 + i * 0.45, 0.4, 1.9));
+    return { body: g, height: 5, emitters: [{ obj: marker(-1.6, 4.2, -1.6), kind: 'smoke' }], tick: (dt, a) => {
+      gear.rotation.z += dt * (a.active ? 2 : 0.4);
+      bal.position.y = 4.2 + Math.sin(a.time * 1.2) * 0.15;
+    } };
+  },
+  chapel: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stone);
+    const nave = group(at(box(2.4, 2.2, 4.0, m.plaster), 0, 1.1, 0), at(box(2.5, 0.2, 4.1, m.stone), 0, 0.1, 0));
+    const roof = gable(2.9, 4.4, 1.6, m.roof);
+    roof.position.y = 2.2;
+    nave.add(roof);
+    for (let i = 0; i < 3; i++)
+      for (const x of [-1.21, 1.21]) nave.add(at(box(0.05, 0.9, 0.45, i % 2 ? m.magic : m.window), x, 1.3, -1.2 + i * 1.2));
+    nave.add(at(cyl(0.45, 0.45, 0.06, 16, m.magic), 0, 1.6, 2.02, HALF_PI), at(rbox(0.8, 1.2, 0.1, 0.1, m.woodDark), 0, 0.7, 2.02));
+    nave.position.set(-0.6, 0.15, 0);
+    g.add(nave);
+    const tower = group(at(box(1.2, 4.2, 1.2, m.stone), 0, 2.1, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 3.6, 0.61), at(cone(0.95, 2.4, 4, m.roof), 0, 5.4, 0, 0, Math.PI / 4), at(box(0.06, 0.7, 0.06, m.gold), 0, 7.0, 0), at(box(0.4, 0.06, 0.06, m.gold), 0, 7.1, 0));
+    tower.position.set(1.7, 0.15, 1.2);
+    g.add(tower, at(banner(m, 2.2), 2.4, 0.15, -1.8));
+    return { body: g, height: 7.4, emitters: [{ obj: marker(-0.6, 2.4, 2.2), kind: 'magic' }] };
+  },
+  refinery: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    for (const [x, z, r, h] of [[-1.5, -1.4, 0.9, 2.4], [0.4, -1.6, 0.75, 2.0]]) {
+      g.add(at(cyl(r, r, h, 14, m.iron), x, h / 2 + 0.15, z), at(sphere(r, m.iron, 14, 6, Math.PI / 2), x, h + 0.15, z), at(cyl(r + 0.02, r + 0.02, 0.18, 14, m.paint), x, h * 0.7, z));
+    }
+    g.add(at(box(1.8, 1.6, 1.6, m.stone), 1.8, 0.95, -1.0), at(cyl(0.2, 0.25, 2.6, 8, m.stoneDark), 2.3, 2.6, -1.4));
+    g.add(at(cyl(0.12, 0.12, 3.6, 6, m.iron), 0, 0.6, 0.3, 0, 0, HALF_PI), at(cyl(0.12, 0.12, 2.0, 6, m.iron), -1.5, 0.6, -0.4, HALF_PI));
+    g.add(at(box(2.0, 0.12, 2.6, m.wood), 0.8, 0.25, 1.6));
+    for (let i = 0; i < 6; i++) g.add(at(cyl(0.22, 0.22, 0.5, 10, m.black), -2.2 + (i % 3) * 0.5, 0.4 + Math.floor(i / 3) * 0.5, 1.5));
+    return { body: g, height: 4, emitters: [{ obj: marker(2.3, 4.0, -1.4), kind: 'smoke' }] };
+  },
+  foundry: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    const hall = group(at(box(4.4, 2.4, 2.6, m.stoneDark), 0, 1.2, 0));
+    const roof = gable(2.9, 4.7, 1.0, m.roof);
+    roof.rotation.y = HALF_PI;
+    roof.position.y = 2.4;
+    hall.add(roof, at(rbox(1.6, 1.2, 0.1, 0.15, m.fire), -0.8, 0.8, 1.31));
+    for (const x of [0.9, 1.7]) hall.add(at(cyl(0.3, 0.38, 3.0, 8, m.stone), x, 3.0, -0.5));
+    hall.position.set(0, 0.15, -1.0);
+    g.add(hall);
+    for (let i = 0; i < 2; i++) g.add(at(cyl(0.16, 0.2, 1.4, 10, m.iron), 0.6 + i * 1.1, 0.4, 1.6, HALF_PI), at(box(0.5, 0.35, 0.6, m.woodDark), 0.6 + i * 1.1, 0.3, 1.0));
+    g.add(at(box(0.5, 0.25, 0.25, m.iron), -1.8, 0.75, 1.4), at(box(0.25, 0.4, 0.2, m.iron), -1.8, 0.4, 1.4));
+    const fire = marker(-0.8, 1.0, 0.4);
+    g.add(fire);
+    return { body: g, height: 4.5, emitters: [{ obj: marker(0.9, 4.6, -1.5), kind: 'smoke' }, { obj: marker(1.7, 4.6, -1.5), kind: 'smoke' }, { obj: fire, kind: 'fire' }] };
+  },
+};
+
+const horn2: Partial<Record<BuildingKey, Builder>> = {
+  workshop: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    const hut = group(at(cyl(1.2, 1.4, 1.6, 9, m.wood), 0, 0.8, 0), at(cone(1.7, 1.6, 9, m.hide), 0, 2.4, 0, 0.12), at(box(0.7, 1.0, 0.05, m.black), 0, 0.55, 1.35));
+    hut.position.set(-0.9, 0.15, -0.9);
+    g.add(hut);
+    const pot = group(at(sphere(0.65, m.iron, 12, 8), 0, 0.55, 0), at(cyl(0.55, 0.55, 0.06, 12, m.magic), 0, 0.9, 0), at(cyl(0.05, 0.05, 1.2, 4, m.iron), 0.7, 0.6, 0), at(cyl(0.05, 0.05, 1.2, 4, m.iron), -0.7, 0.6, 0));
+    pot.position.set(1.2, 0.15, 0.8);
+    g.add(pot);
+    for (let i = 0; i < 5; i++) g.add(at(cyl(0.22, 0.22, 0.45, 10, m.wood), -2.2 + (i % 3) * 0.48, 0.4 + Math.floor(i / 3) * 0.45, 1.8));
+    g.add(at(skull(m, 1.0), 1.2, 1.7, 0.8));
+    const bal = dyn(group(at(sphere(0.6, m.hide, 10, 8), 0, 0, 0), at(cyl(0.01, 0.01, 2.6, 3, m.black), 0, -1.6, 0)));
+    bal.position.set(2.0, 3.6, -1.8);
+    g.add(bal);
+    const bub = marker(1.2, 1.2, 0.8);
+    g.add(bub);
+    return { body: g, height: 4.2, emitters: [{ obj: bub, kind: 'magic' }], tick: (_dt, a) => (bal.position.y = 3.6 + Math.sin(a.time) * 0.2) };
+  },
+  chapel: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    g.add(at(box(2.4, 0.7, 1.4, m.stoneDark), 0, 0.5, 0), at(box(2.0, 0.06, 1.0, m.fire), 0, 0.88, 0));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.add(at(cone(0.22, 2.2 + (i % 2) * 0.8, 5, m.bone), Math.sin(a) * 2.2, 1.2 + (i % 2) * 0.4, Math.cos(a) * 2.2, Math.cos(a) * 0.15, 0, -Math.sin(a) * 0.15));
+    }
+    const horns = bigHorns(m, 1.1);
+    horns.position.set(0, 2.1, -1.4);
+    g.add(horns);
+    for (const x of [-1.6, 1.6]) {
+      const b = brazier(m, 1.0);
+      b.position.set(x, 0.15, 1.6);
+      g.add(b);
+    }
+    const glow = marker(0, 1.1, 0);
+    g.add(glow, at(banner(m, 2.6), -2.4, 0.15, -2.2));
+    return { body: g, height: 4.5, emitters: [{ obj: glow, kind: 'fire' }] };
+  },
+  refinery: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    g.add(at(cyl(1.4, 1.5, 0.3, 14, m.stoneDark), -0.8, 0.3, -0.6), at(cyl(1.3, 1.3, 0.05, 14, m.oil), -0.8, 0.46, -0.6));
+    g.add(at(cyl(0.7, 0.8, 1.6, 9, m.wood), 1.6, 0.95, -1.4), at(cone(1.0, 0.9, 9, m.hide), 1.6, 2.2, -1.4));
+    for (let i = 0; i < 5; i++) g.add(at(cyl(0.22, 0.22, 0.48, 10, m.black), 0.6 + (i % 3) * 0.48, 0.4 + Math.floor(i / 3) * 0.46, 1.6));
+    g.add(at(skull(m, 1), -0.8, 0.9, 0.9), at(banner(m, 2.4), -2.4, 0.15, 2.2));
+    return { body: g, height: 3.2, emitters: [{ obj: marker(-0.8, 0.6, -0.6), kind: 'smoke' }] };
+  },
+  foundry: (m) => {
+    const g = new THREE.Group();
+    plinth(g, m, 6, m.stoneDark);
+    g.add(at(sphere(1.7, m.stoneDark, 12, 8, Math.PI * 0.5), -0.5, 0.15, -0.6), at(rbox(1.2, 0.8, 0.3, 0.1, m.fire), -0.5, 0.5, 1.05));
+    for (const x of [0.6, 1.6]) g.add(at(cyl(0.35, 0.5, 3.4, 7, m.iron), x, 1.85, -1.4), at(cone(0.35, 0.5, 7, m.iron), x, 3.8, -1.4));
+    for (let i = 0; i < 6; i++) g.add(at(cone(0.08, 0.6, 4, m.iron), -2.2 + i * 0.6, 1.9, -0.6, 0, 0, (i - 2.5) * 0.15));
+    g.add(at(cyl(0.18, 0.22, 1.4, 10, m.iron), 1.4, 0.4, 1.5, HALF_PI), at(skull(m, 1.0), -0.5, 1.6, 0.9));
+    const fire = marker(-0.5, 0.8, 1.2);
+    g.add(fire);
+    return { body: g, height: 4.2, emitters: [{ obj: marker(0.6, 4.2, -1.4), kind: 'smoke' }, { obj: marker(1.6, 4.2, -1.4), kind: 'smoke' }, { obj: fire, kind: 'fire' }] };
+  },
+};
+
 // ---------------------------------------------------------------------------
 
-export function buildBuildingModel(key: BuildingKey, faction: Faction, team: Team | 2): Model {
+export function buildBuildingModel(key: BuildingKey, faction: Faction, team: Team | 2, links = 0): Model {
   let r: ReturnType<Builder>;
   if (key === 'goldmine') r = goldMine();
   else if (key === 'oilpatch') r = oilPatch();
+  else if (key === 'wall') r = wall(mats(faction, team), faction === 'horn', links);
   else {
-    const set = faction === 'crown' ? crown : horn;
+    const set = faction === 'crown' ? { ...crown, ...crown2 } : { ...horn, ...horn2 };
     r = set[key]!(mats(faction, team));
   }
   const root = new THREE.Group();

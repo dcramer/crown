@@ -233,12 +233,12 @@ export class HUD {
     const units = sel.filter((e): e is Unit => e instanceof Unit);
     const workers = units.filter((u) => u.isWorker);
     if (this.submenu && workers.length) {
-      const list: BuildingKey[] = this.submenu === 'basic' ? ['farm', 'barracks', 'mill', 'smith', 'tower', 'hall'] : ['shipyard', 'stables', 'arcane', 'aviary'];
+      const list: BuildingKey[] = this.submenu === 'basic' ? ['farm', 'barracks', 'mill', 'smith', 'tower', 'wall', 'hall'] : ['shipyard', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'refinery', 'foundry'];
       list.forEach((k, i) => {
         const d = BUILDINGS[k];
         const missing = p.missing(d.requires);
         out[i] = {
-          icon: portrait('building', k, f, g.localTeam),
+          icon: k === 'wall' ? glyph('wall') : portrait('building', k, f, g.localTeam),
           title: `Build ${BUILDING_NAMES[f][k]}`,
           key: hotkeyFor(BUILDING_NAMES[f][k], out),
           cost: d.cost,
@@ -279,9 +279,10 @@ export class HUD {
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    const caster = units.find((u) => u.key === 'caster');
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'D', enabled: true, desc: 'Blow the powder keg right here.', run: () => units.forEach((u) => u.def.explodes && u.explode()) };
+    const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
-      FACTION_SPELLS[f].forEach((sk, i) => {
+      caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
         const learned = !sp.requires || p.researched.has(sp.requires);
         out[6 + i] = {
@@ -290,7 +291,7 @@ export class HUD {
           key: hotkeyFor(SPELL_NAMES[sk], out),
           desc: `${SPELL_DESC[sk]} (${sp.mana} mana)`,
           enabled: learned && caster.mana >= sp.mana,
-          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f].arcane}` : caster.mana < sp.mana ? 'Not enough mana' : undefined,
+          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < sp.mana ? 'Not enough mana' : undefined,
           run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
         };
       });
@@ -426,7 +427,7 @@ export class HUD {
       if (e.key !== 'critter') {
         extra += `<div class="stats"><span>Armor <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
       }
-      if (e.def.mana) extra += `<div class="mana"><div class="bar mana-bar"><i style="width:${(e.mana / e.def.mana) * 100}%"></i></div><small>Mana ${Math.floor(e.mana)}</small></div>`;
+      if (e.maxMana) extra += `<div class="mana"><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div><small>Mana ${Math.floor(e.mana)}</small></div>`;
       if (e.carry && own) extra += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') extra += `<div class="cargo">${e.passengers.map((p) => `<img src="${portrait('unit', p.key, p.faction, p.team as 0 | 1)}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) extra += `<div class="buff">Bloodrage!</div>`;
@@ -596,11 +597,11 @@ export class HUD {
       ctx.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 5);
       ctx.fillStyle = hpColor(f);
       ctx.fillRect(s.x - w / 2, s.y, w * f, 3);
-      if (e instanceof Unit && e.def.mana && e.team === g.localTeam) {
+      if (e instanceof Unit && e.maxMana && e.team === g.localTeam) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);
         ctx.fillStyle = '#4aa0ff';
-        ctx.fillRect(s.x - w / 2, s.y + 5, (w * e.mana) / e.def.mana, 2);
+        ctx.fillRect(s.x - w / 2, s.y + 5, (w * e.mana) / e.maxMana, 2);
       }
       if (e === this.input.hovered && !e.selected) {
         ctx.font = '600 13px "Alegreya Sans", sans-serif';
@@ -847,6 +848,7 @@ function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
   if (k.startsWith('siege')) return 'siege';
   if (k.startsWith('ship')) return 'ship';
   if (k.startsWith('hull')) return 'hull';
+  if (k === 'paladin') return f === 'crown' ? 'heal' : 'runes';
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
@@ -858,6 +860,7 @@ function researchDesc(k: ResearchKey) {
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k.startsWith('ship')) return '+5 damage for warships.';
   if (k.startsWith('hull')) return '+5 armor for all ships.';
+  if (k === 'paladin') return 'Cavalry become holy riders with mana and a spell.';
   return 'Teaches casters a new spell.';
 }
 
@@ -873,6 +876,11 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
+    wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
+    workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
+    chapel: `Researches the cavalry upgrade (${f === 'crown' ? 'Paladins' : 'Bloodsworn Riders'}).`,
+    refinery: 'Coastal. Oil delivered here yields 25% more.',
+    foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
   return d[k] ?? '';
 }

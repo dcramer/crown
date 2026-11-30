@@ -24,6 +24,9 @@ export type UnitKey =
   | 'destroyer'
   | 'transport'
   | 'battleship'
+  | 'sapper'
+  | 'scout'
+  | 'submarine'
   | 'critter';
 
 export type BuildingKey =
@@ -42,6 +45,11 @@ export type BuildingKey =
   | 'tower'
   | 'guardtower'
   | 'cannontower'
+  | 'wall'
+  | 'workshop'
+  | 'chapel'
+  | 'refinery'
+  | 'foundry'
   | 'goldmine'
   | 'oilpatch';
 
@@ -60,9 +68,10 @@ export type ResearchKey =
   | 'hull1'
   | 'hull2'
   | 'spell2'
-  | 'spell3';
+  | 'spell3'
+  | 'paladin';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -93,6 +102,12 @@ export interface UnitDef {
   tanker?: boolean;
   capacity?: number;
   minRange?: number;
+  /** Suicide unit: explodes for `basic` damage in `splash` tiles. */
+  explodes?: boolean;
+  /** Can only be seen by enemy scouts/towers. */
+  stealth?: boolean;
+  /** Sees stealthed units. */
+  detector?: boolean;
 }
 
 export interface BuildingDef {
@@ -145,7 +160,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   tanker: { key: 'tanker', domain: 'sea', hp: 90, armor: 10, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.4, cooldown: 1, cost: C(400, 200), time: 20 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.3, tanker: true },
   destroyer: { key: 'destroyer', domain: 'sea', hp: 100, armor: 10, basic: 35, piercing: 0, range: 4, sight: 8, speed: 1.8, cooldown: 2.2, cost: C(700, 350, 700), time: 30 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'cannon', hitsAir: true, hitsGround: true, radius: 1.5 },
   transport: { key: 'transport', domain: 'sea', hp: 150, armor: 0, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.5, cooldown: 1, cost: C(600, 200, 500), time: 25 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.6, capacity: 6 },
-  battleship: { key: 'battleship', domain: 'sea', hp: 150, armor: 15, basic: 130, piercing: 0, range: 6, sight: 8, speed: 1.1, cooldown: 4.5, cost: C(1000, 500, 1000), time: 45 * T, food: 1, producer: 'shipyard', requires: ['keep'], projectile: 'cannon', splash: 1, hitsAir: false, hitsGround: true, radius: 2.0 },
+  battleship: { key: 'battleship', domain: 'sea', hp: 150, armor: 15, basic: 130, piercing: 0, range: 6, sight: 8, speed: 1.1, cooldown: 4.5, cost: C(1000, 500, 1000), time: 45 * T, food: 1, producer: 'shipyard', requires: ['keep', 'foundry'], projectile: 'cannon', splash: 1, hitsAir: false, hitsGround: true, radius: 2.0 },
+  sapper: { key: 'sapper', domain: 'land', hp: 40, armor: 0, basic: 400, piercing: 0, range: 1, sight: 4, speed: 1.6, cooldown: 1, cost: C(700, 250), time: 25 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', splash: 1.3, hitsAir: false, hitsGround: true, radius: 0.55, explodes: true },
+  scout: { key: 'scout', domain: 'air', hp: 150, armor: 2, basic: 0, piercing: 0, range: 0, sight: 9, speed: 3.0, cooldown: 1, cost: C(500, 100), time: 20 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.2, detector: true },
+  submarine: { key: 'submarine', domain: 'sea', hp: 60, armor: 0, basic: 50, piercing: 0, range: 4, sight: 5, speed: 1.3, cooldown: 3.2, cost: C(800, 150, 800), time: 35 * T, food: 1, producer: 'shipyard', requires: ['workshop'], projectile: 'cannon', hitsAir: false, hitsGround: true, radius: 1.3, stealth: true },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -162,11 +180,16 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   stables: { key: 'stables', size: 3, hp: 500, armor: 20, cost: C(1000, 300), time: 40 * T, sight: 3, requires: ['keep'], placement: 'land', buildable: true },
   arcane: { key: 'arcane', size: 3, hp: 500, armor: 20, cost: C(1000, 200), time: 45 * T, sight: 3, requires: ['castle'], trains: ['caster'], researches: ['spell2', 'spell3'], placement: 'land', buildable: true },
   aviary: { key: 'aviary', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 45 * T, sight: 3, requires: ['castle'], trains: ['air'], placement: 'land', buildable: true },
-  shipyard: { key: 'shipyard', size: 3, hp: 1100, armor: 20, cost: C(800, 450), time: 40 * T, sight: 3, requires: [], trains: ['tanker', 'destroyer', 'transport', 'battleship'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], accepts: ['oil', 'lumber'], placement: 'coast', buildable: true },
+  shipyard: { key: 'shipyard', size: 3, hp: 1100, armor: 20, cost: C(800, 450), time: 40 * T, sight: 3, requires: [], trains: ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'], accepts: ['oil', 'lumber'], placement: 'coast', buildable: true },
   oilrig: { key: 'oilrig', size: 3, hp: 650, armor: 20, cost: C(700, 450), time: 35 * T, sight: 3, requires: ['shipyard'], placement: 'oil', buildable: true },
   tower: { key: 'tower', size: 2, hp: 100, armor: 20, cost: C(550, 200), time: 25 * T, sight: 9, requires: [], upgradesTo: ['guardtower', 'cannontower'], placement: 'land', buildable: true },
   guardtower: { key: 'guardtower', size: 2, hp: 130, armor: 20, cost: C(500, 150), time: 25 * T, sight: 9, requires: ['mill'], placement: 'land', buildable: false, weapon: W(4, 12, 6, 1.0, 'arrow', true) },
   cannontower: { key: 'cannontower', size: 2, hp: 160, armor: 20, cost: C(1000, 300), time: 30 * T, sight: 9, requires: ['smith'], placement: 'land', buildable: false, weapon: W(50, 0, 7, 4.0, 'cannon', false, 0.8) },
+  wall: { key: 'wall', size: 1, hp: 60, armor: 20, cost: C(100, 10), time: 6 * T, sight: 1, requires: ['barracks'], placement: 'land', buildable: true },
+  workshop: { key: 'workshop', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 40 * T, sight: 3, requires: ['keep'], trains: ['scout', 'sapper'], placement: 'land', buildable: true },
+  chapel: { key: 'chapel', size: 3, hp: 700, armor: 20, cost: C(900, 500), time: 45 * T, sight: 3, requires: ['castle'], researches: ['paladin'], placement: 'land', buildable: true },
+  refinery: { key: 'refinery', size: 3, hp: 600, armor: 20, cost: C(800, 350, 200), time: 40 * T, sight: 3, requires: ['shipyard'], accepts: ['oil'], placement: 'coast', buildable: true },
+  foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
 };
@@ -184,12 +207,13 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   ranged1: { key: 'ranged1', cost: C(300, 300), time: 40, at: 'mill', requires: [] },
   ranged2: { key: 'ranged2', cost: C(900, 500), time: 50, at: 'mill', requires: ['ranged1'] },
   ranger: { key: 'ranger', cost: C(1500), time: 50, at: 'mill', requires: ['keep'] },
-  ship1: { key: 'ship1', cost: C(700, 100, 1000), time: 50, at: 'shipyard', requires: [] },
-  ship2: { key: 'ship2', cost: C(2000, 250, 3000), time: 60, at: 'shipyard', requires: ['ship1', 'keep'] },
-  hull1: { key: 'hull1', cost: C(500, 500), time: 50, at: 'shipyard', requires: [] },
-  hull2: { key: 'hull2', cost: C(1500, 900), time: 60, at: 'shipyard', requires: ['hull1', 'keep'] },
+  ship1: { key: 'ship1', cost: C(700, 100, 1000), time: 50, at: 'foundry', requires: [] },
+  ship2: { key: 'ship2', cost: C(2000, 250, 3000), time: 60, at: 'foundry', requires: ['ship1', 'keep'] },
+  hull1: { key: 'hull1', cost: C(500, 500), time: 50, at: 'foundry', requires: [] },
+  hull2: { key: 'hull2', cost: C(1500, 900), time: 60, at: 'foundry', requires: ['hull1', 'keep'] },
   spell2: { key: 'spell2', cost: C(2000), time: 50, at: 'arcane', requires: [] },
   spell3: { key: 'spell3', cost: C(2500), time: 60, at: 'arcane', requires: [] },
+  paladin: { key: 'paladin', cost: C(1000), time: 60, at: 'chapel', requires: ['stables'] },
 };
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
@@ -199,7 +223,13 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy' },
   bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2' },
   plague: { key: 'plague', mana: 150, range: 8, target: 'ground', requires: 'spell3', radius: 2.2 },
+  heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin' },
+  runes: { key: 'runes', mana: 75, range: 6, target: 'ground', requires: 'paladin', radius: 1.5 },
 };
+
+/** Spells cavalry learn from the chapel research. */
+export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes' };
+export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Bloodsworn Rider' };
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   crown: ['fireball', 'blizzard', 'polymorph'],
@@ -215,20 +245,20 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', critter: 'Sheep' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', critter: 'Sheep' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep' },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Warden', horn: 'Trapper' };
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', farm: 'Farm', barracks: 'Barracks', mill: 'Sawmill', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
-  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Timber Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
+  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Sawmill', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
+  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Timber Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
-  crown: { melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armor', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: 'Warden Training', siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Blizzard', spell3: 'Polymorph' },
-  horn: { melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armor', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: 'Plague Swarm' },
+  crown: { melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armor', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: 'Warden Training', siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Blizzard', spell3: 'Polymorph', paladin: 'Paladin Order' },
+  horn: { melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armor', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: 'Plague Swarm', paladin: 'Blood Oath' },
 };
 
 export const SPELL_NAMES: Record<SpellKey, string> = {
@@ -238,6 +268,8 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   hexbolt: 'Hex Bolt',
   bloodrage: 'Bloodrage',
   plague: 'Plague Swarm',
+  heal: 'Holy Light',
+  runes: 'Rune Trap',
 };
 
 export const SPELL_DESC: Record<SpellKey, string> = {
@@ -247,6 +279,8 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   hexbolt: 'A bolt of dark magic that withers its target.',
   bloodrage: 'Doubles an ally’s damage and speeds it for a time.',
   plague: 'A cloud of stinging flies that wounds all within it.',
+  heal: 'Restores 40 health to a wounded ally.',
+  runes: 'Lays hidden runes that explode beneath enemies.',
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
@@ -260,7 +294,10 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   tanker: 'Builds oil platforms and hauls oil.',
   destroyer: 'Fast warship. Can hit flying units.',
   transport: 'Carries up to six land units across water.',
-  battleship: 'Heavily armoured ship with long-range guns.',
+  battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
+  sapper: 'Carries a powder keg. Explodes, wrecking walls and buildings.',
+  scout: 'Fast unarmed flyer. Spots hidden submarines.',
+  submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
 };
 
@@ -287,6 +324,7 @@ export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: st
 
 export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) {
   if (k === 'ranged' && researched?.has('ranger')) return RANGER_NAMES[f];
+  if (k === 'cavalry' && researched?.has('paladin')) return PALADIN_NAMES[f];
   return UNIT_NAMES[f][k];
 }
 

@@ -13,6 +13,22 @@ function prep(g: THREE.BufferGeometry, m: THREE.Matrix4) {
   if (!geo.getAttribute('uv')) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.getAttribute('position').count * 2), 2));
   if (!geo.getAttribute('normal')) geo.computeVertexNormals();
   geo.applyMatrix4(m);
+  if (m.determinant() < 0) {
+    // mirrored transform flips triangle winding; swap two vertices per triangle
+    for (const name of Object.keys(geo.attributes)) {
+      const a = geo.getAttribute(name) as THREE.BufferAttribute;
+      const n = a.itemSize;
+      const arr = a.array as Float32Array;
+      for (let t = 0; t < a.count; t += 3)
+        for (let k = 0; k < n; k++) {
+          const i1 = (t + 1) * n + k,
+            i2 = (t + 2) * n + k;
+          const tmp = arr[i1];
+          arr[i1] = arr[i2];
+          arr[i2] = tmp;
+        }
+    }
+  }
   geo.morphAttributes = {};
   return geo;
 }

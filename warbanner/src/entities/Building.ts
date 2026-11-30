@@ -316,6 +316,22 @@ export class Building extends Entity {
     } else this.upgradeTo(it.key as BuildingKey);
   }
 
+  /** Wall connection bitmask (N=1 E=2 S=4 W=8). */
+  links = 0;
+
+  setLinks(links: number) {
+    if (links === this.links || this.dead) return;
+    this.links = links;
+    const vis = this.model.root.visible;
+    this.game.scene.remove(this.model.root);
+    this.model = buildBuildingModel(this.key, this.faction, this.team, links);
+    this.game.scene.add(this.model.root);
+    this.model.root.visible = vis;
+    this.model.root.traverse((o) => (o.userData.entity = this));
+    this.placeModel();
+    this.applyProgress();
+  }
+
   private upgradeTo(key: BuildingKey) {
     const frac = this.hp / this.maxHp;
     this.game.scene.remove(this.model.root);

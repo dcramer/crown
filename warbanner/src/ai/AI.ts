@@ -186,8 +186,12 @@ export class AI {
         ['stables', 1],
         ['barracks', 2],
         ['farm', 7],
+        ['foundry', 1],
+        ['workshop', 1],
         ['tower', 2],
+        ['refinery', 1],
         ['arcane', 1],
+        ['chapel', 1],
         ['aviary', 1],
         ['farm', 10],
       ];
@@ -218,7 +222,7 @@ export class AI {
     }
     this.blocked = { gold: 0, lumber: 0, oil: 0 };
     let spot: [number, number] | null;
-    if (want === 'shipyard') spot = this.coastSpot(hall);
+    if (want === 'shipyard' || want === 'refinery' || want === 'foundry') spot = this.coastSpot(hall, want);
     else if (want === 'tower') {
       const e = this.enemyBase();
       const dx = e.x - hall.cx,
@@ -299,7 +303,7 @@ export class AI {
     return blocked === 0;
   }
 
-  private coastSpot(hall: Building): [number, number] | null {
+  private coastSpot(hall: Building, key: BuildingKey = 'shipyard'): [number, number] | null {
     const m = this.game.map;
     let best: [number, number] | null = null,
       bd = 1e9;
@@ -308,7 +312,7 @@ export class AI {
         const d = Math.hypot(tc(tx) - hall.cx, tc(tz) - hall.cz);
         if (d > 70 || d > bd) continue;
         if (!m.touchesWater(tx, tz, 3)) continue;
-        if (!this.game.canPlace(this.player.team, 'shipyard', tx, tz)) continue;
+        if (!this.game.canPlace(this.player.team, key, tx, tz)) continue;
         // must face open water connected to the sea
         let deep = 0;
         for (let z = tz - 3; z < tz + 6; z++) for (let x = tx - 3; x < tx + 6; x++) if (m.groundAt(x, z) === 3) deep++;
@@ -322,7 +326,7 @@ export class AI {
   private research() {
     const p = this.player;
     if (p.gold < (this.diff === 'easy' ? 2500 : 1200)) return;
-    const wants: ResearchKey[] = ['melee1', 'ranged1', 'armor1', 'ranger', 'melee2', 'ranged2', 'armor2', 'siege1', 'spell2', 'spell3', 'hull1', 'ship1'];
+    const wants: ResearchKey[] = ['melee1', 'ranged1', 'armor1', 'ranger', 'melee2', 'ranged2', 'armor2', 'siege1', 'paladin', 'spell2', 'spell3', 'hull1', 'ship1'];
     for (const r of wants) {
       if (p.researched.has(r) || this.game.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
@@ -350,6 +354,20 @@ export class AI {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
       } else if (b.key === 'aviary' && this.units('air').length < 4) {
         if (p.gold - reserve > 2500) b.enqueue('unit', 'air');
+      } else if (b.key === 'workshop') {
+        if (this.units('scout').length < 1 && p.gold - reserve > 500) b.enqueue('unit', 'scout');
+        else if (this.wave >= 2 && this.units('sapper').length < 2 && p.gold - reserve > 700) b.enqueue('unit', 'sapper');
+      }
+    }
+    // paladins / bloodsworn riders use their spell
+    for (const c of this.units('cavalry')) {
+      if (!c.maxMana || c.order.type === 'cast') continue;
+      if (p.faction === 'crown' && c.mana >= 40) {
+        const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && Math.hypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
+        if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
+      } else if (p.faction === 'horn' && c.mana >= 75) {
+        const foe = this.game.findTarget(c, 7 * TILE, false, true);
+        if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
       }
     }
     // casters: use spells opportunistically
@@ -373,10 +391,14 @@ export class AI {
     const yard = p.buildings.find((b) => b.key === 'shipyard' && b.built && !b.dead);
     if (!yard) return;
     const tankers = this.units('tanker');
-    const ships = this.units('destroyer').length + this.units('battleship').length;
+    const ships = this.units('destroyer').length + this.units('battleship').length + this.units('submarine').length;
     if (yard.queue.length === 0) {
       if (tankers.length < 1 && p.gold >= 600) yard.enqueue('unit', 'tanker');
-      else if (ships < (this.diff === 'hard' ? 5 : 3) && p.oil >= 700 && this.canSpend({ gold: 1000, lumber: 350, oil: 700 })) yard.enqueue('unit', p.has('keep') && Math.random() < 0.35 && p.oil >= 1000 ? 'battleship' : 'destroyer');
+      else if (ships < (this.diff === 'hard' ? 5 : 3) && p.oil >= 700 && this.canSpend({ gold: 1000, lumber: 350, oil: 700 })) {
+        const r = Math.random();
+        const k: UnitKey = p.has('foundry') && p.has('keep') && r < 0.35 && p.oil >= 1000 ? 'battleship' : p.has('workshop') && r > 0.7 ? 'submarine' : 'destroyer';
+        yard.enqueue('unit', k);
+      }
     }
     for (const t of tankers) {
       if (t.order.type !== 'idle') continue;
@@ -393,7 +415,7 @@ export class AI {
       }
     }
     // warships guard the rig / harass
-    for (const s of [...this.units('destroyer'), ...this.units('battleship')]) {
+    for (const s of [...this.units('destroyer'), ...this.units('battleship'), ...this.units('submarine')]) {
       if (s.order.type !== 'idle') continue;
       const rig = p.buildings.find((b) => b.key === 'oilrig' && !b.dead) ?? yard;
       if (this.wave >= 3 && Math.random() < 0.3) {
@@ -405,7 +427,7 @@ export class AI {
 
   private attack() {
     const p = this.player;
-    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
+    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     const need = Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
     if (army.length < need) {
       this.waveT = 25;
@@ -420,7 +442,14 @@ export class AI {
     const tgt = (econ.length && Math.random() < 0.4 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
     for (const u of group) this.attackers.add(u);
-    this.game.issueMove(group, dest.x, dest.z, 'attackMove');
+    const sappers = group.filter((u) => u.def.explodes);
+    const rest = group.filter((u) => !u.def.explodes);
+    this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
+    for (const sp of sappers) {
+      const b = targets.filter((t) => t.key !== 'wall').sort((a, c) => (a.def.weapon ? 0 : 1) - (c.def.weapon ? 0 : 1) || a.distTo(sp.pos.x, sp.pos.z) - c.distTo(sp.pos.x, sp.pos.z))[0];
+      if (b) sp.command({ type: 'attack', target: b });
+    }
+    for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
     const base = this.diff === 'easy' ? 260 : this.diff === 'hard' ? 140 : 190;
     this.waveT = Math.max(100, base - this.wave * 8);
   }
@@ -436,7 +465,7 @@ export class AI {
       if (foe.dead) continue;
       for (const u of p.units) {
         if (u.dead || u.isWorker || u.hidden || this.attackers.has(u) || u.key === 'critter') continue;
-        if (u.order.type === 'attack' || !(u.def.basic + u.def.piercing)) continue;
+        if (u.order.type === 'attack' || !(u.def.basic + u.def.piercing) || u.def.explodes) continue;
         if (!g.canHit(u, foe)) continue;
         if (Math.hypot(u.pos.x - b.cx, u.pos.z - b.cz) < 50) u.command({ type: 'attack', target: foe });
       }

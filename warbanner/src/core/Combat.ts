@@ -39,12 +39,23 @@ interface Area {
   source: Entity;
 }
 
+interface Rune {
+  x: number;
+  z: number;
+  team: number;
+  source: Entity;
+  life: number;
+  mesh: THREE.Mesh;
+}
+
 const tmp = new THREE.Vector3();
 const prev = new THREE.Vector3();
+const runeGeo = new THREE.RingGeometry(0.35, 0.55, 6).rotateX(-Math.PI / 2);
 
 export class Combat {
   private list: Projectile[] = [];
   private areas: Area[] = [];
+  private runes: Rune[] = [];
   private geos: Partial<Record<PKind, () => THREE.Object3D>>;
 
   constructor(private game: Game) {
@@ -155,6 +166,25 @@ export class Combat {
       case 'polymorph':
         if (target instanceof Unit) g.polymorph(target);
         break;
+      case 'heal':
+        if (target instanceof Unit && !target.dead) {
+          target.hp = Math.min(target.maxHp, target.hp + 40);
+          target.aimPoint(tmp);
+          g.fx.magicBurst(tmp, [6, 5, 2], 18);
+        }
+        break;
+      case 'runes':
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const rx = x + (i ? Math.cos(a) * 1.8 : 0),
+            rz = z + (i ? Math.sin(a) * 1.8 : 0);
+          const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+          mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
+          mesh.visible = caster.team === g.localTeam || g.opts.spectate;
+          g.scene.add(mesh);
+          this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
+        }
+        break;
       case 'bloodrage':
         if (target instanceof Unit) {
           target.bloodrageUntil = g.time + 30;
@@ -202,6 +232,27 @@ export class Combat {
       this.list.splice(i, 1);
       if (p.mesh) g.scene.remove(p.mesh);
       this.impact(p, vis);
+    }
+    for (let i = this.runes.length - 1; i >= 0; i--) {
+      const r = this.runes[i];
+      r.life -= dt;
+      r.mesh.rotation.y += dt;
+      let boom = r.life <= 0 ? false : false;
+      if (r.life > 0)
+        for (const e of g.spatial.query(r.x, r.z, 3)) {
+          if (e.team === r.team || e.team === 2 || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
+          if (Math.hypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
+        }
+      if (boom) {
+        tmp.set(r.x, g.map.heightAt(r.x, r.z) + 0.3, r.z);
+        g.fx.explosion(tmp, 1.2);
+        g.sound.play('boom', tmp);
+        this.splashDamage(tmp, TILE * 1.5, r.team, () => 50, r.source, null);
+      }
+      if (boom || r.life <= 0) {
+        g.scene.remove(r.mesh);
+        this.runes.splice(i, 1);
+      }
     }
     for (let i = this.areas.length - 1; i >= 0; i--) {
       const a = this.areas[i];
