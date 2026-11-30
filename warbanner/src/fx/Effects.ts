@@ -374,11 +374,9 @@ export class Effects {
   }
 
   chimney(pos: THREE.Vector3) {
-    if (Math.random() < 0.25) this.puff(pos.x + rand(-0.1, 0.1), pos.y + 0.3, pos.z, false, rand(1.4, 2));
-    return;
-    const sz = rand(0.25, 0.4);
-    this.smoke.spawn({ x: pos.x + rand(-0.1, 0.1), y: pos.y, z: pos.z + rand(-0.1, 0.1), vx: rand(0.4, 0.9), vy: rand(0.9, 1.5), vz: rand(-0.25, 0.25), life: rand(2.4, 3.6), size: sz, sizeEnd: sz * rand(4, 6), r: 0.72, g: 0.72, b: 0.72, r2: 0.95, g2: 0.95, b2: 0.95, a: 0.5, drag: 0.35, rotV: rand(-0.6, 0.6) });
+    if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(1.4, 2));
   }
+
 
   /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
   private tongue(x: number, y: number, z: number, s: number) {
@@ -479,9 +477,14 @@ export class Effects {
   private puff(x: number, y: number, z: number, dark: boolean, life = 1.6) {
     if (this.sfx.length > 260) return;
     const m = puffSprite(dark);
+    // chimney smoke: small see-through wisps that climb fast (a solid grey blob read as a rock);
+    // fire smoke: full-size billows, still slightly see-through so a burning building shows
+    if (!dark) m.scale.multiplyScalar(0.62);
+    m.userData.op = dark ? 0.85 : 0.72;
+    (m.material as THREE.MeshBasicMaterial).opacity = m.userData.op;
     m.position.set(x, y, z);
     this.scene.add(m);
-    this.sfx.push({ m, t: 0, life, fps: 0, vy: rand(0.9, 1.5), vx: rand(0.2, 0.6), loop: false });
+    this.sfx.push({ m, t: 0, life, fps: 0, vy: dark ? rand(0.9, 1.5) : rand(1.4, 2.1), vx: rand(0.2, 0.6), loop: false });
   }
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
@@ -519,7 +522,7 @@ export class Effects {
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
         // pixel smoke grows through its frames, lightens as it rises and fades out at the end
-        mm.opacity = 1 - Math.max(0, (k - 0.6) / 0.4) * 0.7;
+        mm.opacity = (f.m.userData.op ?? 1) * (1 - Math.max(0, (k - 0.6) / 0.4));
         mm.color.lerp(new THREE.Color(0xb4b4b4), dt * 0.8);
       }
       const n = f.m.userData.frames as number;
