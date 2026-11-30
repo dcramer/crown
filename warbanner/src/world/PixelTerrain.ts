@@ -374,8 +374,12 @@ export class PixelTerrain {
           this.put(x, y, this.tile(T.rock, x, y));
           continue;
         }
-        // 2px-cluster rag on the earth line so pads and paths never read as smooth scallops
-        const dirt = this.field(x, y, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
+        // 2px-cluster rag on the earth line
+        // the earth field is sampled through a slow domain warp (up to ~half a tile) so its edge
+        // bends into organic curves instead of following the 16px tile staircase
+        const dwx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)),
+          dwy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22));
+        const dirt = this.field(dwx, dwy, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         const hb = hash2(x, y, 77);
         // grass tufts overhang the earth: 1x2 blades poking over the rim
         if (dirt > 0.5 && dirt < 0.525 && hash2(x, y >> 1, 79) < 0.45) {
@@ -398,7 +402,8 @@ export class PixelTerrain {
         }
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
-        const pn = this.noise(this.noiseB, (x * 3) % (SIZE - 8), (y * 3) % (SIZE - 8));
+        // meadow-scale variation: broad, gentle regions of lighter and darker sward
+        const pn = this.noise(this.noiseB, x % (SIZE - 8), y % (SIZE - 8));
         const patch = pn > 0.66 ? 1 : pn < 0.3 ? -1 : 0;
         let k = 2 + patch * 0;
         if (hb < 0.16) k = 1; // darker blade
