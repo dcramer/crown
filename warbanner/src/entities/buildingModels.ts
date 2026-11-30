@@ -122,7 +122,7 @@ function clutter(g: THREE.Group, m: Mats, S: number) {
   }
 }
 
-function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, opts: { door?: boolean; windows?: number; roof?: THREE.Material } = {}) {
+function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, opts: { door?: boolean; windows?: number; roof?: THREE.Material; noDormers?: boolean } = {}) {
   const g = new THREE.Group();
   g.add(at(box(w, 0.45, d, m.stone), 0, 0.22, 0));
   g.add(at(box(w - 0.1, h, d - 0.1, m.plaster), 0, 0.45 + h / 2, 0));
@@ -170,6 +170,35 @@ function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, op
       band.rotation.x = sgn * slope;
       g.add(band);
     }
+  // darker eave underside band all round, and value banding across the shingle rows
+  for (const z of [d / 2 + 0.2, -d / 2 - 0.2]) g.add(at(box(w + 0.55, 0.14, 0.24, m.woodDark), 0, 0.45 + h - 0.02, z));
+  const tilt = Math.atan2(roofH, d / 2 + 0.25);
+  const slopeLen = Math.hypot(roofH, d / 2 + 0.25);
+  for (const sgn of [-1, 1])
+    for (let r = 0; r < 4; r++) {
+      const f = (r + 0.5) / 4;
+      const band = box(w + 0.5, 0.03, slopeLen / 8, r % 2 ? m.woodDark : m.stoneDark);
+      band.position.set(0, 0.45 + h + roofH * (1 - f) + 0.05, sgn * (d / 2 + 0.25) * f);
+      band.rotation.x = sgn * tilt;
+      (band.material as THREE.Material) = r % 2 ? m.woodDark : m.roof;
+      band.scale.set(1, 1, 1);
+      if (r % 2 === 0) continue;
+      g.add(band);
+    }
+  // dormers break up long rooflines
+  if (w >= 3 && !opts.noDormers) {
+    const nD = w >= 4.5 ? 2 : 1;
+    for (let i = 0; i < nD; i++) {
+      const x = nD === 1 ? 0 : (i - 0.5) * w * 0.45;
+      const dm = new THREE.Group();
+      dm.add(at(box(0.6, 0.5, 0.5, m.plaster), 0, 0.25, 0), at(box(0.36, 0.3, 0.04, m.window), 0, 0.25, 0.26), at(box(0.66, 0.06, 0.56, m.woodDark), 0, 0.02, 0));
+      const dr = gable(0.75, 0.6, 0.35, opts.roof ?? m.roof);
+      dr.position.y = 0.5;
+      dm.add(dr);
+      dm.position.set(x, 0.45 + h + roofH * 0.38, (d / 2 + 0.25) * 0.55);
+      g.add(dm);
+    }
+  }
   // eave boards and gable bargeboards
   for (const z of [d / 2 + 0.28, -d / 2 - 0.28]) g.add(at(box(w + 0.62, 0.08, 0.1, m.woodDark), 0, 0.45 + h + 0.04, z));
   for (const x of [w / 2 + 0.3, -w / 2 - 0.3])
@@ -516,7 +545,7 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     // awning & anvil
     for (let i = 0; i < 6; i++) g.add(at(box(0.34, 0.08, 1.4, i % 2 ? m.canvas : m.cloth), 0.75 + i * 0.34, 1.9, 1.4, 0.25));
     g.add(at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 2.5, 0.95, 2.0), at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 0.7, 0.95, 2.0));
-    g.add(at(box(0.94, 0.5, 0.94, m.black), 0.8, 4.25, -1.3));
+    
     g.add(at(box(0.5, 0.25, 0.25, m.iron), 1.6, 0.75, 1.3), at(box(0.25, 0.4, 0.2, m.iron), 1.6, 0.4, 1.3), at(cyl(0.28, 0.28, 0.4, 10, m.wood), 0.9, 0.35, 1.0));
     house.add(at(box(1.05, 0.15, 1.05, m.stoneDark), 1.2, 4.5, -0.6), at(box(1.15, 0.08, 1.15, m.black), 1.2, 4.6, -0.6));
     const sridge = cyl(0.11, 0.11, 3.9, 8, m.roof);

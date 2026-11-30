@@ -242,6 +242,9 @@ export class Effects {
   }
 
   explosion(pos: THREE.Vector3, scale: number) {
+    this.glow.spawn({ x: pos.x, y: pos.y + 0.5 * scale, z: pos.z, life: 0.12, size: 2.6 * scale, sizeEnd: 3.4 * scale, r: 2.4, g: 1.5, b: 0.5 });
+    this.flames.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 2, life: 0.35, size: 1.6 * scale, sizeEnd: 0.5 * scale, r: 1, g: 0.85, b: 0.6, r2: 0.8, g2: 0.25, b2: 0.05, a: 1 });
+    for (let i = 0; i < 6 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-5, 5) * scale, vy: rand(3, 8) * scale, vz: rand(-5, 5) * scale, life: rand(0.6, 1.1), size: rand(0.08, 0.15), r: 2.2, g: 1.0, b: 0.25, gravity: 9, drag: 0.6 });
     for (let i = 0; i < 6 + scale * 4; i++) {
       const a = Math.random() * Math.PI * 2,
         sp = rand(1, 4) * scale;

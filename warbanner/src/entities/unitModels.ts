@@ -364,7 +364,7 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   } else {
     // caster
     h = horn
-      ? humanoid({ m, horn, torso: m.black, legs: m.black, arms: m.black, robe: m.black, head: hornHead(1.1, (hh, mm) => hh.add(at(sphere(0.19, mm.cloth, 10, 7, Math.PI * 0.6), 0, 0.02, -0.03))), right: staff(m, true), pose: 'cast', bulk: 1.05, extra: (t) => t.add(at(box(0.48, 0.1, 0.32, m.cloth), 0, 0.44, 0), at(sphere(0.07, m.bone, 6, 5), 0.18, 0.2, 0.15), at(sphere(0.07, m.bone, 6, 5), -0.15, 0.25, 0.15)) })
+      ? humanoid({ m, horn, torso: m.leather, legs: m.fur, arms: m.skin, robe: m.fur, head: hornHead(1.1, (hh, mm) => hh.add(at(sphere(0.19, mm.cloth, 10, 7, Math.PI * 0.6), 0, 0.02, -0.03))), right: staff(m, true), pose: 'cast', bulk: 1.05, extra: (t) => t.add(at(box(0.48, 0.1, 0.32, m.cloth), 0, 0.44, 0), at(sphere(0.07, m.bone, 6, 5), 0.18, 0.2, 0.15), at(sphere(0.07, m.bone, 6, 5), -0.15, 0.25, 0.15)) })
       : humanoid({ m, horn, torso: m.cloth, legs: m.cloth, arms: m.cloth, robe: m.cloth, head: wizardHat, right: staff(m, false), pose: 'cast', extra: (t) => t.add(at(box(0.08, 0.5, 0.02, m.gold), 0, 0.28, 0.15), at(box(0.06, 0.25, 0.02, m.white), 0, -0.05, 0.16)) });
     // staff points up at rest
     h.handR.children[0]?.rotation.set(0, 0, 0);
@@ -513,7 +513,7 @@ function wingGeometry(len: number, chord: number, bat: boolean) {
       s.lineTo(len * 1.0, -chord * 0.05);
       for (let i = 0; i < 6; i++) {
         const x = len * (1 - i * 0.15);
-        s.lineTo(x - len * 0.05, -chord * (0.45 + (i % 2) * 0.12));
+        s.lineTo(x - len * 0.05, -chord * (0.47 + (i % 2) * 0.05));
       }
       s.lineTo(0, -chord * 0.5);
     }
@@ -551,7 +551,7 @@ function flyer(faction: Faction, m: Mats): Model {
       inner.visible = false;
       const layers: [number, number, THREE.Material, number][] = [
         [1.55, 1.05, m.fur, -0.04],
-        [1.2, 0.85, m.white, 0.0],
+        [1.2, 0.85, m.canvas, 0.0],
         [0.85, 0.6, m.feather, 0.04],
       ];
       for (const [len, chord, mat, y] of layers) {

@@ -175,7 +175,7 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     horse: S({ color: crown ? 0xf0ece4 : 0x5b4535, roughness: 0.75 }),
     feather: S({ color: crown ? 0x8a6a42 : 0x5a1612, roughness: 0.8 }),
     scale: S({ color: 0x7a1a14, roughness: 0.45, metalness: 0.2 }),
-    oil: S({ color: 0x14121a, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.82, emissive: new THREE.Color(0.05, 0.02, 0.08), emissiveIntensity: 1 }),
+    oil: S({ color: 0x0c0a08, roughness: 0.04, metalness: 0.5, transparent: true, opacity: 0.7 }),
     ember: S({ color: 0x2a0c04, emissive: new THREE.Color(1, 0.32, 0.06), emissiveIntensity: 0.9, roughness: 1 }),
     earth: S({ color: crown ? 0x5c4a36 : 0x4a3a2a, roughness: 1, map: thatchTex }, 'tex'),
     goldOre: S({ color: 0xffc94a, roughness: 0.25, metalness: 1, emissive: new THREE.Color(0.5, 0.32, 0.05), emissiveIntensity: 0.6 }),

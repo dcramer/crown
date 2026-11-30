@@ -154,7 +154,7 @@ export class HUD {
   }
 
   message(text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
-    const el = h('div', `msg ${kind}`);
+    const el = h('div', `msg ${kind === 'info' ? 'note' : kind}`);
     el.textContent = text;
     this.msgs.appendChild(el);
     while (this.msgs.children.length > 6) this.msgs.firstElementChild!.remove();
