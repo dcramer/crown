@@ -1,3 +1,35 @@
+# Two browser RTS games
+
+This repo holds two games built with Three.js, TypeScript and Vite. Everything is procedural (terrain, models, textures, icons, sound and music), so there are no asset files.
+
+```bash
+npm install
+npm run dev        # Shardfall at /, Warbanner at /warbanner/
+npm run build      # typecheck + production bundle in dist/
+```
+
+---
+
+# Warbanner: Crown & Horn
+
+A homage to the classic fantasy RTS of the mid-90s: two mirrored factions, one 1v1 map, and the full classic rule set.
+
+- **Factions:** the *Kingdom of Valmire* (Serf, Halberdier, Longbowman/Warden, Knight, Mangonel, Magus, Skyhawk Rider, and ships: Oil Barge, Cutter, Cog, Galleon) against the *Grimhorn Warbands* (Drudge, Marauder, Spearhurler/Trapper, Tusk Rider, Skullflinger, Hexer, Ember Drake, and ships: Oil Hauler, Longship, War Raft, Dreadhulk).
+- **Economy:** gold mines that run dry, trees that are chopped down one by one, offshore oil seeps worked by platforms and barges, and food from farms.
+- **Building:** workers construct, repair, and can cancel for a 75% refund. Town Hall upgrades to Keep, then Castle. Watchtowers upgrade to guard or cannon towers. Shipyards must be on the coast.
+- **Tech:** weapon and armor upgrades, ranged upgrades with Warden/Trapper training, siege and ship upgrades, and spell research.
+- **Spells:** Fireball, Blizzard and Polymorph (Magus). Hex Bolt, Bloodrage and Plague Swarm (Hexer).
+- **Orders:** move, stop, attack, attack-move, patrol, stand ground, attack ground, harvest, return goods, repair, build, board and unload transports, and rally points.
+- **Combat:** classic armor and piercing damage, units that hit ground or air, splash damage, siege minimum range, burning buildings, corpses and rubble.
+- **The rest:** fog of war (shroud plus explored fog), minimap, groups of up to 9, control groups, game speed, a pause menu and an end-of-match tally.
+- **AI:** builds through the tech tiers, expands when its mine runs low, runs a small navy, researches and sends escalating attack waves. Easy, Normal and Hard. The main menu shows a live AI-vs-AI battle, and "Watch the AI Battle" lets you spectate one.
+
+Direct links: `/warbanner/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/warbanner/?gallery=units` or `?gallery=buildings` for the model gallery.
+
+Code lives in `warbanner/src`: `core/` (game loop, data, player, combat, camera), `world/` (map generation, terrain, water, forest, decor, fog, pathfinding), `entities/` (units, buildings, procedural models), `ui/` (console HUD, input, icons, gallery), `ai/`, `audio/`, `fx/`.
+
+---
+
 # Shardfall
 
 A browser real-time strategy game in the classic base-building mould: harvest glowing Lumenite crystals, build a base, train an army and wipe out the Crimson Ascendancy.
