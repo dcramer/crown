@@ -1075,7 +1075,7 @@ export class Unit extends Entity {
         oz = nz - u.pos.z;
       const d = Math.hypot(ox, oz);
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
-      const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 1.45 : 1);
+      const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 1.8 : 1);
       if (d < min && d > 1e-4) {
         const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.2 : 1);
         sx += (ox / d) * push;

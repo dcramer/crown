@@ -152,6 +152,27 @@ const shadowGeo = (() => {
   return g;
 })();
 
+/** A cast shadow cut from the building's own silhouette, offset to the lower right. */
+function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
+  const src = sheet.canvas;
+  const fw = sheet.fw,
+    fh = sheet.fh;
+  const ctx = src.getContext('2d')!;
+  const col = sheet.cols - 1; // the built frame
+  const d = ctx.getImageData(col * fw, 0, fw, fh).data;
+  const ox = 4,
+    oy = 2;
+  const p = new Pix(fw + ox, fh + oy);
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++) if (d[(y * fw + x) * 4 + 3] > 0) p.set(x + ox, y + oy, 0x0c2410);
+  const t = makeTexture(p.toCanvas());
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false }));
+  m.scale.set((fw + ox) / PPU, (fh + oy) / PPU, 1);
+  m.position.set(body.position.x + ox / 2 / PPU, body.position.y - oy / 2 / PPU, body.position.z - 0.02);
+  m.renderOrder = -3;
+  return m;
+}
+
 const bShadowTex = new Map<number, THREE.Texture>();
 function buildingShadow(size: number) {
   const S = size * 16;
@@ -300,7 +321,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a dithered cast shadow to the lower right gives the compound some volume
-  if (key !== 'oilpatch' && key !== 'oilrig') root.add(buildingShadow(art.size));
+  if (key !== 'oilpatch' && key !== 'oilrig') root.add(silhouetteShadow(sheet, body));
   const mat = body.material as THREE.MeshBasicMaterial;
   let workT = 0;
   return {

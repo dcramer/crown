@@ -65,8 +65,23 @@ export class PixelTerrain {
       this.noiseA[i] = vnoise(x / 5, y / 5, 11) * 0.6 + vnoise(x / 2, y / 2, 12) * 0.4;
       this.noiseB[i] = vnoise(x / 18, y / 18, 21) * 0.65 + vnoise(x / 7, y / 7, 22) * 0.35;
     }
-    this.leafy = [1, 3, 1, 2].map((c) => stampOf(cell('trees', c, 0)));
-    this.pines = [stampOf(cell('pines', 1, 0))];
+    // the pack's trees, with the mint highlights pulled into the palette's greens,
+    // plus darker crowns so a wood reads as a mass rather than a pattern
+    const fix = (p: Pix) => {
+      const q = p.clone();
+      for (let i = 0; i < q.px.length; i++) {
+        const v = q.px[i];
+        if (!v) continue;
+        const r = (v >> 16) & 255,
+          g = (v >> 8) & 255,
+          b = v & 255;
+        if (g > r && b > r * 1.25 && b > 100) q.px[i] = 0x1000000 | (b > 170 ? 0x8ad67a : 0x5d9c56);
+      }
+      return q;
+    };
+    const base = [1, 3, 2].map((c) => fix(cell('trees', c, 0)));
+    this.leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)].map(stampOf);
+    this.pines = [fix(cell('pines', 1, 0)), tint(fix(cell('pines', 1, 0)), 0.8)].map(stampOf);
     // a low dark stump with a pale cut top (the pack's stumps read as fence posts)
     const st = new Pix(16, 16);
     st.stamp(4, 10, ['.kkkkk.', 'kccccck', 'kbcbcbk', 'kbbbbbk', '.kkkkk.'], { k: 0x171717, c: 0xd3a061, b: 0x50391c });
@@ -281,7 +296,10 @@ export class PixelTerrain {
             else if (ly === 1 && lx === 1) wc = this.tile(T.water[Math.min(4, band + 1)], x, y);
           }
           // the surf rim is bright white foam, edged by the pale shallows
-          if (band === 0) wc = e < 0.045 ? 0xf2f6ee : this.tile(T.water[0], x, y);
+          if (band === 0) {
+            const foam = e > 0.02 && e < 0.07 && hash2(x >> 1, y, 83) < 0.55;
+            wc = foam ? 0xf2f6ee : this.tile(T.water[1], x, y);
+          }
           this.put(x, y, wc, true, band === 0);
           continue;
         }
@@ -365,8 +383,11 @@ export class PixelTerrain {
           let edge = 0;
           for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!m.trees[(tz + dz) * N + tx + dx]) edge++;
           const pine = edge > 0 ? h < 0.3 : h < 0.12;
+          const pick = hash2(sx, sz, 54);
+          // edges keep the bright crowns; the deep interior is darker
+          const idx = pine ? (edge ? 0 : 1) : edge ? Math.floor(pick * 3) : 3 + Math.floor(pick * 4);
           const set = pine ? this.pines : this.leafy;
-          this.stamp(set[Math.floor(hash2(sx, sz, 54) * set.length)], bx, by, R, h > 0.5);
+          this.stamp(set[Math.min(set.length - 1, idx)], bx, by, R, h > 0.5);
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,

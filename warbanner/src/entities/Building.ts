@@ -437,8 +437,8 @@ export class Building extends Entity {
     const stage = this.neutral || this.key === 'wall' ? 0 : hpf < 0.25 ? 2 : hpf < 0.55 ? 1 : 0;
     if (stage === this.damageStage) return;
     this.damageStage = stage;
-    this.sprite.setTint(stage === 2 ? 0.62 : stage === 1 ? 0.82 : 1);
-    if (stage) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
+    this.sprite.setTint(stage === 2 ? 0.78 : stage === 1 ? 0.9 : 1);
+    if (stage === 2) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
     if (stage >= 0) return;
     const g = new THREE.Group();
     const mats = [rubbleStone, rubbleWood, rubbleChar];

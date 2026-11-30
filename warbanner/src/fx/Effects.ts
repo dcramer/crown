@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
+import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../world/FogOfWar';
@@ -211,7 +212,7 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.8);
+    this.decal(this.scorchTex, pos.x, pos.z, size * 0.7, 30, 0.45);
   }
 
   /** Expanding shockwave ring on the ground. */
@@ -240,7 +241,45 @@ export class Effects {
     this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
   }
   rubble(pos: THREE.Vector3, size: number) {
-    this.decal(this.rubbleTex, pos.x, pos.z, size * 1.15, 120);
+    // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges
+    const px = Math.round(size * 8);
+    const p = new Pix(px, px);
+    const R2 = px / 2;
+    p.ellipse(R2, R2, R2 - 1, R2 * 0.8, 0x7a5434);
+    p.ellipse(R2 - 1, R2 - 1, R2 * 0.7, R2 * 0.55, 0x5a3e24);
+    let s = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
+    const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+    for (let i = 0; i < px * 1.2; i++) {
+      const x = Math.floor(rnd() * (px - 6)) + 2,
+        y = Math.floor(rnd() * (px - 6)) + 2;
+      if (Math.hypot(x - R2, (y - R2) * 1.25) > R2 - 3) continue;
+      if (rnd() < 0.6) {
+        // a stone: lit top, dark base
+        p.rect(x, y, 3, 2, 0x818181);
+        p.rect(x, y, 3, 1, 0xb1b1b1);
+        p.set(x + 2, y + 1, 0x515151);
+      } else {
+        // a charred plank
+        p.rect(x, y, 4, 1, 0x50391c);
+        p.set(x, y, 0x93674d);
+      }
+    }
+    p.outline(0x171717);
+    const tex = new THREE.CanvasTexture(p.toCanvas());
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    const d = this.decals[this.dci++ % this.decals.length];
+    d.mat.map = tex;
+    d.mat.needsUpdate = true;
+    d.mesh.position.set(pos.x, 0.02, pos.z);
+    d.mesh.scale.set(px / 8, 1, px / 8);
+    d.mesh.rotation.y = 0;
+    d.mesh.visible = true;
+    d.life = 120;
+    d.max = 120;
+    d.mat.opacity = 1;
+    d.mat.userData.base = 1;
+    return;
   }
 
   ping(pos: THREE.Vector3, color: THREE.ColorRepresentation) {
