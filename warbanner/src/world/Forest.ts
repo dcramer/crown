@@ -18,6 +18,9 @@ function vc(geo: THREE.BufferGeometry, top: THREE.Color, bottom: THREE.Color, y0
   for (let i = 0; i < pos.count; i++) {
     const t = Math.min(1, Math.max(0, (pos.getY(i) - y0) / (y1 - y0)));
     tmp.copy(bottom).lerp(top, t);
+    // painterly per-vertex leaf variation
+    const v = 0.86 + ((Math.sin(pos.getX(i) * 12.9 + pos.getY(i) * 78.2 + pos.getZ(i) * 37.7) * 43758.5) % 1 + 1) % 1 * 0.28;
+    tmp.multiplyScalar(v);
     c[i * 3] = tmp.r;
     c[i * 3 + 1] = tmp.g;
     c[i * 3 + 2] = tmp.b;
@@ -69,7 +72,6 @@ function oak(): THREE.BufferGeometry {
     [-0.5, 1.7, -0.2, 0.66],
     [0.15, 2.45, -0.25, 0.65],
     [-0.25, 2.25, 0.4, 0.55],
-    [0.35, 1.9, -0.5, 0.55],
   ];
   blobs.forEach(([x, y, z, r], i) => {
     const s = jitter(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 0.14, i + 7);
@@ -136,7 +138,7 @@ export class Forest {
           const oz = count === 1 ? 0.5 + (rng() - 0.5) * 0.5 : k === 0 ? 0.25 + rng() * 0.2 : 0.6 + rng() * 0.2;
           const x = (tx + ox) * TILE,
             z = (tz + oz) * TILE;
-          const s = (count === 1 ? 1.45 : 1.1) * (0.82 + rng() * 0.35);
+          const s = (count === 1 ? 1.25 : 0.98) * (0.82 + rng() * 0.35);
           q.setFromAxisAngle(up, rng() * Math.PI * 2);
           const m = new THREE.Matrix4().compose(new THREE.Vector3(x, map.heightAt(x, z) - 0.05, z), q, new THREE.Vector3(s, s * (0.9 + rng() * 0.3), s));
           const c = new THREE.Color().setHSL(0.24 + (rng() - 0.5) * 0.1, 0.28 + rng() * 0.22, 0.28 + rng() * 0.22);

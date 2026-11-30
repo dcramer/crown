@@ -132,6 +132,19 @@ function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, op
   roof.position.y = 0.45 + h;
   g.add(roof);
   g.add(at(box(0.12, 0.12, w + 0.7, m.woodDark), 0, 0.45 + h + roofH, 0, 0, HALF_PI));
+  // ridge roll and slope bands give roofs a hand-made texture from above
+  const ridge = cyl(0.13, 0.13, w + 0.62, 8, opts.roof ?? m.roof);
+  ridge.rotation.z = HALF_PI;
+  ridge.position.y = 0.45 + h + roofH;
+  g.add(ridge);
+  const slope = Math.atan2(roofH, d / 2 + 0.25);
+  for (const sgn of [-1, 1])
+    for (const f of [0.33, 0.66]) {
+      const band = box(w + 0.55, 0.05, 0.1, m.woodDark);
+      band.position.set(0, 0.45 + h + roofH * (1 - f) + 0.03, sgn * (d / 2 + 0.25) * f);
+      band.rotation.x = sgn * slope;
+      g.add(band);
+    }
   // eave boards and gable bargeboards
   for (const z of [d / 2 + 0.28, -d / 2 - 0.28]) g.add(at(box(w + 0.62, 0.08, 0.1, m.woodDark), 0, 0.45 + h + 0.04, z));
   for (const x of [w / 2 + 0.3, -w / 2 - 0.3])
@@ -459,7 +472,9 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     house.position.set(-0.4, 0.15, -0.7);
     g.add(house);
     // awning & anvil
-    g.add(at(box(2.0, 0.08, 1.4, m.canvas), 1.6, 1.9, 1.4, 0.25), at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 2.5, 0.95, 2.0), at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 0.7, 0.95, 2.0));
+    for (let i = 0; i < 6; i++) g.add(at(box(0.34, 0.08, 1.4, i % 2 ? m.canvas : m.cloth), 0.75 + i * 0.34, 1.9, 1.4, 0.25));
+    g.add(at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 2.5, 0.95, 2.0), at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 0.7, 0.95, 2.0));
+    g.add(at(box(0.94, 0.5, 0.94, m.black), 0.8, 4.25, -1.3));
     g.add(at(box(0.5, 0.25, 0.25, m.iron), 1.6, 0.75, 1.3), at(box(0.25, 0.4, 0.2, m.iron), 1.6, 0.4, 1.3), at(cyl(0.28, 0.28, 0.4, 10, m.wood), 0.9, 0.35, 1.0));
     const fire = marker(-1.0, 0.9, 1.3);
     g.add(fire);
@@ -715,6 +730,13 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
       g.add(f);
     }
     g.add(at(box(2.6, 0.04, 2.6, m.woodDark), 0.5, 0.08, 0.5), at(cyl(0.3, 0.3, 0.45, 10, m.hay), 1.1, 0.3, -0.9), at(box(0.8, 0.25, 0.3, m.wood), 0.3, 0.2, 0.9));
+    // a few goats in the pen
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
+      const goat = goatModel(m, Math.random() < 0.5);
+      goat.position.set(-0.1 + Math.random() * 1.4, 0.06, -0.1 + Math.random() * 1.4);
+      goat.rotation.y = Math.random() * Math.PI * 2;
+      g.add(goat);
+    }
     const s = skull(m, 0.8);
     s.position.set(-1.7, 1.0, 1.7);
     g.add(s, at(cyl(0.04, 0.04, 1.0, 4, m.wood), -1.7, 0.5, 1.7));
@@ -902,6 +924,17 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     return { body: g, height: 4.6, emitters: [{ obj: b.userData.fire, kind: 'fire' }] };
   },
 };
+
+function goatModel(m: Mats, dark: boolean) {
+  const coat = dark ? m.fur : m.white;
+  const g = new THREE.Group();
+  const body = sphere(0.22, coat, 8, 6);
+  body.scale.set(0.8, 0.75, 1.3);
+  body.position.y = 0.38;
+  g.add(body, at(sphere(0.11, coat, 7, 5), 0, 0.5, 0.3), at(cone(0.025, 0.14, 4, m.bone), 0.05, 0.62, 0.27, -0.5), at(cone(0.025, 0.14, 4, m.bone), -0.05, 0.62, 0.27, -0.5));
+  for (const [x, z] of [[-0.09, 0.15], [0.09, 0.15], [-0.09, -0.15], [0.09, -0.15]]) g.add(at(box(0.05, 0.26, 0.05, m.black), x, 0.13, z));
+  return g;
+}
 
 function blade1(m: Mats) {
   return group(at(cyl(0.025, 0.025, 1.2, 4, m.woodDark), 0, 0, 0), at(box(0.35, 0.28, 0.03, m.steel), 0.12, 0.45, 0));

@@ -158,7 +158,11 @@ export class GameRenderer {
     const meshes: THREE.Mesh[] = [];
     o.traverse((c) => {
       const m = c as THREE.Mesh;
-      if (m.isMesh && !m.userData.isHull && m.visible && !(m.material as THREE.Material).transparent) meshes.push(m);
+      if (!m.isMesh || m.userData.isHull || !m.visible || (m.material as THREE.Material).transparent) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const sc = m.getWorldScale(new THREE.Vector3());
+      if (m.geometry.boundingSphere!.radius * Math.max(sc.x, sc.y, sc.z) < 0.16) return;
+      meshes.push(m);
     });
     for (const m of meshes) {
       const hull = new THREE.Mesh(hullGeometry(m.geometry), hullMaterial);

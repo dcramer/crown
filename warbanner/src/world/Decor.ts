@@ -61,6 +61,19 @@ function reeds(): THREE.BufferGeometry {
   return g;
 }
 
+function bush(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const blobs: [number, number, number, number][] = [
+    [0, 0.32, 0, 0.42],
+    [0.32, 0.24, 0.12, 0.3],
+    [-0.28, 0.22, -0.1, 0.3],
+  ];
+  for (const [x, y, z, r] of blobs) parts.push(colorize(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), new THREE.Color(0.03, 0.08, 0.02), new THREE.Color(0.12, 0.22, 0.05), 0.7));
+  const g = mergeGeometries(parts)!;
+  g.computeVertexNormals();
+  return g;
+}
+
 function pebble(): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry(0.12, 0);
   g.scale(1, 0.6, 1);
@@ -105,12 +118,14 @@ export class Decor {
       'sway',
     );
     const rockMat = patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }), undefined, 'rock');
-    const lists = { tuft: [] as THREE.Matrix4[], flower: [] as THREE.Matrix4[], reed: [] as THREE.Matrix4[], pebble: [] as THREE.Matrix4[], boulder: [] as THREE.Matrix4[] };
+    const rockMat2 = patchFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), undefined, 'bush');
+    const lists = { tuft: [] as THREE.Matrix4[], flower: [] as THREE.Matrix4[], reed: [] as THREE.Matrix4[], pebble: [] as THREE.Matrix4[], boulder: [] as THREE.Matrix4[], bush: [] as THREE.Matrix4[] };
+    const bcol: THREE.Color[] = [];
     const fcol: THREE.Color[] = [];
     const tcol: THREE.Color[] = [];
     const q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0);
-    const tiles: Record<string, number[]> = { tuft: [], flower: [], reed: [], pebble: [], boulder: [] };
+    const tiles: Record<string, number[]> = { tuft: [], flower: [], reed: [], pebble: [], boulder: [], bush: [] };
     const place = (list: THREE.Matrix4[], x: number, z: number, s: number, yOff = 0) => {
       q.setFromAxisAngle(up, rng() * Math.PI * 2);
       const name = Object.keys(lists).find((k) => lists[k as keyof typeof lists] === list)!;
@@ -135,6 +150,13 @@ export class Decor {
             fcol.push(palette[Math.floor(rng() * palette.length)]);
           }
           if (map.shore[i] === 1 && rng() < 0.55) place(lists.reed, x0 + rng() * TILE, z0 + rng() * TILE, 0.9 + rng() * 0.5, -0.1);
+          // shrubs fringe the forests and dot open fields
+          let nearTree = false;
+          for (let dz = -1; dz <= 1 && !nearTree; dz++) for (let dx = -1; dx <= 1; dx++) if (map.hasTree(tx + dx, tz + dz)) nearTree = true;
+          if (rng() < (nearTree ? 0.35 : 0.025) && map.shore[i] > 1) {
+            place(lists.bush, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.6, -0.05);
+            bcol.push(new THREE.Color().setHSL(0.22 + rng() * 0.08, 0.35, 0.4 + rng() * 0.2).multiplyScalar(1.6));
+          }
         } else if (g === Ground.Dirt && !map.trees[i]) {
           if (rng() < 0.6) place(lists.pebble, x0 + rng() * TILE, z0 + rng() * TILE, 0.6 + rng() * 1.2, 0.02);
           if (rng() < 0.3) {
@@ -172,6 +194,7 @@ export class Decor {
     make(reeds(), swayMat, lists.reed, undefined, true);
     make(pebble(), rockMat, lists.pebble);
     make(boulder(), rockMat, lists.boulder, undefined, true);
+    make(bush(), rockMat2, lists.bush, bcol);
   }
 
   /** Remove clutter under a new building footprint. */

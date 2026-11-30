@@ -117,7 +117,8 @@ export class Effects {
   ) {
     this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
     this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
-    this.flames = new ParticleSystem(3000, makeFlameSprite(), true);
+    this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
+    this.flames.mesh.renderOrder = 9;
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
@@ -298,7 +299,7 @@ export class Effects {
 
   /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
   private tongue(x: number, y: number, z: number, s: number) {
-    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.4, 0.7), size: rand(0.55, 0.9) * s, sizeEnd: rand(0.15, 0.3) * s, r: 0.62, g: 0.24, b: 0.05, r2: 0.42, g2: 0.06, b2: 0.01, a: 0.75, rot: rand(-0.15, 0.15), drag: 1.2 });
+    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.4, 0.7), size: rand(0.6, 1.0) * s, sizeEnd: rand(0.15, 0.3) * s, r: 1.0, g: 0.5, b: 0.12, r2: 0.72, g2: 0.12, b2: 0.02, a: 0.92, rot: rand(-0.15, 0.15), drag: 1.2 });
   }
 
   flame(pos: THREE.Vector3, s = 1) {
@@ -307,11 +308,11 @@ export class Effects {
 
   burn(pos: THREE.Vector3, intensity: number) {
     for (let i = 0; i < 2; i++) this.tongue(pos.x + rand(-0.5, 0.5) * intensity, pos.y, pos.z + rand(-0.5, 0.5) * intensity, intensity * rand(0.9, 1.5));
-    if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.6, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.6, 0.6), vy: rand(2, 4), vz: rand(-0.6, 0.6), life: rand(0.8, 1.4), size: rand(0.06, 0.12), r: 3, g: 1.3, b: 0.3, gravity: -0.5 });
+    if (Math.random() < 0.18) this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.6, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.6, 0.6), vy: rand(2, 4), vz: rand(-0.6, 0.6), life: rand(0.8, 1.4), size: rand(0.06, 0.12), r: 2.2, g: 0.9, b: 0.2, gravity: -0.5 });
     for (let i = 0; i < 2; i++)
       if (Math.random() < 0.6) {
         const sz = rand(0.35, 0.6) * intensity;
-        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.9 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.09, g: 0.08, b: 0.075, r2: 0.36, g2: 0.34, b2: 0.33, a: 0.32, drag: 0.5, rotV: rand(-0.8, 0.8) });
+        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.12, g: 0.1, b: 0.085, r2: 0.4, g2: 0.37, b2: 0.33, a: 0.26, drag: 0.5, rotV: rand(-0.8, 0.8) });
       }
   }
 
