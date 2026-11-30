@@ -432,9 +432,16 @@ export class PixelTerrain {
             if (ly >= 0 && ly < 3 && lx >= 0 && lx < 5 && T[ly][lx] === '#') c = ly === 0 ? 0xa6e48c : ly === 1 ? 0x4a8a40 : 0x3e7a38;
           }
         }
-        // wildflowers, sparse
+        // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
+        // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
-        if (fl < 0.006 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.0025 ? 0xe8e0cc : 0xe8c560;
+        const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
+        const fdens = meadow > 0.6 ? 0.2 : meadow > 0.54 ? 0.07 : 0.006;
+        if (fl < fdens && (x & 3) === 1 && (y & 3) === 1) {
+          const hue = hash2(x >> 5, y >> 5, 92);
+          const petal = hue < 0.35 ? 0xe8c560 : hue < 0.6 ? 0xe8e0cc : hue < 0.8 ? 0xc08ad8 : 0xe07a6a;
+          c = fl < fdens * 0.45 ? 0xfff6d0 : petal;
+        } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
         this.put(x, y, c);
@@ -545,7 +552,8 @@ export class PixelTerrain {
           else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
-            else if (ht < 0.015) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx, cy, R);
+            else if (ht < 0.04) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.027);
+            else if (ht < 0.05) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.045);
           }
         }
       }
