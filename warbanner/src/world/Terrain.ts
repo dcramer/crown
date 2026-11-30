@@ -18,7 +18,7 @@ const COL = {
   dirt: srgb(0.55, 0.42, 0.26),
   dirtDark: srgb(0.42, 0.31, 0.19),
   sand: srgb(0.8, 0.71, 0.48),
-  shallow: srgb(0.56, 0.5, 0.35),
+  shallow: srgb(0.33, 0.36, 0.27),
   deep: srgb(0.2, 0.26, 0.24),
   rock: srgb(0.5, 0.48, 0.45),
   rockDark: srgb(0.3, 0.29, 0.28),
@@ -157,8 +157,8 @@ export class Terrain {
       uSunDir: { value: sunDir.clone().normalize() },
       uSunColor: { value: new THREE.Color(1.0, 0.92, 0.75).multiplyScalar(3.0) },
       uDeep: { value: new THREE.Color(0.01, 0.07, 0.16) },
-      uShallow: { value: new THREE.Color(0.03, 0.3, 0.36) },
-      uSkyHorizon: { value: new THREE.Color(0.7, 0.78, 0.85) },
+      uShallow: { value: new THREE.Color(0.02, 0.22, 0.28) },
+      uSkyHorizon: { value: new THREE.Color(0.36, 0.5, 0.6) },
       uSkyZenith: { value: new THREE.Color(0.2, 0.36, 0.62) },
       uFowTex: fowUniforms.uFowTex,
       uFowOn: fowUniforms.uFowOn,
@@ -212,13 +212,13 @@ export class Terrain {
           vec3 water = mix(uShallow, uDeep, dk);
           float caus = pow(vnoise(p * 1.4 + vec2(uTime * 0.5, -uTime * 0.3)) * vnoise(p * 1.9 - vec2(uTime * 0.4, uTime * 0.25)), 2.0);
           water += vec3(0.2, 0.4, 0.38) * caus * (1.0 - dk) * 0.45;
-          vec3 col = mix(water, sky, fres * 0.8) + uSunColor * spec;
+          vec3 col = mix(water, sky, fres * 0.6) + uSunColor * spec;
           float foamN = vnoise(p * 0.9 + uTime * 0.25) * 0.6 + vnoise(p * 2.1 - uTime * 0.3) * 0.4;
           float band = 0.5 + 0.5 * sin(depth * 10.0 - uTime * 1.6 + foamN * 3.0);
           float foam = smoothstep(0.32, 0.04, depth) * smoothstep(0.6, 0.95, band) * foamN;
           foam += smoothstep(0.1, 0.0, depth) * 0.6;
           col = mix(col, vec3(0.9, 0.95, 0.95), clamp(foam, 0.0, 1.0) * 0.8);
-          float alpha = clamp(smoothstep(0.0, 0.12, depth) * (0.72 + dk * 0.26) + fres * 0.2 + foam * 0.35, 0.0, 0.98);
+          float alpha = clamp(smoothstep(0.0, 0.12, depth) * (0.38 + dk * 0.6) + fres * 0.15 + foam * 0.45, 0.0, 0.98);
           gl_FragColor = vec4(col, alpha);
           vec2 vFowXZ = clamp(vWorld.xz, vec2(0.5), vec2(${(WORLD - 0.5).toFixed(1)}));
           ${FOW_FRAG_APPLY}

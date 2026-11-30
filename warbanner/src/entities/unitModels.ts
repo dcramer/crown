@@ -530,10 +530,25 @@ function flyer(faction: Faction, m: Mats): Model {
       spar.position.x = s * 0.7;
       w.add(spar);
     } else {
-      const tip = mesh(wingGeometry(0.5, 0.6, false), m.white);
-      tip.position.set(s * 1.25, 0.01, -0.1);
-      if (s < 0) tip.scale.x = -1;
-      w.add(tip);
+      // layered feathers: tawny coverts, banded secondaries, long dark primaries
+      inner.scale.set(s < 0 ? -0.82 : 0.82, 1, 0.8);
+      for (let f = 0; f < 6; f++) {
+        const fx = 0.35 + f * 0.13;
+        const sec = rbox(0.15, 0.035, 0.62 - f * 0.03, 0.017, m.feather);
+        sec.position.set(s * fx, -0.02, -0.38);
+        sec.rotation.y = s * (0.15 - f * 0.05);
+        w.add(sec);
+      }
+      for (let f = 0; f < 6; f++) {
+        const prim = rbox(0.14, 0.035, 0.75 - f * 0.06, 0.017, m.fur);
+        prim.position.set(s * (1.05 + f * 0.04), -0.03, -0.18 + f * 0.04);
+        prim.rotation.y = s * (-0.5 + f * 0.2);
+        w.add(prim);
+      }
+      const ridge = cyl(0.05, 0.035, 1.15, 5, m.feather);
+      ridge.rotation.z = HALF_PI;
+      ridge.position.x = s * 0.6;
+      w.add(ridge);
     }
     wings.push(w);
     body.add(w);
@@ -567,6 +582,8 @@ function flyer(faction: Faction, m: Mats): Model {
   }
   body.add(tail);
   for (const s of [-1, 1]) body.add(at(cone(0.06, 0.35, 5, horn ? m.scale : m.gold), s * 0.25, -0.35, 0.2, Math.PI - 0.4));
+  // team-colour saddle blanket with trim
+  body.add(at(box(0.95, 0.06, 0.8, m.cloth), 0, 0.3, 0.05, 0.08), at(box(1.0, 0.07, 0.08, m.gold), 0, 0.31, 0.45, 0.08), at(box(0.5, 0.4, 0.04, m.cloth), 0.48, 0.12, 0.05, 0, 0, 1.2), at(box(0.5, 0.4, 0.04, m.cloth), -0.48, 0.12, 0.05, 0, 0, -1.2));
   // rider
   const rider = humanoid({
     m,

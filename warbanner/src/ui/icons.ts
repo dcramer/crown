@@ -52,9 +52,9 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
   const isBig = kind === 'building' && BUILDINGS[key as BuildingKey]?.size >= 3;
   const radius = size.length() * 0.5;
   const infantry = kind === 'unit' && ['worker', 'melee', 'ranged', 'caster'].includes(key);
-  const dist = (radius / Math.sin(THREE.MathUtils.degToRad(14))) * (infantry ? 0.4 : kind === 'unit' ? 0.5 : isBig ? 0.78 : 0.8);
+  const dist = infantry ? 5.4 : (radius / Math.sin(THREE.MathUtils.degToRad(14))) * (kind === 'unit' ? 0.5 : isBig ? 0.78 : 0.8);
   const dir = new THREE.Vector3(0.5, 0.35, 1).normalize();
-  if (infantry) center.y = box.min.y + size.y * 0.74;
+  if (infantry) center.set(0, key === 'caster' ? 1.75 : 1.6, 0.1);
   else if (kind === 'unit') center.y += size.y * 0.08;
   camera.position.copy(center).addScaledVector(dir, dist);
   camera.lookAt(center);

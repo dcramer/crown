@@ -140,7 +140,9 @@ export class Decor {
         const x0 = tx * TILE,
           z0 = tz * TILE;
         if (g === Ground.Grass && !map.trees[i]) {
-          const n = map.shore[i] <= 1 ? 0 : 2 + Math.floor(rng() * 3);
+          // clumped meadow: dense tussocks in patches, bare in others
+          const clump = Math.sin(tx * 0.61 + Math.sin(tz * 0.37) * 2) * Math.cos(tz * 0.53 + Math.sin(tx * 0.29) * 2);
+          const n = map.shore[i] <= 1 ? 0 : clump > 0.35 ? 5 + Math.floor(rng() * 4) : clump > -0.2 ? 1 + Math.floor(rng() * 2) : rng() < 0.3 ? 1 : 0;
           for (let k = 0; k < n; k++) {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.7);
             tcol.push(new THREE.Color().setHSL(0.19 + rng() * 0.08, 0.38, 0.34 + rng() * 0.16).multiplyScalar(1.35));

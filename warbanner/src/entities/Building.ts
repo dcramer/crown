@@ -406,11 +406,11 @@ export class Building extends Entity {
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
       if (hpf < 0.5 && !this.neutral) {
-        const n = hpf < 0.25 ? 4 : 2;
+        const n = hpf < 0.25 ? 3 : 1;
         for (let i = 0; i < n; i++) {
           if (Math.random() < 0.8) {
             tmp.copy(this.firePts[i]).add(this.pos);
-            g.fx.burn(tmp, hpf < 0.25 ? 1.6 : 1.0);
+            g.fx.burn(tmp, hpf < 0.25 ? 1.25 : 0.8);
           }
         }
       }

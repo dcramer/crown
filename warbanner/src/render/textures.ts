@@ -204,9 +204,14 @@ export function makeFlameSprite(): THREE.Texture {
       const a = Math.pow(edge, 1.4) * base * Math.min(1, v * 3);
       const core = Math.pow(edge, 4) * Math.min(1, v * 2);
       const i = (y * w + x) * 4;
-      img.data[i] = 255;
-      img.data[i + 1] = Math.round(200 + core * 55);
-      img.data[i + 2] = Math.round(140 + core * 115);
+      // painted gradient: white-yellow core -> orange body -> dark red tips
+      const heat = Math.min(1, Math.pow(core, 1.5) * 0.9 + edge * 0.12 * v);
+      const r = 150 + 105 * Math.min(1, heat * 1.8 + v * 0.4);
+      const g = 25 + 215 * Math.pow(heat, 1.1);
+      const b = 8 + 170 * Math.pow(heat, 2.6);
+      img.data[i] = Math.round(r);
+      img.data[i + 1] = Math.round(Math.min(255, g));
+      img.data[i + 2] = Math.round(Math.min(255, b));
       img.data[i + 3] = Math.round(Math.min(1, a) * 255);
     }
   ctx.putImageData(img, 0, 0);

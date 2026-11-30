@@ -198,7 +198,7 @@ function palisade(m: Mats, len: number, h: number) {
     const hh = h * (0.85 + ((i * 7919) % 13) / 60);
     g.add(at(cyl(0.13, 0.15, hh, 6, m.woodDark), -len / 2 + (i + 0.5) * (len / n), hh / 2, 0), at(cone(0.13, 0.3, 6, m.woodDark), -len / 2 + (i + 0.5) * (len / n), hh + 0.15, 0));
   }
-  g.add(at(box(len, 0.1, 0.12, m.leather), 0, h * 0.35, 0.12), at(box(len, 0.1, 0.12, m.leather), 0, h * 0.7, 0.12));
+  g.add(at(box(len, 0.1, 0.12, m.leather), 0, h * 0.35, 0.12), at(box(len, 0.16, 0.13, m.paint), 0, h * 0.7, 0.13));
   return g;
 }
 
@@ -778,7 +778,14 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     p2.position.set(1.2, 0.15, 1.4);
     p2.rotation.y = HALF_PI;
     g.add(p1, p2);
-    const lean = group(at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), -1, 1.0, -0.8), at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), 1, 1.0, -0.8), at(box(2.4, 0.08, 1.8, m.hide), 0, 1.7, 0, 0.3));
+    const lean = group(at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), -1, 1.0, -0.8), at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), 1, 1.0, -0.8), at(box(2.4, 0.08, 1.8, m.paint), 0, 1.7, 0, 0.3), at(box(2.45, 0.1, 0.12, m.bone), 0, 1.98, -0.85, 0.3));
+    // log drying rack and bone-trimmed sawpit
+    const rack = group(at(cyl(0.06, 0.06, 1.6, 5, m.woodDark), -0.7, 0.8, 0), at(cyl(0.06, 0.06, 1.6, 5, m.woodDark), 0.7, 0.8, 0));
+    for (let i = 0; i < 4; i++) rack.add(at(cyl(0.12, 0.12, 1.7, 7, m.wood), 0, 0.35 + i * 0.32, 0.05, 0, 0, HALF_PI));
+    rack.position.set(-1.8, 0.15, -0.3);
+    rack.rotation.y = HALF_PI;
+    g.add(rack);
+    g.add(at(box(1.6, 0.1, 0.9, m.black), 0.9, 0.2, 1.5), at(cone(0.07, 0.5, 4, m.bone), 0.1, 0.4, 1.95, -0.6), at(cone(0.07, 0.5, 4, m.bone), 1.7, 0.4, 1.95, -0.6));
     lean.position.set(1.0, 0.15, -1.0);
     g.add(lean, at(cyl(0.4, 0.45, 0.6, 9, m.wood), -1.2, 0.45, 1.3), at(box(0.06, 0.5, 0.25, m.steel), -1.2, 0.95, 1.3, 0, 0, 0.4));
     const pole = group(at(cyl(0.06, 0.06, 2.6, 5, m.woodDark), 0, 1.3, 0), at(banner(m, 2.4), 0.05, 0, 0));
@@ -897,8 +904,10 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     ])
       g.add(at(cyl(0.12, 0.14, 3.4, 6, m.woodDark), x, 1.7, z, z * 0.08, 0, -x * 0.08));
     g.add(at(box(2.0, 0.15, 2.0, m.wood), 0, 3.3, 0), at(cone(1.6, 1.4, 4, m.hide), 0, 4.3, 0, 0, Math.PI / 4));
-    for (const s of [-1, 1]) g.add(at(cone(0.06, 0.6, 4, m.bone), s * 1.0, 3.9, 1.0, 0.6));
-    g.add(at(skull(m, 0.9), 0, 3.0, 0.95));
+    // painted hide railings and tusks at the corners
+    for (const [x, z, ry] of [[0, 0.98, 0], [0, -0.98, 0], [0.98, 0, HALF_PI], [-0.98, 0, HALF_PI]] as const) g.add(at(box(1.9, 0.5, 0.05, m.cloth), x, 3.65, z, 0, ry, 0));
+    for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) g.add(at(cone(0.07, 0.8, 4, m.bone), x, 3.95, z, z * 0.5, 0, -x * 0.5));
+    g.add(at(skull(m, 0.9), 0, 3.0, 0.95), at(box(0.12, 1.6, 0.12, m.woodDark), 0, 1.6, 0.9, 0.2), at(cyl(0.04, 0.04, 1.2, 4, m.woodDark), 0.4, 1.2, 0.8, 0.4));
     return { body: g, height: 5.2 };
   },
   guardtower: (m) => {

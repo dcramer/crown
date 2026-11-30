@@ -454,6 +454,8 @@ export class HUD {
       else if (own && b.def.accepts) extra += `<div class="carry">Accepts ${b.def.accepts.join(', ')}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
+    const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Workers carry gold from here to your hall.' : '');
+    if (blurb) extra += `<div class="blurb">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}`;
     if (key === this.infoKey) return;
     this.infoKey = key;

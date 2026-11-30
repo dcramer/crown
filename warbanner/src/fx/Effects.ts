@@ -80,8 +80,8 @@ function rubbleTexture() {
     ctx.fillRect(0, 0, 128, 128);
   }
   for (let i = 0; i < 70; i++) {
-    const v = 70 + Math.random() * 70;
-    ctx.fillStyle = `rgba(${v},${v - 8},${v - 16},0.95)`;
+    const v = 38 + Math.random() * 40;
+    ctx.fillStyle = `rgba(${v},${v - 6},${v - 12},0.9)`;
     const x = 64 + (Math.random() - 0.5) * 90,
       y = 64 + (Math.random() - 0.5) * 90;
     ctx.beginPath();
@@ -115,6 +115,7 @@ export class Effects {
     private scene: THREE.Scene,
     private map: GameMap,
   ) {
+    for (const t of [this.scorchTex, this.bonesTex, this.rubbleTex]) t.colorSpace = THREE.SRGBColorSpace;
     this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
     this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
     this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
@@ -299,14 +300,21 @@ export class Effects {
 
   /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
   private tongue(x: number, y: number, z: number, s: number) {
-    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.4, 0.7), size: rand(0.6, 1.0) * s, sizeEnd: rand(0.15, 0.3) * s, r: 1.0, g: 0.5, b: 0.12, r2: 0.72, g2: 0.12, b2: 0.02, a: 0.92, rot: rand(-0.15, 0.15), drag: 1.2 });
+    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.35, 0.6), size: rand(0.38, 0.62) * s, sizeEnd: rand(0.1, 0.2) * s, r: 1.0, g: 0.9, b: 0.75, r2: 0.75, g2: 0.4, b2: 0.3, a: 0.95, rot: rand(-0.15, 0.15), drag: 1.2 });
   }
 
   flame(pos: THREE.Vector3, s = 1) {
     this.tongue(pos.x + rand(-0.1, 0.1) * s, pos.y - 0.15 * s, pos.z + rand(-0.1, 0.1) * s, 0.7 * s);
   }
 
+  private fireLightT = 0;
   burn(pos: THREE.Vector3, intensity: number) {
+    // warm light flicker on the ground around fires
+    if (performance.now() - this.fireLightT > 120) {
+      this.fireLightT = performance.now();
+      this.flash(pos, 0xff7a2a, 7 * intensity, 0.35);
+    }
+    this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
     for (let i = 0; i < 2; i++) this.tongue(pos.x + rand(-0.5, 0.5) * intensity, pos.y, pos.z + rand(-0.5, 0.5) * intensity, intensity * rand(0.9, 1.5));
     if (Math.random() < 0.18) this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.6, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.6, 0.6), vy: rand(2, 4), vz: rand(-0.6, 0.6), life: rand(0.8, 1.4), size: rand(0.06, 0.12), r: 2.2, g: 0.9, b: 0.2, gravity: -0.5 });
     for (let i = 0; i < 2; i++)

@@ -134,8 +134,9 @@ export class ParticleSystem {
         varying vec4 vCol;
         varying float vFow;
         void main() {
-          float a = texture2D(uTex, vUv).a * vCol.a;
-          gl_FragColor = vec4(vCol.rgb * vFow, a * smoothstep(0.3, 0.6, vFow));
+          vec4 t = texture2D(uTex, vUv);
+          float a = t.a * vCol.a;
+          gl_FragColor = vec4(vCol.rgb * t.rgb * vFow, a * smoothstep(0.3, 0.6, vFow));
         }`,
     });
     this.mesh = new THREE.Mesh(this.geo, mat);
