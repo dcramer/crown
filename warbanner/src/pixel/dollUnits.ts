@@ -1,0 +1,298 @@
+/**
+ * Unit figures drawn with the paper-doll kit at 24px, MiniWorld style.
+ * Views: down (front), up (back), side (facing right; left is mirrored).
+ */
+import { Doll, R, legs, part, type Mats, type Part, type View } from './doll';
+import type { Pix } from './Pix';
+
+export type Act = 'walk' | 'attack';
+
+export interface FigureSpec {
+  mats: Mats;
+  head: Record<View, Part>;
+  torso: Record<View, Part>;
+  /** Weapon-hand arm and the other arm. */
+  arm: Part;
+  /** Weapon in three poses: raised, mid-swing, struck. */
+  weapon?: [Part, Part, Part];
+  /** Off-hand gear (shield), front view and side view. */
+  shield?: { front: Part; side: Part };
+  stout?: boolean;
+  /** Long robe: legs hidden, hem drawn instead. */
+  robe?: Part;
+  /** Load on the back when hauling (workers). */
+  carry?: { gold: Part; lumber: Part };
+}
+
+/** Feet land on row 22 of a 24×24 frame. */
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
+  const d = new Doll(24, 24);
+  const m = s.mats;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const cx = 12;
+  const legY = 19;
+  const torsoY = 13 + bob;
+  const headY = 3 + bob;
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  // weapon hand position per view
+  const handF = { x: 6, y: torsoY + 4 };
+  const handS = { x: 16, y: torsoY + 3 };
+
+  // back-most first
+  if (view === 'up' && s.weapon) d.put(s.weapon[0], 16, torsoY + 1, m, 0);
+  if (view === 'side' && s.shield) d.put(s.shield.side, 8, torsoY + 1, m, 0);
+  if (s.robe) d.put(s.robe, cx, legY - 1 + (act === 'walk' && frame % 2 ? 0 : 0), m, 1);
+  else d.put(legs(view, act === 'walk' ? frame : 0, s.stout), view === 'side' ? cx - 1 : cx - 4 + 4, legY, m, 1);
+  d.put(s.torso[view], cx, torsoY, m, 2);
+  if (view === 'down') {
+    d.put(s.arm, handF.x + 1, torsoY + 1, m, 3);
+    if (s.weapon) d.put(s.weapon[swing < 0 ? 0 : swing], handF.x, handF.y, m, 4);
+    if (s.shield) d.put(s.shield.front, 17, torsoY + 1, m, 4);
+  } else if (view === 'up') {
+    if (s.shield) d.put(s.shield.front, 7, torsoY + 1, m, 4);
+  }
+  d.put(s.head[view], cx, headY, m, 5);
+  if (carry && s.carry) d.put(carry === 'lumber' ? s.carry.lumber : s.carry.gold, view === 'side' ? cx - 4 : cx, headY - 2, m, 8);
+  if (view === 'side') {
+    d.put(s.arm, handS.x - 1, torsoY + 1, m, 6);
+    if (s.weapon) d.put(s.weapon[swing < 0 ? 0 : swing], handS.x, handS.y, m, 7);
+  }
+  return d.render();
+}
+
+// ---------------------------------------------------------------------------
+// Crown footman (Halberdier) exemplar
+
+const sword: [Part, Part, Part] = [
+  part(1, 6, '.w.', '.w.', '.w.', '.w.', '.w.', 'ggg', '.d.'),
+  part(1, 5, '....w', '...w.', '..w..', '.w...', 'gg...', 'dg...'),
+  part(0, 1, '.g.....', 'dgwwwww', '.g.....'),
+];
+
+export const FOOTMAN: FigureSpec = {
+  mats: { h: R.steel, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood },
+  head: {
+    down: part(6, 0, '...tttt.....', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhkkkkkkkkhh', 'hhhhhkkhhhhh', 'hhhhhkkhhhhh', '.hhhhhhhhhh.', '..hhhhhhhh..'),
+    up: part(6, 0, '....tttt....', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', '.hhhhhhhhhh.', '..hhhhhhhh..'),
+    side: part(5, 0, '..tttt....', '.hhhhhhh..', 'hhhhhhhhh.', 'hhhhhhhhhh', 'hhhhhhhhhh', 'hhhhhkkkkh', 'hhhhhhhkkh', 'hhhhhhhkhh', '.hhhhhhhh.', '..hhhhhh..'),
+  },
+  torso: {
+    down: part(5, 0, 'hhtttttthh', 'hhttgtttth', '.htgggttth', '.httgttth.', '.bbbbbbbb.', '.tttttttt.'),
+    up: part(5, 0, 'hhtttttthh', 'hhtttttthh', '.htttttth.', '.htttttth.', '.bbbbbbbb.', '.tttttttt.'),
+    side: part(3, 0, 'hhhhtt', 'hhhttt', '.hhttt', '.hhtt.', '.bbbb.', '.tttt.'),
+  },
+  arm: part(1, 0, 'hh', 'hh', 'hh', 'ss'),
+  weapon: sword,
+  shield: {
+    front: part(3, 0, '.ttttt.', 'ttttttt', 'tttgttt', 'ttgggtt', 'tttgttt', 'ttttttt', '.ttttt.', '..ttt..'),
+    side: part(1, 0, 'tt', 'tt', 'tg', 'tt', 'tt', 'tt'),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Horn marauder exemplar: hulking orc, horned helm, big axe
+
+const axe: [Part, Part, Part] = [
+  part(2, 7, '.ww..', 'wwww.', 'wwdww', '.wd..', '..d..', '..d..', '..d..', '..d..'),
+  part(1, 5, '...ww.', '..wwww', '..wdw.', '.d....', 'd.....', 'd.....'),
+  part(0, 2, '......ww', '......ww', 'dddddwww', '......ww'),
+];
+
+export const MARAUDER: FigureSpec = {
+  stout: true,
+  mats: { h: R.iron, o: R.orc, t: R.team, b: R.leather, l: R.orc, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
+  head: {
+    down: part(7, 0, 'nn..........nn', '.nn.hhhhhh.nn.', '..nhhhhhhhhn..', '...hhhhhhhh...', '...oooooooo...', '..ookoooooko..', '..oooooooooo..', '..onoooooono..', '...oooooooo...', '....oooooo....'),
+    up: part(7, 0, 'nn..........nn', '.nn.hhhhhh.nn.', '..nhhhhhhhhn..', '...hhhhhhhh...', '...hhhhhhhh...', '..oooooooooo..', '..oooooooooo..', '..oooooooooo..', '...oooooooo...', '....oooooo....'),
+    side: part(5, 0, '.nn.......', '..nhhhhh..', '..hhhhhhh.', '..hhhhhhh.', '..ooooooo.', '.ooooookoo', '.oooooooo.', '.ooooooon.', '..ooooooo.', '...oooo...'),
+  },
+  torso: {
+    down: part(6, 0, 'ffoooooooff', 'ffoootooooff', '.oootttoooo.', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
+    up: part(6, 0, 'ffoooooooff', 'ffoooooooooff', '.ooooooooo..', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
+    side: part(3, 0, 'ffooot', 'fooott', '.ooooo', '.oooo.', '.bbbb.', '.ffff.'),
+  },
+  arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
+  weapon: axe,
+};
+
+// ---------------------------------------------------------------------------
+// shared props
+
+const pick: [Part, Part, Part] = [
+  part(1, 6, 'www.', '.dww', '.d..', '.d..', '.d..', '.d..', '.d..'),
+  part(1, 4, '..ww', '.dw.', 'd.w.', 'd...', 'd...'),
+  part(0, 2, '.....w', 'ddddww', '.....w'),
+];
+const bow: [Part, Part, Part] = [
+  part(1, 4, '.d.', 'd..', 'd..', 'd..', 'd..', 'd..', 'd..', '.d.'),
+  part(1, 4, '.d..', 'd.w.', 'd..w', 'd...', 'd...', 'd..w', 'd.w.', '.d..'),
+  part(0, 4, '.d.', 'd..', 'dww', 'd..', 'd..', 'd..', 'd..', '.d.'),
+];
+const staff = (gem: string): [Part, Part, Part] => [
+  part(1, 6, `.${gem}.`, `${gem}${gem}${gem}`, '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
+  part(1, 5, `..${gem}${gem}`, `..${gem}${gem}`, '.d..', '.d..', 'd...', 'd...'),
+  part(0, 1, `.......${gem}`, `dddddd${gem}${gem}`, `.......${gem}`),
+];
+const spear: [Part, Part, Part] = [
+  part(1, 7, '.w.', '.w.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
+  part(1, 5, '....w', '...w.', '..d..', '.d...', 'd....', 'd....'),
+  part(0, 1, '..........', 'dddddddww.', '..........'),
+];
+const carry = {
+  gold: part(3, 2, '..bb...', '.bbbb..', 'bbbgbb.', 'bbgggb.', '.bbbb..'),
+  lumber: part(4, 1, 'ddddddddd', 'ddddddddd', '.ddddddd.'),
+};
+
+// ---------------------------------------------------------------------------
+// Crown
+
+export const SERF: FigureSpec = {
+  mats: { h: R.gold, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  head: {
+    down: part(7, 0, '....hhhhhh....', '..hhhhhhhhhh..', 'hhhhhhhhhhhhhh', '...ssssssss...', '..ssksssskss..', '..ssssssssss..', '...ssssssss...', '....ssssss....'),
+    up: part(7, 0, '....hhhhhh....', '..hhhhhhhhhh..', 'hhhhhhhhhhhhhh', '...hhhhhhhh...', '..ssssssssss..', '..ssssssssss..', '...ssssssss...', '....ssssss....'),
+    side: part(6, 0, '...hhhhhh...', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', '..ssssssss..', '..ssssssks..', '..ssssssss..', '...sssssss..', '....ssss....'),
+  },
+  torso: {
+    down: part(5, 0, '.cccccccc.', 'cccttccccc', 'cccttccccc', '.cccccccc.', '.bbbbbbbb.', '.cccccccc.'),
+    up: part(5, 0, '.cccccccc.', 'cccccccccc', 'cccccccccc', '.cccccccc.', '.bbbbbbbb.', '.cccccccc.'),
+    side: part(3, 0, '.cccc.', 'cccctt', 'cccccc', '.cccc.', '.bbbb.', '.cccc.'),
+  },
+  arm: part(1, 0, 'cc', 'cc', 'cc', 'ss'),
+  weapon: pick,
+  carry,
+};
+
+export const LONGBOWMAN: FigureSpec = {
+  mats: { h: R.green, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, c: R.cloth },
+  head: {
+    down: part(6, 0, '....hhhh....', '..hhhhhhhh..', '.hhhhhhhhhh.', 'hhhssssssshh', 'hhsskssksshh', 'hhssssssssh.', '.hhssssssh..', '..hhhhhhh...'),
+    up: part(6, 0, '....hhhh....', '..hhhhhhhh..', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhh.', '.hhhhhhhhh..', '..hhhhhhh...'),
+    side: part(5, 0, '...hhhh...', '.hhhhhhh..', 'hhhhhhhhh.', 'hhhhssssss', 'hhhhssskss', 'hhhhssssss', '.hhhhssss.', '..hhhhh...'),
+  },
+  torso: {
+    down: part(5, 0, 'hhbttttbhh', 'hbbttttbbh', '.bbttttbb.', '.bbbbbbbb.', '.dddddddd.', '.cccccccc.'),
+    up: part(5, 0, 'hhbbbbbbhh', 'hbbdddbbbh', '.bbdddbbb.', '.bbbbbbbb.', '.dddddddd.', '.cccccccc.'),
+    side: part(3, 0, 'hhbbtt', 'hbbbtt', '.bbbtt', '.bbbb.', '.dddd.', '.cccc.'),
+  },
+  arm: part(1, 0, 'bb', 'bb', 'bb', 'ss'),
+  weapon: bow,
+};
+
+export const MAGUS: FigureSpec = {
+  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xffffff], n: R.bone },
+  head: {
+    down: part(6, 6, '.....h......', '....hhh.....', '....hhhh....', '...hhhhh....', '...hhhhhh...', '..tttttttt..', 'hhhhhhhhhhhh', '..ssssssss..', '..sksssskss.', '..nnssssnn..', '...nnnnnn...', '....nnnn....'),
+    up: part(6, 6, '.....h......', '....hhh.....', '....hhhh....', '...hhhhh....', '...hhhhhh...', '..tttttttt..', 'hhhhhhhhhhhh', '..hhhhhhhh..', '..hhhhhhhh..', '..hhhhhhhh..', '...hhhhhh...', '....hhhh....'),
+    side: part(5, 6, '....h.....', '...hhh....', '...hhhh...', '..hhhhh...', '..hhhhhh..', '.tttttttt.', 'hhhhhhhhhh', '..hhssssss', '..hhssskss', '..hhnnsnnn', '...hnnnnn.', '....nnnn..'),
+  },
+  torso: {
+    down: part(5, 0, 'hhhgghhhhh', 'hhhhghhhhh', '.hhhghhhh.', '.hhhghhhh.', '.tttttttt.', '.hhhhhhhh.'),
+    up: part(5, 0, 'hhhhhhhhhh', 'hhhhhhhhhh', '.hhhhhhhh.', '.hhhhhhhh.', '.tttttttt.', '.hhhhhhhh.'),
+    side: part(3, 0, 'hhhhgh', 'hhhhgh', '.hhhgh', '.hhhh.', '.tttt.', '.hhhh.'),
+  },
+  robe: part(6, 0, '..hhhhhhhh..', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh'),
+  arm: part(1, 0, 'hh', 'hh', 'hh', 'ss'),
+  weapon: staff('e'),
+};
+
+export const SAPPER: FigureSpec = {
+  stout: true,
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.iron, c: R.cloth },
+  head: {
+    down: part(6, 0, '...hhhhhh...', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', '..ssssssss..', '..sksssskss.', '.nnnssssnnn.', '.nnnnnnnnnn.', '..nnnnnnnn..', '...nnnnnn...', '....nnnn....'),
+    up: part(6, 0, '...hhhhhh...', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', '..hhhhhhhh..', '..ssssssss..', '..ssssssss..', '...ssssss...', '............'),
+    side: part(5, 0, '..hhhhhh..', '.hhhhhhhhh', 'hhhhhhhhhh', '..sssssss.', '..ssssskss', '..snnnnnnn', '..nnnnnnn.', '...nnnnn..', '....nnn...'),
+  },
+  torso: {
+    down: part(5, 0, 'bbtttttbbb', 'bbttttttbb', '.bbbbbbbb.', '.bbbbbbbb.', '.cccccccc.', '.cccccccc.'),
+    up: part(5, 0, 'bbbbbbbbbb', 'bbbbbbbbbb', '.bbbbbbbb.', '.bbbbbbbb.', '.cccccccc.', '.cccccccc.'),
+    side: part(3, 0, 'bbbbtt', 'bbbbtt', '.bbbbb', '.bbbb.', '.cccc.', '.cccc.'),
+  },
+  arm: part(1, 0, 'bb', 'bb', 'bb', 'ss'),
+  // a powder keg held overhead, lit fuse
+  weapon: [
+    part(3, 6, '...t...', '..ddd..', '.ddddd.', '.dwwwd.', '.ddddd.', '..ddd..', '...s...'),
+    part(3, 6, '....t..', '..ddd..', '.ddddd.', '.dwwwd.', '.ddddd.', '..ddd..', '...s...'),
+    part(1, 4, '.ddd..', 'ddddd.', 'dwwwdt', 'ddddd.', '.ddd..'),
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Horn
+
+export const DRUDGE: FigureSpec = {
+  mats: { o: R.orc, b: R.leather, l: R.orc, s: R.orc, w: R.steel, d: R.wood, t: R.team, f: R.fur, n: R.bone, g: R.gold },
+  head: {
+    down: part(6, 0, '...oooooo...', '.oooooooooo.', 'oooooooooooo', 'ooookookoooo', 'oooooooooooo', '.oonoooonoo.', '..oooooooo..', '...oooooo...'),
+    up: part(6, 0, '...oooooo...', '.oooooooooo.', 'oooooooooooo', 'oooooooooooo', 'oooooooooooo', '.oooooooooo.', '..oooooooo..', '...oooooo...'),
+    side: part(5, 0, '..oooooo..', '.oooooooo.', 'oooooooooo', 'ooooooookoo', 'oooooooooo', '.ooooooon.', '..oooooo..', '...oooo...'),
+  },
+  torso: {
+    down: part(5, 0, '.oooooooo.', 'oooooooooo', '.oooooooo.', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
+    up: part(5, 0, '.oooooooo.', 'oooooooooo', '.oooooooo.', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
+    side: part(3, 0, '.oooo.', 'oooooo', '.ooooo', '.oooo.', '.tttt.', '.ffff.'),
+  },
+  arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
+  weapon: pick,
+  carry,
+};
+
+export const SPEARHURLER: FigureSpec = {
+  mats: { h: R.leather, o: R.orc, l: R.orc, s: R.orc, t: R.team, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
+  head: {
+    down: part(6, 0, '..tt....tt..', '..tthhhhtt..', '.hhhhhhhhhh.', 'oooooooooooo', 'oookooookooo', 'oooooooooooo', '.oonoooonoo.', '..oooooooo..', '...oooooo...'),
+    up: part(6, 0, '..tt....tt..', '..tthhhhtt..', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'oooooooooooo', 'oooooooooooo', '.oooooooooo.', '..oooooooo..', '...oooooo...'),
+    side: part(5, 0, '.tt.......', '.tthhhhh..', 'hhhhhhhhh.', 'oooooooooo', 'ooooooookoo', 'oooooooooo', '.ooooooon.', '..oooooo..', '...oooo...'),
+  },
+  torso: {
+    down: part(5, 0, 'ffoooooooff', 'fbbbbbbbbf.', '.bboooobb..', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
+    up: part(5, 0, 'ffoooooooff', 'fbdddddbbf.', '.bdddddbb..', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
+    side: part(3, 0, 'ffooo.', 'fbbbbb', '.bbooo', '.oooo.', '.tttt.', '.ffff.'),
+  },
+  arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
+  weapon: spear,
+};
+
+export const HEXER: FigureSpec = {
+  mats: { h: R.dark, o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc },
+  head: {
+    down: part(6, 0, '....hhhh....', '..hhhhhhhh..', '.hhhhhhhhhh.', 'hhhooooooohh', 'hhookoookohh', 'hhoooooooohh', '.hhonoonohh.', '..hhoooohh..', '...hhhhhh...'),
+    up: part(6, 0, '....hhhh....', '..hhhhhhhh..', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', '.hhhhhhhhhh.', '..hhhhhhhh..', '...hhhhhh...'),
+    side: part(5, 0, '...hhhh...', '.hhhhhhh..', 'hhhhhhhhh.', 'hhhhoooooo', 'hhhhoooook', 'hhhhoooooo', '.hhhhooon.', '..hhhhoo..', '...hhhh...'),
+  },
+  torso: {
+    down: part(5, 0, 'hhhnnnnhhh', 'hhhhtthhhh', '.hhhtthhh.', '.hhhhhhhh.', '.hhhhhhhh.', '.hhhhhhhh.'),
+    up: part(5, 0, 'hhhhhhhhhh', 'hhhhhhhhhh', '.hhhhhhhh.', '.hhhhhhhh.', '.hhhhhhhh.', '.hhhhhhhh.'),
+    side: part(3, 0, 'hhhnnn', 'hhhhtt', '.hhhtt', '.hhhh.', '.hhhh.', '.hhhh.'),
+  },
+  robe: part(6, 0, '..hhhhhhhh..', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh'),
+  arm: part(1, 0, 'hh', 'hh', 'hh', 'oo'),
+  weapon: [
+    part(1, 7, 'nnn', 'nkn', 'nnn', '.e.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
+    part(1, 5, '..nnn', '..nkn', '..ee.', '.d...', 'd....', 'd....'),
+    part(0, 1, '.......nnn', 'dddddddnkn', '.......nnn'),
+  ],
+};
+
+export const BLASTKIN: FigureSpec = {
+  stout: true,
+  mats: { o: R.orc, h: R.leather, t: R.team, b: R.leather, l: R.orc, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold },
+  head: {
+    down: part(7, 0, 'oo..........oo', '.ooohhhhhhooo.', '..oohhhhhhoo..', '...oooooooo...', '..oookoookoo..', '...oooooooo...', '....onoono....', '.....oooo.....'),
+    up: part(7, 0, 'oo..........oo', '.ooohhhhhhooo.', '..oohhhhhhoo..', '...hhhhhhhh...', '..oooooooooo..', '...oooooooo...', '....oooooo....', '.....oooo.....'),
+    side: part(5, 0, '.o........', '..oohhhhh.', '..ohhhhhhh', '..oooooooo', '..ooooooko', '..oooooooo', '...oooonn.', '....oooo..'),
+  },
+  torso: {
+    down: part(5, 0, '.bbttttbb.', 'bbbttttbbb', '.bbbbbbbb.', '.oooooooo.', '.tttttttt.', '.bbbbbbbb.'),
+    up: part(5, 0, '.bbbbbbbb.', 'bbbbbbbbbb', '.bbbbbbbb.', '.oooooooo.', '.tttttttt.', '.bbbbbbbb.'),
+    side: part(3, 0, '.bbbt.', 'bbbbtt', '.bbbbb', '.oooo.', '.tttt.', '.bbbb.'),
+  },
+  arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
+  // a round black bomb with a sputtering fuse
+  weapon: [
+    part(2, 6, '...g.', '..d..', '.www.', 'wwwww', 'wwnww', '.www.', '..o..'),
+    part(2, 6, '..g..', '..d..', '.www.', 'wwwww', 'wwnww', '.www.', '..o..'),
+    part(0, 2, '.www..', 'wwwwwd', 'wwnwwg', '.www..'),
+  ],
+};

@@ -5,6 +5,7 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
@@ -183,8 +184,41 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
+const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
+  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER },
+  horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN },
+};
+
+/** Hand-drawn 24px paper-doll units (the pack's style, at a WC2-like scale). */
+function dollFrames(spec: FigureSpec, team: number): MWFrames {
+  const sets: FrameSet[] = [...FRAMES];
+  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const view = D === 'left' || D === 'right' ? 'side' : D;
+    const flip = D === 'left';
+    const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
+    const row: Pix[] = [];
+    for (const s of sets)
+      for (let i = 0; i < s.n; i++) {
+        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry)));
+        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry)));
+        else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
+        else {
+          const body = fx(figure(spec, view, 'walk', 0));
+          row.push(i === 0 ? tint(body, 0.4, 170) : i === 1 ? tint(rot90(body), 0.85) : tint(rot90(body), 0.6));
+        }
+      }
+    frames.push(row);
+  }
+  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: 24, h: 24, ax: 12, ay: 22, sets };
+}
+
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   if (k === 'critter') return sheepFrames();
+  const doll = DOLLS[f]?.[k];
+  if (doll) return dollFrames(doll, team);
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;

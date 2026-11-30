@@ -3,6 +3,8 @@ import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 import { crownTownHall } from './hero';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN } from './dollUnits';
+import { teamed } from './mw';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch'];
@@ -32,6 +34,16 @@ export function pixelPreview(container: HTMLElement) {
     container.appendChild(r);
     return r;
   };
+  if (q.has('doll')) {
+    for (const [name, spec, team] of [['footman', FOOTMAN, 0], ['serf', SERF, 0], ['longbow', LONGBOWMAN, 0], ['magus', MAGUS, 0], ['sapper', SAPPER, 0], ['marauder', MARAUDER, 1], ['drudge', DRUDGE, 1], ['spear', SPEARHURLER, 1], ['hexer', HEXER, 1], ['blastkin', BLASTKIN, 1]] as const) {
+      const r = row(name);
+      for (const v of ['down', 'side', 'up'] as const) for (let i = 0; i < 2; i++) r.appendChild(teamed(figure(spec, v, 'walk', i), team).toCanvas(0, scale));
+      for (const v of ['down', 'side'] as const) for (let i = 0; i < 3; i++) r.appendChild(teamed(figure(spec, v, 'attack', i), team).toCanvas(0, scale));
+    }
+    const r = row('pack (16px)');
+    for (const n of ['cyan-sword', 'orc']) r.appendChild(unitFrames(n === 'orc' ? 'horn' : 'crown', 'melee', n === 'orc' ? 1 : 0).frames[0][0].toCanvas(0, scale));
+    return;
+  }
   if (q.has('hero')) {
     const r = row('hero vs compound');
     r.appendChild(crownTownHall().toCanvas(0, scale));
