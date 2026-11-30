@@ -19,6 +19,8 @@ export class AI {
   private waveT: number;
   private wave = 0;
   private attackers = new Set<Unit>();
+  /** When each attacker was sent: a wave stuck marching (unreachable target) is released. */
+  private attackSent = new Map<Unit, number>();
   private lastExpand = -200;
   private rigTanker = new Set<Unit>();
   /** Hold resources back for an expansion or tier upgrade. */
@@ -477,11 +479,15 @@ export class AI {
     const keep = Math.min(3, Math.floor(army.length * 0.2));
     const group = army.slice(keep);
     const foe = this.game.players[1 - p.team];
-    const targets = foe.buildings.filter((b) => !b.dead);
+    // land waves never chase oil rigs: they stand in water and an army would march at them forever
+    const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
     const econ = targets.filter((b) => b.key === 'farm' || b.key === 'mill' || b.key === 'hall');
     const tgt = (econ.length && Math.random() < 0.4 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
-    for (const u of group) this.attackers.add(u);
+    for (const u of group) {
+      this.attackers.add(u);
+      this.attackSent.set(u, this.game.time);
+    }
     const sappers = group.filter((u) => u.def.explodes);
     const rest = group.filter((u) => !u.def.explodes);
     this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
@@ -514,7 +520,14 @@ export class AI {
         for (const w of this.units('worker').slice(0, 4)) if (!w.hidden && Math.hypot(w.pos.x - b.cx, w.pos.z - b.cz) < 20) w.command({ type: 'attack', target: foe });
       }
     }
-    for (const u of this.attackers) if (u.dead || u.order.type === 'idle') this.attackers.delete(u);
+    for (const u of this.attackers) {
+      const stuck = this.game.time - (this.attackSent.get(u) ?? this.game.time) > 150 && u.order.type !== 'attack';
+      if (u.dead || u.order.type === 'idle' || stuck) {
+        this.attackers.delete(u);
+        this.attackSent.delete(u);
+        if (stuck && !u.dead) u.command({ type: 'idle' } as never);
+      }
+    }
   }
 }
 
