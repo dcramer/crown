@@ -146,6 +146,9 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
 // ---------------------------------------------------------------------------
 
 const quad = new THREE.PlaneGeometry(1, 1);
+// effect sprites (flames, smoke, blasts, projectiles) are alpha-tested but marked transparent so they
+// share the transparent pass with shadows: renderOrder only orders within a pass, and an opaque
+// flame would otherwise always be dimmed by a 50% building shadow drawn after it.
 const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
@@ -446,7 +449,7 @@ export function objectSprite(name: string, x: number, y: number, w = 16, h = 16,
   }
   const tex = t.clone();
   tex.repeat.set(1 / frames, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(w / PPU, h / PPU, 1);
   m.renderOrder = 25;
@@ -509,7 +512,7 @@ export function puffSprite(dark = false): THREE.Mesh {
   }
   const tex = puffTex.clone();
   tex.repeat.set(1 / PUFF_N, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x5e5650 : 0xffffff });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false, color: dark ? 0x74706c : 0xffffff });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(PUFF_S / PPU, PUFF_S / PPU, 1);
   m.renderOrder = 11;
@@ -523,7 +526,7 @@ export function explosionSprite(): THREE.Mesh {
   if (!boomTex) boomTex = makeTexture(explosionStrip().toCanvas());
   const tex = boomTex.clone();
   tex.repeat.set(1 / 5, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(32 / PPU, 32 / PPU, 1);
   m.renderOrder = 25;
@@ -576,7 +579,7 @@ export function flameSprite(big = false): THREE.Mesh {
   }
   const tex = flameTex.clone();
   tex.repeat.set(1 / 4, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
   const k = big ? 1.3 : 1;
   m.scale.set((16 / PPU) * k, (24 / PPU) * k, 1);

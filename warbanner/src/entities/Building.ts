@@ -92,7 +92,7 @@ export class Building extends Entity {
     if (key === 'shipyard') this.facing = this.waterFacing();
     else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
-    for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.45, 0.7), rand(-0.3, 0.3) * this.size * TILE));
+    for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.12, 0.42), rand(-0.3, 0.3) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     this.applyProgress();
     if (key === 'farm') this.setLinks(((tx * 7 + tz * 13) % 3) || 3);

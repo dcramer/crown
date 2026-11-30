@@ -487,7 +487,9 @@ export class Effects {
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
     if (kind === 'boom') m.scale.multiplyScalar(1.5);
     else m.scale.multiplyScalar(scale);
-    m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
+    // flames stand on their point (the quad is centred, so lift it by half its height); blasts stay centred
+    const lift = kind === 'boom' ? 0 : m.scale.y / 2;
+    m.position.set(Math.round(x * 8) / 8, Math.round((y + lift) * 8) / 8, z);
     m.renderOrder = 12;
     if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;
     this.scene.add(m);
