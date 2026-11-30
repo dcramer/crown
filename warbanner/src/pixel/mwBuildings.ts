@@ -148,6 +148,12 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
   }
   if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
   for (const p of r.pieces) pix.blit(piece(p, team), p[5], r.top + p[6]);
+  if (stage === 'built' && size >= 3 && k !== 'goldmine') {
+    // team banners on the back corners break the tiled symmetry and say who owns it
+    const flag = bannerPix(f, team);
+    pix.blit(flag, 0, Math.max(0, r.top - 6));
+    if (size >= 4 || hash2(size, k.length, 5) > 0.5) pix.blit(flipX(flag), S - flag.w, Math.max(0, r.top - 4));
+  }
   if (stage === 'frame') {
     // half-raised: the upper part is still bare scaffolding
     const cut = Math.floor(pix.h * 0.5);
@@ -194,6 +200,15 @@ function plinth(pix: Pix, f: Faction, S: number, top: number) {
       if (cx === 0 || cy === 0 || cx + cy === 2) c = ink;
       pix.set(x, y, c);
     }
+}
+
+const BANNER_KEY: Record<string, number> = { k: 0x171717, p: 0x93674d, r: 0xbc4e4e, R: 0xa43434, y: 0xe8c560, w: 0xf4f4f4 };
+const CROWN_BANNER = ['.k......', 'kpkkkkk.', '.pkrrrrk', '.pkryyRk', '.pkrrrrk', '.pkrryRk', '.pkrrRk.', '.pkrRk..', '.pkkk...', '.pk.....', '.pk.....', 'kpk.....'];
+const HORN_BANNER = ['.k......', 'kpkkkkk.', '.pkrrrrk', '.pkrwwRk', '.pkwkwRk', '.pkrwwRk', '.pkRrRRk', '.pkRkRk.', '.pkk.kk.', '.pk.....', '.pk.....', 'kpk.....'];
+function bannerPix(f: Faction, team: number): Pix {
+  const p = new Pix(8, 12);
+  p.stamp(0, 0, f === 'crown' ? CROWN_BANNER : HORN_BANNER, BANNER_KEY);
+  return teamed(p, team);
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
