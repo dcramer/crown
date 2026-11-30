@@ -323,7 +323,9 @@ export class Effects {
 
   explosion(pos: THREE.Vector3, scale: number) {
     const nb = Math.max(1, Math.round(scale * 2.2));
-    for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.8, 0.8) * scale : 0), pos.y + 0.6 + (i ? rand(-0.3, 0.6) * scale : 0), pos.z + 0.05, 0.35 + i * 0.04);
+    // the fireball holds long enough to register; bigger blasts throw pixel debris
+    for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.8, 0.8) * scale : 0), pos.y + 0.6 + (i ? rand(-0.3, 0.6) * scale : 0), pos.z + 0.05, 0.55 + i * 0.06);
+    if (scale >= 0.7) for (let i = 0; i < Math.round(5 * scale); i++) this.debrisChunk(pos.x, pos.y + 0.6, pos.z, scale);
     for (let i = 0; i < 6 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-5, 5) * scale, vy: rand(3, 8) * scale, vz: rand(-5, 5) * scale, life: rand(0.6, 1.1), size: rand(0.08, 0.15), r: 2.2, g: 1.0, b: 0.25, gravity: 9, drag: 0.6 });
 
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
@@ -491,7 +493,7 @@ export class Effects {
   }
 
   // ---- pixel sprite effects (flames, blasts) -------------------------------
-  private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; vx?: number; loop: boolean }[] = [];
+  private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; vx?: number; loop: boolean; g?: number; debris?: boolean }[] = [];
   private puff(x: number, y: number, z: number, dark: boolean, life = 1.6) {
     if (this.sfx.length > 260) return;
     const m = puffSprite(dark);
@@ -504,10 +506,39 @@ export class Effects {
     this.scene.add(m);
     this.sfx.push({ m, t: 0, life, fps: 0, vy: dark ? rand(0.9, 1.5) : rand(1.4, 2.1), vx: rand(0.2, 0.6), loop: false });
   }
+  private debrisTex: THREE.Texture | null = null;
+  /** A small dark chunk (stone, timber) flung from a blast. */
+  private debrisChunk(x: number, y: number, z: number, scale: number) {
+    if (this.sfx.length > 260) return;
+    if (!this.debrisTex) {
+      const c = document.createElement('canvas');
+      c.width = 4;
+      c.height = 3;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#171717';
+      ctx.fillRect(0, 0, 4, 3);
+      ctx.fillStyle = '#5a4630';
+      ctx.fillRect(1, 1, 2, 1);
+      ctx.fillStyle = '#8a7050';
+      ctx.fillRect(1, 1, 1, 1);
+      const t = new THREE.CanvasTexture(c);
+      t.magFilter = THREE.NearestFilter;
+      t.minFilter = THREE.NearestFilter;
+      t.colorSpace = THREE.NoColorSpace;
+      this.debrisTex = t;
+    }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.debrisTex, transparent: true, depthTest: false, depthWrite: false }));
+    m.scale.set(4 / 8, 3 / 8, 1);
+    m.position.set(x, y, z + 0.06);
+    m.renderOrder = 13;
+    this.scene.add(m);
+    this.sfx.push({ m, t: 0, life: rand(0.9, 1.4), fps: 0, vy: rand(3, 6) * Math.sqrt(scale), vx: rand(-2.5, 2.5) * scale, loop: false, g: 14, debris: true });
+  }
+
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
-    if (kind === 'boom') m.scale.multiplyScalar(1.5);
+    if (kind === 'boom') m.scale.multiplyScalar(1.8);
     else m.scale.multiplyScalar(scale);
     // flames stand on their point (the quad is centred, so lift it by half its height); blasts stay centred
     const lift = kind === 'boom' ? 0 : m.scale.y / 2;
@@ -532,6 +563,15 @@ export class Effects {
         (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
         (f.m.material as THREE.Material).dispose();
         this.sfx.splice(i, 1);
+        continue;
+      }
+      if (f.debris) {
+        // tumbling chunks: ballistic arc, then lie where they land
+        f.vy -= (f.g ?? 0) * dt;
+        f.m.position.y = Math.max(0.15, f.m.position.y + f.vy * dt);
+        f.m.position.x += (f.vx ?? 0) * dt;
+        if (f.m.position.y <= 0.15) f.vx = 0;
+        (f.m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, (f.life - f.t) * 3);
         continue;
       }
       f.m.position.y += f.vy * dt;
