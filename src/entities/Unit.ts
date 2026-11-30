@@ -1077,7 +1077,8 @@ export class Unit extends Entity {
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
       const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 2.0 : 1);
       if (d < min && d > 1e-4) {
-        const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.2 : 1);
+        // fighters still give each other room (a melee stays a readable ring, not a pile)
+        const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.6 : 1);
         sx += (ox / d) * push;
         sz += (oz / d) * push;
       } else if (d <= 1e-4) {
