@@ -144,11 +144,21 @@ export function pixelizeHud(root: HTMLElement) {
   // elements that changed: a rAF delay let the plain text show for a frame on every HUD update.
   new MutationObserver((recs) => {
     const seen = new Set<Element>();
-    for (const r of recs) {
-      const el = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
-      if (!el || seen.has(el) || !el.closest(SEL)) continue;
+    const visit = (el: Element) => {
+      if (seen.has(el)) return;
       seen.add(el);
       convert(el);
+    };
+    for (const r of recs) {
+      const el = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
+      if (el && el.closest(SEL)) visit(el);
+      // whole panels appended outside any marked region (e.g. the console added to the HUD root)
+      for (const n of r.addedNodes)
+        if (n.nodeType === 1) {
+          const ne = n as Element;
+          if (ne.matches(SEL)) visit(ne);
+          else ne.querySelectorAll(SEL).forEach(visit);
+        }
     }
   }).observe(root, { subtree: true, childList: true, characterData: true });
 }
