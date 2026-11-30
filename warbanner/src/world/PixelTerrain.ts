@@ -371,7 +371,9 @@ export class PixelTerrain {
         }
         const rock = this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) + jit;
         if (rock > 0.5) {
-          this.put(x, y, this.tile(T.rock, x, y));
+          // stony ground under the boulders: speckled grey-brown grit, no tile seams or ink lines
+          const hg = hash2(x, y, 66);
+          this.put(x, y, hg < 0.18 ? 0x5e5a50 : hg > 0.86 ? 0x8e887a : hash2(x >> 1, y >> 1, 67) < 0.5 ? 0x74705f : 0x6c6858);
           continue;
         }
         // 2px-cluster rag on the earth line
@@ -508,12 +510,20 @@ export class PixelTerrain {
           const below = sz + 1 < N * 2 && m.trees[((sz + 1) >> 1) * N + tx] && m.trees[Math.min(N - 1, tz + 1) * N + tx];
           const set = pine ? (below ? this.pinesCrown : this.pines) : below ? this.leafyCrown : this.leafy;
           this.stamp(set[Math.min(set.length - 1, idx)], bx, by, R, h > 0.5);
+        } else if (m.ground[i] === Ground.Rock) {
+          // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
+          // outcrop reads as a jumble rather than rows of identical stones
+          const hr = hash2(sx, sz, 61);
+          if (hr < 0.72) {
+            const jx = Math.floor((hash2(sx, sz, 62) - 0.5) * 8),
+              jy = Math.floor((hash2(sx, sz, 63) - 0.5) * 5);
+            this.stamp(this.boulders[Math.floor(hash2(sx, sz, 64) * this.boulders.length)], sx * 8 + 4 + jx, sz * 8 + 8 + jy, R, hr > 0.36);
+          }
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,
             cy = tz * 16 + 14;
           if (this.felled[i] && ht < 0.6) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
-          else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * this.boulders.length)], cx, cy, R, ht > 0.5);
           else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
