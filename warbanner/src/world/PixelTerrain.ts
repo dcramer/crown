@@ -299,11 +299,15 @@ export class PixelTerrain {
         const base = nB > 0.6 ? T.grassAlt : T.grass[0];
         let c = this.tile(base, x, y);
         // tufts: only the blade pixels of the tuft tiles, over whichever green is here
-        if (h > 0.84) {
+        if (h > 0.72) {
           const tf = T.tufts[Math.floor(hash2(tx, tz, 63) * 4)];
           const v = this.tile(tf, x, y);
           if (v !== this.tile(tf, 0, 0)) c = v;
         }
+        // scattered wildflowers: a bright head over a dark stem pixel
+        const fl = hash2(x >> 2, y >> 2, 91);
+        if (fl < 0.022 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.008 ? 0xf4f4f4 : fl < 0.015 ? 0xe8c560 : 0xd987c8;
+        else if (fl < 0.022 && (x & 3) === 1 && (y & 3) === 2) c = 0x3f7a3a;
         this.put(x, y, c);
       }
     this.props(R);

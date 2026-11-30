@@ -434,7 +434,7 @@ export class Effects {
   }
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number) {
     if (this.sfx.length > 260) return;
-    const m = kind === 'boom' ? objectSprite('goblin-bomber', 0, 128, 16, 16, 4) : objectSprite('fireball', 0, 0, 16, 16, 2);
+    const m = kind === 'boom' ? objectSprite('goblin-bomber', 16, 128, 16, 16, 3) : objectSprite('fireball', 0, 0, 16, 16, 2);
     if (kind === 'bigflame') m.scale.multiplyScalar(2);
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     m.renderOrder = 12;

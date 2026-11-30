@@ -162,12 +162,12 @@ function buildingShadow(size: number) {
       for (let x = 0; x < p.w; x++) {
         // an L-shaped band along the east and south edges, checker-dithered
         const inBand = (x >= S - 2 && y >= 4) || (y >= S - 1 && x >= 5);
-        if (inBand && (x + y) % 2 === 0) p.set(x, y, 0x0a120a);
+        if (inBand) p.set(x, y, 0x0c2410);
       }
     t = makeTexture(p.toCanvas());
     bShadowTex.set(size, t);
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }));
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, depthWrite: false, depthTest: false }));
   // lie flat on the ground: the footprint maps 1:1 onto the screen
   m.rotation.x = -Math.PI / 2;
   m.scale.set((S + 6) / PPU, (S + 4) / PPU, 1);
@@ -181,11 +181,10 @@ let unitShadowTex: THREE.Texture | null = null;
 function unitShadow(w: number) {
   if (!unitShadowTex) {
     const p = new Pix(12, 5);
-    p.ellipse(6, 2.5, 6, 2.5, 0x101810);
-    for (let y = 0; y < 5; y++) for (let x = 0; x < 12; x++) if ((x + y) % 2 && (x < 2 || x > 9 || y === 0 || y === 4)) p.clear(x, y);
+    p.ellipse(6, 2.5, 6, 2.5, 0x0c2410);
     unitShadowTex = makeTexture(p.toCanvas());
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false }));
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false }));
   m.scale.set(w / PPU, 5 / PPU, 1);
   m.renderOrder = -2;
   return m;
@@ -366,14 +365,14 @@ let puffTex: THREE.Texture | null = null;
 export function puffSprite(dark = false): THREE.Mesh {
   if (!puffTex) {
     const strip = new Pix(64, 16);
-    const radii = [3, 4.5, 6, 6.5];
+    const radii = [3, 4.5, 5.5, 4];
     radii.forEach((r, i) => {
       const cx = i * 16 + 8,
         cy = 8;
       strip.ellipse(cx, cy, r, r * 0.85, 0xcfcfcf);
       strip.ellipse(cx + r * 0.3, cy + r * 0.3, r * 0.75, r * 0.6, 0x9a9a9a);
       strip.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.45, r * 0.35, 0xf0f0f0);
-      if (i === 3) for (let y = 0; y < 16; y++) for (let x = i * 16; x < i * 16 + 16; x++) if ((x + y) % 2 === 0) strip.clear(x, y);
+
     });
     strip.outline(0x3a3a3a);
     puffTex = makeTexture(strip.toCanvas());
