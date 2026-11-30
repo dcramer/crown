@@ -5,8 +5,9 @@ import type { Model } from './unitModels';
 
 let nextId = 1;
 let ringTex: THREE.Texture | null = null;
-const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-const ringMats = new Map<string, THREE.MeshBasicMaterial>();
+/** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
+const ringGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 1, 0, -0.5, 1, 0, -0.5, 1, 0, -0.5, 0, 0], 3));
+const ringMats = new Map<string, THREE.LineBasicMaterial>();
 
 function thinRing() {
   const c = document.createElement('canvas');
@@ -31,13 +32,14 @@ function thinRing() {
 export function ringMaterial(kind: 'own' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
-    ringTex ??= thinRing();
-    const c = kind === 'own' ? new THREE.Color(0.35, 1, 0.42) : kind === 'enemy' ? new THREE.Color(1, 0.3, 0.25) : new THREE.Color(1, 0.92, 0.45);
-    m = new THREE.MeshBasicMaterial({ map: ringTex, color: c, transparent: true, depthWrite: false, opacity: 0.95 });
+    const c = kind === 'own' ? 0x38f048 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
+    m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false });
     ringMats.set(kind, m);
   }
   return m;
 }
+void thinRing;
+void ringTex;
 
 export abstract class Entity {
   readonly id = nextId++;
@@ -49,7 +51,7 @@ export abstract class Entity {
   selected = false;
   lastHitTime = -100;
   lastAttacker: Entity | null = null;
-  ring: THREE.Mesh;
+  ring: THREE.LineSegments;
   abstract readonly kind: 'unit' | 'building';
   abstract get radius(): number;
   abstract get armor(): number;
@@ -64,9 +66,10 @@ export abstract class Entity {
   ) {
     game.scene.add(model.root);
     model.root.traverse((o) => (o.userData.entity = this));
-    this.ring = new THREE.Mesh(ringGeo, ringMaterial(team === 2 ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
+    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === 2 ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
     this.ring.visible = false;
-    this.ring.renderOrder = 5;
+    this.ring.renderOrder = 60;
+    this.ring.frustumCulled = false;
     game.scene.add(this.ring);
   }
 
@@ -105,7 +108,6 @@ export abstract class Entity {
   dispose() {
     if (this.removed) return;
     this.removed = true;
-    if (this.kind === 'unit') this.game.renderer.outlineRemove(this.model.root);
     this.game.scene.remove(this.model.root);
     this.game.scene.remove(this.ring);
   }

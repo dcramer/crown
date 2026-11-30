@@ -116,3 +116,44 @@ export class FogOfWar {
     return this.explored[tz * N + tx] === 1;
   }
 }
+
+/**
+ * Fog drawn over everything: black where never seen, a dithered dark veil where
+ * explored but out of sight. Dithering happens on the art-pixel grid.
+ */
+export function fogOverlay(fog: FogOfWar) {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { uFow: { value: fog.texture } },
+    vertexShader: /* glsl */ `
+      varying vec2 vXZ;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uFow; varying vec2 vXZ;
+      float bayer(vec2 p) {
+        p = mod(floor(p), 4.0);
+        int i = int(p.y) * 4 + int(p.x);
+        float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        return (m[i] + 0.5) / 16.0;
+      }
+      void main() {
+        vec2 px = floor(vXZ * 16.0);
+        float f = texture2D(uFow, (px + 0.5) / 16.0 / ${WORLD.toFixed(1)}).r;
+        float b = bayer(px);
+        float a = 0.0;
+        if (f < 0.18 + (b - 0.5) * 0.16) a = 1.0;
+        else if (f < 0.62 + (b - 0.5) * 0.14) a = 0.5;
+        if (a == 0.0) discard;
+        gl_FragColor = vec4(0.0, 0.0, 0.02, a);
+      }`,
+  });
+  const g = new THREE.PlaneGeometry(WORLD + 40, WORLD + 40);
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(WORLD / 2, 0, WORLD / 2);
+  m.renderOrder = 50;
+  m.frustumCulled = false;
+  return m;
+}

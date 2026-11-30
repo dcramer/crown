@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILDINGS, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
-import { buildBuildingModel } from './buildingModels';
+import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './unitModels';
 import { patchFog } from '../world/FogOfWar';
@@ -74,7 +74,7 @@ export class Building extends Entity {
 
   constructor(game: Game, key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean) {
     const def = BUILDINGS[key];
-    super(game, team, faction, buildBuildingModel(key, faction, team));
+    super(game, team, faction, buildingModel(key, faction, team === 2 ? 2 : team));
     this.key = key;
     this.def = def;
     this.tx = tx;
@@ -94,8 +94,10 @@ export class Building extends Entity {
     this.placeModel();
     for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.45, 0.7), rand(-0.3, 0.3) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
-    if (!built) this.makeScaffold();
-    this.ring.scale.set(this.size * TILE * 1.08, 1, this.size * TILE * 1.08);
+    this.applyProgress();
+    // selection box: the footprint, drawn flat on the ground
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.scale.set(this.size * TILE, this.size * TILE, 1);
     void m;
   }
 
@@ -147,7 +149,7 @@ export class Building extends Entity {
   private placeModel() {
     this.model.root.position.copy(this.pos);
     this.model.root.rotation.y = this.facing;
-    this.ring.position.set(this.cx, this.baseY + 0.25, this.cz);
+    this.ring.position.set(this.cx, 0, this.cz + (this.size * TILE) / 2);
   }
 
   setOccupancy(delta: 1 | -1) {
@@ -184,7 +186,15 @@ export class Building extends Entity {
     return this.built && !this.dead && !!this.def.accepts?.includes(kind);
   }
 
+  private get sprite() {
+    return this.model as SpriteBuildingModel;
+  }
+
   private makeScaffold() {
+    this.applyProgress();
+  }
+
+  private makeScaffold3d() {
     const g = new THREE.Group();
     const S = this.size * TILE;
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
@@ -219,6 +229,8 @@ export class Building extends Entity {
 
   private applyProgress() {
     const p = this.progress;
+    this.sprite.setStage(this.built ? 'built' : p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built');
+    if (p >= 0) return;
     const body = this.model.body;
     if (this.built) {
       body.scale.y = 1;
@@ -348,7 +360,7 @@ export class Building extends Entity {
     this.links = links;
     const vis = this.model.root.visible;
     this.game.scene.remove(this.model.root);
-    this.model = buildBuildingModel(this.key, this.faction, this.team, links);
+    this.model = buildingModel(this.key, this.faction, this.team === 2 ? 2 : this.team, links);
     this.game.scene.add(this.model.root);
     this.model.root.visible = vis;
     this.model.root.traverse((o) => (o.userData.entity = this));
@@ -361,7 +373,8 @@ export class Building extends Entity {
     this.game.scene.remove(this.model.root);
     this.key = key;
     this.def = BUILDINGS[key];
-    this.model = buildBuildingModel(key, this.faction, this.team);
+    this.model = buildingModel(key, this.faction, this.team === 2 ? 2 : this.team);
+    this.sprite.setStage('built');
     this.game.scene.add(this.model.root);
     this.model.root.traverse((o) => (o.userData.entity = this));
     this.placeModel();
@@ -423,14 +436,9 @@ export class Building extends Entity {
     const stage = this.neutral || this.key === 'wall' ? 0 : hpf < 0.25 ? 2 : hpf < 0.55 ? 1 : 0;
     if (stage === this.damageStage) return;
     this.damageStage = stage;
-    if (this.rubble) {
-      this.model.root.remove(this.rubble);
-      this.rubble = null;
-    }
-    if (!stage) {
-      this.charBody(0);
-      return;
-    }
+    this.sprite.setTint(stage === 2 ? 0.62 : stage === 1 ? 0.82 : 1);
+    if (stage) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
+    if (stage >= 0) return;
     const g = new THREE.Group();
     const mats = [rubbleStone, rubbleWood, rubbleChar];
     const S = this.size * TILE;
@@ -511,8 +519,8 @@ export class Building extends Entity {
       tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.model.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3);
     }
-    this.model.body.position.y -= dt * this.model.height * 0.55;
-    this.model.body.rotation.z += dt * 0.04;
+    // the sprite crumbles: flicker out during the blasts
+    if (this.dying < 0.9) this.model.body.visible = this.key === 'oilpatch' ? false : Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
     if (this.dying <= 0) {
       if (this.key !== 'oilpatch' && this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
       if (this.key !== 'oilpatch') g.sound.play('collapse', this.pos);

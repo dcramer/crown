@@ -132,7 +132,7 @@ export class GameMap {
         const isl = islandField(px, pz);
         let g: Ground = Ground.Grass;
         if (sea < 0 && isl > 0) g = sea > -0.12 || isl < 0.25 ? Ground.Shallow : Ground.Water;
-        else if (sym(nD, px, pz, 0.11) > 0.58) g = Ground.Dirt;
+        else if (sym(nD, px, pz, 0.11) > 0.66) g = Ground.Dirt;
         this.ground[z * N + x] = g;
       }
     // keep a shallow ring between land and deep water
@@ -379,6 +379,8 @@ export class GameMap {
   }
 
   heightAt(x: number, z: number): number {
+    // the pixel map is flat: height only lifts fliers
+    return 0 * (x + z);
     x = clamp(x, 0, WORLD - 0.001);
     z = clamp(z, 0, WORLD - 0.001);
     const x0 = Math.floor(x),

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
-import { Terrain } from '../world/Terrain';
-import { Forest } from '../world/Forest';
-import { Decor } from '../world/Decor';
-import { FogOfWar, fowUniforms } from '../world/FogOfWar';
+import { PixelTerrain } from '../world/PixelTerrain';
+import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
+import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
@@ -39,11 +38,11 @@ export class Game {
   readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
+  readonly camera: PixelCamera;
   readonly map: GameMap;
-  readonly terrain: Terrain;
-  readonly forest: Forest;
-  readonly decor: Decor;
+  readonly terrain: PixelTerrain;
+  readonly forest: PixelTerrain;
+  readonly decor: PixelTerrain;
   readonly fog: FogOfWar;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
@@ -75,22 +74,19 @@ export class Game {
     this.camera = this.renderer.camera;
     this.map = new GameMap(7);
     this.fog = new FogOfWar();
-    this.terrain = new Terrain(this.map, this.renderer.sunDir);
-    this.scene.add(this.terrain.mesh, this.terrain.water);
-    this.forest = new Forest(this.map);
-    this.scene.add(this.forest.group);
-    this.decor = new Decor(this.map);
-    this.scene.add(this.decor.group);
-    this.renderer.onQuality = (q) => this.forest.group.traverse((o) => (o.castShadow = q === 'high'));
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x03060a }));
-    back.position.set(N, -3, N);
-    this.scene.add(back);
+    this.terrain = new PixelTerrain(this.map);
+    this.terrain.renderer = this.renderer.renderer;
+    this.scene.add(this.terrain.mesh);
+    this.forest = this.terrain;
+    this.decor = this.terrain;
+    fowUniforms.uFowOn.value = 0;
+    this.scene.add(fogOverlay(this.fog));
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.combat = new Combat(this);
     this.fx = new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
-    this.rig = new CameraRig(this.camera, this.map);
+    this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onShake = (pos, amt) => {
       const d = Math.hypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
@@ -620,9 +616,12 @@ export class Game {
   private frame(dt: number) {
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
-    this.forest.update(dt, performance.now() / 1000);
-    this.decor.update(performance.now() / 1000);
     this.rig.update(dt, this.state !== 'paused');
+    // land every sprite on a whole art pixel so nothing shimmers
+    for (const e of this.entities) {
+      const p = e.model.root.position;
+      p.set(Math.round(p.x * PPU) / PPU, Math.round(p.y * PPU) / PPU, Math.round(p.z * PPU) / PPU);
+    }
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
@@ -691,7 +690,6 @@ export class Game {
 
   revealMap(on: boolean) {
     this.fog.revealAll = on;
-    fowUniforms.uFowOn.value = 1;
   }
 }
 

@@ -1,0 +1,69 @@
+/**
+ * Hand-picked colour ramps (dark → light). Shadows lean cool/purple, highlights
+ * lean warm, the way a pixel artist hue-shifts rather than just darkening.
+ */
+const hex = (s: string) => parseInt(s.slice(1), 16);
+const ramp = (...c: string[]) => c.map(hex);
+
+export const P = {
+  ink: hex('#140d0a'),
+  grass: ramp('#16301a', '#1f4319', '#2c5a1c', '#3d7322', '#548b2a', '#6fa335', '#8fbb48'),
+  grassDry: ramp('#2a3416', '#3d4a1c', '#556223', '#6f7a2c', '#8b9139', '#a8a84c'),
+  dirt: ramp('#2c1c12', '#432a18', '#5b3b20', '#74502b', '#8f6738', '#a98048', '#c29a5e'),
+  sand: ramp('#5a4527', '#7a6134', '#9a7d45', '#b89a5a', '#d2b673', '#e6cf92'),
+  water: ramp('#071430', '#0b1f45', '#11305d', '#194173', '#225489', '#346c9f', '#5591bd', '#8cc0dc'),
+  rock: ramp('#1c1716', '#2f2724', '#463b34', '#5e5045', '#786756', '#93806a', '#ad9c83'),
+  stone: ramp('#232227', '#38363b', '#504d50', '#6a6664', '#86807a', '#a39b90', '#c2b9aa'),
+  stoneWarm: ramp('#2a221e', '#41352d', '#5b4b3e', '#776250', '#937b63', '#ae977b', '#c8b394'),
+  wood: ramp('#1f120b', '#341e10', '#4c2d17', '#653e1f', '#7f522a', '#9a6936', '#b78347'),
+  woodGrey: ramp('#252019', '#3a3226', '#524634', '#6a5b44', '#837157', '#9c8a6c'),
+  thatch: ramp('#3a2810', '#563c16', '#75541f', '#94702b', '#b28d3a', '#cdaa52', '#e3c672'),
+  shingle: ramp('#2a1512', '#42201a', '#5c2e22', '#77402b', '#925536', '#ab6c44', '#c48955'),
+  slate: ramp('#1b1d26', '#2a2e3b', '#3c4251', '#515a69', '#6a7482', '#87909a'),
+  plaster: ramp('#4a4034', '#6b5e4c', '#8c7d66', '#ab9c82', '#c7b99d', '#ded2b6', '#efe6cf'),
+  hide: ramp('#2b1a10', '#432817', '#5e3a21', '#7a4f2d', '#97673b', '#b2804c', '#c99c66'),
+  bone: ramp('#3d3424', '#5e5238', '#837452', '#a6966e', '#c6b78c', '#e0d4ab', '#f2ead0'),
+  leather: ramp('#24150c', '#3b2213', '#55331c', '#6f4526', '#8a5a32', '#a5713f'),
+  cloth: ramp('#3a3026', '#57493a', '#766550', '#958268', '#b4a082', '#d1bf9f'),
+  steel: ramp('#16191e', '#272d35', '#3d4650', '#56626d', '#74818b', '#97a3ab', '#bfc8cc', '#e9eef0'),
+  iron: ramp('#141414', '#242424', '#373636', '#4d4b49', '#666260', '#827d78'),
+  gold: ramp('#3b2306', '#5f3b0b', '#875912', '#b07d1c', '#d6a42e', '#efc950', '#fbe68c', '#fff6c8'),
+  skin: ramp('#3a1f16', '#5a3122', '#7f4832', '#a46447', '#c5835f', '#e0a37c', '#f2c39c'),
+  skinGreen: ramp('#14200f', '#203317', '#2f4820', '#41602b', '#557937', '#6c9245', '#89ab58'),
+  fur: ramp('#1e140e', '#33241a', '#4b3626', '#634934', '#7c5e44', '#977757'),
+  furWhite: ramp('#4f4e57', '#6f6d73', '#908d8f', '#b0acaa', '#cdc8c2', '#e6e2da', '#f8f5ee'),
+  leaf: ramp('#0c1d10', '#122a14', '#1b3a18', '#264d1d', '#335f22', '#44742a', '#5a8a33', '#77a13f'),
+  pine: ramp('#08170f', '#0e2316', '#15311c', '#1d4023', '#27512b', '#336333', '#43773c'),
+  fire: ramp('#5e1206', '#9a2208', '#d24410', '#f07a1c', '#fbb02e', '#ffe070', '#fffbd0'),
+  magicBlue: ramp('#101a4a', '#1d3290', '#2f5ad0', '#5a8cf0', '#9cc4ff', '#e0f0ff'),
+  magicGreen: ramp('#0e2410', '#1b4a1c', '#2f7a28', '#57b03a', '#98e05a', '#e0ffb0'),
+  red: ramp('#2c0707', '#4c0d0b', '#701512', '#962019', '#bb3324', '#d9533a'),
+  purple: ramp('#1c1028', '#2e1a42', '#45285e', '#5f3a7c', '#7c529b', '#9c70b8'),
+  oil: ramp('#050405', '#0e0b0c', '#1a1517', '#2a2326', '#3d3438'),
+};
+
+/** Team colour ramps: placeholder hues in art are swapped for these at bake time. */
+export const TEAM_RAMPS = [
+  ramp('#0a1240', '#13237a', '#1d39b0', '#2c55d6', '#4a7cee', '#7ea6fa'),
+  ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
+  ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
+];
+/** The placeholder ramp used while painting (pure magentas, never in real art). */
+export const TEAM_KEY = ramp('#ff00f0', '#ff00f1', '#ff00f2', '#ff00f3', '#ff00f4', '#ff00f5');
+
+export type Ramp = number[];
+
+export function rgb(c: number): [number, number, number] {
+  return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+}
+
+/** Pick a ramp entry for a 0..1 light value, with optional ordered-dither threshold. */
+export function shadeOf(r: Ramp, v: number, dither = 0.5): number {
+  const f = Math.max(0, Math.min(0.9999, v)) * r.length;
+  let i = Math.floor(f);
+  if (f - i > dither + 0.25 && i < r.length - 1) i++;
+  return r[Math.min(r.length - 1, i)];
+}
+
+export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];

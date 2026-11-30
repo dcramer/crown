@@ -4,7 +4,8 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { BUILDINGS, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
-import { buildBuildingModel } from '../entities/buildingModels';
+import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
+import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
 
 export type Mode =
@@ -25,6 +26,7 @@ export class Input {
   hasGround = false;
   onSelectionChange: () => void = () => {};
   private ghost: THREE.Group | null = null;
+  private ghostModel: SpriteBuildingModel | null = null;
   private marks: THREE.InstancedMesh;
   private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
   private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -44,10 +46,10 @@ export class Input {
   constructor(private game: Game) {
     this.canvas = game.renderer.renderer.domElement;
     const g = new THREE.PlaneGeometry(TILE * 0.92, TILE * 0.92).rotateX(-Math.PI / 2);
-    this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }), 16);
+    this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, depthTest: false }), 16);
     this.marks.visible = false;
     this.marks.frustumCulled = false;
-    this.marks.renderOrder = 6;
+    this.marks.renderOrder = 40;
     game.scene.add(this.marks);
     this.bind();
   }
@@ -78,23 +80,18 @@ export class Input {
   // ---------------------------------------------------------------------------
 
   screenToGround(x: number, y: number, out = new THREE.Vector3()): THREE.Vector3 | null {
-    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
-    this.ray.setFromCamera(ndc, this.game.camera);
-    const hit = this.ray.ray.intersectPlane(this.plane, out);
-    if (!hit) return null;
-    // refine against the heightfield (gentle terrain)
-    for (let i = 0; i < 3; i++) {
-      const h = Math.max(-0.12, this.game.map.heightAt(out.x, out.z));
-      this.plane.constant = -h;
-      this.ray.ray.intersectPlane(this.plane, out);
-    }
-    this.plane.constant = -0.3;
+    const r = this.game.renderer,
+      cam = this.game.camera;
+    const u = x / r.scale,
+      v = y / r.scale;
+    out.set(cam.cx - cam.viewW / 2 + u / PPU, 0, cam.cz - cam.viewH / 2 + v / PPU);
     return out;
   }
 
   toScreen(p: THREE.Vector3) {
+    const r = this.game.renderer;
     const v = p.clone().project(this.game.camera);
-    return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, behind: v.z > 1 };
+    return { x: (v.x * 0.5 + 0.5) * r.rtW * r.scale, y: (-v.y * 0.5 + 0.5) * r.rtH * r.scale, behind: false };
   }
 
   pick(x: number, y: number): Entity | null {
@@ -117,17 +114,20 @@ export class Input {
       }
     }
     if (best) return best;
-    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
-    this.ray.setFromCamera(ndc, g.camera);
-    const roots = g.entities.filter((e) => e instanceof Building && !e.dead && e.model.root.visible).map((e) => e.model.root);
-    for (const h of this.ray.intersectObjects(roots, true)) {
-      const e = h.object.userData.entity as Entity | undefined;
-      if (e && !e.dead) return e;
-    }
-    // ground footprint fallback (e.g. oil patches)
+    // buildings: the footprint, plus the roof/tower art rising above it
     const p = this.screenToGround(x, y);
-    if (p) for (const e of g.entities) if (e instanceof Building && !e.dead && e.model.root.visible && e.occupiesTile(toTile(p.x), toTile(p.z))) return e;
-    return null;
+    if (!p) return null;
+    let bb: Building | null = null;
+    for (const e of g.entities) {
+      if (!(e instanceof Building) || e.dead || !e.model.root.visible) continue;
+      const x0 = e.tx * TILE,
+        x1 = (e.tx + e.size) * TILE,
+        z1 = (e.tz + e.size) * TILE,
+        z0 = e.tz * TILE - Math.max(0, e.model.height - e.size * TILE) * 0.8;
+      if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
+    }
+    void toTile;
+    return bb;
   }
 
   ownUnits(): Unit[] {
@@ -422,13 +422,14 @@ export class Input {
 
   private beginGhost(key: BuildingKey) {
     const p = this.game.players[this.local];
-    const m = buildBuildingModel(key, p.faction, this.local);
-    m.root.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        (o as THREE.Mesh).material = this.okMat;
-        o.castShadow = false;
-      }
-    });
+    const m = buildingModel(key, p.faction, this.local);
+    m.setStage('built');
+    const mm = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    mm.transparent = true;
+    mm.opacity = 0.7;
+    mm.depthTest = false;
+    m.body.renderOrder = 41;
+    this.ghostModel = m;
     this.ghost = m.root;
     this.game.scene.add(this.ghost);
     this.marks.visible = true;
@@ -455,11 +456,9 @@ export class Input {
     const builder = this.ownUnits().find((u) => u.isWorker || u.def.tanker);
     this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.reserved.has(tz * N + tx);
     const tiles = g.placementTiles(key, tx, tz);
-    this.ghost.position.set((tx + def.size / 2) * TILE, def.placement === 'oil' ? -0.1 : g.map.heightAt((tx + def.size / 2) * TILE, (tz + def.size / 2) * TILE) + 0.05, (tz + def.size / 2) * TILE);
-    const mat = this.placeOk ? this.okMat : this.badMat;
-    this.ghost.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = mat;
-    });
+    this.ghost.position.set((tx + def.size / 2) * TILE, 0, (tz + def.size / 2) * TILE);
+    const gm = (this.ghostModel!.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    gm.color.setRGB(this.placeOk ? 0.8 : 1.3, this.placeOk ? 1.25 : 0.55, this.placeOk ? 0.8 : 0.5);
     const m4 = new THREE.Matrix4();
     const col = new THREE.Color();
     let i = 0;

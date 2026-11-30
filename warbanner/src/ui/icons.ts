@@ -5,6 +5,7 @@ import { BUILDINGS } from '../core/defs';
 import { buildBuildingModel } from '../entities/buildingModels';
 import { buildUnitModel } from '../entities/unitModels';
 import { fowUniforms } from '../world/FogOfWar';
+import { portraitCanvas } from '../pixel/sprites';
 
 let renderer: THREE.WebGLRenderer | null = null;
 let scene: THREE.Scene;
@@ -32,9 +33,50 @@ function setup() {
   camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 200);
 }
 
-/** Render (and cache) a portrait of a unit or building model. */
+/** Pixel portrait: the sprite itself, cropped and enlarged by whole pixels. */
 export function portrait(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
   const id = `${kind}:${key}:${faction}:${team}`;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const src = portraitCanvas(kind, key, faction, team);
+  const ctx = src.getContext('2d')!;
+  const d = ctx.getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width,
+    y0 = src.height,
+    x1 = 0,
+    y1 = 0;
+  for (let y = 0; y < src.height; y++)
+    for (let x = 0; x < src.width; x++)
+      if (d[(y * src.width + x) * 4 + 3] > 0 && !(d[(y * src.width + x) * 4] < 16 && d[(y * src.width + x) * 4 + 1] < 16 && (x + y) % 2 === 0 && kind === 'building')) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+  const bw = x1 - x0 + 1,
+    bh = y1 - y0 + 1;
+  const OW = 160,
+    OH = 100;
+  let s = Math.floor(Math.min((OW - 8) / bw, (OH - 6) / bh));
+  const out = document.createElement('canvas');
+  out.width = OW;
+  out.height = OH;
+  const o = out.getContext('2d')!;
+  o.imageSmoothingEnabled = false;
+  if (s >= 1) o.drawImage(src, x0, y0, bw, bh, Math.round((OW - bw * s) / 2), Math.round((OH - bh * s) / 2), bw * s, bh * s);
+  else {
+    const k = Math.min((OW - 4) / bw, (OH - 4) / bh);
+    s = k;
+    o.drawImage(src, x0, y0, bw, bh, Math.round((OW - bw * k) / 2), Math.round((OH - bh * k) / 2), Math.round(bw * k), Math.round(bh * k));
+  }
+  const url = out.toDataURL('image/png');
+  cache.set(id, url);
+  return url;
+}
+
+/** Old 3D portrait renderer (kept for the debug gallery). */
+export function portrait3d(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
+  const id = `3d:${kind}:${key}:${faction}:${team}`;
   const hit = cache.get(id);
   if (hit) return hit;
   if (!renderer) setup();

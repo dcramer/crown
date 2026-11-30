@@ -1166,3 +1166,6 @@ body.theme-horn .card {
   font-size: 14px;
   opacity: 0.85;
 }
+
+/* pixel art: never smooth sprites or portraits */
+img, canvas { image-rendering: pixelated; }

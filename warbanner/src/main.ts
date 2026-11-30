@@ -84,7 +84,9 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
 }
 
-if (params.has('gallery')) {
+if (params.get('gallery') === 'pixel') {
+  import('./pixel/preview').then((m) => m.pixelPreview(app));
+} else if (params.has('gallery')) {
   gallery(app, params.get('gallery') === 'buildings' ? 'buildings' : 'units');
 } else if (params.has('play')) {
   const f = (params.get('f') as Faction) ?? 'crown';

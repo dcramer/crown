@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { BUILDINGS, FACTION_SPELLS, RIDER_SPELL, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
-import { buildUnitModel, newAnim, type Anim } from './unitModels';
+import { newAnim, type Anim } from './unitModels';
+import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, rand, clamp } from '../core/util';
@@ -32,7 +33,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const nrm = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
-const AIR_Y = 5.5;
+const AIR_Y = 2.4;
 const discGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const discMats = new Map<number, THREE.MeshBasicMaterial>();
 function discMat(team: number) {
@@ -53,7 +54,7 @@ function discMat(team: number) {
   }
   return m;
 }
-const SEA_Y = -0.12;
+const SEA_Y = 0;
 
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
@@ -95,7 +96,7 @@ export class Unit extends Entity {
   private disc: THREE.Mesh;
 
   constructor(game: Game, key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0) {
-    super(game, team, faction, buildUnitModel(key, faction, team));
+    super(game, team, faction, unitModel(key, faction, team === 2 ? 2 : team));
     this.key = key;
     this.def = UNITS[key];
     this.hp = this.maxHp = this.def.hp;
@@ -104,12 +105,11 @@ export class Unit extends Entity {
     this.pos.set(x, this.groundY(x, z), z);
     this.guard.copy(this.pos);
     this.lastPos.copy(this.pos);
-    this.ring.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.7 : 1.8) + 0.3);
+    // selection box hugging the sprite
+    const bw = Math.max(1.4, this.def.radius * 2.2 + 0.2);
+    this.ring.scale.set(bw, Math.max(1.6, this.model.height + 0.3), 1);
     this.disc = new THREE.Mesh(discGeo, discMat(team));
-    this.disc.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.5 : 1.6) + 0.2);
-    this.disc.renderOrder = 3;
-    game.scene.add(this.disc);
-    game.renderer.outlineAdd(this.model.root);
+    this.disc.visible = false;
     this.sync(0);
   }
 
@@ -1135,7 +1135,7 @@ export class Unit extends Entity {
   sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
-    if (this.def.domain === 'land' && (this.key === 'siege' || this.key === 'cavalry')) {
+    if (false as boolean) {
       this.game.map.heightAt(this.pos.x, this.pos.z);
       nrm.set(0, 1, 0);
       const e = 0.8;
@@ -1150,9 +1150,8 @@ export class Unit extends Entity {
     } else {
       root.rotation.set(0, this.heading, 0);
     }
-    this.ring.position.set(this.pos.x, (this.def.domain === 'air' ? this.game.map.heightAt(this.pos.x, this.pos.z) : this.def.domain === 'sea' ? SEA_Y : this.pos.y) + 0.12, this.pos.z);
-    this.disc.position.copy(this.ring.position).setY(this.ring.position.y - 0.04);
-    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter' && this.def.domain === 'land';
+    const sea = this.def.domain === 'sea';
+    this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
@@ -1187,7 +1186,7 @@ export class Unit extends Entity {
       this.model.root.position.y = this.pos.y;
     }
     this.model.animate(dt, a);
-    if (this.corpseT < 3.5) this.model.root.position.y = this.pos.y - (3.5 - this.corpseT) * 0.55;
+    if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
       if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);
       this.dispose();
