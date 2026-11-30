@@ -6,6 +6,7 @@ import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
 import { siegeFrames, type SiegeKind } from './siege';
+import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -225,6 +226,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) {
     const s = siegeFrames(engine, team);
+    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
+  }
+  if (isShipKey(k)) {
+    const s = shipFrames(f, k, team);
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
   }
   const doll = DOLLS[f]?.[k];
