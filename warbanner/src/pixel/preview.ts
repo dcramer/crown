@@ -1,6 +1,4 @@
-import { paintUnitFrame, unitSpec, fallbackSpec, FRAMES } from './unitArt';
-import { BUILDING_STAGES } from './buildingArt';
-import { paintMW } from './mwBuildings';
+import { BUILDING_STAGES, paintMW } from './mwBuildings';
 import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';

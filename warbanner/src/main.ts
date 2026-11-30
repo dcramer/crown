@@ -3,7 +3,6 @@ import '@fontsource/cinzel/800.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
 import './style.css';
-import { gallery } from './ui/gallery';
 import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
@@ -85,10 +84,8 @@ function menu() {
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW());
-if (params.get('gallery') === 'pixel') {
+if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
-} else if (params.has('gallery')) {
-  ready.then(() => gallery(app, params.get('gallery') === 'buildings' ? 'buildings' : 'units'));
 } else if (params.has('play')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');

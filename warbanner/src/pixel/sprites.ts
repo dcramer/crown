@@ -3,14 +3,21 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
-import type { Anim, Model } from '../entities/unitModels';
+import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { UNITS } from '../core/defs';
 import { Pix } from './Pix';
-import { FRAMES, paintUnitFrame, unitSpec, fallbackSpec, type UnitSpriteSpec } from './unitArt';
-import { BUILDING_STAGES, type Stage } from './buildingArt';
+import { BUILDING_STAGES, type Stage } from './mwBuildings';
 import { PPU } from '../render/Renderer';
-import { mwUnitFrames } from './mwUnits';
+import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
+
+interface UnitSpriteSpec {
+  w: number;
+  h: number;
+  ax: number;
+  ay: number;
+  frames?: FrameSet[];
+}
 import { crop, sheet as mwSheet } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
@@ -76,20 +83,11 @@ export function unitFrames(f: Faction, k: UnitKey, team = 0) {
   if (!e) {
     const mw = mwUnitFrames(f, k, team);
     if (mw) {
-      e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets, build: () => {} } };
+      e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets } };
       unitPix.set(key, e);
       return e;
     }
-    const spec = unitSpec(f, k) ?? fallbackSpec(k);
-    const fr = spec.frames ?? FRAMES;
-    const frames: Pix[][] = [];
-    for (let dir = 0; dir < 8; dir++) {
-      const row: Pix[] = [];
-      for (const a of fr) for (let i = 0; i < a.n; i++) row.push(paintUnitFrame(spec, dir, a.action, a.n === 1 ? 0 : i / a.n, a.carry));
-      frames.push(row);
-    }
-    e = { frames, spec };
-    unitPix.set(key, e);
+    throw new Error(`no art for ${f} ${k}`);
   }
   return e;
 }

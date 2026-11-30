@@ -67,3 +67,6 @@ export function shadeOf(r: Ramp, v: number, dither = 0.5): number {
 
 export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
+
+/** Team colours as CSS (HUD, minimap): the art pack's cyan and red. */
+export const TEAM_CSS = ['#4ec0c4', '#bc4e4e', '#b1b1b1'] as const;

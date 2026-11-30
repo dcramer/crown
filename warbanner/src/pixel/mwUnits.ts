@@ -5,7 +5,20 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
-import { FRAMES, type FrameSet } from './rig';
+export type Action = 'idle' | 'walk' | 'attack' | 'die';
+export type Carry = 'gold' | 'lumber' | 'oil';
+export interface FrameSet {
+  action: Action;
+  n: number;
+  carry?: Carry;
+}
+/** Frame layout shared by every unit sheet row (one row per facing). */
+export const FRAMES: FrameSet[] = [
+  { action: 'idle', n: 1 },
+  { action: 'walk', n: 4 },
+  { action: 'attack', n: 4 },
+  { action: 'die', n: 3 },
+];
 
 type Dir = 'down' | 'up' | 'right' | 'left';
 interface Strip {

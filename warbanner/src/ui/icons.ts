@@ -1,37 +1,7 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
-import { BUILDINGS } from '../core/defs';
-import { buildBuildingModel } from '../entities/buildingModels';
-import { buildUnitModel } from '../entities/unitModels';
-import { fowUniforms } from '../world/FogOfWar';
 import { portraitCanvas } from '../pixel/sprites';
 
-let renderer: THREE.WebGLRenderer | null = null;
-let scene: THREE.Scene;
-let camera: THREE.PerspectiveCamera;
 const cache = new Map<string, string>();
-const W = 320,
-  H = 200;
-
-function setup() {
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setSize(W, H);
-  renderer.setPixelRatio(1);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.35;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
-  const key = new THREE.DirectionalLight(0xfff0dd, 4.6);
-  key.position.set(-4, 8, 6);
-  const rim = new THREE.DirectionalLight(0xffe2b0, 3.2);
-  rim.position.set(5, 3, -6);
-  scene.add(key, rim, new THREE.AmbientLight(0x404858, 1));
-  camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 200);
-}
 
 /** Pixel portrait: the sprite itself, cropped and enlarged by whole pixels. */
 export function portrait(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
@@ -70,40 +40,6 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
     o.drawImage(src, x0, y0, bw, bh, Math.round((OW - bw * k) / 2), Math.round((OH - bh * k) / 2), Math.round(bw * k), Math.round(bh * k));
   }
   const url = out.toDataURL('image/png');
-  cache.set(id, url);
-  return url;
-}
-
-/** Old 3D portrait renderer (kept for the debug gallery). */
-export function portrait3d(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
-  const id = `3d:${kind}:${key}:${faction}:${team}`;
-  const hit = cache.get(id);
-  if (hit) return hit;
-  if (!renderer) setup();
-  const prev = fowUniforms.uFowOn.value;
-  fowUniforms.uFowOn.value = 0;
-  const model = kind === 'unit' ? buildUnitModel(key as UnitKey, faction, team) : buildBuildingModel(key as BuildingKey, faction, team);
-  model.animate(0, { time: 1, moving: false, speed: 0, attack: -1, work: -1, carry: null, dead: 0, cargo: 0 });
-  const root = model.root;
-  scene.add(root);
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  box.min.y = Math.max(box.min.y, kind === 'building' ? -0.2 : -0.6);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const isBig = kind === 'building' && BUILDINGS[key as BuildingKey]?.size >= 3;
-  const radius = size.length() * 0.5;
-  const infantry = kind === 'unit' && ['worker', 'melee', 'ranged', 'caster'].includes(key);
-  const dist = infantry ? 5.4 : (radius / Math.sin(THREE.MathUtils.degToRad(14))) * (kind === 'unit' ? 0.5 : isBig ? 0.78 : 0.8);
-  const dir = new THREE.Vector3(0.5, 0.35, 1).normalize();
-  if (infantry) center.set(0, key === 'caster' ? 1.75 : 1.6, 0.1);
-  else if (kind === 'unit') center.y += size.y * 0.08;
-  camera.position.copy(center).addScaledVector(dir, dist);
-  camera.lookAt(center);
-  renderer!.render(scene, camera);
-  const url = renderer!.domElement.toDataURL('image/png');
-  scene.remove(root);
-  fowUniforms.uFowOn.value = prev;
   cache.set(id, url);
   return url;
 }

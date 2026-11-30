@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILDINGS, FACTION_SPELLS, RIDER_SPELL, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
-import { newAnim, type Anim } from './unitModels';
+import { newAnim, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import { N, TILE, tc, toTile } from '../world/GameMap';

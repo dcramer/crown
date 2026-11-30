@@ -4,7 +4,7 @@ import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { N, TILE } from '../world/GameMap';
-import { newAnim } from './unitModels';
+import { newAnim } from './model';
 import { patchFog } from '../world/FogOfWar';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import type { Unit } from './Unit';

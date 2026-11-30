@@ -9,6 +9,11 @@ import { BUILDINGS } from '../core/defs';
 import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 
+export type Stage = 'site' | 'frame' | 'built';
+export function BUILDING_STAGES(k: BuildingKey): Stage[] {
+  return k === 'goldmine' || k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
+}
+
 /** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
 type Piece = [string, number, number, number, number, number, number, boolean?];
 export interface Recipe {

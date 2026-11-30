@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Faction, Team } from '../core/defs';
 import type { Game } from '../core/Game';
-import type { Model } from './unitModels';
+import type { Model } from './model';
 
 let nextId = 1;
 let ringTex: THREE.Texture | null = null;

@@ -7,7 +7,7 @@ import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
-import { TEAM_CSS } from '../entities/materials';
+import { TEAM_CSS } from '../pixel/palette';
 
 interface Cmd {
   icon: string;
