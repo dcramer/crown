@@ -1,8 +1,8 @@
-# Tuskmarch: art and presentation notes
+# Crown: art and presentation notes
 
-Tuskmarch pays homage to the mid-90s fantasy RTS. Everything here is procedural and original: no assets from the classic game are used. The table compares the original's technical baseline (public specs) with what Tuskmarch renders.
+Crown pays homage to the mid-90s fantasy RTS. Everything here is procedural and original: no assets from the classic game are used. The table compares the original's technical baseline (public specs) with what Crown renders.
 
-| | Classic (1995) | Tuskmarch |
+| | Classic (1995) | Crown |
 | --- | --- | --- |
 | Resolution | 640×480 | Native resolution (tested at 1920×1080) |
 | Colour | 256-colour palette | HDR linear lighting, ACES tone mapping |
@@ -13,7 +13,7 @@ Tuskmarch pays homage to the mid-90s fantasy RTS. Everything here is procedural 
 | Forests | Static tree tiles | ~3k instanced, wind-swayed trees that shake when chopped and leave stumps |
 | Effects | Sprite explosions | Particle fire, smoke, sparks, debris, scorch decals, blizzard shards, plague swarms, dragon breath |
 | Fog of war | Black shroud + grey fog | Soft-edged shroud + desaturated explored fog, in shaders on every material |
-| UI | Stone/wood console | Faction-themed stone (Valmire) / timber (Grimhorn) console, 3D-rendered portraits, SVG command glyphs |
+| UI | Stone/wood console | Faction-themed stone (Lionguard) / timber (Tuskborn) console, 3D-rendered portraits, SVG command glyphs |
 
 ## Captures (real GPU: AMD Radeon 8060S, Vulkan, 1920×1080)
 
@@ -21,9 +21,9 @@ Performance in a mid-game AI-vs-AI match with a 40-unit battle on screen at the 
 
 | | |
 | --- | --- |
-| ![Valmire town](01-crown-town.png) | ![Grimhorn warcamp](02-horn-town.png) |
+| ![Lionguard town](01-crown-town.png) | ![Tuskborn warcamp](02-horn-town.png) |
 | ![Battle with spells](03-battle.png) | ![Navies](04-navy.png) |
-| ![Grimhorn console](05-horn-console.png) | ![Valmire console](06-crown-console.png) |
+| ![Tuskborn console](05-horn-console.png) | ![Lionguard console](06-crown-console.png) |
 | ![Main menu over a live AI battle](07-menu.png) | ![A burning warcamp](08-burning.png) |
 
 ### Independent art review
@@ -36,7 +36,7 @@ Each art pass was judged by a fresh reviewer agent with no access to the code or
 - dense forests with smooth canopies
 - painted gradient flames, rising smoke and charred damage states
 - relief normals, eave trim, ridge rolls and furrowed fields
-- fortified, team-banded Grimhorn buildings
+- fortified, team-banded Tuskborn buildings
 - feathered gryphon wings and team-coloured sails and cloaks
 - faction-textured consoles with a ledger, a blurb and socketed resource counters
 
@@ -50,8 +50,8 @@ All sound is synthesised at runtime with WebAudio: about 30 effects (clangs, cho
 
 ### Unit voices
 
-28 recorded voice lines ship in `public/warbanner/voices/`: selection, acknowledgement, "ready", "work complete", "under attack", "need more farms", "construction complete". They were rendered offline with the [Piper](https://github.com/rhasspy/piper) neural TTS (voice *northern_english_male*, trained on the [OpenSLR 83](http://www.openslr.org/83/) dataset, CC BY-SA 4.0). Each faction is then processed with ffmpeg: Valmire is compressed with a light reverb; the Grimhorn are pitched down by about 20%, slowed and gritty, with a cavernous echo. The clips play through WebAudio on their own voice bus, and each line cuts off the previous one. Browser speech synthesis is only a fallback. Toggle voices with V or from the game menu.
+28 recorded voice lines ship in `public/warbanner/voices/`: selection, acknowledgement, "ready", "work complete", "under attack", "need more farms", "construction complete". They were rendered offline with the [Piper](https://github.com/rhasspy/piper) neural TTS (voice *northern_english_male*, trained on the [OpenSLR 83](http://www.openslr.org/83/) dataset, CC BY-SA 4.0). Each faction is then processed with ffmpeg: Lionguard is compressed with a light reverb; the Tuskborn are pitched down by about 20%, slowed and gritty, with a cavernous echo. The clips play through WebAudio on their own voice bus, and each line cuts off the previous one. Browser speech synthesis is only a fallback. Toggle voices with V or from the game menu.
 
-Verification: a headless Chrome session clicked a worker, right-clicked an order and triggered alerts in game, and recorded the game's audio output. Whisper (`base.en`) transcribed the Valmire recording as *"At your service, moving out, we are under attack, ready for duty"*. Every clip also transcribes individually (for example "Yes, my lord", "Construction complete", "We're attacked", "Need more goat pens?"). The wordless Grimhorn grunts ("Hrrm?", "Grrah!") are the exception, by design.
+Verification: a headless Chrome session clicked a worker, right-clicked an order and triggered alerts in game, and recorded the game's audio output. Whisper (`base.en`) transcribed the Lionguard recording as *"At your service, moving out, we are under attack, ready for duty"*. Every clip also transcribes individually (for example "Yes, my lord", "Construction complete", "We're attacked", "Need more goat pens?"). The wordless Tuskborn grunts ("Hrrm?", "Grrah!") are the exception, by design.
 
 The voice clips are licensed CC BY-SA 4.0 (derived from OpenSLR 83 via Piper).

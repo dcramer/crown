@@ -47,12 +47,12 @@ function menu() {
     `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
   el.innerHTML = `
     <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
-    <div class="logo"></div>
-    <div class="tagline">Crown &amp; Horn</div>
+    <div class="logo">Crown</div>
+    <div class="tagline">A War of Kingdoms</div>
     <div class="menu-panel">
       <div class="factions">
-        ${card('crown', 'Knights, longbowmen and arcane magi beneath the banners of Valmire.')}
-        ${card('horn', 'Horned marauders, tusk riders and hexers who answer only to the war drum.')}
+        ${card('crown', 'A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.')}
+        ${card('horn', 'Tusked clans of marauders, boar riders and hexers who answer only to the war drum.')}
       </div>
       <div class="opts">Difficulty
         <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
@@ -91,13 +91,7 @@ function menu() {
     put('crown', 'crown', 0, 'castle', 'cavalry');
     put('horn', 'horn', 1, 'castle', 'cavalry');
   });
-  void import('./ui/pixelFont').then((m) => {
-    const logo = m.pixelLogo('Tuskmarch', 13);
-    el.querySelector('.logo')!.innerHTML = `<img src="${logo.url}" width="${logo.w}" height="${logo.h}" alt="Tuskmarch"/>`;
-    const tag = m.pixelText('Crown & Horn', '#f4e6c0', 4);
-    el.querySelector('.tagline')!.innerHTML = `<img src="${tag.url}" width="${tag.w}" height="${tag.h}" alt="Crown and Horn"/>`;
-    m.pixelizeHud(el);
-  });
+
   el.querySelectorAll<HTMLElement>('.fcard').forEach((c) => {
     c.onclick = () => {
       faction = c.dataset.f as Faction;

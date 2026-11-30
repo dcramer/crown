@@ -1,5 +1,5 @@
 /**
- * Bespoke Horn (Grimhorn Warbands) building sprites, drawn as flat MiniWorld-style
+ * Bespoke Horn (Tuskborn) building sprites, drawn as flat MiniWorld-style
  * pixel art: tan hide-and-log walls, bulging red hide roofs, white tusks and bones,
  * 1px ink outlines. Every mass is drawn on its own layer and outlined, then stacked
  * back to front. Reds are the team colour and appear only on hides, banners and paint.

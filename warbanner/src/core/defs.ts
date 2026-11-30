@@ -1,4 +1,4 @@
-// Game data for Tuskmarch: Crown & Horn.
+// Game data for Crown.
 // Two mirrored factions (as in the classic) with distinct names, art and spells.
 
 export type Team = 0 | 1;
@@ -240,8 +240,8 @@ export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
 // Names & flavour
 
 export const FACTIONS: Record<Faction, { name: string; short: string; color: number; accent: number; voice: { pitch: number; rate: number } }> = {
-  crown: { name: 'Kingdom of Valmire', short: 'Crown', color: 0x2f62d8, accent: 0xe8c560, voice: { pitch: 1.0, rate: 1.0 } },
-  horn: { name: 'Grimhorn Warbands', short: 'Horn', color: 0xc22424, accent: 0xd9a35e, voice: { pitch: 0.3, rate: 0.85 } },
+  crown: { name: 'The Lionguard', short: 'Lionguard', color: 0x2f62d8, accent: 0xe8c560, voice: { pitch: 1.0, rate: 1.0 } },
+  horn: { name: 'The Tuskborn', short: 'Tuskborn', color: 0xc22424, accent: 0xd9a35e, voice: { pitch: 0.3, rate: 0.85 } },
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {

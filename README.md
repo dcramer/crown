@@ -4,17 +4,17 @@ This repo holds two games built with Three.js, TypeScript and Vite. Everything i
 
 ```bash
 npm install
-npm run dev        # Shardfall at /, Tuskmarch at /warbanner/
+npm run dev        # Shardfall at /, Crown at /warbanner/
 npm run build      # typecheck + production bundle in dist/
 ```
 
 ---
 
-# Tuskmarch: Crown & Horn
+# Crown: A War of Kingdoms
 
-A homage to the classic fantasy RTS of the mid-90s: two mirrored factions, one 1v1 map, and the full classic rule set.
+A homage to the classic fantasy RTS of the mid-90s: two factions (more can be added), one 1v1 map, and the full classic rule set.
 
-- **Factions:** the *Kingdom of Valmire* (Serf, Halberdier, Longbowman/Warden, Knight/Paladin, Mangonel, Magus, Skyhawk Rider, Powder Sapper, Ornithopter, and ships: Oil Barge, Cutter, Cog, Galleon, Nautilus) against the *Grimhorn Warbands* (Drudge, Marauder, Spearhurler/Trapper, Tusk Rider/Bloodsworn Rider, Skullflinger, Hexer, Ember Drake, Blastkin, Skull Balloon, and ships: Oil Hauler, Longship, War Raft, Dreadhulk, Snapjaw Turtle).
+- **Factions:** *The Lionguard* (Serf, Halberdier, Longbowman/Warden, Knight/Paladin, Mangonel, Magus, Skyhawk Rider, Powder Sapper, Ornithopter, and ships: Oil Barge, Cutter, Cog, Galleon, Nautilus) against *The Tuskborn* (Drudge, Marauder, Spearhurler/Trapper, Tusk Rider/Bloodsworn Rider, Skullflinger, Hexer, Ember Drake, Blastkin, Skull Balloon, and ships: Oil Hauler, Longship, War Raft, Dreadhulk, Snapjaw Turtle).
 - **Economy:** gold mines that run dry, trees that are chopped down one by one, offshore oil seeps worked by platforms and barges, and food from farms.
 - **Building:** workers construct, repair, and can cancel for a 75% refund. Town Hall upgrades to Keep, then Castle. Watchtowers upgrade to guard or cannon towers. Walls link to their neighbours (Shift-click lays a line). Shipyards, refineries (+25% oil) and foundries (ship upgrades, heavy warships) sit on the coast. The workshop builds scouts and sappers, and the chapel turns cavalry into spellcasting riders.
 - **Tech:** weapon and armor upgrades, ranged upgrades with Warden/Trapper training, siege and ship upgrades, and spell research.

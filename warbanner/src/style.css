@@ -2330,3 +2330,83 @@ body.theme-horn .production {
 .info-empty .army span {
   gap: 4px !important;
 }
+
+/* ==== menus in real typefaces ===============================================
+   Title: Cinzel, flat gold with a hard dark outline. Menus and dialogs: Cinzel headings and
+   buttons, Alegreya Sans body. (The 5x7 pixel font stays in the in-game HUD.) */
+.logo {
+  font-family: 'Cinzel', serif !important;
+  font-weight: 800 !important;
+  font-size: clamp(72px, 10vw, 148px) !important;
+  letter-spacing: 0.12em !important;
+  line-height: 1 !important;
+  color: #f2c75a !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
+  text-transform: uppercase;
+  text-shadow:
+    3px 0 0 #2a1606, -3px 0 0 #2a1606, 0 3px 0 #2a1606, 0 -3px 0 #2a1606,
+    3px 3px 0 #2a1606, -3px 3px 0 #2a1606, 3px -3px 0 #2a1606, -3px -3px 0 #2a1606,
+    0 8px 0 #1a0c02 !important;
+  filter: none !important;
+}
+.tagline {
+  font-family: 'Cinzel', serif !important;
+  font-weight: 600 !important;
+  font-size: 22px !important;
+  letter-spacing: 0.4em !important;
+  color: #efe3c6 !important;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(0, 0, 0, 0.9) !important;
+}
+.menu-panel,
+.modal .panel {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  color: #efe3c6;
+}
+.menu-panel .fcard h3,
+.modal h1,
+.modal h2,
+.modal h3 {
+  font-family: 'Cinzel', serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.menu-panel .fcard h3 {
+  font-size: 19px;
+  margin: 0 0 4px;
+}
+.menu-panel .fcard p {
+  margin: 0;
+  font-size: 16px;
+}
+.menu-panel button,
+.modal button,
+.menu-panel .opts {
+  font-family: 'Cinzel', serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.menu-panel .opts button {
+  font-size: 15px;
+}
+.menu-actions .go,
+.menu-actions .watch {
+  font-size: 20px !important;
+}
+.foot {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.modal dt {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+}
+.modal dd,
+.modal p {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 17px;
+}

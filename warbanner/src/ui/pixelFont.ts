@@ -148,7 +148,8 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
   return { url, w: w * scale, h: h * scale };
 }
 
-const SEL = '.topbar, .console, .messages, .tip, .cmd, .status, .modal, .menu-panel, .foot';
+// menus and dialogs use real typefaces (Cinzel / Alegreya Sans); the pixel font is for the HUD
+const SEL = '.topbar, .console, .messages, .tip, .cmd, .status';
 
 /** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
 export function pixelizeHud(root: HTMLElement) {
