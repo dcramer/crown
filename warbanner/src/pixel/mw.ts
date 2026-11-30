@@ -55,7 +55,12 @@ export async function loadMW(): Promise<void> {
     for (let i = 0; i < a.px.length; i++) {
       const x = a.px[i] & 0xffffff,
         y = b.px[i] & 0xffffff;
-      if (a.px[i] && b.px[i] && x !== y && !redToCyan.has(x)) redToCyan.set(x, y);
+      // greys (outline ink, stone, steel) are never team colour: keep them out of the swap
+      const r = (x >> 16) & 255,
+        g = (x >> 8) & 255,
+        bl = x & 255;
+      const grey = Math.max(r, g, bl) - Math.min(r, g, bl) < 24;
+      if (a.px[i] && b.px[i] && x !== y && !grey && !redToCyan.has(x)) redToCyan.set(x, y);
     }
   }
 }
