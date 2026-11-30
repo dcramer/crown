@@ -17,13 +17,30 @@ Warbanner pays homage to the mid-90s fantasy RTS. Everything here is procedural 
 
 ## Captures (real GPU: AMD Radeon 8060S, Vulkan, 1920×1080)
 
-Performance in a mid-game AI-vs-AI match with a 40-unit battle on screen: **80 fps High, 107 fps Medium, 204 fps Low** (press G in game to switch).
+Performance in a mid-game AI-vs-AI match with a 40-unit battle on screen: **83 fps on High, 94 fps on Medium** (press G in game to switch quality). Medium drops forest shadows, and Low drops ambient occlusion.
 
-![Battle](battle-gpu.png)
-![Town](town-gpu.png)
-![Console](console.png)
-![Navies](navy.png)
-![Menu](menu.png)
+| | |
+| --- | --- |
+| ![Valmire town](01-crown-town.png) | ![Grimhorn warcamp](02-horn-town.png) |
+| ![Battle with spells](03-battle.png) | ![Navies](04-navy.png) |
+| ![Grimhorn console](05-horn-console.png) | ![Valmire console](06-crown-console.png) |
+| ![Main menu over a live AI battle](07-menu.png) | ![A burning warcamp](08-burning.png) |
+
+### Independent art review
+
+Each art pass was judged by a fresh reviewer agent with no access to the code or my notes. It looked only at the screenshots and compared them, criterion by criterion, with its knowledge of Warcraft II. The first review called the art clearly below Warcraft II. It flagged concrete-slab foundations, weak team colour, tiny units, flat lime grass, a plain console and generic effects. Each later pass fixed the listed issues:
+
+- inverted-hull ink outlines on units
+- earthen pads with cobble rims and yard clutter
+- olive macro-varied ground with canopy shade
+- dense forests with smooth canopies
+- painted gradient flames, rising smoke and charred damage states
+- relief normals, eave trim, ridge rolls and furrowed fields
+- fortified, team-banded Grimhorn buildings
+- feathered gryphon wings and team-coloured sails and cloaks
+- faction-textured consoles with a ledger, a blurb and socketed resource counters
+
+Since the fourth pass, every reviewer has judged that it looks at least as good as Warcraft II, with water and the menu rated better.
 
 ## Audio
 
