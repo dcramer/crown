@@ -31,4 +31,10 @@ All sound is synthesised at runtime with WebAudio: about 30 effects (clangs, cho
 
 ![Spectrogram of the sample](audio-spectrogram.png)
 
-Unit acknowledgements ("Yes, my lord?", "Work complete!") use the browser's speech synthesis. Toggle them with V or from the game menu.
+### Unit voices
+
+28 recorded voice lines ship in `public/warbanner/voices/`: selection, acknowledgement, "ready", "work complete", "under attack", "need more farms", "construction complete". They were rendered offline with the [Piper](https://github.com/rhasspy/piper) neural TTS (voice *northern_english_male*, trained on the [OpenSLR 83](http://www.openslr.org/83/) dataset, CC BY-SA 4.0). Each faction is then processed with ffmpeg: Valmire is compressed with a light reverb; the Grimhorn are pitched down by about 20%, slowed and gritty, with a cavernous echo. The clips play through WebAudio on their own voice bus, and each line cuts off the previous one. Browser speech synthesis is only a fallback. Toggle voices with V or from the game menu.
+
+Verification: a headless Chrome session clicked a worker, right-clicked an order and triggered alerts in game, and recorded the game's audio output. Whisper (`base.en`) transcribed the Valmire recording as *"At your service, moving out, we are under attack, ready for duty"*. Every clip also transcribes individually (for example "Yes, my lord", "Construction complete", "We're attacked", "Need more goat pens?"). The wordless Grimhorn grunts ("Hrrm?", "Grrah!") are the exception, by design.
+
+The voice clips are licensed CC BY-SA 4.0 (derived from OpenSLR 83 via Piper).

@@ -45,6 +45,10 @@ export class Sound {
   private last = new Map<string, number>();
   muted = false;
   musicOn = true;
+  private voiceBus!: GainNode;
+  private voices: Record<string, Record<string, AudioBuffer[]>> = {};
+  private voiceSrc: AudioBufferSourceNode | null = null;
+  voicesLoaded = 0;
   listener = { x: 0, z: 0, zoom: 60 };
   private nextBeat = 0;
   private beat = 0;
@@ -69,6 +73,10 @@ export class Sound {
     comp.connect(this.analyser);
     this.sfx = ctx.createGain();
     this.sfx.connect(this.master);
+    this.voiceBus = ctx.createGain();
+    this.voiceBus.gain.value = 1.1;
+    this.voiceBus.connect(this.master);
+    void this.loadVoices();
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = 0.22;
     this.musicBus.connect(this.master);
@@ -100,6 +108,56 @@ export class Sound {
     wind.start();
     this.nextBeat = ctx.currentTime + 0.5;
     setInterval(() => this.scheduleMusic(), 120);
+  }
+
+  private async loadVoices() {
+    const base = `${import.meta.env.BASE_URL}warbanner/voices/`;
+    try {
+      const manifest = (await (await fetch(base + 'manifest.json')).json()) as Record<string, Record<string, { file: string }[]>>;
+      const jobs: Promise<void>[] = [];
+      for (const [fac, kinds] of Object.entries(manifest)) {
+        this.voices[fac] = {};
+        for (const [kind, list] of Object.entries(kinds)) {
+          const arr: AudioBuffer[] = [];
+          this.voices[fac][kind] = arr;
+          list.forEach((v, i) =>
+            jobs.push(
+              fetch(base + v.file)
+                .then((r) => r.arrayBuffer())
+                .then((b) => this.ctx!.decodeAudioData(b))
+                .then((buf) => {
+                  arr[i] = buf;
+                  this.voicesLoaded++;
+                }),
+            ),
+          );
+        }
+      }
+      await Promise.all(jobs);
+    } catch {
+      // voices are optional; the game falls back to speech synthesis
+    }
+  }
+
+  /** Play a recorded voice line. Returns false if it is not available. */
+  voice(faction: string, kind: string, index?: number): boolean {
+    const ctx = this.ctx;
+    const list = this.voices[faction]?.[kind];
+    if (!ctx || !list?.length) return false;
+    if (this.muted) return true;
+    const buf = list[index ?? Math.floor(Math.random() * list.length)] ?? list[0];
+    if (!buf) return false;
+    try {
+      this.voiceSrc?.stop();
+    } catch {
+      /* already stopped */
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.voiceBus);
+    src.start();
+    this.voiceSrc = src;
+    return true;
   }
 
   /** RMS level of the current output (0..1). */

@@ -190,6 +190,7 @@ export class Game {
     if (p.team === this.localTeam) {
       this.notify(p.team, `${u.name} ready`, 'good');
       this.sound.play('ready');
+      this.speak('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
   }
@@ -425,6 +426,7 @@ export class Game {
     if (b.team === this.localTeam) {
       this.notify(this.localTeam, `${b.name} complete`, 'good');
       this.sound.play('ready', b.pos);
+      if (b.key !== 'wall') this.speak('built');
     }
   }
 
@@ -475,7 +477,7 @@ export class Game {
     this.lastAlert = this.time;
     this.sound.play('horn');
     this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack!' : 'Our forces are under attack!', 'bad');
-    this.speak(VOICE[this.players[this.localTeam].faction].attacked);
+    this.speak('attacked', true);
   }
 
   warnFood(team: Team) {
@@ -483,26 +485,28 @@ export class Game {
     this.lastFood = this.time;
     const f = this.players[team].faction;
     this.notify(team, `Not enough food. Build more ${f === 'crown' ? 'Farms' : 'Goat Pens'}.`, 'warn');
-    this.speak(VOICE[f].lowFood);
+    this.speak('lowFood', true);
   }
 
   notify(team: Team, text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
     if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
   }
 
-  speak(text: string, force = false) {
-    if (!this.voice || this.sound.muted || !('speechSynthesis' in window)) return;
+  /** Speak a faction voice line (recorded clips, speech synthesis as a fallback). */
+  speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
+    if (!this.voice || this.sound.muted) return;
     const now = performance.now();
-    if (!force && now - this.lastVoice < 1100) return;
+    if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
-    const f = this.players[this.localTeam].faction;
+    const f = faction ?? this.players[this.localTeam].faction;
+    if (this.sound.voice(f, kind)) return;
+    if (!('speechSynthesis' in window)) return;
+    const v = VOICE[f];
+    const pickLine = (l: string[]) => l[Math.floor(Math.random() * l.length)];
+    const text = kind === 'select' ? pickLine(v.select) : kind === 'ack' ? pickLine(v.ack) : v[kind];
     const u = new SpeechSynthesisUtterance(text);
     u.pitch = VOICE_PARAMS[f].pitch;
     u.rate = VOICE_PARAMS[f].rate;
-    u.volume = 0.75;
-    const voices = speechSynthesis.getVoices();
-    const v = voices.find((v) => /en-GB|UK English Male|Daniel/i.test(v.name + v.lang)) ?? voices.find((v) => v.lang.startsWith('en'));
-    if (v) u.voice = v;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
   }
@@ -512,9 +516,7 @@ export class Game {
       if (u.key === 'critter' && kind === 'select') this.sound.play('baa', u.pos);
       return;
     }
-    const v = VOICE[u.faction];
-    const line = kind === 'workDone' ? v.workDone : kind === 'select' ? v.select[Math.floor(Math.random() * v.select.length)] : v.ack[Math.floor(Math.random() * v.ack.length)];
-    this.speak(line, kind === 'workDone');
+    this.speak(kind, kind === 'workDone', u.faction);
   }
 
   deselect(e: Entity) {
