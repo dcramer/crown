@@ -437,7 +437,7 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
   },
   farm: (m) => {
     const g = new THREE.Group();
-    g.add(at(box(3.8, 0.4, 3.8, m.leather), 0, -0.1, 0));
+    g.add(at(box(3.3, 0.4, 3.3, m.earth), 0, -0.17, 0));
     const thatch = patchFog(m.thatch.clone(), undefined, 'tex');
     thatch.color.offsetHSL((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.12);
     const house = timberHouse(m, 1.7, 1.4, 1.0, 1.0, { door: true, windows: 1, roof: thatch });
@@ -783,7 +783,7 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
   },
   farm: (m) => {
     const g = new THREE.Group();
-    g.add(at(box(3.8, 0.4, 3.8, m.leather), 0, -0.1, 0));
+    g.add(at(box(3.3, 0.4, 3.3, m.earth), 0, -0.17, 0));
     const thatchH = patchFog(m.thatch.clone(), undefined, 'tex');
     thatchH.color.offsetHSL((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.15);
     const hut = group(at(cyl(0.75, 0.8, 0.9, 10, m.wood), 0, 0.45, 0), at(cone(1.05, 1.1 + Math.random() * 0.3, 10, thatchH), 0, 1.45, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 0.35, 0.78), at(skull(m, 0.6), 0, 0.85, 0.82), at(cone(0.05, 0.45, 4, m.bone), 0.1, 2.15, 0, 0, 0, -0.3), at(cone(0.05, 0.45, 4, m.bone), -0.1, 2.15, 0, 0, 0, 0.3));

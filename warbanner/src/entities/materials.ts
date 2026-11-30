@@ -3,8 +3,8 @@ import type { Faction, Team } from '../core/defs';
 import { patchFog } from '../world/FogOfWar';
 import { makeTerrainDetail } from '../render/textures';
 
-export const TEAM_COLORS = [0x2f62d8, 0xc22424, 0x9a9a9a] as const;
-export const TEAM_CSS = ['#3d74f0', '#d83030', '#aaaaaa'] as const;
+export const TEAM_COLORS = [0x2a55b8, 0xa83228, 0x9a9a9a] as const;
+export const TEAM_CSS = ['#3a6ad8', '#c8402f', '#aaaaaa'] as const;
 
 export interface Mats {
   cloth: THREE.MeshStandardMaterial;

@@ -250,6 +250,7 @@ function pick(m: Mats, horn: boolean) {
 function spear(m: Mats) {
   const g = group(at(cyl(0.018, 0.018, 1.5, 5, m.wood), 0, 0.3, 0), at(cone(0.04, 0.22, 5, m.bone), 0, 1.15, 0), at(box(0.12, 0.02, 0.02, m.cloth), 0, 0.95, 0));
   g.rotation.x = HALF_PI;
+  g.scale.setScalar(0.62);
   return g;
 }
 function staff(m: Mats, horn: boolean) {
@@ -373,8 +374,24 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   const muzzle = marker(0, -0.2, 0.3);
   muzzleParent.add(muzzle);
   if (horn) {
-    // bold team-colour tabard front and back
-    h.torso.add(at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, -0.17), at(rbox(0.34, 0.18, 0.36, 0.06, m.cloth), 0.34, 0.54, 0), at(rbox(0.34, 0.18, 0.36, 0.06, m.cloth), -0.34, 0.54, 0), at(box(0.36, 0.34, 0.03, m.cloth), 0, -0.18, 0.15));
+    // team colour as cloth trim, shaped per unit so each type has its own outline
+    const belt = at(box(0.5, 0.09, 0.34, m.leather), 0, 0.03, 0);
+    const buckle = at(sphere(0.06, m.bone, 6, 4), 0, 0.03, 0.18);
+    if (key === 'melee') {
+      // war-chief: one spiked bone pauldron, team loincloth, war-paint stripe
+      h.torso.add(belt, buckle, at(box(0.3, 0.42, 0.03, m.cloth), 0, -0.2, 0.15, -0.08), at(box(0.3, 0.42, 0.03, m.cloth), 0, -0.2, -0.15, 0.08));
+      h.torso.add(at(rbox(0.22, 0.12, 0.26, 0.05, m.iron), 0.32, 0.55, 0), at(cone(0.04, 0.22, 4, m.bone), 0.36, 0.7, 0.02, 0, 0, -0.5), at(cone(0.04, 0.2, 4, m.bone), 0.3, 0.7, -0.08, 0, 0, -0.3));
+      h.torso.add(at(box(0.4, 0.06, 0.02, m.cloth), 0, 0.36, 0.152, 0, 0, 0.35));
+    } else if (key === 'ranged') {
+      // skirmisher: team sash across the chest, headband, bare shoulders
+      h.torso.add(belt, at(box(0.09, 0.62, 0.03, m.cloth), 0, 0.25, 0.155, 0, 0, 0.7), at(box(0.09, 0.62, 0.03, m.cloth), 0, 0.25, -0.155, 0, 0, 0.7), at(box(0.22, 0.3, 0.03, m.cloth), 0, -0.18, 0.15));
+      h.torso.add(at(torus(0.16, 0.03, Math.PI * 2, m.cloth, 4, 12), 0, 0.72, 0.02, HALF_PI));
+    } else if (key === 'caster') {
+      // hexer: team-coloured hood mantle over the black robe, bone fetishes
+      h.torso.add(at(sphere(0.3, m.cloth, 10, 6, Math.PI * 0.45), 0, 0.5, 0), at(box(0.12, 0.6, 0.03, m.cloth), 0, 0.0, 0.17));
+    } else if (key === 'worker') {
+      h.torso.add(belt, at(box(0.3, 0.3, 0.03, m.cloth), 0, -0.16, 0.15));
+    }
   } else if (key === 'worker') {
     h.torso.add(at(box(0.36, 0.36, 0.03, m.cloth), 0, 0.28, -0.16));
   }

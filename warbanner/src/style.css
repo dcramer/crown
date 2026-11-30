@@ -1112,3 +1112,57 @@ body.theme-horn .card {
 .menu-panel .opts {
   color: #4a3218;
 }
+
+.production {
+  position: absolute;
+  inset: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px;
+  background: rgba(10, 8, 5, 0.86);
+}
+.prod-title {
+  font: 800 12px 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  color: var(--gold-hi);
+  text-align: center;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid rgba(255, 220, 150, 0.2);
+}
+.prod {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+  padding: 2px;
+}
+.prod:hover {
+  background: rgba(255, 220, 150, 0.08);
+}
+.prod img {
+  width: 42px;
+  height: 30px;
+  object-fit: cover;
+  border: 1px solid var(--gold-lo);
+}
+.prod > div {
+  flex: 1;
+  min-width: 0;
+}
+.prod small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prod .bar {
+  height: 6px;
+}
+.msg.info {
+  font-size: 14px;
+  opacity: 0.85;
+}

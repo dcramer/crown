@@ -47,6 +47,8 @@ export class HUD {
   private fogImg: ImageData;
   private info: HTMLDivElement;
   private card: HTMLDivElement;
+  private prodEl!: HTMLDivElement;
+  private prodKey = '';
   private cardBtns: HTMLButtonElement[] = [];
   private res: Record<'gold' | 'lumber' | 'oil' | 'food', HTMLSpanElement> = {} as never;
   private status: HTMLDivElement;
@@ -86,6 +88,7 @@ export class HUD {
     mmFrame.append(this.mini);
     this.info = h('div', 'info');
     this.card = h('div', 'card');
+    this.prodEl = h('div', 'production');
     for (let i = 0; i < 9; i++) {
       const b = h('button', 'cmd');
       b.onclick = () => this.click(i);
@@ -101,6 +104,7 @@ export class HUD {
       this.cardBtns.push(b);
       this.card.appendChild(b);
     }
+    this.card.appendChild(this.prodEl);
     con.append(h('div', 'crest', `<span>${FACTIONS[faction].name}</span>`), mmFrame, this.info, this.card);
     this.root.appendChild(con);
 
@@ -154,8 +158,9 @@ export class HUD {
     el.textContent = text;
     this.msgs.appendChild(el);
     while (this.msgs.children.length > 6) this.msgs.firstElementChild!.remove();
-    setTimeout(() => el.classList.add('fade'), 5000);
-    setTimeout(() => el.remove(), 6000);
+    const life = kind === 'info' ? 2200 : 5000;
+    setTimeout(() => el.classList.add('fade'), life);
+    setTimeout(() => el.remove(), life + 1000);
   }
 
   // ---------------------------------------------------------------------------
@@ -341,7 +346,36 @@ export class HUD {
     this.renderCard();
   }
 
+  /** Idle command card: everything your town is producing right now. */
+  private renderProduction() {
+    const g = this.game;
+    const idle = !g.selection.some((e) => !e.dead);
+    const jobs = idle ? this.me.buildings.filter((b) => !b.dead && (b.queue.length || !b.built)).slice(0, 6) : [];
+    const key = jobs.map((b) => `${b.id}:${b.queue[0]?.key ?? 'site'}:${Math.floor((b.queue[0]?.progress ?? b.progress) * 20)}`).join('|') + idle;
+    if (key === this.prodKey) return;
+    this.prodKey = key;
+    this.prodEl.style.display = idle ? '' : 'none';
+    if (!idle) return;
+    const f = this.me.faction;
+    this.prodEl.innerHTML = `<div class="prod-title">${jobs.length ? 'In production' : 'Your town is idle'}</div>${jobs
+      .map((b) => {
+        const q = b.queue[0];
+        const icon = !b.built ? portrait('building', b.key, f, g.localTeam) : q.kind === 'unit' ? portrait('unit', q.key, f, g.localTeam) : q.kind === 'upgrade' ? portrait('building', q.key, f, g.localTeam) : glyph(researchGlyph(q.key as ResearchKey, f));
+        const p = !b.built ? b.progress : q.progress;
+        const label = !b.built ? b.name : q.kind === 'unit' ? unitName(f, q.key as UnitKey, this.me.researched) : q.kind === 'upgrade' ? BUILDING_NAMES[f][q.key as BuildingKey] : RESEARCH_NAMES[f][q.key as ResearchKey];
+        return `<div class="prod" data-id="${b.id}"><img src="${icon}"/><div><small>${label}${b.queue.length > 1 ? ` +${b.queue.length - 1}` : ''}</small><div class="bar prog-bar"><i style="width:${p * 100}%"></i></div></div></div>`;
+      })
+      .join('')}`;
+    this.prodEl.querySelectorAll<HTMLElement>('.prod').forEach((el) => {
+      el.onclick = () => {
+        const b = this.me.buildings.find((x) => x.id === Number(el.dataset.id));
+        if (b) this.input.setSelection([b]);
+      };
+    });
+  }
+
   private renderCard() {
+    this.renderProduction();
     this.cmds = this.buildCmds();
     const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;

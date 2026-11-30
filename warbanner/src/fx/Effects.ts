@@ -224,7 +224,7 @@ export class Effects {
 
   hit(pos: THREE.Vector3, building: boolean) {
     for (let i = 0; i < (building ? 3 : 5); i++)
-      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.12, 0.3), size: rand(0.1, 0.2), r: 5, g: 4, b: 2.5, gravity: 14 });
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.1, 0.22), size: rand(0.07, 0.14), r: 2, g: 1.4, b: 0.7, gravity: 14 });
     if (building) this.dust(pos, 0.8);
   }
 
@@ -339,8 +339,8 @@ export class Effects {
     if (kind === 'fire' || kind === 'skull') {
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.25, size: kind === 'fire' ? 0.8 : 0.5, sizeEnd: 0.1, r: 5, g: 2, b: 0.4 });
       this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 0.5, life: 0.8, size: 0.3, sizeEnd: 1.0, r: 0.2, g: 0.18, b: 0.16, a: 0.4 });
-    } else if (kind === 'bolt') this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.18, size: 0.45, sizeEnd: 0.1, r: 1.5, g: 3, b: 7 });
-    else this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.25, size: 0.5, sizeEnd: 0.1, r: 2, g: 6, b: 1 });
+    } else if (kind === 'bolt') this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.15, size: 0.3, sizeEnd: 0.08, r: 0.8, g: 1.5, b: 3.2 });
+    else this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.2, size: 0.32, sizeEnd: 0.08, r: 1, g: 2.8, b: 0.5 });
   }
 
   breath(from: THREE.Vector3, to: THREE.Vector3) {
@@ -352,7 +352,8 @@ export class Effects {
   }
 
   magicBurst(pos: THREE.Vector3, color: [number, number, number], n = 16) {
-    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.3, 0.7), size: rand(0.2, 0.45), r: color[0], g: color[1], b: color[2], gravity: 4, drag: 1.5 });
+    const k = 0.4;
+    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.25, 0.5), size: rand(0.12, 0.28), r: color[0] * k, g: color[1] * k, b: color[2] * k, gravity: 4, drag: 1.5 });
   }
 
   iceShard(x: number, z: number) {

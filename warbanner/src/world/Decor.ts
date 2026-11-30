@@ -162,7 +162,7 @@ export class Decor {
           // shrubs fringe the forests and dot open fields
           let nearTree = false;
           for (let dz = -1; dz <= 1 && !nearTree; dz++) for (let dx = -1; dx <= 1; dx++) if (map.hasTree(tx + dx, tz + dz)) nearTree = true;
-          if (rng() < (nearTree ? 0.35 : 0.025) && map.shore[i] > 1) {
+          if (rng() < (nearTree ? 0.35 : 0.06) && map.shore[i] > 1) {
             place(lists.bush, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.6, -0.05);
             bcol.push(new THREE.Color().setHSL(0.22 + rng() * 0.08, 0.35, 0.4 + rng() * 0.2).multiplyScalar(1.6));
           }
