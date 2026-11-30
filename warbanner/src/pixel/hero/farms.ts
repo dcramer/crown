@@ -570,6 +570,18 @@ function hornHay(p: Pix, x: number, y: number, w = 12, h = 10) {
   });
 }
 
+/** Tilled furrows of root crops: dark soil lines between rows of leafy green sprouts. */
+function tilled(p: Pix, x: number, y: number, w: number, h: number) {
+  for (let r = 0; r < h; r += 3) {
+    for (let xx = x; xx < x + w; xx++) p.set(xx, y + r + 2, T5);
+    for (let xx = x + 1 + (r % 2); xx < x + w - 1; xx += 3) {
+      p.set(xx, y + r + 1, G3);
+      p.set(xx, y + r, G1);
+      if (hash2(xx, r, 9) < 0.35) p.set(xx + 1, y + r + 1, G2);
+    }
+  }
+}
+
 /** A goat skull with curled horns on a stake. */
 function skullStake(p: Pix, x: number, y: number) {
   layer(p, (l) => {
@@ -593,15 +605,12 @@ function hornFarm(v: number): Pix {
     bone(p, 8, F + 24);
     stakeFence(p, 0, F + 25, 32, 3);
   } else if (v === 1) {
-    // hut back-right, skull post and trough on the left, one goat
+    // hut back-right, skull post on the left; a tilled plot of root crops instead of a pen
     penFloor(p, 0, F + 9, 32, 23, 4);
+    tilled(p, 1, F + 12, 30, 12);
     skullStake(p, 5, F - 4);
-    trough(p, 2, F + 10, 10);
     hut(p, 14, 18, 7);
-    stakeFenceV(p, 1, F + 16, 10, 5);
-    goat(p, 9, F + 16, false, 'white');
-    bone(p, 23, F + 18);
-    bone(p, 3, F + 22, true);
+    bone(p, 26, F + 22, true);
     stakeFence(p, 0, F + 25, 32, 6);
   } else {
     // hut centred, rack on the left; two goats penned in front

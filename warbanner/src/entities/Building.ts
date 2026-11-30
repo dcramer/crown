@@ -92,7 +92,12 @@ export class Building extends Entity {
     if (key === 'shipyard') this.facing = this.waterFacing();
     else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
-    for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.12, 0.42), rand(-0.3, 0.3) * this.size * TILE));
+    // fire points on the drawn sprite: on the south face (z only shifts screen height in this
+    // projection, so a point behind the centre floated above the roof), across the footprint,
+    // between 15% and 80% of the sprite's height
+    const spriteH = Math.abs(this.model.root.children[0]?.scale.y ?? this.size * TILE);
+    for (let i = 0; i < 6; i++)
+      this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
