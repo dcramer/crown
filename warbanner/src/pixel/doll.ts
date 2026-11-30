@@ -1,5 +1,5 @@
 /**
- * Paper-doll pixel figures in the MiniWorld style, at 24px. Parts are hand-drawn
+ * Paper-doll pixel figures in the MiniWorld style, at 28px. Parts are hand-drawn
  * masks (one char per pixel, letters = material slots); the kit composites them,
  * then shades exactly like the pack: a lit top edge, a darker lower/right edge,
  * 1px #171717 ink around the silhouette and between major parts.
@@ -64,9 +64,10 @@ export class Doll {
   put(p: Part, x: number, y: number, mats: Mats, group: number, flip = false) {
     p.rows.forEach((row, j) => {
       for (let i = 0; i < row.length; i++) {
-        const ch = row[flip ? row.length - 1 - i : i];
+        const ch = row[i];
         if (ch === '.' || ch === ' ') continue;
-        const px = x + (flip ? row.length - 1 - i - (row.length - 1 - p.ax) : i - p.ax);
+        // flip mirrors the part about its anchor column
+        const px = x + (flip ? p.ax - i : i - p.ax);
         const py = y + j - p.ay;
         if (px < 0 || py < 0 || px >= this.w || py >= this.h) continue;
         if (ch === 'k') {
@@ -82,8 +83,12 @@ export class Doll {
     });
   }
 
-  /** Shade like the pack and return pixels. */
-  render(): Pix {
+  /**
+   * Shade like the pack and return pixels. `volume` (unit figures) adds a 3-step form ramp across
+   * each part, light from the upper left: a lit band on top, a shaded right flank and underside,
+   * and a rim light down the figure's left silhouette. Ships and siege keep the flat two-tone look.
+   */
+  render(opts: { volume?: boolean } = {}): Pix {
     const { w, h } = this;
     const out = new Pix(w, h);
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? null : this.cells[y * w + x]);
@@ -102,22 +107,53 @@ export class Doll {
           continue;
         }
         const [up, dn, , rt] = nb;
-        const edgeUp = !up || up.ramp !== c.ramp;
-        const edgeDn = !dn || dn.ramp !== c.ramp;
-        const edgeRt = !rt || rt.ramp !== c.ramp;
-        let step = 2;
-        if (edgeUp && !edgeDn) step = 3;
-        else if (edgeDn && !edgeUp) step = 1;
-        if (edgeRt && !edgeUp) step = Math.min(step, 1);
+        let step: number;
+        if (opts.volume) step = this.formStep(x, y, c, at);
+        else {
+          const edgeUp = !up || up.ramp !== c.ramp;
+          const edgeDn = !dn || dn.ramp !== c.ramp;
+          const edgeRt = !rt || rt.ramp !== c.ramp;
+          step = 2;
+          if (edgeUp && !edgeDn) step = 3;
+          else if (edgeDn && !edgeUp) step = 1;
+          if (edgeRt && !edgeUp) step = Math.min(step, 1);
+        }
         // contact shadow: just below/right of a part drawn in front (head over torso, arm over body)
         const dl = at(x - 1, y - 1);
         if ((up && up.group > c.group && up.group >= 0) || (dl && dl.group > c.group && dl.group >= 0)) step = Math.max(0, step - 1);
-        // a second highlight pixel on broad lit tops gives rounder volume
-        else if (step === 3 && dn && dn.ramp === c.ramp && at(x, y + 2)?.ramp === c.ramp && (x + y) % 3 === 0) step = 3;
         out.set(x, y, c.ramp[step]);
       }
     out.outline(INK);
     return out;
+  }
+
+  /** Ramp step for a pixel shaded as a rounded form (see `render`). */
+  private formStep(x: number, y: number, c: Cell, at: (x: number, y: number) => Cell | null): number {
+    const same = (o: Cell | null) => !!o && o.ramp === c.ramp && o.group === c.group && o.force === undefined;
+    let x0 = x,
+      x1 = x,
+      y0 = y,
+      y1 = y;
+    while (same(at(x0 - 1, y))) x0--;
+    while (same(at(x1 + 1, y))) x1++;
+    while (same(at(x, y0 - 1))) y0--;
+    while (same(at(x, y1 + 1))) y1++;
+    const rw = x1 - x0 + 1,
+      rh = y1 - y0 + 1,
+      u = x - x0,
+      v = y - y0;
+    // across the run: lit left, base middle, shaded right third
+    const shadeW = rw >= 3 ? Math.max(1, Math.round(rw * 0.3)) : 0;
+    const shaded = shadeW > 0 && u >= rw - shadeW;
+    let step = shaded ? 1 : 2;
+    // down the run: lit top edge, darker underside
+    if (rh >= 2 && v === 0) step++;
+    else if (rh >= 3 && v === rh - 1) step--;
+    // rim light on the silhouette's upper-left edge
+    const outL = !at(x - 1, y),
+      outU = !at(x, y - 1);
+    if ((outL && rw >= 2 && v < rh - 1) || (outU && !shaded)) step = 3;
+    return Math.max(0, Math.min(3, step));
   }
 }
 
@@ -126,24 +162,47 @@ export class Doll {
 
 export type View = 'down' | 'up' | 'side';
 
-/** Legs for a walk cycle: frame 0 stand, 1 left forward, 2 stand, 3 right forward. */
-export function legs(view: View, frame: number, stout = false): Part {
+/** Leg build: lean (archers, spearmen), normal, stout (hulking or squat units). */
+export type Build = 'lean' | 'normal' | 'stout';
+
+/** Front/back legs, 7 rows: hips, thighs, shins, boots planted apart (an A-stance). */
+const LEGS_FRONT: Record<Build, string[]> = {
+  lean: ['..lllll..', '..ll.ll..', '..ll.ll..', '.ll...ll.', '.ll...ll.', '.bb...bb.', 'bbb...bbb'],
+  normal: ['.lllllll.', '.lll.lll.', '.lll.lll.', '.ll...ll.', '.ll...ll.', '.bb...bb.', 'bbb...bbb'],
+  stout: ['.lllllllll.', '.llll.llll.', '.llll.llll.', '.lll...lll.', '.lll...lll.', '.bbb...bbb.', 'bbbb...bbbb'],
+};
+/** Side legs (facing right), 7 rows: stand, stride, stand, passing (front foot lifted). */
+const LEGS_SIDE = [
+  ['..lllll...', '..lllll...', '...llll...', '...lll....', '...lll....', '...bbbb...', '...bbbbb..'],
+  ['...lllll..', '..lllllll.', '..lll.lll.', '.lll...ll.', '.ll.....ll', '.bb.....bb', 'bbb.....bbb'],
+  ['..lllll...', '..lllll...', '...llll...', '...lll....', '...lll....', '...bbbb...', '...bbbbb..'],
+  ['..lllll...', '..llllll..', '...lllll..', '...ll.lll.', '...ll..bbb', '...bbb....', '...bbbbb..'],
+];
+
+/** The lifted leg of a front-view step: that half of the shin and boot rise one row. */
+function lift(rows: string[], left: boolean): string[] {
+  const mid = Math.floor(rows[0].length / 2);
+  return rows.map((r, j) => {
+    if (j < 3) return r;
+    const src = rows[j + 1] ?? '.'.repeat(r.length);
+    return left ? src.slice(0, mid) + r.slice(mid) : r.slice(0, mid) + src.slice(mid);
+  });
+}
+
+/**
+ * Legs for a walk cycle: frame 0 stand, 1 left foot lifted, 2 stand, 3 right foot lifted.
+ * The last row is the foot line. `squat` drops two thigh rows for short, stocky units.
+ */
+export function legs(view: View, frame: number, build: Build = 'normal', squat = false): Part {
   const f = frame % 4;
+  let rows: string[];
   if (view === 'side') {
-    const rows = [
-      ['.LL.LL.', '.LL.LL.', '.LL.LL.', '.BB.BB.'],
-      ['LL...LL', 'LL...LL', 'L.....L', 'BB...BB'],
-      ['.LL.LL.', '.LL.LL.', '.LL.LL.', '.BB.BB.'],
-      ['..LLL..', '..LLL..', '..LLL..', '..BBB..'],
-    ][f];
-    return part(3, 0, ...rows.map((r) => r.replace(/L/g, 'l').replace(/B/g, 'b')));
+    rows = LEGS_SIDE[f];
+    if (build === 'stout') rows = rows.map((r) => r.slice(0, 3) + r.slice(2));
+  } else {
+    const stand = LEGS_FRONT[build];
+    rows = f === 1 ? lift(stand, true) : f === 3 ? lift(stand, false) : stand;
   }
-  const spread = stout ? '.ll..ll.' : '.ll..ll.';
-  const step = [
-    [spread, spread, spread, '.bb..bb.'],
-    ['.ll..ll.', '.ll..ll.', '.ll.....', '.bb..ll.', '......bb'],
-    [spread, spread, spread, '.bb..bb.'],
-    ['.ll..ll.', '.ll..ll.', '.....ll.', '.ll..bb.', '.bb.....'],
-  ][f];
-  return part(4, 0, ...step);
+  if (squat) rows = rows.filter((_, j) => j !== 1 && j !== 3);
+  return part(Math.floor(rows[0].length / 2) - (view === 'side' ? 1 : 0), 0, ...rows);
 }

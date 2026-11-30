@@ -7,7 +7,7 @@ import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
@@ -194,7 +194,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
 const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
-/** Hand-drawn 24px paper-doll units (the pack's style, at a WC2-like scale). */
+/** Hand-drawn 28px paper-doll units (the pack's style, at a WC2-like scale). */
 function dollFrames(spec: FigureSpec, team: number): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
@@ -217,7 +217,7 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
       }
     frames.push(row);
   }
-  const sz = spec.mount ? 40 : 24;
+  const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
   return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
 }
 
