@@ -538,7 +538,7 @@ export function fireGlowSprite(): THREE.Mesh {
         const b = (bay[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
         const k = 1 - d;
         // inner core solid, mid ring dithered, rim sparse
-        if (k > 0.55 || (k > 0.28 && b < 0.6) || b < k * 1.6) p.set(x, y, k > 0.55 ? 0x521604 : k > 0.28 ? 0x380e03 : 0x200802);
+        if (k > 0.55 || (k > 0.28 && b < 0.6) || b < k * 1.6) p.set(x, y, k > 0.6 ? 0x341006 : k > 0.32 ? 0x220a04 : 0x140602);
       }
     fireGlowTex = makeTexture(p.toCanvas());
   }

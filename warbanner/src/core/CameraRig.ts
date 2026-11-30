@@ -79,7 +79,7 @@ export class CameraRig {
     const { w, h } = this.r.viewSize;
     // stop exactly at the map edge (no black void with trees sliced off); the bottom may run
     // under the HUD bar by exactly its on-screen height so the map's south edge stays reachable
-    const hudH = 188 / (this.r.scale * 8);
+    const hudH = 156 / (this.r.scale * 8);
     this.target.x = clamp(this.target.x, Math.min(w / 2, WORLD / 2), Math.max(WORLD - w / 2, WORLD / 2));
     this.target.z = clamp(this.target.z, Math.min(h / 2, WORLD / 2), Math.max(WORLD - h / 2 + hudH, WORLD / 2));
     const a = damp(14, dt);

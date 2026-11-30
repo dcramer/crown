@@ -406,7 +406,7 @@ export class Effects {
   }
 
   burn(pos: THREE.Vector3, intensity: number) {
-    if (Math.random() < 0.07) this.glowFx(pos.x + rand(-0.3, 0.3), pos.z, Math.min(1.6, 0.8 + intensity * 0.4));
+    if (Math.random() < 0.05) this.glowFx(pos.x + rand(-0.2, 0.2), pos.z, Math.min(0.9, 0.5 + intensity * 0.2));
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
       this.fireLightT = performance.now();

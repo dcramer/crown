@@ -2252,3 +2252,18 @@ body.theme-horn .production {
 .info-empty .ledger {
   grid-template-columns: repeat(6, auto) !important;
 }
+/* a lower bar: less dead slab, more battlefield */
+:root {
+  --hud-h: 156px;
+}
+.info:has(.single) .portrait {
+  width: 104px !important;
+  height: 80px !important;
+}
+/* single selection in the lower bar: details column capped, stats on one row so the description fits */
+.info:has(.single) {
+  grid-template-columns: 104px minmax(0, 620px) !important;
+}
+.info .stats {
+  grid-template-columns: repeat(5, auto) !important;
+}
