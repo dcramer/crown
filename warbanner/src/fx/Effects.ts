@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { explosionSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
+import { explosionSprite, flameSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
@@ -488,14 +488,13 @@ export class Effects {
   }
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number) {
     if (this.sfx.length > 260) return;
-    const m = kind === 'boom' ? explosionSprite() : objectSprite('fireball', 0, 0, 16, 16, 2);
-    if (kind === 'bigflame') m.scale.multiplyScalar(2);
+    const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
     if (kind === 'boom') m.scale.multiplyScalar(1.5);
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     m.renderOrder = 12;
     if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;
     this.scene.add(m);
-    this.sfx.push({ m, t: 0, life, fps: kind === 'boom' ? 12 : 8, vy: kind === 'boom' ? 0 : 0.8, loop: kind !== 'boom' });
+    this.sfx.push({ m, t: 0, life, fps: kind === 'boom' ? 12 : 10, vy: kind === 'boom' ? 0 : 0.25, loop: kind !== 'boom' });
   }
 
   update(dt: number) {

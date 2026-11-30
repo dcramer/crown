@@ -265,7 +265,8 @@ export class PixelTerrain {
         const nA = this.noise(this.noiseA, x * 2, y * 2),
           nB = this.noise(this.noiseB, x * 2, y * 2);
         // wavy edges, stepped on a 2px grid like the pack's own coastlines
-        const jit = (this.noise(this.noiseA, (x & ~1) * 2, (y & ~1) * 2) - 0.5) * 0.5;
+        // edges follow smooth, low-frequency curves (clean pixel lines, not ragged noise)
+        const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
         const w = this.field(x, y, isW) + jit;
         if (w > 0.5) {
           const shore = this.field(x, y, (_g, i) => Math.min(7, this.depth[i]));
@@ -321,7 +322,8 @@ export class PixelTerrain {
         if (dirt > 0.5) {
           // warm trodden earth: mid brown, specks of light grit and dark pebbles, a darker rim at the grass line
           let c = DIRT[2];
-          if (dirt < 0.56) c = DIRT[1];
+          if (dirt < 0.53) c = DIRT[0];
+          else if (dirt < 0.58) c = DIRT[1];
           else if (hb < 0.07) c = DIRT[1];
           else if (hb > 0.93) c = DIRT[3];
           // small pebbles: a light pixel with a dark one beneath

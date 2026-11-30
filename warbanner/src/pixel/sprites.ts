@@ -422,3 +422,56 @@ export function explosionSprite(): THREE.Mesh {
   m.userData.frames = 5;
   return m;
 }
+
+let flameTex: THREE.Texture | null = null;
+/** Four frames of a licking flame (16×24): red rim, orange body, yellow-white core; the tip sways. */
+export function flameSprite(big = false): THREE.Mesh {
+  if (!flameTex) {
+    const W = 16,
+      H = 24;
+    const strip = new Pix(W * 4, H);
+    const sway = [0, -2, 1, 2];
+    const tall = [20, 18, 21, 19];
+    const layers: [number, number][] = [
+      [1, 0x7a2424],
+      [0.8, 0xc04a2a],
+      [0.6, 0xe08a3a],
+      [0.4, 0xe8c560],
+      [0.2, 0xf4e4a0],
+    ];
+    for (let f = 0; f < 4; f++) {
+      const ox = f * W;
+      for (const [k, col] of layers) {
+        const w = 6.5 * k + 0.5,
+          h = tall[f] * (0.35 + 0.65 * k);
+        const base = H - 1,
+          cx = ox + 8;
+        // teardrop: round belly at the bottom, tip leaning with the sway
+        strip.poly(
+          [
+            [cx - w, base - h * 0.28],
+            [cx - w * 0.6, base - h * 0.62],
+            [cx + sway[f] * k, base - h],
+            [cx + w * 0.6, base - h * 0.6],
+            [cx + w, base - h * 0.28],
+          ],
+          col,
+        );
+        strip.ellipse(cx, base - h * 0.25, w, h * 0.26, col);
+      }
+      // a couple of loose sparks above the tip
+      strip.set(ox + 8 + sway[f] * 2, H - tall[f] - 3, 0xe8c560);
+      strip.set(ox + 6 - sway[f], H - tall[f] - 1, 0xe08a3a);
+    }
+    flameTex = makeTexture(strip.toCanvas());
+  }
+  const tex = flameTex.clone();
+  tex.repeat.set(1 / 4, 1);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const m = new THREE.Mesh(quad, mat);
+  const k = big ? 1.6 : 1;
+  m.scale.set((16 / PPU) * k, (24 / PPU) * k, 1);
+  m.renderOrder = 12;
+  m.userData.frames = 4;
+  return m;
+}
