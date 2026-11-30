@@ -9,6 +9,7 @@ import { BUILDINGS } from '../core/defs';
 import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
+import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -29,7 +30,6 @@ const ORC = 'orc-buildings';
 const o16 = (col: number, row: number, dx: number, dy: number, flip = false) => c16(ORC, col, row, dx, dy, flip);
 
 const CROWN: Partial<Record<BuildingKey, Recipe>> = {
-  farm: { top: 2, pieces: [c16('$-houses', 0, 1, 0, -2), c16('wheat', 3, 0, 16, 0), c16('wheat', 2, 0, 0, 16), c16('wheat', 3, 0, 16, 16)], emitters: [{ x: 4, y: -2, kind: 'smoke' }] },
   hall: {
     top: 14,
     pieces: [c16('$-tower', 0, 0, 24, -14), c16('$-houses', 1, 1, 0, 4), c16('$-houses', 2, 2, 48, 4), ['$-keep', 32, 0, 32, 32, 16, -8], c16('$-market', 0, 0, 0, 26), c16('$-market', 2, 1, 48, 26), c16('$-huts', 1, 0, 2, 46), c16('$-well', 0, 0, 24, 30), c16('$-huts', 3, 0, 46, 46), c16('$-taverns', 1, 1, 24, 46)],
@@ -72,7 +72,6 @@ const CROWN: Partial<Record<BuildingKey, Recipe>> = {
 };
 
 const HORN: Partial<Record<BuildingKey, Recipe>> = {
-  farm: { top: 2, pieces: [o16(1, 4, 0, -2), o16(2, 10, 16, 0), o16(7, 8, 0, 16), o16(3, 10, 16, 16)] },
   hall: { top: 14, pieces: [o16(4, 10, 24, -14), o16(2, 4, 0, 4), o16(3, 4, 48, 4), [ORC, 0, 0, 32, 32, 16, -8], o16(6, 6, 24, 24), o16(1, 5, 0, 24), o16(4, 5, 48, 24), o16(5, 10, 6, 44), o16(6, 6, 24, 44), o16(7, 10, 42, 44)], emitters: [{ x: 8, y: 6, kind: 'smoke' }] },
   keep: { top: 10, pieces: [o16(0, 8, 0, -4), o16(0, 8, 48, -4, true), [ORC, 64, 0, 32, 32, 16, -10], o16(2, 6, 0, 16), o16(3, 6, 48, 16), o16(6, 5, 0, 36), o16(7, 6, 24, 30), o16(6, 5, 48, 36), o16(5, 10, 16, 48), o16(5, 10, 34, 48)] },
   castle: { top: 12, pieces: [o16(4, 10, 0, -10), o16(4, 10, 48, -10, true), [ORC, 96, 32, 32, 32, 16, -12], o16(4, 6, 0, 8), o16(4, 6, 48, 8), o16(6, 5, 0, 28), o16(7, 5, 16, 22), o16(7, 5, 32, 22, true), o16(6, 5, 48, 28), o16(6, 10, 8, 44), o16(7, 6, 24, 42), o16(5, 10, 40, 44)] },
@@ -100,20 +99,6 @@ const NEUTRAL: Partial<Record<BuildingKey, Recipe>> = {
   },
 };
 
-/** Farms vary by plot so a field of them doesn't tile. */
-function farmVariant(f: Faction, v: number): Recipe {
-  v = ((v % 3) + 3) % 3;
-  if (f === 'crown') {
-    const house = [c16('$-houses', 0, 1, 0, -2), c16('$-houses', 1, 1, 16, -2), c16('$-houses', 2, 1, 0, -2)][v];
-    const wheat = [[3, 2, 3], [2, 3, 3], [3, 3, 1]][v];
-    const spots = v === 1 ? [[0, 0], [0, 16], [16, 16]] : [[16, 0], [0, 16], [16, 16]];
-    return { top: 2, pieces: [house, ...spots.map(([x, y], i) => c16('wheat', wheat[i], 0, x, y))], emitters: [{ x: v === 1 ? 20 : 4, y: -2, kind: 'smoke' }] };
-  }
-  const hut = [o16(1, 4, 0, -2), o16(2, 4, 16, -2), o16(0, 4, 0, -2)][v];
-  const pen = v === 1 ? [o16(3, 10, 0, 0), o16(7, 8, 0, 16), o16(2, 10, 16, 16)] : v === 2 ? [o16(2, 10, 16, 0), o16(3, 10, 0, 16), o16(7, 8, 16, 16)] : [o16(2, 10, 16, 0), o16(7, 8, 0, 16), o16(3, 10, 16, 16)];
-  return { top: 2, pieces: [hut, ...pen] };
-}
-
 export function recipe(f: Faction, k: BuildingKey): Recipe | null {
   if (k === 'oilpatch' || k === 'wall') return null;
   return NEUTRAL[k] ?? (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
@@ -135,9 +120,10 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const size = BUILDINGS[k].size;
   const S = size * 16;
-  if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: 2 };
+  if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: WALL_TOP };
   if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
-  const hero = heroFor(f, k);
+  // farms are drawn per plot: `links` picks one of three variants
+  const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
   if (hero && stage !== 'site') {
     let pix = teamed(hero.draw(), team);
     if (stage === 'frame') {
@@ -151,7 +137,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
     }
     return { pix, top: hero.top };
   }
-  const r = k === 'farm' ? farmVariant(f, links) : recipe(f, k)!;
+  const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : recipe(f, k)!;
   const pix = new Pix(S, S + r.top);
   if (stage === 'site') {
     // staked-out plot: plank floor and a few crates
@@ -232,21 +218,7 @@ function bannerPix(f: Faction, team: number): Pix {
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
-  // N=1 E=2 S=4 W=8
-  const n = links & 1,
-    e = links & 2,
-    s = links & 4,
-    w = links & 8;
-  let p: Pix;
-  if (f === 'crown') {
-    const col = w && e ? 1 : e ? 0 : w ? 2 : 1;
-    const row = n && s ? 4 : s ? 3 : n ? 5 : 4;
-    p = crop(sheet(team === 1 ? 'red-tower' : 'cyan-tower'), col * 16, row * 16, 16, 16);
-  } else {
-    p = (n || s) && !(e || w) ? crop(sheet('spearwall'), 32, 16, 16, 16) : crop(sheet('spearwall'), ((links * 7) % 3) * 16, 0, 16, 16);
-  }
-  const out = new Pix(16, 18);
-  out.blit(p, 0, 2);
+  const out = teamed(wallSprite(f, links), team);
   return stage === 'built' ? out : tint(out, 0.75);
 }
 
@@ -263,5 +235,5 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? 2 : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 export const mwEmitters = (f: Faction, k: BuildingKey) => heroFor(f, k)?.emitters ?? recipe(f, k)?.emitters ?? [];
