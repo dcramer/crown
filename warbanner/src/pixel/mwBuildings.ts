@@ -99,6 +99,20 @@ const NEUTRAL: Partial<Record<BuildingKey, Recipe>> = {
   },
 };
 
+/** Farms vary by plot so a field of them doesn't tile. */
+function farmVariant(f: Faction, v: number): Recipe {
+  v = ((v % 3) + 3) % 3;
+  if (f === 'crown') {
+    const house = [c16('$-houses', 0, 1, 0, -2), c16('$-houses', 1, 1, 16, -2), c16('$-houses', 2, 1, 0, -2)][v];
+    const wheat = [[3, 2, 3], [2, 3, 3], [3, 3, 1]][v];
+    const spots = v === 1 ? [[0, 0], [0, 16], [16, 16]] : [[16, 0], [0, 16], [16, 16]];
+    return { top: 2, pieces: [house, ...spots.map(([x, y], i) => c16('wheat', wheat[i], 0, x, y))], emitters: [{ x: v === 1 ? 20 : 4, y: -2, kind: 'smoke' }] };
+  }
+  const hut = [o16(1, 4, 0, -2), o16(2, 4, 16, -2), o16(0, 4, 0, -2)][v];
+  const pen = v === 1 ? [o16(3, 10, 0, 0), o16(7, 8, 0, 16), o16(2, 10, 16, 16)] : v === 2 ? [o16(2, 10, 16, 0), o16(3, 10, 0, 16), o16(7, 8, 16, 16)] : [o16(2, 10, 16, 0), o16(7, 8, 0, 16), o16(3, 10, 16, 16)];
+  return { top: 2, pieces: [hut, ...pen] };
+}
+
 export function recipe(f: Faction, k: BuildingKey): Recipe | null {
   if (k === 'oilpatch' || k === 'wall') return null;
   return NEUTRAL[k] ?? (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
@@ -122,7 +136,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
   const S = size * 16;
   if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: 2 };
   if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
-  const r = recipe(f, k)!;
+  const r = k === 'farm' ? farmVariant(f, links) : recipe(f, k)!;
   const pix = new Pix(S, S + r.top);
   if (stage === 'site') {
     // staked-out plot: plank floor and a few crates

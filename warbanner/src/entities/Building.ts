@@ -95,6 +95,7 @@ export class Building extends Entity {
     for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.45, 0.7), rand(-0.3, 0.3) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     this.applyProgress();
+    if (key === 'farm') this.setLinks(((tx * 7 + tz * 13) % 3) || 3);
     // selection box: the footprint, drawn flat on the ground
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.scale.set(this.size * TILE, this.size * TILE, 1);
