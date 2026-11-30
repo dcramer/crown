@@ -269,9 +269,9 @@ export class HUD {
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
     const allSea = units.every((u) => u.domain === 'sea');
     out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'S', enabled: true, run: () => units.forEach((u) => u.stop()) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => units.forEach((u) => u.stop()) };
     if (fighters.length) {
-      out[2] = { icon: glyph('attack'), title: 'Attack', key: 'A', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
+      out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
       out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
       out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => fighters.forEach((u) => u.command({ type: 'standGround' })) };
     }
@@ -291,7 +291,7 @@ export class HUD {
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'D', enabled: true, desc: 'Blow the powder keg right here.', run: () => units.forEach((u) => u.def.explodes && u.explode()) };
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => units.forEach((u) => u.def.explodes && u.explode()) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -726,7 +726,8 @@ export class HUD {
         return;
       }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
-      if (k.startsWith('Arrow')) {
+      // WASD and the arrows pan the camera; no command hotkey ever uses those four letters
+      if (k.startsWith('Arrow') || (/^[wasd]$/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
         g.rig.keys.add(k.toLowerCase());
         return;
@@ -830,7 +831,7 @@ export class HUD {
       <dt>Right click</dt><dd>Move, attack, mine gold, chop trees, repair, board ships</dd>
       <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
       <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
-      <dt>Arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
+      <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
       <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
       <div><h3>Economy</h3><p>Workers mine <em>gold</em> and fell trees for <em>lumber</em>, returning loads to your hall (or a sawmill). Oil barges haul <em>oil</em> from platforms built on offshore seeps back to a shipyard.</p>
       <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
@@ -962,10 +963,15 @@ function hpColor(f: number) {
   return f > 0.6 ? '#2f9a44' : f > 0.3 ? '#b8901c' : '#b8302a';
 }
 
+/** Camera keys: never handed out as command hotkeys. */
+const CAMERA_KEYS = 'WASD';
+
 function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
-  for (const ch of name.toUpperCase().replace(/[^A-Z]/g, '')) if (!used.has(ch) && !'MSAPT'.includes(ch)) return ch;
-  for (const ch of name.toUpperCase().replace(/[^A-Z]/g, '')) if (!used.has(ch)) return ch;
+  const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
+  for (const ch of letters) if (!used.has(ch) && !CAMERA_KEYS.includes(ch) && !'MFXPT'.includes(ch)) return ch;
+  for (const ch of letters) if (!used.has(ch) && !CAMERA_KEYS.includes(ch)) return ch;
+  for (const ch of 'QERTZXCVBNMUIOPGHJKLY') if (!used.has(ch)) return ch;
   return 'Q';
 }
 

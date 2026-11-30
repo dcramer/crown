@@ -614,7 +614,7 @@ export class Game {
     const fps = (p.frames / (now - p.start)) * 1000;
     if (fps < 40 && this.renderer.quality === 'high') {
       this.renderer.setQuality('medium');
-      this.hud?.message('Graphics set to Medium for smoother play (press G to change)', 'info');
+      this.hud?.message('Graphics set to Medium for smoother play', 'info');
     }
   }
 
