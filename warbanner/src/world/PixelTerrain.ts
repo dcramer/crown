@@ -11,6 +11,14 @@ import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 
 const TPX = 16;
+/** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
+const GRASS = [
+  [0x3f7a3a, 0x4e8c44, 0x5d9c56, 0x6aae5e],
+  [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
+  [0x6fb35f, 0x7ec46c, 0x8ad67a, 0x9be08a],
+];
+/** Trodden earth, dark→light. */
+const DIRT = [0x50391c, 0x7a5434, 0x93674d, 0xa87a58];
 const SIZE = N * TPX;
 const NG = SIZE / 2 + 2;
 
@@ -59,7 +67,10 @@ export class PixelTerrain {
     }
     this.leafy = [1, 3, 1, 2].map((c) => stampOf(cell('trees', c, 0)));
     this.pines = [stampOf(cell('pines', 1, 0))];
-    this.stumps = [stampOf(cell('trees', 0, 0)), stampOf(cell('pines', 0, 0))];
+    // a low dark stump with a pale cut top (the pack's stumps read as fence posts)
+    const st = new Pix(16, 16);
+    st.stamp(4, 10, ['.kkkkk.', 'kccccck', 'kbcbcbk', 'kbbbbbk', '.kkkkk.'], { k: 0x171717, c: 0xd3a061, b: 0x50391c });
+    this.stumps = [stampOf(st)];
     this.bushes = [0, 1, 2].map((c) => stampOf(cell('rocks', c, 1)));
     this.boulders = [0, 1, 2].map((c) => stampOf(cell('rocks', c, 0)));
     this.tiles = {
@@ -285,35 +296,35 @@ export class PixelTerrain {
           continue;
         }
         const dirt = this.field(x, y, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit;
+        const hb = hash2(x, y, 77);
         if (dirt > 0.5) {
-          let c = this.tile(T.dirt[0], x, y);
-          const hd = hash2(tx, tz, 61);
-          if (hd > 0.7) {
-            const tf = T.dirt[hd > 0.85 ? 2 : 3];
-            const v = this.tile(tf, x, y);
-            if (v !== this.tile(tf, 0, 0)) c = v;
-          }
+          // warm trodden earth: mid brown, specks of light grit and dark pebbles, a darker rim at the grass line
+          let c = DIRT[2];
+          if (dirt < 0.56) c = DIRT[1];
+          else if (hb < 0.07) c = DIRT[1];
+          else if (hb > 0.93) c = DIRT[3];
+          // small pebbles: a light pixel with a dark one beneath
+          const pb = hash2(x >> 2, y >> 2, 78);
+          if (pb < 0.05 && (x & 3) === 1 && (y & 3) === 1) c = 0xb1a48c;
+          else if (pb < 0.05 && (x & 3) === 1 && (y & 3) === 2) c = DIRT[0];
           this.put(x, y, c);
           continue;
         }
-        // grass: plain tiles in broad patches of two greens, tufts sprinkled in
-        const h = hash2(tx, tz, 62);
-        // three greens in broad patches, dithered where they meet, so fields aren't one flat tone
-        const tone = nB + (bayer(x >> 1, y >> 1) - 0.5) * 0.08;
-        let c = tone > 0.6 ? this.tile(T.grassAlt, x, y) : this.tile(T.grass[0], x, y);
-        if (tone < 0.4) c = this.tile(T.grassDark, x, y);
-        // canopy shade spills onto the ground just south-east of woods
-        if (this.nearTrees(x, y)) c = this.tile(T.grassDark, x, y) === c ? this.tile(T.grassDeep, x, y) : this.tile(T.grassDark, x, y);
-        // tufts: only the blade pixels of the tuft tiles, over whichever green is here
-        if (h > 0.72) {
-          const tf = T.tufts[Math.floor(hash2(tx, tz, 63) * 4)];
-          const v = this.tile(tf, x, y);
-          if (v !== this.tile(tf, 0, 0)) c = v;
-        }
-        // scattered wildflowers: a bright head over a dark stem pixel
+        // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
+        // with only gentle, hard-edged broad patches (no checkerboard seams)
+        const patch = nB > 0.6 ? 1 : nB < 0.36 ? -1 : 0;
+        let k = 2 + patch * 0;
+        if (hb < 0.16) k = 1; // darker blade
+        else if (hb > 0.9) k = 3; // lit blade tip
+        // blades are 1x2: a lit pixel sits on a dark one below
+        if (hash2(x, y - 1, 77) > 0.9) k = 1;
+        let c = GRASS[patch + 1][k];
+        if (this.nearTrees(x, y)) c = GRASS[0][Math.max(0, k - 1)];
+        // wildflowers, sparse
         const fl = hash2(x >> 2, y >> 2, 91);
-        if (fl < 0.022 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.008 ? 0xf4f4f4 : fl < 0.015 ? 0xe8c560 : 0xd987c8;
-        else if (fl < 0.022 && (x & 3) === 1 && (y & 3) === 2) c = 0x3f7a3a;
+        if (fl < 0.014 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.005 ? 0xf4f4f4 : fl < 0.01 ? 0xe8c560 : 0xd987c8;
+        // a soft shaded fringe where grass meets earth
+        else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
         this.put(x, y, c);
       }
     this.props(R);
@@ -360,11 +371,11 @@ export class PixelTerrain {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,
             cy = tz * 16 + 14;
-          if (this.felled[i]) this.stamp(this.stumps[Math.floor(ht * 2)], cx, cy, R, ht > 0.5);
+          if (this.felled[i]) this.stamp(this.stumps[0], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
           else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * 3)], cx, cy, R, ht > 0.5);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
-            if (ht < 0.008 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * 3)], cx, cy, R, ht < 0.012);
-            else if (ht < 0.03) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * 3)], cx, cy, R);
+            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * 3)], cx, cy, R, ht < 0.012);
+            else if (ht < 0.015) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * 3)], cx, cy, R);
           }
         }
       }
