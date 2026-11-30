@@ -321,6 +321,8 @@ export class Game {
   isVisible(e: Entity): boolean {
     if (e instanceof Unit && e.def.stealth && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
     if (this.fog.revealAll || e.team === this.localTeam) return true;
+    // a side whose last building has fallen is revealed, so its stragglers can be hunted down
+    if (e instanceof Unit && e.team !== 2 && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
     if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
     return this.fog.isVisible(e.pos.x, e.pos.z);
   }

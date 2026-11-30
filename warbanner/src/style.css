@@ -2241,3 +2241,7 @@ body.theme-horn .production {
 .prod-title {
   display: none !important;
 }
+/* compact bar: the idle hint is redundant (the panel itself invites selection) and collided with the roster */
+.info-empty .hint {
+  display: none !important;
+}

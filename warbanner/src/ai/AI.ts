@@ -79,6 +79,10 @@ export class AI {
     const foe = this.game.players[1 - this.player.team];
     const b = foe.buildings.find((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) ?? foe.buildings.find((b) => !b.dead);
     if (b) return { x: b.cx, z: b.cz };
+    // no buildings left: go after the surviving units (workers first: they decide defeat)
+    const left = foe.units.filter((u) => !u.dead && !u.hidden && u.domain === 'land');
+    const prey = left.find((u) => u.isWorker) ?? left[0];
+    if (prey) return { x: prey.pos.x, z: prey.pos.z };
     const s = this.game.map.starts[1 - this.player.team];
     return { x: tc(s.tx + 2), z: tc(s.tz + 2) };
   }
@@ -427,6 +431,19 @@ export class AI {
 
   private attack() {
     const p = this.player;
+    const foeP = this.game.players[1 - p.team];
+    const mopUp = !foeP.buildings.some((b) => !b.dead) && foeP.units.some((u) => !u.dead);
+    if (mopUp) {
+      // endgame: every idle soldier chases the nearest straggler until none are left
+      const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
+      const prey = foeP.units.filter((u) => !u.dead && !u.hidden);
+      for (const h of hunters) {
+        const t = prey.sort((a, b) => Math.hypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - Math.hypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
+        if (t && (h.domain === 'air' || t.domain !== 'sea')) h.command({ type: 'attack', target: t });
+      }
+      this.waveT = 6;
+      return;
+    }
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     const need = Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
     if (army.length < need) {
