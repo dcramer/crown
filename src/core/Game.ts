@@ -22,6 +22,8 @@ export interface GameOptions {
   faction: Faction;
   enemyFaction: Faction;
   difficulty: 'easy' | 'normal' | 'hard';
+  /** Spectating: difficulty of the first AI (defaults to `difficulty`); lets the balance sim pit levels against each other. */
+  difficulty0?: 'easy' | 'normal' | 'hard';
   spectate: boolean;
 }
 
@@ -98,8 +100,9 @@ export class Game {
     this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
     this.ais.push(new AI(this, this.players[1], diff));
     if (opts.spectate) {
-      this.players[0].harvestBonus = this.players[1].harvestBonus;
-      this.ais.push(new AI(this, this.players[0], diff));
+      const d0 = opts.difficulty0 ?? diff;
+      this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1.05;
+      this.ais.push(new AI(this, this.players[0], d0));
       this.fog.revealAll = true;
     }
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);

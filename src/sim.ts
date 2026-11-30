@@ -10,6 +10,7 @@ import type { GameOptions } from './core/Game';
 
 interface SideResult {
   faction: Faction;
+  difficulty: string;
   won: boolean;
   stats: Record<string, number>;
   trained: Record<string, number>;
@@ -28,8 +29,10 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const n = Math.max(1, Math.min(200, Number(params.get('sim')) || 10));
   const diff = (params.get('d') ?? 'normal') as GameOptions['difficulty'];
   const maxMin = Math.max(5, Number(params.get('max')) || 60);
+  // optional: pit a second difficulty against the first (sides and factions both alternate)
+  const vs = params.get('vs') as GameOptions['difficulty'] | null;
   document.title = `Crown — balance sim (${n} games)`;
-  app.innerHTML = `<div class="sim"><h1>Balance sim</h1><p class="sim-sub">${n} AI-vs-AI games · ${diff} · up to ${maxMin} min each · sides alternate</p><div class="sim-progress"></div><div class="sim-report"></div></div>`;
+  app.innerHTML = `<div class="sim"><h1>Balance sim</h1><p class="sim-sub">${n} AI-vs-AI games · ${vs ? `${diff} vs ${vs}` : diff} · up to ${maxMin} min each · sides alternate</p><div class="sim-progress"></div><div class="sim-report"></div></div>`;
   const progress = app.querySelector<HTMLElement>('.sim-progress')!;
   const report = app.querySelector<HTMLElement>('.sim-report')!;
   // games render into a hidden host; nothing is drawn while they simulate
@@ -42,7 +45,10 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   for (let i = 0; i < n; i++) {
     const f0 = FACS[i % 2],
       f1 = FACS[(i + 1) % 2];
-    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: diff, spectate: true });
+    const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
+    const d0 = vs ? (swap ? vs : diff) : diff,
+      d1 = vs ? (swap ? diff : vs) : diff;
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true });
     const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
     game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
     while (game.time < maxMin * 60 && !game.players.some((p) => p.defeated)) {
@@ -56,7 +62,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
       index: i,
       minutes: game.time / 60,
       winner: winner ? winner.faction : null,
-      sides: game.players.map((p) => ({ faction: p.faction, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team], tier: p.tier() })) as [SideResult, SideResult],
+      sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team], tier: p.tier() })) as [SideResult, SideResult],
     });
     game.dispose();
     report.innerHTML = renderReport(results, n);
@@ -93,6 +99,11 @@ function renderReport(rs: GameResult[], n: number): string {
     <h2>Results (${rs.length}/${n})</h2>
     <table class="sim-wins"><tr><th></th>${FACS.map((f) => `<th>${FACTIONS[f].name}</th>`).join('')}<th>Time limit</th></tr>
       <tr><td>Wins</td>${FACS.map((f) => `<td>${wins(f)} <small>(${pct(wins(f))}%)</small></td>`).join('')}<td>${draws}</td></tr>
+      ${(() => {
+        const ds = [...new Set(rs.flatMap((r) => r.sides.map((x) => x.difficulty)))];
+        if (ds.length < 2) return '';
+        return `<tr><td>Wins by difficulty</td><td colspan="3">${ds.map((d) => `${d}: ${rs.filter((r) => r.sides.some((x) => x.won && x.difficulty === d)).length}`).join(' · ')}</td></tr>`;
+      })()}
       <tr><td>Avg game length</td><td colspan="3">${avg(rs.filter((r) => r.winner).map((r) => r.minutes)).toFixed(1)} min (decided games)</td></tr></table>
     <h2>Average per game</h2>
     <table class="sim-stats"><tr><th></th>${FACS.map((f) => `<th>${FACTIONS[f].name}</th>`).join('')}</tr>${rows}</table>

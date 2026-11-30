@@ -25,7 +25,7 @@ See [`docs/ART.md`](docs/ART.md) for real-GPU captures, performance numbers and 
 
 ## Balance sim
 
-Open `/?sim=20` (dev server or deployed) to run 20 AI-vs-AI games back to back without drawing. Sides alternate each game, so map position is balanced out. The page reports win rates per faction, average game length, per-side averages (units trained and lost, kills, buildings, resources) and the units each faction trained per game. Options: `d=easy|normal|hard`, `max=<minutes>` per game (default 60). The raw results are on `window.simResults` (and logged as JSON when the run finishes) for scripting.
+Open `/?sim=20` (dev server or deployed) to run 20 AI-vs-AI games back to back without drawing. Sides alternate each game, so map position is balanced out. The page reports win rates per faction, average game length, per-side averages (units trained and lost, kills, buildings, resources) and the units each faction trained per game. Options: `d=easy|normal|hard`, `vs=easy|normal|hard` to pit a second difficulty against the first (the report then adds wins by difficulty), and `max=<minutes>` per game (default 60). The raw results are on `window.simResults` (and logged as JSON when the run finishes) for scripting.
 
 Direct links: `/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/?gallery=pixel` for the model gallery.
 
