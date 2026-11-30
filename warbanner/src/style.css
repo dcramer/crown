@@ -2223,3 +2223,11 @@ body.theme-horn .production {
   min-height: 0;
   overflow: hidden;
 }
+/* command card wide enough for long production labels (e.g. MASTERWORK BLADES) */
+.console {
+  grid-template-columns: calc(var(--hud-h) - 16px) minmax(0, 1fr) 272px !important;
+}
+.prod img {
+  width: 32px !important;
+  height: 24px !important;
+}

@@ -194,7 +194,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
 const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
-/** Hand-drawn 28px paper-doll units (the pack's style, at a WC2-like scale). */
+/** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 function dollFrames(spec: FigureSpec, team: number): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });

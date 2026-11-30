@@ -1,5 +1,5 @@
 /**
- * Paper-doll pixel figures in the MiniWorld style, at 28px. Parts are hand-drawn
+ * Paper-doll pixel figures in the MiniWorld style, at 24px. Parts are hand-drawn
  * masks (one char per pixel, letters = material slots); the kit composites them,
  * then shades exactly like the pack: a lit top edge, a darker lower/right edge,
  * 1px #171717 ink around the silhouette and between major parts.
@@ -165,25 +165,25 @@ export type View = 'down' | 'up' | 'side';
 /** Leg build: lean (archers, spearmen), normal, stout (hulking or squat units). */
 export type Build = 'lean' | 'normal' | 'stout';
 
-/** Front/back legs, 7 rows: hips, thighs, shins, boots planted apart (an A-stance). */
+/** Front/back legs, 5 rows: hips, thighs, shins, boots planted apart. */
 const LEGS_FRONT: Record<Build, string[]> = {
-  lean: ['..lllll..', '..ll.ll..', '..ll.ll..', '.ll...ll.', '.ll...ll.', '.bb...bb.', 'bbb...bbb'],
-  normal: ['.lllllll.', '.lll.lll.', '.lll.lll.', '.ll...ll.', '.ll...ll.', '.bb...bb.', 'bbb...bbb'],
-  stout: ['.lllllllll.', '.llll.llll.', '.llll.llll.', '.lll...lll.', '.lll...lll.', '.bbb...bbb.', 'bbbb...bbbb'],
+  lean: ['..llll..', '.ll..ll.', '.ll..ll.', '.bb..bb.', '.bb..bb.'],
+  normal: ['.llllll.', '.ll..ll.', '.ll..ll.', '.bb..bb.', 'bbb..bbb'],
+  stout: ['.llllllll.', '.lll..lll.', '.lll..lll.', '.bbb..bbb.', 'bbbb..bbbb'],
 };
-/** Side legs (facing right), 7 rows: stand, stride, stand, passing (front foot lifted). */
+/** Side legs (facing right), 5 rows: stand, stride, stand, passing (front foot lifted). */
 const LEGS_SIDE = [
-  ['..lllll...', '..lllll...', '...llll...', '...lll....', '...lll....', '...bbbb...', '...bbbbb..'],
-  ['...lllll..', '..lllllll.', '..lll.lll.', '.lll...ll.', '.ll.....ll', '.bb.....bb', 'bbb.....bbb'],
-  ['..lllll...', '..lllll...', '...llll...', '...lll....', '...lll....', '...bbbb...', '...bbbbb..'],
-  ['..lllll...', '..llllll..', '...lllll..', '...ll.lll.', '...ll..bbb', '...bbb....', '...bbbbb..'],
+  ['..lllll...', '..lllll...', '...lll....', '...bbbb...', '...bbbbb..'],
+  ['...lllll..', '..lll.lll.', '.ll.....ll', '.bb.....bb', 'bbb.....bbb'],
+  ['..lllll...', '..lllll...', '...lll....', '...bbbb...', '...bbbbb..'],
+  ['..lllll...', '...lllll..', '...ll..bbb', '...bbb....', '...bbbbb..'],
 ];
 
 /** The lifted leg of a front-view step: that half of the shin and boot rise one row. */
 function lift(rows: string[], left: boolean): string[] {
   const mid = Math.floor(rows[0].length / 2);
   return rows.map((r, j) => {
-    if (j < 3) return r;
+    if (j < 2) return r;
     const src = rows[j + 1] ?? '.'.repeat(r.length);
     return left ? src.slice(0, mid) + r.slice(mid) : r.slice(0, mid) + src.slice(mid);
   });
@@ -191,7 +191,7 @@ function lift(rows: string[], left: boolean): string[] {
 
 /**
  * Legs for a walk cycle: frame 0 stand, 1 left foot lifted, 2 stand, 3 right foot lifted.
- * The last row is the foot line. `squat` drops two thigh rows for short, stocky units.
+ * The last row is the foot line. `squat` drops the thigh row for short, stocky units.
  */
 export function legs(view: View, frame: number, build: Build = 'normal', squat = false): Part {
   const f = frame % 4;
@@ -203,6 +203,6 @@ export function legs(view: View, frame: number, build: Build = 'normal', squat =
     const stand = LEGS_FRONT[build];
     rows = f === 1 ? lift(stand, true) : f === 3 ? lift(stand, false) : stand;
   }
-  if (squat) rows = rows.filter((_, j) => j !== 1 && j !== 3);
+  if (squat) rows = rows.filter((_, j) => j !== 1);
   return part(Math.floor(rows[0].length / 2) - (view === 'side' ? 1 : 0), 0, ...rows);
 }
