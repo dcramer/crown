@@ -5,7 +5,8 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, type FigureSpec } from './dollUnits';
+import { siegeFrames, type SiegeKind } from './siege';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
@@ -185,9 +186,12 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
 }
 
 const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
-  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER },
+  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
 };
+
+/** Siege engines drawn as objects with the doll kit (see siege.ts). */
+const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (the pack's style, at a WC2-like scale). */
 function dollFrames(spec: FigureSpec, team: number): MWFrames {
@@ -218,6 +222,11 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   if (k === 'critter') return sheepFrames();
+  const engine = k === 'siege' ? SIEGE[f] : undefined;
+  if (engine) {
+    const s = siegeFrames(engine, team);
+    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
+  }
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team);
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : BALLOON, team, true);

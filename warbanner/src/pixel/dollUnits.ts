@@ -366,3 +366,102 @@ export const TUSK_RIDER: FigureSpec = {
   mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
   mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], seat: 9 },
 };
+
+// ---------------------------------------------------------------------------
+// Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
+
+/** Rows drawn in canvas columns (x = 0..31); `top` = canvas row of the first string. */
+const onCanvas = (top: number, ...rows: string[]): Part => part(16, 31 - top, ...rows);
+
+const horseSide = (stride: number): Part =>
+  onCanvas(
+    8,
+    '........................c.c',
+    '......................mchhh',
+    '.....................mmchhhh',
+    '....................mmcchkhhh',
+    '....................mccchhhhcc',
+    '...................mccccc..ckc',
+    '...................mcccc...cc',
+    '..................mccccc',
+    '..................mcccccc',
+    '.................mccccgttt',
+    '...........bbtttttbggttttt',
+    '.......ttttttttttttttttttt',
+    '......tttttttttlltttttttttt',
+    '.....mttgttttttllttttttttt',
+    '....mmtgggtttttllttttttttt',
+    '....m.ttgttttttbbbtttttttt',
+    '....m.ttttttttttttttttttt',
+    '...mm.gtgtgtgtgtgtgtgtgtg',
+    ...(stride
+      ? [
+          '...m....cc.CC.......CC.cc',
+          '.......cc..CC.......CC..cc',
+          '.......cc...CC.....CC...cc',
+          '......cc....CC.....CC....cc',
+          '......ff....FF.....FF....ff',
+        ]
+      : [
+          '...m....cc.CC.......CC.cc',
+          '........cc.CC.......CC.cc',
+          '........cc.CC.......CC.cc',
+          '........cc.CC.......CC.cc',
+          '........ff.FF.......FF.ff',
+        ]),
+  );
+const horseFront = (stride: number): Part =>
+  onCanvas(
+    19,
+    '........tttttttttttttttt',
+    '........tlltccchhccctllt',
+    '........tllttcchhccttllt',
+    '........tllttkchhckttllt',
+    '........tbbttcchhccttbbt',
+    '........ttttttchhctttttt',
+    '........ttttttchhctttttt',
+    '........gtgtgtccccgtgtgt',
+    '..........cc..ckkc..cc',
+    ...(stride ? ['..........cc........cc', '..........ff........cc', '....................ff'] : ['..........cc........cc', '..........cc........cc', '..........ff........ff']),
+  );
+const horseBack = (stride: number): Part =>
+  onCanvas(
+    19,
+    //        1111111111222222222233
+    //234567890123456789012345678901
+    '........tttttttttttttttt........',
+    '........tllttttttttttllt........',
+    '........tlltttgmmgtttllt........',
+    '........tllttttmmttttllt........',
+    '........tbbttttmmttttbbt........',
+    '........ttttttmmmmtttttt........',
+    '........ttttttmmmmtttttt........',
+    '........gtgtgtmmmmgtgtgt........',
+    '........Tt.cc.mmmm.cc.tT........',
+    stride ? '...........cc..mm..cc...........' : '...........cc..mm..cc...........',
+    stride ? '...........ff.......cc..........' : '...........cc.......cc..........',
+    stride ? '....................ff..........' : '...........ff.......ff..........',
+  );
+
+const lance: [Part, Part, Part] = [
+  part(1, 16, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d'),
+  part(2, 6, '.........w', '........w.', '......td..', '.....ttd..', '....hd....', '...hh.....', '..d.......', '.d........', 'd.........'),
+  part(3, 1, '....h.........', 'ddddhhdddddwww', '....h...ttt...', '.........tt...'),
+];
+
+export const KNIGHT: FigureSpec = {
+  mats: { h: R.steel, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: R.wood, m: R.dark, f: R.dark },
+  head: {
+    down: part(6, 2, '.....tt.....', '....tttt....', '...tttttt...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhkkkkkkkkhh', 'hhhhhgghhhhh', 'hhhkhgghkhhh', '.hhhhhhhhhh.', '..hhhhhhhh..'),
+    up: part(6, 2, '.....tt.....', '....tttt....', '...tttttt...', '..hhhtthhh..', '.hhhhtthhhh.', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', '.hhhhhhhhhh.', '..hhhhhhhh..'),
+    side: part(5, 2, '....tt....', '..tttt....', 'ttttttt...', 'thhhhhhh..', 'hhhhhhhhh.', 'hhhhhhhhhh', 'hhhhhhhhhh', 'hhhhhkkkkh', 'hhhhhhhhgh', 'hhhhhhhkhh', '.hhhhhhhh.', '..hhhhhh..'),
+  },
+  torso: FOOTMAN.torso,
+  arm: part(1, 0, 'hh', 'hh', 'hh', 'hh'),
+  weapon: lance,
+  shield: {
+    front: part(3, 0, 'hhhhhhh', 'httgtth', 'htgggth', 'httgtth', 'httgtth', '.httth.', '..hth..', '...h...'),
+    side: part(1, 0, 'hh', 'tt', 'tg', 'tt', 'tt', '.t'),
+  },
+  mount: { down: [horseFront(0), horseFront(1)], up: [horseBack(0), horseBack(1)], side: [horseSide(0), horseSide(1)], seat: 7 },
+};
