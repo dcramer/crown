@@ -104,9 +104,9 @@ export class Unit extends Entity {
     this.pos.set(x, this.groundY(x, z), z);
     this.guard.copy(this.pos);
     this.lastPos.copy(this.pos);
-    this.ring.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.3 : 1.7) + 0.3);
+    this.ring.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.7 : 1.8) + 0.3);
     this.disc = new THREE.Mesh(discGeo, discMat(team));
-    this.disc.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.1 : 1.6) + 0.2);
+    this.disc.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.5 : 1.6) + 0.2);
     this.disc.renderOrder = 3;
     game.scene.add(this.disc);
     game.renderer.outlineAdd(this.model.root);
@@ -290,7 +290,7 @@ export class Unit extends Entity {
   }
 
   protected onDeath() {
-    this.corpseT = this.def.domain === 'sea' ? 4 : 10;
+    this.corpseT = this.def.domain === 'sea' ? 4 : 5.5;
     this.path = [];
     this.anim.moving = false;
     this.anim.attack = -1;
@@ -1187,7 +1187,7 @@ export class Unit extends Entity {
       this.model.root.position.y = this.pos.y;
     }
     this.model.animate(dt, a);
-    if (this.corpseT < 2) this.model.root.position.y = this.pos.y - (2 - this.corpseT) * 0.4;
+    if (this.corpseT < 3.5) this.model.root.position.y = this.pos.y - (3.5 - this.corpseT) * 0.55;
     if (this.corpseT <= 0) {
       if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);
       this.dispose();

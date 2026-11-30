@@ -74,8 +74,8 @@ function rubbleTexture() {
     const x = 64 + (Math.random() - 0.5) * 70,
       y = 64 + (Math.random() - 0.5) * 70;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(20,16,12,0.55)');
-    g.addColorStop(1, 'rgba(20,16,12,0)');
+    g.addColorStop(0, 'rgba(70,52,34,0.32)');
+    g.addColorStop(1, 'rgba(70,52,34,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   }
@@ -179,7 +179,7 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.55);
+    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.8);
   }
 
   /** Expanding shockwave ring on the ground. */

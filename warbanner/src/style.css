@@ -1080,3 +1080,35 @@ body.theme-horn .card {
   object-fit: cover;
   border: 1px solid var(--gold-lo);
 }
+
+/* idle command card: no second crest, just dim slots */
+.card.idle::before {
+  display: none;
+}
+/* main menu on parchment in a timber frame */
+.menu-panel {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 248, 225, 0.55), transparent 70%),
+    radial-gradient(ellipse at 20% 80%, rgba(120, 80, 30, 0.25), transparent 60%),
+    linear-gradient(180deg, #e4d2a6, #c9b07a 60%, #b89a62) !important;
+  color: #2a1a0a;
+  border: 10px solid #5a3a1c;
+  border-image: linear-gradient(135deg, #7a5230, #3e2410 40%, #6a4626 60%, #2e1a0a) 1;
+  box-shadow: 0 0 0 2px #1a0e04, 0 0 0 4px var(--gold), 0 18px 50px rgba(0, 0, 0, 0.7) !important;
+}
+.menu-panel .fcard {
+  background: rgba(70, 45, 15, 0.12);
+  border-color: rgba(90, 58, 28, 0.35);
+}
+.menu-panel .fcard.on {
+  background: rgba(255, 240, 200, 0.5);
+  border-color: #7a5418;
+}
+.menu-panel .fcard h3 {
+  color: #3a1e06;
+  text-shadow: none;
+}
+.menu-panel .fcard p,
+.menu-panel .opts {
+  color: #4a3218;
+}

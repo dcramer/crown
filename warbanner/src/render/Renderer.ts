@@ -25,7 +25,7 @@ hullMaterial.onBeforeCompile = (shader) => {
     `#include <begin_vertex>
     // constant world-space thickness regardless of mesh scale
     vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
-    transformed += normalize(objectNormal) * (0.035 / max(min(sc.x, min(sc.y, sc.z)), 0.05));`,
+    transformed += normalize(objectNormal) * (0.05 / max(min(sc.x, min(sc.y, sc.z)), 0.05));`,
   );
 };
 hullMaterial.customProgramCacheKey = () => 'inkhull';

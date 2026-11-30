@@ -142,13 +142,13 @@ export class Decor {
         if (g === Ground.Grass && !map.trees[i]) {
           // clumped meadow: dense tussocks in patches, bare in others
           const clump = Math.sin(tx * 0.61 + Math.sin(tz * 0.37) * 2) * Math.cos(tz * 0.53 + Math.sin(tx * 0.29) * 2);
-          const n = map.shore[i] <= 1 ? 0 : clump > 0.35 ? 5 + Math.floor(rng() * 4) : clump > -0.2 ? 1 + Math.floor(rng() * 2) : rng() < 0.3 ? 1 : 0;
+          const n = map.shore[i] <= 1 ? 0 : clump > 0.45 ? 3 + Math.floor(rng() * 3) : clump > 0 ? (rng() < 0.6 ? 1 : 0) : 0;
           for (let k = 0; k < n; k++) {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.7);
             tcol.push(new THREE.Color().setHSL(0.19 + rng() * 0.08, 0.38, 0.34 + rng() * 0.16).multiplyScalar(1.35));
           }
           const meadow = Math.sin(tx * 0.23 + 1.7) * Math.cos(tz * 0.31 + 0.4);
-          const fn = meadow > 0.55 ? 3 + Math.floor(rng() * 3) : rng() < 0.08 ? 1 : 0;
+          const fn = meadow > 0.7 ? 2 + Math.floor(rng() * 2) : rng() < 0.03 ? 1 : 0;
           const fc = palette[Math.floor(meadow * 13 + tx * 0.1) & 3];
           for (let k = 0; k < fn; k++) {
             place(lists.flower, x0 + rng() * TILE, z0 + rng() * TILE, 0.9 + rng() * 0.5);

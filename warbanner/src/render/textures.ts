@@ -151,24 +151,19 @@ export function makeScorchTexture(): THREE.Texture {
   const s = 128;
   const [c, ctx] = canvas(s, s);
   const rng = mulberry32(9);
-  // ragged, brown-black burn with a soft fade and a few cinder flecks
-  for (let i = 0; i < 60; i++) {
-    const a = rng() * Math.PI * 2;
-    const d = Math.pow(rng(), 0.7) * s * 0.3;
-    const r = s * (0.05 + rng() * 0.12);
-    const x = s / 2 + Math.cos(a) * d,
-      y = s / 2 + Math.sin(a) * d;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${38 + rng() * 20},${26 + rng() * 12},${14 + rng() * 8},${0.1 + rng() * 0.08 * (1 - d / (s * 0.3))})`);
-    g.addColorStop(1, 'rgba(30,22,14,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-  }
-  for (let i = 0; i < 26; i++) {
+  // soft radial burn: warm brown rim fading into a darker (not black) centre
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(40,28,18,0.6)');
+  g.addColorStop(0.45, 'rgba(62,42,24,0.42)');
+  g.addColorStop(0.8, 'rgba(90,64,38,0.15)');
+  g.addColorStop(1, 'rgba(90,64,38,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 18; i++) {
     const a = rng() * Math.PI * 2,
-      d = rng() * s * 0.4;
-    ctx.fillStyle = `rgba(${60 + rng() * 40},${45 + rng() * 25},${30 + rng() * 15},${0.35 + rng() * 0.3})`;
-    ctx.fillRect(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 1 + rng() * 2.5, 1 + rng() * 2.5);
+      d = rng() * s * 0.3;
+    ctx.fillStyle = `rgba(${150 + rng() * 80},${70 + rng() * 40},20,${0.25 + rng() * 0.3})`;
+    ctx.fillRect(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 1.5, 1.5);
   }
   return new THREE.CanvasTexture(c);
 }

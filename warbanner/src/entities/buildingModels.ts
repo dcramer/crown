@@ -300,7 +300,12 @@ function tent(m: Mats, r: number, h: number) {
     g.add(at(cyl(0.03, 0.03, 0.8, 4, m.woodDark), Math.sin(a) * 0.12, h + 0.2, Math.cos(a) * 0.12, Math.cos(a) * 0.3, 0, -Math.sin(a) * 0.3));
   }
   g.add(at(box(0.5, 0.7, 0.05, m.black), 0, 0.35, r * 0.62, -0.45));
-  g.add(at(cyl(r * 0.92, r * 0.98, 0.15, 9, m.cloth, true), 0, h * 0.25, 0));
+  g.add(at(cyl(r * 0.92, r * 0.98, 0.15, 9, m.cloth, true), 0, h * 0.25, 0), at(cyl(r * 0.55, r * 0.6, 0.12, 9, m.cloth, true), 0, h * 0.55, 0));
+  g.add(at(cone(0.06, 0.5, 4, m.bone), 0.14, h + 0.45, 0, 0, 0, -0.4), at(cone(0.06, 0.5, 4, m.bone), -0.14, h + 0.45, 0, 0, 0, 0.4));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    g.add(at(cyl(0.04, 0.05, 0.4, 4, m.woodDark), Math.sin(a) * r * 1.05, 0.15, Math.cos(a) * r * 1.05, Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5));
+  }
   return g;
 }
 
@@ -513,6 +518,19 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     g.add(at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 2.5, 0.95, 2.0), at(cyl(0.05, 0.05, 1.8, 4, m.woodDark), 0.7, 0.95, 2.0));
     g.add(at(box(0.94, 0.5, 0.94, m.black), 0.8, 4.25, -1.3));
     g.add(at(box(0.5, 0.25, 0.25, m.iron), 1.6, 0.75, 1.3), at(box(0.25, 0.4, 0.2, m.iron), 1.6, 0.4, 1.3), at(cyl(0.28, 0.28, 0.4, 10, m.wood), 0.9, 0.35, 1.0));
+    house.add(at(box(1.05, 0.15, 1.05, m.stoneDark), 1.2, 4.5, -0.6), at(box(1.15, 0.08, 1.15, m.black), 1.2, 4.6, -0.6));
+    const sridge = cyl(0.11, 0.11, 3.9, 8, m.roof);
+    sridge.rotation.z = HALF_PI;
+    sridge.position.y = 3.3;
+    house.add(sridge);
+    const sign = group(at(box(0.04, 0.04, 0.8, m.iron), 0, 0, 0.4), at(box(0.5, 0.36, 0.05, m.wood), 0, -0.25, 0.75), at(box(0.3, 0.08, 0.06, m.iron), 0, -0.2, 0.78), at(box(0.12, 0.12, 0.06, m.iron), 0, -0.3, 0.78));
+    sign.position.set(-1.7, 1.7, 0.6);
+    g.add(sign, at(banner(m, 2.4), -2.4, 0.15, 2.0));
+    const rack = group(at(box(1.0, 0.08, 0.08, m.wood), 0, 0.9, 0), at(box(1.0, 0.08, 0.08, m.wood), 0, 0.4, 0));
+    for (let i = 0; i < 4; i++) rack.add(at(box(0.05, 0.9, 0.02, m.steel), -0.35 + i * 0.23, 0.75, 0.05));
+    rack.position.set(2.3, 0.15, 0.4);
+    rack.rotation.y = -HALF_PI;
+    g.add(rack);
     const fire = marker(-1.0, 0.9, 1.3);
     g.add(fire);
     return { body: g, height: 4.6, emitters: [{ obj: marker(0.8, 4.8, -1.3), kind: 'smoke' }, { obj: fire, kind: 'fire' }] };
@@ -527,11 +545,23 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     roof.rotation.y = HALF_PI;
     roof.position.y = 1.8;
     barn.add(roof, at(box(0.6, 0.4, 0.05, m.black), 0, 2.4, 1.0));
+    const bridge = cyl(0.11, 0.11, 4.2, 8, m.roof);
+    bridge.rotation.z = HALF_PI;
+    bridge.position.y = 3.2;
+    barn.add(bridge, at(cyl(0.02, 0.02, 0.9, 4, m.iron), 0, 3.6, 0), at(box(0.5, 0.06, 0.02, m.iron), 0.12, 3.9, 0), at(cone(0.06, 0.2, 4, m.iron), 0.38, 3.9, 0, 0, 0, -HALF_PI));
+    for (const x of [-1.9, 1.9]) barn.add(at(box(0.12, 1.8, 0.12, m.woodDark), x, 0.9, 1.22));
+    barn.add(at(box(3.9, 0.1, 0.1, m.woodDark), 0, 1.8, 1.24), at(banner(m, 1.4, 0.4), 1.5, 1.8, 1.3));
     barn.position.set(0, 0.15, -1.1);
     g.add(barn);
     const f = fence(m, 5.0, false);
     f.position.set(0, 0.15, 2.6);
-    g.add(f, at(cyl(0.35, 0.35, 0.6, 10, m.hay), -2.0, 0.45, 1.3), at(cyl(0.35, 0.35, 0.6, 10, m.hay), -1.3, 0.45, 1.6), at(box(1.2, 0.3, 0.4, m.wood), 1.6, 0.3, 1.5));
+    g.add(f, at(cyl(0.35, 0.35, 0.6, 10, m.hay), -2.0, 0.45, 1.3), at(cyl(0.35, 0.35, 0.6, 10, m.hay), -1.3, 0.45, 1.6), at(box(1.2, 0.3, 0.4, m.wood), 1.6, 0.3, 1.5), at(box(1.0, 0.04, 0.3, m.window), 1.6, 0.46, 1.5));
+    // a saddled horse waiting by the trough
+    const horse = group(at(box(0.5, 0.45, 1.1, m.horse), 0, 0.85, 0), at(box(0.22, 0.5, 0.25, m.horse), 0, 1.2, 0.55, -0.5), at(box(0.2, 0.2, 0.4, m.horse), 0, 1.4, 0.8), at(box(0.52, 0.12, 0.5, m.cloth), 0, 1.1, -0.05));
+    for (const [x, z] of [[-0.18, 0.4], [0.18, 0.4], [-0.18, -0.4], [0.18, -0.4]]) horse.add(at(box(0.1, 0.6, 0.1, m.horse), x, 0.3, z));
+    horse.position.set(0.4, 0.15, 1.9);
+    horse.rotation.y = 1.2;
+    g.add(horse);
     return { body: g, height: 3.4 };
   },
   arcane: (m) => {
@@ -756,7 +786,9 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     g.add(at(box(3.8, 0.4, 3.8, m.leather), 0, -0.1, 0));
     const thatchH = patchFog(m.thatch.clone(), undefined, 'tex');
     thatchH.color.offsetHSL((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.15);
-    const hut = group(at(cyl(0.75, 0.8, 0.9, 10, m.wood), 0, 0.45, 0), at(cone(1.05, 1.1 + Math.random() * 0.3, 10, thatchH), 0, 1.45, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 0.35, 0.78));
+    const hut = group(at(cyl(0.75, 0.8, 0.9, 10, m.wood), 0, 0.45, 0), at(cone(1.05, 1.1 + Math.random() * 0.3, 10, thatchH), 0, 1.45, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 0.35, 0.78), at(skull(m, 0.6), 0, 0.85, 0.82), at(cone(0.05, 0.45, 4, m.bone), 0.1, 2.15, 0, 0, 0, -0.3), at(cone(0.05, 0.45, 4, m.bone), -0.1, 2.15, 0, 0, 0, 0.3));
+    for (const sx of [-0.45, 0.45]) hut.add(at(cyl(0.035, 0.035, 0.9, 4, m.woodDark), sx + 1.2, 0.45, 0.8));
+    hut.add(at(box(0.95, 0.04, 0.04, m.woodDark), 1.2, 0.88, 0.8), at(box(0.3, 0.4, 0.02, m.hide), 1.05, 0.65, 0.81), at(box(0.25, 0.3, 0.02, m.fur), 1.38, 0.7, 0.81));
     hut.position.set(-0.9, 0, -0.9);
     g.add(hut);
     for (const [x, z, ry, len] of [

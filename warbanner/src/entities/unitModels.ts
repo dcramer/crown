@@ -1007,6 +1007,8 @@ function submarine(faction: Faction, m: Mats): Model {
   };
 }
 
+const UNIT_DOMAIN: Record<UnitKey, 'land' | 'air' | 'sea'> = { worker: 'land', melee: 'land', ranged: 'land', cavalry: 'land', siege: 'land', caster: 'land', air: 'air', tanker: 'sea', destroyer: 'sea', transport: 'sea', battleship: 'sea', sapper: 'land', scout: 'air', submarine: 'sea', critter: 'land' };
+
 export function buildUnitModel(key: UnitKey, faction: Faction, team: Team | 2): Model {
   const m = mats(faction, team);
   let model: Model;
@@ -1041,6 +1043,10 @@ export function buildUnitModel(key: UnitKey, faction: Faction, team: Team | 2): 
     default:
       model = ship(key, faction, m);
   }
+  // chunkier presence next to buildings (the classic sprites were big and bold)
+  const boost = key === 'critter' ? 1.1 : UNIT_DOMAIN[key] === 'land' ? 1.3 : 1.12;
+  model.root.scale.multiplyScalar(boost);
+  model.height *= boost;
   mergeSiblings(model.root);
   model.root.updateMatrixWorld(true);
   const ws = new THREE.Vector3();

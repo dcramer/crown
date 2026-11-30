@@ -181,7 +181,7 @@ export class Combat {
             rz = z + (i ? Math.sin(a) * 1.8 : 0);
           const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
           mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
-          mesh.visible = caster.team === g.localTeam || g.opts.spectate;
+          mesh.visible = caster.team === g.localTeam && !g.opts.spectate;
           g.scene.add(mesh);
           if (mesh.visible) g.fx.runeFlare(mesh.position);
           this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
