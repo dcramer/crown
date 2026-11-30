@@ -552,9 +552,10 @@ export class HUD {
     if (!g.fog.revealAll) {
       const fd = this.fogImg.data;
       for (let i = 0; i < N * N; i++) {
-        fd[i * 4] = 34;
-        fd[i * 4 + 1] = 27;
-        fd[i * 4 + 2] = 18;
+        const nz = ((i * 2654435761) >>> 24) / 255;
+        fd[i * 4] = 92 + nz * 14;
+        fd[i * 4 + 1] = 74 + nz * 10;
+        fd[i * 4 + 2] = 48 + nz * 6;
         fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 110 : 255;
       }
       this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);

@@ -1027,3 +1027,19 @@ body.theme-horn .card {
   outline: 1px solid rgba(239, 227, 194, 0.25);
   outline-offset: -5px;
 }
+
+/* single selection: large framed portrait across the panel */
+.single {
+  flex-direction: column;
+  align-items: stretch;
+}
+.single .portrait {
+  width: 100%;
+  height: 150px;
+}
+.single .who {
+  margin-top: 4px;
+}
+.minimap {
+  background: #5c4a30;
+}

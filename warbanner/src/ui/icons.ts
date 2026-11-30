@@ -10,8 +10,8 @@ let renderer: THREE.WebGLRenderer | null = null;
 let scene: THREE.Scene;
 let camera: THREE.PerspectiveCamera;
 const cache = new Map<string, string>();
-const W = 160,
-  H = 120;
+const W = 320,
+  H = 200;
 
 function setup() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -29,7 +29,7 @@ function setup() {
   const rim = new THREE.DirectionalLight(0xffe2b0, 3.2);
   rim.position.set(5, 3, -6);
   scene.add(key, rim, new THREE.AmbientLight(0x404858, 1));
-  camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 200);
+  camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 200);
 }
 
 /** Render (and cache) a portrait of a unit or building model. */

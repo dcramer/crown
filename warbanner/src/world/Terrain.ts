@@ -204,15 +204,20 @@ export class Terrain {
           vec2 p = vWorld.xz;
           float e = 0.12;
           float h0 = waves(p);
-          vec3 n = normalize(vec3((h0 - waves(p + vec2(e, 0.0))) / e * 0.3, 1.0, (h0 - waves(p + vec2(0.0, e))) / e * 0.3));
+          vec3 n = normalize(vec3((h0 - waves(p + vec2(e, 0.0))) / e * 0.55, 1.0, (h0 - waves(p + vec2(0.0, e))) / e * 0.55));
           vec3 V = normalize(cameraPosition - vWorld);
           float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
           vec3 R = reflect(-V, n);
           vec3 sky = mix(uSkyHorizon, uSkyZenith, smoothstep(0.0, 0.6, R.y));
           float sd = max(dot(R, uSunDir), 0.0);
-          float spec = pow(sd, 300.0) * 7.0 + pow(sd, 30.0) * 0.2;
+          float glint = step(0.975, vnoise(p * 2.2 + uTime * 0.7)) * pow(sd, 10.0);
+          float spec = pow(sd, 300.0) * 7.0 + pow(sd, 30.0) * 0.2 + glint * 2.5;
           float dk = smoothstep(0.0, 2.2, depth);
-          vec3 water = mix(uShallow, uDeep, dk);
+          vec3 deepVar = uDeep * (0.75 + 0.6 * vnoise(p * 0.035 + uTime * 0.01)) + vec3(0.0, 0.05, 0.06) * vnoise(p * 0.11 - uTime * 0.02);
+          vec3 water = mix(uShallow, deepVar, dk);
+          // wind streaks and whitecap glints on open water
+          float streak = smoothstep(0.62, 0.9, vnoise(vec2(p.x * 0.08 + uTime * 0.12, p.y * 0.5)));
+          water += vec3(0.05, 0.08, 0.1) * streak * dk;
           float caus = pow(vnoise(p * 1.4 + vec2(uTime * 0.5, -uTime * 0.3)) * vnoise(p * 1.9 - vec2(uTime * 0.4, uTime * 0.25)), 2.0);
           water += vec3(0.2, 0.4, 0.38) * caus * (1.0 - dk) * 0.45;
           vec3 col = mix(water, sky, fres * 0.6) + uSunColor * spec;

@@ -344,7 +344,7 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   } else if (key === 'melee') {
     h = horn
       ? humanoid({ m, horn, torso: m.skin, legs: m.fur, arms: m.skin, head: hornHead(1.25), right: greatAxe(m), pose: 'melee', bulk: 1.25, extra: (t) => t.add(at(box(0.52, 0.18, 0.34, m.fur), 0, 0.5, 0), at(box(0.06, 0.6, 0.31, m.cloth), 0.05, 0.28, 0, 0, 0, 0.5), at(sphere(0.12, m.bone, 6, 5), 0.32, 0.52, 0), at(sphere(0.12, m.bone, 6, 5), -0.32, 0.52, 0)) })
-      : humanoid({ m, horn, torso: m.steel, legs: m.iron, arms: m.steel, head: helmetCrown, right: halberd(m), left: at(kiteShield(m.paint, m.gold), 0, 0.1, 0.1), pose: 'melee', extra: (t) => t.add(at(box(0.36, 0.46, 0.03, m.cloth), 0, 0.2, 0.15), at(box(0.14, 0.14, 0.03, m.gold), 0, 0.32, 0.17), at(box(0.48, 0.62, 0.04, m.cloth), 0, 0.18, -0.17, 0.12), at(box(0.2, 0.09, 0.22, m.cloth), 0.29, 0.53, 0), at(box(0.2, 0.09, 0.22, m.cloth), -0.29, 0.53, 0)) });
+      : humanoid({ m, horn, torso: m.steel, legs: m.iron, arms: m.steel, head: helmetCrown, right: halberd(m), left: at(kiteShield(m.paint, m.gold), 0, 0.1, 0.1), pose: 'melee', extra: (t) => t.add(at(box(0.36, 0.46, 0.03, m.cloth), 0, 0.2, 0.15), at(box(0.14, 0.14, 0.03, m.gold), 0, 0.32, 0.17), at(box(0.4, 0.5, 0.04, m.cloth), 0, 0.2, -0.17, 0.12)) });
   } else if (key === 'ranged') {
     const quiver = group(at(cyl(0.07, 0.07, 0.5, 8, m.leather), 0, 0, 0), at(box(0.12, 0.12, 0.06, m.feather), 0, 0.28, 0));
     quiver.position.set(0.12, 0.35, -0.18);
@@ -358,7 +358,7 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
     } else {
       const b = bow(m.woodDark, m.white);
       b.rotation.set(0, HALF_PI, 0);
-      h = humanoid({ m, horn, torso: m.cloth, legs: m.leather, arms: m.leather, head: hoodCrown, left: at(group(b), 0, 0, 0.05), back: quiver, pose: 'bow', extra: (t) => t.add(at(box(0.46, 0.2, 0.3, m.leather), 0, 0.45, 0)) });
+      h = humanoid({ m, horn, torso: m.leather, legs: m.leather, arms: m.leather, head: hoodCrown, left: at(group(b), 0, 0, 0.05), back: quiver, pose: 'bow', extra: (t) => t.add(at(box(0.46, 0.2, 0.3, m.leather), 0, 0.45, 0)) });
     }
   } else {
     // caster

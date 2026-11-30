@@ -16,6 +16,20 @@ type Builder = (m: Mats) => { body: THREE.Group; height: number; emitters?: Mode
 // ---------------------------------------------------------------------------
 // shared pieces
 
+const mossMat = patchFog(new THREE.MeshStandardMaterial({ color: 0x3f5a22, roughness: 0.95, flatShading: true }), undefined, 'p');
+/** Creeping ivy / moss clumps along the foot of a wall (local x span, at depth z). */
+function ivy(len: number, z: number, y = 0.15, n = 7) {
+  const g = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const r = 0.18 + Math.random() * 0.22;
+    const c = mesh(cached('ivyBlob', () => new THREE.IcosahedronGeometry(1, 0)), mossMat);
+    c.scale.set(r * 1.3, r * (0.8 + Math.random() * 1.4), r * 0.6);
+    c.position.set(-len / 2 + Math.random() * len, y + r * 0.6, z);
+    g.add(c);
+  }
+  return g;
+}
+
 function banner(m: Mats, h = 2.2, w = 0.55) {
   const g = group(at(cyl(0.03, 0.04, h, 5, m.woodDark), 0, h / 2, 0), at(sphere(0.06, m.gold, 6, 5), 0, h + 0.04, 0));
   const flag = mesh(cached(`flag${w}`, () => new THREE.PlaneGeometry(w, w * 1.5, 4, 1).translate(w / 2, 0, 0)), m.cloth);
@@ -179,6 +193,15 @@ function stoneTower(m: Mats, r: number, h: number, top: 'cone' | 'crenel', roofM
     g.add(at(box(0.06, 0.34, 0.06, m.black), Math.sin(a) * r * 1.02, h * 0.78, Math.cos(a) * r * 1.02, 0, a));
   }
   g.add(at(cyl(r * 1.13, r * 1.17, 0.18, 12, m.stoneDark), 0, 0.12, 0));
+  for (let i = 0; i < 4; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const c = mesh(cached('ivyBlob', () => new THREE.IcosahedronGeometry(1, 0)), mossMat);
+    const rr = 0.2 + Math.random() * 0.2;
+    c.scale.set(rr * 1.3, rr * (1 + Math.random()), rr * 0.7);
+    c.position.set(Math.sin(a) * r * 1.08, 0.25, Math.cos(a) * r * 1.08);
+    c.rotation.y = a;
+    g.add(c);
+  }
   if (top === 'cone') {
     g.add(at(cyl(r * 1.15, r * 1.15, 0.2, 12, m.stoneDark), 0, h, 0));
     g.add(at(cone(r * 1.3, r * 2.2, 12, roofMat ?? m.roof), 0, h + 0.1 + r * 1.1, 0));
@@ -360,6 +383,8 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     roof.rotation.y = HALF_PI;
     roof.position.y = 3.4;
     main.add(roof);
+    main.add(ivy(4.8, 1.82, 0, 9), ivy(4.8, -1.82, 0, 6));
+    main.add(at(roundShield(0.35, m.paint, m.gold), 1.2, 2.5, 1.84), at(roundShield(0.35, m.paint, m.gold), -1.2, 2.5, 1.84));
     main.position.set(0, 0.15, -0.5);
     g.add(main);
     for (const x of [-2.8, 2.8]) {
@@ -378,6 +403,7 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
       for (const z of [1.6, -1.6]) keep.add(at(box(0.36, 0.4, 0.36, m.stone), -1.6 + i * 0.64, 5.5, z));
     for (let i = 0; i < 3; i++) keep.add(at(box(0.3, 0.6, 0.05, m.window), -1.0 + i, 3.6, 1.61));
     keep.add(at(pyramid(3.2, 2.0, m.roof), 0, 5.3, 0), at(banner(m, 2.4), 0, 7.2, 0));
+    keep.add(ivy(3.4, 1.62, 0, 8));
     keep.position.set(0, 0.15, -0.6);
     g.add(keep);
     for (const [x, z] of [

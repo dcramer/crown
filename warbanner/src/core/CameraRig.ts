@@ -5,7 +5,7 @@ import { WORLD, type GameMap } from '../world/GameMap';
 export class CameraRig {
   readonly target = new THREE.Vector3(96, 0, 96);
   yaw = 0;
-  zoom = 46;
+  zoom = 60;
   readonly minZoom = 22;
   readonly maxZoom = 110;
   orbit = false;
@@ -13,7 +13,7 @@ export class CameraRig {
   mouse = { x: -1, y: -1, inside: false };
   edgeScroll = true;
   private cur = new THREE.Vector3(96, 0, 96);
-  private curZoom = 46;
+  private curZoom = 60;
   private curYaw = 0;
   private shakeAmt = 0;
   private shakeT = 0;

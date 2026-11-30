@@ -1152,7 +1152,7 @@ export class Unit extends Entity {
     }
     this.ring.position.set(this.pos.x, (this.def.domain === 'air' ? this.game.map.heightAt(this.pos.x, this.pos.z) : this.def.domain === 'sea' ? SEA_Y : this.pos.y) + 0.12, this.pos.z);
     this.disc.position.copy(this.ring.position).setY(this.ring.position.y - 0.04);
-    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter' && this.def.domain !== 'air';
+    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter' && this.def.domain === 'land';
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);

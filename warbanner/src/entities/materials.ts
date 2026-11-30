@@ -163,7 +163,7 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     hide: S({ color: crown ? 0xa57d52 : 0x8a6440, roughness: 0.85 }),
     skin: S({ color: crown ? 0xe0a982 : 0x5e7444, roughness: 0.7 }),
     fur: S({ color: crown ? 0x6b4b2e : 0x3d2b1e, roughness: 0.95 }),
-    bone: S({ color: 0xe9dfc4, roughness: 0.6 }),
+    bone: S({ color: 0xc9b48c, roughness: 0.65 }),
     fire: S({ color: 0xffb060, emissive: new THREE.Color(1, 0.45, 0.1), emissiveIntensity: 2.2 }),
     magic: S({ color: 0xffffff, emissive: crown ? new THREE.Color(0.3, 0.6, 1) : new THREE.Color(0.35, 1, 0.25), emissiveIntensity: 2.2 }),
     window: S({ color: 0x332211, emissive: new THREE.Color(1, 0.62, 0.28), emissiveIntensity: 0.85 }),
