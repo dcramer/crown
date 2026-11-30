@@ -327,9 +327,9 @@ export class Effects {
     for (let i = 0; i < 6 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-5, 5) * scale, vy: rand(3, 8) * scale, vz: rand(-5, 5) * scale, life: rand(0.6, 1.1), size: rand(0.08, 0.15), r: 2.2, g: 1.0, b: 0.25, gravity: 9, drag: 0.6 });
 
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
-    for (let i = 0; i < 1 + scale; i++) this.puff(pos.x + rand(-0.8, 0.8) * scale, pos.y + rand(0.4, 1.2) * scale, pos.z, true, rand(1, 1.6));
-    for (let i = 0; i < 0; i++)
-      this.smoke.spawn({ x: pos.x + rand(-0.7, 0.7) * scale, y: pos.y + rand(0.2, 1.2) * scale, z: pos.z + rand(-0.7, 0.7) * scale, vx: rand(-1.4, 1.4) * scale, vy: rand(0.8, 2.6) * scale, vz: rand(-1.4, 1.4) * scale, life: rand(1.0, 2.0), size: rand(0.5, 0.9) * scale, sizeEnd: rand(1.8, 3) * scale, r: 0.45, g: 0.43, b: 0.42, r2: 0.75, g2: 0.74, b2: 0.73, a: 0.55, drag: 1.4, rotV: rand(-0.8, 0.8) });
+    // smoke rises from above the blast so the fighters underneath stay readable
+    const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : Math.round(scale);
+    for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(0.7, 1.1));
     this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
     if (scale >= 1) this.shock(pos, 0xffa050, 1.5 + scale * 1.8);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
