@@ -115,7 +115,8 @@ export class AI {
     this.thinkT -= dt;
     this.defend();
     if (this.thinkT > 0) return;
-    this.thinkT = 0.9;
+    // difficulty changes how quickly the AI reacts, not just how much it earns
+    this.thinkT = this.diff === 'easy' ? 1.8 : this.diff === 'hard' ? 0.5 : 0.9;
     this.economy();
     this.construction();
     this.research();
@@ -180,6 +181,29 @@ export class AI {
         const spot = this.findSpot('hall', next.cx, next.cz, 6, 11);
         if (spot && this.assignBuilder('hall', spot)) this.lastExpand = this.game.time;
       }
+    }
+  }
+
+  /** Retarget fighters onto the most wounded enemy unit in (or near) their reach. */
+  private focusFire() {
+    const g = this.game;
+    for (const u of this.player.units) {
+      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || !(u.def.basic + u.def.piercing)) continue;
+      if (u.order.type !== 'attack' && u.order.type !== 'attackMove') continue;
+      const reach = (u.def.range + 2) * TILE;
+      let best: Unit | null = null,
+        bestF = 1.01;
+      for (const e of g.spatial.query(u.pos.x, u.pos.z, reach)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === u.team || e.team === 2) continue;
+        if (!g.canHit(u, e)) continue;
+        const f = e.hp / e.maxHp;
+        if (f < bestF) {
+          bestF = f;
+          best = e;
+        }
+      }
+      const cur = u.order.type === 'attack' ? u.order.target : null;
+      if (best && best !== cur && (!(cur instanceof Unit) || cur.dead || bestF < cur.hp / cur.maxHp - 0.25)) u.command({ type: 'attack', target: best });
     }
   }
 
@@ -405,6 +429,10 @@ export class AI {
         if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
       }
     }
+    // hard: the army focus-fires, ganging up on the weakest enemy within reach
+    if (this.diff === 'hard') this.focusFire();
+    // easy: spellcasters only sometimes remember to cast
+    if (this.diff === 'easy' && Math.random() < 0.6) return;
     // casters: use spells opportunistically
     for (const c of this.units('caster')) {
       if (c.order.type === 'cast' || c.mana < 100) continue;
