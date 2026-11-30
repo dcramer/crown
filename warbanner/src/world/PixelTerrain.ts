@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
-import { cell } from '../pixel/mw';
+import { cell, tint } from '../pixel/mw';
 
 const TPX = 16;
 const SIZE = N * TPX;
@@ -66,7 +66,7 @@ export class PixelTerrain {
       tufts: [cell('grass-tex', 1, 0), cell('grass-tex', 2, 0), cell('grass-tex', 1, 1), cell('grass-tex', 2, 1)],
       sand: cell('grass', 3, 0),
       dirt: [cell('deadgrass', 0, 0), cell('deadgrass', 0, 1), cell('deadgrass', 1, 0), cell('deadgrass', 2, 1)],
-      water: [cell('shore', 1, 0), cell('shore', 2, 0), cell('shore', 3, 0), cell('shore', 4, 0)],
+      water: [cell('shore', 1, 0), cell('shore', 2, 0), cell('shore', 3, 0), cell('shore', 4, 0), tint(cell('shore', 4, 0), 0.78)],
       rock: cell('cliff', 1, 2),
     };
 
@@ -190,7 +190,7 @@ export class PixelTerrain {
           const shore = this.field(x, y, (_g, i) => Math.min(6, m.shore[i]));
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
-          let band = shore < 1.6 ? 1 : shore < 3.2 ? 2 : 3;
+          let band = shore < 1.6 ? 1 : shore < 3.2 ? 2 : shore < 4.6 ? 3 : 4;
           if (e < 0.04) band = 0;
           else if (e < 0.1 && band > 1) band = 1;
           this.put(x, y, this.tile(T.water[band], x, y), true);
@@ -277,8 +277,8 @@ export class PixelTerrain {
           if (this.felled[i]) this.stamp(this.stumps[Math.floor(ht * 2)], cx, cy, R, ht > 0.5);
           else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * 3)], cx, cy, R, ht > 0.5);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
-            if (ht < 0.025 || (ht < 0.12 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * 3)], cx, cy, R, ht < 0.012);
-            else if (ht < 0.045) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * 3)], cx, cy, R);
+            if (ht < 0.008 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * 3)], cx, cy, R, ht < 0.012);
+            else if (ht < 0.03) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * 3)], cx, cy, R);
           }
         }
       }

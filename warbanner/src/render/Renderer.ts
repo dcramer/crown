@@ -50,7 +50,7 @@ export class GameRenderer {
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private blitMat: THREE.MeshBasicMaterial;
+  private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
 
@@ -70,7 +70,22 @@ export class GameRenderer {
     this.scene.add(sun);
 
     this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
-    this.blitMat = new THREE.MeshBasicMaterial({ map: this.rt.texture, depthTest: false, depthWrite: false });
+    // final grade: pull the pack's candy greens toward an earthier, Warcraft-like tone
+    this.blitMat = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { map: { value: this.rt.texture } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+        void main(){
+          vec3 c = texture2D(map, vUv).rgb;
+          float l = dot(c, vec3(0.299, 0.587, 0.114));
+          c = mix(vec3(l), c, 0.8);
+          c *= vec3(1.02, 0.97, 0.88);
+          c = (c - 0.5) * 1.08 + 0.47;
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+        }`,
+    });
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMat);
     this.blitScene.add(q);
     window.addEventListener('resize', () => this.resize());

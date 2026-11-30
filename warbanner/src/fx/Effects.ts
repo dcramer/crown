@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { objectSprite, objectFrame } from '../pixel/sprites';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../world/FogOfWar';
@@ -242,18 +243,13 @@ export class Effects {
   }
 
   explosion(pos: THREE.Vector3, scale: number) {
-    this.glow.spawn({ x: pos.x, y: pos.y + 0.5 * scale, z: pos.z, life: 0.12, size: 2.6 * scale, sizeEnd: 3.4 * scale, r: 2.4, g: 1.5, b: 0.5 });
-    this.flames.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 2, life: 0.35, size: 1.6 * scale, sizeEnd: 0.5 * scale, r: 1, g: 0.85, b: 0.6, r2: 0.8, g2: 0.25, b2: 0.05, a: 1 });
+    const nb = Math.max(1, Math.round(scale * 2.2));
+    for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.8, 0.8) * scale : 0), pos.y + 0.6 + (i ? rand(-0.3, 0.6) * scale : 0), pos.z + 0.05, 0.35 + i * 0.04);
     for (let i = 0; i < 6 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-5, 5) * scale, vy: rand(3, 8) * scale, vz: rand(-5, 5) * scale, life: rand(0.6, 1.1), size: rand(0.08, 0.15), r: 2.2, g: 1.0, b: 0.25, gravity: 9, drag: 0.6 });
-    for (let i = 0; i < 6 + scale * 4; i++) {
-      const a = Math.random() * Math.PI * 2,
-        sp = rand(1, 4) * scale;
-      this.glow.spawn({ x: pos.x, y: pos.y + rand(0, 0.5) * scale, z: pos.z, vx: Math.cos(a) * sp, vy: rand(1, 3.5) * scale, vz: Math.sin(a) * sp, life: rand(0.3, 0.6), size: rand(0.8, 1.4) * Math.sqrt(scale), sizeEnd: rand(1.6, 2.4) * Math.sqrt(scale), r: 1.7, g: 0.62, b: 0.14, a: 0.55, r2: 1, g2: 0.2, b2: 0.05, drag: 3 });
-    }
+
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
     for (let i = 0; i < 6 + scale * 5; i++)
-      this.smoke.spawn({ x: pos.x + rand(-0.7, 0.7) * scale, y: pos.y + rand(0.2, 1.2) * scale, z: pos.z + rand(-0.7, 0.7) * scale, vx: rand(-1.4, 1.4) * scale, vy: rand(0.8, 2.6) * scale, vz: rand(-1.4, 1.4) * scale, life: rand(1.4, 2.8), size: rand(0.5, 0.9) * scale, sizeEnd: rand(1.8, 3) * scale, r: 0.14, g: 0.12, b: 0.11, r2: 0.45, g2: 0.42, b2: 0.39, a: 0.4, drag: 1.4, rotV: rand(-0.8, 0.8) });
-    for (let i = 0; i < 6 * scale; i++) this.tongue(pos.x + rand(-0.6, 0.6) * scale, pos.y, pos.z + rand(-0.6, 0.6) * scale, scale * rand(0.8, 1.4));
+      this.smoke.spawn({ x: pos.x + rand(-0.7, 0.7) * scale, y: pos.y + rand(0.2, 1.2) * scale, z: pos.z + rand(-0.7, 0.7) * scale, vx: rand(-1.4, 1.4) * scale, vy: rand(0.8, 2.6) * scale, vz: rand(-1.4, 1.4) * scale, life: rand(1.0, 2.0), size: rand(0.5, 0.9) * scale, sizeEnd: rand(1.8, 3) * scale, r: 0.45, g: 0.43, b: 0.42, r2: 0.75, g2: 0.74, b2: 0.73, a: 0.55, drag: 1.4, rotV: rand(-0.8, 0.8) });
     this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
     if (scale >= 1) this.shock(pos, 0xffa050, 1.5 + scale * 1.8);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
@@ -298,7 +294,7 @@ export class Effects {
 
   chimney(pos: THREE.Vector3) {
     const sz = rand(0.25, 0.4);
-    this.smoke.spawn({ x: pos.x + rand(-0.1, 0.1), y: pos.y, z: pos.z + rand(-0.1, 0.1), vx: rand(0.4, 0.9), vy: rand(0.9, 1.5), vz: rand(-0.25, 0.25), life: rand(2.4, 3.6), size: sz, sizeEnd: sz * rand(4, 6), r: 0.28, g: 0.27, b: 0.26, r2: 0.55, g2: 0.54, b2: 0.53, a: 0.26, drag: 0.35, rotV: rand(-0.6, 0.6) });
+    this.smoke.spawn({ x: pos.x + rand(-0.1, 0.1), y: pos.y, z: pos.z + rand(-0.1, 0.1), vx: rand(0.4, 0.9), vy: rand(0.9, 1.5), vz: rand(-0.25, 0.25), life: rand(2.4, 3.6), size: sz, sizeEnd: sz * rand(4, 6), r: 0.72, g: 0.72, b: 0.72, r2: 0.95, g2: 0.95, b2: 0.95, a: 0.5, drag: 0.35, rotV: rand(-0.6, 0.6) });
   }
 
   /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
@@ -307,7 +303,7 @@ export class Effects {
   }
 
   flame(pos: THREE.Vector3, s = 1) {
-    this.tongue(pos.x + rand(-0.1, 0.1) * s, pos.y - 0.15 * s, pos.z + rand(-0.1, 0.1) * s, 0.7 * s);
+    if (Math.random() < 0.5) this.spriteFx('flame', pos.x, pos.y - 0.2 * s, pos.z, 0.3);
   }
 
   private fireLightT = 0;
@@ -318,12 +314,12 @@ export class Effects {
       this.flash(pos, 0xff7a2a, 7 * intensity, 0.35);
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
-    for (let i = 0; i < 2; i++) this.tongue(pos.x + rand(-0.5, 0.5) * intensity, pos.y, pos.z + rand(-0.5, 0.5) * intensity, intensity * rand(0.9, 1.5));
+    if (Math.random() < 0.35) this.spriteFx('flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6));
     if (Math.random() < 0.18) this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.6, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.6, 0.6), vy: rand(2, 4), vz: rand(-0.6, 0.6), life: rand(0.8, 1.4), size: rand(0.06, 0.12), r: 2.2, g: 0.9, b: 0.2, gravity: -0.5 });
     for (let i = 0; i < 2; i++)
       if (Math.random() < 0.6) {
         const sz = rand(0.35, 0.6) * intensity;
-        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.03, g: 0.025, b: 0.022, r2: 0.26, g2: 0.24, b2: 0.22, a: 0.5, drag: 0.5, rotV: rand(-0.8, 0.8) });
+        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.42, g: 0.4, b: 0.4, r2: 0.7, g2: 0.7, b2: 0.7, a: 0.6, drag: 0.5, rotV: rand(-0.8, 0.8) });
       }
   }
 
@@ -390,7 +386,32 @@ export class Effects {
     this.texts.push({ el, pos: pos.clone(), life: 1.2 });
   }
 
+  // ---- pixel sprite effects (flames, blasts) -------------------------------
+  private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; loop: boolean }[] = [];
+  private spriteFx(kind: 'flame' | 'boom', x: number, y: number, z: number, life: number) {
+    const m = kind === 'flame' ? objectSprite('fireball', 0, 0, 16, 16, 2) : objectSprite('goblin-bomber', 0, 128, 16, 16, 4);
+    m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
+    m.renderOrder = 12;
+    if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;
+    this.scene.add(m);
+    this.sfx.push({ m, t: 0, life, fps: kind === 'flame' ? 8 : 12, vy: kind === 'flame' ? 0.8 : 0, loop: kind === 'flame' });
+  }
+
   update(dt: number) {
+    for (let i = this.sfx.length - 1; i >= 0; i--) {
+      const f = this.sfx[i];
+      f.t += dt;
+      if (f.t >= f.life) {
+        this.scene.remove(f.m);
+        (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
+        (f.m.material as THREE.Material).dispose();
+        this.sfx.splice(i, 1);
+        continue;
+      }
+      f.m.position.y += f.vy * dt;
+      const n = f.m.userData.frames as number;
+      objectFrame(f.m, f.loop ? f.t * f.fps : Math.min(n - 1, (f.t / f.life) * n));
+    }
     for (const f of this.flashes) {
       if (f.life <= 0) {
         f.light.intensity = 0;

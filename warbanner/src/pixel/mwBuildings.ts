@@ -132,6 +132,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
     pix.blit(crop(sheet('signs'), 0, 0, 16, 16), 0, r.top + S - 16);
     return { pix, top: r.top };
   }
+  if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
   for (const p of r.pieces) pix.blit(piece(p, team), p[5], r.top + p[6]);
   if (stage === 'frame') {
     // half-raised: the upper part is still bare scaffolding
@@ -142,6 +143,43 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
     return { pix: tint(pix, 0.85), top: r.top };
   }
   return { pix, top: r.top };
+}
+
+/**
+ * A raised platform under the whole compound — flagstones for the Crown, packed
+ * earth and planks for the Horn — so the pieces read as one walled building.
+ */
+function plinth(pix: Pix, f: Faction, S: number, top: number) {
+  const crown = f === 'crown';
+  const base = crown ? 0xb1b1b1 : 0xd3a061,
+    joint = crown ? 0x818181 : 0xbc8b4d,
+    lit = crown ? 0xd4d4d4 : 0xe2ad6e,
+    side = crown ? 0x515151 : 0x93674d,
+    ink = 0x171717;
+  const x0 = 1,
+    x1 = S - 2,
+    y0 = top + 3,
+    y1 = top + S - 1;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      // cut the corners for a softer silhouette
+      const cx = Math.min(x - x0, x1 - x),
+        cy = Math.min(y - y0, y1 - y);
+      if (cx + cy < 2) continue;
+      let c = base;
+      if (y >= y1 - 2) c = side; // the platform's front face
+      else if (crown) {
+        const row = Math.floor((y - y0) / 4);
+        const off = (row & 1) * 3;
+        if ((y - y0) % 4 === 3 || (x + off) % 6 === 0) c = joint;
+        else if ((y - y0) % 4 === 0 && hash2(Math.floor((x + off) / 6), row, 7) > 0.5) c = lit;
+      } else {
+        if ((x - x0) % 5 === 0) c = joint;
+        else if (hash2(x, y, 9) < 0.06) c = lit;
+      }
+      if (cx === 0 || cy === 0 || cx + cy === 2) c = ink;
+      pix.set(x, y, c);
+    }
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
