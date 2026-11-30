@@ -5,7 +5,7 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
@@ -186,7 +186,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
 
 const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER },
-  horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN },
+  horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
 };
 
 /** Hand-drawn 24px paper-doll units (the pack's style, at a WC2-like scale). */
@@ -212,7 +212,8 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
       }
     frames.push(row);
   }
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: 24, h: 24, ax: 12, ay: 22, sets };
+  const sz = spec.mount ? 32 : 24;
+  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: spec.mount ? 30 : 22, sets };
 }
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {

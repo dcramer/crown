@@ -20,36 +20,46 @@ export interface FigureSpec {
   stout?: boolean;
   /** Long robe: legs hidden, hem drawn instead. */
   robe?: Part;
+  /** Ridden beast: per-view parts with two walk poses; the rider sits on its back. */
+  mount?: { down: [Part, Part]; up: [Part, Part]; side: [Part, Part]; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
 }
 
 /** Feet land on row 22 of a 24×24 frame. */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
-  const d = new Doll(24, 24);
+  const mounted = !!s.mount;
+  const d = new Doll(mounted ? 32 : 24, mounted ? 32 : 24);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  const cx = 12;
+  const cx = mounted ? 16 : 12;
   const legY = 19;
-  const torsoY = 13 + bob;
-  const headY = 3 + bob;
+  const rise = mounted ? s.mount!.seat : 0;
+  const torsoY = 13 + bob - rise + (mounted ? 8 : 0);
+  const headY = 3 + bob - rise + (mounted ? 8 : 0);
+  if (mounted) {
+    const pose = act === 'walk' ? frame % 2 : 0;
+    d.put(s.mount![view][pose], cx, 31, m, 0);
+  }
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
   // weapon hand position per view
-  const handF = { x: 6, y: torsoY + 4 };
-  const handS = { x: 16, y: torsoY + 3 };
+  const handF = { x: cx - 6, y: torsoY + 4 };
+  const handS = { x: cx + 4, y: torsoY + 3 };
 
   // back-most first
-  if (view === 'up' && s.weapon) d.put(s.weapon[0], 16, torsoY + 1, m, 0);
-  if (view === 'side' && s.shield) d.put(s.shield.side, 8, torsoY + 1, m, 0);
-  if (s.robe) d.put(s.robe, cx, legY - 1 + (act === 'walk' && frame % 2 ? 0 : 0), m, 1);
+  if (view === 'up' && s.weapon) d.put(s.weapon[0], cx + 4, torsoY + 1, m, 0);
+  if (view === 'side' && s.shield) d.put(s.shield.side, cx - 4, torsoY + 1, m, 0);
+  if (mounted) {
+    /* legs hidden by the mount */
+  } else if (s.robe) d.put(s.robe, cx, legY - 1, m, 1);
   else d.put(legs(view, act === 'walk' ? frame : 0, s.stout), view === 'side' ? cx - 1 : cx - 4 + 4, legY, m, 1);
   d.put(s.torso[view], cx, torsoY, m, 2);
   if (view === 'down') {
     d.put(s.arm, handF.x + 1, torsoY + 1, m, 3);
     if (s.weapon) d.put(s.weapon[swing < 0 ? 0 : swing], handF.x, handF.y, m, 4);
-    if (s.shield) d.put(s.shield.front, 17, torsoY + 1, m, 4);
+    if (s.shield) d.put(s.shield.front, cx + 5, torsoY + 1, m, 4);
   } else if (view === 'up') {
-    if (s.shield) d.put(s.shield.front, 7, torsoY + 1, m, 4);
+    if (s.shield) d.put(s.shield.front, cx - 5, torsoY + 1, m, 4);
   }
   d.put(s.head[view], cx, headY, m, 5);
   if (carry && s.carry) d.put(carry === 'lumber' ? s.carry.lumber : s.carry.gold, view === 'side' ? cx - 4 : cx, headY - 2, m, 8);
@@ -295,4 +305,64 @@ export const BLASTKIN: FigureSpec = {
     part(2, 6, '..g..', '..d..', '.www.', 'wwwww', 'wwnww', '.www.', '..o..'),
     part(0, 2, '.www..', 'wwwwwd', 'wwnwwg', '.www..'),
   ],
+};
+
+// ---------------------------------------------------------------------------
+// Horn Tusk Rider: a marauder on a bristling war-boar
+
+const boarSide = (stride: number): Part =>
+  part(
+    13,
+    13,
+    '.......ffff.f.f.f.....',
+    '....fffffffffffffff...',
+    '..fffffffffffffffffpp.',
+    '.ffffffffffffffffffpppk',
+    'fffffffffffffffffffpppn',
+    'ffffffttttttfffffffppn.',
+    '.fffffffffffffffffff...',
+    '..ffffffffffffffff.....',
+    stride ? '..ff..ff....ff..ff.....' : '...ff.ff.....ffff......',
+    stride ? '..ff..ff....ff..ff.....' : '...ff.ff.....ffff......',
+    stride ? '..hh..hh....hh..hh.....' : '...hh.hh.....hhhh......',
+  );
+const boarFront = (stride: number): Part =>
+  part(
+    8,
+    13,
+    '...f.f.f.f.f....',
+    '..ffffffffffff..',
+    '.ffffffffffffff.',
+    'nffkffffffffkffn',
+    'n.ffffppppffff.n',
+    '..fffppppppfff..',
+    '..fffpkppkp fff..'.replace(' ', ''),
+    '...ffppppppfff..',
+    '...fftttttff....',
+    stride ? '...ff....ff.....' : '...ff..ff.......',
+    stride ? '...ff....ff.....' : '...ff..ff.......',
+    stride ? '...hh....hh.....' : '...hh..hh.......',
+  );
+const boarBack = (stride: number): Part =>
+  part(
+    8,
+    13,
+    '...f.f.f.f.f....',
+    '..ffffffffffff..',
+    '.ffffffffffffff.',
+    '.ffffffffffffff.',
+    '.ffffttttttffff.',
+    '..ffffffffffff..',
+    '..ffffffffffff..',
+    '...ffff..ffff...',
+    '.......ff.......',
+    stride ? '...ff....ff.....' : '...ff..ff.......',
+    stride ? '...ff....ff.....' : '...ff..ff.......',
+    stride ? '...hh....hh.....' : '...hh..hh.......',
+  );
+
+export const TUSK_RIDER: FigureSpec = {
+  ...MARAUDER,
+  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], seat: 9 },
 };
