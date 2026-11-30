@@ -58,6 +58,26 @@ export class AI {
     return this.player.buildings.find((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) ?? this.player.buildings.find((b) => !b.dead);
   }
 
+  /** Build orders handed out (worker -> when, where); a site never started is abandoned. */
+  private buildOrders = new Map<Unit, { t: number; key: string }>();
+  private badSpots = new Set<string>();
+
+  /** Drop build orders whose worker never got a site going (unreachable or blocked spot). */
+  private expireBuildOrders() {
+    for (const [w, o] of this.buildOrders) {
+      const still = !w.dead && w.order.type === 'build';
+      if (!still) {
+        this.buildOrders.delete(w);
+        continue;
+      }
+      if (this.game.time - o.t > 90) {
+        this.badSpots.add(o.key);
+        this.buildOrders.delete(w);
+        w.command({ type: 'idle' } as never);
+      }
+    }
+  }
+
   private count(k: BuildingKey, includeSites = true) {
     const pending = this.player.units.filter((u) => !u.dead && u.order.type === 'build' && u.order.key === k && !u.hidden).length;
     return this.player.buildings.filter((b) => !b.dead && b.key === k && (includeSites || b.built)).length + (includeSites ? pending : 0);
@@ -88,6 +108,7 @@ export class AI {
   }
 
   update(dt: number) {
+    this.expireBuildOrders();
     this.waveT -= dt;
     this.thinkT -= dt;
     this.defend();
@@ -244,6 +265,7 @@ export class AI {
       cz = tc(spot[1]);
     ws.sort((a, b) => (a.carry ? 1 : 0) - (b.carry ? 1 : 0) || Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz));
     ws[0].command({ type: 'build', key, tx: spot[0], tz: spot[1] });
+    this.buildOrders.set(ws[0], { t: this.game.time, key: `${key}:${spot[0]},${spot[1]}` });
     return true;
   }
 
@@ -314,8 +336,9 @@ export class AI {
     for (let tz = 2; tz < N - 5; tz++)
       for (let tx = 2; tx < N - 5; tx++) {
         const d = Math.hypot(tc(tx) - hall.cx, tc(tz) - hall.cz);
-        if (d > 70 || d > bd) continue;
+        if (d > 120 || d > bd) continue; // the lake sits further from some starts: search wide, keep the nearest
         if (!m.touchesWater(tx, tz, 3)) continue;
+        if (this.badSpots.has(`${key}:${tx},${tz}`)) continue;
         if (!this.game.canPlace(this.player.team, key, tx, tz)) continue;
         // must face open water connected to the sea
         let deep = 0;
