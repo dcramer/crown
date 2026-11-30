@@ -64,8 +64,8 @@ function menu() {
     <div class="foot">One map · 1 versus 1 · Gold, lumber &amp; oil · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
   void import('./ui/pixelFont').then((m) => {
-    const logo = m.pixelLogo('Warbanner', 13);
-    el.querySelector('.logo')!.innerHTML = `<img src="${logo.url}" width="${logo.w}" height="${logo.h}" alt="Warbanner"/>`;
+    const logo = m.pixelLogo('Tuskmarch', 13);
+    el.querySelector('.logo')!.innerHTML = `<img src="${logo.url}" width="${logo.w}" height="${logo.h}" alt="Tuskmarch"/>`;
     const tag = m.pixelText('Crown & Horn', '#f4e6c0', 4);
     el.querySelector('.tagline')!.innerHTML = `<img src="${tag.url}" width="${tag.w}" height="${tag.h}" alt="Crown and Horn"/>`;
     m.pixelizeHud(el);

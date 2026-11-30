@@ -1,4 +1,4 @@
-# Warbanner pixel art
+# Tuskmarch pixel art
 
 Every unit, building, tree and tile is **painted in code at native resolution**: one
 art pixel = one texel, rendered to a low-res frame and scaled up by whole numbers

@@ -1,8 +1,8 @@
-# Warbanner: art and presentation notes
+# Tuskmarch: art and presentation notes
 
-Warbanner pays homage to the mid-90s fantasy RTS. Everything here is procedural and original: no assets from the classic game are used. The table compares the original's technical baseline (public specs) with what Warbanner renders.
+Tuskmarch pays homage to the mid-90s fantasy RTS. Everything here is procedural and original: no assets from the classic game are used. The table compares the original's technical baseline (public specs) with what Tuskmarch renders.
 
-| | Classic (1995) | Warbanner |
+| | Classic (1995) | Tuskmarch |
 | --- | --- | --- |
 | Resolution | 640×480 | Native resolution (tested at 1920×1080) |
 | Colour | 256-colour palette | HDR linear lighting, ACES tone mapping |

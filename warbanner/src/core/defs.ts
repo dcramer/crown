@@ -1,4 +1,4 @@
-// Game data for Warbanner: Crown & Horn.
+// Game data for Tuskmarch: Crown & Horn.
 // Two mirrored factions (as in the classic) with distinct names, art and spells.
 
 export type Team = 0 | 1;

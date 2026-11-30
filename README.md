@@ -4,13 +4,13 @@ This repo holds two games built with Three.js, TypeScript and Vite. Everything i
 
 ```bash
 npm install
-npm run dev        # Shardfall at /, Warbanner at /warbanner/
+npm run dev        # Shardfall at /, Tuskmarch at /warbanner/
 npm run build      # typecheck + production bundle in dist/
 ```
 
 ---
 
-# Warbanner: Crown & Horn
+# Tuskmarch: Crown & Horn
 
 A homage to the classic fantasy RTS of the mid-90s: two mirrored factions, one 1v1 map, and the full classic rule set.
 
