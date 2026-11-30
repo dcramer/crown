@@ -2,6 +2,7 @@ import { BUILDING_STAGES, paintMW } from './mwBuildings';
 import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
+import { crownTownHall } from './hero';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch'];
@@ -31,6 +32,12 @@ export function pixelPreview(container: HTMLElement) {
     container.appendChild(r);
     return r;
   };
+  if (q.has('hero')) {
+    const r = row('hero vs compound');
+    r.appendChild(crownTownHall().toCanvas(0, scale));
+    r.appendChild(paintMW('crown', 'hall', 'built', 1).pix.toCanvas(0, scale));
+    return;
+  }
   for (const f of factions) {
     const team = f === 'crown' ? 0 : 1;
     for (const k of units) {

@@ -8,6 +8,7 @@ import type { BuildingKey, Faction } from '../core/defs';
 import { BUILDINGS } from '../core/defs';
 import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
+import { heroFor } from './hero';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -136,6 +137,20 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
   const S = size * 16;
   if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: 2 };
   if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
+  const hero = heroFor(f, k);
+  if (hero && stage !== 'site') {
+    let pix = teamed(hero.draw(), team);
+    if (stage === 'frame') {
+      // half-raised: only the lower half stands, wrapped in scaffold planks
+      pix = pix.clone();
+      const cut = Math.floor(pix.h * 0.55);
+      for (let y = 0; y < cut; y++) for (let x = 0; x < pix.w; x++) pix.px[y * pix.w + x] = 0;
+      const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
+      for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
+      pix = tint(pix, 0.85);
+    }
+    return { pix, top: hero.top };
+  }
   const r = k === 'farm' ? farmVariant(f, links) : recipe(f, k)!;
   const pix = new Pix(S, S + r.top);
   if (stage === 'site') {
@@ -248,5 +263,5 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? 2 : k === 'oilpatch' ? 0 : recipe(f, k)?.top ?? 0);
-export const mwEmitters = (f: Faction, k: BuildingKey) => recipe(f, k)?.emitters ?? [];
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? 2 : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const mwEmitters = (f: Faction, k: BuildingKey) => heroFor(f, k)?.emitters ?? recipe(f, k)?.emitters ?? [];
