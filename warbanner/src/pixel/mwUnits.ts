@@ -228,7 +228,23 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     }
     frames.push(row);
   }
-  return { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+}
+
+/** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */
+function teamOutline(p: Pix, team: number): Pix {
+  if (team === 2) return p;
+  const ink = team === 0 ? 0x0e2350 : 0x4a0c0c;
+  const q = p.clone();
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const v = q.px[y * q.w + x];
+      if (!v || (v & 0xffffff) !== 0x171717) continue;
+      // only true silhouette pixels: ones touching transparency
+      const edge = !q.has(x - 1, y) || !q.has(x + 1, y) || !q.has(x, y - 1) || !q.has(x, y + 1);
+      if (edge) q.px[y * q.w + x] = 0x1000000 | ink;
+    }
+  return q;
 }
 
 function crop(src: Pix, x0: number, y0: number, w: number, h: number): Pix {

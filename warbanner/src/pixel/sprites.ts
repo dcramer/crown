@@ -152,6 +152,30 @@ const shadowGeo = (() => {
   return g;
 })();
 
+const bShadowTex = new Map<number, THREE.Texture>();
+function buildingShadow(size: number) {
+  const S = size * 16;
+  let t = bShadowTex.get(size);
+  if (!t) {
+    const p = new Pix(S + 6, S + 4);
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) {
+        // an L-shaped band along the east and south edges, checker-dithered
+        const inBand = (x >= S - 2 && y >= 4) || (y >= S - 1 && x >= 5);
+        if (inBand && (x + y) % 2 === 0) p.set(x, y, 0x0a120a);
+      }
+    t = makeTexture(p.toCanvas());
+    bShadowTex.set(size, t);
+  }
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }));
+  // lie flat on the ground: the footprint maps 1:1 onto the screen
+  m.rotation.x = -Math.PI / 2;
+  m.scale.set((S + 6) / PPU, (S + 4) / PPU, 1);
+  m.position.set(3 / PPU, 0.01, 2 / PPU);
+  m.renderOrder = -3;
+  return m;
+}
+
 /** A dithered oval shadow, drawn under land units so they sit on the ground. */
 let unitShadowTex: THREE.Texture | null = null;
 function unitShadow(w: number) {
@@ -276,6 +300,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     root.add(o);
     return { obj: o, kind: e.kind };
   });
+  // a dithered cast shadow to the lower right gives the compound some volume
+  if (key !== 'oilpatch' && key !== 'oilrig') root.add(buildingShadow(art.size));
   const mat = body.material as THREE.MeshBasicMaterial;
   let workT = 0;
   return {
