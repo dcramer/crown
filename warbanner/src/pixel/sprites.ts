@@ -427,35 +427,59 @@ export function objectFrame(m: THREE.Mesh, i: number) {
 }
 
 let puffTex: THREE.Texture | null = null;
-/** Four frames of a rising smoke puff (small → large → thinning), pack-style outline. */
+const PUFF_N = 6,
+  PUFF_S = 24;
+/**
+ * Six frames of a rising smoke billow (24×24): a cauliflower of five lobes that grows
+ * frame to frame, lit from the upper left (white crown, grey body, dark underside),
+ * then frays from its rim inward in random 2×2 tufts as it thins.
+ */
 export function puffSprite(dark = false): THREE.Mesh {
   if (!puffTex) {
-    const strip = new Pix(64, 16);
-    const radii = [3, 4.5, 5.5, 4];
-    radii.forEach((r, i) => {
-      const cx = i * 16 + 8,
-        cy = 8;
-      // three overlapping lobes make an irregular billow; 4 greys from shadow to lit top
-      const lobes: [number, number, number][] = [
-        [-r * 0.45, r * 0.15, r * 0.7],
-        [r * 0.4, r * 0.2, r * 0.65],
-        [0, -r * 0.3, r * 0.75],
-      ];
-      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx, cy + dy, rr + 0.5, rr * 0.85 + 0.5, 0x8a8a8a);
-      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx, cy + dy - 0.5, rr * 0.8, rr * 0.7, 0xb4b4b4);
-      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx - rr * 0.25, cy + dy - rr * 0.35, rr * 0.4, rr * 0.3, 0xdedede);
-      if (i === 3) for (let y = 0; y < 16; y++) for (let x = i * 16; x < i * 16 + 16; x++) if ((x * 7 + y * 3) % 5 === 0) strip.clear(x, y);
-
-    });
+    const strip = new Pix(PUFF_S * PUFF_N, PUFF_S);
+    const hash = (n: number) => {
+      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const thin = [0, 0, 0, 0.3, 0.6, 0.95];
+    for (let f = 0; f < PUFF_N; f++) {
+      const ox = f * PUFF_S,
+        cx = ox + 12,
+        cy = 13;
+      const r = 3 + f * 1.45;
+      const lobes: [number, number, number][] = [[0, 0, r * 0.62]];
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + hash(i + 3) * 0.9;
+        const d = r * (0.42 + hash(i + 11) * 0.18);
+        // lobes sit a little higher than they hang: billows roll upward
+        lobes.push([Math.cos(a) * d, Math.sin(a) * d * 0.8 - r * 0.1, r * (0.4 + hash(i + 7) * 0.22)]);
+      }
+      const layer = (dx: number, dy: number, k: number, c: number) => {
+        for (const [lx, ly, lr] of lobes) strip.ellipse(cx + lx + dx, cy + ly + dy, lr * k + 0.3, lr * k * 0.9 + 0.3, c);
+      };
+      layer(0, 0, 1, 0x6a6a6a); // underside / rim shadow
+      layer(-0.6, -0.7, 0.86, 0x969696); // body
+      layer(-1.1, -1.3, 0.6, 0xbebebe); // lit side
+      layer(-1.5, -1.8, 0.3, 0xe4e4e4); // crown highlights
+      const t = thin[f];
+      if (t > 0)
+        for (let y = 0; y < PUFF_S; y++)
+          for (let x = ox; x < ox + PUFF_S; x++) {
+            const d = Math.hypot(x - cx, (y - cy) * 1.1) / (r + 1);
+            // random 2×2 tufts, eroding only from the rim inward: no ordered pattern
+            const b = hash(((y >> 1) * 31 + ((x - ox) >> 1)) * 7 + f * 101);
+            if (b < t * d * d * 2.2) strip.clear(x, y);
+          }
+    }
     puffTex = makeTexture(strip.toCanvas());
   }
   const tex = puffTex.clone();
-  tex.repeat.set(1 / 4, 1);
+  tex.repeat.set(1 / PUFF_N, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x5e5650 : 0xffffff });
   const m = new THREE.Mesh(quad, mat);
-  m.scale.set(16 / PPU, 16 / PPU, 1);
+  m.scale.set(PUFF_S / PPU, PUFF_S / PPU, 1);
   m.renderOrder = 11;
-  m.userData.frames = 4;
+  m.userData.frames = PUFF_N;
   return m;
 }
 

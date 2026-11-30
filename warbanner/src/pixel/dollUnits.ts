@@ -103,25 +103,25 @@ export const FOOTMAN: FigureSpec = {
 // Horn marauder exemplar: hulking orc, horned helm, big axe
 
 const axe: [Part, Part, Part] = [
-  part(2, 7, '.ww..', 'wwww.', 'wwdww', '.wd..', '..d..', '..d..', '..d..', '..d..'),
-  part(1, 5, '...ww.', '..wwww', '..wdw.', '.d....', 'd.....', 'd.....'),
-  part(0, 2, '......ww', '......ww', 'dddddwww', '......ww'),
+  part(3, 9, '.w...w.', 'ww...ww', 'wwwdwww', 'wwwdwww', 'ww.d.ww', '.w.d.w.', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  part(1, 6, '....wwww', '...wwwww', '....wdww', '...d.ww.', '..d.....', '.d......', 'd.......'),
+  part(0, 3, '........w..', '.......www.', '......wwwww', 'ddddddddddw', '......wwwww', '.......www.', '........w..'),
 ];
 
 export const MARAUDER: FigureSpec = {
   stout: true,
-  mats: { h: R.iron, o: R.orc, t: R.team, b: R.leather, l: R.orc, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
+  mats: { h: R.iron, o: R.orc, t: R.team, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
   head: {
     down: part(7, 0, 'nn..........nn', '.nn.hhhhhh.nn.', '..nhhhhhhhhn..', '...hhhhhhhh...', '...oooooooo...', '..ookoooooko..', '..oooooooooo..', '..onoooooono..', '...oooooooo...', '....oooooo....'),
     up: part(7, 0, 'nn..........nn', '.nn.hhhhhh.nn.', '..nhhhhhhhhn..', '...hhhhhhhh...', '...hhhhhhhh...', '..oooooooooo..', '..oooooooooo..', '..oooooooooo..', '...oooooooo...', '....oooooo....'),
     side: part(5, 0, '.nn.......', '..nhhhhh..', '..hhhhhhh.', '..hhhhhhh.', '..ooooooo.', '.ooooookoo', '.oooooooo.', '.ooooooon.', '..ooooooo.', '...oooo...'),
   },
   torso: {
-    down: part(6, 0, 'ttooooooott', 'tfttooooooft', '.ooottttooo.', '.oooooootto..', '.bbbbbbbbb..', '.ttttttttt..'),
-    up: part(6, 0, 'ffoooooooff', 'ffoooooooooff', '.ooooooooo..', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
-    side: part(3, 0, 'ttooot', 'tfoott', '.ooooo', '.oooo.', '.bbbb.', '.ffff.'),
+    down: part(6, 0, 'hhhhoooohhhh', 'hhhhhoohhhhh', '.ohhhhhhhho.', '.oohhhhhhoo.', '.tttttttttt.', '.ffffffffff.'),
+    up: part(6, 0, 'hhhhhhhhhhhh', 'hhhhhhhhhhhh', '.ohhhhhhhho.', '.oohhhhhhoo.', '.tttttttttt.', '.ffffffffff.'),
+    side: part(3, 0, 'hhhhoo', 'hhhhho', '.hhhho', '.hhhh.', '.tttt.', '.ffff.'),
   },
-  arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
+  arm: part(1, 0, 'hh', 'oo', 'hh', 'oo'),
   weapon: axe,
 };
 
@@ -232,16 +232,16 @@ export const SAPPER: FigureSpec = {
 // Horn
 
 export const DRUDGE: FigureSpec = {
-  mats: { o: R.orc, b: R.leather, l: R.orc, s: R.orc, w: R.steel, d: R.wood, t: R.team, f: R.fur, n: R.bone, g: R.gold },
+  mats: { o: R.orc, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, t: R.team, f: R.fur, n: R.bone, g: R.gold },
   head: {
     down: part(6, 0, '...oooooo...', '.oooooooooo.', 'oooooooooooo', 'ooookookoooo', 'oooooooooooo', '.oonoooonoo.', '..oooooooo..', '...oooooo...'),
     up: part(6, 0, '...oooooo...', '.oooooooooo.', 'oooooooooooo', 'oooooooooooo', 'oooooooooooo', '.oooooooooo.', '..oooooooo..', '...oooooo...'),
     side: part(5, 0, '..oooooo..', '.oooooooo.', 'oooooooooo', 'ooooooookoo', 'oooooooooo', '.ooooooon.', '..oooooo..', '...oooo...'),
   },
   torso: {
-    down: part(5, 0, '.oooooooo.', 'otttoooooo', '.ootttoooo.', '.ooooottto.', '.tttttttt.', '.tttttttt.'),
-    up: part(5, 0, '.oooooooo.', 'oooooooooo', '.oooooooo.', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
-    side: part(3, 0, '.oooo.', 'oooooo', '.ooooo', '.oooo.', '.tttt.', '.ffff.'),
+    down: part(5, 0, '.oobbbboo.', 'ooobbbbooo', '.oobbbboo.', '.oobbbboo.', '.dddddddd.', '.tttttttt.'),
+    up: part(5, 0, '.bbbbbbbb.', 'obbbbbbbbo', '.bbbbbbbb.', '.bbbbbbbb.', '.dddddddd.', '.tttttttt.'),
+    side: part(3, 0, '.obbb.', 'oobbbb', '.obbbb', '.obbb.', '.dddd.', '.tttt.'),
   },
   arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
   weapon: pick,
@@ -249,7 +249,7 @@ export const DRUDGE: FigureSpec = {
 };
 
 export const SPEARHURLER: FigureSpec = {
-  mats: { h: R.leather, o: R.orc, l: R.orc, s: R.orc, t: R.team, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
+  mats: { h: R.leather, o: R.orc, l: R.hide, s: R.orc, t: R.team, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
   head: {
     down: part(6, 0, '..tt....tt..', '..tthhhhtt..', '.hhhhhhhhhh.', 'oooooooooooo', 'oookooookooo', 'oooooooooooo', '.oonoooonoo.', '..oooooooo..', '...oooooo...'),
     up: part(6, 0, '..tt....tt..', '..tthhhhtt..', '.hhhhhhhhhh.', 'hhhhhhhhhhhh', 'oooooooooooo', 'oooooooooooo', '.oooooooooo.', '..oooooooo..', '...oooooo...'),
@@ -287,7 +287,7 @@ export const HEXER: FigureSpec = {
 
 export const BLASTKIN: FigureSpec = {
   stout: true,
-  mats: { o: R.orc, h: R.leather, t: R.team, b: R.leather, l: R.orc, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold },
+  mats: { o: R.orc, h: R.leather, t: R.team, b: R.leather, l: R.hide, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold },
   head: {
     down: part(7, 0, 'oo..........oo', '.ooohhhhhhooo.', '..oohhhhhhoo..', '...oooooooo...', '..oookoookoo..', '...oooooooo...', '....onoono....', '.....oooo.....'),
     up: part(7, 0, 'oo..........oo', '.ooohhhhhhooo.', '..oohhhhhhoo..', '...hhhhhhhh...', '..oooooooooo..', '...oooooooo...', '....oooooo....', '.....oooo.....'),
