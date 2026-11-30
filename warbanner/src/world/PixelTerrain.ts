@@ -45,7 +45,7 @@ export class PixelTerrain {
   private felled = new Uint8Array(N * N);
   /** Tiles of open water between each water tile and the nearest land. */
   private depth = new Float32Array(N * N);
-  private tiles!: { grass: Pix[]; grassAlt: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
+  private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
   private dirty: Rect | null = null;
   private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() } };
   renderer: THREE.WebGLRenderer | null = null;
@@ -65,6 +65,8 @@ export class PixelTerrain {
     this.tiles = {
       grass: [cell('grass', 1, 0), cell('grass-tex', 0, 0), cell('grass-tex', 0, 1)],
       grassAlt: cell('grass', 2, 0),
+      grassDark: tint(cell('grass', 2, 0), 0.84),
+      grassDeep: tint(cell('grass', 2, 0), 0.7),
       tufts: [cell('grass-tex', 1, 0), cell('grass-tex', 2, 0), cell('grass-tex', 1, 1), cell('grass-tex', 2, 1)],
       sand: cell('grass', 3, 0),
       dirt: [cell('deadgrass', 0, 0), cell('deadgrass', 0, 1), cell('deadgrass', 1, 0), cell('deadgrass', 2, 1)],
@@ -296,8 +298,12 @@ export class PixelTerrain {
         }
         // grass: plain tiles in broad patches of two greens, tufts sprinkled in
         const h = hash2(tx, tz, 62);
-        const base = nB > 0.6 ? T.grassAlt : T.grass[0];
-        let c = this.tile(base, x, y);
+        // three greens in broad patches, dithered where they meet, so fields aren't one flat tone
+        const tone = nB + (bayer(x >> 1, y >> 1) - 0.5) * 0.08;
+        let c = tone > 0.6 ? this.tile(T.grassAlt, x, y) : this.tile(T.grass[0], x, y);
+        if (tone < 0.4) c = this.tile(T.grassDark, x, y);
+        // canopy shade spills onto the ground just south-east of woods
+        if (this.nearTrees(x, y)) c = this.tile(T.grassDark, x, y) === c ? this.tile(T.grassDeep, x, y) : this.tile(T.grassDark, x, y);
         // tufts: only the blade pixels of the tuft tiles, over whichever green is here
         if (h > 0.72) {
           const tf = T.tufts[Math.floor(hash2(tx, tz, 63) * 4)];
@@ -362,6 +368,15 @@ export class PixelTerrain {
           }
         }
       }
+  }
+
+  /** Is this ground pixel in the shade cast by forest just to its north-west? */
+  private nearTrees(x: number, y: number) {
+    const m = this.map;
+    const tx = (x - 5) >> 4,
+      tz = (y - 7) >> 4;
+    if (tx < 0 || tz < 0) return false;
+    return !!m.trees[tz * N + tx] && !m.trees[(y >> 4) * N + (x >> 4)];
   }
 
   private nearRock(tx: number, tz: number) {

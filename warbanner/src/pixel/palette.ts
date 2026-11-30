@@ -92,18 +92,19 @@ export function grade(r: number, g: number, b: number): [number, number, number]
   const sat = s >= 0.12 ? 1 : 0;
   const gw = band(h, 0.17, 0.36) * sat;
   h = h + (h + (0.3 - h) * 0.6 - h) * gw;
-  s *= 1 + (0.78 - 1) * gw;
-  v *= 1 + (0.74 - 1) * gw;
+  s *= 1 + (0.95 - 1) * gw;
+  v *= 1 + (0.7 - 1) * gw;
   const bw = band(h, 0.42, 0.56) * sat;
   h += 0.07 * bw;
-  v *= 1 + (0.82 - 1) * bw;
+  v *= 1 + (0.86 - 1) * bw;
   const tw = band(h, 0.06, 0.16) * sat;
-  s *= 1 + (0.8 - 1) * tw;
-  v *= 1 + (0.92 - 1) * tw;
+  s *= 1 + (0.95 - 1) * tw;
+  v *= 1 + (0.95 - 1) * tw;
+  s = Math.min(1, s * 1.1);
   const f = (n: number) => {
     const k = (n + h * 6) % 6;
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
   };
-  const out = [f(5), f(3), f(1)].map((c) => Math.round(Math.min(1, Math.max(0, (c - 0.5) * 1.06 + 0.5)) * 255));
+  const out = [f(5), f(3), f(1)].map((c) => Math.round(Math.min(1, Math.max(0, (Math.pow(c, 1.12) - 0.5) * 1.2 + 0.5)) * 255));
   return out as [number, number, number];
 }

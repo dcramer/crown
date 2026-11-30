@@ -77,17 +77,19 @@ export class GameRenderer {
       uniforms: {
         map: { value: this.rt.texture },
         uGreenHue: { value: 0.3 },
-        uGreenSat: { value: 0.78 },
-        uGreenVal: { value: 0.74 },
+        uGreenSat: { value: 0.95 },
+        uGreenVal: { value: 0.7 },
         uBlueShift: { value: 0.07 },
-        uBlueVal: { value: 0.82 },
-        uTanSat: { value: 0.8 },
-        uTanVal: { value: 0.92 },
-        uContrast: { value: 1.06 },
+        uBlueVal: { value: 0.86 },
+        uTanSat: { value: 0.95 },
+        uTanVal: { value: 0.95 },
+        uContrast: { value: 1.2 },
+        uSat: { value: 1.1 },
+        uGamma: { value: 1.12 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma;
         vec3 rgb2hsv(vec3 c){
           vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
           vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -118,7 +120,10 @@ export class GameRenderer {
           float t = band(hsv.x, 0.06, 0.16) * sat;
           hsv.y *= mix(1.0, uTanSat, t);
           hsv.z *= mix(1.0, uTanVal, t);
+          hsv.y = clamp(hsv.y * uSat, 0.0, 1.0);
           c = hsv2rgb(hsv);
+          // deeper shadows, brighter lights: an S-ish curve around mid-grey
+          c = pow(c, vec3(uGamma));
           c = (c - 0.5) * uContrast + 0.5;
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
