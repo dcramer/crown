@@ -1,5 +1,5 @@
 import type { Entity } from '../entities/Entity';
-import { WORLD } from '../world/constants';
+import { WORLD } from '../world/GameMap';
 
 const CELL = 8;
 const N = Math.ceil(WORLD / CELL);

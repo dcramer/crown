@@ -1,175 +1,281 @@
 import * as THREE from 'three';
-import type { WeaponDef } from './defs';
+import { objectSprite, objectFrame } from '../pixel/sprites';
+import { rollDamage, SPELLS, type ProjectileKind, type SpellKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
+import { Unit } from '../entities/Unit';
+import { TILE } from '../world/GameMap';
 import { rand } from './util';
 
+type PKind = ProjectileKind | 'fireball' | 'hex';
+
 interface Projectile {
-  kind: 'shell' | 'rocket';
+  kind: PKind;
+  mesh: THREE.Object3D | null;
+  start: THREE.Vector3;
+  end: THREE.Vector3;
   pos: THREE.Vector3;
-  vel: THREE.Vector3;
-  target: Entity;
-  aim: THREE.Vector3;
-  weapon: WeaponDef;
+  t: number;
+  dur: number;
+  arc: number;
+  target: Entity | null;
+  homing: boolean;
   attacker: Entity;
+  team: number;
+  damage: () => number;
+  splash: number;
+  onImpact?: (p: THREE.Vector3) => void;
+}
+
+interface Area {
+  kind: 'ice' | 'plague';
+  x: number;
+  z: number;
+  r: number;
+  waves: number;
+  interval: number;
+  t: number;
+  dmg: number;
+  team: number;
+  source: Entity;
+}
+
+interface Rune {
+  x: number;
+  z: number;
+  team: number;
+  source: Entity;
   life: number;
-  delay: number;
-  trail: number;
   mesh: THREE.Mesh;
 }
 
 const tmp = new THREE.Vector3();
-const tmp2 = new THREE.Vector3();
+const prev = new THREE.Vector3();
+const runeGeo = new THREE.RingGeometry(0.35, 0.55, 6).rotateX(-Math.PI / 2);
 
 export class Combat {
-  private projectiles: Projectile[] = [];
-  private rocketGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.6, 6).rotateX(Math.PI / 2);
-  private shellGeo = new THREE.SphereGeometry(0.1, 6, 4);
-  private rocketMat = new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.6, roughness: 0.4 });
-  private shellMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 5, 2) });
+  private list: Projectile[] = [];
+  private areas: Area[] = [];
+  private runes: Rune[] = [];
+  private geos: Partial<Record<PKind, () => THREE.Object3D>>;
 
-  constructor(private game: Game) {}
+  constructor(private game: Game) {
+    const orient = (m: THREE.Mesh) => ((m.userData.orient = true), m);
+    this.geos = {
+      arrow: () => orient(objectSprite('arrow', 16, 16)),
+      spear: () => orient(objectSprite('spear', 0, 0)),
+      bolt: () => objectSprite('fireball', 32, 0),
+      hex: () => objectSprite('fireball', 48, 0),
+      fireball: () => objectSprite('fireball', 0, 0),
+      boulder: () => objectSprite('bullet', 0, 16),
+      skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
+      cannon: () => objectSprite('bullet', 0, 0),
+    };
+  }
 
-  fire(attacker: Entity, w: WeaponDef, muzzle: THREE.Vector3, target: Entity, delay: number) {
+  /** Fire a weapon at a target entity. */
+  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: THREE.Vector3, damage: () => number, splash: number) {
     const g = this.game;
-    const visible = g.isVisibleToPlayer(attacker) || g.isVisibleToPlayer(target);
-    const dir = tmp.copy(target.pos).sub(muzzle).setY(0).normalize();
-
-    if (w.projectile === 'bullet') {
-      if (visible) {
-        g.fx.muzzleFlash(muzzle, dir, w.sound === 'rifle' ? 0.5 : 0.65, [5, 3.4, 1.4]);
-        target.aimPoint(tmp2);
-        tmp2.x += rand(-0.4, 0.4);
-        tmp2.z += rand(-0.4, 0.4);
-        g.fx.tracer(muzzle, tmp2);
-        if (Math.random() < 0.6) g.fx.impactSpark(tmp2, 2);
-        g.sound.play(w.sound, attacker.pos);
+    const vis = g.isVisible(attacker) || g.isVisible(target);
+    if (kind === 'fire') {
+      target.aimPoint(tmp);
+      if (vis) {
+        g.fx.breath(from, tmp);
+        g.sound.play('fire', attacker.pos);
       }
-      this.applyDamage(target, w, attacker);
+      target.damage(damage(), attacker);
       return;
     }
-    if (w.projectile === 'laser') {
-      target.aimPoint(tmp2);
-      if (visible) {
-        g.fx.laser(muzzle, tmp2);
-        g.fx.explosion(tmp2, 0.8, { scorch: true });
-        g.sound.play('laser', attacker.pos);
-      }
-      this.applyDamage(target, w, attacker);
-      this.splash(tmp2, w, attacker, target);
-      return;
-    }
-
-    const aim = target.aimPoint(new THREE.Vector3());
-    // lead moving targets slightly
-    if (target.kind === 'unit') {
-      const u = target as unknown as { speed: number; heading: number };
-      const t = muzzle.distanceTo(aim) / w.speed;
-      aim.x += Math.sin(u.heading) * u.speed * t * 0.8;
-      aim.z += Math.cos(u.heading) * u.speed * t * 0.8;
-    }
-    const vel = aim.clone().sub(muzzle);
-    const dist = vel.length();
-    vel.normalize().multiplyScalar(w.speed);
-    if (w.projectile === 'rocket') {
-      vel.y += 6;
-      vel.multiplyScalar(0.6);
-    }
-    const mesh = new THREE.Mesh(w.projectile === 'rocket' ? this.rocketGeo : this.shellGeo, w.projectile === 'rocket' ? this.rocketMat : this.shellMat);
-    mesh.position.copy(muzzle);
-    mesh.visible = false;
-    g.scene.add(mesh);
-    this.projectiles.push({
-      kind: w.projectile,
-      pos: muzzle.clone(),
-      vel,
-      target,
-      aim,
-      weapon: w,
-      attacker,
-      life: (dist / w.speed) * (w.projectile === 'rocket' ? 3 : 1.2) + 0.5,
-      delay,
-      trail: 0,
-      mesh,
-    });
-    if (delay <= 0) this.launchFx(this.projectiles[this.projectiles.length - 1], visible);
+    const end = target.aimPoint(new THREE.Vector3());
+    const dist = from.distanceTo(end);
+    const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
+    const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
+    this.add({ kind, start: from.clone(), end, target, homing: kind !== 'boulder' && kind !== 'skull' && kind !== 'cannon', attacker, damage, splash, dur: Math.max(0.15, dist / speed), arc });
+    if (vis) g.sound.play(kind === 'arrow' ? 'bow' : kind === 'spear' ? 'throw' : kind === 'bolt' ? 'zap' : kind === 'cannon' ? 'cannon' : 'catapult', attacker.pos);
+    if (vis && kind === 'cannon') g.fx.explosion(from, 0.35);
   }
 
-  private launchFx(p: Projectile, visible: boolean) {
+  /** Siege attack-ground. */
+  launchGround(attacker: Entity, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
+    const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
+    const dist = from.distanceTo(end);
+    this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
+    this.game.sound.play('catapult', attacker.pos);
+  }
+
+  private add(o: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> & { basic?: number }) {
+    const make = this.geos[o.kind];
+    const mesh = make ? make() : null;
+    if (mesh) {
+      this.game.scene.add(mesh);
+    }
+    const p: Projectile = { ...o, pos: o.start.clone(), t: 0, mesh, team: o.attacker.team };
+    if (o.basic !== undefined) {
+      const basic = o.basic;
+      p.onImpact = (pt) => this.splashDamage(pt, p.splash * TILE, p.team, (e) => rollDamage(basic, 0, this.game.armorOf(e)), p.attacker, null);
+    }
+    this.list.push(p);
+  }
+
+  cast(caster: Unit, spell: SpellKey, from: THREE.Vector3, target: Entity | null, x: number, z: number) {
     const g = this.game;
-    if (!visible) return;
-    tmp.copy(p.vel).normalize();
-    g.fx.muzzleFlash(p.pos, tmp, p.kind === 'shell' ? (p.weapon.damage > 60 ? 1.9 : 1.5) : 0.8);
-    g.sound.play(p.weapon.sound, p.attacker.pos);
+    const sp = SPELLS[spell];
+    g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
+    switch (spell) {
+      case 'fireball': {
+        const end = new THREE.Vector3(x, g.map.heightAt(x, z) + 0.3, z);
+        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: from.distanceTo(end) / 16, arc: 1.5 };
+        this.add(p);
+        const last = this.list[this.list.length - 1];
+        last.onImpact = (pt) => {
+          g.fx.explosion(pt, 1.4);
+          g.sound.play('boom', pt);
+          this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null);
+        };
+        break;
+      }
+      case 'hexbolt': {
+        if (!target) return;
+        const end = target.aimPoint(new THREE.Vector3());
+        this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: from.distanceTo(end) / 15, arc: 0.5 });
+        break;
+      }
+      case 'blizzard':
+      case 'plague':
+        this.areas.push({ kind: spell === 'blizzard' ? 'ice' : 'plague', x, z, r: sp.radius! * TILE, waves: spell === 'blizzard' ? 7 : 9, interval: spell === 'blizzard' ? 0.45 : 0.55, t: 0, dmg: spell === 'blizzard' ? 11 : 8, team: caster.team, source: caster });
+        break;
+      case 'polymorph':
+        if (target instanceof Unit) g.polymorph(target);
+        break;
+      case 'heal':
+        if (target instanceof Unit && !target.dead) {
+          target.hp = Math.min(target.maxHp, target.hp + 40);
+          target.aimPoint(tmp);
+          g.fx.healSwirl(tmp);
+          g.fx.floatText(tmp.clone().setY(tmp.y + 1.5), '+40', '#ffe58a');
+        }
+        break;
+      case 'runes':
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const rx = x + (i ? Math.cos(a) * 1.8 : 0),
+            rz = z + (i ? Math.sin(a) * 1.8 : 0);
+          const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+          mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
+          mesh.visible = caster.team === g.localTeam && !g.opts.spectate;
+          g.scene.add(mesh);
+          if (mesh.visible) g.fx.runeFlare(mesh.position);
+          this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
+        }
+        break;
+      case 'bloodrage':
+        if (target instanceof Unit) {
+          target.bloodrageUntil = g.time + 30;
+          target.aimPoint(tmp);
+          g.fx.magicBurst(tmp, [6, 0.6, 0.3]);
+        }
+        break;
+    }
   }
 
-  applyDamage(target: Entity, w: WeaponDef, attacker: Entity | null, scale = 1) {
-    if (target.dead) return;
-    const dmg = w.damage * w.mult[target.armor] * scale * rand(0.9, 1.1);
-    target.damage(dmg, attacker);
-  }
-
-  private splash(at: THREE.Vector3, w: WeaponDef, attacker: Entity, primary: Entity | null) {
-    if (w.splash <= 0) return;
-    for (const e of this.game.spatial.query(at.x, at.z, w.splash + 4)) {
-      if (e === primary || e.dead || e.team === attacker.team) continue;
-      const d = e.distTo(at.x, at.z);
-      if (d < w.splash) this.applyDamage(e, w, attacker, 0.5 * (1 - d / w.splash));
+  private splashDamage(pt: THREE.Vector3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
+    for (const e of this.game.spatial.query(pt.x, pt.z, r + 4)) {
+      if (e === skip || e.dead || e.team === team) continue;
+      if (e instanceof Unit && e.domain === 'air') continue;
+      if (e.distTo(pt.x, pt.z) <= r) e.damage(dmg(e), attacker);
     }
   }
 
   update(dt: number) {
     const g = this.game;
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const p = this.projectiles[i];
-      if (p.delay > 0) {
-        p.delay -= dt;
-        if (p.delay <= 0) this.launchFx(p, g.isVisibleToPlayer(p.attacker) || g.isVisibleToPlayer(p.target));
-        continue;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      p.t += dt / p.dur;
+      if (p.homing && p.target && !p.target.dead) {
+        p.target.aimPoint(tmp);
+        p.end.lerp(tmp, Math.min(1, dt * 8));
       }
-      p.life -= dt;
-      if (!p.target.dead) p.target.aimPoint(tmp2);
-      else tmp2.copy(p.aim);
-      if (p.kind === 'rocket') {
-        // homing
-        const desired = tmp.copy(p.target.dead ? p.aim : tmp2).sub(p.pos).normalize().multiplyScalar(p.weapon.speed);
-        p.vel.lerp(desired, Math.min(1, dt * 4));
-        p.vel.y -= 2 * dt;
+      prev.copy(p.pos);
+      const t = Math.min(1, p.t);
+      p.pos.lerpVectors(p.start, p.end, t);
+      p.pos.y += Math.sin(t * Math.PI) * p.arc;
+      const vis = g.fog.isVisible(p.pos.x, p.pos.z);
+      if (p.mesh) {
+        p.mesh.visible = vis;
+        p.mesh.position.copy(p.pos);
+        const m = p.mesh as THREE.Mesh;
+        // point along the on-screen path (screen up = height − depth)
+        if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = Math.atan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
+        if (m.userData.frames > 1) objectFrame(m, p.t * 14);
       }
-      const step = p.vel.length() * dt;
-      p.pos.addScaledVector(p.vel, dt);
-      const visible = g.fog.isVisible(p.pos.x, p.pos.z);
-      p.mesh.visible = visible;
-      p.mesh.position.copy(p.pos);
-      p.mesh.lookAt(tmp.copy(p.pos).add(p.vel));
-      if (visible) {
-        p.trail -= dt;
-        if (p.kind === 'rocket') g.fx.rocketTrail(p.pos);
-        else g.fx.shellTrail(p.pos);
+      if (vis) {
+        if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull');
+        else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
+        else if (p.kind === 'bolt') g.fx.trail(p.pos, 'bolt');
+        else if (p.kind === 'hex') g.fx.trail(p.pos, 'hex');
       }
-      // hit test
-      const goal = p.kind === 'shell' ? p.aim : p.target.dead ? p.aim : tmp2;
-      const distToGoal = p.pos.distanceTo(goal);
-      const ground = g.terrain.heightAt(p.pos.x, p.pos.z);
-      if (distToGoal <= step + 0.3 || p.life <= 0 || p.pos.y < ground) {
-        this.impact(p, visible);
-        g.scene.remove(p.mesh);
-        this.projectiles.splice(i, 1);
+      if (p.t < 1) continue;
+      this.list.splice(i, 1);
+      if (p.mesh) g.scene.remove(p.mesh);
+      this.impact(p, vis);
+    }
+    for (let i = this.runes.length - 1; i >= 0; i--) {
+      const r = this.runes[i];
+      r.life -= dt;
+      r.mesh.rotation.y += dt;
+      let boom = r.life <= 0 ? false : false;
+      if (r.life > 0)
+        for (const e of g.spatial.query(r.x, r.z, 3)) {
+          if (e.team === r.team || e.team === 2 || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
+          if (Math.hypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
+        }
+      if (boom) {
+        tmp.set(r.x, g.map.heightAt(r.x, r.z) + 0.3, r.z);
+        g.fx.explosion(tmp, 1.2);
+        g.sound.play('boom', tmp);
+        this.splashDamage(tmp, TILE * 1.5, r.team, () => 50, r.source, null);
       }
+      if (boom || r.life <= 0) {
+        g.scene.remove(r.mesh);
+        this.runes.splice(i, 1);
+      }
+    }
+    for (let i = this.areas.length - 1; i >= 0; i--) {
+      const a = this.areas[i];
+      a.t -= dt;
+      if (g.fog.isVisible(a.x, a.z) || a.team === g.localTeam) {
+        if (a.kind === 'ice' && Math.random() < dt * 30) g.fx.iceShard(a.x + rand(-a.r, a.r) * 0.8, a.z + rand(-a.r, a.r) * 0.8);
+        if (a.kind === 'plague' && Math.random() < dt * 10) g.fx.plague(a.x, a.z, a.r);
+      }
+      if (a.t > 0) continue;
+      a.t = a.interval;
+      a.waves--;
+      tmp.set(a.x, 0, a.z);
+      this.splashDamage(tmp, a.r, a.team, () => a.dmg, a.source, null);
+      if (a.waves <= 0) this.areas.splice(i, 1);
     }
   }
 
-  private impact(p: Projectile, visible: boolean) {
+  private impact(p: Projectile, vis: boolean) {
     const g = this.game;
+    if (p.onImpact) {
+      p.onImpact(p.pos);
+      if (vis && p.kind !== 'fireball') {
+        g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.8 : 1.0);
+        g.sound.play('boom', p.pos);
+      }
+      return;
+    }
     const t = p.target;
-    if (!t.dead && t.distTo(p.pos.x, p.pos.z) < 1.4 && Math.abs(p.pos.y - (t.pos.y + t.model.height * 0.4)) < t.model.height + 1) {
-      this.applyDamage(t, p.weapon, p.attacker);
-    }
-    this.splash(p.pos, p.weapon, p.attacker, t);
-    if (visible) {
-      const big = p.weapon.damage > 60;
-      g.fx.explosion(p.pos, p.kind === 'rocket' ? 0.75 : big ? 1.05 : 0.8, { scorch: true });
-      g.sound.play('impact', p.pos);
-    }
+    if (t && !t.dead && (p.homing || t.distTo(p.pos.x, p.pos.z) < 1.6)) t.damage(p.damage(), p.attacker);
+    if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage() * 0.5), p.attacker, t);
+    if (!vis) return;
+    if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
+      g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0);
+      g.sound.play('boom', p.pos);
+    } else if (p.kind === 'bolt') g.fx.magicBurst(p.pos, [1.5, 3, 7], 8);
+    else if (p.kind === 'hex') g.fx.magicBurst(p.pos, [2, 6, 1], 12);
+    else g.fx.hit(p.pos, t?.kind === 'building');
+    if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }
 }

@@ -1,161 +1,137 @@
-import { BUILDINGS, UNITS, type BuildingType, type Team, type UnitType } from './defs';
+import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
 
-export type QueueKind = 'structure' | 'defense' | 'infantry' | 'vehicle';
-
-export interface QueueItem {
-  kind: 'unit' | 'building';
-  type: UnitType | BuildingType;
-  progress: number;
-  spent: number;
-}
-
-export class ProdQueue {
-  items: QueueItem[] = [];
-  /** Finished building waiting to be placed. */
-  ready: QueueItem | null = null;
-  constructor(readonly kind: QueueKind) {}
-  count(type: string) {
-    return this.items.filter((i) => i.type === type).length;
-  }
-}
-
-export function itemCost(item: { kind: 'unit' | 'building'; type: string }) {
-  return item.kind === 'unit' ? UNITS[item.type as UnitType].cost : BUILDINGS[item.type as BuildingType].cost;
-}
-export function itemTime(item: { kind: 'unit' | 'building'; type: string }) {
-  return item.kind === 'unit' ? UNITS[item.type as UnitType].buildTime : BUILDINGS[item.type as BuildingType].buildTime;
+export interface Stats {
+  unitsTrained: number;
+  unitsLost: number;
+  kills: number;
+  buildingsBuilt: number;
+  buildingsLost: number;
+  razed: number;
+  gold: number;
+  lumber: number;
+  oil: number;
 }
 
 export class Player {
-  credits: number;
-  powerProduced = 0;
-  powerUsed = 0;
-  readonly queues: Record<QueueKind, ProdQueue> = {
-    structure: new ProdQueue('structure'),
-    defense: new ProdQueue('defense'),
-    infantry: new ProdQueue('infantry'),
-    vehicle: new ProdQueue('vehicle'),
-  };
+  gold = 2000;
+  lumber = 1000;
+  oil = 1000;
+  researched = new Set<ResearchKey>();
   buildings: Building[] = [];
   units: Unit[] = [];
-  private fundsWarned = 0;
+  stats: Stats = { unitsTrained: 0, unitsLost: 0, kills: 0, buildingsBuilt: 0, buildingsLost: 0, razed: 0, gold: 0, lumber: 0, oil: 0 };
+  /** Gather-rate multiplier (AI difficulty). */
+  harvestBonus = 1;
+  ai = false;
+  defeated = false;
 
   constructor(
     readonly team: Team,
-    credits: number,
+    readonly faction: Faction,
     private game: Game,
-  ) {
-    this.credits = credits;
+  ) {}
+
+  get foodCap() {
+    let f = 0;
+    for (const b of this.buildings) if (!b.dead && b.built && b.def.food) f += b.def.food;
+    return Math.min(200, f);
+  }
+  get foodUsed() {
+    let f = 0;
+    for (const u of this.units) if (!u.dead && !u.removed) f += u.def.food;
+    for (const b of this.buildings) if (!b.dead) for (const q of b.queue) if (q.kind === 'unit' && q.started) f += UNITS[q.key as UnitKey].food;
+    return f;
   }
 
-  get lowPower() {
-    return this.powerUsed > this.powerProduced;
+  has(req: BuildingKey | ResearchKey): boolean {
+    if (req in RESEARCH && !(req in BUILDINGS)) return this.researched.has(req as ResearchKey);
+    // tier buildings satisfy lower tiers
+    const ok = (k: BuildingKey) => this.buildings.some((b) => !b.dead && b.built && b.def.key === k);
+    if (req === 'hall') return ok('hall') || ok('keep') || ok('castle');
+    if (req === 'keep') return ok('keep') || ok('castle');
+    return ok(req as BuildingKey);
   }
 
-  has(type: BuildingType, requireBuilt = true) {
-    return this.buildings.some((b) => !b.dead && b.def.id === type && (!requireBuilt || b.built));
+  meets(reqs: (BuildingKey | ResearchKey)[]) {
+    return reqs.every((r) => this.has(r));
   }
 
-  meetsRequirements(req: BuildingType[]) {
-    return req.every((r) => this.has(r));
+  missing(reqs: (BuildingKey | ResearchKey)[]) {
+    return reqs.filter((r) => !this.has(r));
   }
 
-  canProduce(kind: 'unit' | 'building', type: string) {
-    if (kind === 'unit') return this.meetsRequirements(UNITS[type as UnitType].requires);
-    const d = BUILDINGS[type as BuildingType];
-    return d.buildable && this.meetsRequirements(d.requires);
+  canAfford(c: Cost) {
+    return this.gold >= c.gold && this.lumber >= c.lumber && this.oil >= c.oil;
   }
 
-  queueFor(kind: 'unit' | 'building', type: string): ProdQueue {
-    if (kind === 'unit') return UNITS[type as UnitType].producer === 'barracks' ? this.queues.infantry : this.queues.vehicle;
-    return BUILDINGS[type as BuildingType].category === 'defense' ? this.queues.defense : this.queues.structure;
+  /** Name of the first resource we lack, or null. */
+  lacking(c: Cost): 'gold' | 'lumber' | 'oil' | null {
+    if (this.gold < c.gold) return 'gold';
+    if (this.lumber < c.lumber) return 'lumber';
+    if (this.oil < c.oil) return 'oil';
+    return null;
   }
 
-  enqueue(kind: 'unit' | 'building', type: string): boolean {
-    if (!this.canProduce(kind, type)) return false;
-    const q = this.queueFor(kind, type);
-    if (kind === 'building' && (q.items.length > 0 || q.ready)) return false;
-    if (q.items.length >= 9) return false;
-    q.items.push({ kind, type: type as UnitType | BuildingType, progress: 0, spent: 0 });
-    return true;
+  spend(c: Cost) {
+    this.gold -= c.gold;
+    this.lumber -= c.lumber;
+    this.oil -= c.oil;
   }
 
-  /** Cancel the last queued instance of a type (refunding what was spent). */
-  cancel(kind: 'unit' | 'building', type: string): boolean {
-    const q = this.queueFor(kind, type);
-    if (q.ready && q.ready.type === type) {
-      this.credits += q.ready.spent;
-      q.ready = null;
-      return true;
+  refund(c: Cost, frac = 1) {
+    this.gold += Math.floor(c.gold * frac);
+    this.lumber += Math.floor(c.lumber * frac);
+    this.oil += Math.floor(c.oil * frac);
+  }
+
+  deposit(kind: 'gold' | 'lumber' | 'oil', amount: number) {
+    const a = Math.round(amount * this.harvestBonus);
+    this[kind] += a;
+    this.stats[kind] += a;
+  }
+
+  /** Effective stats with upgrades applied. */
+  unitStats(def: UnitDef) {
+    let basic = def.basic,
+      piercing = def.piercing,
+      armor = def.armor,
+      range = def.range,
+      sight = def.sight;
+    const r = this.researched;
+    if (def.key === 'melee' || def.key === 'cavalry') {
+      basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
+      armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
     }
-    for (let i = q.items.length - 1; i >= 0; i--) {
-      if (q.items[i].type === type) {
-        this.credits += q.items[i].spent;
-        q.items.splice(i, 1);
-        return true;
+    if (def.key === 'ranged') {
+      piercing += (r.has('ranged1') ? 1 : 0) + (r.has('ranged2') ? 1 : 0);
+      if (r.has('ranger')) {
+        range += 1;
+        sight += 3;
       }
     }
-    return false;
+    if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
+    if (def.key === 'destroyer' || def.key === 'battleship') basic += (r.has('ship1') ? 5 : 0) + (r.has('ship2') ? 5 : 0);
+    if (def.domain === 'sea') armor += (r.has('hull1') ? 5 : 0) + (r.has('hull2') ? 5 : 0);
+    return { basic, piercing, armor, range, sight };
   }
 
-  private producerFor(q: ProdQueue): Building | null {
-    const want: BuildingType = q.kind === 'infantry' ? 'barracks' : q.kind === 'vehicle' ? 'factory' : 'hq';
-    let best: Building | null = null;
-    for (const b of this.buildings) if (!b.dead && b.built && b.def.id === want) best = best ?? b;
-    return best;
+  tier() {
+    if (this.has('castle')) return 3;
+    if (this.has('keep')) return 2;
+    return 1;
   }
 
-  update(dt: number) {
-    this.buildings = this.buildings.filter((b) => !b.dead);
-    this.units = this.units.filter((u) => !u.dead);
-    let prod = 0,
-      used = 0;
-    for (const b of this.buildings) {
-      if (!b.built) continue;
-      if (b.def.power > 0) prod += b.def.power * Math.max(0.5, b.hp / b.maxHp);
-      else used -= b.def.power;
+  update() {
+    if (this.buildings.some((b) => b.dead) || this.units.some((u) => u.dead)) {
+      this.buildings = this.buildings.filter((b) => !b.dead);
+      this.units = this.units.filter((u) => !u.dead);
     }
-    this.powerProduced = Math.round(prod);
-    this.powerUsed = used;
-    const speed = this.lowPower ? 0.45 : 1;
+  }
 
-    for (const q of Object.values(this.queues)) {
-      if (q.ready) continue;
-      const item = q.items[0];
-      if (!item) continue;
-      const producer = this.producerFor(q);
-      if (!producer) continue;
-      if (!this.canProduce(item.kind, item.type)) {
-        // lost prerequisite: refund
-        this.credits += item.spent;
-        q.items.shift();
-        continue;
-      }
-      const cost = itemCost(item);
-      const dp = (dt / itemTime(item)) * speed;
-      const step = Math.min(cost * dp, cost - item.spent);
-      if (this.credits < step) {
-        if (this.team === 0 && this.game.time - this.fundsWarned > 8) {
-          this.fundsWarned = this.game.time;
-          this.game.announce('Insufficient funds', 'warn');
-        }
-        continue;
-      }
-      this.credits -= step;
-      item.spent += step;
-      item.progress = Math.min(1, item.progress + dp);
-      if (item.progress >= 1) {
-        q.items.shift();
-        if (item.kind === 'building') {
-          q.ready = item;
-          if (this.team === 0) this.game.announce('Construction complete', 'good', 'ready');
-        } else {
-          this.game.spawnProduced(this, item.type as UnitType, producer);
-        }
-      }
-    }
+  get game_() {
+    return this.game;
   }
 }

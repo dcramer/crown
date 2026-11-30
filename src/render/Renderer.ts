@@ -1,181 +1,191 @@
 import * as THREE from 'three';
-import {
-  EffectComposer,
-  RenderPass,
-  EffectPass,
-  BloomEffect,
-  SMAAEffect,
-  SMAAPreset,
-  ToneMappingEffect,
-  ToneMappingMode,
-  VignetteEffect,
-  HueSaturationEffect,
-  BrightnessContrastEffect,
-} from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
+import { WORLD } from '../world/GameMap';
+
+// Pixel art wants exact palette values: no colour-space conversion anywhere.
+THREE.ColorManagement.enabled = false;
 
 export type Quality = 'high' | 'medium' | 'low';
+
+/** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
+export const PPU = 8;
+
+/**
+ * The map's oblique projection: ground maps 1:1 to the screen, height lifts things
+ * straight up, and depth sorts by how far south something stands (painter's order).
+ */
+export class PixelCamera extends THREE.OrthographicCamera {
+  cx = 96;
+  cz = 96;
+  viewW = 40;
+  viewH = 22;
+  constructor() {
+    super(-1, 1, 1, -1, -1, 1);
+  }
+  setView(cx: number, cz: number, w: number, h: number) {
+    this.cx = cx;
+    this.cz = cz;
+    this.viewW = w;
+    this.viewH = h;
+    this.updateProjectionMatrix();
+  }
+  override updateProjectionMatrix() {
+    if (this.cx === undefined) return super.updateProjectionMatrix();
+    const D = WORLD + 20;
+    const sx = 2 / this.viewW,
+      sy = 2 / this.viewH;
+    // x' = (x-cx)·sx ; y' = (y - (z-cz))·sy ; z' = -(z-cz)/D
+    this.projectionMatrix.set(sx, 0, 0, -this.cx * sx, 0, sy, -sy, this.cz * sy, 0, 0, -1 / D, this.cz / D, 0, 0, 0, 1);
+    this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
+  }
+}
 
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera: THREE.PerspectiveCamera;
-  readonly sun: THREE.DirectionalLight;
-  readonly sunDir = new THREE.Vector3(-0.55, 0.62, 0.5).normalize();
-  readonly hemi: THREE.HemisphereLight;
-  private composer: EffectComposer;
-  private ao: N8AOPostPass;
-  private bloom: BloomEffect;
-  private effectPass: EffectPass;
+  readonly camera = new PixelCamera();
+  readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  private shadowTarget = new THREE.Vector3();
+  /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
+   *  Warcraft II-like field of view rather than a close-up. */
+  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
+  private rt: THREE.WebGLRenderTarget;
+  private blitScene = new THREE.Scene();
+  private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private blitMat: THREE.ShaderMaterial;
+  rtW = 1;
+  rtH = 1;
 
   constructor(container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      stencil: false,
-      depth: true,
-      powerPreference: 'high-performance',
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(1);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.domElement.style.imageRendering = 'pixelated';
     container.appendChild(this.renderer.domElement);
+    this.scene.background = new THREE.Color(0x05070a);
+    // fallback lighting for the few plain meshes left (projectile bodies, markers)
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+    const sun = new THREE.DirectionalLight(0xfff0dd, 2.2);
+    sun.position.copy(this.sunDir);
+    this.scene.add(sun);
 
-    this.camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 1, 900);
-
-    // Atmosphere
-    const fogColor = new THREE.Color(0.62, 0.6, 0.58);
-    this.scene.fog = new THREE.FogExp2(fogColor, 0.0032);
-    this.scene.background = new THREE.Color(0.04, 0.045, 0.05);
-
-    // Controlled gradient sky for image-based lighting (the physical Sky shader is far too hot).
-    const envScene = new THREE.Scene();
-    const envMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      uniforms: { uSun: { value: this.sunDir } },
-      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `
-        uniform vec3 uSun; varying vec3 vDir;
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
+    // final grade: pull the pack's candy greens toward an earthier, Warcraft-like tone
+    this.blitMat = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        map: { value: this.rt.texture },
+        uGreenHue: { value: 0.3 },
+        uGreenSat: { value: 0.95 },
+        uGreenVal: { value: 0.7 },
+        uBlueShift: { value: 0.07 },
+        uBlueVal: { value: 0.86 },
+        uTanSat: { value: 0.95 },
+        uTanVal: { value: 0.95 },
+        uContrast: { value: 1.2 },
+        uSat: { value: 1.1 },
+        uGamma: { value: 1.12 },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma;
+        vec3 rgb2hsv(vec3 c){
+          vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
+          vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+          vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+          float d = q.x - min(q.w, q.y);
+          return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+        }
+        vec3 hsv2rgb(vec3 c){
+          vec3 p = abs(fract(c.xxx + vec3(0.0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0);
+          return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+        }
+        // weight of a hue inside a soft band [a,b]
+        float band(float h, float a, float b){ return smoothstep(a - 0.03, a + 0.02, h) * (1.0 - smoothstep(b - 0.02, b + 0.03, h)); }
         void main(){
-          float y = vDir.y;
-          vec3 zenith = vec3(0.16, 0.28, 0.55);
-          vec3 horizon = vec3(0.75, 0.62, 0.48);
-          vec3 ground = vec3(0.16, 0.13, 0.1);
-          vec3 c = y > 0.0 ? mix(horizon, zenith, pow(y, 0.6)) : mix(horizon * 0.6, ground, pow(-y, 0.5));
-          float s = max(dot(normalize(vDir), normalize(uSun)), 0.0);
-          c += vec3(1.0, 0.8, 0.55) * (pow(s, 64.0) * 6.0 + pow(s, 6.0) * 0.35);
-          gl_FragColor = vec4(c, 1.0);
+          vec3 c = texture2D(map, vUv).rgb;
+          vec3 hsv = rgb2hsv(c);
+          float sat = step(0.12, hsv.y);
+          // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
+          float g = band(hsv.x, 0.195, 0.36) * sat;
+          hsv.x = mix(hsv.x, mix(hsv.x, uGreenHue, 0.6), g);
+          hsv.y *= mix(1.0, uGreenSat, g);
+          hsv.z *= mix(1.0, uGreenVal, g);
+          // teal/cyan → Warcraft blue (water, Crown team colour)
+          float b = band(hsv.x, 0.42, 0.56) * sat;
+          hsv.x += uBlueShift * b;
+          hsv.z *= mix(1.0, uBlueVal, b);
+          // sand, wheat, wood: earthier
+          float t = band(hsv.x, 0.06, 0.16) * sat;
+          hsv.y *= mix(1.0, uTanSat, t);
+          hsv.z *= mix(1.0, uTanVal, t);
+          hsv.y = clamp(hsv.y * uSat, 0.0, 1.0);
+          c = hsv2rgb(hsv);
+          // deeper shadows, brighter lights: an S-ish curve around mid-grey
+          c = pow(c, vec3(uGamma));
+          c = (c - 0.5) * uContrast + 0.5;
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
     });
-    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), envMat));
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(envScene, 0.03).texture;
-    this.scene.environmentIntensity = 0.9;
-    pmrem.dispose();
-
-    // Key light: warm late-afternoon sun.
-    this.sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.85, 0.66), 4.2);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
-    const sc = this.sun.shadow.camera;
-    sc.left = -95;
-    sc.right = 95;
-    sc.top = 95;
-    sc.bottom = -95;
-    sc.near = 1;
-    sc.far = 400;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.06;
-    this.scene.add(this.sun, this.sun.target);
-
-    this.hemi = new THREE.HemisphereLight(new THREE.Color(0.55, 0.68, 0.9), new THREE.Color(0.32, 0.27, 0.2), 0.35);
-    this.scene.add(this.hemi);
-
-    // Post-processing chain.
-    this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.ao = new N8AOPostPass(this.scene, this.camera, window.innerWidth, window.innerHeight);
-    this.ao.configuration.aoRadius = 2.5;
-    this.ao.configuration.distanceFalloff = 1.0;
-    this.ao.configuration.intensity = 2.6;
-    this.ao.configuration.color = new THREE.Color(0.05, 0.04, 0.06);
-    this.ao.configuration.gammaCorrection = false;
-    this.ao.setQualityMode('Medium');
-    this.composer.addPass(this.ao);
-
-    this.bloom = new BloomEffect({
-      intensity: 1.15,
-      luminanceThreshold: 0.92,
-      luminanceSmoothing: 0.25,
-      mipmapBlur: true,
-      radius: 0.72,
-    });
-    const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    const hue = new HueSaturationEffect({ saturation: 0.08 });
-    const bc = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.08 });
-    const vignette = new VignetteEffect({ darkness: 0.5, offset: 0.32 });
-    const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
-    this.effectPass = new EffectPass(this.camera, this.bloom, tone, hue, bc, vignette);
-    this.composer.addPass(this.effectPass);
-    this.composer.addPass(new EffectPass(this.camera, smaa));
-
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMat);
+    this.blitScene.add(q);
     window.addEventListener('resize', () => this.resize());
+    this.resize();
   }
+
+  outlineAdd(_o: THREE.Object3D) {}
+  outlineRemove(_o: THREE.Object3D) {}
 
   resize() {
     const w = window.innerWidth,
       h = window.innerHeight;
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    this.composer.setSize(w, h);
+    this.rtW = Math.ceil(w / this.scale);
+    this.rtH = Math.ceil(h / this.scale);
+    this.rt.setSize(this.rtW, this.rtH);
+    // the low-res frame may be a few pixels larger than the window: crop on blit
+    const fx = (this.rtW * this.scale) / w,
+      fy = (this.rtH * this.scale) / h;
+    const q = this.blitScene.children[0] as THREE.Mesh;
+    q.scale.set(fx, fy, 1);
+    q.position.set(fx - 1, 1 - fy, 0);
   }
 
-  setQuality(q: Quality) {
-    this.quality = q;
-    const pr = Math.min(window.devicePixelRatio, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
-    this.renderer.setPixelRatio(pr);
-    this.ao.enabled = q !== 'low';
-    this.ao.setQualityMode(q === 'high' ? 'Medium' : 'Performance');
-    const size = q === 'high' ? 4096 : q === 'medium' ? 2048 : 1024;
-    if (this.sun.shadow.mapSize.x !== size) {
-      this.sun.shadow.mapSize.set(size, size);
-      this.sun.shadow.map?.dispose();
-      this.sun.shadow.map = null;
-    }
+  /** World units visible across and down the screen. */
+  get viewSize() {
+    return { w: this.rtW / PPU, h: this.rtH / PPU };
+  }
+
+  setScale(s: number) {
+    this.scale = s;
     this.resize();
   }
 
-  /** Keep the shadow frustum centred on what the camera looks at, snapped to texels. */
-  updateShadow(focus: THREE.Vector3, zoom: number) {
-    const sc = this.sun.shadow.camera;
-    const ext = THREE.MathUtils.clamp(zoom * 0.9, 45, 120);
-    if (sc.right !== ext) {
-      sc.left = -ext;
-      sc.right = ext;
-      sc.top = ext;
-      sc.bottom = -ext;
-      sc.updateProjectionMatrix();
-    }
-    const texel = (ext * 2) / this.sun.shadow.mapSize.x;
-    // Snap in light space to avoid shimmering.
-    const lightRot = new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
-    const inv = lightRot.clone().invert();
-    const p = focus.clone().applyMatrix4(inv);
-    p.x = Math.round(p.x / texel) * texel;
-    p.y = Math.round(p.y / texel) * texel;
-    p.applyMatrix4(lightRot);
-    this.shadowTarget.copy(p);
-    this.sun.target.position.copy(p);
-    this.sun.position.copy(p).addScaledVector(this.sunDir, 200);
-    this.sun.target.updateMatrixWorld();
+  onQuality: (q: Quality) => void = () => {};
+  setQuality(q: Quality) {
+    this.quality = q;
+    this.onQuality(q);
   }
 
-  render(dt: number) {
-    this.composer.render(dt);
+  /** Centre the view on (x, z), snapped so art pixels land on screen pixels. */
+  lookAt(x: number, z: number) {
+    const { w, h } = this.viewSize;
+    const left = Math.round((x - w / 2) * PPU) / PPU;
+    const top = Math.round((z - h / 2) * PPU) / PPU;
+    this.camera.setView(left + w / 2, top + h / 2, w, h);
+  }
+
+  updateShadow(_f: THREE.Vector3, _z: number) {}
+
+  render(_dt: number) {
+    const r = this.renderer;
+    r.info.autoReset = false;
+    r.info.reset();
+    r.setRenderTarget(this.rt);
+    r.render(this.scene, this.camera);
+    r.setRenderTarget(null);
+    r.render(this.blitScene, this.blitCam);
   }
 }

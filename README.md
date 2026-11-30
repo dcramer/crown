@@ -1,16 +1,12 @@
-# Two browser RTS games
+# Crown: A War of Kingdoms
 
-This repo holds two games built with Three.js, TypeScript and Vite. Everything is procedural (terrain, models, textures, icons, sound and music), so there are no asset files.
+A browser RTS homage to the classic fantasy strategy games of the mid-90s, built with Three.js, TypeScript and Vite. The world is hand-drawn pixel art (in the style of the CC0 MiniWorld pack, credited in `public/mw/LICENSE.txt`).
 
 ```bash
 npm install
-npm run dev        # Crown at /
-npm run build      # typecheck + production bundle in dist/
+npm run dev        # http://localhost:5173
+npm run build      # typecheck + production bundle in dist/ (deploys as a static site, e.g. Vercel)
 ```
-
----
-
-# Crown: A War of Kingdoms
 
 A homage to the classic fantasy RTS of the mid-90s: two factions (more can be added), one 1v1 map, and the full classic rule set.
 
@@ -25,53 +21,8 @@ A homage to the classic fantasy RTS of the mid-90s: two factions (more can be ad
 - **The rest:** fog of war (shroud plus explored fog), minimap, groups of up to 9, control groups, game speed, a pause menu and an end-of-match tally.
 - **AI:** builds through the tech tiers, expands when its mine runs low, runs a small navy, researches and sends escalating attack waves. Easy, Normal and Hard. The main menu shows a live AI-vs-AI battle, and "Watch the AI Battle" lets you spectate one.
 
-See [`warbanner/docs/ART.md`](warbanner/docs/ART.md) for real-GPU captures, performance numbers and an audio sample.
+See [`docs/ART.md`](docs/ART.md) for real-GPU captures, performance numbers and an audio sample.
 
 Direct links: `/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/?gallery=pixel` for the model gallery.
 
-Code lives in `warbanner/src`: `core/` (game loop, data, player, combat, camera), `world/` (map generation, terrain, water, forest, decor, fog, pathfinding), `entities/` (units, buildings, procedural models), `ui/` (console HUD, input, icons, gallery), `ai/`, `audio/`, `fx/`.
-
----
-
-# Shardfall
-
-A browser real-time strategy game in the classic base-building mould: harvest glowing Lumenite crystals, build a base, train an army and wipe out the Crimson Ascendancy.
-
-Built with Three.js, TypeScript and Vite. Everything is procedural — terrain, models, textures, icons and sound — so there are no asset files.
-
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # typecheck + production bundle in dist/
-```
-
-## Controls
-
-| Input | Action |
-| --- | --- |
-| Left click / drag | Select units (double-click: all of that type on screen) |
-| Right click | Move, attack, harvest crystals, return cargo to a refinery |
-| F then click, or Ctrl + right click | Attack-move |
-| X | Stop |
-| Ctrl+1–9 / 1–9 | Assign / recall control group (tap twice to jump) |
-| WASD, arrows, screen edges | Pan |
-| Q / E, middle-drag | Rotate camera |
-| Wheel | Zoom |
-| Space / H | Jump to selection / HQ |
-| G | Cycle graphics quality (high / medium / low) |
-| M / V | Mute sound / announcer voice |
-| F1 | Controls overlay |
-
-Sidebar: left-click a cameo to build or queue it, right-click to cancel. Finished structures show **READY** — click them again to place.
-
-## Layout
-
-- `src/core` — game loop (`Game.ts`), definitions/balance (`defs.ts`), players & production, combat, camera
-- `src/world` — terrain generation, water, crystals, props, fog of war, A* pathfinding
-- `src/entities` — units, buildings and their procedural 3D models
-- `src/fx` — instanced particle system and effects (explosions, lasers, debris, decals)
-- `src/render` — renderer and post-processing (N8AO, bloom, ACES, SMAA)
-- `src/ui` — HUD, input, minimap, icon rendering
-- `src/ai` — enemy AI
-
-`window.game` is exposed for debugging (e.g. `game.fog.revealAll = true`, `game.simulate(30)`).
+Code lives in `src`: `core/` (game loop, data, player, combat, camera), `world/` (map generation, terrain, water, forest, decor, fog, pathfinding), `entities/` (units, buildings, procedural models), `ui/` (console HUD, input, icons, gallery), `ai/`, `audio/`, `fx/`.

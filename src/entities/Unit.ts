@@ -1,530 +1,1083 @@
 import * as THREE from 'three';
-import { UNITS, type Team, type UnitDef, type UnitType } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, RIDER_SPELL, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
-import { angleDiff, rotateTowards, clamp, rand } from '../core/util';
 import { Entity } from './Entity';
-import { buildUnitModel, type AnimState } from './models';
+import { newAnim, type Anim } from './model';
+import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
-import { MAP_TILES, tileCenter } from '../world/constants';
-import type { Building } from './Building';
-import { selectionRing } from './selection';
+import { N, TILE, tc, toTile } from '../world/GameMap';
+import { angleDiff, rotateTowards, rand, clamp } from '../core/util';
+import { Building } from './Building';
 
 export type Order =
   | { type: 'idle' }
-  | { type: 'move'; x: number; z: number; attackMove: boolean }
+  | { type: 'move'; x: number; z: number }
+  | { type: 'attackMove'; x: number; z: number }
+  | { type: 'patrol'; ax: number; az: number; bx: number; bz: number; leg: 0 | 1 }
+  | { type: 'standGround' }
   | { type: 'attack'; target: Entity }
-  | { type: 'harvest' };
+  | { type: 'attackGround'; x: number; z: number }
+  | { type: 'gather'; res: 'gold' | 'lumber' | 'oil'; source?: Building; tile?: number }
+  | { type: 'return' }
+  | { type: 'build'; key: BuildingKey; tx: number; tz: number }
+  | { type: 'repair'; target: Building }
+  | { type: 'cast'; spell: SpellKey; target?: Entity; x?: number; z?: number }
+  | { type: 'board'; transport: Unit }
+  | { type: 'unload'; x: number; z: number };
 
-type HarvState = 'seek' | 'toField' | 'harvesting' | 'toRefinery' | 'docking' | 'unloading';
-
-export const HARVEST_CAPACITY = 700;
+type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
 const tmp = new THREE.Vector3();
-const nrm = new THREE.Vector3();
+const tmp2 = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
-const qTilt = new THREE.Quaternion();
-const qYaw = new THREE.Quaternion();
+const nrm = new THREE.Vector3();
+const q1 = new THREE.Quaternion();
+const q2 = new THREE.Quaternion();
+const AIR_Y = 2.4;
+const discGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const discMats = new Map<number, THREE.MeshBasicMaterial>();
+function discMat(team: number) {
+  let m = discMats.get(team);
+  if (!m) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d')!;
+    const col = team === 0 ? '61,116,240' : team === 1 ? '216,48,48' : '200,200,200';
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `rgba(${col},0.3)`);
+    g.addColorStop(0.6, `rgba(${col},0.24)`);
+    g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    discMats.set(team, m);
+  }
+  return m;
+}
+const SEA_Y = 0;
 
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
+  readonly key: UnitKey;
   readonly def: UnitDef;
   heading = 0;
-  /** Turret yaw in world space. */
-  turretYaw = 0;
   speed = 0;
   path: PathPoint[] = [];
   pathIdx = 0;
   order: Order = { type: 'idle' };
   target: Entity | null = null;
-  guardPos = new THREE.Vector3();
-  private cooldown = Math.random() * 0.5;
-  private recoil = 0;
-  private muzzleIdx = 0;
-  private scanTimer = Math.random() * 0.4;
-  private repathTimer = 0;
-  private stuckTimer = 0;
-  private lastProgress = new THREE.Vector3();
+  mana = 0;
+  carry: 'gold' | 'lumber' | 'oil' | null = null;
+  inside: Building | Unit | null = null;
+  passengers: Unit[] = [];
+  bloodrageUntil = -1;
+  gatherState: GatherState = 'seek';
+  lastGather: Extract<Order, { type: 'gather' }> | null = null;
+  readonly anim: Anim = newAnim();
+  /** Orders queued with shift (e.g. a line of walls). */
+  orderQueue: Order[] = [];
+  private cooldown = Math.random() * 0.3;
+  private attackT = -1;
+  private attackFor: Entity | null = null;
+  private groundTarget: { x: number; z: number } | null = null;
+  private scanT = Math.random() * 0.4;
+  private repathT = 0;
+  private stuckT = 0;
+  private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
-  private anim: AnimState = { time: Math.random() * 10, moving: false, speed: 0, recoil: 0 };
-  private dying = 0;
-  private dustTimer = 0;
-  private ring: THREE.Mesh;
-  private tiltQ = new THREE.Quaternion();
+  private workT = 0;
+  private tick = 0;
+  private corpseT = 0;
+  private wanderT = rand(2, 6);
+  private guard = new THREE.Vector3();
+  private tilt = new THREE.Quaternion();
+  private wakeT = 0;
+  private dockTile = -1;
+  private disc: THREE.Mesh;
 
-  // harvester
-  cargo = 0;
-  harvState: HarvState = 'seek';
-  harvTile = -1;
-  private harvTimer = 0;
-  private dock: Building | null = null;
-  private waitTimer = 0;
-
-  constructor(game: Game, type: UnitType, team: Team, x: number, z: number, heading = 0) {
-    const def = UNITS[type];
-    super(game, team, buildUnitModel(type, team));
-    this.def = def;
-    this.hp = this.maxHp = def.hp;
-    this.pos.set(x, game.terrain.heightAt(x, z), z);
+  constructor(game: Game, key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0) {
+    super(game, team, faction, unitModel(key, faction, team === 2 ? 2 : team));
+    this.key = key;
+    this.def = UNITS[key];
+    this.hp = this.maxHp = this.def.hp;
+    this.mana = this.def.mana ? 85 : 0;
     this.heading = heading;
-    this.turretYaw = heading;
-    this.guardPos.copy(this.pos);
-    this.lastProgress.copy(this.pos);
-    this.ring = selectionRing(team, def.radius * 2.6);
-    this.ring.visible = false;
-    this.ring.position.y = 0.12;
-    this.model.root.add(this.ring);
-    this.model.root.traverse((o) => (o.userData.entity = this));
-    if (type === 'harvester') this.order = { type: 'harvest' };
-    this.syncModel(0);
+    this.pos.set(x, this.groundY(x, z), z);
+    this.guard.copy(this.pos);
+    this.lastPos.copy(this.pos);
+    // selection box hugging the sprite
+    const bw = Math.max(1.4, this.def.radius * 2.2 + 0.2);
+    this.ring.scale.set(bw, Math.max(1.6, this.model.height + 0.3), 1);
+    this.disc = new THREE.Mesh(discGeo, discMat(team));
+    this.disc.visible = false;
+    this.sync(0);
   }
 
   get name() {
-    return this.def.name;
+    return unitName(this.faction, this.key, this.team === 2 ? undefined : this.game.players[this.team as Team].researched);
   }
   get radius() {
     return this.def.radius;
   }
+  get stats() {
+    return this.team === 2 ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
+  }
   get armor() {
-    return this.def.armor;
+    return this.stats.armor;
   }
   get sight() {
-    return this.def.sight;
+    return this.stats.sight;
   }
-  get isHarvester() {
-    return this.def.id === 'harvester';
+  get domain() {
+    return this.def.domain;
+  }
+  get isWorker() {
+    return !!this.def.worker;
+  }
+  get hidden() {
+    return this.inside !== null;
   }
   get moving() {
-    return this.path.length > 0 && this.pathIdx < this.path.length;
+    return this.pathIdx < this.path.length;
+  }
+  get busy() {
+    return this.order.type !== 'idle';
+  }
+  get maxMana() {
+    if (this.def.mana) return this.def.mana;
+    if (this.key === 'cavalry' && this.team !== 2 && this.game.players[this.team as Team].researched.has('paladin')) return 150;
+    return 0;
+  }
+  /** Spells this unit can currently cast. */
+  spellList(): SpellKey[] {
+    if (this.key === 'caster') return FACTION_SPELLS[this.faction];
+    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    return [];
   }
 
-  setSelected(s: boolean) {
-    this.selected = s;
-    this.ring.visible = s;
+  private groundY(x: number, z: number) {
+    if (this.def.domain === 'air') return this.game.map.heightAt(x, z) * 0.3 + AIR_Y;
+    if (this.def.domain === 'sea') return SEA_Y;
+    return this.game.map.heightAt(x, z);
   }
 
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
   // Orders
 
-  moveTo(x: number, z: number, attackMove = false) {
-    this.order = { type: 'move', x, z, attackMove };
+  private clearTask() {
     this.target = null;
-    this.setPath(x, z);
-    if (this.dock) this.releaseDock();
+    this.attackT = -1;
+    this.groundTarget = null;
+    this.anim.work = -1;
   }
 
-  attack(target: Entity) {
-    if (!this.def.weapon || target.team === this.team) return;
-    this.order = { type: 'attack', target };
-    this.target = target;
-    this.path = [];
-    this.repathTimer = 0;
+  command(o: Order, fromQueue = false) {
+    if (this.dead || this.hidden) return;
+    if (!fromQueue) this.orderQueue = [];
+    this.clearTask();
+    this.order = o;
+    this.repathT = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
+    switch (o.type) {
+      case 'move':
+      case 'attackMove':
+        this.goTo(o.x, o.z);
+        break;
+      case 'patrol':
+        this.goTo(o.bx, o.bz);
+        break;
+      case 'standGround':
+      case 'idle':
+        this.path = [];
+        this.guard.copy(this.pos);
+        break;
+      case 'attack':
+        this.target = o.target;
+        this.path = [];
+        break;
+      case 'attackGround':
+        this.groundTarget = { x: o.x, z: o.z };
+        this.path = [];
+        break;
+      case 'gather':
+        this.lastGather = o;
+        this.gatherState = this.carry && this.carry !== o.res ? 'toDepot' : this.carry ? 'toDepot' : 'seek';
+        if (this.carry && this.carry !== o.res) this.carry = null;
+        this.path = [];
+        break;
+      case 'return':
+        this.path = [];
+        break;
+      case 'build':
+      case 'repair':
+      case 'cast':
+      case 'board':
+      case 'unload':
+        this.path = [];
+        break;
+    }
   }
 
   stop() {
-    this.order = { type: 'idle' };
-    this.target = null;
-    this.path = [];
-    this.guardPos.copy(this.pos);
-    if (this.dock) this.releaseDock();
+    this.command({ type: 'idle' });
   }
 
-  harvest(tile?: number) {
-    if (!this.isHarvester) return;
-    this.order = { type: 'harvest' };
-    this.target = null;
-    if (tile !== undefined && tile >= 0) {
-      this.harvTile = tile;
-      this.harvState = 'toField';
-      this.setPath(tileCenter(tile % MAP_TILES), tileCenter((tile / MAP_TILES) | 0));
-    } else {
-      this.harvState = this.cargo >= HARVEST_CAPACITY ? 'toRefinery' : 'seek';
+  /** Finish the current order without dropping shift-queued ones. */
+  idle() {
+    const q = this.orderQueue;
+    this.command({ type: 'idle' });
+    this.orderQueue = q;
+  }
+
+  /** Shift-queue an order after the current one. */
+  enqueueOrder(o: Order) {
+    if (this.order.type === 'idle' && !this.hidden) this.command(o);
+    else this.orderQueue.push(o);
+  }
+
+  /** Sapper: blow up here. */
+  explode() {
+    if (this.dead) return;
+    const g = this.game;
+    const r = (this.def.splash ?? 1) * TILE;
+    this.aimPoint(tmp);
+    g.fx.explosion(tmp, 2.2);
+    g.sound.play('boom', this.pos);
+    for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
+      if (e === this || e.dead || e.team === this.team) continue;
+      if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
+      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + Math.random() * 0.25)), this);
     }
+    this.hp = 0;
+    this.dead = true;
+    this.setSelected(false);
+    g.onDeath(this, null);
+    this.dispose();
   }
 
-  returnCargo() {
-    if (!this.isHarvester) return;
-    this.order = { type: 'harvest' };
-    this.harvState = 'toRefinery';
-  }
-
-  private setPath(x: number, z: number) {
-    this.path = this.game.pathfinder.find(this.pos.x, this.pos.z, x, z);
+  goTo(x: number, z: number, goalTest?: (tx: number, tz: number) => boolean) {
+    const d = this.def.domain;
+    if (d === 'air') {
+      this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
+    } else {
+      const pf = d === 'sea' ? this.game.seaPath : this.game.landPath;
+      this.path = pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
+    }
     this.pathIdx = 0;
-    this.stuckTimer = 0;
-    this.lastProgress.copy(this.pos);
+    this.stuckT = 0;
+    this.lastPos.copy(this.pos);
   }
 
-  // -------------------------------------------------------------------------
+  /** Path to a tile adjacent to a building (or any tile satisfying test). */
+  private goAdjacent(b: Building, reach = 1) {
+    const land = this.def.domain === 'land';
+    const m = this.game.map;
+    this.goTo(b.cx, b.cz, (tx, tz) => b.adjacentTile(tx, tz, reach) && (land ? m.landFree(tx, tz) : m.seaFree(tx, tz)));
+  }
+
+  private nearBuilding(b: Building, reach = 1.6) {
+    return b.distTo(this.pos.x, this.pos.z) <= reach * TILE * 0.75 + this.radius;
+  }
+
+  // ---------------------------------------------------------------------------
 
   protected override onDamaged(from: Entity | null) {
-    if (this.dead) return;
-    if (from && from.team !== this.team && this.def.weapon && !this.target && this.order.type === 'idle') {
-      if (from.distTo(this.pos.x, this.pos.z) < this.def.sight + 4) this.target = from;
+    if (this.dead || !from) return;
+    if (this.team === this.game.localTeam) this.game.alertAttack(this);
+    if (this.def.basic + this.def.piercing > 0 && !this.target && (this.order.type === 'idle' || this.order.type === 'standGround') && this.game.canHit(this, from)) {
+      this.target = from;
     }
-    if (this.team === 0) this.game.notifyAttack(this);
   }
 
-  protected onDeath(_killer: Entity | null) {
-    this.ring.visible = false;
-    if (this.dock) this.releaseDock();
+  protected onDeath() {
+    this.corpseT = this.def.domain === 'sea' ? 4 : 5.5;
+    this.path = [];
+    this.anim.moving = false;
+    this.anim.attack = -1;
+    this.anim.work = -1;
+    if (this.inside instanceof Building) this.inside.inside = Math.max(0, this.inside.inside - 1);
+    for (const p of this.passengers) {
+      p.inside = null;
+      p.hp = 0;
+      p.dead = true;
+      this.game.onDeath(p, null);
+      p.dispose();
+    }
+    this.passengers = [];
     const g = this.game;
-    if (this.def.infantry) {
-      this.dying = 2.2;
-      g.sound.play('death', this.pos);
-    } else {
+    if (this.def.domain === 'air') {
+      this.anim.dead = 0.01;
+    } else if (this.def.domain === 'sea' || this.key === 'siege') {
       this.aimPoint(tmp);
-      const big = this.def.id === 'titan' || this.def.id === 'harvester';
-      g.fx.explosion(tmp, big ? 2.2 : 1.5, { debris: big ? 8 : 5 });
-      g.sound.play(big ? 'bigExplosion' : 'explosion', this.pos);
-      if (this.cargo > 0) {
-        for (let i = 0; i < 20; i++)
-          g.fx.glow.spawn({ x: tmp.x, y: tmp.y, z: tmp.z, vx: rand(-6, 6), vy: rand(3, 10), vz: rand(-6, 6), life: 1, size: 0.4, r: 0.5, g: 5, b: 4, gravity: 15 });
-      }
-      this.dispose();
+      g.fx.explosion(tmp, 1.2);
     }
+    g.sound.play(this.key === 'critter' ? 'baa' : this.def.domain === 'land' && this.key !== 'siege' ? (this.faction === 'horn' ? 'growl' : 'death') : 'crash', this.pos);
   }
 
-  private releaseDock() {
-    if (this.dock && this.dock.dockedBy === this) this.dock.dockedBy = null;
-    this.dock = null;
+  ejectFrom(b: Building) {
+    if (this.inside !== b) return;
+    this.inside = null;
+    const spot = this.game.freeTileNear(b, this.def.domain, this.pos);
+    if (spot) {
+      this.pos.set(spot.x, this.groundY(spot.x, spot.z), spot.z);
+    }
+    this.model.root.visible = true;
   }
 
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   update(dt: number) {
-    this.anim.time += dt;
+    const a = this.anim;
+    a.time += dt;
     if (this.dead) {
-      if (this.dying > 0) this.updateDying(dt);
+      this.updateCorpse(dt);
       return;
     }
+    if (this.hidden) {
+      if (this.inside instanceof Building) this.updateInside(dt);
+      return;
+    }
+    this.tick++;
     this.cooldown -= dt;
-    this.recoil = Math.max(0, this.recoil - dt * 4);
+    const mm = this.maxMana;
+    if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
+    if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
 
     switch (this.order.type) {
       case 'idle':
-        this.autoTarget(dt, true);
-        if (this.target) this.engage(dt, true);
-        else this.idleTurret(dt);
+        if (this.key === 'critter') this.wander(dt);
+        else {
+          this.acquire(dt, this.stats.sight * TILE);
+          if (this.target) this.engage(dt, true, 6 * TILE);
+        }
         break;
-      case 'move': {
-        const o = this.order;
-        if (o.attackMove) {
-          this.autoTarget(dt, false);
-          if (this.target) {
-            if (!this.engage(dt, true)) this.target = null;
-            if (this.target) break;
-            this.setPath(o.x, o.z);
+      case 'standGround':
+        this.acquire(dt, this.stats.range * TILE + this.radius + 1);
+        if (this.target) this.engage(dt, false);
+        break;
+      case 'move':
+        if (!this.moving) this.finishMove();
+        break;
+      case 'attackMove':
+      case 'patrol':
+        this.acquire(dt, this.stats.sight * TILE);
+        if (this.target) {
+          if (!this.engage(dt, true)) {
+            this.target = null;
+            this.resumeMove();
           }
-        } else if (this.def.weapon && this.def.turret) {
-          // vehicles with turrets can shoot while driving
-          this.autoTarget(dt, false, true);
-          if (this.target) this.aimAndFire(dt, this.target, false);
-          else this.idleTurret(dt);
-        }
-        if (!this.moving) {
-          this.order = { type: 'idle' };
-          this.guardPos.copy(this.pos);
-        }
+        } else if (!this.moving) this.finishMove();
         break;
-      }
       case 'attack': {
         const t = this.order.target;
-        if (t.dead) {
-          this.order = { type: 'idle' };
-          this.target = null;
-          this.path = [];
-          this.guardPos.copy(this.pos);
+        if (t.dead || !this.game.targetable(t) || !this.game.canHit(this, t)) {
+          this.idle();
         } else {
           this.target = t;
           this.engage(dt, true);
         }
         break;
       }
-      case 'harvest':
-        this.updateHarvest(dt);
+      case 'attackGround':
+        this.engageGround(dt);
+        break;
+      case 'gather':
+        this.updateGather(dt);
+        break;
+      case 'return':
+        this.updateReturn(dt);
+        break;
+      case 'build':
+        this.updateBuild(dt);
+        break;
+      case 'repair':
+        this.updateRepair(dt);
+        break;
+      case 'cast':
+        this.updateCast(dt);
+        break;
+      case 'board':
+        this.updateBoard(dt);
+        break;
+      case 'unload':
+        this.updateUnload(dt);
         break;
     }
-
-    this.moveStep(dt);
-    this.syncModel(dt);
+    this.updateAttack(dt);
+    this.move(dt);
+    this.sync(dt);
   }
 
-  private idleTurret(dt: number) {
-    if (this.def.turret) this.turretYaw = rotateTowards(this.turretYaw, this.heading, 1.5 * dt);
-  }
-
-  /** Look for enemies. `leash` limits how far idle units chase. */
-  private autoTarget(dt: number, leash: boolean, rangeOnly = false) {
-    if (!this.def.weapon) return;
-    if (this.target && !this.target.dead) {
-      if (leash && this.order.type === 'idle') {
-        const fromGuard = Math.hypot(this.pos.x - this.guardPos.x, this.pos.z - this.guardPos.z);
-        if (fromGuard > 14 && this.target.distTo(this.pos.x, this.pos.z) > this.def.weapon.range) {
-          this.target = null;
-          this.setPath(this.guardPos.x, this.guardPos.z);
-        }
-      }
-      if (rangeOnly && this.target && this.target.distTo(this.pos.x, this.pos.z) > this.def.weapon.range) this.target = null;
+  private finishMove() {
+    const o = this.order;
+    if (o.type === 'patrol') {
+      o.leg = o.leg ? 0 : 1;
+      if (o.leg) this.goTo(o.ax, o.az);
+      else this.goTo(o.bx, o.bz);
       return;
     }
-    this.target = null;
-    this.scanTimer -= dt;
-    if (this.scanTimer > 0) return;
-    this.scanTimer = 0.35 + Math.random() * 0.1;
-    const range = rangeOnly ? this.def.weapon.range : this.def.sight;
-    this.target = this.game.findTarget(this, range);
+    this.order = { type: 'idle' };
+    this.guard.copy(this.pos);
   }
 
-  /** Chase & attack current target. Returns false if target lost. */
-  private engage(dt: number, chase: boolean): boolean {
+  private resumeMove() {
+    const o = this.order;
+    if (o.type === 'attackMove') this.goTo(o.x, o.z);
+    else if (o.type === 'patrol') {
+      if (o.leg) this.goTo(o.ax, o.az);
+      else this.goTo(o.bx, o.bz);
+    }
+  }
+
+  private wander(dt: number) {
+    this.wanderT -= dt;
+    if (this.wanderT <= 0 && !this.moving) {
+      this.wanderT = rand(3, 8);
+      const x = this.guard.x + rand(-6, 6),
+        z = this.guard.z + rand(-6, 6);
+      if (this.game.map.landFree(toTile(x), toTile(z))) this.goTo(x, z);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Combat
+
+  private canFight() {
+    return this.def.basic + this.def.piercing > 0;
+  }
+
+  private acquire(dt: number, range: number) {
+    if (!this.canFight() || this.def.explodes) return;
+    if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
+    if (this.target) return;
+    this.scanT -= dt;
+    if (this.scanT > 0) return;
+    this.scanT = 0.3 + Math.random() * 0.15;
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
+  }
+
+  /** Effective attack reach in world units. */
+  reach(t: Entity) {
+    const r = this.stats.range;
+    if (r <= 1) return 0.75 + (t.kind === 'unit' ? 0.3 : 0.2);
+    return r * TILE;
+  }
+
+  inRange(t: Entity) {
+    const d = t.distTo(this.pos.x, this.pos.z) - this.radius;
+    if (this.def.minRange && d < this.def.minRange * TILE * 0.5) return false;
+    return d <= this.reach(t);
+  }
+
+  /** Move toward / attack current target. Returns false if target lost. */
+  private engage(dt: number, chase: boolean, leash = 1e9): boolean {
     const t = this.target;
-    const w = this.def.weapon;
-    if (!t || t.dead || !w) {
+    if (!t || t.dead || !this.game.canHit(this, t)) {
       this.target = null;
       return false;
     }
-    const d = t.distTo(this.pos.x, this.pos.z);
-    if (d > w.range) {
-      if (!chase) {
-        this.target = null;
-        return false;
-      }
-      this.repathTimer -= dt;
-      const moved = Math.hypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
-      if (this.repathTimer <= 0 && (moved > 3 || !this.moving)) {
-        this.repathTimer = 0.8;
-        this.chaseGoal.copy(t.pos);
-        this.setPath(t.pos.x, t.pos.z);
-      }
-      if (this.def.turret) this.aimAndFire(dt, t, false);
-    } else {
+    if (this.inRange(t)) {
       this.path = [];
-      this.aimAndFire(dt, t, true);
+      this.face(t.pos.x, t.pos.z, dt);
+      if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
+        this.attackT = 0;
+        this.attackFor = t;
+      }
+      return true;
+    }
+    if (!chase) {
+      this.target = null;
+      return false;
+    }
+    if (Math.hypot(this.pos.x - this.guard.x, this.pos.z - this.guard.z) > leash && this.order.type === 'idle') {
+      this.target = null;
+      this.goTo(this.guard.x, this.guard.z);
+      return false;
+    }
+    this.repathT -= dt;
+    const moved = Math.hypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
+    if (this.repathT <= 0 && (moved > 2 || !this.moving)) {
+      this.repathT = 0.7;
+      this.chaseGoal.copy(t.pos);
+      if (t instanceof Building && this.domain !== 'air') this.goAdjacent(t, Math.max(1, Math.floor(this.stats.range)));
+      else this.goTo(t.pos.x, t.pos.z);
     }
     return true;
   }
 
-  private aimAndFire(dt: number, t: Entity, rotateBody: boolean) {
-    const w = this.def.weapon!;
-    const desired = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
-    let aimErr: number;
-    if (this.def.turret) {
-      this.turretYaw = rotateTowards(this.turretYaw, desired, 3.2 * dt);
-      aimErr = Math.abs(angleDiff(this.turretYaw, desired));
-    } else {
-      if (rotateBody) this.heading = rotateTowards(this.heading, desired, this.def.turnRate * dt);
-      aimErr = Math.abs(angleDiff(this.heading, desired));
+  private engageGround(dt: number) {
+    const gt = this.groundTarget;
+    if (!gt) return this.idle();
+    const d = Math.hypot(gt.x - this.pos.x, gt.z - this.pos.z);
+    if (d > this.stats.range * TILE) {
+      if (!this.moving) this.goTo(gt.x, gt.z);
+      return;
     }
-    if (aimErr < 0.12 && this.cooldown <= 0 && t.distTo(this.pos.x, this.pos.z) <= w.range) {
-      this.cooldown = w.cooldown * rand(0.92, 1.08);
-      const salvo = w.salvo ?? 1;
-      for (let i = 0; i < salvo; i++) {
-        const muzzle = this.model.muzzles[this.muzzleIdx % this.model.muzzles.length];
-        this.anim.muzzleIndex = this.muzzleIdx % this.model.muzzles.length;
-        this.muzzleIdx++;
-        this.model.root.updateMatrixWorld(true);
-        muzzle.getWorldPosition(tmp);
-        this.game.combat.fire(this, w, tmp, t, i * 0.12);
-      }
-      this.recoil = 1;
+    this.path = [];
+    this.face(gt.x, gt.z, dt);
+    if (this.cooldown <= 0 && this.attackT < 0) {
+      this.attackT = 0;
+      this.attackFor = null;
     }
   }
 
-  // -------------------------------------------------------------------------
+  private windup() {
+    return Math.min(0.42, this.def.cooldown * 0.35);
+  }
+
+  private updateAttack(dt: number) {
+    if (this.attackT < 0) {
+      this.anim.attack = -1;
+      return;
+    }
+    const W = this.windup();
+    const before = this.attackT;
+    this.attackT += dt;
+    this.anim.attack = Math.min(1, this.attackT / (W * 2));
+    if (before < W && this.attackT >= W) this.strike();
+    if (this.attackT >= W * 2) this.attackT = -1;
+  }
+
+  private strike() {
+    const g = this.game;
+    const s = this.stats;
+    const rage = this.bloodrageUntil > g.time ? 2 : 1;
+    this.cooldown = this.def.cooldown;
+    const t = this.attackFor;
+    if (this.def.explodes) {
+      this.explode();
+      return;
+    }
+    if (this.def.projectile === 'none') {
+      if (!t || t.dead || !this.inRange(t)) return;
+      const dmg = rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t));
+      t.damage(dmg, this);
+      t.aimPoint(tmp);
+      if (g.isVisible(t)) {
+        g.fx.hit(tmp, t.kind === 'building');
+        g.sound.play(this.key === 'worker' ? 'chop' : t.kind === 'building' ? 'thud' : 'clang', this.pos);
+      }
+      return;
+    }
+    this.model.root.updateMatrixWorld(true);
+    this.model.muzzle.getWorldPosition(tmp);
+    if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t)), this.def.splash ?? 0);
+    else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
+  }
+
+  private face(x: number, z: number, dt: number) {
+    const want = Math.atan2(x - this.pos.x, z - this.pos.z);
+    this.heading = rotateTowards(this.heading, want, (this.def.domain === 'land' ? 8 : 3) * dt);
+  }
+
+  // ---------------------------------------------------------------------------
   // Harvesting
 
-  private updateHarvest(dt: number) {
+  private depotFor(kind: 'gold' | 'lumber' | 'oil'): Building | null {
+    const p = this.game.players[this.team as Team];
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const b of p.buildings) {
+      if (!b.accepts(kind)) continue;
+      if (this.domain === 'sea' && b.key !== 'shipyard' && b.key !== 'refinery') continue;
+      if (this.domain === 'land' && b.key === 'shipyard' && kind !== 'lumber') continue;
+      const d = b.distTo(this.pos.x, this.pos.z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  private updateGather(dt: number) {
+    const o = this.order as Extract<Order, { type: 'gather' }>;
     const g = this.game;
-    const cr = g.crystals;
-    switch (this.harvState) {
+    const m = g.map;
+    if (this.carry && this.gatherState !== 'toDepot') this.gatherState = 'toDepot';
+    switch (this.gatherState) {
       case 'seek': {
-        if (this.cargo >= HARVEST_CAPACITY) {
-          this.harvState = 'toRefinery';
-          return;
+        if (o.res === 'gold') {
+          if (!o.source || o.source.dead || o.source.gold <= 0) o.source = g.nearestMine(this.pos.x, this.pos.z) ?? undefined;
+          if (!o.source) return this.idle();
+          this.goAdjacent(o.source);
+          this.gatherState = 'toSource';
+        } else if (o.res === 'lumber') {
+          const hint = o.tile !== undefined && o.tile >= 0 ? o.tile : -1;
+          const hx = hint >= 0 ? hint % N : -1,
+            hz = hint >= 0 ? (hint / N) | 0 : -1;
+          const nearTree = (tx: number, tz: number) => {
+            if (!m.landFree(tx, tz)) return false;
+            for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.hasTree(tx + dx, tz + dz) && !m.occupied[(tz + dz) * N + tx + dx]) return true;
+            return false;
+          };
+          if (hint >= 0 && m.hasTree(hx, hz)) this.goTo(tc(hx), tc(hz), (tx, tz) => Math.abs(tx - hx) <= 1 && Math.abs(tz - hz) <= 1 && m.landFree(tx, tz));
+          else this.goTo(this.pos.x, this.pos.z, nearTree);
+          if (!this.path.length && !this.adjacentTree()) return this.idle();
+          this.gatherState = 'toSource';
+        } else {
+          if (!o.source || o.source.dead || !o.source.built) o.source = g.nearestRig(this) ?? undefined;
+          if (!o.source) return this.idle();
+          this.goAdjacent(o.source);
+          this.gatherState = 'toSource';
         }
-        const t = cr.nearest(this.pos.x, this.pos.z, 1e9, g.claimedTiles(this));
-        if (t < 0) {
-          if (this.cargo > 0) this.harvState = 'toRefinery';
-          return;
-        }
-        this.harvTile = t;
-        this.setPath(tileCenter(t % MAP_TILES), tileCenter((t / MAP_TILES) | 0));
-        this.harvState = 'toField';
         break;
       }
-      case 'toField': {
-        if (!cr.hasCrystal(this.harvTile)) {
-          this.harvState = 'seek';
+      case 'toSource': {
+        if (o.res === 'lumber') {
+          const t = this.adjacentTree(o.tile);
+          if (t >= 0 && (!this.moving || this.pathIdx >= this.path.length - 1)) {
+            o.tile = t;
+            this.path = [];
+            this.gatherState = 'working';
+            this.workT = 0;
+          } else if (!this.moving) this.gatherState = 'seek';
           return;
         }
-        const tx = tileCenter(this.harvTile % MAP_TILES),
-          tz = tileCenter((this.harvTile / MAP_TILES) | 0);
-        if (Math.hypot(tx - this.pos.x, tz - this.pos.z) < 1.6) {
+        const src = o.source;
+        if (!src || src.dead || (o.res === 'gold' && src.gold <= 0)) {
+          this.gatherState = 'seek';
+          o.source = undefined;
+          return;
+        }
+        if (this.nearBuilding(src)) {
           this.path = [];
-          this.harvState = 'harvesting';
-          this.harvTimer = 0;
+          this.gatherState = 'working';
+          this.workT = 0;
+          if (o.res === 'gold') {
+            this.inside = src;
+            src.inside++;
+            this.model.root.visible = false;
+            this.ring.visible = false;
+            g.deselect(this);
+          }
         } else if (!this.moving) {
-          this.setPath(tx, tz);
-          if (!this.path.length) this.harvState = 'seek';
-        }
-        break;
-      }
-      case 'harvesting': {
-        this.harvTimer += dt;
-        if (this.harvTimer >= 0.4) {
-          this.harvTimer = 0;
-          const got = cr.harvest(this.harvTile, 25);
-          this.cargo += got;
-          tmp.set(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(2.3).add(this.pos);
-          g.fx.dust(tmp, 1.2);
-          for (let i = 0; i < 3; i++)
-            g.fx.glow.spawn({ x: tmp.x, y: tmp.y + 0.5, z: tmp.z, vx: rand(-2, 2), vy: rand(2, 5), vz: rand(-2, 2), life: 0.5, size: 0.25, r: 0.4, g: 4, b: 3.4, gravity: 10 });
-          if (this.cargo >= HARVEST_CAPACITY) {
-            this.cargo = HARVEST_CAPACITY;
-            this.harvState = 'toRefinery';
-          } else if (!cr.hasCrystal(this.harvTile)) {
-            const next = cr.nearest(this.pos.x, this.pos.z, 14, g.claimedTiles(this));
-            if (next >= 0) {
-              this.harvTile = next;
-              this.harvState = 'toField';
-              this.setPath(tileCenter(next % MAP_TILES), tileCenter((next / MAP_TILES) | 0));
-            } else this.harvState = this.cargo > 0 ? 'toRefinery' : 'seek';
+          this.repathT -= dt;
+          if (this.repathT <= 0) {
+            this.repathT = 1;
+            this.goAdjacent(src);
           }
         }
         break;
       }
-      case 'toRefinery': {
-        const ref = g.nearestRefinery(this);
-        if (!ref) {
-          this.path = [];
-          return;
-        }
-        this.dock = ref;
-        const dp = ref.dockPoint;
-        this.setPath(dp.x, dp.z);
-        this.harvState = 'docking';
-        break;
-      }
-      case 'docking': {
-        const ref = this.dock;
-        if (!ref || ref.dead) {
-          this.dock = null;
-          this.harvState = 'toRefinery';
-          return;
-        }
-        const dp = ref.dockPoint;
-        const d = Math.hypot(dp.x - this.pos.x, dp.z - this.pos.z);
-        if (ref.dockedBy && ref.dockedBy !== this) {
-          // wait for the pad to clear
-          if (d < 8) this.path = [];
-          this.waitTimer += dt;
-          if (this.waitTimer > 1 && !this.moving && d > 8) this.setPath(dp.x, dp.z);
-          return;
-        }
-        if (d < 1.2) {
-          ref.dockedBy = this;
-          this.path = [];
-          this.harvState = 'unloading';
-          this.harvTimer = 0;
-        } else if (!this.moving) {
-          this.setPath(dp.x, dp.z);
-          if (d < 6) {
-            // nudge onto the pad directly
-            this.path = [{ x: dp.x, z: dp.z }];
-            this.pathIdx = 0;
+      case 'working': {
+        if (o.res === 'lumber') {
+          const tile = o.tile ?? -1;
+          if (tile < 0 || !m.trees[tile]) {
+            this.anim.work = -1;
+            this.gatherState = 'seek';
+            return;
+          }
+          this.face(tc(tile % N), tc((tile / N) | 0), dt);
+          const prev = this.workT;
+          this.workT += dt;
+          this.anim.work = (this.workT % 0.9) / 0.9;
+          if (Math.floor(prev / 0.9) !== Math.floor(this.workT / 0.9)) {
+            g.forest.hit(tile);
+            if (g.isVisible(this)) {
+              tmp.set(tc(tile % N), m.heightAt(this.pos.x, this.pos.z) + 0.8, tc((tile / N) | 0));
+              g.fx.chips(tmp);
+              g.sound.play('chop', this.pos);
+            }
+          }
+          if (this.workT >= 6) {
+            this.anim.work = -1;
+            g.fellTree(tile);
+            this.carry = 'lumber';
+            this.gatherState = 'toDepot';
+          }
+        } else if (o.res === 'oil') {
+          this.workT += dt;
+          if (this.workT >= 4) {
+            const rig = o.source;
+            if (rig) {
+              rig.gold -= 100;
+              if (rig.gold <= 0) {
+                this.game.notify(this.team as Team, 'Oil platform has run dry', 'warn');
+                rig.damage(rig.hp + 1, null);
+              }
+            }
+            this.carry = 'oil';
+            this.gatherState = 'toDepot';
           }
         }
         break;
       }
-      case 'unloading': {
-        const ref = this.dock;
-        if (!ref || ref.dead) {
-          this.harvState = 'toRefinery';
-          return;
-        }
-        this.heading = rotateTowards(this.heading, Math.PI, 1.5 * dt);
-        this.harvTimer += dt;
-        if (this.harvTimer >= 0.2) {
-          this.harvTimer = 0;
-          const amt = Math.min(50, this.cargo);
-          this.cargo -= amt;
-          g.players[this.team].credits += amt;
-          ref.pulse = 1;
-          if (this.cargo <= 0) {
-            this.cargo = 0;
-            this.releaseDock();
-            this.harvState = 'seek';
-            // back off the pad
-            this.path = [{ x: this.pos.x, z: this.pos.z + 4 }];
-            this.pathIdx = 0;
-          }
-        }
+      case 'toDepot':
+        this.deliver(dt, () => {
+          this.gatherState = 'seek';
+        });
         break;
+    }
+  }
+
+  private adjacentTree(prefer?: number): number {
+    const m = this.game.map;
+    const tx = toTile(this.pos.x),
+      tz = toTile(this.pos.z);
+    if (prefer !== undefined && prefer >= 0 && m.trees[prefer] && Math.abs((prefer % N) - tx) <= 1 && Math.abs(((prefer / N) | 0) - tz) <= 1) return prefer;
+    let best = -1,
+      bd = 1e9;
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!m.hasTree(tx + dx, tz + dz)) continue;
+        const t = (tz + dz) * N + tx + dx;
+        const d = Math.hypot(tc(tx + dx) - this.pos.x, tc(tz + dz) - this.pos.z);
+        if (d < bd) {
+          bd = d;
+          best = t;
+        }
+      }
+    return best;
+  }
+
+  /** Walk cargo to a depot; call done() after depositing. */
+  private deliver(dt: number, done: () => void) {
+    if (!this.carry) return done();
+    const depot = this.depotFor(this.carry);
+    if (!depot) {
+      this.path = [];
+      return;
+    }
+    if (this.nearBuilding(depot, this.domain === 'sea' ? 2.2 : 1.6)) {
+      this.path = [];
+      this.game.players[this.team as Team].deposit(this.carry, this.carry === 'oil' && depot.key === 'refinery' ? 125 : 100);
+      if (this.team === this.game.localTeam) this.game.fx.coin(depot, this.carry);
+      this.carry = null;
+      done();
+      return;
+    }
+    if (!this.moving) {
+      this.repathT -= dt;
+      if (this.repathT <= 0) {
+        this.repathT = 1;
+        this.goAdjacent(depot, this.domain === 'sea' ? 2 : 1);
       }
     }
   }
 
-  // -------------------------------------------------------------------------
+  private updateReturn(dt: number) {
+    if (!this.carry) {
+      if (this.lastGather) this.command(this.lastGather);
+      else this.idle();
+      return;
+    }
+    this.deliver(dt, () => {
+      if (this.lastGather) this.command(this.lastGather);
+      else this.idle();
+    });
+  }
+
+  private updateInside(dt: number) {
+    const b = this.inside as Building;
+    if (b.dead) {
+      this.inside = null;
+      this.model.root.visible = true;
+      this.idle();
+      return;
+    }
+    if (this.order.type === 'gather' && this.order.res === 'gold') {
+      this.workT += dt;
+      if (this.workT >= 2.2) {
+        const take = Math.min(100, b.gold);
+        b.gold -= take;
+        b.inside = Math.max(0, b.inside - 1);
+        this.carry = 'gold';
+        this.gatherState = 'toDepot';
+        const depot = this.depotFor('gold');
+        this.inside = null;
+        const spot = this.game.freeTileNear(b, 'land', depot ? depot.pos : this.pos);
+        if (spot) this.pos.set(spot.x, this.game.map.heightAt(spot.x, spot.z), spot.z);
+        this.model.root.visible = true;
+        if (b.gold <= 0) this.game.depleteMine(b);
+        this.sync(0);
+      }
+    } else if (this.order.type === 'build') {
+      // constructing: handled by building progress
+      b.construct(dt);
+      if (b.built) {
+        b.builder = null;
+        this.ejectFrom(b);
+        this.idle();
+        if (this.team === this.game.localTeam) this.game.say(this, 'workDone');
+      }
+    } else {
+      this.ejectFrom(b);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Build / repair
+
+  private updateBuild(dt: number) {
+    const o = this.order as Extract<Order, { type: 'build' }>;
+    const g = this.game;
+    const def = BUILDINGS[o.key];
+    const cx = (o.tx + def.size / 2) * TILE,
+      cz = (o.tz + def.size / 2) * TILE;
+    // resuming an existing site?
+    const site = g.siteAt(o.tx, o.tz, this.team as Team);
+    const dist = Math.hypot(Math.max(o.tx * TILE - this.pos.x, 0, this.pos.x - (o.tx + def.size) * TILE), Math.max(o.tz * TILE - this.pos.z, 0, this.pos.z - (o.tz + def.size) * TILE));
+    if (dist > TILE * 1.2) {
+      if (!this.moving) {
+        this.repathT -= dt;
+        if (this.repathT <= 0) {
+          this.repathT = 1.5;
+          const m = g.map;
+          const free = this.domain === 'sea' ? (x: number, z: number) => m.seaFree(x, z) : (x: number, z: number) => m.landFree(x, z);
+          this.goTo(cx, cz, (tx, tz) => tx >= o.tx - 1 && tx <= o.tx + def.size && tz >= o.tz - 1 && tz <= o.tz + def.size && free(tx, tz));
+          if (!this.path.length && dist > TILE * 3) {
+            g.notify(this.team as Team, 'Cannot reach building site', 'warn');
+            this.idle();
+          }
+        }
+      }
+      return;
+    }
+    this.path = [];
+    let b: Building | null = site;
+    if (!b) {
+      const p = g.players[this.team as Team];
+      const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
+      if (!ok) {
+        g.notify(this.team as Team, 'Cannot build there', 'warn');
+        return this.idle();
+      }
+      const lack = p.lacking(def.cost);
+      if (lack) {
+        g.notify(this.team as Team, `Not enough ${lack}`, 'warn');
+        return this.idle();
+      }
+      p.spend(def.cost);
+      b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
+    }
+    if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
+    b.builder = this;
+    this.inside = b;
+    this.model.root.visible = false;
+    this.ring.visible = false;
+    g.deselect(this);
+  }
+
+  private updateRepair(dt: number) {
+    const o = this.order as Extract<Order, { type: 'repair' }>;
+    const b = o.target;
+    const g = this.game;
+    if (b.dead || b.hp >= b.maxHp || !b.built) {
+      this.anim.work = -1;
+      return this.idle();
+    }
+    if (!this.nearBuilding(b)) {
+      if (!this.moving) {
+        this.repathT -= dt;
+        if (this.repathT <= 0) {
+          this.repathT = 1;
+          this.goAdjacent(b);
+        }
+      }
+      return;
+    }
+    this.path = [];
+    this.face(b.cx, b.cz, dt);
+    this.workT += dt;
+    this.anim.work = (this.workT % 0.8) / 0.8;
+    if (this.workT >= 0.5) {
+      this.workT = 0;
+      const p = g.players[this.team as Team];
+      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012));
+      const k = (hp / b.maxHp) * 0.3;
+      const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
+      if (!p.canAfford(cost)) {
+        g.notify(p.team, 'Not enough resources to repair', 'warn');
+        return this.idle();
+      }
+      p.spend(cost);
+      b.hp += hp;
+      if (g.isVisible(b)) {
+        b.aimPoint(tmp);
+        g.fx.sparks(tmp, 3);
+        g.sound.play('hammer', b.pos);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Spells
+
+  private updateCast(dt: number) {
+    const o = this.order as Extract<Order, { type: 'cast' }>;
+    const sp = SPELLS[o.spell];
+    const g = this.game;
+    if (o.target && o.target.dead) return this.idle();
+    const tx = o.target ? o.target.pos.x : o.x!,
+      tz = o.target ? o.target.pos.z : o.z!;
+    const d = o.target ? o.target.distTo(this.pos.x, this.pos.z) : Math.hypot(tx - this.pos.x, tz - this.pos.z);
+    if (d > sp.range * TILE) {
+      this.repathT -= dt;
+      if (this.repathT <= 0) {
+        this.repathT = 0.8;
+        this.goTo(tx, tz);
+      }
+      return;
+    }
+    this.path = [];
+    this.face(tx, tz, dt);
+    if (this.mana < sp.mana) {
+      if (this.team === g.localTeam) g.notify(this.team as Team, 'Not enough mana', 'warn');
+      return this.idle();
+    }
+    this.mana -= sp.mana;
+    this.anim.attack = 0;
+    this.attackT = 0;
+    this.attackFor = null;
+    this.cooldown = 1;
+    this.model.root.updateMatrixWorld(true);
+    this.model.muzzle.getWorldPosition(tmp);
+    g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
+    this.order = { type: 'idle' };
+    this.guard.copy(this.pos);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Transports
+
+  private updateBoard(dt: number) {
+    const o = this.order as Extract<Order, { type: 'board' }>;
+    const t = o.transport;
+    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0)) return this.idle();
+    const d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
+      t.passengers.push(this);
+      this.inside = t;
+      this.model.root.visible = false;
+      this.ring.visible = false;
+      this.path = [];
+      this.order = { type: 'idle' };
+      this.game.deselect(this);
+      return;
+    }
+    this.repathT -= dt;
+    if (this.repathT <= 0 || !this.moving) {
+      this.repathT = 1;
+      const m = this.game.map;
+      const ttx = toTile(t.pos.x),
+        ttz = toTile(t.pos.z);
+      this.goTo(t.pos.x, t.pos.z, (x, z) => m.landFree(x, z) && Math.abs(x - ttx) <= 2 && Math.abs(z - ttz) <= 2);
+      // bring an idle transport to the nearest shore by us
+      if (t.order.type === 'idle' && !t.moving) {
+      const ux = toTile(this.pos.x),
+          uz = toTile(this.pos.z);
+        t.goTo(this.pos.x, this.pos.z, (x, z) => {
+          if (!m.seaFree(x, z) || Math.hypot(x - ux, z - uz) > 6) return false;
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.isLandTile(x + dx, z + dz)) return true;
+          return false;
+        });
+      }
+    }
+  }
+
+  /** Transport: move next to the shore near (x,z) and drop everyone. */
+  private updateUnload(dt: number) {
+    const o = this.order as Extract<Order, { type: 'unload' }>;
+    const g = this.game;
+    const m = g.map;
+    if (!this.passengers.length) return this.idle();
+    const coastal = (tx: number, tz: number) => {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.landFree(tx + dx, tz + dz)) return true;
+      return false;
+    };
+    const tx = toTile(this.pos.x),
+      tz = toTile(this.pos.z);
+    const near = Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 14;
+    if (coastal(tx, tz) && (near || (this.dockTile === 1 && !this.moving))) {
+      this.dockTile = 0;
+      this.path = [];
+      const out = this.passengers;
+      this.passengers = [];
+      for (const p of out) {
+        const spot = g.landNear(this.pos.x, this.pos.z, 4);
+        p.inside = null;
+        if (spot) p.pos.set(spot.x, m.heightAt(spot.x, spot.z), spot.z);
+        p.model.root.visible = true;
+        p.command({ type: 'idle' });
+        if (spot) p.goTo(spot.x + rand(-1, 1), spot.z + rand(-1, 1));
+      }
+      this.order = { type: 'idle' };
+      return;
+    }
+    if (!this.moving) {
+      this.repathT -= dt;
+      if (this.repathT <= 0) {
+        this.repathT = 1.5;
+        const gx = toTile(o.x),
+          gz = toTile(o.z);
+        this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z) && Math.hypot(x - gx, z - gz) < 7);
+        if (!this.path.length) this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z));
+        this.dockTile = 1;
+        if (!this.path.length) {
+          g.notify(this.team as Team, 'Cannot find a landing site', 'warn');
+          this.idle();
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Locomotion
 
-  private moveStep(dt: number) {
+  private move(dt: number) {
     const g = this.game;
-    let desiredSpeed = 0;
+    let want = 0;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
         dz = wp.z - this.pos.z;
       const d = Math.hypot(dx, dz);
       const last = this.pathIdx === this.path.length - 1;
-      if (d < (last ? 0.45 : 1.4)) {
+      if (d < (last ? 0.35 : 1.0)) {
         this.pathIdx++;
-        if (this.pathIdx >= this.path.length) this.path = [];
       } else {
-        const want = Math.atan2(dx, dz);
-        const diff = Math.abs(angleDiff(this.heading, want));
-        this.heading = rotateTowards(this.heading, want, this.def.turnRate * dt);
-        desiredSpeed = this.def.speed * (last ? clamp(d / 2.5 + 0.25, 0, 1) : 1);
-        if (!this.def.infantry && diff > 0.8) desiredSpeed *= 0.12;
-        else if (!this.def.infantry) desiredSpeed *= 1 - diff * 0.6;
+        const h = Math.atan2(dx, dz);
+        const diff = Math.abs(angleDiff(this.heading, h));
+        const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
+        this.heading = rotateTowards(this.heading, h, turn * dt);
+        want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
+        if (diff > 1.0 && this.def.domain !== 'land') want *= 0.3;
       }
-      // stuck detection
-      this.stuckTimer += dt;
-      if (this.stuckTimer > 1.2) {
-        const prog = this.pos.distanceTo(this.lastProgress);
-        this.stuckTimer = 0;
-        this.lastProgress.copy(this.pos);
-        if (prog < 0.6 && this.path.length) {
+      this.stuckT += dt;
+      if (this.stuckT > 1.2) {
+        const prog = this.pos.distanceTo(this.lastPos);
+        this.stuckT = 0;
+        this.lastPos.copy(this.pos);
+        if (prog < 0.4 && this.path.length) {
           const goal = this.path[this.path.length - 1];
-          if (Math.hypot(goal.x - this.pos.x, goal.z - this.pos.z) < 3 + this.radius * 2) this.path = [];
-          else this.path = g.pathfinder.find(this.pos.x, this.pos.z, goal.x, goal.z);
-          this.pathIdx = 0;
+          if (Math.hypot(goal.x - this.pos.x, goal.z - this.pos.z) < 2.5 + this.radius * 2) {
+            this.path = [];
+            this.pathIdx = 0;
+          } else this.goTo(goal.x, goal.z);
         }
       }
     }
-    // terrain slows units in water fords
-    const h = g.terrain.heightAt(this.pos.x, this.pos.z);
-    if (h < 0) desiredSpeed *= 0.65;
-    const accel = this.def.infantry ? 30 : this.def.speed * 1.6;
-    if (this.speed < desiredSpeed) this.speed = Math.min(desiredSpeed, this.speed + accel * dt);
-    else this.speed = Math.max(desiredSpeed, this.speed - accel * 2 * dt);
-
+    const accel = this.def.domain === 'land' ? 40 : 3;
+    this.speed = this.speed < want ? Math.min(want, this.speed + accel * dt) : Math.max(want, this.speed - accel * 2 * dt);
     let nx = this.pos.x + Math.sin(this.heading) * this.speed * dt;
     let nz = this.pos.z + Math.cos(this.heading) * this.speed * dt;
 
-    // separation from nearby units
+    // separation
     let sx = 0,
       sz = 0;
-    for (const o of g.spatial.query(this.pos.x, this.pos.z, this.radius + 2)) {
+    for (const o of g.spatial.query(this.pos.x, this.pos.z, this.radius + 2.2)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
-      const ox = nx - o.pos.x,
-        oz = nz - o.pos.z;
+      const u = o as Unit;
+      if (u.hidden || u.def.domain !== this.def.domain) continue;
+      const ox = nx - u.pos.x,
+        oz = nz - u.pos.z;
       const d = Math.hypot(ox, oz);
-      const min = this.radius + o.radius;
+      // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
+      const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 2.0 : 1);
       if (d < min && d > 1e-4) {
-        const ou = o as Unit;
-        let push = (min - d) * (ou.moving && !this.moving ? 0.8 : 0.5);
-        if (this.dock && this.harvState === 'unloading') push = 0;
+        const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.2 : 1);
         sx += (ox / d) * push;
         sz += (oz / d) * push;
       } else if (d <= 1e-4) {
@@ -532,7 +1085,7 @@ export class Unit extends Entity {
         sz += rand(-0.1, 0.1);
       }
     }
-    const maxPush = 4 * dt;
+    const maxPush = 3 * dt;
     const pl = Math.hypot(sx, sz);
     if (pl > maxPush) {
       sx *= maxPush / pl;
@@ -541,66 +1094,103 @@ export class Unit extends Entity {
     nx += sx;
     nz += sz;
 
-    const pf = g.pathfinder;
-    const currentlyBlocked = pf.blockedWorld(this.pos.x, this.pos.z);
-    if (!currentlyBlocked && pf.blockedWorld(nx, nz)) {
-      if (!pf.blockedWorld(nx, this.pos.z)) nz = this.pos.z;
-      else if (!pf.blockedWorld(this.pos.x, nz)) nx = this.pos.x;
-      else {
-        nx = this.pos.x;
-        nz = this.pos.z;
+    if (this.def.domain !== 'air') {
+      const m = g.map;
+      const free = this.def.domain === 'sea' ? (x: number, z: number) => m.seaFree(toTile(x), toTile(z)) : (x: number, z: number) => m.landFree(toTile(x), toTile(z));
+      if (free(this.pos.x, this.pos.z) && !free(nx, nz)) {
+        if (free(nx, this.pos.z)) nz = this.pos.z;
+        else if (free(this.pos.x, nz)) nx = this.pos.x;
+        else {
+          nx = this.pos.x;
+          nz = this.pos.z;
+        }
       }
     }
+    nx = clamp(nx, 0.5, N * TILE - 0.5);
+    nz = clamp(nz, 0.5, N * TILE - 0.5);
     const moved = Math.hypot(nx - this.pos.x, nz - this.pos.z);
     this.pos.x = nx;
     this.pos.z = nz;
-    this.pos.y = g.terrain.heightAt(nx, nz);
-    this.anim.moving = moved > 0.2 * dt;
+    const gy = this.groundY(nx, nz);
+    this.pos.y = this.def.domain === 'air' ? this.pos.y + (gy - this.pos.y) * Math.min(1, dt * 2) : gy;
+    this.anim.moving = moved > 0.25 * dt;
     this.anim.speed = moved / Math.max(dt, 1e-4);
-
-    if (!this.def.infantry && this.anim.moving && this.speed > 1.5) {
-      this.dustTimer -= dt;
-      if (this.dustTimer <= 0) {
-        this.dustTimer = 0.12;
-        tmp.set(-Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.radius).add(this.pos);
-        if (this.pos.y > 0.2 && g.isVisibleToPlayer(this)) g.fx.dust(tmp, this.radius * 0.8);
+    if (this.anim.moving && g.isVisible(this)) {
+      if (this.def.domain === 'sea') {
+        this.wakeT -= dt;
+        if (this.wakeT <= 0) {
+          this.wakeT = 0.1;
+          tmp.set(-Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.radius * 1.2).add(this.pos);
+          g.fx.wake(tmp);
+        }
+      } else if (this.key === 'cavalry' || this.key === 'siege') {
+        this.wakeT -= dt;
+        if (this.wakeT <= 0) {
+          this.wakeT = 0.18;
+          g.fx.dust(this.pos, 0.6);
+        }
       }
     }
   }
 
-  private syncModel(dt: number) {
+  sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
-    if (!this.def.infantry) {
-      this.game.terrain.normalAt(this.pos.x, this.pos.z, nrm);
-      qTilt.setFromUnitVectors(UP, nrm);
-      qYaw.setFromAxisAngle(UP, this.heading);
-      qTilt.multiply(qYaw);
-      if (dt === 0) this.tiltQ.copy(qTilt);
-      else this.tiltQ.slerp(qTilt, Math.min(1, dt * 8));
-      root.quaternion.copy(this.tiltQ);
+    if (false as boolean) {
+      this.game.map.heightAt(this.pos.x, this.pos.z);
+      nrm.set(0, 1, 0);
+      const e = 0.8;
+      const m = this.game.map;
+      nrm.set(m.heightAt(this.pos.x - e, this.pos.z) - m.heightAt(this.pos.x + e, this.pos.z), 2 * e, m.heightAt(this.pos.x, this.pos.z - e) - m.heightAt(this.pos.x, this.pos.z + e)).normalize();
+      q1.setFromUnitVectors(UP, nrm);
+      q2.setFromAxisAngle(UP, this.heading);
+      q1.multiply(q2);
+      if (dt === 0) this.tilt.copy(q1);
+      else this.tilt.slerp(q1, Math.min(1, dt * 8));
+      root.quaternion.copy(this.tilt);
     } else {
       root.rotation.set(0, this.heading, 0);
     }
-    if (this.model.turret) this.model.turret.rotation.y = angleDiff(this.heading, this.turretYaw);
-    this.anim.recoil = this.recoil;
-    this.anim.harvesting = this.harvState === 'harvesting' && this.order.type === 'harvest';
-    this.anim.cargo = this.cargo / HARVEST_CAPACITY;
+    const sea = this.def.domain === 'sea';
+    this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
+    this.anim.carry = this.carry;
+    this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
+    if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
+      this.aimPoint(tmp2);
+      this.game.fx.rageMote(tmp2);
+    }
   }
 
-  private updateDying(dt: number) {
-    this.dying -= dt;
-    const t = 1 - this.dying / 2.2;
-    const root = this.model.root;
-    root.rotation.x = -Math.min(1, t * 5) * Math.PI * 0.5;
-    root.position.y = this.pos.y + 0.15 - Math.max(0, t - 0.6) * 1.5;
-    if (this.dying <= 0) this.dispose();
+  override dispose() {
+    this.game.scene.remove(this.disc);
+    super.dispose();
   }
 
-  /** World-space position of the forward point (used by AI/formations). */
-  forward(out: THREE.Vector3, dist: number) {
-    return out.set(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(dist).add(this.pos);
+  private updateCorpse(dt: number) {
+    this.disc.visible = false;
+    const a = this.anim;
+    a.time += 0;
+    if (this.corpseT <= 0) return;
+    this.corpseT -= dt;
+    a.dead = Math.min(1, a.dead + dt * (this.def.domain === 'sea' ? 0.25 : 1.2));
+    if (this.def.domain === 'air') {
+      // fall to the ground
+      const gy = this.game.map.heightAt(this.pos.x, this.pos.z);
+      if (this.pos.y > gy + 0.2) {
+        this.pos.y -= dt * 9;
+        if (this.pos.y <= gy + 0.2) {
+          this.pos.y = gy + 0.2;
+          this.game.fx.explosion(this.pos, 1.1);
+        }
+      }
+      this.model.root.position.y = this.pos.y;
+    }
+    this.model.animate(dt, a);
+    if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
+    if (this.corpseT <= 0) {
+      if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);
+      this.dispose();
+    }
   }
 }
-

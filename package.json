@@ -1,7 +1,7 @@
 {
-  "name": "shardfall",
+  "name": "crown",
   "version": "1.0.0",
-  "description": "Browser real-time strategy game",
+  "description": "Crown: A War of Kingdoms, a browser RTS",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -12,10 +12,6 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.0",
     "@fontsource/cinzel": "^5.3.0",
-    "@fontsource/orbitron": "^5.3.0",
-    "@fontsource/rajdhani": "^5.3.0",
-    "n8ao": "^2.1.0",
-    "postprocessing": "^6.39.6",
     "simplex-noise": "^4.0.3",
     "three": "^0.187.0"
   },

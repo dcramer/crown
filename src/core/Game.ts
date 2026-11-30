@@ -1,314 +1,395 @@
 import * as THREE from 'three';
 import { GameRenderer } from '../render/Renderer';
-import { Terrain } from '../world/Terrain';
-import { Water } from '../world/Water';
-import { CrystalField } from '../world/Crystals';
-import { FogOfWar, fowUniforms } from '../world/FogOfWar';
+import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
+import { PixelTerrain } from '../world/PixelTerrain';
+import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
+import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
-import { Props } from '../world/Props';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, type BuildingType, type Team, type UnitType } from './defs';
+import { BUILDINGS, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
-import { Unit } from '../entities/Unit';
+import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { ENEMY_BASE, MAP_TILES, PLAYER_BASE, TILE, tileCenter, WORLD } from '../world/constants';
-import type { HUD } from '../ui/HUD';
-import { EnemyAI } from '../ai/EnemyAI';
+import { AI } from '../ai/AI';
+import { rand } from './util';
 
-export type GameState = 'title' | 'playing' | 'won' | 'lost';
+export interface GameOptions {
+  faction: Faction;
+  enemyFaction: Faction;
+  difficulty: 'easy' | 'normal' | 'hard';
+  spectate: boolean;
+}
+
+export interface HudLike {
+  message(text: string, kind: 'good' | 'bad' | 'warn' | 'info'): void;
+  showEnd(won: boolean): void;
+  update(dt: number): void;
+}
 
 export class Game {
   time = 0;
-  state: GameState = 'title';
+  state: 'playing' | 'won' | 'lost' | 'paused' = 'playing';
+  speed = 1;
+  readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
-  readonly terrain: Terrain;
-  readonly water: Water;
-  readonly crystals: CrystalField;
+  readonly camera: PixelCamera;
+  readonly map: GameMap;
+  readonly terrain: PixelTerrain;
+  readonly forest: PixelTerrain;
+  readonly decor: PixelTerrain;
   readonly fog: FogOfWar;
-  readonly pathfinder: Pathfinder;
+  readonly landPath: Pathfinder;
+  readonly seaPath: Pathfinder;
   readonly spatial = new Spatial();
   readonly combat: Combat;
   readonly fx: Effects;
   readonly sound = new Sound();
   readonly rig: CameraRig;
   readonly players: Player[];
-  readonly ai: EnemyAI;
+  readonly ais: AI[] = [];
+  readonly localTeam: Team = 0;
   entities: Entity[] = [];
   selection: Entity[] = [];
-  controlGroups = new Map<number, Entity[]>();
-  hud!: HUD;
-  /** Recent alert locations for minimap pings. */
+  groups = new Map<number, Entity[]>();
   alerts: { x: number; z: number; t: number }[] = [];
-  private fogTimer = 0;
-  private lastAttackNotify = -100;
-  private lastFrame = performance.now();
-  private endTimer = 0;
+  hud: HudLike | null = null;
   voice = true;
+  private fogT = 0;
+  private lastAlert = -100;
+  private lastFood = -100;
+  private lastVoice = 0;
+  private lastFrame = performance.now();
+  private endT = 0;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, opts: GameOptions) {
+    this.opts = opts;
     this.renderer = new GameRenderer(container);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-
+    this.map = new GameMap(7);
     this.fog = new FogOfWar();
-    this.terrain = new Terrain(1337);
+    this.terrain = new PixelTerrain(this.map);
+    this.terrain.renderer = this.renderer.renderer;
     this.scene.add(this.terrain.mesh);
-    this.water = new Water(this.terrain, this.renderer.sunDir);
-    this.scene.add(this.water.mesh);
-    this.addBackdrop();
-
-    const crystalSeeds = [
-      { x: PLAYER_BASE.x + 16, z: PLAYER_BASE.z - 12, r: 5 },
-      { x: PLAYER_BASE.x - 6, z: PLAYER_BASE.z - 20, r: 4 },
-      { x: ENEMY_BASE.x - 14, z: ENEMY_BASE.z + 16, r: 5 },
-      { x: ENEMY_BASE.x + 6, z: ENEMY_BASE.z + 22, r: 4 },
-      { x: 64, z: 64, r: 6 },
-      { x: 64, z: 92, r: 4 },
-      { x: 92, z: 104, r: 5 },
-      { x: 30, z: 40, r: 5 },
-      { x: 100, z: 76, r: 5 },
-      { x: 50, z: 120, r: 3 },
-    ];
-    this.crystals = new CrystalField(this.terrain, crystalSeeds);
-    this.scene.add(this.crystals.mesh);
-    const props = new Props(
-      this.terrain,
-      (tx, tz) => {
-        for (let dz = -1; dz <= 1; dz++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const t = (tz + dz) * MAP_TILES + tx + dx;
-            if (t >= 0 && t < MAP_TILES * MAP_TILES && this.crystals.amount[t] > 0) return true;
-          }
-        return false;
-      },
-      () => this.terrain.connected(),
-    );
-    this.scene.add(props.group);
-
-    this.pathfinder = new Pathfinder(this.terrain);
+    this.forest = this.terrain;
+    this.decor = this.terrain;
+    fowUniforms.uFowOn.value = 0;
+    this.scene.add(fogOverlay(this.fog));
+    this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
+    this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.combat = new Combat(this);
-    this.fx = new Effects(this.scene, this.terrain);
-    this.rig = new CameraRig(this.camera, this.terrain);
+    this.fx = new Effects(this.scene, this.map);
+    this.fx.camera = this.camera;
+    this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onShake = (pos, amt) => {
       const d = Math.hypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
-      const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.2));
+      const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
       if (k > 0) this.rig.shake(amt * k);
     };
-    this.players = [new Player(0, 7000, this), new Player(1, 6000, this)];
-    this.ai = new EnemyAI(this, this.players[1]);
-    this.setupBases();
-    this.rig.jumpTo(128, 128);
-    this.rig.zoom = 120;
-    this.rig.orbit = true;
-    this.fog.update(this.visionSources());
-    fowUniforms.uFowOn.value = 0;
-  }
-
-  /** Dark ground skirt beyond the map edge so the horizon isn't a void. */
-  private addBackdrop() {
-    const g = new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2);
-    const m = new THREE.MeshBasicMaterial({ color: 0x050607 });
-    const mesh = new THREE.Mesh(g, m);
-    mesh.position.set(WORLD / 2, -4, WORLD / 2);
-    this.scene.add(mesh);
-  }
-
-  private setupBases() {
-    const P = PLAYER_BASE,
-      E = ENEMY_BASE;
-    this.spawnBuilding('hq', 0, P.x, P.z, true);
-    const layout: [BuildingType, number, number][] = [
-      ['hq', E.x, E.z],
-      ['power', E.x - 5, E.z - 1],
-      ['power', E.x - 5, E.z + 2],
-      ['power', E.x - 5, E.z - 4],
-      ['refinery', E.x + 2, E.z + 6],
-      ['barracks', E.x - 4, E.z + 6],
-      ['factory', E.x - 2, E.z + 11],
-      ['uplink', E.x + 4, E.z + 1],
-      ['tower', E.x - 7, E.z + 12],
-      ['tower', E.x + 4, E.z + 13],
-      ['tower', E.x - 9, E.z + 6],
-      ['cannon', E.x - 3, E.z + 16],
-    ];
-    for (const [type, tx, tz] of layout) {
-      const spot = this.findPlacement(1, type, tx, tz, true);
-      if (spot) this.spawnBuilding(type, 1, spot[0], spot[1], true);
+    this.players = [new Player(0, opts.faction, this), new Player(1, opts.enemyFaction, this)];
+    this.setup();
+    const diff = opts.difficulty;
+    this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
+    this.ais.push(new AI(this, this.players[1], diff));
+    if (opts.spectate) {
+      this.players[0].harvestBonus = this.players[1].harvestBonus;
+      this.ais.push(new AI(this, this.players[0], diff));
+      this.fog.revealAll = true;
     }
-    // starting forces
-    const px = tileCenter(P.x) + 10,
-      pz = tileCenter(P.z) - 6;
-    this.spawnUnit('striker', 0, px, pz, Math.PI * 0.75);
-    this.spawnUnit('striker', 0, px + 4, pz + 1, Math.PI * 0.75);
-    for (let i = 0; i < 4; i++) this.spawnUnit('trooper', 0, px - 2 + i * 1.4, pz + 5, Math.PI * 0.75);
-    this.spawnUnit('raider', 0, px + 8, pz + 5, Math.PI * 0.75);
+    for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
+    const s = this.map.starts[this.localTeam];
+    this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
+    this.fog.update(this.visionSources());
+  }
 
-    const ex = tileCenter(E.x) - 10,
-      ez = tileCenter(E.z) + 16;
-    this.spawnUnit('striker', 1, ex, ez, -Math.PI * 0.25);
-    this.spawnUnit('striker', 1, ex + 4, ez, -Math.PI * 0.25);
-    for (let i = 0; i < 4; i++) this.spawnUnit('trooper', 1, ex - 3 + i * 1.4, ez + 4, -Math.PI * 0.25);
-    this.spawnUnit('lancer', 1, ex + 2, ez + 6, -Math.PI * 0.25);
+  private setup() {
+    const m = this.map;
+    for (const mine of m.mines) {
+      const b = this.spawnBuilding('goldmine', 2, 'crown', mine.tx, mine.tz, true);
+      b.gold = mine.gold;
+    }
+    for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
+    this.players.forEach((p, i) => {
+      const s = m.starts[i];
+      const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
+      for (let k = 0; k < 2; k++) {
+        const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
+        if (spot) this.spawnUnit('worker', p.team, p.faction, spot.x + rand(-0.3, 0.3), spot.z + rand(-0.3, 0.3));
+      }
+    });
+    // critters
+    let placed = 0;
+    for (let i = 0; i < 200 && placed < 14; i++) {
+      const tx = 5 + Math.floor(Math.random() * (N - 10)),
+        tz = 5 + Math.floor(Math.random() * (N - 10));
+      if (!m.landFree(tx, tz)) continue;
+      if (m.starts.some((s) => Math.hypot(s.tx - tx, s.tz - tz) < 12)) continue;
+      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), Math.random() * 6);
+      placed++;
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Spawning
 
-  spawnUnit(type: UnitType, team: Team, x: number, z: number, heading = 0): Unit {
-    const u = new Unit(this, type, team, x, z, heading);
+  spawnUnit(key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0): Unit {
+    const u = new Unit(this, key, team, faction, x, z, heading);
     this.entities.push(u);
-    this.players[team].units.push(u);
+    if (team !== 2) this.players[team].units.push(u);
     return u;
   }
 
-  spawnBuilding(type: BuildingType, team: Team, tx: number, tz: number, instant = false): Building {
-    const b = new Building(this, type, team, tx, tz, instant);
+  spawnBuilding(key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean): Building {
+    const b = new Building(this, key, team, faction, tx, tz, built);
+    this.decor.clear(tx, tz, b.size);
+    if (b.def.placement === 'land' || b.def.placement === 'coast') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
-    this.players[team].buildings.push(b);
-    if (instant) this.onBuildingComplete(b, true);
+    if (team !== 2) this.players[team].buildings.push(b);
+    if (key === 'wall') this.refreshWalls(tx, tz);
     return b;
   }
 
-  spawnProduced(player: Player, type: UnitType, producer: Building) {
-    const ex = producer.exitPoint;
-    const u = this.spawnUnit(type, player.team, ex.x, ex.z, 0);
-    producer.doorTimer = 2.5;
-    if (type === 'harvester') {
-      u.harvest();
-    } else {
-      const r = producer.rally;
-      const off = (this.players[player.team].units.length % 5) - 2;
-      u.moveTo(r.x + off * 1.5, r.z + (Math.random() - 0.5) * 2);
+  startConstruction(key: BuildingKey, team: Team, tx: number, tz: number): Building {
+    if (key === 'oilrig') {
+      const patch = this.entities.find((e): e is Building => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
+      if (patch) {
+        patch.setOccupancy(-1);
+        patch.dead = true;
+        patch.dispose();
+      }
     }
-    if (player.team === 0) this.announce('Unit ready', 'good', 'ack');
-    else this.ai.onUnitProduced(u);
+    const b = this.spawnBuilding(key, team, this.players[team].faction, tx, tz, false);
+    if (key === 'oilrig') b.gold = 25000; // oil held by the seep
+    this.players[team].stats.buildingsBuilt++;
+    if (team === this.localTeam) this.sound.play('place', b.pos);
+    return b;
   }
 
-  onBuildingComplete(b: Building, initial = false) {
-    if (b.def.id === 'refinery') {
-      const dp = b.dockPoint;
-      const u = this.spawnUnit('harvester', b.team, dp.x, dp.z + 2, 0);
-      u.harvest();
+  spawnTrained(b: Building, key: UnitKey) {
+    const p = this.players[b.team as Team];
+    const domain = key === 'air' || key === 'scout' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'].includes(key) ? 'sea' : 'land';
+    const spot = this.freeTileNear(b, domain, b.rally ?? new THREE.Vector3(N, 0, N));
+    if (!spot) return;
+    const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, Math.atan2(spot.x - b.cx, spot.z - b.cz));
+    p.stats.unitsTrained++;
+    if (b.rally) {
+      const r = b.rally;
+      const target = this.entityAt(r.x, r.z);
+      if (u.isWorker && target instanceof Building && target.key === 'goldmine') u.command({ type: 'gather', res: 'gold', source: target });
+      else if (u.isWorker && this.map.hasTree(toTile(r.x), toTile(r.z))) u.command({ type: 'gather', res: 'lumber', tile: toTile(r.z) * N + toTile(r.x) });
+      else u.command({ type: 'move', x: r.x + rand(-1, 1), z: r.z + rand(-1, 1) });
     }
-    if (!initial && b.team === 0) this.sound.play('place', b.pos);
+    if (p.team === this.localTeam) {
+      this.notify(p.team, `${u.name} ready`, 'good');
+      this.sound.play('ready');
+      this.speak('ready');
+    }
+    for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
   }
 
-  onBuildingLost(b: Building) {
-    if (b.team === 0) this.announce(`${b.def.name} destroyed`, 'bad', 'alert');
-    this.selection = this.selection.filter((e) => e !== b);
+  /** Re-link wall segments around a tile. */
+  refreshWalls(tx: number, tz: number) {
+    const at = new Map<number, Building>();
+    for (const e of this.entities) if (e instanceof Building && e.key === 'wall' && !e.dead && Math.abs(e.tx - tx) <= 2 && Math.abs(e.tz - tz) <= 2) at.set(e.tz * N + e.tx, e);
+    for (const w of at.values()) {
+      if (Math.abs(w.tx - tx) > 1 || Math.abs(w.tz - tz) > 1) continue;
+      const has = (dx: number, dz: number) => {
+        const o = at.get((w.tz + dz) * N + w.tx + dx);
+        return !!o && o.team === w.team;
+      };
+      w.setLinks((has(0, -1) ? 1 : 0) | (has(1, 0) ? 2 : 0) | (has(0, 1) ? 4 : 0) | (has(-1, 0) ? 8 : 0));
+    }
+  }
+
+  /** Can `team` see this (possibly stealthed) unit? */
+  detected(u: Unit, team: number): boolean {
+    if (!u.def.stealth || u.team === team) return true;
+    for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
+      if (e.team !== team || e.dead) continue;
+      const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      if (det && e.distTo(u.pos.x, u.pos.z) <= e.sight * TILE) return true;
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------------------
-  // Placement
+  // Placement & tiles
 
-  canPlace(team: Team, type: BuildingType, tx: number, tz: number, ignoreRadius = false): { ok: boolean; tiles: boolean[] } {
-    const [w, h] = BUILDINGS[type].size;
-    const tiles: boolean[] = [];
-    let ok = true;
-    const info = this.terrain.footprintInfo(tx, tz, w, h);
-    const flat = info.max - info.min < 1.3 && info.min > 0.3;
-    for (let z = tz; z < tz + h; z++)
-      for (let x = tx; x < tx + w; x++) {
-        let good = flat && !this.terrain.isBlockedTile(x, z) && x > 2 && z > 2 && x < MAP_TILES - 3 && z < MAP_TILES - 3;
-        if (good) {
-          for (const b of this.players[0].buildings.concat(this.players[1].buildings))
-            if (!b.dead && b.occupiesTile(x, z)) {
-              good = false;
-              break;
-            }
-        }
-        if (good) {
-          // no units in the way
-          const cx = tileCenter(x),
-            cz = tileCenter(z);
-          for (const e of this.spatial.query(cx, cz, 3))
-            if (e.kind === 'unit' && !e.dead && Math.abs(e.pos.x - cx) < 1 + e.radius && Math.abs(e.pos.z - cz) < 1 + e.radius) {
-              good = false;
-              break;
-            }
-        }
-        tiles.push(good);
-        if (!good) ok = false;
-      }
-    if (ok && !ignoreRadius) {
-      // must be near an existing friendly structure
-      const near = this.players[team].buildings.some((b) => {
-        if (b.dead) return false;
-        const dx = Math.max(b.tx - (tx + w), tx - (b.tx + b.w), 0);
-        const dz = Math.max(b.tz - (tz + h), tz - (b.tz + b.h), 0);
-        return Math.max(dx, dz) <= 5;
-      });
-      if (!near) ok = false;
+  canPlace(team: Team, key: BuildingKey, tx: number, tz: number, builder?: Unit): boolean {
+    const def = BUILDINGS[key];
+    const m = this.map;
+    if (def.placement === 'oil') {
+      return this.entities.some((e) => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
     }
-    return { ok, tiles };
+    if (tx < 1 || tz < 1 || tx + def.size > N - 1 || tz + def.size > N - 1) return false;
+    for (let z = tz; z < tz + def.size; z++)
+      for (let x = tx; x < tx + def.size; x++) {
+        if (!m.landFree(x, z)) return false;
+      }
+    if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
+    // town halls keep a distance from gold mines (classic rule)
+    if (key === 'hall') {
+      for (const e of this.entities) if (e instanceof Building && e.key === 'goldmine' && !e.dead && Math.max(Math.abs(e.tx + 1.5 - (tx + 2)), Math.abs(e.tz + 1.5 - (tz + 2))) < 6.4) return false;
+    }
+    const x0 = tx * TILE,
+      z0 = tz * TILE,
+      x1 = (tx + def.size) * TILE,
+      z1 = (tz + def.size) * TILE;
+    for (const e of this.spatial.query((x0 + x1) / 2, (z0 + z1) / 2, def.size * TILE)) {
+      if (e === builder || e.kind !== 'unit' || e.dead || (e as Unit).hidden || (e as Unit).domain !== 'land') continue;
+      if (e.pos.x > x0 - e.radius * 0.5 && e.pos.x < x1 + e.radius * 0.5 && e.pos.z > z0 - e.radius * 0.5 && e.pos.z < z1 + e.radius * 0.5) return false;
+    }
+    void team;
+    return true;
   }
 
-  findPlacement(team: Team, type: BuildingType, tx: number, tz: number, ignoreRadius = false): [number, number] | null {
-    for (let r = 0; r < 14; r++)
-      for (let dz = -r; dz <= r; dz++)
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          if (this.canPlace(team, type, tx + dx, tz + dz, ignoreRadius).ok) return [tx + dx, tz + dz];
+  /** Tile-by-tile validity for placement previews. */
+  placementTiles(key: BuildingKey, tx: number, tz: number): boolean[] {
+    const def = BUILDINGS[key];
+    const out: boolean[] = [];
+    for (let z = tz; z < tz + def.size; z++)
+      for (let x = tx; x < tx + def.size; x++) {
+        if (def.placement === 'oil') out.push(this.map.groundAt(x, z) === Ground.Water);
+        else out.push(this.map.landFree(x, z));
+      }
+    return out;
+  }
+
+  siteAt(tx: number, tz: number, team: Team): Building | null {
+    for (const b of this.players[team].buildings) if (!b.dead && !b.built && b.tx === tx && b.tz === tz) return b;
+    return null;
+  }
+
+  freeTileNear(b: Building, domain: 'land' | 'sea' | 'air', toward: THREE.Vector3): { x: number; z: number } | null {
+    const m = this.map;
+    for (let r = 1; r <= 6; r++) {
+      let best: { x: number; z: number } | null = null,
+        bd = 1e9;
+      for (let z = b.tz - r; z < b.tz + b.size + r; z++)
+        for (let x = b.tx - r; x < b.tx + b.size + r; x++) {
+          if (b.occupiesTile(x, z)) continue;
+          if (x > b.tx - r && x < b.tx + b.size + r - 1 && z > b.tz - r && z < b.tz + b.size + r - 1) continue;
+          const ok = domain === 'land' ? m.landFree(x, z) : domain === 'sea' ? m.seaFree(x, z) : m.inBounds(x, z);
+          if (!ok) continue;
+          const d = Math.hypot(tc(x) - toward.x, tc(z) - toward.z) + (this.unitOnTile(x, z) ? 30 : 0);
+          if (d < bd) {
+            bd = d;
+            best = { x: tc(x), z: tc(z) };
+          }
         }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  private unitOnTile(tx: number, tz: number) {
+    for (const e of this.spatial.query(tc(tx), tc(tz), 1.5)) if (e.kind === 'unit' && !e.dead && toTile(e.pos.x) === tx && toTile(e.pos.z) === tz) return true;
+    return false;
+  }
+
+  landNear(x: number, z: number, r: number): { x: number; z: number } | null {
+    const tx = toTile(x),
+      tz = toTile(z);
+    let best: { x: number; z: number } | null = null,
+      bd = 1e9;
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (!this.map.landFree(tx + dx, tz + dz)) continue;
+        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + Math.random() * 0.5;
+        if (d < bd) {
+          bd = d;
+          best = { x: tc(tx + dx), z: tc(tz + dz) };
+        }
+      }
+    return best;
+  }
+
+  entityAt(x: number, z: number): Entity | null {
+    for (const e of this.spatial.query(x, z, 3)) if (!e.dead && e.distTo(x, z) < 0.5) return e;
     return null;
   }
 
   // ---------------------------------------------------------------------------
   // Queries
 
-  isVisibleToPlayer(e: Entity): boolean {
-    if (e.team === 0) return true;
-    if (e.kind === 'building') {
-      const b = e as Building;
-      return this.fog.isVisible(b.cx, b.cz) || this.fog.isVisible(b.tx * TILE + 0.5, b.tz * TILE + 0.5) || this.fog.isVisible((b.tx + b.w) * TILE - 0.5, (b.tz + b.h) * TILE - 0.5);
-    }
+  isVisible(e: Entity): boolean {
+    if (e instanceof Unit && e.def.stealth && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
+    if (this.fog.revealAll || e.team === this.localTeam) return true;
+    // a side whose last building has fallen is revealed, so its stragglers can be hunted down
+    if (e instanceof Unit && e.team !== 2 && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
+    if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
     return this.fog.isVisible(e.pos.x, e.pos.z);
   }
 
-  findTarget(attacker: Entity, range: number): Entity | null {
+  targetable(e: Entity) {
+    if (e.dead || e.removed) return false;
+    if (e instanceof Unit && e.hidden) return false;
+    return true;
+  }
+
+  canHit(a: Unit | Building, t: Entity): boolean {
+    if (!this.targetable(t)) return false;
+    if (t instanceof Unit && t.def.stealth && !this.detected(t, a.team)) return false;
+    const air = t instanceof Unit && t.domain === 'air';
+    if (a instanceof Unit) return air ? a.def.hitsAir : a.def.hitsGround;
+    return air ? !!a.def.weapon?.hitsAir : true;
+  }
+
+  armorOf(e: Entity) {
+    return e.armor;
+  }
+
+  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean): Entity | null {
     let best: Entity | null = null,
-      bestScore = 1e9;
-    const w = attacker.kind === 'unit' ? (attacker as Unit).def.weapon : (attacker as Building).def.weapon;
-    for (const e of this.spatial.query(attacker.pos.x, attacker.pos.z, range + 6)) {
-      if (e.team === attacker.team || e.dead) continue;
-      const d = e.distTo(attacker.pos.x, attacker.pos.z);
+      bs = 1e9;
+    const x = a.pos.x,
+      z = a.pos.z;
+    for (const e of this.spatial.query(x, z, range + 6)) {
+      if (e.team === a.team || e.team === 2 || !this.targetable(e)) continue;
+      const air = e instanceof Unit && e.domain === 'air';
+      if (air ? !hitsAir : !hitsGround) continue;
+      if (e instanceof Unit && e.def.stealth && !this.detected(e, a.team)) continue;
+      const d = e.distTo(x, z);
       if (d > range) continue;
-      if (attacker.team === 0 && !this.isVisibleToPlayer(e)) continue;
-      let score = d;
-      if (e.kind === 'building') score += (e as Building).def.weapon ? 2 : 10;
-      else if (!(e as Unit).def.weapon) score += 4;
-      if (w) score -= w.mult[e.armor] * 5;
-      if (score < bestScore) {
-        bestScore = score;
+      if (a.team === this.localTeam && !this.isVisible(e)) continue;
+      let s = d;
+      if (e instanceof Building) s += e.def.weapon ? 3 : 10;
+      else if (e instanceof Unit && !(e.def.basic + e.def.piercing)) s += 4;
+      if (s < bs) {
+        bs = s;
         best = e;
       }
     }
     return best;
   }
 
-  claimedTiles(self: Unit): Set<number> {
-    const s = new Set<number>();
-    for (const u of this.players[self.team].units) {
-      if (u === self || !u.isHarvester || u.dead) continue;
-      const t = u.harvTile;
-      if (t >= 0 && (u.harvState === 'toField' || u.harvState === 'harvesting')) s.add(t);
-    }
-    return s;
-  }
-
-  nearestRefinery(u: Unit): Building | null {
+  nearestMine(x: number, z: number, landOnly = true): Building | null {
     let best: Building | null = null,
       bd = 1e9;
-    for (const b of this.players[u.team].buildings) {
-      if (b.dead || !b.built || b.def.id !== 'refinery') continue;
-      const d = Math.hypot(b.cx - u.pos.x, b.cz - u.pos.z) + (b.dockedBy && b.dockedBy !== u ? 25 : 0);
+    for (const e of this.entities) {
+      if (!(e instanceof Building) || e.key !== 'goldmine' || e.dead || e.gold <= 0) continue;
+      if (landOnly && !this.map.landReachable(toTile(x), toTile(z), e.tx, e.tz, e.size)) continue;
+      const d = e.distTo(x, z);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  nearestRig(u: Unit): Building | null {
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const b of this.players[u.team as Team].buildings) {
+      if (b.key !== 'oilrig' || !b.built || b.dead) continue;
+      const d = b.distTo(u.pos.x, u.pos.z);
       if (d < bd) {
         bd = d;
         best = b;
@@ -317,23 +398,147 @@ export class Game {
     return best;
   }
 
-  entityAtTile(tx: number, tz: number): Building | null {
-    for (const p of this.players)
-      for (const b of p.buildings) if (!b.dead && b.occupiesTile(tx, tz)) return b;
-    return null;
+  researching(team: Team, key: ResearchKey) {
+    return this.players[team].buildings.some((b) => !b.dead && b.queue.some((q) => q.kind === 'research' && q.key === key));
   }
 
   // ---------------------------------------------------------------------------
-  // Orders
+  // Events
 
-  issueMove(units: Unit[], x: number, z: number, attackMove: boolean) {
+  onDeath(e: Entity, killer: Entity | null) {
+    if (e.team !== 2) {
+      const p = this.players[e.team];
+      if (e instanceof Building) p.stats.buildingsLost++;
+      else p.stats.unitsLost++;
+      if (killer && killer.team !== 2 && killer.team !== e.team) {
+        const kp = this.players[killer.team];
+        if (e instanceof Building) kp.stats.razed++;
+        else kp.stats.kills++;
+      }
+      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
+    }
+    this.deselect(e);
+    if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
+    for (const ai of this.ais) ai.onDeath(e);
+  }
+
+  onBuildingComplete(b: Building) {
+    if (b.team !== 2 && b.def.placement === 'land' && b.key !== 'wall') {
+      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && (h.key === 'hall' || h.key === 'keep' || h.key === 'castle'));
+      if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
+    }
+    if (b.team === this.localTeam) {
+      this.notify(this.localTeam, `${b.name} complete`, 'good');
+      this.sound.play('ready', b.pos);
+      if (b.key !== 'wall') this.speak('built');
+    }
+  }
+
+  onUpgraded(b: Building) {
+    if (b.team === this.localTeam) {
+      this.notify(this.localTeam, `Upgrade complete: ${b.name}`, 'good');
+      this.sound.play('ready');
+    }
+  }
+
+  onResearched(team: Team, key: ResearchKey) {
+    if (team === this.localTeam) {
+      this.notify(team, `Research complete: ${RESEARCH_NAMES[this.players[team].faction][key]}`, 'good');
+      this.sound.play('ready');
+    }
+  }
+
+  depleteMine(b: Building) {
+    if (b.dead) return;
+    const near = this.players[this.localTeam].buildings.some((h) => (h.key === 'hall' || h.key === 'keep' || h.key === 'castle') && h.distTo(b.cx, b.cz) < 30);
+    if (near) this.notify(this.localTeam, 'Gold mine depleted', 'warn');
+    b.damage(b.hp + 1, null);
+  }
+
+  fellTree(tile: number) {
+    if (!this.map.trees[tile]) return;
+    this.map.trees[tile] = 0;
+    this.map.version++;
+    this.forest.fell(tile);
+  }
+
+  polymorph(u: Unit) {
+    if (u.dead || u.domain !== 'land' || u.key === 'critter') return;
+    this.fx.poof(u.pos);
+    const sheep = this.spawnUnit('critter', 2, 'crown', u.pos.x, u.pos.z, u.heading);
+    sheep.command({ type: 'idle' });
+    u.hp = 0;
+    u.dead = true;
+    this.onDeath(u, null);
+    u.dispose();
+  }
+
+  alertAttack(e: Entity) {
+    this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
+    if (this.time - this.lastAlert < 12) return;
+    const d = Math.hypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
+    if (d < this.rig.currentZoom * 0.45) return;
+    this.lastAlert = this.time;
+    this.sound.play('horn');
+    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack!' : 'Our forces are under attack!', 'bad');
+    this.speak('attacked', true);
+  }
+
+  warnFood(team: Team) {
+    if (team !== this.localTeam || this.time - this.lastFood < 15) return;
+    this.lastFood = this.time;
+    const f = this.players[team].faction;
+    this.notify(team, `Not enough food. Build more ${f === 'crown' ? 'Farms' : 'Goat Pens'}.`, 'warn');
+    this.speak('lowFood', true);
+  }
+
+  notify(team: Team, text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
+    if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
+  }
+
+  /** Speak a faction voice line (recorded clips, speech synthesis as a fallback). */
+  speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
+    if (!this.voice || this.sound.muted) return;
+    const now = performance.now();
+    if (!force && now - this.lastVoice < 900) return;
+    this.lastVoice = now;
+    const f = faction ?? this.players[this.localTeam].faction;
+    if (this.sound.voice(f, kind)) return;
+    if (!('speechSynthesis' in window)) return;
+    const v = VOICE[f];
+    const pickLine = (l: string[]) => l[Math.floor(Math.random() * l.length)];
+    const text = kind === 'select' ? pickLine(v.select) : kind === 'ack' ? pickLine(v.ack) : v[kind];
+    const u = new SpeechSynthesisUtterance(text);
+    u.pitch = VOICE_PARAMS[f].pitch;
+    u.rate = VOICE_PARAMS[f].rate;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
+  say(u: Unit, kind: 'select' | 'ack' | 'workDone') {
+    if (u.team !== this.localTeam || u.key === 'critter') {
+      if (u.key === 'critter' && kind === 'select') this.sound.play('baa', u.pos);
+      return;
+    }
+    this.speak(kind, kind === 'workDone', u.faction);
+  }
+
+  deselect(e: Entity) {
+    if (!this.selection.includes(e)) return;
+    e.setSelected(false);
+    this.selection = this.selection.filter((s) => s !== e);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Group orders
+
+  issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol') {
     if (!units.length) return;
-    // formation: grid around the target, assigned by proximity
     const cx = units.reduce((s, u) => s + u.pos.x, 0) / units.length;
     const cz = units.reduce((s, u) => s + u.pos.z, 0) / units.length;
     const n = units.length;
     const cols = Math.ceil(Math.sqrt(n));
-    const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.8;
+    const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.6;
     const ang = Math.atan2(x - cx, z - cz);
     const s = Math.sin(ang),
       c = Math.cos(ang);
@@ -341,105 +546,83 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const col = i % cols,
         row = Math.floor(i / cols);
-      const lx = (col - (cols - 1) / 2) * spacing;
-      const lz = -row * spacing;
+      const lx = (col - (cols - 1) / 2) * spacing,
+        lz = -row * spacing;
       slots.push({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
     }
-    const remaining = [...units];
+    const rest = [...units];
     for (const slot of slots) {
       let bi = 0,
         bd = 1e9;
-      remaining.forEach((u, i) => {
+      rest.forEach((u, i) => {
         const d = Math.hypot(u.pos.x - slot.x, u.pos.z - slot.z);
         if (d < bd) {
           bd = d;
           bi = i;
         }
       });
-      const u = remaining.splice(bi, 1)[0];
-      u.moveTo(n === 1 ? x : slot.x, n === 1 ? z : slot.z, attackMove);
+      const u = rest.splice(bi, 1)[0];
+      const tx = n === 1 ? x : slot.x,
+        tz = n === 1 ? z : slot.z;
+      if (type === 'patrol') u.command({ type: 'patrol', ax: u.pos.x, az: u.pos.z, bx: tx, bz: tz, leg: 0 });
+      else u.command({ type, x: tx, z: tz } as Order);
     }
-  }
-
-  issueAttack(units: Unit[], target: Entity) {
-    for (const u of units) {
-      if (u.def.weapon) u.attack(target);
-      else u.moveTo(target.pos.x, target.pos.z);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Notifications
-
-  announce(text: string, kind: 'good' | 'bad' | 'warn' | 'info', sound?: SoundName) {
-    this.hud?.message(text, kind);
-    if (sound) this.sound.play(sound);
-    if (this.voice && 'speechSynthesis' in window && !this.sound.muted) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1.05;
-      u.pitch = 0.6;
-      u.volume = 0.7;
-      const voices = speechSynthesis.getVoices();
-      const v = voices.find((v) => /female|samantha|zira|google uk english female/i.test(v.name)) ?? voices.find((v) => v.lang.startsWith('en'));
-      if (v) u.voice = v;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-    }
-  }
-
-  notifyAttack(e: Entity) {
-    this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
-    if (this.time - this.lastAttackNotify < 14) return;
-    // only if the player isn't already looking at it
-    const d = Math.hypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
-    if (d < this.rig.currentZoom * 0.6) return;
-    this.lastAttackNotify = this.time;
-    this.announce(e.kind === 'building' ? 'Our base is under attack' : 'Unit under attack', 'bad', 'alert');
   }
 
   // ---------------------------------------------------------------------------
 
   private visionSources() {
     const out: { x: number; z: number; r: number }[] = [];
-    for (const e of this.entities) if (e.team === 0 && !e.dead) out.push({ x: e.pos.x, z: e.pos.z, r: e.sight + (e.kind === 'building' ? e.radius : 0) });
+    for (const e of this.entities) {
+      if (e.team !== this.localTeam || e.dead) continue;
+      if (e instanceof Unit && e.hidden) continue;
+      out.push({ x: e.pos.x, z: e.pos.z, r: e.sight + (e instanceof Building ? e.size / 2 : 0.5) });
+    }
     return out;
   }
 
-  start() {
-    this.state = 'playing';
-    fowUniforms.uFowOn.value = 1;
-    this.rig.orbit = false;
-    this.rig.yaw = 0;
-    this.rig.zoom = 62;
-    this.rig.lookAt(tileCenter(PLAYER_BASE.x) + 8, tileCenter(PLAYER_BASE.z) - 4);
-    this.sound.init();
-    this.announce('Commander, welcome to the front', 'info');
-  }
-
-  run() {
+  run(onFrame?: (dt: number) => void) {
     const loop = () => {
       requestAnimationFrame(loop);
       const now = performance.now();
       const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
       this.lastFrame = now;
+      if (this.state === 'playing') this.tick(dt * this.speed);
       this.frame(dt);
+      onFrame?.(dt);
     };
     requestAnimationFrame(loop);
   }
 
-  private frame(dt: number) {
-    const playing = this.state === 'playing';
-    if (playing) this.tick(dt);
-    else if (this.state === 'title') {
-      // living world behind the title screen (no AI / production)
-      this.spatial.rebuild(this.entities);
-      for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
-      this.combat.update(dt);
-      this.crystals.update(dt, performance.now() / 1000);
+  private perf = { start: 0, frames: 0, done: false };
+  /** After a few seconds of play, step down from High if the frame rate is poor. */
+  private autoQuality(now: number) {
+    const p = this.perf;
+    if (p.done || this.state !== 'playing') return;
+    if (!p.start) {
+      p.start = now + 3000; // let shaders compile first
+      return;
     }
-    this.fx.update(dt);
-    this.water.update(performance.now() / 1000);
-    this.rig.update(dt, playing);
+    if (now < p.start) return;
+    p.frames++;
+    if (now - p.start < 5000) return;
+    p.done = true;
+    const fps = (p.frames / (now - p.start)) * 1000;
+    if (fps < 40 && this.renderer.quality === 'high') {
+      this.renderer.setQuality('medium');
+      this.hud?.message('Graphics set to Medium for smoother play (press G to change)', 'info');
+    }
+  }
+
+  private frame(dt: number) {
+    this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
+    this.terrain.update(performance.now() / 1000);
+    this.rig.update(dt, this.state !== 'paused');
+    // land every sprite on a whole art pixel so nothing shimmers
+    for (const e of this.entities) {
+      const p = e.model.root.position;
+      p.set(Math.round(p.x * PPU) / PPU, Math.round(p.y * PPU) / PPU, Math.round(p.z * PPU) / PPU);
+    }
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
@@ -448,7 +631,6 @@ export class Game {
     this.renderer.render(dt);
   }
 
-  /** Advance the simulation without rendering (debug / testing). */
   simulate(seconds: number, step = 1 / 30) {
     for (let t = 0; t < seconds; t += step) {
       this.tick(step);
@@ -458,41 +640,63 @@ export class Game {
 
   private tick(dt: number) {
     this.time += dt;
-    this.spatial.rebuild(this.entities);
-    for (const p of this.players) p.update(dt);
+    this.spatial.rebuild(this.entities.filter((e) => !(e instanceof Unit && e.hidden)));
+    for (const p of this.players) p.update();
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
-    this.crystals.update(dt, this.time);
-    this.ai.update(dt);
-
-    this.fogTimer -= dt;
-    if (this.fogTimer <= 0) {
-      this.fogTimer = 0.1;
+    for (const ai of this.ais) ai.update(dt);
+    this.fogT -= dt;
+    if (this.fogT <= 0) {
+      this.fogT = 0.12;
       this.fog.update(this.visionSources());
     }
     for (const e of this.entities) {
-      if (e.team === 0 || e.removed) continue;
-      e.model.root.visible = e.kind === 'building' ? this.fog.isExplored((e as Building).cx, (e as Building).cz) : this.isVisibleToPlayer(e);
+      if (e.team === this.localTeam || e.removed) continue;
+      if (e instanceof Unit) {
+        if (!e.hidden) e.model.root.visible = this.isVisible(e) || (e.dead && this.fog.isExplored(e.pos.x, e.pos.z) && this.isVisible(e));
+      } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
     }
-    if (this.entities.some((e) => e.removed)) {
-      this.entities = this.entities.filter((e) => !e.removed);
-    }
-    this.selection = this.selection.filter((e) => !e.dead);
+    if (this.entities.some((e) => e.removed)) this.entities = this.entities.filter((e) => !e.removed);
     this.alerts = this.alerts.filter((a) => this.time - a.t < 4);
     this.checkEnd(dt);
   }
 
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
-    const enemyAlive = this.players[1].buildings.some((b) => !b.dead);
-    const playerAlive = this.players[0].buildings.some((b) => !b.dead) || this.players[0].units.some((u) => !u.dead && u.def.weapon);
-    if (!enemyAlive || !playerAlive) {
-      this.endTimer += dt;
-      if (this.endTimer > 2.5) {
-        this.state = enemyAlive ? 'lost' : 'won';
-        this.announce(this.state === 'won' ? 'Mission accomplished' : 'Mission failed', this.state === 'won' ? 'good' : 'bad');
-        this.hud.showEnd(this.state === 'won');
+    for (const p of this.players) {
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig') || p.units.some((u) => !u.dead && u.isWorker);
+      if (!alive) p.defeated = true;
+    }
+    const me = this.players[this.localTeam],
+      foe = this.players[1 - this.localTeam];
+    if (me.defeated || foe.defeated) {
+      this.endT += dt;
+      if (this.endT > 2) {
+        const won = foe.defeated && !me.defeated;
+        this.state = won ? 'won' : 'lost';
+        this.sound.play(won ? 'victory' : 'defeat');
+        this.hud?.showEnd(won);
       }
     }
   }
+
+  unitLabel(u: Unit) {
+    return unitName(u.faction, u.key, u.team === 2 ? undefined : this.players[u.team].researched);
+  }
+
+  setPaused(p: boolean) {
+    if (this.state === 'won' || this.state === 'lost') return;
+    this.state = p ? 'paused' : 'playing';
+  }
+
+  revealMap(on: boolean) {
+    this.fog.revealAll = on;
+  }
 }
+
+const VOICE_PARAMS: Record<Faction, { pitch: number; rate: number }> = {
+  crown: { pitch: 1.0, rate: 1.0 },
+  horn: { pitch: 0.2, rate: 0.82 },
+};
+
+export type { SoundName };

@@ -6,7 +6,7 @@
  */
 import { Pix } from './Pix';
 
-const BASE = '/warbanner/mw/';
+const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
 let redToCyan: Map<number, number> | null = null;
 

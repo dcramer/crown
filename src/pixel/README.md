@@ -68,6 +68,6 @@ tabards, banners, sails, roof trims, shields, war paint.
 
 ## Previewing
 
-Dev server: `http://localhost:5199/warbanner/?gallery=pixel&f=crown&b=all&scale=3`
+Dev server: `http://localhost:5199/?gallery=pixel&f=crown&b=all&scale=3`
 (`f=crown|horn|both`, `u=all|worker,melee`, `b=all|farm,hall`, `stages` shows
 construction stages, `anim` shows every frame of one facing).

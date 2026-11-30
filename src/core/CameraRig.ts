@@ -1,57 +1,61 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp } from './util';
-import { WORLD } from '../world/constants';
-import type { Terrain } from '../world/Terrain';
+import { WORLD, type GameMap } from '../world/GameMap';
+import type { GameRenderer } from '../render/Renderer';
 
+/** Top-down scrolling camera with whole-number pixel zoom levels. */
 export class CameraRig {
-  readonly target = new THREE.Vector3(128, 0, 128);
-  yaw = 0;
-  zoom = 70;
-  readonly minZoom = 22;
-  readonly maxZoom = 150;
-  orbit = false;
+  readonly target = new THREE.Vector3(96, 0, 96);
+  /** Kept for callers that think in "distance": maps onto pixel scale. */
+  zoom = 3;
+  readonly minZoom = 2;
+  readonly maxZoom = 6;
   keys = new Set<string>();
   mouse = { x: -1, y: -1, inside: false };
   edgeScroll = true;
-  private cur = new THREE.Vector3(128, 0, 128);
-  private curZoom = 70;
-  private curYaw = 0;
+  private cur = new THREE.Vector3(96, 0, 96);
   private shakeAmt = 0;
   private shakeT = 0;
+  private wheel = 0;
 
   constructor(
-    private camera: THREE.PerspectiveCamera,
-    private terrain: Terrain,
-  ) {}
+    private r: GameRenderer,
+    _map: GameMap,
+  ) {
+    this.zoom = r.scale;
+  }
 
   jumpTo(x: number, z: number) {
     this.target.set(x, 0, z);
     this.cur.copy(this.target);
   }
-
   lookAt(x: number, z: number) {
     this.target.set(x, 0, z);
   }
-
   shake(amount: number) {
     this.shakeAmt = Math.min(1.2, this.shakeAmt + amount);
   }
-
   zoomBy(delta: number) {
-    this.zoom = clamp(this.zoom * Math.pow(1.0015, delta), this.minZoom, this.maxZoom);
+    this.wheel += delta;
+    if (Math.abs(this.wheel) < 80) return;
+    const z = clamp(this.r.scale + (this.wheel > 0 ? -1 : 1), this.minZoom, this.maxZoom);
+    this.wheel = 0;
+    if (z !== this.r.scale) {
+      this.r.setScale(z);
+      this.zoom = z;
+    }
   }
 
   get focus() {
     return this.cur;
   }
+  /** Rough on-screen extent in world units (used for sound falloff and alerts). */
   get currentZoom() {
-    return this.curZoom;
+    return this.r.viewSize.w * 0.7;
   }
 
   update(dt: number, inputEnabled: boolean) {
-    if (this.orbit) {
-      this.yaw += dt * 0.05;
-    } else if (inputEnabled) {
+    if (inputEnabled) {
       let mx = 0,
         mz = 0;
       const k = this.keys;
@@ -66,47 +70,30 @@ export class CameraRig {
         if (this.mouse.y <= e) mz -= 1;
         if (this.mouse.y >= window.innerHeight - e) mz += 1;
       }
-      if (k.has('q')) this.yaw -= dt * 1.4;
-      if (k.has('e')) this.yaw += dt * 1.4;
       if (mx || mz) {
-        const speed = this.zoom * 1.25 * dt;
-        const s = Math.sin(this.yaw),
-          c = Math.cos(this.yaw);
-        this.target.x += (mx * c + mz * s) * speed;
-        this.target.z += (-mx * s + mz * c) * speed;
+        const speed = this.r.viewSize.w * 1.1 * dt;
+        this.target.x += mx * speed;
+        this.target.z += mz * speed;
       }
     }
-    this.target.x = clamp(this.target.x, 14, WORLD - 14);
-    this.target.z = clamp(this.target.z, 14, WORLD - 14);
-
-    const a = damp(10, dt);
+    const { w, h } = this.r.viewSize;
+    // stop exactly at the map edge (no black void with trees sliced off); the bottom may run
+    // under the HUD bar by exactly its on-screen height so the map's south edge stays reachable
+    const hudH = 156 / (this.r.scale * 8);
+    this.target.x = clamp(this.target.x, Math.min(w / 2, WORLD / 2), Math.max(WORLD - w / 2, WORLD / 2));
+    this.target.z = clamp(this.target.z, Math.min(h / 2, WORLD / 2), Math.max(WORLD - h / 2 + hudH, WORLD / 2));
+    const a = damp(14, dt);
     this.cur.x = lerp(this.cur.x, this.target.x, a);
     this.cur.z = lerp(this.cur.z, this.target.z, a);
-    this.cur.y = lerp(this.cur.y, Math.max(0, this.terrain.heightAt(this.cur.x, this.cur.z)), damp(4, dt));
-    this.curZoom = lerp(this.curZoom, this.zoom, damp(8, dt));
-    this.curYaw = lerp(this.curYaw, this.yaw, damp(10, dt));
-
-    const t = (this.curZoom - this.minZoom) / (this.maxZoom - this.minZoom);
-    const pitch = lerp(0.62, 1.02, Math.pow(t, 0.8));
-    const d = this.curZoom;
-    const cp = Math.cos(pitch);
-    this.camera.position.set(
-      this.cur.x + Math.sin(this.curYaw) * cp * d,
-      this.cur.y + Math.sin(pitch) * d,
-      this.cur.z + Math.cos(this.curYaw) * cp * d,
-    );
-    const look = this.cur.clone();
+    let x = this.cur.x,
+      z = this.cur.z;
     this.shakeT += dt;
-    if (this.shakeAmt > 0.001) {
-      const s = this.shakeAmt;
-      look.x += Math.sin(this.shakeT * 53) * s * 0.5;
-      look.y += Math.sin(this.shakeT * 61 + 1) * s * 0.5;
-      look.z += Math.sin(this.shakeT * 47 + 2) * s * 0.5;
+    if (this.shakeAmt > 0.01) {
+      // whole-pixel jolts, like an old engine
+      x += Math.round(Math.sin(this.shakeT * 53) * this.shakeAmt * 2) / 8;
+      z += Math.round(Math.sin(this.shakeT * 47 + 2) * this.shakeAmt * 2) / 8;
       this.shakeAmt *= Math.exp(-dt * 7);
     }
-    this.camera.lookAt(look);
-    // keep the camera above terrain
-    const ground = this.terrain.heightAt(this.camera.position.x, this.camera.position.z);
-    if (this.camera.position.y < ground + 4) this.camera.position.y = ground + 4;
+    this.r.lookAt(x, z);
   }
 }

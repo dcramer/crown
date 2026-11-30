@@ -1,9 +1,58 @@
 import * as THREE from 'three';
-import type { ArmorType, Team } from '../core/defs';
+import type { Faction, Team } from '../core/defs';
 import type { Game } from '../core/Game';
-import type { Model } from './models';
+import type { Model } from './model';
 
 let nextId = 1;
+let ringTex: THREE.Texture | null = null;
+/** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
+// selection marker: four corner brackets around the sprite (a full box cut through neighbours)
+const B = 0.24;
+const ringGeo = new THREE.BufferGeometry().setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(
+    [
+      [-0.5, 0, -0.5 + B, 0], [-0.5, 0, -0.5, B],
+      [0.5, 0, 0.5 - B, 0], [0.5, 0, 0.5, B],
+      [-0.5, 1, -0.5 + B, 1], [-0.5, 1, -0.5, 1 - B],
+      [0.5, 1, 0.5 - B, 1], [0.5, 1, 0.5, 1 - B],
+    ].flatMap(([x0, y0, x1, y1]) => [x0, y0, 0, x1, y1, 0]),
+    3,
+  ),
+);
+const ringMats = new Map<string, THREE.LineBasicMaterial>();
+
+function thinRing() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(64, 64, 58, 0, Math.PI * 2);
+  ctx.stroke();
+  // classic corner ticks
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 4; i++) {
+    const a = i * (Math.PI / 2) + Math.PI / 4;
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, a - 0.18, a + 0.18);
+    ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+export function ringMaterial(kind: 'own' | 'enemy' | 'neutral') {
+  let m = ringMats.get(kind);
+  if (!m) {
+    const c = kind === 'own' ? 0x38f048 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
+    m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false });
+    ringMats.set(kind, m);
+  }
+  return m;
+}
+void thinRing;
+void ringTex;
 
 export abstract class Entity {
   readonly id = nextId++;
@@ -11,37 +60,43 @@ export abstract class Entity {
   hp = 1;
   maxHp = 1;
   dead = false;
-  /** Fully removed from the world (after death animations). */
   removed = false;
   selected = false;
   lastHitTime = -100;
   lastAttacker: Entity | null = null;
+  ring: THREE.LineSegments;
   abstract readonly kind: 'unit' | 'building';
-  abstract readonly radius: number;
-  abstract readonly armor: ArmorType;
-  abstract readonly sight: number;
-  abstract readonly name: string;
+  abstract get radius(): number;
+  abstract get armor(): number;
+  abstract get sight(): number;
+  abstract get name(): string;
 
   constructor(
     public game: Game,
-    public team: Team,
+    public team: Team | 2,
+    public faction: Faction,
     public model: Model,
   ) {
     game.scene.add(model.root);
+    model.root.traverse((o) => (o.userData.entity = this));
+    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === 2 ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
+    this.ring.visible = false;
+    this.ring.renderOrder = 60;
+    this.ring.frustumCulled = false;
+    game.scene.add(this.ring);
   }
 
-  get alive() {
-    return !this.dead;
+  setSelected(s: boolean) {
+    this.selected = s;
+    this.ring.visible = s && !this.dead;
   }
 
-  /** Horizontal distance from a point to this entity's edge. */
   distTo(x: number, z: number): number {
     return Math.max(0, Math.hypot(x - this.pos.x, z - this.pos.z) - this.radius);
   }
 
-  /** Point to aim at (centre mass). */
-  aimPoint(out: THREE.Vector3): THREE.Vector3 {
-    return out.copy(this.pos).setY(this.pos.y + this.model.height * 0.4);
+  aimPoint(out: THREE.Vector3) {
+    return out.copy(this.pos).setY(this.pos.y + this.model.height * 0.45);
   }
 
   damage(amount: number, from: Entity | null) {
@@ -53,7 +108,8 @@ export abstract class Entity {
     if (this.hp <= 0) {
       this.hp = 0;
       this.dead = true;
-      this.selected = false;
+      this.setSelected(false);
+      this.game.onDeath(this, from);
       this.onDeath(from);
     }
   }
@@ -62,9 +118,10 @@ export abstract class Entity {
   protected abstract onDeath(killer: Entity | null): void;
   abstract update(dt: number): void;
 
-  /** Remove from scene immediately. */
   dispose() {
+    if (this.removed) return;
     this.removed = true;
     this.game.scene.remove(this.model.root);
+    this.game.scene.remove(this.ring);
   }
 }
