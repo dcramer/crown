@@ -37,8 +37,8 @@ function wave(root: THREE.Object3D, t: number) {
 
 /** Packed-earth pad with an irregular cobble rim and clutter around the base. */
 function plinth(g: THREE.Group, m: Mats, S: number, _mat?: THREE.Material) {
-  g.add(at(box(S - 0.3, 1.2, S - 0.3, m.earth), 0, -0.56, 0));
-  const half = S / 2 - 0.2;
+  g.add(at(box(S - 0.9, 1.2, S - 0.9, m.earth), 0, -0.57, 0));
+  const half = S / 2 - 0.45;
   const step = 0.42;
   for (let t = -half; t < half; t += step) {
     for (const [x, z] of [
@@ -64,6 +64,17 @@ function barrel(m: Mats) {
 function crate(m: Mats) {
   return group(at(box(0.42, 0.42, 0.42, m.woodDark), 0, 0.21, 0), at(box(0.44, 0.06, 0.06, m.wood), 0, 0.21, 0.21, 0, 0, 0.75), at(box(0.44, 0.06, 0.06, m.wood), 0, 0.21, 0.21, 0, 0, -0.75));
 }
+function cart(m: Mats) {
+  const c = group(at(box(0.7, 0.25, 0.45, m.wood), 0, 0.35, 0), at(box(0.04, 0.04, 0.8, m.woodDark), 0, 0.3, 0.55, -0.2));
+  for (const sx of [-0.38, 0.38]) c.add(at(cyl(0.2, 0.2, 0.06, 10, m.woodDark), sx, 0.2, 0, 0, 0, HALF_PI));
+  c.add(at(cyl(0.18, 0.18, 0.2, 8, m.hay), 0, 0.55, 0, 0, 0, HALF_PI));
+  return c;
+}
+function woodpile(m: Mats) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 5; i++) g.add(at(cyl(0.08, 0.08, 0.7, 6, m.wood), (i % 3) * 0.17 - 0.17, 0.08 + Math.floor(i / 3) * 0.15, 0, HALF_PI));
+  return g;
+}
 function sack(m: Mats) {
   const s1 = sphere(0.2, m.canvas, 8, 6);
   s1.scale.set(1, 0.8, 0.9);
@@ -73,7 +84,7 @@ function sack(m: Mats) {
 
 /** Scatter barrels, crates and sacks near the footprint corners. */
 function clutter(g: THREE.Group, m: Mats, S: number) {
-  const n = S >= 6 ? 4 : S >= 4 ? 2 : 0;
+  const n = S >= 6 ? 4 : S >= 4 ? 3 : 0;
   const corners: [number, number][] = [
     [-1, -1],
     [1, -1],
@@ -84,11 +95,11 @@ function clutter(g: THREE.Group, m: Mats, S: number) {
   for (let i = 0; i < n; i++) {
     const [cx, cz] = corners[i];
     const base = new THREE.Group();
-    base.position.set(cx * (S / 2 - 0.55), 0.05, cz * (S / 2 - 0.55));
-    const k = 1 + Math.floor(Math.random() * 3);
+    base.position.set(cx * (S / 2 - 0.5), 0.05, cz * (S / 2 - 0.5));
+    const k = 2 + Math.floor(Math.random() * 3);
     for (let j = 0; j < k; j++) {
       const r = Math.random();
-      const p = r < 0.4 ? barrel(m) : r < 0.75 ? crate(m) : sack(m);
+      const p = r < 0.3 ? barrel(m) : r < 0.55 ? crate(m) : r < 0.72 ? sack(m) : r < 0.86 ? woodpile(m) : cart(m);
       p.position.set((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6);
       p.rotation.y = Math.random() * 6;
       base.add(p);
@@ -468,7 +479,7 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     roof.rotation.y = HALF_PI;
     roof.position.y = 2.0;
     house.add(roof, at(box(0.9, 4.4, 0.9, m.stoneDark), 1.2, 2.2, -0.6), at(box(1.0, 0.2, 1.0, m.stone), 1.2, 4.4, -0.6));
-    house.add(at(rbox(1.2, 0.9, 0.1, 0.1, m.fire), -0.6, 0.65, 1.31), at(box(1.5, 0.15, 0.2, m.stoneDark), -0.6, 1.2, 1.35));
+    house.add(at(rbox(1.3, 1.0, 0.1, 0.1, m.black), -0.6, 0.68, 1.31), at(rbox(1.0, 0.45, 0.06, 0.08, m.ember), -0.6, 0.45, 1.35), at(box(1.5, 0.15, 0.2, m.stoneDark), -0.6, 1.2, 1.35));
     house.position.set(-0.4, 0.15, -0.7);
     g.add(house);
     // awning & anvil
@@ -778,7 +789,7 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     p2.position.set(1.2, 0.15, 1.4);
     p2.rotation.y = HALF_PI;
     g.add(p1, p2);
-    const lean = group(at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), -1, 1.0, -0.8), at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), 1, 1.0, -0.8), at(box(2.4, 0.08, 1.8, m.paint), 0, 1.7, 0, 0.3), at(box(2.45, 0.1, 0.12, m.bone), 0, 1.98, -0.85, 0.3));
+    const lean = group(at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), -1, 1.0, -0.8), at(cyl(0.08, 0.08, 2.0, 5, m.woodDark), 1, 1.0, -0.8), at(box(2.4, 0.08, 1.8, m.hide), 0, 1.7, 0, 0.3), at(box(0.5, 0.09, 1.82, m.paint), -0.6, 1.71, 0, 0.3), at(box(0.5, 0.09, 1.82, m.paint), 0.6, 1.71, 0, 0.3), at(box(2.45, 0.1, 0.12, m.bone), 0, 1.98, -0.85, 0.3), at(cyl(0.05, 0.05, 2.5, 5, m.woodDark), 0, 1.45, 0.85, 0, 0, HALF_PI));
     // log drying rack and bone-trimmed sawpit
     const rack = group(at(cyl(0.06, 0.06, 1.6, 5, m.woodDark), -0.7, 0.8, 0), at(cyl(0.06, 0.06, 1.6, 5, m.woodDark), 0.7, 0.8, 0));
     for (let i = 0; i < 4; i++) rack.add(at(cyl(0.12, 0.12, 1.7, 7, m.wood), 0, 0.35 + i * 0.32, 0.05, 0, 0, HALF_PI));
@@ -798,7 +809,7 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     plinth(g, m, 6, m.stoneDark);
     const dome = sphere(1.6, m.stoneDark, 14, 8, Math.PI * 0.5);
     dome.position.set(-0.5, 0.15, -0.6);
-    g.add(dome, at(rbox(1.1, 0.8, 0.3, 0.1, m.fire), -0.5, 0.55, 0.95), at(cyl(0.4, 0.55, 3.0, 8, m.stoneDark), 0.8, 2.0, -1.3), at(cyl(0.45, 0.45, 0.2, 8, m.iron), 0.8, 3.5, -1.3));
+    g.add(dome, at(rbox(1.2, 0.9, 0.3, 0.1, m.black), -0.5, 0.58, 0.95), at(rbox(0.9, 0.4, 0.12, 0.08, m.ember), -0.5, 0.42, 1.08), at(cyl(0.4, 0.55, 3.0, 8, m.stoneDark), 0.8, 2.0, -1.3), at(cyl(0.45, 0.45, 0.2, 8, m.iron), 0.8, 3.5, -1.3));
     g.add(at(box(0.5, 0.25, 0.25, m.iron), 1.5, 0.75, 1.2), at(box(0.25, 0.4, 0.2, m.iron), 1.5, 0.4, 1.2));
     const s = skull(m, 1.0);
     s.position.set(-0.5, 1.85, 0.9);
@@ -1133,7 +1144,7 @@ const crown2: Partial<Record<BuildingKey, Builder>> = {
     const roof = gable(2.9, 4.7, 1.0, m.roof);
     roof.rotation.y = HALF_PI;
     roof.position.y = 2.4;
-    hall.add(roof, at(rbox(1.6, 1.2, 0.1, 0.15, m.fire), -0.8, 0.8, 1.31));
+    hall.add(roof, at(rbox(1.7, 1.3, 0.1, 0.15, m.black), -0.8, 0.82, 1.31), at(rbox(1.3, 0.5, 0.06, 0.1, m.ember), -0.8, 0.5, 1.35));
     for (const x of [0.9, 1.7]) hall.add(at(cyl(0.3, 0.38, 3.0, 8, m.stone), x, 3.0, -0.5));
     hall.position.set(0, 0.15, -1.0);
     g.add(hall);
@@ -1167,7 +1178,7 @@ const horn2: Partial<Record<BuildingKey, Builder>> = {
   chapel: (m) => {
     const g = new THREE.Group();
     plinth(g, m, 6, m.stoneDark);
-    g.add(at(box(2.4, 0.7, 1.4, m.stoneDark), 0, 0.5, 0), at(box(2.0, 0.06, 1.0, m.fire), 0, 0.88, 0));
+    g.add(at(box(2.4, 0.7, 1.4, m.stoneDark), 0, 0.5, 0), at(box(2.0, 0.06, 1.0, m.ember), 0, 0.88, 0));
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       g.add(at(cone(0.22, 2.2 + (i % 2) * 0.8, 5, m.bone), Math.sin(a) * 2.2, 1.2 + (i % 2) * 0.4, Math.cos(a) * 2.2, Math.cos(a) * 0.15, 0, -Math.sin(a) * 0.15));
@@ -1196,7 +1207,7 @@ const horn2: Partial<Record<BuildingKey, Builder>> = {
   foundry: (m) => {
     const g = new THREE.Group();
     plinth(g, m, 6, m.stoneDark);
-    g.add(at(sphere(1.7, m.stoneDark, 12, 8, Math.PI * 0.5), -0.5, 0.15, -0.6), at(rbox(1.2, 0.8, 0.3, 0.1, m.fire), -0.5, 0.5, 1.05));
+    g.add(at(sphere(1.7, m.stoneDark, 12, 8, Math.PI * 0.5), -0.5, 0.15, -0.6), at(rbox(1.3, 0.9, 0.3, 0.1, m.black), -0.5, 0.52, 1.05), at(rbox(1.0, 0.4, 0.12, 0.08, m.ember), -0.5, 0.38, 1.18));
     for (const x of [0.6, 1.6]) g.add(at(cyl(0.35, 0.5, 3.4, 7, m.iron), x, 1.85, -1.4), at(cone(0.35, 0.5, 7, m.iron), x, 3.8, -1.4));
     for (let i = 0; i < 6; i++) g.add(at(cone(0.08, 0.6, 4, m.iron), -2.2 + i * 0.6, 1.9, -0.6, 0, 0, (i - 2.5) * 0.15));
     g.add(at(cyl(0.18, 0.22, 1.4, 10, m.iron), 1.4, 0.4, 1.5, HALF_PI), at(skull(m, 1.0), -0.5, 1.6, 0.9));

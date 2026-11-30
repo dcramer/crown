@@ -530,24 +530,23 @@ function flyer(faction: Faction, m: Mats): Model {
       spar.position.x = s * 0.7;
       w.add(spar);
     } else {
-      // layered feathers: tawny coverts, banded secondaries, long dark primaries
-      inner.scale.set(s < 0 ? -0.82 : 0.82, 1, 0.8);
-      for (let f = 0; f < 6; f++) {
-        const fx = 0.35 + f * 0.13;
-        const sec = rbox(0.15, 0.035, 0.62 - f * 0.03, 0.017, m.feather);
-        sec.position.set(s * fx, -0.02, -0.38);
-        sec.rotation.y = s * (0.15 - f * 0.05);
-        w.add(sec);
+      // stacked scalloped feather fans: dark primaries under cream secondaries under tawny coverts
+      inner.visible = false;
+      const layers: [number, number, THREE.Material, number][] = [
+        [1.55, 1.05, m.fur, -0.04],
+        [1.2, 0.85, m.white, 0.0],
+        [0.85, 0.6, m.feather, 0.04],
+      ];
+      for (const [len, chord, mat, y] of layers) {
+        const f = mesh(wingGeometry(len, chord, false), mat);
+        f.position.y = y;
+        f.position.z = 0.05;
+        if (s < 0) f.scale.x = -1;
+        w.add(f);
       }
-      for (let f = 0; f < 6; f++) {
-        const prim = rbox(0.14, 0.035, 0.75 - f * 0.06, 0.017, m.fur);
-        prim.position.set(s * (1.05 + f * 0.04), -0.03, -0.18 + f * 0.04);
-        prim.rotation.y = s * (-0.5 + f * 0.2);
-        w.add(prim);
-      }
-      const ridge = cyl(0.05, 0.035, 1.15, 5, m.feather);
+      const ridge = cyl(0.06, 0.035, 0.9, 6, m.feather);
       ridge.rotation.z = HALF_PI;
-      ridge.position.x = s * 0.6;
+      ridge.position.set(s * 0.45, 0.06, 0.05);
       w.add(ridge);
     }
     wings.push(w);

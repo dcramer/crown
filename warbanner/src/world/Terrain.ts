@@ -215,8 +215,8 @@ export class Terrain {
           vec3 col = mix(water, sky, fres * 0.6) + uSunColor * spec;
           float foamN = vnoise(p * 0.9 + uTime * 0.25) * 0.6 + vnoise(p * 2.1 - uTime * 0.3) * 0.4;
           float band = 0.5 + 0.5 * sin(depth * 10.0 - uTime * 1.6 + foamN * 3.0);
-          float foam = smoothstep(0.32, 0.04, depth) * smoothstep(0.6, 0.95, band) * foamN;
-          foam += smoothstep(0.1, 0.0, depth) * 0.6;
+          float foam = smoothstep(0.2, 0.04, depth) * smoothstep(0.7, 0.97, band) * foamN;
+          foam += smoothstep(0.07, 0.0, depth) * 0.55;
           col = mix(col, vec3(0.9, 0.95, 0.95), clamp(foam, 0.0, 1.0) * 0.8);
           float alpha = clamp(smoothstep(0.0, 0.12, depth) * (0.38 + dk * 0.6) + fres * 0.15 + foam * 0.45, 0.0, 0.98);
           gl_FragColor = vec4(col, alpha);

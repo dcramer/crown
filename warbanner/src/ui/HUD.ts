@@ -452,6 +452,7 @@ export class HUD {
           .join('')}</div>`;
       } else if (own && (b.def.food ?? 0) > 1) extra += `<div class="carry">Food <b>${this.me.foodUsed} / ${this.me.foodCap}</b> <i>${RES_ICON.food}</i></div>`;
       else if (own && b.def.accepts) extra += `<div class="carry">Accepts ${b.def.accepts.join(', ')}</div>`;
+      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Workers carry gold from here to your hall.' : '');
