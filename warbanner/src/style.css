@@ -2005,3 +2005,221 @@ body.theme-horn .production {
 .msg.note {
   color: #f4ecd8 !important;
 }
+
+/* ==== modern compact HUD (SC2-style layout, pixel-art chrome) ================
+   The battlefield gets the screen. A low bottom bar holds the minimap (left), the
+   selection / info panel (centre) and the command card (right); resources and the
+   menu sit in a compact strip top-right; alerts top-left. */
+:root {
+  --hud-h: 188px;
+}
+.console {
+  top: auto !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  height: var(--hud-h);
+  padding: 8px 10px !important;
+  display: grid !important;
+  grid-template-columns: calc(var(--hud-h) - 16px) minmax(0, 1fr) 212px;
+  gap: 10px !important;
+  align-items: stretch;
+  border-right: none !important;
+  border-image: none !important;
+  border-top: 3px solid var(--gold) !important;
+  box-shadow:
+    0 -2px 0 var(--px-ink),
+    inset 0 2px 0 var(--gold-lo) !important;
+}
+.console::before,
+.console::after,
+.crest {
+  display: none !important;
+}
+.mm-frame {
+  grid-column: 1;
+  align-self: stretch;
+  padding: 4px;
+}
+.minimap {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.info {
+  grid-column: 2;
+  min-height: 0 !important;
+  height: 100%;
+  padding: 8px 10px !important;
+  max-width: 760px;
+  justify-self: center;
+  width: 100%;
+}
+.card {
+  grid-column: 3;
+  height: 100%;
+  padding: 6px !important;
+  gap: 5px !important;
+  align-content: center;
+}
+.cmd {
+  aspect-ratio: auto !important;
+  height: 52px;
+}
+
+/* single selection: portrait left, name / bar / stats to the right */
+.single {
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 12px !important;
+}
+.single .portrait {
+  width: 132px !important;
+  height: 100px !important;
+  flex: none;
+}
+.single .who {
+  flex: 1;
+  margin-top: 0 !important;
+}
+.info .desc,
+.info .stats {
+  max-width: 560px;
+}
+
+/* multi selection: one wide row of chips */
+.multi {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)) !important;
+  gap: 4px !important;
+}
+.multi-head,
+.multi-kinds {
+  display: none;
+}
+
+/* idle: emblem, a 4-column ledger and the roster in one row */
+.info-empty {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 10px 18px !important;
+  padding-top: 2px !important;
+  text-align: left !important;
+}
+.info-empty .ledger {
+  width: auto !important;
+  grid-template-columns: auto auto auto auto !important;
+  gap: 4px 14px !important;
+  padding: 6px 10px !important;
+}
+.info-empty .army {
+  margin-top: 0 !important;
+  justify-content: flex-start !important;
+  max-width: 100%;
+}
+.info-empty .hint {
+  margin-top: 0 !important;
+  flex-basis: 100%;
+}
+
+/* production queue overlays the command card while nothing is selected */
+.production {
+  inset: 6px !important;
+}
+
+/* top-right strip: clock, resources, menu */
+.topbar {
+  left: auto !important;
+  right: 0 !important;
+  height: 34px !important;
+  gap: 10px !important;
+  padding: 0 8px 0 10px !important;
+  background: #1c1610;
+  border-bottom: none !important;
+  border-image: none !important;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 0 -3px 0 var(--gold),
+    inset 3px 0 0 var(--gold-lo) !important;
+}
+.tb-clock {
+  margin-right: 4px !important;
+}
+.res {
+  padding: 2px 8px !important;
+}
+.res i,
+.res i svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* alerts top-left, tooltip just above the command card */
+.messages {
+  left: 12px !important;
+  top: 10px !important;
+}
+.status {
+  left: auto !important;
+  right: 8px !important;
+  bottom: calc(var(--hud-h) + 6px) !important;
+  width: min(560px, 46vw);
+  min-height: 0 !important;
+}
+/* modern HUD fit: info as portrait | details, command buttons sized to fit three rows */
+.info:has(.single) {
+  display: grid !important;
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-content: start;
+}
+.info:has(.single) .single {
+  display: contents !important;
+}
+.info:has(.single) .portrait {
+  grid-column: 1;
+  grid-row: 1 / span 8;
+  width: 124px !important;
+  height: 96px !important;
+}
+.info:has(.single) > *:not(.single),
+.info:has(.single) .who {
+  grid-column: 2;
+  margin: 0 !important;
+}
+.info .stats {
+  display: grid !important;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 2px 18px;
+}
+.card {
+  grid-template-rows: repeat(3, 1fr);
+}
+.cmd {
+  height: auto !important;
+  min-height: 0;
+}
+.card {
+  grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+}
+.cmd {
+  overflow: hidden;
+}
+.cmd img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+/* the bar has one fixed-height row; content never stretches it past the screen edge */
+.console {
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+.console > * {
+  min-height: 0;
+  overflow: hidden;
+}

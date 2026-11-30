@@ -77,13 +77,11 @@ export class CameraRig {
       }
     }
     const { w, h } = this.r.viewSize;
-    // stop exactly at the map edge (no black void with trees sliced off); the left and top may run
-    // under the console and the top bar by exactly their on-screen size
-    const px = 1 / (this.r.scale * 8);
-    const conW = 286 * px,
-      barH = 46 * px;
-    this.target.x = clamp(this.target.x, Math.min(w / 2 - conW, WORLD / 2), Math.max(WORLD - w / 2, WORLD / 2));
-    this.target.z = clamp(this.target.z, Math.min(h / 2 - barH, WORLD / 2), Math.max(WORLD - h / 2, WORLD / 2));
+    // stop exactly at the map edge (no black void with trees sliced off); the bottom may run
+    // under the HUD bar by exactly its on-screen height so the map's south edge stays reachable
+    const hudH = 188 / (this.r.scale * 8);
+    this.target.x = clamp(this.target.x, Math.min(w / 2, WORLD / 2), Math.max(WORLD - w / 2, WORLD / 2));
+    this.target.z = clamp(this.target.z, Math.min(h / 2, WORLD / 2), Math.max(WORLD - h / 2 + hudH, WORLD / 2));
     const a = damp(14, dt);
     this.cur.x = lerp(this.cur.x, this.target.x, a);
     this.cur.z = lerp(this.cur.z, this.target.z, a);
