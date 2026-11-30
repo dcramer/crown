@@ -45,7 +45,7 @@ function menu() {
   let faction: Faction = 'crown';
   let diff: GameOptions['difficulty'] = 'normal';
   const card = (f: Faction, blurb: string) =>
-    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', 'castle', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
+    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
   el.innerHTML = `
     <div class="logo">WARBANNER</div>
     <div class="tagline">Crown &amp; Horn</div>

@@ -231,7 +231,7 @@ function halberd(m: Mats) {
   return group(at(g, 0, 0, 0.05, HALF_PI * 0.0));
 }
 function greatAxe(m: Mats) {
-  const g = group(at(cyl(0.03, 0.03, 1.2, 6, m.woodDark), 0, 0.3, 0), at(blade(0.26, 0.42, m.steel), 0.02, 0.78, 0, 0, HALF_PI), at(blade(0.26, 0.42, m.steel), -0.02, 0.78, 0, 0, -HALF_PI), at(sphere(0.05, m.bone, 6, 4), 0, 0.92, 0));
+  const g = group(at(cyl(0.035, 0.035, 1.35, 6, m.woodDark), 0, 0.35, 0), at(blade(0.36, 0.56, m.steel), 0.02, 0.86, 0, 0, HALF_PI), at(blade(0.36, 0.56, m.steel), -0.02, 0.86, 0, 0, -HALF_PI), at(sphere(0.06, m.bone, 6, 4), 0, 1.05, 0));
   g.rotation.x = HALF_PI;
   return g;
 }
@@ -374,7 +374,7 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   muzzleParent.add(muzzle);
   if (horn) {
     // bold team-colour tabard front and back
-    h.torso.add(at(box(0.34, 0.44, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.34, 0.44, 0.03, m.cloth), 0, 0.2, -0.17), at(box(0.2, 0.08, 0.2, m.cloth), 0.3, 0.52, 0), at(box(0.2, 0.08, 0.2, m.cloth), -0.3, 0.52, 0));
+    h.torso.add(at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, -0.17), at(rbox(0.28, 0.14, 0.3, 0.05, m.cloth), 0.32, 0.52, 0), at(rbox(0.28, 0.14, 0.3, 0.05, m.cloth), -0.32, 0.52, 0), at(box(0.36, 0.34, 0.03, m.cloth), 0, -0.18, 0.15));
   } else if (key === 'worker') {
     h.torso.add(at(box(0.36, 0.36, 0.03, m.cloth), 0, 0.28, -0.16));
   }

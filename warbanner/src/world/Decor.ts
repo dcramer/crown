@@ -147,10 +147,17 @@ export class Decor {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.7);
             tcol.push(new THREE.Color().setHSL(0.19 + rng() * 0.08, 0.38, 0.34 + rng() * 0.16).multiplyScalar(1.35));
           }
-          if (rng() < 0.12) {
+          const meadow = Math.sin(tx * 0.23 + 1.7) * Math.cos(tz * 0.31 + 0.4);
+          const fn = meadow > 0.55 ? 3 + Math.floor(rng() * 3) : rng() < 0.08 ? 1 : 0;
+          const fc = palette[Math.floor(meadow * 13 + tx * 0.1) & 3];
+          for (let k = 0; k < fn; k++) {
             place(lists.flower, x0 + rng() * TILE, z0 + rng() * TILE, 0.9 + rng() * 0.5);
-            fcol.push(palette[Math.floor(rng() * palette.length)]);
+            fcol.push(rng() < 0.8 ? fc : palette[Math.floor(rng() * palette.length)]);
           }
+          // occasional mossy rock outcrops break up open fields
+          const outcrop = Math.sin(tx * 0.53 + 4) * Math.sin(tz * 0.41 + 2);
+          if (outcrop > 0.93 && rng() < 0.7) for (let k = 0; k < 3; k++) place(lists.boulder, x0 + rng() * TILE, z0 + rng() * TILE, 0.35 + rng() * 0.5, -0.1);
+          if (map.shore[i] === 1 && rng() < 0.12) place(lists.boulder, x0 + rng() * TILE, z0 + rng() * TILE, 0.3 + rng() * 0.4, -0.15);
           if (map.shore[i] === 1 && rng() < 0.55) place(lists.reed, x0 + rng() * TILE, z0 + rng() * TILE, 0.9 + rng() * 0.5, -0.1);
           // shrubs fringe the forests and dot open fields
           let nearTree = false;

@@ -161,7 +161,7 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     roof: S({ color: crown ? (team === 0 ? 0x4a5f86 : team === 1 ? 0x8e3b2c : 0x5e6066) : 0x6b4a30, roughness: 0.7, map: roofTex }, 'tex'),
     thatch: S({ color: 0xc49a52, roughness: 0.95, map: thatchTex }, 'tex'),
     hide: S({ color: crown ? 0xa57d52 : 0x8a6440, roughness: 0.85 }),
-    skin: S({ color: crown ? 0xe0a982 : 0x8a8a6a, roughness: 0.7 }),
+    skin: S({ color: crown ? 0xe0a982 : 0x5e7444, roughness: 0.7 }),
     fur: S({ color: crown ? 0x6b4b2e : 0x3d2b1e, roughness: 0.95 }),
     bone: S({ color: 0xe9dfc4, roughness: 0.6 }),
     fire: S({ color: 0xffb060, emissive: new THREE.Color(1, 0.45, 0.1), emissiveIntensity: 2.2 }),

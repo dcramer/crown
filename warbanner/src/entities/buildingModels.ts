@@ -1238,6 +1238,7 @@ export function buildBuildingModel(key: BuildingKey, faction: Faction, team: Tea
   }
   const root = new THREE.Group();
   root.add(r.body);
+  if (key !== 'goldmine' && key !== 'oilpatch' && key !== 'wall' && key !== 'oilrig') r.body.scale.set(1.08, 1.12, 1.08);
   flattenStatic(r.body);
   root.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {

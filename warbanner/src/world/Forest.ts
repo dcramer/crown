@@ -133,7 +133,7 @@ export class Forest {
         const tile = tz * N + tx;
         let edge = false;
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!map.hasTree(tx + dx, tz + dz)) edge = true;
-        const kind = edge && rng() < 0.65 ? 0 : kindNoise(tx * 0.09, tz * 0.09) + (rng() - 0.5) * 0.6 > 0.05 ? 1 : 0;
+        const kind = edge && rng() < 0.65 ? 0 : kindNoise(tx * 0.09, tz * 0.09) + (rng() - 0.5) * 0.6 > 0.4 ? 1 : 0;
         const count = rng() < 0.45 ? 2 : 1;
         for (let k = 0; k < count; k++) {
           const ox = count === 1 ? 0.5 + (rng() - 0.5) * 0.5 : 0.3 + rng() * 0.4;

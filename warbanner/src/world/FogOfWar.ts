@@ -23,7 +23,7 @@ export const FOW_FRAG_APPLY = /* glsl */ `
 {
   float fow = mix(1.0, texture2D(uFowTex, vFowXZ / ${WORLD.toFixed(1)}).r, uFowOn);
   float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-  gl_FragColor.rgb = mix(vec3(lum) * vec3(0.78, 0.8, 0.9), gl_FragColor.rgb, smoothstep(0.3, 0.75, fow)) * smoothstep(0.0, 1.0, fow);
+  gl_FragColor.rgb = mix(mix(vec3(lum), gl_FragColor.rgb, 0.55) * vec3(0.85, 0.85, 0.95), gl_FragColor.rgb, smoothstep(0.3, 0.75, fow)) * smoothstep(0.0, 1.0, fow) * mix(0.75, 1.0, smoothstep(0.45, 0.8, fow));
 }
 `;
 
