@@ -17,7 +17,7 @@ Warbanner pays homage to the mid-90s fantasy RTS. Everything here is procedural 
 
 ## Captures (real GPU: AMD Radeon 8060S, Vulkan, 1920×1080)
 
-Performance in a mid-game AI-vs-AI match with a 40-unit battle on screen: **83 fps on High, 94 fps on Medium** (press G in game to switch quality). Medium drops forest shadows, and Low drops ambient occlusion.
+Performance in a mid-game AI-vs-AI match with a 40-unit battle on screen at the default zoom: **about 38 fps on High, 47 fps on Medium and 88 fps on Low** on this integrated GPU (numbers vary by roughly ±10 between runs). The game steps down from High to Medium automatically when a session sustains under 40 fps, and you can press G to cycle quality. Medium drops forest shadows and renders ambient occlusion at half resolution. Low turns ambient occlusion off.
 
 | | |
 | --- | --- |
@@ -40,7 +40,7 @@ Each art pass was judged by a fresh reviewer agent with no access to the code or
 - feathered gryphon wings and team-coloured sails and cloaks
 - faction-textured consoles with a ledger, a blurb and socketed resource counters
 
-Since the fourth pass, every reviewer has judged that it looks at least as good as Warcraft II, with water and the menu rated better.
+Since the fourth pass, every reviewer has judged that it looks at least as good as Warcraft II. The tenth review was the first to also call the artwork exceptional for a homage, though narrowly. It rated buildings, terrain, water and effects better than Warcraft II, and its remaining notes (idle console, water banding, gold mine and rocks, melee readability, scorch decals) were then fixed.
 
 ## Audio
 

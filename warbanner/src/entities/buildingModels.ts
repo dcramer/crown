@@ -1010,7 +1010,7 @@ function palisadeRing(m: Mats, r: number, h: number, y: number) {
 
 function goldMine(): ReturnType<Builder> {
   const m = mats('crown', 2);
-  const rockMat = patchFog(new THREE.MeshStandardMaterial({ color: 0x8c6f52, roughness: 0.85, flatShading: true }), undefined, 'p');
+  const rockMat = patchFog(new THREE.MeshStandardMaterial({ color: 0x5e4632, roughness: 0.9, flatShading: true }), undefined, 'p');
   const g = new THREE.Group();
   const rocks: [number, number, number, number][] = [
     [0, 0.9, -0.6, 2.1],

@@ -216,7 +216,11 @@ export class Terrain {
           vec3 deepVar = uDeep * (0.75 + 0.6 * vnoise(p * 0.035 + uTime * 0.01)) + vec3(0.0, 0.05, 0.06) * vnoise(p * 0.11 - uTime * 0.02);
           vec3 water = mix(uShallow, deepVar, dk);
           // wind streaks and whitecap glints on open water
-          float streak = smoothstep(0.62, 0.9, vnoise(vec2(p.x * 0.08 + uTime * 0.12, p.y * 0.5)));
+          vec2 wp = p + vec2(vnoise(p * 0.05) * 18.0, vnoise(p * 0.05 + 7.3) * 18.0);
+          mat2 rot = mat2(0.82, -0.57, 0.57, 0.82);
+          vec2 q1 = rot * wp, q2 = mat2(0.94, 0.34, -0.34, 0.94) * wp;
+          float streak = smoothstep(0.66, 0.92, vnoise(vec2(q1.x * 0.07 + uTime * 0.1, q1.y * 0.35))) * 0.6
+                       + smoothstep(0.7, 0.95, vnoise(vec2(q2.x * 0.13 - uTime * 0.08, q2.y * 0.6))) * 0.4;
           water += vec3(0.05, 0.08, 0.1) * streak * dk;
           float caus = pow(vnoise(p * 1.4 + vec2(uTime * 0.5, -uTime * 0.3)) * vnoise(p * 1.9 - vec2(uTime * 0.4, uTime * 0.25)), 2.0);
           water += vec3(0.2, 0.4, 0.38) * caus * (1.0 - dk) * 0.45;

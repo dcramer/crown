@@ -179,7 +179,7 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.85);
+    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.55);
   }
 
   /** Expanding shockwave ring on the ground. */

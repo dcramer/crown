@@ -591,9 +591,30 @@ export class Game {
       this.lastFrame = now;
       if (this.state === 'playing') this.tick(dt * this.speed);
       this.frame(dt);
+      this.autoQuality(now);
       onFrame?.(dt);
     };
     requestAnimationFrame(loop);
+  }
+
+  private perf = { start: 0, frames: 0, done: false };
+  /** After a few seconds of play, step down from High if the frame rate is poor. */
+  private autoQuality(now: number) {
+    const p = this.perf;
+    if (p.done || this.state !== 'playing') return;
+    if (!p.start) {
+      p.start = now + 3000; // let shaders compile first
+      return;
+    }
+    if (now < p.start) return;
+    p.frames++;
+    if (now - p.start < 5000) return;
+    p.done = true;
+    const fps = (p.frames / (now - p.start)) * 1000;
+    if (fps < 40 && this.renderer.quality === 'high') {
+      this.renderer.setQuality('medium');
+      this.hud?.message('Graphics set to Medium for smoother play (press G to change)', 'info');
+    }
   }
 
   private frame(dt: number) {

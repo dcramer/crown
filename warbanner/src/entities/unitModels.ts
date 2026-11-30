@@ -343,7 +343,7 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
     else h.torso.add(at(box(0.48, 0.12, 0.32, m.cloth), 0, 0.12, 0));
   } else if (key === 'melee') {
     h = horn
-      ? humanoid({ m, horn, torso: m.skin, legs: m.fur, arms: m.skin, head: hornHead(1.25), right: greatAxe(m), pose: 'melee', bulk: 1.25, extra: (t) => t.add(at(box(0.52, 0.18, 0.34, m.fur), 0, 0.5, 0), at(box(0.06, 0.6, 0.31, m.cloth), 0.05, 0.28, 0, 0, 0, 0.5), at(sphere(0.12, m.bone, 6, 5), 0.32, 0.52, 0), at(sphere(0.12, m.bone, 6, 5), -0.32, 0.52, 0)) })
+      ? humanoid({ m, horn, torso: m.skin, legs: m.fur, arms: m.skin, head: hornHead(1.25), right: greatAxe(m), left: at(roundShield(0.26, m.paint, m.iron), 0, 0.05, 0.1), pose: 'melee', bulk: 1.25, extra: (t) => t.add(at(box(0.52, 0.18, 0.34, m.fur), 0, 0.5, 0), at(box(0.06, 0.6, 0.31, m.cloth), 0.05, 0.28, 0, 0, 0, 0.5), at(sphere(0.12, m.bone, 6, 5), 0.32, 0.52, 0), at(sphere(0.12, m.bone, 6, 5), -0.32, 0.52, 0)) })
       : humanoid({ m, horn, torso: m.steel, legs: m.iron, arms: m.steel, head: helmetCrown, right: halberd(m), left: at(kiteShield(m.paint, m.gold), 0, 0.1, 0.1), pose: 'melee', extra: (t) => t.add(at(box(0.36, 0.46, 0.03, m.cloth), 0, 0.2, 0.15), at(box(0.14, 0.14, 0.03, m.gold), 0, 0.32, 0.17), at(box(0.4, 0.5, 0.04, m.cloth), 0, 0.2, -0.17, 0.12)) });
   } else if (key === 'ranged') {
     const quiver = group(at(cyl(0.07, 0.07, 0.5, 8, m.leather), 0, 0, 0), at(box(0.12, 0.12, 0.06, m.feather), 0, 0.28, 0));
@@ -374,11 +374,11 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   muzzleParent.add(muzzle);
   if (horn) {
     // bold team-colour tabard front and back
-    h.torso.add(at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, -0.17), at(rbox(0.28, 0.14, 0.3, 0.05, m.cloth), 0.32, 0.52, 0), at(rbox(0.28, 0.14, 0.3, 0.05, m.cloth), -0.32, 0.52, 0), at(box(0.36, 0.34, 0.03, m.cloth), 0, -0.18, 0.15));
+    h.torso.add(at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.4, 0.5, 0.03, m.cloth), 0, 0.2, -0.17), at(rbox(0.34, 0.18, 0.36, 0.06, m.cloth), 0.34, 0.54, 0), at(rbox(0.34, 0.18, 0.36, 0.06, m.cloth), -0.34, 0.54, 0), at(box(0.36, 0.34, 0.03, m.cloth), 0, -0.18, 0.15));
   } else if (key === 'worker') {
     h.torso.add(at(box(0.36, 0.36, 0.03, m.cloth), 0, 0.28, -0.16));
   }
-  const scale = horn ? 1.35 : 1.25;
+  const scale = horn ? 1.45 : 1.37;
   h.root.scale.setScalar(scale);
   const outer = new THREE.Group();
   outer.add(h.root);

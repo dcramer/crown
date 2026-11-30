@@ -77,7 +77,7 @@ function bush(): THREE.BufferGeometry {
 function pebble(): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry(0.12, 0);
   g.scale(1, 0.6, 1);
-  return colorize(g, new THREE.Color(0.05, 0.048, 0.045), new THREE.Color(0.14, 0.135, 0.125), 0.15);
+  return colorize(g, new THREE.Color(0.04, 0.034, 0.026), new THREE.Color(0.13, 0.11, 0.085), 0.15);
 }
 
 function boulder(): THREE.BufferGeometry {
@@ -89,7 +89,7 @@ function boulder(): THREE.BufferGeometry {
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.75, p.getZ(i) * k);
   }
   g.computeVertexNormals();
-  return colorize(g, new THREE.Color(0.07, 0.066, 0.06), new THREE.Color(0.24, 0.22, 0.2), 0.8);
+  return colorize(g, new THREE.Color(0.035, 0.03, 0.022), new THREE.Color(0.2, 0.16, 0.115), 0.8);
 }
 
 /** Ground clutter: grass, flowers, reeds, pebbles and boulders. */

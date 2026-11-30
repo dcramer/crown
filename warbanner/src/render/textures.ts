@@ -159,7 +159,7 @@ export function makeScorchTexture(): THREE.Texture {
     const x = s / 2 + Math.cos(a) * d,
       y = s / 2 + Math.sin(a) * d;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${28 + rng() * 20},${20 + rng() * 12},${12 + rng() * 8},${0.16 + rng() * 0.12})`);
+    g.addColorStop(0, `rgba(${38 + rng() * 20},${26 + rng() * 12},${14 + rng() * 8},${0.1 + rng() * 0.08 * (1 - d / (s * 0.3))})`);
     g.addColorStop(1, 'rgba(30,22,14,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);

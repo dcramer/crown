@@ -1043,3 +1043,40 @@ body.theme-horn .card {
 .minimap {
   background: #5c4a30;
 }
+
+.ledger {
+  width: 92%;
+  font-size: 16px;
+  gap: 5px 14px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 220, 150, 0.2);
+  color: #d8c9a8;
+}
+.ledger b {
+  color: #fff4d8;
+}
+.info-empty .hint {
+  font-size: 13px;
+  color: rgba(240, 225, 195, 0.7);
+}
+.army {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.army span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 700 13px 'Cinzel', serif;
+  color: var(--gold-hi);
+}
+.army img {
+  width: 34px;
+  height: 26px;
+  object-fit: cover;
+  border: 1px solid var(--gold-lo);
+}

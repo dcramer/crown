@@ -43,8 +43,8 @@ function discMat(team: number) {
     const ctx = c.getContext('2d')!;
     const col = team === 0 ? '61,116,240' : team === 1 ? '216,48,48' : '200,200,200';
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, `rgba(${col},0.22)`);
-    g.addColorStop(0.55, `rgba(${col},0.16)`);
+    g.addColorStop(0, `rgba(${col},0.3)`);
+    g.addColorStop(0.6, `rgba(${col},0.24)`);
     g.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);

@@ -390,13 +390,21 @@ export class HUD {
       const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'tanker').length;
       const blds = p.buildings.filter((b) => !b.dead).length;
       const tierName = ['', BUILDING_NAMES[p.faction].hall, BUILDING_NAMES[p.faction].keep, BUILDING_NAMES[p.faction].castle][p.tier()];
-      const key = `none${p.foodUsed}/${p.foodCap}${Math.floor(g.time)}${workers}${army}${blds}`;
-      if (key === this.infoKey) return;
-      this.infoKey = key;
+      const key = `none${p.foodUsed}/${p.foodCap}${workers}${army}${blds}${p.units.length}`;
       const m = Math.floor(g.time / 60),
         s = Math.floor(g.time % 60);
+      const clock = `${m}:${String(s).padStart(2, '0')}`;
+      if (key === this.infoKey) {
+        const t = this.info.querySelector('.clock');
+        if (t && t.textContent !== clock) t.textContent = clock;
+        return;
+      }
+      this.infoKey = key;
       this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div><div class="realm">${FACTIONS[p.faction].name}</div>
-        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b><span>Time</span><b>${m}:${String(s).padStart(2, '0')}</b></div>
+        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b><span>Time</span><b class="clock">${clock}</b></div>
+        <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
+          .map(([k, n]) => `<span><img src="${portrait('unit', k, p.faction, g.localTeam)}"/>${n}</span>`)
+          .join('')}</div>
         <small class="hint">Select a unit or building to command it</small></div>`;
       return;
     }

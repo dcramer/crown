@@ -193,6 +193,7 @@ export class GameRenderer {
     this.renderer.setPixelRatio(pr);
     this.ao.enabled = q !== 'low';
     this.ao.setQualityMode(q === 'high' ? 'Medium' : 'Performance');
+    this.ao.configuration.halfRes = q !== 'high';
     const size = q === 'high' ? 4096 : q === 'medium' ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
