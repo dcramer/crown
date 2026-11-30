@@ -244,15 +244,17 @@ export class PixelTerrain {
           const shore = this.field(x, y, (_g, i) => Math.min(7, this.depth[i]));
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
-          let band = shore < 1.8 ? 1 : shore < 3.2 ? 2 : shore < 5 ? 3 : 4;
+          // depth bands with ordered-dither seams instead of stair steps
+          const dv = shore + (bayer(x >> 1, y >> 1) - 0.5) * 0.9;
+          let band = dv < 1.8 ? 1 : dv < 3.2 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
             const cur = this.noise(this.noiseB, (x & ~1) * 0.9 + 20, (y & ~1) * 1.6 + 20);
             if (cur > 0.66) band -= 1;
             else if (cur < 0.3 && band < 4) band += 1;
           }
-          if (e < 0.07) band = 0;
-          else if (e < 0.13 && band > 1) band = 1;
+          if (e < 0.09) band = 0;
+          else if (e < 0.15 && band > 1) band = 1;
           let wc = this.tile(T.water[band], x, y);
           // little wave crests: a 3px light dash with a dark pixel under it
           const wx = Math.floor(x / 11),
@@ -265,6 +267,8 @@ export class PixelTerrain {
             if (ly === 0 && lx >= 0 && lx < 3) wc = this.tile(T.water[Math.max(1, band - 2)], x, y);
             else if (ly === 1 && lx === 1) wc = this.tile(T.water[Math.min(4, band + 1)], x, y);
           }
+          // the surf rim is bright white foam, edged by the pale shallows
+          if (band === 0) wc = e < 0.045 ? 0xf2f6ee : this.tile(T.water[0], x, y);
           this.put(x, y, wc, true, band === 0);
           continue;
         }

@@ -152,6 +152,21 @@ const shadowGeo = (() => {
   return g;
 })();
 
+/** A dithered oval shadow, drawn under land units so they sit on the ground. */
+let unitShadowTex: THREE.Texture | null = null;
+function unitShadow(w: number) {
+  if (!unitShadowTex) {
+    const p = new Pix(12, 5);
+    p.ellipse(6, 2.5, 6, 2.5, 0x101810);
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 12; x++) if ((x + y) % 2 && (x < 2 || x > 9 || y === 0 || y === 4)) p.clear(x, y);
+    unitShadowTex = makeTexture(p.toCanvas());
+  }
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false }));
+  m.scale.set(w / PPU, 5 / PPU, 1);
+  m.renderOrder = -2;
+  return m;
+}
+
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
   tex.repeat.set(1 / sheet.cols, 1 / sheet.rows);
@@ -182,6 +197,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   body.position.set((sheet.fw / 2 - sheet.ax) / PPU, (sheet.ay - sheet.fh / 2) / PPU, 0);
   root.add(body);
   let shadow: THREE.Mesh | null = null;
+  if (domain === 'land') {
+    const sh = unitShadow(Math.min(sheet.fw, 14));
+    sh.position.set(0.1, -0.05, -0.01);
+    root.add(sh);
+  }
   if (domain === 'air') {
     const m = body.material as THREE.MeshBasicMaterial;
     m.depthTest = false;
@@ -313,4 +333,31 @@ export function objectSprite(name: string, x: number, y: number, w = 16, h = 16,
 export function objectFrame(m: THREE.Mesh, i: number) {
   const n = m.userData.frames as number;
   ((m.material as THREE.MeshBasicMaterial).map as THREE.Texture).offset.x = (Math.floor(i) % n) / n;
+}
+
+let puffTex: THREE.Texture | null = null;
+/** Four frames of a rising smoke puff (small → large → thinning), pack-style outline. */
+export function puffSprite(dark = false): THREE.Mesh {
+  if (!puffTex) {
+    const strip = new Pix(64, 16);
+    const radii = [3, 4.5, 6, 6.5];
+    radii.forEach((r, i) => {
+      const cx = i * 16 + 8,
+        cy = 8;
+      strip.ellipse(cx, cy, r, r * 0.85, 0xcfcfcf);
+      strip.ellipse(cx + r * 0.3, cy + r * 0.3, r * 0.75, r * 0.6, 0x9a9a9a);
+      strip.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.45, r * 0.35, 0xf0f0f0);
+      if (i === 3) for (let y = 0; y < 16; y++) for (let x = i * 16; x < i * 16 + 16; x++) if ((x + y) % 2 === 0) strip.clear(x, y);
+    });
+    strip.outline(0x3a3a3a);
+    puffTex = makeTexture(strip.toCanvas());
+  }
+  const tex = puffTex.clone();
+  tex.repeat.set(1 / 4, 1);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x8c8c8c : 0xffffff });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(16 / PPU, 16 / PPU, 1);
+  m.renderOrder = 11;
+  m.userData.frames = 4;
+  return m;
 }

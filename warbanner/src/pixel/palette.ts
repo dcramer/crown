@@ -69,4 +69,41 @@ export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map
 export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 
 /** Team colours as CSS (HUD, minimap): the art pack's cyan and red. */
-export const TEAM_CSS = ['#4ec0c4', '#bc4e4e', '#b1b1b1'] as const;
+export const TEAM_CSS = ['#3a7cc4', '#bc4e4e', '#b1b1b1'] as const;
+
+/** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
+export function grade(r: number, g: number, b: number): [number, number, number] {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b),
+    d = mx - mn;
+  let h = 0;
+  if (d > 1e-6) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (((h / 6) % 1) + 1) % 1;
+  let s = mx > 0 ? d / mx : 0,
+    v = mx;
+  const sm = (a: number, b2: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b2 - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const band = (x: number, a: number, b2: number) => sm(a - 0.03, a + 0.02, x) * (1 - sm(b2 - 0.02, b2 + 0.03, x));
+  const sat = s >= 0.12 ? 1 : 0;
+  const gw = band(h, 0.17, 0.36) * sat;
+  h = h + (h + (0.3 - h) * 0.6 - h) * gw;
+  s *= 1 + (0.78 - 1) * gw;
+  v *= 1 + (0.74 - 1) * gw;
+  const bw = band(h, 0.42, 0.56) * sat;
+  h += 0.07 * bw;
+  v *= 1 + (0.82 - 1) * bw;
+  const tw = band(h, 0.06, 0.16) * sat;
+  s *= 1 + (0.8 - 1) * tw;
+  v *= 1 + (0.92 - 1) * tw;
+  const f = (n: number) => {
+    const k = (n + h * 6) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  const out = [f(5), f(3), f(1)].map((c) => Math.round(Math.min(1, Math.max(0, (c - 0.5) * 1.06 + 0.5)) * 255));
+  return out as [number, number, number];
+}

@@ -74,15 +74,52 @@ export class GameRenderer {
     this.blitMat = new THREE.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
-      uniforms: { map: { value: this.rt.texture } },
+      uniforms: {
+        map: { value: this.rt.texture },
+        uGreenHue: { value: 0.3 },
+        uGreenSat: { value: 0.78 },
+        uGreenVal: { value: 0.74 },
+        uBlueShift: { value: 0.07 },
+        uBlueVal: { value: 0.82 },
+        uTanSat: { value: 0.8 },
+        uTanVal: { value: 0.92 },
+        uContrast: { value: 1.06 },
+      },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast;
+        vec3 rgb2hsv(vec3 c){
+          vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
+          vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+          vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+          float d = q.x - min(q.w, q.y);
+          return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+        }
+        vec3 hsv2rgb(vec3 c){
+          vec3 p = abs(fract(c.xxx + vec3(0.0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0);
+          return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+        }
+        // weight of a hue inside a soft band [a,b]
+        float band(float h, float a, float b){ return smoothstep(a - 0.03, a + 0.02, h) * (1.0 - smoothstep(b - 0.02, b + 0.03, h)); }
         void main(){
           vec3 c = texture2D(map, vUv).rgb;
-          float l = dot(c, vec3(0.299, 0.587, 0.114));
-          c = mix(vec3(l), c, 0.8);
-          c *= vec3(1.02, 0.97, 0.88);
-          c = (c - 0.5) * 1.08 + 0.47;
+          vec3 hsv = rgb2hsv(c);
+          float sat = step(0.12, hsv.y);
+          // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
+          float g = band(hsv.x, 0.17, 0.36) * sat;
+          hsv.x = mix(hsv.x, mix(hsv.x, uGreenHue, 0.6), g);
+          hsv.y *= mix(1.0, uGreenSat, g);
+          hsv.z *= mix(1.0, uGreenVal, g);
+          // teal/cyan → Warcraft blue (water, Crown team colour)
+          float b = band(hsv.x, 0.42, 0.56) * sat;
+          hsv.x += uBlueShift * b;
+          hsv.z *= mix(1.0, uBlueVal, b);
+          // sand, wheat, wood: earthier
+          float t = band(hsv.x, 0.06, 0.16) * sat;
+          hsv.y *= mix(1.0, uTanSat, t);
+          hsv.z *= mix(1.0, uTanVal, t);
+          c = hsv2rgb(hsv);
+          c = (c - 0.5) * uContrast + 0.5;
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
     });

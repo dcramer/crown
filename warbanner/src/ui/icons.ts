@@ -1,5 +1,6 @@
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
+import { grade } from '../pixel/palette';
 
 const cache = new Map<string, string>();
 
@@ -39,6 +40,15 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
     s = k;
     o.drawImage(src, x0, y0, bw, bh, Math.round((OW - bw * k) / 2), Math.round((OH - bh * k) / 2), Math.round(bw * k), Math.round(bh * k));
   }
+  const od = o.getImageData(0, 0, OW, OH);
+  for (let k = 0; k < OW * OH; k++) {
+    if (!od.data[k * 4 + 3]) continue;
+    const [r, g, b] = grade(od.data[k * 4], od.data[k * 4 + 1], od.data[k * 4 + 2]);
+    od.data[k * 4] = r;
+    od.data[k * 4 + 1] = g;
+    od.data[k * 4 + 2] = b;
+  }
+  o.putImageData(od, 0, 0);
   const url = out.toDataURL('image/png');
   cache.set(id, url);
   return url;

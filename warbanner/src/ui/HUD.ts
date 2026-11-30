@@ -7,7 +7,7 @@ import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
-import { TEAM_CSS } from '../pixel/palette';
+import { TEAM_CSS, grade } from '../pixel/palette';
 
 interface Cmd {
   icon: string;
@@ -525,8 +525,8 @@ export class HUD {
     for (let i = 0; i < N * N; i++) {
       const g = m.ground[i];
       // sample the painted map so the minimap matches the world's colours
-      let col = this.game.terrain.tileColor(i % N, Math.floor(i / N));
-      if (m.trees[i]) col = [70, 140, 60];
+      let col = grade(...this.game.terrain.tileColor(i % N, Math.floor(i / N)));
+      if (m.trees[i]) col = grade(118, 202, 109);
       void g;
       const v = 1;
       img.data[i * 4] = col[0] * v;

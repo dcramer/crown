@@ -216,23 +216,20 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
 }
 
 function oilSlick(): Pix {
+  // a black seep with an oily rainbow sheen and a ring of disturbed water
   const p = new Pix(48, 48);
-  const dark = 0x14101a,
-    mid = 0x2a2232,
-    hi = 0x6a5a7a;
-  p.ellipse(24, 24, 20, 15, mid);
-  p.ellipse(22, 23, 16, 11, dark);
-  p.ellipse(30, 28, 8, 6, dark);
-  for (const [x, y] of [
-    [16, 18],
-    [17, 18],
-    [27, 21],
-    [31, 26],
-    [32, 26],
-    [20, 28],
-  ])
-    p.set(x, y, hi);
-  p.outline(0x0a0810);
+  p.ellipse(24, 25, 21, 15, 0x2b3b48);
+  p.ellipse(24, 24, 18, 12, 0x15131c);
+  p.ellipse(30, 28, 7, 5, 0x0c0b10);
+  const sheen = [0x5a3e78, 0x3e5e8a, 0x3f7a5a, 0x8a7a3a];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    const x = Math.round(24 + Math.cos(a) * 13),
+      y = Math.round(24 + Math.sin(a) * 8);
+    p.set(x, y, sheen[Math.floor(i / 2) % 4]);
+  }
+  for (const [x, y] of [[17, 19], [18, 19], [19, 20], [28, 22], [29, 22], [21, 27]]) p.set(x, y, 0xb8c8d8);
+  p.outline(0x0a0a0e);
   return p;
 }
 
