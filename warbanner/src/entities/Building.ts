@@ -95,7 +95,8 @@ export class Building extends Entity {
     for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.12, 0.42), rand(-0.3, 0.3) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     this.applyProgress();
-    if (key === 'farm') this.setLinks(((tx * 7 + tz * 13) % 3) || 3);
+    // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
+    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 3);
     // selection box around the whole drawn building: an upright frame on the south edge, as
     // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
     const body = this.model.root.children[0];
