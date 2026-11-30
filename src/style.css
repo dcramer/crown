@@ -2462,3 +2462,8 @@ body.theme-horn .production {
 .cmd.empty {
   visibility: hidden;
 }
+/* command icons fill their buttons (the baked glyphs carry wide margins) */
+.cmd img {
+  transform: scale(1.45);
+  transform-origin: 50% 50%;
+}

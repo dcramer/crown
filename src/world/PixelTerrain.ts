@@ -50,6 +50,8 @@ export class PixelTerrain {
   private leafy: Stamp[] = [];
   private pines: Stamp[] = [];
   private leafyCrown: Stamp[] = [];
+  private leafyFam: Stamp[][] = [];
+  private leafyCrownFam: Stamp[][] = [];
   private pinesCrown: Stamp[] = [];
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
@@ -131,6 +133,25 @@ export class PixelTerrain {
     this.leafy = leafy.map(stampOf);
     this.pines = pines.map(stampOf);
     this.leafyCrown = leafy.map((p) => stampOf(crown(p)));
+    // colour families so neighbouring groves differ: a deeper wood and a cool blue-green one
+    const shift = (src: Pix, dr: number, dg: number, db: number) => {
+      const q = src.clone();
+      for (let i = 0; i < q.px.length; i++) {
+        const v = q.px[i];
+        if (!v) continue;
+        const r = (v >> 16) & 255,
+          g = (v >> 8) & 255,
+          b = v & 255;
+        if (!(g > r && g > b) || g < 40) continue; // leaves only: keep ink and trunks
+        const cl = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+        q.px[i] = 0x1000000 | (cl(r + dr) << 16) | (cl(g + dg) << 8) | cl(b + db);
+      }
+      return q;
+    };
+    const warm = leafy.map((p) => tint(p, 0.9)),
+      cool = leafy.map((p) => shift(p, -12, -8, 14));
+    this.leafyFam = [this.leafy, warm.map(stampOf), cool.map(stampOf)];
+    this.leafyCrownFam = [this.leafyCrown, warm.map((p) => stampOf(crown(p))), cool.map((p) => stampOf(crown(p)))];
     this.pinesCrown = pines.map((p) => stampOf(crown(p)));
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
@@ -524,7 +545,11 @@ export class PixelTerrain {
           const idx = pine ? (edge ? 0 : 1) : edge ? Math.floor(pick * 3) : 3 + Math.floor(pick * 4);
           // a tree with wood in front of it shows only its crown
           const below = sz + 1 < N * 2 && m.trees[((sz + 1) >> 1) * N + tx] && m.trees[Math.min(N - 1, tz + 1) * N + tx];
-          const set = pine ? (below ? this.pinesCrown : this.pines) : below ? this.leafyCrown : this.leafy;
+          // grove colour family by a slow noise, with the odd tree of another family mixed in
+          const famN = this.noise(this.noiseA, tx * 3 + 40, tz * 3 + 210);
+          let fam = famN > 0.6 ? 1 : famN < 0.4 ? 2 : 0;
+          if (hash2(sx, sz, 55) < 0.12) fam = (fam + 1) % 3;
+          const set = pine ? (below ? this.pinesCrown : this.pines) : below ? this.leafyCrownFam[fam] : this.leafyFam[fam];
           this.stamp(set[Math.min(set.length - 1, idx)], bx, by, R, h > 0.5);
         } else if (m.ground[i] === Ground.Rock) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
