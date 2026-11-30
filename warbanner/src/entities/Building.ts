@@ -448,6 +448,7 @@ export class Building extends Entity {
       g.add(mesh);
     }
     this.charBody(stage);
+    this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.3 : 0.9));
     this.rubble = g;
     this.model.root.add(g);
   }

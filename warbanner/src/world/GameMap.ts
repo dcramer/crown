@@ -132,7 +132,7 @@ export class GameMap {
         const isl = islandField(px, pz);
         let g: Ground = Ground.Grass;
         if (sea < 0 && isl > 0) g = sea > -0.12 || isl < 0.25 ? Ground.Shallow : Ground.Water;
-        else if (sym(nD, px, pz, 0.11) > 0.5) g = Ground.Dirt;
+        else if (sym(nD, px, pz, 0.11) > 0.58) g = Ground.Dirt;
         this.ground[z * N + x] = g;
       }
     // keep a shallow ring between land and deep water

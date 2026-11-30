@@ -74,6 +74,9 @@ export class Terrain {
         }
         case Ground.Dirt: {
           let c = mix(COL.dirt, COL.dirtDark, b * 0.7);
+          const macro = n1(vx * 0.05 + 17, vz * 0.05) * 0.5 + 0.5;
+          c = mix(c, COL.moss, smoothstep(0.55, 0.85, macro) * 0.45);
+          c = mix(c, COL.rockDark, smoothstep(0.82, 0.95, n2(vx * 0.35, vz * 0.35)) * 0.35);
           if (m.trees[i]) c = mix(c, COL.forest, 0.6);
           if (m.shore[i] <= 1) c = mix(c, COL.sand, 0.7);
           return c;
@@ -234,7 +237,7 @@ export class Terrain {
   }
 
   /** Wear a dirt path between two world points. */
-  paintPath(ax: number, az: number, bx: number, bz: number, width = 1.3) {
+  paintPath(ax: number, az: number, bx: number, bz: number, width = 0.8) {
     const attr = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
     const arr = attr.array as Float32Array;
     const len = Math.hypot(bx - ax, bz - az);
@@ -252,7 +255,7 @@ export class Terrain {
           const i = vz * VS + vx;
           if (touched.has(i)) continue;
           const d = Math.hypot(vx - px, vz - pz);
-          const kk = smoothstep(width + 0.8, width * 0.3, d) * 0.6;
+          const kk = smoothstep(width + 0.6, width * 0.3, d) * 0.5;
           if (kk <= 0.05) continue;
           touched.add(i);
           const c = mix(COL.dirt, COL.dirtDark, 0.4 + Math.sin(vx * 1.3 + vz * 2.1) * 0.3);
@@ -273,7 +276,7 @@ export class Terrain {
       z0 = tz * TILE,
       x1 = (tx + size) * TILE,
       z1 = (tz + size) * TILE;
-    const pad = 3.2;
+    const pad = 2.0;
     const dirt = COL.dirt,
       dark = COL.dirtDark;
     for (let vz = Math.max(0, Math.floor(z0 - pad)); vz <= Math.min(WORLD, Math.ceil(z1 + pad)); vz++)
@@ -281,7 +284,7 @@ export class Terrain {
         const dx = Math.max(x0 - vx, 0, vx - x1),
           dz = Math.max(z0 - vz, 0, vz - z1);
         const d = Math.hypot(dx, dz) + Math.sin(vx * 1.7 + vz * 0.9) * 0.5 + Math.cos(vx * 0.6 - vz * 1.3) * 0.4;
-        const k = smoothstep(pad, 0.2, d) * 0.85;
+        const k = smoothstep(pad, 0.2, d) * 0.6;
         if (k <= 0) continue;
         const i = (vz * VS + vx) * 3;
         const c = mix(dirt, dark, 0.5 + Math.sin(vx * 2.1 + vz * 1.7) * 0.5);

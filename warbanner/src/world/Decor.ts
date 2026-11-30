@@ -161,7 +161,8 @@ export class Decor {
           }
         } else if (g === Ground.Dirt && !map.trees[i]) {
           if (rng() < 0.6) place(lists.pebble, x0 + rng() * TILE, z0 + rng() * TILE, 0.6 + rng() * 1.2, 0.02);
-          if (rng() < 0.3) {
+          const clumpD = Math.sin(tx * 0.71 + 3) * Math.cos(tz * 0.47 + 1);
+          if (rng() < (clumpD > 0.3 ? 0.9 : 0.25)) {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.5 + rng() * 0.4);
             tcol.push(new THREE.Color().setHSL(0.16, 0.32, 0.36).multiplyScalar(1.25));
           }

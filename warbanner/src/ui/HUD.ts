@@ -346,6 +346,7 @@ export class HUD {
     const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
+    this.card.classList.toggle('idle', this.cmds.every((c) => !c));
     this.cmds.forEach((c, i) => {
       const b = this.cardBtns[i];
       if (!c) {

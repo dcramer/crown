@@ -320,7 +320,7 @@ export class Effects {
     for (let i = 0; i < 2; i++)
       if (Math.random() < 0.6) {
         const sz = rand(0.35, 0.6) * intensity;
-        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.12, g: 0.1, b: 0.085, r2: 0.4, g2: 0.37, b2: 0.33, a: 0.26, drag: 0.5, rotV: rand(-0.8, 0.8) });
+        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.03, g: 0.025, b: 0.022, r2: 0.26, g2: 0.24, b2: 0.22, a: 0.5, drag: 0.5, rotV: rand(-0.8, 0.8) });
       }
   }
 

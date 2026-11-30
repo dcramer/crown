@@ -728,7 +728,9 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
   farm: (m) => {
     const g = new THREE.Group();
     g.add(at(box(3.8, 0.4, 3.8, m.leather), 0, -0.1, 0));
-    const hut = group(at(cyl(0.75, 0.8, 0.9, 10, m.wood), 0, 0.45, 0), at(cone(1.05, 1.1, 10, m.thatch), 0, 1.45, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 0.35, 0.78));
+    const thatchH = patchFog(m.thatch.clone(), undefined, 'tex');
+    thatchH.color.offsetHSL((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.15);
+    const hut = group(at(cyl(0.75, 0.8, 0.9, 10, m.wood), 0, 0.45, 0), at(cone(1.05, 1.1 + Math.random() * 0.3, 10, thatchH), 0, 1.45, 0), at(box(0.4, 0.6, 0.05, m.black), 0, 0.35, 0.78));
     hut.position.set(-0.9, 0, -0.9);
     g.add(hut);
     for (const [x, z, ry, len] of [
@@ -740,7 +742,13 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
       f.rotation.y = ry;
       g.add(f);
     }
-    g.add(at(box(2.6, 0.04, 2.6, m.woodDark), 0.5, 0.08, 0.5), at(cyl(0.3, 0.3, 0.45, 10, m.hay), 1.1, 0.3, -0.9), at(box(0.8, 0.25, 0.3, m.wood), 0.3, 0.2, 0.9));
+    // trampled pen floor with a feeding trough, haystack and a tilled patch
+    g.add(at(box(2.6, 0.03, 2.6, m.earth), 0.5, 0.02, 0.5), at(cyl(0.3, 0.3, 0.45, 10, m.hay), 1.1, 0.3, -0.9), at(box(0.8, 0.25, 0.3, m.wood), 0.3, 0.2, 0.9));
+    const plot = crops(m, 1.2, 1.2);
+    plot.position.set(-0.9, 0, 1.0);
+    g.add(plot);
+    // team-colour wrap and banner on the hut
+    g.add(at(cyl(0.82, 0.82, 0.2, 10, m.paint, true), -0.9, 0.7, -0.9), at(banner(m, 2.0, 0.4), -1.75, 0, -1.7));
     // a few goats in the pen
     for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
       const goat = goatModel(m, Math.random() < 0.5);

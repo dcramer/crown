@@ -43,11 +43,9 @@ function discMat(team: number) {
     const ctx = c.getContext('2d')!;
     const col = team === 0 ? '61,116,240' : team === 1 ? '216,48,48' : '200,200,200';
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(0,0,0,0.32)');
-    g.addColorStop(0.7, 'rgba(0,0,0,0.22)');
-    g.addColorStop(0.8, `rgba(${col},0.6)`);
-    g.addColorStop(0.88, `rgba(${col},0.55)`);
-    g.addColorStop(0.95, `rgba(${col},0)`);
+    g.addColorStop(0, `rgba(${col},0.22)`);
+    g.addColorStop(0.55, `rgba(${col},0.16)`);
+    g.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
     m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -1154,7 +1152,7 @@ export class Unit extends Entity {
     }
     this.ring.position.set(this.pos.x, (this.def.domain === 'air' ? this.game.map.heightAt(this.pos.x, this.pos.z) : this.def.domain === 'sea' ? SEA_Y : this.pos.y) + 0.12, this.pos.z);
     this.disc.position.copy(this.ring.position).setY(this.ring.position.y - 0.04);
-    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter';
+    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter' && this.def.domain !== 'air';
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
