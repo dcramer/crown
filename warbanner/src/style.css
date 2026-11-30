@@ -2319,3 +2319,14 @@ body.theme-horn .production {
   position: relative;
   z-index: 1;
 }
+/* idle bar: a bigger army roster fills the panel */
+.info-empty .army {
+  gap: 6px 10px !important;
+}
+.info-empty .army img {
+  width: 40px !important;
+  height: 40px !important;
+}
+.info-empty .army span {
+  gap: 4px !important;
+}

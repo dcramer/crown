@@ -521,10 +521,21 @@ export class PixelTerrain {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
           // outcrop reads as a jumble rather than rows of identical stones
           const hr = hash2(sx, sz, 61);
-          if (hr < 0.72) {
+          if (hr < 0.5) {
             const jx = Math.floor((hash2(sx, sz, 62) - 0.5) * 8),
               jy = Math.floor((hash2(sx, sz, 63) - 0.5) * 5);
-            this.stamp(this.boulders[Math.floor(hash2(sx, sz, 64) * this.boulders.length)], sx * 8 + 4 + jx, sz * 8 + 8 + jy, R, hr > 0.36);
+            const bx = sx * 8 + 4 + jx,
+              by = sz * 8 + 8 + jy;
+            // each boulder throws a short shadow down-right onto the grit, so the outcrop has mass
+            for (let yy = 0; yy < 4; yy++)
+              for (let xx = -6; xx <= 7; xx++) {
+                const px = bx + xx + 2,
+                  py = by - 1 + yy;
+                if (px < R.x0 || py < R.y0 || px >= R.x1 || py >= R.y1) continue;
+                if ((xx / 7) ** 2 + ((yy - 1.5) / 2.2) ** 2 > 1) continue;
+                this.put(px, py, (px + py) & 1 ? 0x3e3a30 : 0x48443a);
+              }
+            this.stamp(this.boulders[Math.floor(hash2(sx, sz, 64) * this.boulders.length)], bx, by, R, hr > 0.25);
           }
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
           const ht = hash2(tx, tz, 55);
