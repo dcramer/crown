@@ -90,7 +90,7 @@ export function grade(r: number, g: number, b: number): [number, number, number]
   };
   const band = (x: number, a: number, b2: number) => sm(a - 0.03, a + 0.02, x) * (1 - sm(b2 - 0.02, b2 + 0.03, x));
   const sat = s >= 0.12 ? 1 : 0;
-  const gw = band(h, 0.17, 0.36) * sat;
+  const gw = band(h, 0.195, 0.36) * sat;
   h = h + (h + (0.3 - h) * 0.6 - h) * gw;
   s *= 1 + (0.95 - 1) * gw;
   v *= 1 + (0.7 - 1) * gw;

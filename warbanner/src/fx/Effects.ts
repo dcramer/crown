@@ -498,7 +498,7 @@ export class Effects {
         f.m.position.x += f.vx * dt;
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
-        mm.opacity = Math.min(1, 1.6 * (1 - k));
+        void k;
         mm.color.lerp(new THREE.Color(0xe0e0e0), dt * 0.8);
       }
       const n = f.m.userData.frames as number;

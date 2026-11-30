@@ -108,7 +108,7 @@ export class GameRenderer {
           vec3 hsv = rgb2hsv(c);
           float sat = step(0.12, hsv.y);
           // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
-          float g = band(hsv.x, 0.17, 0.36) * sat;
+          float g = band(hsv.x, 0.195, 0.36) * sat;
           hsv.x = mix(hsv.x, mix(hsv.x, uGreenHue, 0.6), g);
           hsv.y *= mix(1.0, uGreenSat, g);
           hsv.z *= mix(1.0, uGreenVal, g);
