@@ -1507,3 +1507,216 @@ body {
 .info-empty .hint {
   color: #e8dcb8;
 }
+
+/* ==== pixel UI pass =========================================================
+   Everything on screen is pixel art, so the chrome is too: flat fills, hard 2px
+   light/dark bevels and a 2px ink outline, square studs, hard-stop colour bands.
+   No smooth gradients, glows or blurred shadows on interactive elements. */
+:root {
+  --px-ink: #120c06;
+  --bev-lit: var(--gold-hi);
+  --bev-dk: var(--gold-lo);
+}
+
+/* gold frame lines as hard bands */
+.console {
+  border-image: linear-gradient(90deg, var(--gold-lo) 0 33%, var(--gold) 33% 67%, var(--gold-hi) 67%) 1;
+}
+body.theme-horn .console {
+  border-image: linear-gradient(90deg, #6a5032 0 33%, #b9a27a 33% 67%, #e9dfc4 67%) 1;
+}
+.topbar {
+  border-image: linear-gradient(180deg, var(--gold-hi) 0 33%, var(--gold) 33% 67%, var(--gold-lo) 67%) 1;
+}
+
+/* studs: square bosses with a lit and a shaded edge */
+.console::before,
+.console::after,
+body.theme-horn .console::before,
+body.theme-horn .console::after,
+.mm-frame::before,
+.mm-frame::after {
+  border-radius: 0;
+  background: var(--gold);
+  box-shadow:
+    inset 2px 2px 0 var(--gold-hi),
+    inset -2px -2px 0 var(--gold-lo),
+    0 0 0 2px var(--px-ink);
+}
+.console::before,
+.console::after {
+  width: 14px;
+  height: 14px;
+  right: -10px;
+}
+.mm-frame::before,
+.mm-frame::after {
+  width: 10px;
+  height: 10px;
+}
+
+/* minimap frame */
+.mm-frame {
+  border-radius: 0;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 var(--gold-hi),
+    inset -2px -2px 0 var(--gold-lo);
+}
+
+/* gold buttons: menus, dialogs, difficulty, actions */
+.modal button,
+.menu-panel button,
+.opts button,
+.menu-actions .go {
+  border: none;
+  border-radius: 0;
+  background: var(--gold);
+  color: #2a1806;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 var(--gold-hi),
+    inset -2px -2px 0 var(--gold-lo);
+  filter: none;
+}
+.modal button:hover,
+.menu-panel button:hover,
+.opts button:hover,
+.menu-actions .go:hover {
+  background: color-mix(in srgb, var(--gold) 82%, #fff);
+}
+.modal button:active,
+.menu-panel button:active,
+.opts button:active,
+.menu-actions .go:active {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 var(--gold-lo),
+    inset -2px -2px 0 var(--gold-hi);
+}
+.opts button.sel {
+  background: #4a3014;
+  color: #ffe9a8;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 #2a1a08,
+    inset -2px -2px 0 #6a4a22;
+}
+.menu-actions .watch {
+  background: #d9c393;
+  color: #3a2410;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 #f0e2bc,
+    inset -2px -2px 0 #a88c58;
+  border: none;
+}
+.game-menu button.danger {
+  background: #9a3a28;
+  color: #fff0dc;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 #d0705a,
+    inset -2px -2px 0 #5a1e14;
+}
+.game-menu button.toggle > span:last-child {
+  background: #2a1806;
+  color: #ffe9a8;
+}
+
+/* top-bar menu button: a dark carved slot like the resource counters, not a gold slab */
+.menu-btn {
+  border: none;
+  border-radius: 0;
+  padding: 5px 12px;
+  background: #2a2016;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 #4e3e2a,
+    inset -2px -2px 0 #16100a;
+  color: var(--gold-hi);
+}
+.menu-btn:hover {
+  background: #3a2c1e;
+}
+.menu-btn small {
+  color: var(--gold);
+  opacity: 1;
+}
+
+/* command buttons: flat gold frame with a bevel, flat backdrop behind the icon */
+.cmd {
+  border-radius: 0;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 var(--gold-hi),
+    inset -2px -2px 0 var(--gold-lo);
+}
+.cmd img {
+  background: #26324a;
+  box-shadow: inset 0 0 0 1px var(--px-ink);
+}
+body.theme-horn .cmd img {
+  background: #4a2a18;
+}
+.cmd:active {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 2px 2px 0 var(--gold-lo),
+    inset -2px -2px 0 var(--gold-hi);
+}
+
+/* portraits and chips: flat backdrops, no airbrushed vignettes */
+.portrait {
+  background: color-mix(in srgb, var(--team) 35%, #1a1e2a);
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 0 0 0 2px var(--gold-lo);
+}
+.chip img,
+.fcard img,
+.prod img,
+.army img {
+  background: #1e2534;
+}
+
+/* bars: flat fills with a 1px lit top row */
+.bar i,
+.mana-bar i,
+.prog-bar i {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.mana-bar i {
+  background: #3a72e0;
+}
+.prog-bar i {
+  background: #d8a830;
+}
+
+/* main menu parchment: flat sheet in a hard 3-band timber frame */
+.menu-panel {
+  background: #d9c393 !important;
+  border: 6px solid transparent;
+  border-image: linear-gradient(90deg, #2e1a0a 0 33%, #6a4626 33% 67%, #2e1a0a 67%) 1;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 0 0 0 2px #f0e2bc !important;
+}
+.fcard {
+  background: #cdb582;
+  border: 3px solid #a88c58;
+  box-shadow: none;
+}
+.fcard.on {
+  background: #efe0b4;
+  border: 3px solid #6a4a1e;
+  box-shadow: 0 0 0 2px var(--px-ink);
+}
+.fcard:hover {
+  transform: none;
+}

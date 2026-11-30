@@ -236,15 +236,32 @@ function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
   const ctx = src.getContext('2d')!;
   const col = sheet.cols - 1; // the built frame
   const d = ctx.getImageData(col * fw, 0, fw, fh).data;
-  const ox = 5,
-    oy = 3;
-  const p = new Pix(fw + ox, fh + oy);
-  for (let y = 0; y < fh; y++)
-    for (let x = 0; x < fw; x++) if (d[(y * fw + x) * 4 + 3] > 0) p.set(x + ox, y + oy, 0x0c2410);
+  // A cast shadow grounded at the base: each opaque pixel is sheared to the right in proportion
+  // to its height above the building's foot row, which itself does not move. (The old shadow was
+  // the whole silhouette shifted down-right, so a band of it lay *below* the base and the
+  // building looked like it was floating.)
+  let base = 0;
+  for (let y = fh - 1; y >= 0 && !base; y--)
+    for (let x = 0; x < fw; x++)
+      if (d[(y * fw + x) * 4 + 3] > 0) {
+        base = y;
+        break;
+      }
+  const K = 0.42;
+  const ox = Math.ceil(base * K) + 1;
+  const p = new Pix(fw + ox, fh);
+  for (let y = 0; y <= base; y++)
+    for (let x = 0; x < fw; x++)
+      if (d[(y * fw + x) * 4 + 3] > 0) {
+        const sx = x + Math.round((base - y) * K);
+        // squash the sheared shadow toward the base so it lies on the ground, not up a wall
+        const sy = base - Math.round((base - y) * 0.55);
+        p.set(sx, sy, 0x0c2410);
+      }
   const t = makeTexture(p.toCanvas());
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
-  m.scale.set((fw + ox) / PPU, (fh + oy) / PPU, 1);
-  m.position.set(body.position.x + ox / 2 / PPU, body.position.y - oy / 2 / PPU, body.position.z - 0.02);
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false }));
+  m.scale.set((fw + ox) / PPU, fh / PPU, 1);
+  m.position.set(body.position.x + ox / 2 / PPU, body.position.y, body.position.z - 0.02);
   m.renderOrder = -3;
   return m;
 }
