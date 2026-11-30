@@ -99,7 +99,8 @@ canvas.cur-build {
     radial-gradient(ellipse at 30% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
     radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.45), transparent 70%),
     var(--panel-tex, linear-gradient(180deg, var(--panel-a), var(--panel-b)));
-  background-size: auto, auto, 256px 256px;
+  background-size: auto, auto, 192px 192px;
+  image-rendering: pixelated;
   box-shadow:
     inset 0 0 0 2px var(--gold-lo),
     inset 0 0 0 3px var(--gold),

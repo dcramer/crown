@@ -878,60 +878,56 @@ export class HUD {
 
 // ---------------------------------------------------------------------------
 
-/** Carved stone blocks (Crown) or adzed timber planks (Horn) for the console. */
+/**
+ * Console texture in the art pack's own palette and pixel scale: flagstones for
+ * the Crown, rough planks for the Horn. Drawn at 1:1 and scaled up crisply.
+ */
 function panelTexture(f: 'crown' | 'horn') {
+  const S = 64;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = S;
   const ctx = c.getContext('2d')!;
-  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const px = (x: number, y: number, col: string) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, 1, 1);
+  };
+  const h = (x: number, y: number) => {
+    const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
   if (f === 'crown') {
-    ctx.fillStyle = '#1d2229';
-    ctx.fillRect(0, 0, 256, 256);
-    const rows = 8,
-      rh = 256 / rows;
-    for (let r = 0; r < rows; r++) {
-      let x = r % 2 ? -24 : 0;
-      while (x < 256) {
-        const w = rnd(40, 70);
-        const v = rnd(52, 70);
-        const g = ctx.createLinearGradient(0, r * rh, 0, r * rh + rh);
-        g.addColorStop(0, `rgb(${v + 14},${v + 18},${v + 24})`);
-        g.addColorStop(1, `rgb(${v - 10},${v - 8},${v - 4})`);
-        ctx.fillStyle = g;
-        ctx.fillRect(x + 2, r * rh + 2, w - 4, rh - 4);
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.fillRect(x + 2, r * rh + 2, w - 4, 2);
-        for (let k = 0; k < 18; k++) {
-          ctx.fillStyle = `rgba(0,0,0,${rnd(0.05, 0.15)})`;
-          ctx.fillRect(x + rnd(4, w - 6), r * rh + rnd(4, rh - 6), rnd(1, 4), rnd(1, 3));
-        }
-        x += w;
+    ctx.fillStyle = '#5d5d64';
+    ctx.fillRect(0, 0, S, S);
+    for (let r = 0; r < 8; r++) {
+      const off = (r & 1) * 5;
+      for (let x = -off; x < S; x += 10) {
+        const shade = h(x, r) < 0.33 ? '#55555c' : h(x, r) > 0.75 ? '#68686f' : '#5d5d64';
+        ctx.fillStyle = shade;
+        ctx.fillRect(x + 1, r * 8 + 1, 9, 7);
+        ctx.fillStyle = '#6f6f77';
+        ctx.fillRect(x + 1, r * 8 + 1, 9, 1);
+        ctx.fillStyle = '#3c3c42';
+        ctx.fillRect(x, r * 8, 1, 8);
+        ctx.fillRect(x, r * 8, 10, 1);
+        if (h(x + 3, r * 7) > 0.6) px(x + 3 + Math.floor(h(x, r * 3) * 5), r * 8 + 3 + Math.floor(h(r, x) * 3), '#4a4a50');
       }
     }
   } else {
-    ctx.fillStyle = '#2a1b10';
-    ctx.fillRect(0, 0, 256, 256);
-    const planks = 6,
-      pw = 256 / planks;
-    for (let i = 0; i < planks; i++) {
-      const v = rnd(70, 95);
-      ctx.fillStyle = `rgb(${v},${v * 0.66},${v * 0.42})`;
-      ctx.fillRect(i * pw + 2, 0, pw - 4, 256);
-      for (let k = 0; k < 40; k++) {
-        ctx.strokeStyle = `rgba(30,15,5,${rnd(0.1, 0.3)})`;
-        ctx.lineWidth = rnd(0.5, 2);
-        const x = i * pw + rnd(4, pw - 4);
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + rnd(-3, 3), 80, x + rnd(-3, 3), 170, x + rnd(-2, 2), 256);
-        ctx.stroke();
-      }
-      for (const y of [rnd(20, 60), rnd(180, 230)]) {
-        ctx.fillStyle = 'rgba(20,10,4,0.5)';
-        ctx.beginPath();
-        ctx.ellipse(i * pw + pw / 2, y, 5, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.fillStyle = '#6b4a2c';
+    ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 8; i++) {
+      const x = i * 8;
+      const base = h(i, 1) < 0.5 ? '#7a5634' : '#704e2f';
+      ctx.fillStyle = base;
+      ctx.fillRect(x + 1, 0, 7, S);
+      ctx.fillStyle = '#3a2614';
+      ctx.fillRect(x, 0, 1, S);
+      ctx.fillStyle = '#86603a';
+      ctx.fillRect(x + 1, 0, 1, S);
+      for (let y = 0; y < S; y += 3) if (h(i, y) > 0.7) px(x + 2 + Math.floor(h(y, i) * 5), y, '#5e4127');
+      const ky = Math.floor(h(i, 9) * 56) + 4;
+      px(x + 4, ky, '#3a2614');
+      px(x + 4, ky + 1, '#3a2614');
     }
   }
   return c.toDataURL();
