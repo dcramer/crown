@@ -856,7 +856,7 @@ export class HUD {
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${FACTIONS[b.faction].name} lie broken.` : `${FACTIONS[a.faction].name} have fallen.`} Time ${m}:${String(s).padStart(2, '0')}</p>
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${FACTIONS[b.faction].name} are broken.` : `${FACTIONS[a.faction].name} have fallen.`} Time ${m}:${String(s).padStart(2, '0')}</p>
       <table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
       ${rows.map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`).join('')}
       </table><div class="row"><button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;

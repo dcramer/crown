@@ -2323,7 +2323,7 @@ body.theme-horn .production {
 .info-empty .army {
   gap: 6px 10px !important;
 }
-.info-empty .army img {
+.info-empty .army > span > img {
   width: 40px !important;
   height: 40px !important;
 }
@@ -2409,4 +2409,51 @@ body.theme-horn .production {
 .modal p {
   font-family: 'Alegreya Sans', sans-serif;
   font-size: 17px;
+}
+/* key art: champions stand clear of the menu panel */
+.keyart .crown .ka-champ {
+  left: 13vw !important;
+}
+.keyart .horn .ka-champ {
+  right: 13vw !important;
+}
+.keyart .side {
+  z-index: 0;
+}
+.keyart .ka-champ {
+  z-index: 1;
+}
+/* command card: enabled icons bright and filling their buttons */
+.cmd:not(.disabled):not(.empty) img {
+  filter: brightness(1.18) saturate(1.1);
+}
+.cmd img {
+  padding: 1px;
+}
+/* multi-select chips: larger portraits */
+.multi {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)) !important;
+}
+.chip img {
+  width: 100% !important;
+  height: 58px !important;
+  object-fit: contain !important;
+}
+
+/* end screen: legible stats on the stone panel */
+.modal.end .sub {
+  font-size: 20px !important;
+  color: #fff4d8 !important;
+  text-shadow: 0 2px 0 #000 !important;
+}
+.modal.end table {
+  font-size: 18px;
+  background: rgba(16, 10, 4, 0.72);
+  box-shadow: 0 0 0 2px var(--px-ink);
+}
+.modal.end td,
+.modal.end th {
+  color: #fff4d8;
+  text-shadow: 0 1px 0 #000;
+  padding: 3px 8px;
 }
