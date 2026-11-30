@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
+import { explosionSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
@@ -473,7 +473,7 @@ export class Effects {
   }
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number) {
     if (this.sfx.length > 260) return;
-    const m = kind === 'boom' ? objectSprite('goblin-bomber', 16, 128, 16, 16, 3) : objectSprite('fireball', 0, 0, 16, 16, 2);
+    const m = kind === 'boom' ? explosionSprite() : objectSprite('fireball', 0, 0, 16, 16, 2);
     if (kind === 'bigflame') m.scale.multiplyScalar(2);
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     m.renderOrder = 12;

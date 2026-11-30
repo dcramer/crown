@@ -132,6 +132,7 @@ export function crownTownHall(): Pix {
 import type { BuildingKey, Faction } from '../core/defs';
 import { CROWN_HERO } from './hero/crown';
 import { HORN_HERO } from './hero/horn';
+import { NEUTRAL_HERO } from './hero/neutral';
 
 export interface Hero {
   /** Pixels the art rises above the footprint (canvas is size*16 wide, size*16 + top tall). */
@@ -142,5 +143,5 @@ export interface Hero {
 }
 
 export function heroFor(f: Faction, k: BuildingKey): Hero | null {
-  return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? null;
+  return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? null;
 }

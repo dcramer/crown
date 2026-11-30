@@ -7,6 +7,7 @@ import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { UNITS } from '../core/defs';
 import { Pix } from './Pix';
+import { explosionStrip } from './props';
 import { BUILDING_STAGES, type Stage } from './mwBuildings';
 import { PPU } from '../render/Renderer';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
@@ -404,5 +405,19 @@ export function puffSprite(dark = false): THREE.Mesh {
   m.scale.set(16 / PPU, 16 / PPU, 1);
   m.renderOrder = 11;
   m.userData.frames = 4;
+  return m;
+}
+
+let boomTex: THREE.Texture | null = null;
+/** Five 32×32 frames of a blast (flash → fireball → smoke ring → drifting smoke). */
+export function explosionSprite(): THREE.Mesh {
+  if (!boomTex) boomTex = makeTexture(explosionStrip().toCanvas());
+  const tex = boomTex.clone();
+  tex.repeat.set(1 / 5, 1);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(32 / PPU, 32 / PPU, 1);
+  m.renderOrder = 25;
+  m.userData.frames = 5;
   return m;
 }

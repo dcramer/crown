@@ -9,6 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
+import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -82,12 +83,10 @@ export class PixelTerrain {
     const base = [1, 3, 2].map((c) => fix(cell('trees', c, 0)));
     this.leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)].map(stampOf);
     this.pines = [fix(cell('pines', 1, 0)), tint(fix(cell('pines', 1, 0)), 0.8)].map(stampOf);
-    // a low dark stump with a pale cut top (the pack's stumps read as fence posts)
-    const st = new Pix(16, 16);
-    st.stamp(4, 10, ['.kkkkk.', 'kccccck', 'kbcbcbk', 'kbbbbbk', '.kkkkk.'], { k: 0x171717, c: 0xd3a061, b: 0x50391c });
-    this.stumps = [stampOf(st)];
-    this.bushes = [0, 1, 2].map((c) => stampOf(cell('rocks', c, 1)));
-    this.boulders = [0, 1, 2].map((c) => stampOf(cell('rocks', c, 0)));
+    // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
+    this.stumps = stumpStamps().map(stampOf);
+    this.bushes = bushStamps().map(stampOf);
+    this.boulders = boulderStamps().map(stampOf);
     this.tiles = {
       grass: [cell('grass', 1, 0), cell('grass-tex', 0, 0), cell('grass-tex', 0, 1)],
       grassAlt: cell('grass', 2, 0),
@@ -392,11 +391,11 @@ export class PixelTerrain {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,
             cy = tz * 16 + 14;
-          if (this.felled[i]) this.stamp(this.stumps[0], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
-          else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * 3)], cx, cy, R, ht > 0.5);
+          if (this.felled[i]) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
+          else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * this.boulders.length)], cx, cy, R, ht > 0.5);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
-            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * 3)], cx, cy, R, ht < 0.012);
-            else if (ht < 0.015) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * 3)], cx, cy, R);
+            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
+            else if (ht < 0.015) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx, cy, R);
           }
         }
       }
