@@ -107,6 +107,11 @@ export class Doll {
         if (edgeUp && !edgeDn) step = 3;
         else if (edgeDn && !edgeUp) step = 1;
         if (edgeRt && !edgeUp) step = Math.min(step, 1);
+        // contact shadow: just below/right of a part drawn in front (head over torso, arm over body)
+        const dl = at(x - 1, y - 1);
+        if ((up && up.group > c.group && up.group >= 0) || (dl && dl.group > c.group && dl.group >= 0)) step = Math.max(0, step - 1);
+        // a second highlight pixel on broad lit tops gives rounder volume
+        else if (step === 3 && dn && dn.ramp === c.ramp && at(x, y + 2)?.ramp === c.ramp && (x + y) % 3 === 0) step = 3;
         out.set(x, y, c.ramp[step]);
       }
     out.outline(INK);

@@ -296,10 +296,11 @@ export class PixelTerrain {
           }
           // the surf rim is bright white foam, edged by the pale shallows
           if (band === 0) {
-            const foam = e > 0.02 && e < 0.07 && hash2(x >> 1, y, 83) < 0.55;
-            wc = foam ? 0xf2f6ee : this.tile(T.water[1], x, y);
+            // a 2-3px foam band hugging the shore, broken into clumps, over darker shallows
+            const foam = e < 0.075 && hash2(x >> 1, y >> 1, 83) < 0.7;
+            wc = foam ? (e < 0.035 ? 0xf2f6ee : 0xc8e0e4) : 0x3e86a8;
           }
-          this.put(x, y, wc, true, band === 0);
+          this.put(x, y, wc, true, band === 0 && e < 0.06);
           continue;
         }
         const e = 0.5 - w;
@@ -422,6 +423,7 @@ export class PixelTerrain {
             cy = tz * 16 + 14;
           if (this.felled[i] && ht < 0.6) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
           else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * this.boulders.length)], cx, cy, R, ht > 0.5);
+          else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
             else if (ht < 0.015) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx, cy, R);
@@ -437,6 +439,18 @@ export class PixelTerrain {
       tz = (y - 7) >> 4;
     if (tx < 0 || tz < 0) return false;
     return !!m.trees[tz * N + tx] && !m.trees[(y >> 4) * N + (x >> 4)];
+  }
+
+  /** A land tile with water on three sides or more: a point for shore rocks. */
+  private headland(tx: number, tz: number) {
+    const m = this.map;
+    if (!m.isLandTile(tx, tz) || m.trees[tz * N + tx] || m.occupied[tz * N + tx]) return false;
+    let w = 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const g = m.groundAt(tx + dx, tz + dz);
+      if (g === Ground.Water || g === Ground.Shallow) w++;
+    }
+    return w >= 4;
   }
 
   private nearRock(tx: number, tz: number) {

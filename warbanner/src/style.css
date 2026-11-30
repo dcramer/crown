@@ -1172,3 +1172,15 @@ body.theme-horn .card {
 
 /* pixel art: never smooth sprites or portraits */
 img, canvas { image-rendering: pixelated; }
+
+/* pixel-font text images sit on the baseline like text */
+.pxt { display: inline; line-height: 1.3; }
+.pxt img { vertical-align: middle; }
+.prod small, .ledger b { overflow: visible !important; text-overflow: clip !important; }
+.pxt img { image-rendering: pixelated; }
+
+/* text images must not inherit icon/portrait sizing */
+.pxt img { width: auto !important; height: auto !important; object-fit: initial !important; border: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; }
+.ledger b, .topbar .pxt { white-space: nowrap; }
+.console h1, .console .faction-head { white-space: nowrap; letter-spacing: 0; }
+.ledger { width: 100% !important; padding: 8px 8px !important; gap: 6px 8px !important; box-sizing: border-box; }

@@ -8,6 +8,7 @@ import type { Entity } from '../entities/Entity';
 import { glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
+import { pixelizeHud } from './pixelFont';
 
 interface Cmd {
   icon: string;
@@ -74,6 +75,7 @@ export class HUD {
     document.body.style.setProperty('--panel-tex', `url(${panelTexture(faction)})`);
     this.root = h('div', 'hud');
     document.body.appendChild(this.root);
+    pixelizeHud(this.root);
     this.overlay = h('canvas', 'overlay');
     this.octx = this.overlay.getContext('2d')!;
     this.textLayer = h('div', 'text-layer');

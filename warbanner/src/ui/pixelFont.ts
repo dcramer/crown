@@ -1,0 +1,130 @@
+/**
+ * A 5×7 bitmap font so HUD text sits on the same pixel grid as the art. Text nodes
+ * inside marked HUD containers are swapped for crisp, cached <img> renderings.
+ */
+const G: Record<string, string[]> = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####'],
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
+  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  N: ['#...#', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  V: ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '#.#.#', '.#.#.'],
+  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
+  Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
+  '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
+  '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
+  '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
+  '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  '6': ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'],
+  '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+  '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
+  '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'],
+  ' ': ['...', '...', '...', '...', '...', '...', '...'],
+  '.': ['.', '.', '.', '.', '.', '.', '#'],
+  ',': ['..', '..', '..', '..', '..', '.#', '#.'],
+  ':': ['.', '#', '.', '.', '.', '#', '.'],
+  '/': ['....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....'],
+  '-': ['....', '....', '....', '####', '....', '....', '....'],
+  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
+  "'": ['#', '#', '.', '.', '.', '.', '.'],
+  '!': ['#', '#', '#', '#', '#', '.', '#'],
+  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
+  '(': ['.#', '#.', '#.', '#.', '#.', '#.', '.#'],
+  ')': ['#.', '.#', '.#', '.#', '.#', '.#', '#.'],
+  '%': ['##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##'],
+  '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
+  F1: [],
+};
+
+const cache = new Map<string, string>();
+
+/** Render text as a crisp pixel-font image (data URL), `scale` screen pixels per font pixel. */
+export function pixelText(text: string, color: string, scale = 2): { url: string; w: number; h: number } {
+  const s = text.toUpperCase();
+  const key = `${s}|${color}|${scale}`;
+  const widths = [...s].map((ch) => (G[ch] ?? G['?'])[0].length);
+  const w = widths.reduce((a, b) => a + b + 1, 0) + 1;
+  const h = 9;
+  let url = cache.get(key);
+  if (!url) {
+    const c = document.createElement('canvas');
+    c.width = w * scale;
+    c.height = h * scale;
+    const ctx = c.getContext('2d')!;
+    let x = 1;
+    [...s].forEach((ch, i) => {
+      const g = G[ch] ?? G['?'];
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass === 0 ? 'rgba(0,0,0,0.85)' : color;
+        g.forEach((row, y) => {
+          for (let gx = 0; gx < row.length; gx++) if (row[gx] === '#') ctx.fillRect((x + gx + (pass ? 0 : 1)) * scale, (1 + y + (pass ? 0 : 1)) * scale, scale, scale);
+        });
+      }
+      x += widths[i] + 1;
+    });
+    url = c.toDataURL();
+    cache.set(key, url);
+  }
+  return { url, w: w * scale, h: h * scale };
+}
+
+const SEL = '.topbar, .console, .msgs';
+
+/** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
+export function pixelizeHud(root: HTMLElement) {
+  const convert = (el: Element) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.textContent ?? '').trim()) nodes.push(n as Text);
+    for (const t of nodes) {
+      const parent = t.parentElement;
+      if (!parent || parent.closest('button, .tip')) continue;
+      const style = getComputedStyle(parent);
+      // resource counters get the big 3x digits; everything else 2x so it fits its panel
+      const scale = parent.closest('.topbar') ? 3 : 2;
+      // one image per word, so long lines still wrap like text
+      const span = document.createElement('span');
+      span.className = 'pxt';
+      span.innerHTML = t
+        .textContent!.trim()
+        .split(/\s+/)
+        .map((word) => {
+          const img = pixelText(word, style.color, scale);
+          return `<img src="${img.url}" width="${img.w}" height="${img.h}" alt="${word.replace(/"/g, '')}"/>`;
+        })
+        .join(' ');
+      t.replaceWith(span);
+    }
+  };
+  const run = () => root.querySelectorAll(SEL).forEach(convert);
+  run();
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      run();
+    });
+  }).observe(root, { subtree: true, childList: true, characterData: true });
+}
