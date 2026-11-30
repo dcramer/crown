@@ -1193,3 +1193,17 @@ img, canvas { image-rendering: pixelated; }
 .info-empty .hint { text-wrap: balance; }
 
 .menu-btn small { margin-left: 8px; }
+
+/* empty command slots are carved sockets (recessed, lit lower lip), so an idle or
+   partly filled card reads as a deliberate 3x3 well grid rather than blank stone */
+.cmd.empty,
+.card.idle .cmd.empty {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.34));
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.55),
+    inset 0 -2px 0 rgba(255, 220, 150, 0.16),
+    inset 2px 0 0 rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 220, 150, 0.14);
+}

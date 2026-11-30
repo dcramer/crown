@@ -397,16 +397,10 @@ export class Effects {
       this.flash(pos, 0xff7a2a, 7 * intensity, 0.35);
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
-    if (Math.random() < 0.5) this.spriteFx(intensity > 1.2 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6));
+    // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
+    if (Math.random() < 0.22) this.spriteFx(intensity > 1.2 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6));
     if (Math.random() < 0.08) this.puff(pos.x + rand(-0.25, 0.25), pos.y + 1.4 * intensity, pos.z, true, rand(1.6, 2.2));
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
-    return;
-    if (Math.random() < 0.18) this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 0.6, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.6, 0.6), vy: rand(2, 4), vz: rand(-0.6, 0.6), life: rand(0.8, 1.4), size: rand(0.06, 0.12), r: 2.2, g: 0.9, b: 0.2, gravity: -0.5 });
-    for (let i = 0; i < 2; i++)
-      if (Math.random() < 0.6) {
-        const sz = rand(0.35, 0.6) * intensity;
-        this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y + 1.6 * intensity, z: pos.z + rand(-0.3, 0.3), vx: rand(0.4, 1.1), vy: rand(1.4, 2.4), vz: rand(-0.4, 0.4), life: rand(2.2, 3.6), size: sz, sizeEnd: sz * rand(3, 4.5), r: 0.42, g: 0.4, b: 0.4, r2: 0.7, g2: 0.7, b2: 0.7, a: 0.6, drag: 0.5, rotV: rand(-0.8, 0.8) });
-      }
   }
 
   magicMote(pos: THREE.Vector3, faction: Faction) {

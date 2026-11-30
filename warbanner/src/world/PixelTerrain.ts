@@ -48,6 +48,8 @@ export class PixelTerrain {
   private wear = new Float32Array(N * N);
   private leafy: Stamp[] = [];
   private pines: Stamp[] = [];
+  private leafyCrown: Stamp[] = [];
+  private pinesCrown: Stamp[] = [];
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
@@ -76,13 +78,53 @@ export class PixelTerrain {
         const r = (v >> 16) & 255,
           g = (v >> 8) & 255,
           b = v & 255;
-        if (g > r && b > r * 1.25 && b > 100) q.px[i] = 0x1000000 | (b > 170 ? 0x8ad67a : 0x5d9c56);
+        // mint highlights become a warm leaf-green; bright trunks become deep bark
+        if (g > r && b > r * 1.25 && b > 100) q.px[i] = 0x1000000 | (b > 170 ? 0x74b048 : 0x4e8a46);
+        else if (r > g && g > b && r > 120) q.px[i] = 0x1000000 | (Math.round(r * 0.6) << 16) | (Math.round(g * 0.55) << 8) | Math.round(b * 0.55);
       }
       return q;
     };
+    // crown-only variant for trees inside a wood: no trunk, so the canopy reads as one mass
+    const crown = (p: Pix) => {
+      const q = p.clone();
+      const isInk = (v: number) => (v & 0xffffff) === 0x171717;
+      for (let i = 0; i < q.px.length; i++) {
+        const v = q.px[i];
+        if (!v || isInk(v)) continue;
+        const r = (v >> 16) & 255,
+          g = (v >> 8) & 255;
+        if (r >= g) q.px[i] = 0;
+      }
+      // drop ink left floating once the trunk is gone
+      for (let y = 0; y < q.h; y++)
+        for (let x = 0; x < q.w; x++) {
+          const v = q.px[y * q.w + x];
+          if (!v || !isInk(v)) continue;
+          let solid = false;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const xx = x + dx,
+              yy = y + dy;
+            const u = xx < 0 || yy < 0 || xx >= q.w || yy >= q.h ? 0 : q.px[yy * q.w + xx];
+            if (u && !isInk(u)) solid = true;
+          }
+          if (!solid) q.px[y * q.w + x] = 0;
+        }
+      return q;
+    };
     const base = [1, 3, 2].map((c) => fix(cell('trees', c, 0)));
-    this.leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)].map(stampOf);
-    this.pines = [fix(cell('pines', 1, 0)), tint(fix(cell('pines', 1, 0)), 0.8)].map(stampOf);
+    const leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)];
+    // pines: the pack's minty needles recoloured to a deep conifer green, darker than the groves
+    const PINE: Record<number, number> = { 0xb1e898: 0x8cbc5c, 0x7fe19b: 0x4f9046, 0x69ca97: 0x346a36 };
+    const pine0 = cell('pines', 1, 0).clone();
+    for (let i = 0; i < pine0.px.length; i++) {
+      const t = PINE[pine0.px[i] & 0xffffff];
+      if (pine0.px[i] && t !== undefined) pine0.px[i] = 0x1000000 | t;
+    }
+    const pines = [fix(pine0), tint(fix(pine0), 0.8)];
+    this.leafy = leafy.map(stampOf);
+    this.pines = pines.map(stampOf);
+    this.leafyCrown = leafy.map((p) => stampOf(crown(p)));
+    this.pinesCrown = pines.map((p) => stampOf(crown(p)));
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
@@ -269,7 +311,10 @@ export class PixelTerrain {
         const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
         const w = this.field(x, y, isW) + jit;
         if (w > 0.5) {
-          const shore = this.field(x, y, (_g, i) => Math.min(7, this.depth[i]));
+          // domain-warped so depth contours and currents meander instead of stepping on the tile grid
+          const qx = Math.round(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.25 + 40, y * 0.25) - 0.5) * 26))),
+            qy = Math.round(Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.25, y * 0.25 + 40) - 0.5) * 26)));
+          const shore = this.field(qx, qy, (_g, i) => Math.min(7, this.depth[i]));
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
@@ -277,9 +322,11 @@ export class PixelTerrain {
           let band = dv < 1.8 ? 1 : dv < 3.2 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
-            const cur = this.noise(this.noiseB, (x & ~1) * 0.9 + 20, (y & ~1) * 1.6 + 20);
-            if (cur > 0.66) band -= 1;
-            else if (cur < 0.3 && band < 4) band += 1;
+            const cur = this.noise(this.noiseB, (qx & ~1) * 0.9 + 20, (qy & ~1) * 1.6 + 20);
+            // dithered seams, like the depth bands, so patches never show a hard stepped edge
+            const cv = cur + (bayer(x, y) - 0.5) * 0.12;
+            if (cv > 0.66) band -= 1;
+            else if (cv < 0.3 && band < 4) band += 1;
           }
           if (e < 0.09) band = 0;
           else if (e < 0.15 && band > 1) band = 1;
@@ -317,8 +364,14 @@ export class PixelTerrain {
           this.put(x, y, this.tile(T.rock, x, y));
           continue;
         }
-        const dirt = this.field(x, y, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit;
+        // 2px-cluster rag on the earth line so pads and paths never read as smooth scallops
+        const dirt = this.field(x, y, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         const hb = hash2(x, y, 77);
+        // grass tufts overhang the earth: 1x2 blades poking over the rim
+        if (dirt > 0.5 && dirt < 0.525 && hash2(x, y >> 1, 79) < 0.45) {
+          this.put(x, y, (y & 1) === 0 ? GRASS[1][2] : GRASS[0][1]);
+          continue;
+        }
         if (dirt > 0.5) {
           // warm trodden earth: mid brown, specks of light grit and dark pebbles, a darker rim at the grass line
           let c = DIRT[2];
@@ -377,7 +430,8 @@ export class PixelTerrain {
         if (leafy(x + 1, y) || ink(x + 1, y)) n++;
         if (leafy(x, y - 1)) n++;
         if (leafy(x, y + 1)) n++;
-        if (n >= 3) fix.push(x, y);
+        const deep = this.map.trees[tile - 1] && this.map.trees[tile + 1] && this.map.trees[tile - N] && this.map.trees[tile + N];
+        if (n >= 3 || (deep && n >= 2 && (x + y) % 3 !== 0)) fix.push(x, y);
       }
     for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x2f5a2c);
   }
@@ -416,11 +470,15 @@ export class PixelTerrain {
         if (m.trees[i]) {
           let edge = 0;
           for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!m.trees[(tz + dz) * N + tx + dx]) edge++;
-          const pine = edge > 0 ? h < 0.3 : h < 0.12;
+          // one species per stand: pinewoods and broadleaf groves in broad patches
+          const stand = this.noise(this.noiseB, tx * 4 + 160, tz * 4 + 90);
+          const pine = stand > 0.56 ? h > 0.06 : h < 0.03;
           const pick = hash2(sx, sz, 54);
           // edges keep the bright crowns; the deep interior is darker
           const idx = pine ? (edge ? 0 : 1) : edge ? Math.floor(pick * 3) : 3 + Math.floor(pick * 4);
-          const set = pine ? this.pines : this.leafy;
+          // a tree with wood in front of it shows only its crown
+          const below = sz + 1 < N * 2 && m.trees[((sz + 1) >> 1) * N + tx] && m.trees[Math.min(N - 1, tz + 1) * N + tx];
+          const set = pine ? (below ? this.pinesCrown : this.pines) : below ? this.leafyCrown : this.leafy;
           this.stamp(set[Math.min(set.length - 1, idx)], bx, by, R, h > 0.5);
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
           const ht = hash2(tx, tz, 55);

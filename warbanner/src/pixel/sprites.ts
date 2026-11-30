@@ -166,22 +166,56 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
     ctx.drawImage(sheet.canvas, 0, 0);
     const d = ctx.getImageData(0, 0, c.width, c.height);
     const a = d.data;
-    const amt = stage === 1 ? 0.28 : 0.55;
+    // scorch decals: a few irregular burns per frame that char the art (darken, keep its
+    // detail) with a dithered fringe; heavy damage adds broken holes glowing with embers
+    const hash = (n: number) => {
+      const v = Math.sin(n * 91.7 + 13.3) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const fw = sheet.fw,
+      fh = sheet.fh;
+    const n = stage === 1 ? 2 : 4;
+    const char = new Float32Array(c.width * c.height);
+    const hole = new Uint8Array(c.width * c.height);
+    for (let fy = 0; fy < c.height; fy += fh)
+      for (let fx = 0; fx < c.width; fx += fw)
+        for (let i = 0; i < n; i++) {
+          const k = i * 7.1 + stage * 3.3;
+          const cx = fx + fw * (0.22 + hash(k) * 0.56),
+            cy = fy + fh * (0.3 + hash(k + 1) * 0.55);
+          const r = fw * (stage === 1 ? 0.1 : 0.13) * (0.8 + hash(k + 2) * 0.5);
+          for (let y = Math.max(fy, Math.floor(cy - r * 1.4)); y < Math.min(fy + fh, cy + r * 1.4); y++)
+            for (let x = Math.max(fx, Math.floor(cx - r * 1.6)); x < Math.min(fx + fw, cx + r * 1.6); x++) {
+              // lumpy outline: radius wobbles with angle
+              const ang = Math.atan2(y - cy, x - cx);
+              const rr = r * (1 + 0.28 * Math.sin(ang * 3 + k) + 0.15 * Math.sin(ang * 5 + k * 2));
+              const dd = Math.hypot((x - cx) / 1.25, y - cy) / rr;
+              const j = y * c.width + x;
+              if (dd < 1) char[j] = Math.max(char[j], 1 - dd);
+              if (stage === 2 && i < 2 && dd < 0.32) hole[j] = 1;
+            }
+        }
     for (let y = 0; y < c.height; y++)
       for (let x = 0; x < c.width; x++) {
-        const o = (y * c.width + x) * 4;
-        if (!a[o + 3]) continue;
-        // clustered soot: blotches on a coarse hash, dithered at their edges
-        const h1 = Math.sin((x >> 2) * 12.99 + (y >> 2) * 78.23) * 43758.5;
-        const blot = h1 - Math.floor(h1);
-        const h2 = Math.sin(x * 3.1 + y * 7.7) * 9999;
-        const fine = h2 - Math.floor(h2);
-        if (blot < amt && (blot < amt * 0.6 || fine < 0.5)) {
-          const dark = fine < 0.35;
-          a[o] = dark ? 22 : 52;
-          a[o + 1] = dark ? 20 : 42;
-          a[o + 2] = dark ? 28 : 36;
+        const j = y * c.width + x,
+          o = j * 4;
+        if (!a[o + 3] || !char[j]) continue;
+        const f = char[j];
+        const grain = hash(x * 13 + y * 157);
+        if (hole[j]) {
+          // a burnt-through hole: black, with ember pixels
+          const ember = grain < 0.18;
+          a[o] = ember ? 232 : 26;
+          a[o + 1] = ember ? 120 : 20;
+          a[o + 2] = ember ? 40 : 18;
+          continue;
         }
+        // fringe dithers out so the burn has a ragged, painted edge
+        if (f < 0.35 && grain > f / 0.35) continue;
+        const k = f > 0.5 ? 0.38 : 0.6;
+        a[o] = Math.round(a[o] * k * 0.95);
+        a[o + 1] = Math.round(a[o + 1] * k * 0.88);
+        a[o + 2] = Math.round(a[o + 2] * k * 0.85);
       }
     ctx.putImageData(d, 0, 0);
     t = makeTexture(c);
