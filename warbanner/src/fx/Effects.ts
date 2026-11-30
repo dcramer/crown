@@ -251,7 +251,7 @@ export class Effects {
       this.glow.spawn({ x: pos.x, y: pos.y + rand(0, 0.5) * scale, z: pos.z, vx: Math.cos(a) * sp, vy: rand(1, 3.5) * scale, vz: Math.sin(a) * sp, life: rand(0.3, 0.6), size: rand(0.8, 1.4) * Math.sqrt(scale), sizeEnd: rand(1.6, 2.4) * Math.sqrt(scale), r: 1.7, g: 0.62, b: 0.14, a: 0.55, r2: 1, g2: 0.2, b2: 0.05, drag: 3 });
     }
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
-    for (let i = 0; i < 10 + scale * 8; i++)
+    for (let i = 0; i < 6 + scale * 5; i++)
       this.smoke.spawn({ x: pos.x + rand(-0.7, 0.7) * scale, y: pos.y + rand(0.2, 1.2) * scale, z: pos.z + rand(-0.7, 0.7) * scale, vx: rand(-1.4, 1.4) * scale, vy: rand(0.8, 2.6) * scale, vz: rand(-1.4, 1.4) * scale, life: rand(1.4, 2.8), size: rand(0.5, 0.9) * scale, sizeEnd: rand(1.8, 3) * scale, r: 0.14, g: 0.12, b: 0.11, r2: 0.45, g2: 0.42, b2: 0.39, a: 0.4, drag: 1.4, rotV: rand(-0.8, 0.8) });
     for (let i = 0; i < 6 * scale; i++) this.tongue(pos.x + rand(-0.6, 0.6) * scale, pos.y, pos.z + rand(-0.6, 0.6) * scale, scale * rand(0.8, 1.4));
     this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
@@ -303,7 +303,7 @@ export class Effects {
 
   /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
   private tongue(x: number, y: number, z: number, s: number) {
-    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.35, 0.6), size: rand(0.38, 0.62) * s, sizeEnd: rand(0.1, 0.2) * s, r: 1.0, g: 0.9, b: 0.75, r2: 0.75, g2: 0.4, b2: 0.3, a: 0.95, rot: rand(-0.15, 0.15), drag: 1.2 });
+    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.4, 0.7), size: rand(0.6, 0.95) * s, sizeEnd: rand(0.12, 0.25) * s, r: 1.2, g: 1.05, b: 0.9, r2: 0.85, g2: 0.42, b2: 0.3, a: 1, rot: rand(-0.15, 0.15), drag: 1.2 });
   }
 
   flame(pos: THREE.Vector3, s = 1) {

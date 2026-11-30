@@ -99,7 +99,7 @@ function humanoid(o: HumanoidOpts): Humanoid {
     at(box(0.07, 0.07, 0.03, o.m.gold), 0, 0.04, 0.155 * bulk),
   );
   const head = at(new THREE.Group(), 0, 0.72, 0.02);
-  head.scale.setScalar(1.3);
+  head.scale.setScalar(1.42);
   head.add(sphere(0.15, o.m.skin, 12, 9));
   if (o.horn) {
     // snout + brow
@@ -112,7 +112,7 @@ function humanoid(o: HumanoidOpts): Humanoid {
   const armR = at(new THREE.Group(), 0.29 * bulk, shoulderY, 0);
   const armL = at(new THREE.Group(), -0.29 * bulk, shoulderY, 0);
   for (const arm of [armR, armL]) {
-    add(arm, at(sphere(0.09 * bulk, o.arms, 8, 6), 0, 0, 0), at(box(0.12 * bulk, 0.3, 0.13 * bulk, o.arms), 0, -0.15, 0), at(box(0.11 * bulk, 0.26, 0.12 * bulk, o.arms), 0, -0.4, 0.0), at(sphere(0.06 * bulk, o.m.skin, 6, 5), 0, -0.55, 0));
+    add(arm, at(sphere(0.09 * bulk, o.arms, 8, 6), 0, 0, 0), at(box(0.12 * bulk, 0.3, 0.13 * bulk, o.arms), 0, -0.15, 0), at(box(0.11 * bulk, 0.26, 0.12 * bulk, o.arms), 0, -0.4, 0.0), at(sphere(0.085 * bulk, o.m.skin, 6, 5), 0, -0.55, 0));
     torso.add(arm);
   }
   const handR = marker(0, -0.55, 0);
@@ -312,7 +312,7 @@ function quadruped(o: { body: THREE.Material; len: number; h: number; w: number;
     [1, -1],
   ]) {
     const leg = at(new THREE.Group(), sx * o.w * 0.3, o.leg + 0.05, sz * o.len * 0.32);
-    add(leg, at(box(0.13, o.leg * 0.55, 0.15, o.body), 0, -o.leg * 0.25, 0), at(box(0.1, o.leg * 0.5, 0.1, o.body), 0, -o.leg * 0.72, 0), at(box(0.12, 0.08, 0.14, o.m.black), 0, -o.leg + 0.02, 0.02));
+    add(leg, at(box(0.19, o.leg * 0.55, 0.21, o.body), 0, -o.leg * 0.25, 0), at(box(0.15, o.leg * 0.5, 0.15, o.body), 0, -o.leg * 0.72, 0), at(box(0.18, 0.1, 0.2, o.m.black), 0, -o.leg + 0.03, 0.02));
     legs.push(leg);
     g.add(leg);
   }

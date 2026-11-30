@@ -136,7 +136,7 @@ export class GameRenderer {
 
     this.bloom = new BloomEffect({
       intensity: 0.9,
-      luminanceThreshold: 1.05,
+      luminanceThreshold: 1.25,
       luminanceSmoothing: 0.25,
       mipmapBlur: true,
       radius: 0.72,

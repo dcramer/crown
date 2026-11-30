@@ -13,7 +13,7 @@ function thinRing() {
   c.width = c.height = 128;
   const ctx = c.getContext('2d')!;
   ctx.strokeStyle = 'white';
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.arc(64, 64, 58, 0, Math.PI * 2);
   ctx.stroke();

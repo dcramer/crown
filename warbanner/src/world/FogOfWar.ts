@@ -71,7 +71,7 @@ export class FogOfWar {
       for (let z = z0; z <= z1; z++)
         for (let x = x0; x <= x1; x++) {
           const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
-          const v = Math.min(1, Math.max(0, (r - d) / 1.2 + 0.6));
+          const v = Math.min(1, Math.max(0, (r - d) / 2.2 + 0.6));
           const i = z * N + x;
           if (v > vis[i]) vis[i] = v;
           if (v > 0.3) this.explored[i] = 1;

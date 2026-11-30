@@ -92,7 +92,7 @@ export class Building extends Entity {
     if (key === 'shipyard') this.facing = this.waterFacing();
     else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
-    for (let i = 0; i < 4; i++) this.firePts.push(new THREE.Vector3(rand(-0.35, 0.35) * this.size * TILE, this.model.height * rand(0.3, 0.6), rand(-0.35, 0.35) * this.size * TILE));
+    for (let i = 0; i < 6; i++) this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), this.model.height * rand(0.45, 0.7), rand(-0.3, 0.3) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     if (!built) this.makeScaffold();
     this.ring.scale.set(this.size * TILE * 1.08, 1, this.size * TILE * 1.08);
@@ -406,11 +406,11 @@ export class Building extends Entity {
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
       if (hpf < 0.5 && !this.neutral) {
-        const n = hpf < 0.25 ? 3 : 1;
+        const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
           if (Math.random() < 0.8) {
             tmp.copy(this.firePts[i]).add(this.pos);
-            g.fx.burn(tmp, hpf < 0.25 ? 1.25 : 0.8);
+            g.fx.burn(tmp, (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + this.size * 0.15));
           }
         }
       }
