@@ -1047,8 +1047,9 @@ body.theme-horn .card {
 
 .ledger {
   width: 92%;
-  font-size: 16px;
-  gap: 5px 14px;
+  font-size: 18px;
+  font-weight: 700;
+  gap: 6px 14px;
   padding: 10px 12px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 220, 150, 0.2);
@@ -1058,7 +1059,7 @@ body.theme-horn .card {
   color: #fff4d8;
 }
 .info-empty .hint {
-  font-size: 13px;
+  font-size: 15px;
   color: rgba(240, 225, 195, 0.7);
 }
 .army {
@@ -1154,7 +1155,8 @@ body.theme-horn .card {
 }
 .prod small {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;

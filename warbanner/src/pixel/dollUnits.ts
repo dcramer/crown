@@ -117,9 +117,9 @@ export const MARAUDER: FigureSpec = {
     side: part(5, 0, '.nn.......', '..nhhhhh..', '..hhhhhhh.', '..hhhhhhh.', '..ooooooo.', '.ooooookoo', '.oooooooo.', '.ooooooon.', '..ooooooo.', '...oooo...'),
   },
   torso: {
-    down: part(6, 0, 'ffoooooooff', 'ffoootooooff', '.oootttoooo.', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
+    down: part(6, 0, 'ttooooooott', 'tfoootoooooft', '.oootttoooo.', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
     up: part(6, 0, 'ffoooooooff', 'ffoooooooooff', '.ooooooooo..', '.ooooooooo..', '.bbbbbbbbb..', '.fffffffff..'),
-    side: part(3, 0, 'ffooot', 'fooott', '.ooooo', '.oooo.', '.bbbb.', '.ffff.'),
+    side: part(3, 0, 'ttooot', 'tfoott', '.ooooo', '.oooo.', '.bbbb.', '.ffff.'),
   },
   arm: part(1, 0, 'oo', 'oo', 'oo', 'oo'),
   weapon: axe,
@@ -256,7 +256,7 @@ export const SPEARHURLER: FigureSpec = {
     side: part(5, 0, '.tt.......', '.tthhhhh..', 'hhhhhhhhh.', 'oooooooooo', 'ooooooookoo', 'oooooooooo', '.ooooooon.', '..oooooo..', '...oooo...'),
   },
   torso: {
-    down: part(5, 0, 'ffoooooooff', 'fbbbbbbbbf.', '.bboooobb..', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
+    down: part(5, 0, 'ttoooooootf', 'tbbbbbbbbt.', '.bboooobb..', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
     up: part(5, 0, 'ffoooooooff', 'fbdddddbbf.', '.bdddddbb..', '.oooooooo.', '.tttttttt.', '.ffffffff.'),
     side: part(3, 0, 'ffooo.', 'fbbbbb', '.bbooo', '.oooo.', '.tttt.', '.ffff.'),
   },

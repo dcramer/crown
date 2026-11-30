@@ -14,7 +14,7 @@ import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
-  [0x3f7a3a, 0x4e8c44, 0x5d9c56, 0x6aae5e],
+  [0x4e8c44, 0x5d9c56, 0x6aae5e, 0x76ba68],
   [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
   [0x6fb35f, 0x7ec46c, 0x8ad67a, 0x9be08a],
 ];
@@ -84,7 +84,7 @@ export class PixelTerrain {
     this.leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)].map(stampOf);
     this.pines = [fix(cell('pines', 1, 0)), tint(fix(cell('pines', 1, 0)), 0.8)].map(stampOf);
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
-    this.stumps = stumpStamps().map(stampOf);
+    this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
     this.boulders = boulderStamps().map(stampOf);
     this.tiles = {
@@ -329,7 +329,7 @@ export class PixelTerrain {
         }
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
-        const patch = nB > 0.6 ? 1 : nB < 0.36 ? -1 : 0;
+        const patch = nB > 0.64 ? 1 : nB < 0.3 ? -1 : 0;
         let k = 2 + patch * 0;
         if (hb < 0.16) k = 1; // darker blade
         else if (hb > 0.9) k = 3; // lit blade tip
@@ -339,7 +339,7 @@ export class PixelTerrain {
 
         // wildflowers, sparse
         const fl = hash2(x >> 2, y >> 2, 91);
-        if (fl < 0.014 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.005 ? 0xf4f4f4 : fl < 0.01 ? 0xe8c560 : 0xd987c8;
+        if (fl < 0.01 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.006 ? 0xf4f4f4 : 0xe8c560;
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
         this.put(x, y, c);
@@ -419,7 +419,7 @@ export class PixelTerrain {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,
             cy = tz * 16 + 14;
-          if (this.felled[i]) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
+          if (this.felled[i] && ht < 0.6) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
           else if (m.ground[i] === Ground.Rock) this.stamp(this.boulders[Math.floor(ht * this.boulders.length)], cx, cy, R, ht > 0.5);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);

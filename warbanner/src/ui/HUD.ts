@@ -354,8 +354,9 @@ export class HUD {
     const key = jobs.map((b) => `${b.id}:${b.queue[0]?.key ?? 'site'}:${Math.floor((b.queue[0]?.progress ?? b.progress) * 20)}`).join('|') + idle;
     if (key === this.prodKey) return;
     this.prodKey = key;
-    this.prodEl.style.display = idle ? '' : 'none';
-    if (!idle) return;
+    // no empty "town is idle" box: the panel only appears when something is being made
+    this.prodEl.style.display = idle && jobs.length ? '' : 'none';
+    if (!idle || !jobs.length) return;
     const f = this.me.faction;
     this.prodEl.innerHTML = `<div class="prod-title">${jobs.length ? 'In production' : 'Your town is idle'}</div>${jobs
       .map((b) => {
