@@ -114,7 +114,8 @@ export class GameMap {
       this.mines.push({ tx, tz, gold });
       if (both) this.mines.push({ tx: mirror(tx, 3), tz: mirror(tz, 3), gold });
     };
-    addMine(16, 68, 30000); // main
+    addMine(16, 68, 35000); // main
+    addMine(36, 85, 20000); // natural expansion, a short walk east of the main
     addMine(9, 18, 25000); // NW corner expansion (mirrors to SE)
     addMine(46, 46, 25000, false); // island
     const addOil = (tx: number, tz: number) => {
@@ -172,7 +173,7 @@ export class GameMap {
     // Forests: noise, dense near edges, clear around bases, mines and paths.
     const keepClear: { x: number; z: number; r: number }[] = [];
     for (const s of this.starts) keepClear.push({ x: s.tx + 2, z: s.tz + 2, r: 10.5 });
-    for (const m of this.mines) keepClear.push({ x: m.tx + 1.5, z: m.tz + 1.5, r: m.gold < 30000 ? 9 : 4.2 });
+    for (const m of this.mines) keepClear.push({ x: m.tx + 1.5, z: m.tz + 1.5, r: m.gold < 35000 ? 9 : 4.2 });
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
         if (!this.isLandTile(x, z)) continue;
