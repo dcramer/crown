@@ -356,8 +356,11 @@ export class HUD {
   private renderProduction() {
     const g = this.game;
     const idle = !g.selection.some((e) => !e.dead);
-    const jobs = idle ? this.me.buildings.filter((b) => !b.dead && (b.queue.length || !b.built)).slice(0, 6) : [];
-    const key = jobs.map((b) => `${b.id}:${b.queue[0]?.key ?? 'site'}:${Math.floor((b.queue[0]?.progress ?? b.progress) * 20)}`).join('|') + idle;
+    const allJobs = idle ? this.me.buildings.filter((b) => !b.dead && (b.queue.length || !b.built)) : [];
+    // three rows fit the panel; the rest are summarised so the list never runs into the frame
+    const jobs = allJobs.slice(0, 3);
+    const more = allJobs.length - jobs.length;
+    const key = more + ':' + jobs.map((b) => `${b.id}:${b.queue[0]?.key ?? 'site'}:${Math.floor((b.queue[0]?.progress ?? b.progress) * 20)}`).join('|') + idle;
     if (key === this.prodKey) return;
     this.prodKey = key;
     // no empty "town is idle" box: the panel only appears when something is being made
@@ -372,7 +375,7 @@ export class HUD {
         const label = !b.built ? b.name : q.kind === 'unit' ? unitName(f, q.key as UnitKey, this.me.researched) : q.kind === 'upgrade' ? BUILDING_NAMES[f][q.key as BuildingKey] : RESEARCH_NAMES[f][q.key as ResearchKey];
         return `<div class="prod" data-id="${b.id}"><img src="${icon}"/><div><small>${label}${b.queue.length > 1 ? ` +${b.queue.length - 1}` : ''}</small><div class="bar prog-bar"><i style="width:${p * 100}%"></i></div></div></div>`;
       })
-      .join('')}`;
+      .join('')}${more > 0 ? `<div class="prod-more">+${more} more</div>` : ''}`;
     this.prodEl.querySelectorAll<HTMLElement>('.prod').forEach((el) => {
       el.onclick = () => {
         const b = this.me.buildings.find((x) => x.id === Number(el.dataset.id));
@@ -649,23 +652,16 @@ export class HUD {
     for (const e of show) {
       if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
       if (e.team === 2 && e instanceof Building) continue;
-      // just above the top edge of the sprite itself (the model's first child is its body quad)
-      const body = e.model.root.children[0];
-      if (body) {
-        body.getWorldPosition(p);
-        p.y += Math.abs(body.scale.y) / 2 + 0.45;
-      } else {
-        p.copy(e.pos);
-        p.y += e.model.height + 0.4;
-      }
+      // on the top edge of the selection marker, so bar and brackets read as one unit
+      p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind) continue;
       const w = Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       const f = e.hp / e.maxHp;
       ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 5);
+      ctx.fillRect(s.x - w / 2 - 1, s.y - 3, w + 2, 6);
       ctx.fillStyle = hpColor(f);
-      ctx.fillRect(s.x - w / 2, s.y, w * f, 3);
+      ctx.fillRect(s.x - w / 2, s.y - 2, w * f, 4);
       if (e instanceof Unit && e.maxMana && e.team === g.localTeam) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);

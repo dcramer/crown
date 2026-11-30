@@ -6,7 +6,20 @@ import type { Model } from './model';
 let nextId = 1;
 let ringTex: THREE.Texture | null = null;
 /** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
-const ringGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 1, 0, -0.5, 1, 0, -0.5, 1, 0, -0.5, 0, 0], 3));
+// selection marker: four corner brackets around the sprite (a full box cut through neighbours)
+const B = 0.24;
+const ringGeo = new THREE.BufferGeometry().setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(
+    [
+      [-0.5, 0, -0.5 + B, 0], [-0.5, 0, -0.5, B],
+      [0.5, 0, 0.5 - B, 0], [0.5, 0, 0.5, B],
+      [-0.5, 1, -0.5 + B, 1], [-0.5, 1, -0.5, 1 - B],
+      [0.5, 1, 0.5 - B, 1], [0.5, 1, 0.5, 1 - B],
+    ].flatMap(([x0, y0, x1, y1]) => [x0, y0, 0, x1, y1, 0]),
+    3,
+  ),
+);
 const ringMats = new Map<string, THREE.LineBasicMaterial>();
 
 function thinRing() {

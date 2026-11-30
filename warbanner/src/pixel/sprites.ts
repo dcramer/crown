@@ -247,21 +247,24 @@ function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
         base = y;
         break;
       }
-  const K = 0.42;
+  const K = 0.55;
   const ox = Math.ceil(base * K) + 1;
-  const p = new Pix(fw + ox, fh);
+  const p = new Pix(fw + ox, fh + 2);
   for (let y = 0; y <= base; y++)
     for (let x = 0; x < fw; x++)
       if (d[(y * fw + x) * 4 + 3] > 0) {
         const sx = x + Math.round((base - y) * K);
         // squash the sheared shadow toward the base so it lies on the ground, not up a wall
-        const sy = base - Math.round((base - y) * 0.55);
+        const sy = base - Math.round((base - y) * 0.3);
         p.set(sx, sy, 0x0c2410);
       }
+  // contact darkening: a 1px band just under the foot row (the row itself is covered by the
+  // building), so the base meets the ground instead of ending on a hard cut-out line
+  for (let x = 0; x < fw; x++) if (d[(base * fw + x) * 4 + 3] > 0) p.set(x + 1, base + 1, 0x0c2410);
   const t = makeTexture(p.toCanvas());
   const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false }));
-  m.scale.set((fw + ox) / PPU, fh / PPU, 1);
-  m.position.set(body.position.x + ox / 2 / PPU, body.position.y, body.position.z - 0.02);
+  m.scale.set((fw + ox) / PPU, (fh + 2) / PPU, 1);
+  m.position.set(body.position.x + ox / 2 / PPU, body.position.y - 1 / PPU, body.position.z - 0.02);
   m.renderOrder = -3;
   return m;
 }
@@ -294,12 +297,12 @@ function buildingShadow(size: number) {
 let unitShadowTex: THREE.Texture | null = null;
 function unitShadow(w: number) {
   if (!unitShadowTex) {
-    const p = new Pix(12, 5);
-    p.ellipse(6, 2.5, 6, 2.5, 0x0c2410);
+    const p = new Pix(14, 6);
+    p.ellipse(7, 3, 7, 3, 0x0c2410);
     unitShadowTex = makeTexture(p.toCanvas());
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
-  m.scale.set(w / PPU, 5 / PPU, 1);
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.62, depthWrite: false, depthTest: false }));
+  m.scale.set(w / PPU, 6 / PPU, 1);
   m.renderOrder = -2;
   return m;
 }
@@ -340,7 +343,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(body);
   let shadow: THREE.Mesh | null = null;
   if (domain === 'land') {
-    const sh = unitShadow(sheet.fw >= 40 ? 28 : Math.min(sheet.fw, 14));
+    const sh = unitShadow(sheet.fw >= 40 ? 28 : 16);
     sh.position.set(0.1, -0.05, -0.01);
     root.add(sh);
   }

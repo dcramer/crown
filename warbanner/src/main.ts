@@ -46,7 +46,7 @@ function menu() {
   const card = (f: Faction, blurb: string) =>
     `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
   el.innerHTML = `
-    <div class="logo">WARBANNER</div>
+    <div class="logo"></div>
     <div class="tagline">Crown &amp; Horn</div>
     <div class="menu-panel">
       <div class="factions">
@@ -63,7 +63,13 @@ function menu() {
     </div>
     <div class="foot">One map · 1 versus 1 · Gold, lumber &amp; oil · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
-  void import('./ui/pixelFont').then((m) => m.pixelizeHud(el));
+  void import('./ui/pixelFont').then((m) => {
+    const logo = m.pixelLogo('Warbanner', 13);
+    el.querySelector('.logo')!.innerHTML = `<img src="${logo.url}" width="${logo.w}" height="${logo.h}" alt="Warbanner"/>`;
+    const tag = m.pixelText('Crown & Horn', '#f4e6c0', 4);
+    el.querySelector('.tagline')!.innerHTML = `<img src="${tag.url}" width="${tag.w}" height="${tag.h}" alt="Crown and Horn"/>`;
+    m.pixelizeHud(el);
+  });
   el.querySelectorAll<HTMLElement>('.fcard').forEach((c) => {
     c.onclick = () => {
       faction = c.dataset.f as Faction;
