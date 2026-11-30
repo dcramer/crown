@@ -434,12 +434,13 @@ export class PixelTerrain {
     this.softenCanopy(R);
   }
 
-  /** Inside a wood, ink between overlapping crowns becomes a deep-green seam: crowns stay distinct, not hard-outlined. */
+  /** Inside a wood, ink between crowns becomes a deep-green seam: the stand reads as one dark mass outlined only at its rim. */
   private softenCanopy(R: Rect) {
     const d = this.data;
+    // ink of any tree variant: the darker interior variants are tinted, so their ink is 0x101010–0x171717
     const ink = (x: number, y: number) => {
       const o = (y * SIZE + x) * 4;
-      return d[o] === 0x17 && d[o + 1] === 0x17 && d[o + 2] === 0x17;
+      return d[o] === d[o + 1] && d[o + 1] === d[o + 2] && d[o] <= 0x17;
     };
     const leafy = (x: number, y: number) => {
       const o = (y * SIZE + x) * 4;
@@ -456,7 +457,9 @@ export class PixelTerrain {
         if (leafy(x + 1, y) || ink(x + 1, y)) n++;
         if (leafy(x, y - 1)) n++;
         if (leafy(x, y + 1)) n++;
-        if (n >= 3) fix.push(x, y);
+        // deep inside a stand every crown seam goes deep green, so only the stand's rim keeps black ink
+        const deep = this.map.trees[tile - 1] && this.map.trees[tile + 1] && this.map.trees[tile - N] && this.map.trees[tile + N];
+        if (n >= 3 || (deep && n >= 2)) fix.push(x, y);
       }
     for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x1c361b);
   }
