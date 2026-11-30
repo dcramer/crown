@@ -51,7 +51,7 @@ function menu() {
     <div class="tagline">Crown &amp; Horn</div>
     <div class="menu-panel">
       <div class="factions">
-        ${card('crown', 'Knights, longbowmen and arcane magi beneath banners of blue and gold.')}
+        ${card('crown', 'Knights, longbowmen and arcane magi beneath the banners of Valmire.')}
         ${card('horn', 'Horned marauders, tusk riders and hexers who answer only to the war drum.')}
       </div>
       <div class="opts">Difficulty

@@ -96,6 +96,7 @@ export class ParticleSystem {
       uniforms: { uTex: { value: texture }, uFowTex: fowUniforms.uFowTex, uFowOn: fowUniforms.uFowOn },
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       vertexShader: /* glsl */ `
         attribute vec3 iPos;
@@ -124,8 +125,17 @@ export class ParticleSystem {
         varying vec2 vUv;
         varying vec4 vCol;
         varying float vFow;
+        float bayer(vec2 p) {
+          p = mod(floor(p), 4.0);
+          int i = int(p.y) * 4 + int(p.x);
+          float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+          return (m[i] + 0.5) / 16.0;
+        }
         void main() {
+          // glow in three hard-edged steps, dithered between them
           float a = texture2D(uTex, vUv).a * vCol.a * smoothstep(0.35, 0.6, vFow);
+          a = floor(a * 3.0 + bayer(gl_FragCoord.xy)) / 3.0;
+          if (a <= 0.0) discard;
           gl_FragColor = vec4(vCol.rgb * a, 1.0);
         }`
         : /* glsl */ `
@@ -133,10 +143,22 @@ export class ParticleSystem {
         varying vec2 vUv;
         varying vec4 vCol;
         varying float vFow;
+        float bayer(vec2 p) {
+          p = mod(floor(p), 4.0);
+          int i = int(p.y) * 4 + int(p.x);
+          float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+          return (m[i] + 0.5) / 16.0;
+        }
         void main() {
+          // opaque pixels, dithered out where the puff is thin; colours posterized
           vec4 t = texture2D(uTex, vUv);
-          float a = t.a * vCol.a;
-          gl_FragColor = vec4(vCol.rgb * t.rgb * vFow, a * smoothstep(0.3, 0.6, vFow));
+          float a = t.a * vCol.a * smoothstep(0.3, 0.6, vFow);
+          if (a < bayer(gl_FragCoord.xy) * 0.85 + 0.08) discard;
+          vec3 c = vCol.rgb * t.rgb * vFow;
+          c = floor(c * 6.0 + 0.5) / 6.0;
+          // a dark rim where the puff thins out, like an outline
+          if (a < 0.3) c *= 0.7;
+          gl_FragColor = vec4(c, 1.0);
         }`,
     });
     this.mesh = new THREE.Mesh(this.geo, mat);

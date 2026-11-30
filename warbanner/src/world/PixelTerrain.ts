@@ -12,7 +12,7 @@ import { cell } from '../pixel/mw';
 
 const TPX = 16;
 const SIZE = N * TPX;
-const NG = SIZE / 4 + 2;
+const NG = SIZE / 2 + 2;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -208,7 +208,14 @@ export class PixelTerrain {
         }
         const dirt = this.field(x, y, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit;
         if (dirt > 0.5) {
-          this.put(x, y, this.tile(T.dirt[Math.floor(hash2(tx, tz, 61) * 4) & 3], x, y));
+          let c = this.tile(T.dirt[0], x, y);
+          const hd = hash2(tx, tz, 61);
+          if (hd > 0.7) {
+            const tf = T.dirt[hd > 0.85 ? 2 : 3];
+            const v = this.tile(tf, x, y);
+            if (v !== this.tile(tf, 0, 0)) c = v;
+          }
+          this.put(x, y, c);
           continue;
         }
         // grass: plain tiles in broad patches of two greens, tufts sprinkled in
@@ -311,7 +318,7 @@ export class PixelTerrain {
       for (let x = tx - 1; x <= tx + size; x++) {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         const inside = x >= tx && x < tx + size && z >= tz && z < tz + size;
-        this.wear[z * N + x] = Math.max(this.wear[z * N + x], inside ? 0.75 : 0.42);
+        this.wear[z * N + x] = Math.max(this.wear[z * N + x], inside ? 0.62 : 0.2);
       }
     this.touch(tx - 1, tz - 1, tx + size, tz + size);
   }
@@ -328,7 +335,7 @@ export class PixelTerrain {
         tz = Math.floor((z0 + ((z1 - z0) * i) / n) / TILE);
       if (tx < 0 || tz < 0 || tx >= N || tz >= N) continue;
       if (this.map.ground[tz * N + tx] !== Ground.Grass) continue;
-      this.wear[tz * N + tx] = Math.max(this.wear[tz * N + tx], 0.62);
+      this.wear[tz * N + tx] = Math.max(this.wear[tz * N + tx], 0.58);
       a = Math.min(a, tx);
       b = Math.min(b, tz);
       c = Math.max(c, tx);

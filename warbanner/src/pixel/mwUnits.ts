@@ -147,8 +147,32 @@ function sheepFrames(): MWFrames {
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
 }
 
+// Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
+const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0xbc4e4e, T: 0xa43434, b: 0xd3a061, B: 0xbc8b4d, w: 0xf4f4f4, g: 0x818181, r: 0xbc4e4e, R: 0xa43434 };
+const ORNITHOPTER = [
+  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '.kkkkkkbbkkkkkk.', 'kccccckbbkccccck', 'kTTTTTkbbkTTTTTk', '.kkkkkkbbkkkkkk.', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
+  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '...kkkkbbkkkk...', '..kccckbbkccck..', '..kTTTkbbkTTTk..', '...kkkkbbkkkk...', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
+];
+const BALLOON = [
+  ['....kkkkkkkk....', '..kkrrrrrrrrkk..', '.krrrrwwwwrrrrk.', '.krrrwwwwwwrrrk.', 'krrrrwkwwkwrrrrk', 'krrrrwwwwwwrrrrk', '.krrrrwkkwrrrrk.', '.kRrrrwwwwrrrRk.', '..kRRrrrrrrRRk..', '...kkRRRRRRkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+];
+
+function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
+  const mk = (r: string[], dy = 0) => {
+    const p = new Pix(16, 16);
+    p.stamp(0, dy, r, SCOUT_KEY);
+    return teamed(p, team);
+  };
+  const a = mk(rows[0]),
+    b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.4, 170), tint(a, 0.7), tint(a, 0.5)]);
+  return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
+}
+
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   if (k === 'critter') return sheepFrames();
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
