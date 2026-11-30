@@ -96,10 +96,10 @@ canvas.cur-build {
 .modal .panel,
 .menu-panel {
   background:
-    radial-gradient(ellipse at 30% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 22px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 44px),
-    linear-gradient(180deg, var(--panel-a), var(--panel-b));
+    radial-gradient(ellipse at 30% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.45), transparent 70%),
+    var(--panel-tex, linear-gradient(180deg, var(--panel-a), var(--panel-b)));
+  background-size: auto, auto, 256px 256px;
   box-shadow:
     inset 0 0 0 2px var(--gold-lo),
     inset 0 0 0 3px var(--gold),
@@ -110,11 +110,78 @@ canvas.cur-build {
 body.theme-horn .console,
 body.theme-horn .topbar,
 body.theme-horn .modal .panel {
-  background:
-    radial-gradient(ellipse at 30% 0%, rgba(255, 220, 180, 0.06), transparent 60%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0 3px, transparent 3px 31px),
-    repeating-linear-gradient(90deg, rgba(255, 200, 140, 0.04) 0 1px, transparent 1px 7px),
-    linear-gradient(180deg, var(--panel-a), var(--panel-b));
+  box-shadow:
+    inset 0 0 0 2px #3a2412,
+    inset 0 0 0 4px #9a7a4a,
+    inset 0 0 0 6px #1a0f06,
+    inset 0 2px 30px rgba(0, 0, 0, 0.6),
+    0 8px 30px rgba(0, 0, 0, 0.6);
+}
+/* gilded border + corner bosses on the console */
+.console {
+  border-right: 6px solid transparent;
+  border-image: linear-gradient(180deg, var(--gold-hi), var(--gold) 20%, var(--gold-lo) 50%, var(--gold) 80%, var(--gold-hi)) 1;
+}
+.console::before,
+.console::after {
+  content: '';
+  position: absolute;
+  right: -14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6d0, var(--gold) 40%, var(--gold-lo) 75%, #1a0c00);
+  box-shadow: 0 2px 4px #000;
+  z-index: 2;
+}
+.console::before {
+  top: 40px;
+}
+.console::after {
+  bottom: 12px;
+}
+body.theme-horn .console {
+  border-image: linear-gradient(180deg, #e9dfc4, #b9a27a 30%, #6a5032 60%, #e9dfc4) 1;
+}
+body.theme-horn .console::before,
+body.theme-horn .console::after {
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #d8c8a0 45%, #6a5032);
+  border-radius: 40% 40% 50% 50%;
+}
+.info,
+.card {
+  background-image: radial-gradient(circle, rgba(255, 220, 150, 0.35) 1.6px, transparent 2px), radial-gradient(circle, rgba(255, 220, 150, 0.35) 1.6px, transparent 2px), radial-gradient(circle, rgba(255, 220, 150, 0.35) 1.6px, transparent 2px), radial-gradient(circle, rgba(255, 220, 150, 0.35) 1.6px, transparent 2px), linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42));
+  background-position: 5px 5px, calc(100% - 5px) 5px, 5px calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), 0 0;
+  background-repeat: no-repeat;
+  background-size: 6px 6px, 6px 6px, 6px 6px, 6px 6px, auto;
+}
+.realm {
+  font-family: 'Cinzel', serif;
+  font-weight: 800;
+  color: var(--gold-hi);
+  font-size: 14px;
+  text-shadow: 0 1px 0 #000;
+}
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 14px;
+  width: 80%;
+  margin-top: 8px;
+  font-family: 'Alegreya Sans', serif;
+  font-size: 14px;
+  text-align: left;
+  color: var(--dim);
+}
+.ledger b {
+  color: var(--ink);
+  text-align: right;
+}
+.info-empty .hint {
+  margin-top: 8px;
+  font-family: 'Alegreya Sans', serif;
+  font-style: italic;
+  color: rgba(230, 210, 170, 0.5);
 }
 
 .console {
@@ -229,7 +296,7 @@ body.theme-horn .modal .panel {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--team) 45%, #445), #0b0d10 80%);
+  background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--team) 60%, #889), color-mix(in srgb, var(--team) 25%, #222) 55%, #0b0d10 95%);
 }
 .who {
   flex: 1;
@@ -347,7 +414,7 @@ body.theme-horn .modal .panel {
   width: 100%;
   aspect-ratio: 4/3;
   object-fit: cover;
-  background: radial-gradient(ellipse at 50% 40%, #3a4458, #0b0d10 80%);
+  background: radial-gradient(ellipse at 50% 35%, #7d93b8, #2c3a52 55%, #0b0d10 95%);
 }
 .chip .bar {
   height: 5px;
@@ -382,12 +449,15 @@ body.theme-horn .modal .panel {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: radial-gradient(ellipse at 50% 35%, #4a5462, #12151a 85%);
-  box-shadow: inset 0 0 0 1px #000;
+  background: radial-gradient(ellipse at 50% 30%, #7d93b8 0%, #3c4b66 45%, #141a26 95%);
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
 body.theme-horn .cmd img {
-  background: radial-gradient(ellipse at 50% 35%, #5a4430, #170f09 85%);
+  background: radial-gradient(ellipse at 50% 30%, #b07a52 0%, #6a3a24 45%, #1e0f08 95%);
 }
 .cmd kbd {
   position: absolute;
@@ -423,7 +493,9 @@ body.theme-horn .cmd img {
   top: 0;
   left: var(--con-w);
   right: 0;
-  height: 38px;
+  height: 44px;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, var(--gold-lo), var(--gold-hi) 50%, var(--gold-lo)) 1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -473,7 +545,7 @@ body.theme-horn .cmd img {
 .messages {
   position: absolute;
   left: calc(var(--con-w) + 16px);
-  top: 50px;
+  top: 58px;
   display: flex;
   flex-direction: column;
   gap: 2px;

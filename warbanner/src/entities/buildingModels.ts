@@ -35,8 +35,66 @@ function wave(root: THREE.Object3D, t: number) {
   });
 }
 
-function plinth(g: THREE.Group, m: Mats, S: number, mat?: THREE.Material) {
-  g.add(at(box(S - 0.2, 1.2, S - 0.2, mat ?? m.stoneDark), 0, -0.45, 0));
+/** Packed-earth pad with an irregular cobble rim and clutter around the base. */
+function plinth(g: THREE.Group, m: Mats, S: number, _mat?: THREE.Material) {
+  g.add(at(box(S - 0.3, 1.2, S - 0.3, m.earth), 0, -0.56, 0));
+  const half = S / 2 - 0.2;
+  const step = 0.42;
+  for (let t = -half; t < half; t += step) {
+    for (const [x, z] of [
+      [t, -half],
+      [half, t],
+      [-t, half],
+      [-half, -t],
+    ]) {
+      if (Math.random() < 0.18) continue;
+      const w = 0.22 + Math.random() * 0.22;
+      const c = rbox(w, 0.12 + Math.random() * 0.08, w * (0.7 + Math.random() * 0.5), 0.05, Math.random() < 0.5 ? m.stone : m.stoneDark);
+      c.position.set(x + (Math.random() - 0.5) * 0.12, 0.03, z + (Math.random() - 0.5) * 0.12);
+      c.rotation.y = Math.random() * 3;
+      g.add(c);
+    }
+  }
+  clutter(g, m, S);
+}
+
+function barrel(m: Mats) {
+  return group(at(cyl(0.2, 0.2, 0.46, 10, m.wood), 0, 0.23, 0), at(torus(0.205, 0.02, Math.PI * 2, m.iron, 4, 12), 0, 0.1, 0, HALF_PI), at(torus(0.205, 0.02, Math.PI * 2, m.iron, 4, 12), 0, 0.36, 0, HALF_PI));
+}
+function crate(m: Mats) {
+  return group(at(box(0.42, 0.42, 0.42, m.woodDark), 0, 0.21, 0), at(box(0.44, 0.06, 0.06, m.wood), 0, 0.21, 0.21, 0, 0, 0.75), at(box(0.44, 0.06, 0.06, m.wood), 0, 0.21, 0.21, 0, 0, -0.75));
+}
+function sack(m: Mats) {
+  const s1 = sphere(0.2, m.canvas, 8, 6);
+  s1.scale.set(1, 0.8, 0.9);
+  s1.position.y = 0.15;
+  return group(s1, at(cyl(0.05, 0.08, 0.1, 6, m.canvas), 0, 0.33, 0));
+}
+
+/** Scatter barrels, crates and sacks near the footprint corners. */
+function clutter(g: THREE.Group, m: Mats, S: number) {
+  const n = S >= 6 ? 4 : S >= 4 ? 2 : 0;
+  const corners: [number, number][] = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ];
+  corners.sort(() => Math.random() - 0.5);
+  for (let i = 0; i < n; i++) {
+    const [cx, cz] = corners[i];
+    const base = new THREE.Group();
+    base.position.set(cx * (S / 2 - 0.55), 0.05, cz * (S / 2 - 0.55));
+    const k = 1 + Math.floor(Math.random() * 3);
+    for (let j = 0; j < k; j++) {
+      const r = Math.random();
+      const p = r < 0.4 ? barrel(m) : r < 0.75 ? crate(m) : sack(m);
+      p.position.set((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6);
+      p.rotation.y = Math.random() * 6;
+      base.add(p);
+    }
+    g.add(base);
+  }
 }
 
 function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, opts: { door?: boolean; windows?: number; roof?: THREE.Material } = {}) {
@@ -60,8 +118,13 @@ function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, op
   for (let i = 0; i < nw; i++) {
     const x = -w / 2 + ((i + 0.5) / nw) * w;
     if (opts.door && Math.abs(x) < 0.5) continue;
-    g.add(at(box(0.32, 0.36, 0.05, m.window), x, 0.45 + h * 0.72, d / 2 + 0.01));
-    g.add(at(box(0.4, 0.05, 0.08, m.woodDark), x, 0.45 + h * 0.72 - 0.2, d / 2 + 0.02));
+    const wy = 0.45 + h * 0.72;
+    g.add(at(box(0.32, 0.36, 0.05, m.window), x, wy, d / 2 + 0.01));
+    g.add(at(box(0.4, 0.05, 0.08, m.woodDark), x, wy - 0.2, d / 2 + 0.02), at(box(0.4, 0.05, 0.06, m.woodDark), x, wy + 0.2, d / 2 + 0.02));
+    // shutters + flower box
+    g.add(at(box(0.15, 0.36, 0.03, m.paint), x - 0.25, wy, d / 2 + 0.04, 0, -0.5), at(box(0.15, 0.36, 0.03, m.paint), x + 0.25, wy, d / 2 + 0.04, 0, 0.5));
+    g.add(at(box(0.38, 0.1, 0.12, m.wood), x, wy - 0.27, d / 2 + 0.07));
+    for (let k = 0; k < 3; k++) g.add(at(sphere(0.05, k % 2 ? m.fire : m.crop, 5, 4), x - 0.12 + k * 0.12, wy - 0.2, d / 2 + 0.09));
   }
   if (opts.door) g.add(at(rbox(0.6, 1.0, 0.1, 0.05, m.woodDark), 0, 0.95, d / 2 + 0.02), at(sphere(0.04, m.gold, 6, 4), 0.18, 0.95, d / 2 + 0.09));
   const roof = gable(d + 0.5, w + 0.6, roofH, opts.roof ?? m.roof);
@@ -80,6 +143,11 @@ function stoneTower(m: Mats, r: number, h: number, top: 'cone' | 'crenel', roofM
     const a = i * 2.1;
     g.add(at(box(0.1, 0.3, 0.05, m.window), Math.sin(a) * r * 1.0, h * (0.5 + i * 0.12), Math.cos(a) * r * 1.0, 0, a));
   }
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + 0.5;
+    g.add(at(box(0.06, 0.34, 0.06, m.black), Math.sin(a) * r * 1.02, h * 0.78, Math.cos(a) * r * 1.02, 0, a));
+  }
+  g.add(at(cyl(r * 1.13, r * 1.17, 0.18, 12, m.stoneDark), 0, 0.12, 0));
   if (top === 'cone') {
     g.add(at(cyl(r * 1.15, r * 1.15, 0.2, 12, m.stoneDark), 0, h, 0));
     g.add(at(cone(r * 1.3, r * 2.2, 12, roofMat ?? m.roof), 0, h + 0.1 + r * 1.1, 0));
@@ -154,7 +222,20 @@ function longhouse(m: Mats, w: number, d: number, h: number) {
   roof.position.y = 0.3 + h;
   g.add(roof);
   for (let i = 0; i < 4; i++) g.add(at(cyl(0.05, 0.05, d + 1.0, 5, m.woodDark), -w / 2 + 0.3 + (i / 3) * (w - 0.6), 0.3 + h + 0.1, 0, HALF_PI, 0, 0));
+  // painted team-colour bands across the hide roof
+  for (const x of [-w * 0.3, w * 0.3]) {
+    const band = mesh(cached(`hband${d}`, () => new THREE.CylinderGeometry(d / 2 + 0.43, d / 2 + 0.43, 0.35, 14, 1, true, -HALF_PI, Math.PI).rotateZ(HALF_PI)), m.paint);
+    band.scale.set(1, 0.76, 1);
+    band.position.set(x, 0.3 + h, 0);
+    g.add(band);
+  }
   g.add(at(rbox(0.9, 1.2, 0.15, 0.08, m.black), 0, 0.9, d / 2 + 0.05));
+  // carved door posts with skulls and a hide drape
+  for (const sx of [-0.62, 0.62]) {
+    g.add(at(cyl(0.11, 0.13, 1.8, 6, m.wood), sx, 1.0, d / 2 + 0.14), at(sphere(0.12, m.bone, 7, 5), sx, 1.98, d / 2 + 0.16));
+    g.add(at(box(0.04, 0.04, 0.02, m.black), sx + 0.04, 1.99, d / 2 + 0.27), at(box(0.04, 0.04, 0.02, m.black), sx - 0.04, 1.99, d / 2 + 0.27));
+  }
+  g.add(at(box(1.4, 0.12, 0.08, m.woodDark), 0, 1.75, d / 2 + 0.16), at(box(0.7, 0.5, 0.03, m.hide), -0.3, 1.35, d / 2 + 0.14, 0, 0, 0.1));
   return g;
 }
 
@@ -189,11 +270,23 @@ function logPile(m: Mats, n: number) {
   return g;
 }
 
+const cropMats = new Map<number, THREE.Material>();
+function cropMat(color: number) {
+  let mm = cropMats.get(color);
+  if (!mm) {
+    mm = patchFog(new THREE.MeshStandardMaterial({ color, roughness: 0.9 }), undefined, 'p');
+    cropMats.set(color, mm);
+  }
+  return mm;
+}
 function crops(m: Mats, w: number, d: number) {
   const g = new THREE.Group();
   g.add(at(box(w, 0.06, d, m.leather), 0, 0.03, 0));
+  const kinds = [0xc9a83a, 0xd8b84a, 0x6f8f2e, 0x4f7a34, 0xa88a3a];
+  const crop = cropMat(kinds[Math.floor(Math.random() * kinds.length)]);
   const rows = Math.round(w / 0.4);
-  for (let i = 0; i < rows; i++) g.add(at(box(0.18, 0.3, d * 0.92, m.crop), -w / 2 + (i + 0.5) * (w / rows), 0.18, 0));
+  const tall = 0.2 + Math.random() * 0.2;
+  for (let i = 0; i < rows; i++) g.add(at(box(0.18, tall, d * 0.92, crop), -w / 2 + (i + 0.5) * (w / rows), tall / 2 + 0.03, 0));
   return g;
 }
 
@@ -275,7 +368,9 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
   farm: (m) => {
     const g = new THREE.Group();
     g.add(at(box(3.8, 0.4, 3.8, m.leather), 0, -0.1, 0));
-    const house = timberHouse(m, 1.7, 1.4, 1.0, 1.0, { door: true, windows: 1, roof: m.thatch });
+    const thatch = patchFog(m.thatch.clone(), undefined, 'tex');
+    thatch.color.offsetHSL((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.12);
+    const house = timberHouse(m, 1.7, 1.4, 1.0, 1.0, { door: true, windows: 1, roof: thatch });
     house.position.set(-0.85, 0, -0.9);
     house.rotation.y = HALF_PI;
     g.add(house);
@@ -287,7 +382,9 @@ const crown: Partial<Record<BuildingKey, Builder>> = {
     const f2 = fence(m, 3.4, false);
     f2.position.set(1.8, 0, 0);
     f2.rotation.y = HALF_PI;
-    g.add(f1, f2, at(cyl(0.3, 0.3, 0.5, 10, m.hay), 1.2, 0.25, -1.1), at(cyl(0.3, 0.3, 0.5, 10, m.hay), 0.6, 0.25, -1.3));
+    g.add(f1, f2);
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) g.add(at(cyl(0.3, 0.3, 0.5, 10, m.hay), 0.4 + Math.random() * 1.1, 0.25, -1.4 + Math.random() * 0.6, HALF_PI * Math.round(Math.random()), Math.random() * 3));
+    if (Math.random() < 0.6) g.add(at(barrel(m), -1.6, 0, 1.3));
     return { body: g, height: 2.6 };
   },
   barracks: (m) => {

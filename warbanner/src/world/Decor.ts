@@ -64,7 +64,7 @@ function reeds(): THREE.BufferGeometry {
 function pebble(): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry(0.12, 0);
   g.scale(1, 0.6, 1);
-  return colorize(g, new THREE.Color(0.35, 0.33, 0.3), new THREE.Color(0.55, 0.52, 0.48), 0.15);
+  return colorize(g, new THREE.Color(0.05, 0.048, 0.045), new THREE.Color(0.14, 0.135, 0.125), 0.15);
 }
 
 function boulder(): THREE.BufferGeometry {
@@ -76,7 +76,7 @@ function boulder(): THREE.BufferGeometry {
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.75, p.getZ(i) * k);
   }
   g.computeVertexNormals();
-  return colorize(g, new THREE.Color(0.22, 0.21, 0.2), new THREE.Color(0.55, 0.52, 0.47), 0.8);
+  return colorize(g, new THREE.Color(0.07, 0.066, 0.06), new THREE.Color(0.24, 0.22, 0.2), 0.8);
 }
 
 /** Ground clutter: grass, flowers, reeds, pebbles and boulders. */
@@ -128,7 +128,7 @@ export class Decor {
           const n = map.shore[i] <= 1 ? 0 : 2 + Math.floor(rng() * 3);
           for (let k = 0; k < n; k++) {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.7 + rng() * 0.7);
-            tcol.push(new THREE.Color().setHSL(0.2 + rng() * 0.1, 0.5, 0.45 + rng() * 0.25).multiplyScalar(1.6));
+            tcol.push(new THREE.Color().setHSL(0.19 + rng() * 0.08, 0.38, 0.34 + rng() * 0.16).multiplyScalar(1.35));
           }
           if (rng() < 0.12) {
             place(lists.flower, x0 + rng() * TILE, z0 + rng() * TILE, 0.9 + rng() * 0.5);
@@ -139,7 +139,7 @@ export class Decor {
           if (rng() < 0.6) place(lists.pebble, x0 + rng() * TILE, z0 + rng() * TILE, 0.6 + rng() * 1.2, 0.02);
           if (rng() < 0.3) {
             place(lists.tuft, x0 + rng() * TILE, z0 + rng() * TILE, 0.5 + rng() * 0.4);
-            tcol.push(new THREE.Color().setHSL(0.18, 0.4, 0.45).multiplyScalar(1.4));
+            tcol.push(new THREE.Color().setHSL(0.16, 0.32, 0.36).multiplyScalar(1.25));
           }
         } else if (g === Ground.Rock) {
           for (let k = 0; k < 2; k++) place(lists.boulder, x0 + 0.3 + rng() * 1.4, z0 + 0.3 + rng() * 1.4, 0.7 + rng() * 0.9, -0.1);

@@ -1,12 +1,17 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
 import { GameMap, N, TILE } from './GameMap';
 import { patchFog } from './FogOfWar';
 import { mulberry32 } from '../core/util';
 
 function vc(geo: THREE.BufferGeometry, top: THREE.Color, bottom: THREE.Color, y0: number, y1: number) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
+  // weld so canopies shade smoothly (painted look rather than faceted)
+  const base = new THREE.BufferGeometry();
+  base.setAttribute('position', geo.getAttribute('position'));
+  if (geo.index) base.setIndex(geo.index);
+  const g = mergeVertices(base, 1e-3);
+  g.computeVertexNormals();
   const pos = g.getAttribute('position');
   const c = new Float32Array(pos.count * 3);
   const tmp = new THREE.Color();
@@ -18,7 +23,6 @@ function vc(geo: THREE.BufferGeometry, top: THREE.Color, bottom: THREE.Color, y0
     c[i * 3 + 2] = tmp.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  g.deleteAttribute('uv');
   return g;
 }
 
@@ -51,9 +55,7 @@ function pine(): THREE.BufferGeometry {
     const cone = jitter(new THREE.ConeGeometry(r, h, 9, 2).translate(0, y + h / 2, 0), 0.12, i + 1);
     parts.push(vc(cone, light.clone().multiplyScalar(1 + i * 0.12), dark, y, y + h));
   }
-  const g = mergeGeometries(parts)!;
-  g.computeVertexNormals();
-  return g;
+  return mergeGeometries(parts)!;
 }
 
 function oak(): THREE.BufferGeometry {
@@ -73,17 +75,13 @@ function oak(): THREE.BufferGeometry {
     const s = jitter(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 0.14, i + 7);
     parts.push(vc(s, light, dark, y - r, y + r));
   });
-  const g = mergeGeometries(parts)!;
-  g.computeVertexNormals();
-  return g;
+  return mergeGeometries(parts)!;
 }
 
 function stump(): THREE.BufferGeometry {
   const c = new THREE.Color(0.06, 0.035, 0.018);
   const top = new THREE.Color(0.16, 0.1, 0.05);
-  const g = vc(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 7).translate(0, 0.15, 0), top, c, 0.25, 0.3);
-  g.computeVertexNormals();
-  return g;
+  return vc(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 7).translate(0, 0.15, 0), top, c, 0.25, 0.3);
 }
 
 interface TreeInst {
@@ -107,7 +105,7 @@ export class Forest {
     const rng = mulberry32(99);
     const kindNoise = createNoise2D(mulberry32(5));
     const mat = patchFog(
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true }),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }),
       (shader) => {
         shader.uniforms.uTime = this.uniforms.uTime;
         shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace(
@@ -132,16 +130,16 @@ export class Forest {
         if (!map.hasTree(tx, tz)) continue;
         const tile = tz * N + tx;
         const kind = kindNoise(tx * 0.09, tz * 0.09) + (rng() - 0.5) * 0.6 > 0.05 ? 1 : 0;
-        const count = rng() < 0.35 ? 2 : 1;
+        const count = rng() < 0.45 ? 2 : 1;
         for (let k = 0; k < count; k++) {
           const ox = count === 1 ? 0.5 + (rng() - 0.5) * 0.5 : 0.3 + rng() * 0.4;
           const oz = count === 1 ? 0.5 + (rng() - 0.5) * 0.5 : k === 0 ? 0.25 + rng() * 0.2 : 0.6 + rng() * 0.2;
           const x = (tx + ox) * TILE,
             z = (tz + oz) * TILE;
-          const s = (count === 1 ? 1.15 : 0.9) * (0.8 + rng() * 0.4);
+          const s = (count === 1 ? 1.45 : 1.1) * (0.82 + rng() * 0.35);
           q.setFromAxisAngle(up, rng() * Math.PI * 2);
           const m = new THREE.Matrix4().compose(new THREE.Vector3(x, map.heightAt(x, z) - 0.05, z), q, new THREE.Vector3(s, s * (0.9 + rng() * 0.3), s));
-          const c = new THREE.Color().setHSL(0.24 + (rng() - 0.5) * 0.08, 0.3 + rng() * 0.2, 0.36 + rng() * 0.18);
+          const c = new THREE.Color().setHSL(0.24 + (rng() - 0.5) * 0.1, 0.28 + rng() * 0.22, 0.28 + rng() * 0.22);
           lists[kind].push({ m, c: c.multiplyScalar(kind === 1 ? 1.15 : 1.45), tile });
         }
       }

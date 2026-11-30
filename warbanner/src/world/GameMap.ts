@@ -172,7 +172,7 @@ export class GameMap {
     // Forests: noise, dense near edges, clear around bases, mines and paths.
     const keepClear: { x: number; z: number; r: number }[] = [];
     for (const s of this.starts) keepClear.push({ x: s.tx + 2, z: s.tz + 2, r: 10.5 });
-    for (const m of this.mines) keepClear.push({ x: m.tx + 1.5, z: m.tz + 1.5, r: 4.2 });
+    for (const m of this.mines) keepClear.push({ x: m.tx + 1.5, z: m.tz + 1.5, r: m.gold < 30000 ? 9 : 4.2 });
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
         if (!this.isLandTile(x, z)) continue;
@@ -184,7 +184,7 @@ export class GameMap {
         if (sea < 0.12) d -= 0.6;
         let clear = false;
         for (const k of keepClear) if (Math.hypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r) clear = true;
-        if (!clear && d > 0.18) this.trees[z * N + x] = 1;
+        if (!clear && d > 0.04) this.trees[z * N + x] = 1;
       }
     // guaranteed woodlines behind each base
     for (const s of [this.starts[0]]) {

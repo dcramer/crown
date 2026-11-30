@@ -9,10 +9,12 @@ type RGB = [number, number, number];
 const srgb = (r: number, g: number, b: number): RGB => [s2l(r), s2l(g), s2l(b)];
 
 const COL = {
-  grassA: srgb(0.27, 0.47, 0.13),
-  grassB: srgb(0.36, 0.56, 0.17),
-  grassC: srgb(0.5, 0.58, 0.22),
-  forest: srgb(0.17, 0.27, 0.09),
+  grassA: srgb(0.26, 0.38, 0.13),
+  grassB: srgb(0.34, 0.45, 0.17),
+  grassC: srgb(0.45, 0.47, 0.22),
+  moss: srgb(0.18, 0.27, 0.1),
+  clover: srgb(0.28, 0.42, 0.18),
+  forest: srgb(0.12, 0.18, 0.07),
   dirt: srgb(0.55, 0.42, 0.26),
   dirtDark: srgb(0.42, 0.31, 0.19),
   sand: srgb(0.8, 0.71, 0.48),
@@ -58,6 +60,13 @@ export class Terrain {
         case Ground.Grass: {
           let c = mix(COL.grassA, COL.grassB, a);
           c = mix(c, COL.grassC, smoothstep(0.6, 0.9, b) * 0.5);
+          const macro = n1(vx * 0.018 + 40, vz * 0.018) * 0.5 + 0.5;
+          c = mix(c, COL.moss, smoothstep(0.55, 0.85, macro) * 0.65);
+          c = mix(c, COL.clover, smoothstep(0.7, 0.95, n2(vx * 0.11 + 9, vz * 0.11)) * 0.5);
+          // darker ground near forest edges (canopy shade)
+          let shade = 0;
+          for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (m.hasTree(tx + dx, tz + dz)) shade++;
+          c = mix(c, COL.forest, Math.min(0.55, shade * 0.04));
           if (m.trees[i]) c = mix(c, COL.forest, 0.75);
           if (m.shore[i] <= 1) c = mix(c, COL.sand, 0.85);
           else if (m.shore[i] <= 2) c = mix(c, COL.sand, 0.3);
@@ -222,6 +231,33 @@ export class Terrain {
 
   update(t: number) {
     this.waterU.uTime.value = t;
+  }
+
+  /** Paint a soft, trodden-earth apron around a building footprint into the terrain. */
+  paintDirt(tx: number, tz: number, size: number) {
+    const attr = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const x0 = tx * TILE,
+      z0 = tz * TILE,
+      x1 = (tx + size) * TILE,
+      z1 = (tz + size) * TILE;
+    const pad = 3.2;
+    const dirt = COL.dirt,
+      dark = COL.dirtDark;
+    for (let vz = Math.max(0, Math.floor(z0 - pad)); vz <= Math.min(WORLD, Math.ceil(z1 + pad)); vz++)
+      for (let vx = Math.max(0, Math.floor(x0 - pad)); vx <= Math.min(WORLD, Math.ceil(x1 + pad)); vx++) {
+        const dx = Math.max(x0 - vx, 0, vx - x1),
+          dz = Math.max(z0 - vz, 0, vz - z1);
+        const d = Math.hypot(dx, dz) + Math.sin(vx * 1.7 + vz * 0.9) * 0.5 + Math.cos(vx * 0.6 - vz * 1.3) * 0.4;
+        const k = smoothstep(pad, 0.2, d) * 0.85;
+        if (k <= 0) continue;
+        const i = (vz * VS + vx) * 3;
+        const c = mix(dirt, dark, 0.5 + Math.sin(vx * 2.1 + vz * 1.7) * 0.5);
+        arr[i] += (c[0] - arr[i]) * k;
+        arr[i + 1] += (c[1] - arr[i + 1]) * k;
+        arr[i + 2] += (c[2] - arr[i + 2]) * k;
+      }
+    attr.needsUpdate = true;
   }
 }
 

@@ -13,8 +13,37 @@ import {
   BrightnessContrastEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type Quality = 'high' | 'medium' | 'low';
+
+/** Back-face hull pushed out along normals: a crisp dark ink line around units. */
+const hullMaterial = new THREE.MeshBasicMaterial({ color: 0x0a0705, side: THREE.BackSide });
+hullMaterial.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+    // constant world-space thickness regardless of mesh scale
+    vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+    transformed += normalize(objectNormal) * (0.035 / max(min(sc.x, min(sc.y, sc.z)), 0.05));`,
+  );
+};
+hullMaterial.customProgramCacheKey = () => 'inkhull';
+
+const hullCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Welded copy with smooth normals so the extruded hull has no cracks. */
+function hullGeometry(g: THREE.BufferGeometry) {
+  let h = hullCache.get(g);
+  if (!h) {
+    const base = new THREE.BufferGeometry();
+    base.setAttribute('position', g.getAttribute('position').clone());
+    if (g.index) base.setIndex(g.index.clone());
+    h = mergeVertices(base, 1e-3);
+    h.computeVertexNormals();
+    hullCache.set(g, h);
+  }
+  return h;
+}
 
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -107,13 +136,13 @@ export class GameRenderer {
 
     this.bloom = new BloomEffect({
       intensity: 0.9,
-      luminanceThreshold: 0.95,
+      luminanceThreshold: 1.05,
       luminanceSmoothing: 0.25,
       mipmapBlur: true,
       radius: 0.72,
     });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    const hue = new HueSaturationEffect({ saturation: 0.14 });
+    const hue = new HueSaturationEffect({ saturation: 0.02 });
     const bc = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.08 });
     const vignette = new VignetteEffect({ darkness: 0.35, offset: 0.35 });
     const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
@@ -123,6 +152,23 @@ export class GameRenderer {
 
     window.addEventListener('resize', () => this.resize());
   }
+
+  /** Give an object's meshes a dark ink outline (inverted hull, hand-drawn sprite look). */
+  outlineAdd(o: THREE.Object3D) {
+    const meshes: THREE.Mesh[] = [];
+    o.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (m.isMesh && !m.userData.isHull && m.visible && !(m.material as THREE.Material).transparent) meshes.push(m);
+    });
+    for (const m of meshes) {
+      const hull = new THREE.Mesh(hullGeometry(m.geometry), hullMaterial);
+      hull.userData.isHull = true;
+      hull.castShadow = false;
+      hull.receiveShadow = false;
+      m.add(hull);
+    }
+  }
+  outlineRemove(_o: THREE.Object3D) {}
 
   resize() {
     const w = window.innerWidth,

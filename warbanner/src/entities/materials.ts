@@ -36,6 +36,7 @@ export interface Mats {
   scale: THREE.MeshStandardMaterial;
   oil: THREE.MeshStandardMaterial;
   goldOre: THREE.MeshStandardMaterial;
+  earth: THREE.MeshStandardMaterial;
 }
 
 const cache = new Map<string, Mats>();
@@ -161,10 +162,10 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     skin: S({ color: crown ? 0xe0a982 : 0x8a8a6a, roughness: 0.7 }),
     fur: S({ color: crown ? 0x6b4b2e : 0x3d2b1e, roughness: 0.95 }),
     bone: S({ color: 0xe9dfc4, roughness: 0.6 }),
-    fire: S({ color: 0xffb060, emissive: new THREE.Color(1, 0.45, 0.1), emissiveIntensity: 4 }),
-    magic: S({ color: 0xffffff, emissive: crown ? new THREE.Color(0.3, 0.6, 1) : new THREE.Color(0.35, 1, 0.25), emissiveIntensity: 3.5 }),
-    window: S({ color: 0x332211, emissive: new THREE.Color(1, 0.7, 0.35), emissiveIntensity: 1.6 }),
-    canvas: S({ color: 0xece2c8, roughness: 0.9, side: THREE.DoubleSide }),
+    fire: S({ color: 0xffb060, emissive: new THREE.Color(1, 0.45, 0.1), emissiveIntensity: 2.2 }),
+    magic: S({ color: 0xffffff, emissive: crown ? new THREE.Color(0.3, 0.6, 1) : new THREE.Color(0.35, 1, 0.25), emissiveIntensity: 2.2 }),
+    window: S({ color: 0x332211, emissive: new THREE.Color(1, 0.62, 0.28), emissiveIntensity: 0.85 }),
+    canvas: S({ color: 0xc9bc9c, roughness: 0.95, side: THREE.DoubleSide }),
     hay: S({ color: 0xd8b75a, roughness: 1, map: thatchTex }, 'tex'),
     crop: S({ color: 0xc9a83a, roughness: 0.9 }),
     white: S({ color: 0xf2f0ea, roughness: 0.9 }),
@@ -173,6 +174,7 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     feather: S({ color: crown ? 0x8a6a42 : 0x5a1612, roughness: 0.8 }),
     scale: S({ color: 0x7a1a14, roughness: 0.45, metalness: 0.2 }),
     oil: S({ color: 0x0a0a0c, roughness: 0.1, metalness: 0.6 }),
+    earth: S({ color: crown ? 0x5c4a36 : 0x4a3a2a, roughness: 1, map: thatchTex }, 'tex'),
     goldOre: S({ color: 0xffc94a, roughness: 0.25, metalness: 1, emissive: new THREE.Color(0.5, 0.32, 0.05), emissiveIntensity: 0.6 }),
   };
   cache.set(key, m);

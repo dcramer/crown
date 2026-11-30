@@ -151,6 +151,7 @@ export class Game {
   spawnBuilding(key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
+    if (b.def.placement === 'land' || b.def.placement === 'coast') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
     if (team !== 2) this.players[team].buildings.push(b);
     if (key === 'wall') this.refreshWalls(tx, tz);

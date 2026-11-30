@@ -69,6 +69,7 @@ export class HUD {
   ) {
     const faction = game.players[game.localTeam].faction;
     document.body.classList.add(`theme-${faction}`);
+    document.body.style.setProperty('--panel-tex', `url(${panelTexture(faction)})`);
     this.root = h('div', 'hud');
     document.body.appendChild(this.root);
     this.overlay = h('canvas', 'overlay');
@@ -384,12 +385,18 @@ export class HUD {
     const sel = g.selection.filter((e) => !e.dead);
     if (!sel.length) {
       const p = this.me;
-      const key = `none${p.foodUsed}/${p.foodCap}${Math.floor(g.time / 5)}`;
+      const workers = p.units.filter((u) => !u.dead && u.isWorker).length;
+      const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'tanker').length;
+      const blds = p.buildings.filter((b) => !b.dead).length;
+      const tierName = ['', BUILDING_NAMES[p.faction].hall, BUILDING_NAMES[p.faction].keep, BUILDING_NAMES[p.faction].castle][p.tier()];
+      const key = `none${p.foodUsed}/${p.foodCap}${Math.floor(g.time)}${workers}${army}${blds}`;
       if (key === this.infoKey) return;
       this.infoKey = key;
       const m = Math.floor(g.time / 60),
         s = Math.floor(g.time % 60);
-      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div><div>${FACTIONS[p.faction].name}</div><small>Time ${m}:${String(s).padStart(2, '0')}</small></div>`;
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div><div class="realm">${FACTIONS[p.faction].name}</div>
+        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b><span>Time</span><b>${m}:${String(s).padStart(2, '0')}</b></div>
+        <small class="hint">Select a unit or building to command it</small></div>`;
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);
@@ -823,6 +830,65 @@ export class HUD {
 }
 
 // ---------------------------------------------------------------------------
+
+/** Carved stone blocks (Crown) or adzed timber planks (Horn) for the console. */
+function panelTexture(f: 'crown' | 'horn') {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  if (f === 'crown') {
+    ctx.fillStyle = '#1d2229';
+    ctx.fillRect(0, 0, 256, 256);
+    const rows = 8,
+      rh = 256 / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = r % 2 ? -24 : 0;
+      while (x < 256) {
+        const w = rnd(40, 70);
+        const v = rnd(52, 70);
+        const g = ctx.createLinearGradient(0, r * rh, 0, r * rh + rh);
+        g.addColorStop(0, `rgb(${v + 14},${v + 18},${v + 24})`);
+        g.addColorStop(1, `rgb(${v - 10},${v - 8},${v - 4})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x + 2, r * rh + 2, w - 4, rh - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(x + 2, r * rh + 2, w - 4, 2);
+        for (let k = 0; k < 18; k++) {
+          ctx.fillStyle = `rgba(0,0,0,${rnd(0.05, 0.15)})`;
+          ctx.fillRect(x + rnd(4, w - 6), r * rh + rnd(4, rh - 6), rnd(1, 4), rnd(1, 3));
+        }
+        x += w;
+      }
+    }
+  } else {
+    ctx.fillStyle = '#2a1b10';
+    ctx.fillRect(0, 0, 256, 256);
+    const planks = 6,
+      pw = 256 / planks;
+    for (let i = 0; i < planks; i++) {
+      const v = rnd(70, 95);
+      ctx.fillStyle = `rgb(${v},${v * 0.66},${v * 0.42})`;
+      ctx.fillRect(i * pw + 2, 0, pw - 4, 256);
+      for (let k = 0; k < 40; k++) {
+        ctx.strokeStyle = `rgba(30,15,5,${rnd(0.1, 0.3)})`;
+        ctx.lineWidth = rnd(0.5, 2);
+        const x = i * pw + rnd(4, pw - 4);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.bezierCurveTo(x + rnd(-3, 3), 80, x + rnd(-3, 3), 170, x + rnd(-2, 2), 256);
+        ctx.stroke();
+      }
+      for (const y of [rnd(20, 60), rnd(180, 230)]) {
+        ctx.fillStyle = 'rgba(20,10,4,0.5)';
+        ctx.beginPath();
+        ctx.ellipse(i * pw + pw / 2, y, 5, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  return c.toDataURL();
+}
 
 function hpColor(f: number) {
   return f > 0.6 ? '#3de060' : f > 0.3 ? '#f0d030' : '#e83a2a';

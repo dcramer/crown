@@ -98,7 +98,8 @@ function humanoid(o: HumanoidOpts): Humanoid {
     at(box(0.46 * bulk, 0.08, 0.3 * bulk, o.m.leather), 0, 0.04, 0),
     at(box(0.07, 0.07, 0.03, o.m.gold), 0, 0.04, 0.155 * bulk),
   );
-  const head = at(new THREE.Group(), 0, 0.68, 0.02);
+  const head = at(new THREE.Group(), 0, 0.72, 0.02);
+  head.scale.setScalar(1.3);
   head.add(sphere(0.15, o.m.skin, 12, 9));
   if (o.horn) {
     // snout + brow
@@ -118,8 +119,14 @@ function humanoid(o: HumanoidOpts): Humanoid {
   armR.add(handR);
   const handL = marker(0, -0.55, 0);
   armL.add(handL);
-  if (o.right) handR.add(o.right);
-  if (o.left) handL.add(o.left);
+  if (o.right) {
+    o.right.scale.multiplyScalar(1.2);
+    handR.add(o.right);
+  }
+  if (o.left) {
+    o.left.scale.multiplyScalar(1.25);
+    handL.add(o.left);
+  }
   if (o.back) torso.add(o.back);
   o.extra?.(torso);
   body.add(torso);
@@ -365,7 +372,13 @@ function infantry(key: UnitKey, faction: Faction, m: Mats): Model {
   muzzleParent = h.handR;
   const muzzle = marker(0, -0.2, 0.3);
   muzzleParent.add(muzzle);
-  const scale = horn ? 1.05 : 0.95;
+  if (horn) {
+    // bold team-colour tabard front and back
+    h.torso.add(at(box(0.34, 0.44, 0.03, m.cloth), 0, 0.2, 0.17), at(box(0.34, 0.44, 0.03, m.cloth), 0, 0.2, -0.17), at(box(0.2, 0.08, 0.2, m.cloth), 0.3, 0.52, 0), at(box(0.2, 0.08, 0.2, m.cloth), -0.3, 0.52, 0));
+  } else if (key === 'worker') {
+    h.torso.add(at(box(0.36, 0.36, 0.03, m.cloth), 0, 0.28, -0.16));
+  }
+  const scale = horn ? 1.35 : 1.25;
   h.root.scale.setScalar(scale);
   const outer = new THREE.Group();
   outer.add(h.root);
@@ -383,13 +396,15 @@ function cavalry(faction: Faction, m: Mats): Model {
   const root = new THREE.Group();
   const body = new THREE.Group();
   body.add(q.g);
+  body.scale.setScalar(1.18);
   root.add(body);
+  if (horn) q.torso.add(at(box(0.9, 0.06, 1.0, m.cloth), 0, 0.42, -0.1));
   const muzzle = marker(0, -0.2, 0.3);
   rider.handR.add(muzzle);
   return {
     root,
     body,
-    height: 2.4,
+    height: 2.8,
     muzzle,
     emitters: [],
     animate(dt, a) {
@@ -819,7 +834,7 @@ function sapper(faction: Faction, m: Mats): Model {
     bulk: 1.3,
     extra: (t) => t.add(at(box(0.6, 0.1, 0.35, m.cloth), 0, 0.42, 0)),
   });
-  h.root.scale.set(1.0, 0.78, 1.0);
+  h.root.scale.set(1.25, 1.0, 1.25);
   const outer = new THREE.Group();
   outer.add(h.root);
   const muzzle = marker(0, 0.5, 0.3);

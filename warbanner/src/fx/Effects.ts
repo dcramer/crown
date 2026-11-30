@@ -175,7 +175,30 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    this.decal(this.scorchTex, pos.x, pos.z, size, 30);
+    this.decal(this.scorchTex, pos.x, pos.z, size, 30, 0.85);
+  }
+
+  /** Expanding shockwave ring on the ground. */
+  shock(pos: THREE.Vector3, color: THREE.ColorRepresentation, size = 3) {
+    const p = this.pings[this.pi++ % this.pings.length];
+    p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.2, pos.z);
+    p.mat.color.set(color).multiplyScalar(2.5);
+    p.life = 0.6;
+    p.mesh.visible = true;
+    p.mesh.userData.grow = size;
+  }
+
+  healSwirl(pos: THREE.Vector3) {
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 4;
+      const r = 0.7 - i * 0.015;
+      this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.8 + i * 0.07, z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.2, vy: 1.4, vz: Math.cos(a) * 1.2, life: 0.9, size: 0.28, sizeEnd: 0.05, r: 6, g: 5, b: 2 });
+    }
+    this.shock(pos, 0xffe08a, 2.2);
+  }
+
+  runeFlare(pos: THREE.Vector3) {
+    for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: Math.cos(i) * 2, vy: 3, vz: Math.sin(i) * 2, life: 0.5, size: 0.35, r: 6, g: 1, b: 0.5 });
   }
   bones(pos: THREE.Vector3) {
     this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
@@ -186,6 +209,7 @@ export class Effects {
 
   ping(pos: THREE.Vector3, color: THREE.ColorRepresentation) {
     const p = this.pings[this.pi++ % this.pings.length];
+    p.mesh.userData.grow = undefined;
     p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.15, pos.z);
     p.mat.color.set(color).multiplyScalar(2.2);
     p.life = 0.6;
@@ -214,15 +238,16 @@ export class Effects {
   }
 
   explosion(pos: THREE.Vector3, scale: number) {
-    for (let i = 0; i < 8 + scale * 6; i++) {
+    for (let i = 0; i < 6 + scale * 4; i++) {
       const a = Math.random() * Math.PI * 2,
         sp = rand(1, 4) * scale;
-      this.glow.spawn({ x: pos.x, y: pos.y + rand(0, 0.5) * scale, z: pos.z, vx: Math.cos(a) * sp, vy: rand(1, 3.5) * scale, vz: Math.sin(a) * sp, life: rand(0.35, 0.7), size: rand(1, 1.8) * scale, sizeEnd: rand(2, 3) * scale, r: 2.6, g: 1.0, b: 0.25, a: 0.7, r2: 1, g2: 0.2, b2: 0.05, drag: 3 });
+      this.glow.spawn({ x: pos.x, y: pos.y + rand(0, 0.5) * scale, z: pos.z, vx: Math.cos(a) * sp, vy: rand(1, 3.5) * scale, vz: Math.sin(a) * sp, life: rand(0.3, 0.6), size: rand(0.8, 1.4) * Math.sqrt(scale), sizeEnd: rand(1.6, 2.4) * Math.sqrt(scale), r: 1.7, g: 0.62, b: 0.14, a: 0.55, r2: 1, g2: 0.2, b2: 0.05, drag: 3 });
     }
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
     for (let i = 0; i < 6 + scale * 5; i++)
       this.smoke.spawn({ x: pos.x + rand(-0.6, 0.6) * scale, y: pos.y + rand(0.2, 1) * scale, z: pos.z + rand(-0.6, 0.6) * scale, vx: rand(-1.2, 1.2) * scale, vy: rand(1, 3) * scale, vz: rand(-1.2, 1.2) * scale, life: rand(1.4, 2.6), size: rand(1, 1.6) * scale, sizeEnd: rand(3.2, 5) * scale, r: 0.18, g: 0.16, b: 0.15, r2: 0.45, g2: 0.43, b2: 0.4, a: 0.7, drag: 1.4, rotV: rand(-0.6, 0.6) });
-    this.flash(pos, 0xff8a30, 35 * scale, 0.3);
+    this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
+    if (scale >= 1) this.shock(pos, 0xffa050, 1.5 + scale * 1.8);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
     else this.splash(pos, scale);
     this.onShake(pos, 0.15 * scale);
@@ -384,7 +409,8 @@ export class Effects {
         continue;
       }
       const t = 1 - p.life / 0.6;
-      const s = 2.6 - t * 1.8;
+      const grow = p.mesh.userData.grow as number | undefined;
+      const s = grow ? 0.5 + t * grow * 2 : 2.6 - t * 1.8;
       p.mesh.scale.set(s, 1, s);
       p.mat.opacity = 1 - t;
     }

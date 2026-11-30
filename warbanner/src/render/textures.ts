@@ -151,17 +151,24 @@ export function makeScorchTexture(): THREE.Texture {
   const s = 128;
   const [c, ctx] = canvas(s, s);
   const rng = mulberry32(9);
-  for (let i = 0; i < 40; i++) {
-    const r = s * (0.08 + rng() * 0.22);
+  // ragged, brown-black burn with a soft fade and a few cinder flecks
+  for (let i = 0; i < 60; i++) {
     const a = rng() * Math.PI * 2;
-    const d = rng() * s * 0.22;
-    const x = s / 2 + Math.cos(a) * d;
-    const y = s / 2 + Math.sin(a) * d;
+    const d = Math.pow(rng(), 0.7) * s * 0.3;
+    const r = s * (0.05 + rng() * 0.12);
+    const x = s / 2 + Math.cos(a) * d,
+      y = s / 2 + Math.sin(a) * d;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(10,8,6,0.35)');
-    g.addColorStop(1, 'rgba(10,8,6,0)');
+    g.addColorStop(0, `rgba(${28 + rng() * 20},${20 + rng() * 12},${12 + rng() * 8},${0.16 + rng() * 0.12})`);
+    g.addColorStop(1, 'rgba(30,22,14,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
+  }
+  for (let i = 0; i < 26; i++) {
+    const a = rng() * Math.PI * 2,
+      d = rng() * s * 0.4;
+    ctx.fillStyle = `rgba(${60 + rng() * 40},${45 + rng() * 25},${30 + rng() * 15},${0.35 + rng() * 0.3})`;
+    ctx.fillRect(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 1 + rng() * 2.5, 1 + rng() * 2.5);
   }
   return new THREE.CanvasTexture(c);
 }

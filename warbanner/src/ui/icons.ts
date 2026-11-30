@@ -18,15 +18,15 @@ function setup() {
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.35;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
-  const key = new THREE.DirectionalLight(0xfff0dd, 3.2);
+  const key = new THREE.DirectionalLight(0xfff0dd, 4.6);
   key.position.set(-4, 8, 6);
-  const rim = new THREE.DirectionalLight(0xaaccff, 2.2);
+  const rim = new THREE.DirectionalLight(0xffe2b0, 3.2);
   rim.position.set(5, 3, -6);
   scene.add(key, rim, new THREE.AmbientLight(0x404858, 1));
   camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 200);
@@ -84,7 +84,7 @@ const G: Record<string, string> = {
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
   build: `<defs>${metal('m')}${woodG('w')}</defs><rect x="8" y="38" width="48" height="8" fill="url(#w)" stroke="#3a2412"/><rect x="12" y="28" width="40" height="8" fill="url(#w)" stroke="#3a2412"/><path d="M40 6l12 4-4 10-12-4z" fill="url(#m)" stroke="#222"/><path d="M42 14L30 30" stroke="#5a3a1c" stroke-width="4" stroke-linecap="round"/>`,
   build2: `<defs>${metal('m')}${goldG('g')}</defs><path d="M12 56V24h8v-8h6v8h12v-8h6v8h8v32z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M28 56V42a4 4 0 0 1 8 0v14z" fill="#222"/><path d="M32 4v12" stroke="#444" stroke-width="2"/><path d="M33 4h12l-4 4 4 4H33z" fill="#b8282a"/>`,
-  cancel: `<path d="M14 14l36 36M50 14L14 50" stroke="#e03a2a" stroke-width="9" stroke-linecap="round"/><path d="M14 14l36 36M50 14L14 50" stroke="#ff9a7a" stroke-width="3" stroke-linecap="round"/>`,
+  cancel: `<defs>${metal('cm')}<radialGradient id="cr" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ff8a6a"/><stop offset=".6" stop-color="#b01a10"/><stop offset="1" stop-color="#4a0604"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#cr)" stroke="#2a0402" stroke-width="2.5"/><circle cx="32" cy="32" r="22" fill="none" stroke="#ffd0b8" stroke-opacity=".35" stroke-width="1.5"/><g stroke="#200" stroke-width="10" stroke-linecap="round"><path d="M20 20l24 24M44 20L20 44"/></g><g stroke="url(#cm)" stroke-width="6" stroke-linecap="round"><path d="M20 20l24 24M44 20L20 44"/></g>`,
   unload: `<defs>${metal('m')}</defs><path d="M32 8v40M22 16h20" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="4" fill="none" stroke="url(#m)" stroke-width="3"/><path d="M12 38c2 12 12 16 20 16s18-4 20-16" fill="none" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><path d="M8 40l6-6 4 8zM56 40l-6-6-4 8z" fill="#ccc"/>`,
   ground: `<circle cx="32" cy="32" r="22" fill="none" stroke="#e03a2a" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#e03a2a" stroke-width="4"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14" stroke="#ffb0a0" stroke-width="3"/>`,
   rally: `<defs>${woodG('w')}</defs><path d="M22 8v50" stroke="url(#w)" stroke-width="5"/><path d="M24 10h26v18H24z" fill="#2f62d8" stroke="#10203f" stroke-width="1.5"/><circle cx="37" cy="19" r="4" fill="#e8c560"/>`,

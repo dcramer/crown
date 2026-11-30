@@ -2,19 +2,38 @@ import * as THREE from 'three';
 import type { Faction, Team } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './unitModels';
-import { makeRingTexture } from '../render/textures';
 
 let nextId = 1;
 let ringTex: THREE.Texture | null = null;
 const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const ringMats = new Map<string, THREE.MeshBasicMaterial>();
 
+function thinRing() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(64, 64, 58, 0, Math.PI * 2);
+  ctx.stroke();
+  // classic corner ticks
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 4; i++) {
+    const a = i * (Math.PI / 2) + Math.PI / 4;
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, a - 0.18, a + 0.18);
+    ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 export function ringMaterial(kind: 'own' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
-    ringTex ??= makeRingTexture();
-    const c = kind === 'own' ? new THREE.Color(0.3, 1.5, 0.4) : kind === 'enemy' ? new THREE.Color(1.6, 0.3, 0.25) : new THREE.Color(1.4, 1.3, 0.5);
-    m = new THREE.MeshBasicMaterial({ map: ringTex, color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    ringTex ??= thinRing();
+    const c = kind === 'own' ? new THREE.Color(0.35, 1, 0.42) : kind === 'enemy' ? new THREE.Color(1, 0.3, 0.25) : new THREE.Color(1, 0.92, 0.45);
+    m = new THREE.MeshBasicMaterial({ map: ringTex, color: c, transparent: true, depthWrite: false, opacity: 0.95 });
     ringMats.set(kind, m);
   }
   return m;
@@ -86,6 +105,7 @@ export abstract class Entity {
   dispose() {
     if (this.removed) return;
     this.removed = true;
+    if (this.kind === 'unit') this.game.renderer.outlineRemove(this.model.root);
     this.game.scene.remove(this.model.root);
     this.game.scene.remove(this.ring);
   }

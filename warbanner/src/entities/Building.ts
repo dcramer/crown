@@ -5,6 +5,7 @@ import { Entity } from './Entity';
 import { buildBuildingModel } from './buildingModels';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './unitModels';
+import { patchFog } from '../world/FogOfWar';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import type { Unit } from './Unit';
 
@@ -19,6 +20,10 @@ export interface QueueItem {
 
 const tmp = new THREE.Vector3();
 const scaffoldMat = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 });
+const rubbleGeo = new THREE.DodecahedronGeometry(1, 0);
+const rubbleStone = patchFog(new THREE.MeshStandardMaterial({ color: 0x5a554e, roughness: 0.95, flatShading: true }), undefined, 'p');
+const rubbleWood = patchFog(new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.95, flatShading: true }), undefined, 'p');
+const rubbleChar = patchFog(new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 1, flatShading: true }), undefined, 'p');
 
 export class Building extends Entity {
   readonly kind = 'building' as const;
@@ -41,6 +46,8 @@ export class Building extends Entity {
   private anim = newAnim();
   private scaffold: THREE.Group | null = null;
   private firePts: THREE.Vector3[] = [];
+  private damageStage = 0;
+  private rubble: THREE.Group | null = null;
   private emitT = 0;
   private dying = 0;
   private boomT = 0;
@@ -67,11 +74,12 @@ export class Building extends Entity {
     this.built = built;
     this.progress = built ? 1 : 0;
     if (key === 'shipyard') this.facing = this.waterFacing();
+    else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
     for (let i = 0; i < 4; i++) this.firePts.push(new THREE.Vector3(rand(-0.35, 0.35) * this.size * TILE, this.model.height * rand(0.3, 0.6), rand(-0.35, 0.35) * this.size * TILE));
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     if (!built) this.makeScaffold();
-    this.ring.scale.set(this.size * TILE * 1.25, 1, this.size * TILE * 1.25);
+    this.ring.scale.set(this.size * TILE * 1.08, 1, this.size * TILE * 1.08);
     void m;
   }
 
@@ -380,6 +388,7 @@ export class Building extends Entity {
         }
       }
       const hpf = this.hp / this.maxHp;
+      this.updateDamageLook(hpf);
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.25 ? 4 : 2;
         for (let i = 0; i < n; i++) {
@@ -391,6 +400,43 @@ export class Building extends Entity {
       }
     }
     this.model.animate(dt, this.anim);
+  }
+
+  /** Broken timbers and stones pile up as the building takes damage. */
+  private updateDamageLook(hpf: number) {
+    const stage = this.neutral || this.key === 'wall' ? 0 : hpf < 0.25 ? 2 : hpf < 0.55 ? 1 : 0;
+    if (stage === this.damageStage) return;
+    this.damageStage = stage;
+    if (this.rubble) {
+      this.model.root.remove(this.rubble);
+      this.rubble = null;
+    }
+    if (!stage) return;
+    const g = new THREE.Group();
+    const mats = [rubbleStone, rubbleWood, rubbleChar];
+    const S = this.size * TILE;
+    const n = stage === 2 ? 16 : 7;
+    for (let i = 0; i < n; i++) {
+      const mesh = new THREE.Mesh(rubbleGeo, mats[i % 3]);
+      const sc = 0.15 + Math.random() * 0.3;
+      mesh.scale.set(sc * (1 + Math.random()), sc, sc * (1 + Math.random() * 2));
+      const side = Math.floor(Math.random() * 4);
+      const t = (Math.random() - 0.5) * S * 0.9;
+      const e = S / 2 - 0.2 - Math.random() * 0.5;
+      mesh.position.set(side === 0 ? t : side === 1 ? e : side === 2 ? -t : -e, 0.1, side === 0 ? -e : side === 1 ? t : side === 2 ? e : -t);
+      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      mesh.castShadow = true;
+      g.add(mesh);
+    }
+    // scorched body
+    this.model.body.traverse((o) => {
+      const mm = o as THREE.Mesh;
+      if (mm.isMesh && !mm.userData.origMat) {
+        mm.userData.origMat = mm.material;
+      }
+    });
+    this.rubble = g;
+    this.model.root.add(g);
   }
 
   private updateTower(dt: number) {

@@ -33,6 +33,28 @@ const nrm = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
 const AIR_Y = 5.5;
+const discGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const discMats = new Map<number, THREE.MeshBasicMaterial>();
+function discMat(team: number) {
+  let m = discMats.get(team);
+  if (!m) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d')!;
+    const col = team === 0 ? '61,116,240' : team === 1 ? '216,48,48' : '200,200,200';
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,0.32)');
+    g.addColorStop(0.7, 'rgba(0,0,0,0.22)');
+    g.addColorStop(0.8, `rgba(${col},0.6)`);
+    g.addColorStop(0.88, `rgba(${col},0.55)`);
+    g.addColorStop(0.95, `rgba(${col},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    discMats.set(team, m);
+  }
+  return m;
+}
 const SEA_Y = -0.12;
 
 export class Unit extends Entity {
@@ -72,6 +94,7 @@ export class Unit extends Entity {
   private tilt = new THREE.Quaternion();
   private wakeT = 0;
   private dockTile = -1;
+  private disc: THREE.Mesh;
 
   constructor(game: Game, key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0) {
     super(game, team, faction, buildUnitModel(key, faction, team));
@@ -83,7 +106,12 @@ export class Unit extends Entity {
     this.pos.set(x, this.groundY(x, z), z);
     this.guard.copy(this.pos);
     this.lastPos.copy(this.pos);
-    this.ring.scale.setScalar(this.def.radius * 2.6);
+    this.ring.scale.setScalar(this.def.radius * 2.3 + 0.3);
+    this.disc = new THREE.Mesh(discGeo, discMat(team));
+    this.disc.scale.setScalar(this.def.radius * 2.1 + 0.2);
+    this.disc.renderOrder = 3;
+    game.scene.add(this.disc);
+    game.renderer.outlineAdd(this.model.root);
     this.sync(0);
   }
 
@@ -1125,6 +1153,8 @@ export class Unit extends Entity {
       root.rotation.set(0, this.heading, 0);
     }
     this.ring.position.set(this.pos.x, (this.def.domain === 'air' ? this.game.map.heightAt(this.pos.x, this.pos.z) : this.def.domain === 'sea' ? SEA_Y : this.pos.y) + 0.12, this.pos.z);
+    this.disc.position.copy(this.ring.position).setY(this.ring.position.y - 0.04);
+    this.disc.visible = this.model.root.visible && !this.dead && this.key !== 'critter';
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
@@ -1134,7 +1164,13 @@ export class Unit extends Entity {
     }
   }
 
+  override dispose() {
+    this.game.scene.remove(this.disc);
+    super.dispose();
+  }
+
   private updateCorpse(dt: number) {
+    this.disc.visible = false;
     const a = this.anim;
     a.time += 0;
     if (this.corpseT <= 0) return;

@@ -170,7 +170,8 @@ export class Combat {
         if (target instanceof Unit && !target.dead) {
           target.hp = Math.min(target.maxHp, target.hp + 40);
           target.aimPoint(tmp);
-          g.fx.magicBurst(tmp, [6, 5, 2], 18);
+          g.fx.healSwirl(tmp);
+          g.fx.floatText(tmp.clone().setY(tmp.y + 1.5), '+40', '#ffe58a');
         }
         break;
       case 'runes':
@@ -182,6 +183,7 @@ export class Combat {
           mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
           mesh.visible = caster.team === g.localTeam || g.opts.spectate;
           g.scene.add(mesh);
+          if (mesh.visible) g.fx.runeFlare(mesh.position);
           this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
         }
         break;
