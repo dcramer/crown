@@ -1922,3 +1922,86 @@ body.theme-horn .info::after {
 .menu-panel .opts {
   color: #d8c9a8;
 }
+
+/* ==== QA pass 3 ============================================================= */
+/* resource icons sized to the 2x numbers */
+.res i {
+  width: 22px !important;
+  height: 22px !important;
+}
+.res i svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+/* alerts: saturated colours with a full ink outline */
+.messages .pxt img {
+  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
+}
+/* tooltip bar: framed chrome that matches the top bar, not a translucent strip */
+.status {
+  background: #241c14 !important;
+  border-top: none !important;
+  box-shadow:
+    0 -2px 0 var(--px-ink),
+    inset 0 3px 0 var(--gold),
+    inset 0 5px 0 var(--gold-lo) !important;
+  padding-top: 9px !important;
+}
+.status kbd {
+  border-radius: 0;
+}
+/* side panels: solid recessed boards, not frosted overlays */
+.info,
+.card,
+.production {
+  background: #1c1610 !important;
+  box-shadow:
+    inset 3px 3px 0 #0c0906,
+    inset -2px -2px 0 #3a2e22 !important;
+}
+body.theme-horn .info,
+body.theme-horn .card,
+body.theme-horn .production {
+  background: #24180e !important;
+}
+/* main menu: the selected difficulty is the lit one, others are dark slots */
+.menu-panel .opts button {
+  background: #2a2016;
+  color: #d8c9a8;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 3px 3px 0 #16100a,
+    inset -3px -3px 0 #4e3e2a;
+}
+.menu-panel .opts button.sel {
+  background: #d4a845;
+  color: #2a1806;
+  box-shadow:
+    0 0 0 2px var(--px-ink),
+    inset 3px 3px 0 #fbe7a6,
+    inset -3px -3px 0 #7a5414;
+}
+/* faction cards: smaller portrait so the text column has room; portrait on the board colour */
+.menu-panel .fcard img {
+  width: 96px;
+  height: 72px;
+  background: #1e1610;
+  border: 2px solid #4a3622;
+}
+.menu-panel {
+  width: min(840px, 94vw);
+}
+/* selection bracket: a softer, thicker-reading green via the HP bar frame stays as is */
+/* alerts: saturated hues (read over grass and water with the ink outline) */
+.msg.good {
+  color: #7cf070 !important;
+}
+.msg.bad {
+  color: #ff6a4a !important;
+}
+.msg.warn {
+  color: #ffd84a !important;
+}
+.msg.note {
+  color: #f4ecd8 !important;
+}

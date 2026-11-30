@@ -107,7 +107,7 @@ export function pixelLogo(text: string, scale = 12): { url: string; w: number; h
         ctx.fillStyle = RAMP[Math.max(0, Math.min(RAMP.length - 1, yy - 2))];
         ctx.fillRect(xx * scale, yy * scale, scale, scale);
         // a lit pixel on each glyph's top-left edge for bevel
-        if (!at(xx - 1, yy) && !at(xx, yy - 1)) {
+        if (yy <= 4 && !at(xx - 1, yy) && !at(xx, yy - 1)) {
           ctx.fillStyle = '#fffbe0';
           ctx.fillRect(xx * scale, yy * scale, scale / 3, scale / 3);
         }
@@ -161,7 +161,7 @@ export function pixelizeHud(root: HTMLElement) {
       if (!parent || parent.closest('.pxt')) continue;
       const style = getComputedStyle(parent);
       // resource counters get the big 3x digits; everything else 2x so it fits its panel
-      const scale = parent.closest('h1') ? 6 : parent.closest('h2') || parent.closest('.go') ? 3 : parent.closest('.topbar') && !parent.closest('button') ? 3 : 2;
+      const scale = parent.closest('h1') ? 6 : parent.closest('h2') || parent.closest('.go') ? 3 : 2;
       // one image per word, so long lines still wrap like text
       const span = document.createElement('span');
       span.className = 'pxt';

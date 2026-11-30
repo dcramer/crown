@@ -480,7 +480,7 @@ export class Effects {
     // chimney smoke: small see-through wisps that climb fast (a solid grey blob read as a rock);
     // fire smoke: full-size billows, still slightly see-through so a burning building shows
     if (!dark) m.scale.multiplyScalar(0.62);
-    m.userData.op = dark ? 0.85 : 0.72;
+    m.userData.op = 1; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
     (m.material as THREE.MeshBasicMaterial).opacity = m.userData.op;
     m.position.set(x, y, z);
     this.scene.add(m);
@@ -522,7 +522,7 @@ export class Effects {
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
         // pixel smoke grows through its frames, lightens as it rises and fades out at the end
-        mm.opacity = (f.m.userData.op ?? 1) * (1 - Math.max(0, (k - 0.6) / 0.4));
+        mm.opacity = (f.m.userData.op ?? 1) * (1 - Math.max(0, (k - 0.8) / 0.2));
         mm.color.lerp(new THREE.Color(0xb4b4b4), dt * 0.8);
       }
       const n = f.m.userData.frames as number;

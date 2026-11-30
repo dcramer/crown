@@ -381,7 +381,14 @@ export class PixelTerrain {
         // bends into organic curves instead of following the 16px tile staircase
         const dwx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)),
           dwy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22));
-        const dirt = this.field(dwx, dwy, (g, i) => Math.max(g === Ground.Dirt ? 1 : 0, this.wear[i])) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
+        // roads are warped; trodden pads under buildings are not, so they stay centred on the footprint
+        const dirt =
+          Math.max(
+            this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)),
+            this.field(x, y, (_g, i) => this.wear[i]),
+          ) +
+          jit +
+          (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         const hb = hash2(x, y, 77);
         // grass tufts overhang the earth: 1x2 blades poking over the rim
         if (dirt > 0.5 && dirt < 0.525 && hash2(x, y >> 1, 79) < 0.45) {

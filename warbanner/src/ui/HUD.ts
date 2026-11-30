@@ -445,7 +445,7 @@ export class HUD {
       }
       this.infoKey = key;
       this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
-        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b><span>Time</span><b class="clock">${clock}</b></div>
+        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b></div>
         <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
           .map(([k, n]) => `<span><img src="${portrait('unit', k, p.faction, g.localTeam)}"/>${n}</span>`)
           .join('')}</div>
