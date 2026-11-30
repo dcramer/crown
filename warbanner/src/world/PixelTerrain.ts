@@ -87,7 +87,13 @@ export class PixelTerrain {
     // crown-only variant for trees inside a wood: no trunk, so the canopy reads as one mass
     const crown = (p: Pix) => {
       const q = p.clone();
-      const isInk = (v: number) => (v & 0xffffff) === 0x171717;
+      // ink, including the darker ink of tinted variants (neutral grey, very dark)
+      const isInk = (v: number) => {
+        const r = (v >> 16) & 255,
+          g = (v >> 8) & 255,
+          b = v & 255;
+        return r === g && g === b && r < 40;
+      };
       for (let i = 0; i < q.px.length; i++) {
         const v = q.px[i];
         if (!v || isInk(v)) continue;
@@ -325,11 +331,12 @@ export class PixelTerrain {
             const cur = this.noise(this.noiseB, (qx & ~1) * 0.9 + 20, (qy & ~1) * 1.6 + 20);
             // dithered seams, like the depth bands, so patches never show a hard stepped edge
             const cv = cur + (bayer(x, y) - 0.5) * 0.12;
-            if (cv > 0.66) band -= 1;
+            if (cv > 0.66 && band > 2) band -= 1; // currents never lift open water to the shallows tone
             else if (cv < 0.3 && band < 4) band += 1;
           }
-          if (e < 0.09) band = 0;
-          else if (e < 0.15 && band > 1) band = 1;
+          // e saturates near 0.5 inside water: keep these thresholds well below it
+          if (e < 0.16) band = 0;
+          else if (e < 0.24 && band > 1) band = 1;
           let wc = this.tile(T.water[band], x, y);
           // little wave crests: a 3px light dash with a dark pixel under it
           const wx = Math.floor(x / 11),
@@ -346,10 +353,12 @@ export class PixelTerrain {
           if (band === 0) {
             // a 2-3px foam band hugging the shore, broken into clumps, over darker shallows
             // foam laps 2-3px out from the beach in broken white clumps
-            const foam = (e < 0.07 || (e < 0.15 && hash2(x >> 1, y >> 1, 83) < 0.45)) && hash2(x, y >> 1, 84) < 0.85;
-            wc = foam ? (e < 0.07 ? 0xf2f6ee : 0xc8e0e4) : 0x3e86a8;
+            // a broad surf: a solid white lip, then broken foam clumps over pale surf-churned shallows
+            const clump = hash2(x >> 1, y >> 1, 83);
+            const foam = (e < 0.075 || (e < 0.16 && clump < 0.5 - (e - 0.075) * 4)) && hash2(x, y >> 1, 84) < 0.88;
+            wc = foam ? (e < 0.075 ? 0xf2f6ee : 0xd2e6e8) : e < 0.11 ? 0x6aa8c0 : 0x3e86a8;
           }
-          this.put(x, y, wc, true, band === 0 && e < 0.06);
+          this.put(x, y, wc, true, band === 0 && e < 0.11);
           continue;
         }
         const e = 0.5 - w;
@@ -408,7 +417,7 @@ export class PixelTerrain {
     this.softenCanopy(R);
   }
 
-  /** Inside a wood, tree outlines between overlapping crowns become dark leaf instead of ink. */
+  /** Inside a wood, ink between overlapping crowns becomes a deep-green seam: crowns stay distinct, not hard-outlined. */
   private softenCanopy(R: Rect) {
     const d = this.data;
     const ink = (x: number, y: number) => {
@@ -430,10 +439,9 @@ export class PixelTerrain {
         if (leafy(x + 1, y) || ink(x + 1, y)) n++;
         if (leafy(x, y - 1)) n++;
         if (leafy(x, y + 1)) n++;
-        const deep = this.map.trees[tile - 1] && this.map.trees[tile + 1] && this.map.trees[tile - N] && this.map.trees[tile + N];
-        if (n >= 3 || (deep && n >= 2 && (x + y) % 3 !== 0)) fix.push(x, y);
+        if (n >= 3) fix.push(x, y);
       }
-    for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x2f5a2c);
+    for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x1c361b);
   }
 
   private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false) {

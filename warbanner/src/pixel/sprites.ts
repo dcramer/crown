@@ -546,6 +546,7 @@ export function flameSprite(big = false): THREE.Mesh {
       [0.6, 0xe08a3a],
       [0.4, 0xe8c560],
       [0.2, 0xf4e4a0],
+      [0.1, 0xfffbe8], // white-hot core
     ];
     for (let f = 0; f < 4; f++) {
       const ox = f * W;
@@ -577,7 +578,7 @@ export function flameSprite(big = false): THREE.Mesh {
   tex.repeat.set(1 / 4, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
-  const k = big ? 1.6 : 1;
+  const k = big ? 1.3 : 1;
   m.scale.set((16 / PPU) * k, (24 / PPU) * k, 1);
   m.renderOrder = 12;
   m.userData.frames = 4;

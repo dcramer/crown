@@ -398,7 +398,9 @@ export class Effects {
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
     // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
-    if (Math.random() < 0.22) this.spriteFx(intensity > 1.2 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6));
+    // flames sized to the fire (small buildings never wear a pillar of flame); big tongues only on large, badly hurt buildings
+    if (Math.random() < 0.22)
+      this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6), Math.min(1, Math.max(0.6, intensity * 0.66)));
     if (Math.random() < 0.08) this.puff(pos.x + rand(-0.25, 0.25), pos.y + 1.4 * intensity, pos.z, true, rand(1.6, 2.2));
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
   }
@@ -480,10 +482,11 @@ export class Effects {
     this.scene.add(m);
     this.sfx.push({ m, t: 0, life, fps: 0, vy: rand(0.9, 1.5), vx: rand(0.2, 0.6), loop: false });
   }
-  private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number) {
+  private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
     if (kind === 'boom') m.scale.multiplyScalar(1.5);
+    else m.scale.multiplyScalar(scale);
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     m.renderOrder = 12;
     if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;
