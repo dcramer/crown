@@ -2245,3 +2245,10 @@ body.theme-horn .production {
 .info-empty .hint {
   display: none !important;
 }
+/* the centre panel fills the bar between minimap and command card (no dead brick) */
+.info {
+  max-width: none !important;
+}
+.info-empty .ledger {
+  grid-template-columns: repeat(6, auto) !important;
+}

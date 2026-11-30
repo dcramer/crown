@@ -359,6 +359,17 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     bm.transparent = true;
     body.renderOrder = 1;
     root.add(wet);
+    // foam where the hull meets the water: the hull's own silhouette in white, a touch larger and
+    // shifted down behind it, so a band of surf shows along the waterline at every heading
+    const foam = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: bm.map, color: 0xffffff, transparent: true, opacity: 0.55, alphaTest: 0.2, depthWrite: false, depthTest: false }));
+    foam.scale.copy(body.scale);
+    foam.position.set(body.position.x, body.position.y - 2 / PPU, 0); // only the downward-facing hull edges show
+    foam.renderOrder = -1;
+    (foam.material as THREE.MeshBasicMaterial).onBeforeCompile = (sh) => {
+      // flat white: keep only the texture's alpha
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = vec3(0.92, 0.97, 0.98);');
+    };
+    root.add(foam);
   }
   if (domain === 'air') {
     const m = body.material as THREE.MeshBasicMaterial;
@@ -535,6 +546,26 @@ export function fireGlowSprite(): THREE.Mesh {
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(48 / PPU, 24 / PPU, 1);
   m.renderOrder = 0;
+  return m;
+}
+
+let wakeTex: THREE.Texture | null = null;
+/** A small patch of churned white water left behind a moving ship. */
+export function wakeSprite(): THREE.Mesh {
+  if (!wakeTex) {
+    const p = new Pix(12, 6);
+    for (let y = 0; y < 6; y++)
+      for (let x = 0; x < 12; x++) {
+        const d = Math.hypot((x + 0.5 - 6) / 6, (y + 0.5 - 3) / 3);
+        const h = Math.sin(x * 91.7 + y * 47.3) * 43758.5453;
+        if (d < 1 && h - Math.floor(h) < 0.7 - d * 0.4) p.set(x, y, d < 0.5 ? 0xf2f6ee : 0xb4d4dc);
+      }
+    wakeTex = makeTexture(p.toCanvas());
+  }
+  const mat = new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, depthTest: false, depthWrite: false });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(12 / PPU, 6 / PPU, 1);
+  m.renderOrder = -1;
   return m;
 }
 

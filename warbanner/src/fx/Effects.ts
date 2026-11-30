@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
+import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite, wakeSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
@@ -347,8 +347,14 @@ export class Effects {
     for (let i = 0; i < 14 * scale; i++) this.smoke.spawn({ x: pos.x, y: -0.1, z: pos.z, vx: rand(-2, 2) * scale, vy: rand(3, 7) * scale, vz: rand(-2, 2) * scale, life: rand(0.5, 0.9), size: rand(0.3, 0.6) * scale, sizeEnd: 1.2 * scale, r: 0.85, g: 0.92, b: 0.95, a: 0.8, gravity: 14 });
   }
 
+  /** Churned white water behind a moving ship: pixel foam patches that fade where they fell. */
   wake(pos: THREE.Vector3) {
-    this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: -0.08, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.4, 0.4), vy: 0, vz: rand(-0.4, 0.4), life: rand(1, 1.6), size: 0.5, sizeEnd: 1.8, r: 0.9, g: 0.95, b: 0.97, a: 0.35, drag: 1 });
+    if (this.sfx.length > 260) return;
+    const m = wakeSprite();
+    m.position.set(Math.round((pos.x + rand(-0.3, 0.3)) * 8) / 8, 0.2, pos.z + rand(-0.3, 0.3));
+    if (Math.random() < 0.5) m.scale.x *= -1;
+    this.scene.add(m);
+    this.sfx.push({ m, t: 0, life: rand(1.2, 1.8), fps: 0, vy: 0, loop: false } as never);
   }
 
   private spawnDebris(pos: THREE.Vector3, scale: number) {
