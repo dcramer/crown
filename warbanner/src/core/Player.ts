@@ -1,0 +1,137 @@
+import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import type { Game } from './Game';
+import type { Building } from '../entities/Building';
+import type { Unit } from '../entities/Unit';
+
+export interface Stats {
+  unitsTrained: number;
+  unitsLost: number;
+  kills: number;
+  buildingsBuilt: number;
+  buildingsLost: number;
+  razed: number;
+  gold: number;
+  lumber: number;
+  oil: number;
+}
+
+export class Player {
+  gold = 2000;
+  lumber = 1000;
+  oil = 1000;
+  researched = new Set<ResearchKey>();
+  buildings: Building[] = [];
+  units: Unit[] = [];
+  stats: Stats = { unitsTrained: 0, unitsLost: 0, kills: 0, buildingsBuilt: 0, buildingsLost: 0, razed: 0, gold: 0, lumber: 0, oil: 0 };
+  /** Gather-rate multiplier (AI difficulty). */
+  harvestBonus = 1;
+  ai = false;
+  defeated = false;
+
+  constructor(
+    readonly team: Team,
+    readonly faction: Faction,
+    private game: Game,
+  ) {}
+
+  get foodCap() {
+    let f = 0;
+    for (const b of this.buildings) if (!b.dead && b.built && b.def.food) f += b.def.food;
+    return Math.min(200, f);
+  }
+  get foodUsed() {
+    let f = 0;
+    for (const u of this.units) if (!u.dead && !u.removed) f += u.def.food;
+    for (const b of this.buildings) if (!b.dead) for (const q of b.queue) if (q.kind === 'unit' && q.started) f += UNITS[q.key as UnitKey].food;
+    return f;
+  }
+
+  has(req: BuildingKey | ResearchKey): boolean {
+    if (req in RESEARCH && !(req in BUILDINGS)) return this.researched.has(req as ResearchKey);
+    // tier buildings satisfy lower tiers
+    const ok = (k: BuildingKey) => this.buildings.some((b) => !b.dead && b.built && b.def.key === k);
+    if (req === 'hall') return ok('hall') || ok('keep') || ok('castle');
+    if (req === 'keep') return ok('keep') || ok('castle');
+    return ok(req as BuildingKey);
+  }
+
+  meets(reqs: (BuildingKey | ResearchKey)[]) {
+    return reqs.every((r) => this.has(r));
+  }
+
+  missing(reqs: (BuildingKey | ResearchKey)[]) {
+    return reqs.filter((r) => !this.has(r));
+  }
+
+  canAfford(c: Cost) {
+    return this.gold >= c.gold && this.lumber >= c.lumber && this.oil >= c.oil;
+  }
+
+  /** Name of the first resource we lack, or null. */
+  lacking(c: Cost): 'gold' | 'lumber' | 'oil' | null {
+    if (this.gold < c.gold) return 'gold';
+    if (this.lumber < c.lumber) return 'lumber';
+    if (this.oil < c.oil) return 'oil';
+    return null;
+  }
+
+  spend(c: Cost) {
+    this.gold -= c.gold;
+    this.lumber -= c.lumber;
+    this.oil -= c.oil;
+  }
+
+  refund(c: Cost, frac = 1) {
+    this.gold += Math.floor(c.gold * frac);
+    this.lumber += Math.floor(c.lumber * frac);
+    this.oil += Math.floor(c.oil * frac);
+  }
+
+  deposit(kind: 'gold' | 'lumber' | 'oil', amount: number) {
+    const a = Math.round(amount * this.harvestBonus);
+    this[kind] += a;
+    this.stats[kind] += a;
+  }
+
+  /** Effective stats with upgrades applied. */
+  unitStats(def: UnitDef) {
+    let basic = def.basic,
+      piercing = def.piercing,
+      armor = def.armor,
+      range = def.range,
+      sight = def.sight;
+    const r = this.researched;
+    if (def.key === 'melee' || def.key === 'cavalry') {
+      basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
+      armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
+    }
+    if (def.key === 'ranged') {
+      piercing += (r.has('ranged1') ? 1 : 0) + (r.has('ranged2') ? 1 : 0);
+      if (r.has('ranger')) {
+        range += 1;
+        sight += 3;
+      }
+    }
+    if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
+    if (def.key === 'destroyer' || def.key === 'battleship') basic += (r.has('ship1') ? 5 : 0) + (r.has('ship2') ? 5 : 0);
+    if (def.domain === 'sea') armor += (r.has('hull1') ? 5 : 0) + (r.has('hull2') ? 5 : 0);
+    return { basic, piercing, armor, range, sight };
+  }
+
+  tier() {
+    if (this.has('castle')) return 3;
+    if (this.has('keep')) return 2;
+    return 1;
+  }
+
+  update() {
+    if (this.buildings.some((b) => b.dead) || this.units.some((u) => u.dead)) {
+      this.buildings = this.buildings.filter((b) => !b.dead);
+      this.units = this.units.filter((u) => !u.dead);
+    }
+  }
+
+  get game_() {
+    return this.game;
+  }
+}

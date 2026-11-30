@@ -1,0 +1,406 @@
+import * as THREE from 'three';
+import { ParticleSystem } from './Particles';
+import { makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
+import { patchFog } from '../world/FogOfWar';
+import type { GameMap } from '../world/GameMap';
+import { rand } from '../core/util';
+import type { Faction } from '../core/defs';
+import type { Building } from '../entities/Building';
+
+interface Flash {
+  light: THREE.PointLight;
+  life: number;
+  max: number;
+  peak: number;
+}
+interface Debris {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  spin: THREE.Vector3;
+  life: number;
+}
+interface Decal {
+  mesh: THREE.Mesh;
+  mat: THREE.MeshBasicMaterial;
+  life: number;
+  max: number;
+}
+interface FloatText {
+  el: HTMLDivElement;
+  pos: THREE.Vector3;
+  life: number;
+}
+
+const tmpV = new THREE.Vector3();
+
+
+function bonesTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = 'rgba(235,225,200,0.95)';
+  ctx.strokeStyle = 'rgba(235,225,200,0.95)';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(32, 20, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(30,25,20,0.9)';
+  ctx.fillRect(28, 18, 3, 3);
+  ctx.fillRect(34, 18, 3, 3);
+  ctx.lineWidth = 3;
+  for (const [x1, y1, x2, y2] of [
+    [32, 28, 32, 46],
+    [24, 34, 40, 34],
+    [24, 38, 40, 38],
+    [32, 46, 22, 58],
+    [32, 46, 42, 58],
+    [20, 30, 12, 40],
+    [44, 30, 52, 42],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function rubbleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  for (let i = 0; i < 40; i++) {
+    const r = 10 + Math.random() * 26;
+    const x = 64 + (Math.random() - 0.5) * 70,
+      y = 64 + (Math.random() - 0.5) * 70;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(20,16,12,0.55)');
+    g.addColorStop(1, 'rgba(20,16,12,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  for (let i = 0; i < 70; i++) {
+    const v = 70 + Math.random() * 70;
+    ctx.fillStyle = `rgba(${v},${v - 8},${v - 16},0.95)`;
+    const x = 64 + (Math.random() - 0.5) * 90,
+      y = 64 + (Math.random() - 0.5) * 90;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 2 + Math.random() * 5, 2 + Math.random() * 4, Math.random() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+export class Effects {
+  readonly glow: ParticleSystem;
+  readonly smoke: ParticleSystem;
+  private flashes: Flash[] = [];
+  private debris: Debris[] = [];
+  private decals: Decal[] = [];
+  private pings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; life: number }[] = [];
+  private texts: FloatText[] = [];
+  private fi = 0;
+  private di = 0;
+  private dci = 0;
+  private pi = 0;
+  private scorchTex = makeScorchTexture();
+  private bonesTex = bonesTexture();
+  private rubbleTex = rubbleTexture();
+  onShake: (pos: THREE.Vector3, amount: number) => void = () => {};
+  textLayer: HTMLElement | null = null;
+  camera: THREE.Camera | null = null;
+
+  constructor(
+    private scene: THREE.Scene,
+    private map: GameMap,
+  ) {
+    this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
+    this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
+    scene.add(this.smoke.mesh, this.glow.mesh);
+    for (let i = 0; i < 6; i++) {
+      const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
+      scene.add(light);
+      this.flashes.push({ light, life: 0, max: 1, peak: 0 });
+    }
+    const dmats = [0x3a2c20, 0x6e6a62, 0x7a5532].map((c) => patchFog(new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), undefined, 'p'));
+    const dg = new THREE.BoxGeometry(1, 1, 1);
+    for (let i = 0; i < 60; i++) {
+      const mesh = new THREE.Mesh(dg, dmats[i % 3]);
+      mesh.castShadow = true;
+      mesh.visible = false;
+      scene.add(mesh);
+      this.debris.push({ mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 });
+    }
+    const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    for (let i = 0; i < 90; i++) {
+      const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), undefined, 'decal');
+      const mesh = new THREE.Mesh(pg, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 1;
+      scene.add(mesh);
+      this.decals.push({ mesh, mat, life: 0, max: 1 });
+    }
+    const ringTex = makeRingTexture();
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const mesh = new THREE.Mesh(pg, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 13;
+      scene.add(mesh);
+      this.pings.push({ mesh, mat, life: 0 });
+    }
+  }
+
+  private flash(pos: THREE.Vector3, color: number, peak: number, dur: number) {
+    const f = this.flashes[this.fi++ % this.flashes.length];
+    f.light.color.set(color);
+    f.light.position.copy(pos).add(tmpV.set(0, 1.5, 0));
+    f.life = dur;
+    f.max = dur;
+    f.peak = peak;
+  }
+
+  private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
+    const d = this.decals[this.dci++ % this.decals.length];
+    const h = this.map.heightAt(x, z);
+    if (h < -0.3) return;
+    d.mat.map = tex;
+    d.mesh.position.set(x, h + 0.05, z);
+    d.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    d.mesh.scale.set(size, 1, size);
+    d.mesh.visible = true;
+    d.life = d.max = life;
+    d.mat.opacity = opacity;
+    d.mat.userData.base = opacity;
+  }
+
+  scorch(pos: THREE.Vector3, size: number) {
+    this.decal(this.scorchTex, pos.x, pos.z, size, 30);
+  }
+  bones(pos: THREE.Vector3) {
+    this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
+  }
+  rubble(pos: THREE.Vector3, size: number) {
+    this.decal(this.rubbleTex, pos.x, pos.z, size * 1.15, 120);
+  }
+
+  ping(pos: THREE.Vector3, color: THREE.ColorRepresentation) {
+    const p = this.pings[this.pi++ % this.pings.length];
+    p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.15, pos.z);
+    p.mat.color.set(color).multiplyScalar(2.2);
+    p.life = 0.6;
+    p.mesh.visible = true;
+  }
+
+  // --- combat ------------------------------------------------------------
+
+  hit(pos: THREE.Vector3, building: boolean) {
+    for (let i = 0; i < (building ? 3 : 5); i++)
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.12, 0.3), size: rand(0.1, 0.2), r: 5, g: 4, b: 2.5, gravity: 14 });
+    if (building) this.dust(pos, 0.8);
+  }
+
+  sparks(pos: THREE.Vector3, n = 4) {
+    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-3, 3), vy: rand(2, 5), vz: rand(-3, 3), life: rand(0.2, 0.45), size: rand(0.1, 0.2), r: 6, g: 3.5, b: 1, gravity: 14 });
+  }
+
+  chips(pos: THREE.Vector3) {
+    for (let i = 0; i < 4; i++) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2, 2), vy: rand(1.5, 3.5), vz: rand(-2, 2), life: rand(0.4, 0.7), size: 0.18, r: 0.7, g: 0.5, b: 0.28, a: 0.95, gravity: 9 });
+  }
+
+  coin(b: Building, kind: 'gold' | 'lumber' | 'oil') {
+    const c = kind === 'gold' ? [5, 3.6, 0.8] : kind === 'lumber' ? [2.2, 1.4, 0.6] : [0.6, 0.6, 0.7];
+    for (let i = 0; i < 6; i++) this.glow.spawn({ x: b.cx + rand(-0.6, 0.6), y: b.baseY + b.model.height * 0.6, z: b.cz + rand(-0.6, 0.6), vx: rand(-1, 1), vy: rand(2, 4), vz: rand(-1, 1), life: 0.6, size: 0.25, r: c[0], g: c[1], b: c[2], gravity: 6 });
+  }
+
+  explosion(pos: THREE.Vector3, scale: number) {
+    for (let i = 0; i < 8 + scale * 6; i++) {
+      const a = Math.random() * Math.PI * 2,
+        sp = rand(1, 4) * scale;
+      this.glow.spawn({ x: pos.x, y: pos.y + rand(0, 0.5) * scale, z: pos.z, vx: Math.cos(a) * sp, vy: rand(1, 3.5) * scale, vz: Math.sin(a) * sp, life: rand(0.35, 0.7), size: rand(1, 1.8) * scale, sizeEnd: rand(2, 3) * scale, r: 2.6, g: 1.0, b: 0.25, a: 0.7, r2: 1, g2: 0.2, b2: 0.05, drag: 3 });
+    }
+    for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: 7, g: 3.5, b: 1, gravity: 20, drag: 0.8 });
+    for (let i = 0; i < 6 + scale * 5; i++)
+      this.smoke.spawn({ x: pos.x + rand(-0.6, 0.6) * scale, y: pos.y + rand(0.2, 1) * scale, z: pos.z + rand(-0.6, 0.6) * scale, vx: rand(-1.2, 1.2) * scale, vy: rand(1, 3) * scale, vz: rand(-1.2, 1.2) * scale, life: rand(1.4, 2.6), size: rand(1, 1.6) * scale, sizeEnd: rand(3.2, 5) * scale, r: 0.18, g: 0.16, b: 0.15, r2: 0.45, g2: 0.43, b2: 0.4, a: 0.7, drag: 1.4, rotV: rand(-0.6, 0.6) });
+    this.flash(pos, 0xff8a30, 35 * scale, 0.3);
+    if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
+    else this.splash(pos, scale);
+    this.onShake(pos, 0.15 * scale);
+  }
+
+  collapse(pos: THREE.Vector3, scale: number) {
+    this.explosion(pos, scale * 0.8);
+    for (let i = 0; i < 3; i++) this.spawnDebris(pos, scale);
+    for (let i = 0; i < 6; i++) this.dust(pos, 2 * scale);
+  }
+
+  splash(pos: THREE.Vector3, scale: number) {
+    for (let i = 0; i < 14 * scale; i++) this.smoke.spawn({ x: pos.x, y: -0.1, z: pos.z, vx: rand(-2, 2) * scale, vy: rand(3, 7) * scale, vz: rand(-2, 2) * scale, life: rand(0.5, 0.9), size: rand(0.3, 0.6) * scale, sizeEnd: 1.2 * scale, r: 0.85, g: 0.92, b: 0.95, a: 0.8, gravity: 14 });
+  }
+
+  wake(pos: THREE.Vector3) {
+    this.smoke.spawn({ x: pos.x + rand(-0.3, 0.3), y: -0.08, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.4, 0.4), vy: 0, vz: rand(-0.4, 0.4), life: rand(1, 1.6), size: 0.5, sizeEnd: 1.8, r: 0.9, g: 0.95, b: 0.97, a: 0.35, drag: 1 });
+  }
+
+  private spawnDebris(pos: THREE.Vector3, scale: number) {
+    const d = this.debris[this.di++ % this.debris.length];
+    d.mesh.visible = true;
+    d.mesh.position.copy(pos);
+    const s = rand(0.15, 0.4) * Math.sqrt(scale);
+    d.mesh.scale.set(s * rand(0.6, 1.6), s * rand(0.4, 1), s * rand(0.6, 1.6));
+    d.vel.set(rand(-6, 6), rand(6, 12), rand(-6, 6));
+    d.spin.set(rand(-10, 10), rand(-10, 10), rand(-10, 10));
+    d.life = rand(2, 3.5);
+  }
+
+  // --- ambient ------------------------------------------------------------
+
+  dust(pos: THREE.Vector3, amount = 1) {
+    this.smoke.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.15, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.5, 0.5), vy: rand(0.3, 0.9), vz: rand(-0.5, 0.5), life: rand(0.7, 1.3), size: 0.5 * amount, sizeEnd: 1.6 * amount, r: 0.62, g: 0.53, b: 0.4, a: 0.3, drag: 1.5 });
+  }
+
+  steam(pos: THREE.Vector3) {
+    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(0.2, 0.6), vy: rand(1.4, 2.2), vz: rand(-0.3, 0.3), life: rand(2, 3), size: 0.7, sizeEnd: 2.6, r: 0.92, g: 0.92, b: 0.92, a: 0.3, drag: 0.5 });
+  }
+
+  chimney(pos: THREE.Vector3) {
+    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(0.3, 0.7), vy: rand(1, 1.8), vz: rand(-0.2, 0.2), life: rand(2.2, 3.2), size: 0.4, sizeEnd: 2.2, r: 0.32, g: 0.31, b: 0.3, a: 0.4, drag: 0.4, rotV: rand(-0.5, 0.5) });
+  }
+
+  flame(pos: THREE.Vector3, s = 1) {
+    this.glow.spawn({ x: pos.x + rand(-0.1, 0.1) * s, y: pos.y, z: pos.z + rand(-0.1, 0.1) * s, vx: rand(-0.2, 0.2), vy: rand(1, 2) * s, vz: rand(-0.2, 0.2), life: rand(0.25, 0.45), size: rand(0.4, 0.7) * s, sizeEnd: 0.1, r: 5, g: 2.2, b: 0.5, r2: 2, g2: 0.4, b2: 0.1 });
+  }
+
+  burn(pos: THREE.Vector3, intensity: number) {
+    this.glow.spawn({ x: pos.x + rand(-0.3, 0.3), y: pos.y, z: pos.z + rand(-0.3, 0.3), vx: rand(-0.3, 0.3), vy: rand(1.5, 3), vz: rand(-0.3, 0.3), life: rand(0.3, 0.6), size: rand(0.6, 1.0) * intensity, sizeEnd: 0.2, r: 5, g: 2.2, b: 0.5, r2: 2, g2: 0.4, b2: 0.1 });
+    if (Math.random() < 0.5) this.smoke.spawn({ x: pos.x, y: pos.y + 0.8, z: pos.z, vx: rand(0.2, 0.8), vy: rand(1.6, 2.8), vz: rand(-0.3, 0.3), life: rand(2, 3), size: 0.7 * intensity, sizeEnd: 3 * intensity, r: 0.1, g: 0.09, b: 0.09, a: 0.55, drag: 0.6 });
+  }
+
+  magicMote(pos: THREE.Vector3, faction: Faction) {
+    const c = faction === 'crown' ? [1, 2.5, 6] : [1.5, 5, 1];
+    this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
+  }
+
+  rageMote(pos: THREE.Vector3) {
+    this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.4, 0.4), vy: rand(0.6, 1.4), life: 0.5, size: 0.25, r: 6, g: 0.6, b: 0.3 });
+  }
+
+  // --- spells -------------------------------------------------------------
+
+  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull') {
+    if (kind === 'fire' || kind === 'skull') {
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.25, size: kind === 'fire' ? 0.8 : 0.5, sizeEnd: 0.1, r: 5, g: 2, b: 0.4 });
+      this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 0.5, life: 0.8, size: 0.3, sizeEnd: 1.0, r: 0.2, g: 0.18, b: 0.16, a: 0.4 });
+    } else if (kind === 'bolt') this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.18, size: 0.45, sizeEnd: 0.1, r: 1.5, g: 3, b: 7 });
+    else this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.25, size: 0.5, sizeEnd: 0.1, r: 2, g: 6, b: 1 });
+  }
+
+  breath(from: THREE.Vector3, to: THREE.Vector3) {
+    for (let i = 0; i < 18; i++) {
+      const t = Math.random();
+      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: from.z + (to.z - from.z) * t, vx: rand(-1, 1), vy: rand(0, 1.5), vz: rand(-1, 1), life: rand(0.25, 0.5), size: 0.5 + t * 0.9, sizeEnd: 0.2, r: 5, g: 2, b: 0.5, r2: 2, g2: 0.3, b2: 0.05 });
+    }
+    this.flash(to, 0xff6a20, 20, 0.25);
+  }
+
+  magicBurst(pos: THREE.Vector3, color: [number, number, number], n = 16) {
+    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.3, 0.7), size: rand(0.2, 0.45), r: color[0], g: color[1], b: color[2], gravity: 4, drag: 1.5 });
+  }
+
+  iceShard(x: number, z: number) {
+    const y = this.map.heightAt(x, z);
+    for (let i = 0; i < 3; i++) this.glow.spawn({ x: x + rand(-0.3, 0.3), y: y + 7, z: z + rand(-0.3, 0.3), vy: -22, life: 0.32, size: 0.4, r: 2, g: 4, b: 7 });
+    this.smoke.spawn({ x, y: y + 0.2, z, vx: rand(-1, 1), vy: 0.5, vz: rand(-1, 1), life: 1, size: 0.6, sizeEnd: 1.6, r: 0.85, g: 0.92, b: 1, a: 0.6 });
+  }
+
+  plague(x: number, z: number, r: number) {
+    const y = this.map.heightAt(x, z);
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * Math.PI * 2,
+        d = Math.random() * r;
+      this.smoke.spawn({ x: x + Math.cos(a) * d, y: y + rand(0.3, 1.8), z: z + Math.sin(a) * d, vx: rand(-1, 1), vy: rand(-0.2, 0.4), vz: rand(-1, 1), life: rand(0.8, 1.4), size: 0.9, sizeEnd: 2.2, r: 0.25, g: 0.38, b: 0.12, a: 0.35, drag: 1 });
+      this.glow.spawn({ x: x + Math.cos(a) * d, y: y + rand(0.5, 1.5), z: z + Math.sin(a) * d, vx: rand(-3, 3), vy: rand(-1, 1), vz: rand(-3, 3), life: 0.5, size: 0.08, r: 0.5, g: 1.2, b: 0.2 });
+    }
+  }
+
+  poof(pos: THREE.Vector3) {
+    for (let i = 0; i < 18; i++) this.smoke.spawn({ x: pos.x, y: pos.y + 0.6, z: pos.z, vx: rand(-2, 2), vy: rand(0.5, 2.5), vz: rand(-2, 2), life: rand(0.6, 1.1), size: 0.6, sizeEnd: 1.8, r: 0.85, g: 0.6, b: 1, a: 0.6, drag: 2 });
+    this.magicBurst(pos.clone().setY(pos.y + 0.6), [4, 2, 6], 12);
+  }
+
+  floatText(pos: THREE.Vector3, text: string, color: string) {
+    if (!this.textLayer) return;
+    const el = document.createElement('div');
+    el.className = 'float-text';
+    el.textContent = text;
+    el.style.color = color;
+    this.textLayer.appendChild(el);
+    this.texts.push({ el, pos: pos.clone(), life: 1.2 });
+  }
+
+  update(dt: number) {
+    for (const f of this.flashes) {
+      if (f.life <= 0) {
+        f.light.intensity = 0;
+        continue;
+      }
+      f.life -= dt;
+      const t = Math.max(0, f.life / f.max);
+      f.light.intensity = f.peak * t * t;
+    }
+    for (const d of this.debris) {
+      if (!d.mesh.visible) continue;
+      d.life -= dt;
+      if (d.life <= 0) {
+        d.mesh.visible = false;
+        continue;
+      }
+      d.vel.y -= 24 * dt;
+      d.mesh.position.addScaledVector(d.vel, dt);
+      d.mesh.rotation.x += d.spin.x * dt;
+      d.mesh.rotation.y += d.spin.y * dt;
+      const h = this.map.heightAt(d.mesh.position.x, d.mesh.position.z);
+      if (d.mesh.position.y < h + 0.1) {
+        d.mesh.position.y = h + 0.1;
+        d.vel.multiplyScalar(0.4);
+        d.vel.y = Math.abs(d.vel.y);
+        d.spin.multiplyScalar(0.5);
+      }
+    }
+    for (const d of this.decals) {
+      if (!d.mesh.visible) continue;
+      d.life -= dt;
+      if (d.life <= 0) {
+        d.mesh.visible = false;
+        continue;
+      }
+      d.mat.opacity = Math.min(1, d.life / 8) * (d.mat.userData.base ?? 1);
+    }
+    for (const p of this.pings) {
+      if (!p.mesh.visible) continue;
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.mesh.visible = false;
+        continue;
+      }
+      const t = 1 - p.life / 0.6;
+      const s = 2.6 - t * 1.8;
+      p.mesh.scale.set(s, 1, s);
+      p.mat.opacity = 1 - t;
+    }
+    if (this.texts.length && this.camera) {
+      for (const t of this.texts) {
+        t.life -= dt;
+        t.pos.y += dt * 1.5;
+        tmpV.copy(t.pos).project(this.camera);
+        t.el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * window.innerWidth}px, ${(-tmpV.y * 0.5 + 0.5) * window.innerHeight}px) translate(-50%, -50%)`;
+        t.el.style.opacity = String(Math.min(1, t.life * 2));
+        if (t.life <= 0) t.el.remove();
+      }
+      this.texts = this.texts.filter((t) => t.life > 0);
+    }
+    this.glow.update(dt);
+    this.smoke.update(dt);
+  }
+}
+

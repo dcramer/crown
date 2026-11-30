@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { BuildingKey, Faction, UnitKey } from '../core/defs';
+import { BUILDINGS } from '../core/defs';
+import { buildBuildingModel } from '../entities/buildingModels';
+import { buildUnitModel } from '../entities/unitModels';
+import { fowUniforms } from '../world/FogOfWar';
+
+let renderer: THREE.WebGLRenderer | null = null;
+let scene: THREE.Scene;
+let camera: THREE.PerspectiveCamera;
+const cache = new Map<string, string>();
+const W = 160,
+  H = 120;
+
+function setup() {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  const key = new THREE.DirectionalLight(0xfff0dd, 3.2);
+  key.position.set(-4, 8, 6);
+  const rim = new THREE.DirectionalLight(0xaaccff, 2.2);
+  rim.position.set(5, 3, -6);
+  scene.add(key, rim, new THREE.AmbientLight(0x404858, 1));
+  camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 200);
+}
+
+/** Render (and cache) a portrait of a unit or building model. */
+export function portrait(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
+  const id = `${kind}:${key}:${faction}:${team}`;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  if (!renderer) setup();
+  const prev = fowUniforms.uFowOn.value;
+  fowUniforms.uFowOn.value = 0;
+  const model = kind === 'unit' ? buildUnitModel(key as UnitKey, faction, team) : buildBuildingModel(key as BuildingKey, faction, team);
+  model.animate(0, { time: 1, moving: false, speed: 0, attack: -1, work: -1, carry: null, dead: 0, cargo: 0 });
+  const root = model.root;
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  box.min.y = Math.max(box.min.y, kind === 'building' ? -0.2 : -0.6);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const isBig = kind === 'building' && BUILDINGS[key as BuildingKey]?.size >= 3;
+  const radius = size.length() * 0.5;
+  const dist = (radius / Math.sin(THREE.MathUtils.degToRad(14))) * (kind === 'unit' ? 0.62 : isBig ? 0.78 : 0.8);
+  const dir = new THREE.Vector3(0.55, 0.55, 1).normalize();
+  if (kind === 'unit') center.y += size.y * 0.08;
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.lookAt(center);
+  renderer!.render(scene, camera);
+  const url = renderer!.domElement.toDataURL('image/png');
+  scene.remove(root);
+  fowUniforms.uFowOn.value = prev;
+  cache.set(id, url);
+  return url;
+}
+
+// ---------------------------------------------------------------------------
+// Command glyphs (SVG)
+
+const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset=".45" stop-color="#a9b0b8"/><stop offset="1" stop-color="#4d535b"/></linearGradient>`;
+const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5418"/></linearGradient>`;
+const woodG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3a1c"/><stop offset=".5" stop-color="#a5713e"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient>`;
+
+const G: Record<string, string> = {
+  move: `<defs>${metal('m')}</defs><path d="M22 10c6 0 10 4 10 10v14h6l4 8H18c-4 0-6-3-6-6v-4l8-4V16c0-3 0-6 2-6z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M14 46h30" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/>`,
+  stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#2a4f9a" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
+  attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
+  patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
+  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#b8282a" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
+  harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
+  return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
+  repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
+  build: `<defs>${metal('m')}${woodG('w')}</defs><rect x="8" y="38" width="48" height="8" fill="url(#w)" stroke="#3a2412"/><rect x="12" y="28" width="40" height="8" fill="url(#w)" stroke="#3a2412"/><path d="M40 6l12 4-4 10-12-4z" fill="url(#m)" stroke="#222"/><path d="M42 14L30 30" stroke="#5a3a1c" stroke-width="4" stroke-linecap="round"/>`,
+  build2: `<defs>${metal('m')}${goldG('g')}</defs><path d="M12 56V24h8v-8h6v8h12v-8h6v8h8v32z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M28 56V42a4 4 0 0 1 8 0v14z" fill="#222"/><path d="M32 4v12" stroke="#444" stroke-width="2"/><path d="M33 4h12l-4 4 4 4H33z" fill="#b8282a"/>`,
+  cancel: `<path d="M14 14l36 36M50 14L14 50" stroke="#e03a2a" stroke-width="9" stroke-linecap="round"/><path d="M14 14l36 36M50 14L14 50" stroke="#ff9a7a" stroke-width="3" stroke-linecap="round"/>`,
+  unload: `<defs>${metal('m')}</defs><path d="M32 8v40M22 16h20" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="4" fill="none" stroke="url(#m)" stroke-width="3"/><path d="M12 38c2 12 12 16 20 16s18-4 20-16" fill="none" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><path d="M8 40l6-6 4 8zM56 40l-6-6-4 8z" fill="#ccc"/>`,
+  ground: `<circle cx="32" cy="32" r="22" fill="none" stroke="#e03a2a" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#e03a2a" stroke-width="4"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14" stroke="#ffb0a0" stroke-width="3"/>`,
+  rally: `<defs>${woodG('w')}</defs><path d="M22 8v50" stroke="url(#w)" stroke-width="5"/><path d="M24 10h26v18H24z" fill="#2f62d8" stroke="#10203f" stroke-width="1.5"/><circle cx="37" cy="19" r="4" fill="#e8c560"/>`,
+  fireball: `<defs><radialGradient id="f" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#fff6c0"/><stop offset=".4" stop-color="#ffb030"/><stop offset="1" stop-color="#c02a08"/></radialGradient></defs><path d="M34 58c-12 0-20-8-20-18 0-12 10-14 10-26 6 4 8 10 8 14 4-6 4-14 2-22 12 8 20 20 20 32 0 12-8 20-20 20z" fill="url(#f)"/>`,
+  blizzard: `<g stroke="#bfe8ff" stroke-width="4" stroke-linecap="round"><path d="M32 6v52M9 19l46 26M9 45l46-26"/><path d="M32 14l-6-6M32 14l6-6M32 50l-6 6M32 50l6 6" /></g><circle cx="32" cy="32" r="5" fill="#fff"/>`,
+  polymorph: `<circle cx="30" cy="34" r="16" fill="#f2f0ea" stroke="#999" stroke-width="2"/><circle cx="20" cy="28" r="8" fill="#f8f8f4"/><circle cx="40" cy="28" r="8" fill="#f8f8f4"/><ellipse cx="48" cy="30" rx="8" ry="7" fill="#2a2420"/><circle cx="51" cy="28" r="1.5" fill="#fff"/><path d="M22 48v8M36 48v8" stroke="#2a2420" stroke-width="4"/><path d="M8 10l4 4M14 6l2 6M6 18l6 0" stroke="#d18aff" stroke-width="3" stroke-linecap="round"/>`,
+  hexbolt: `<defs><radialGradient id="h" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#eaffc8"/><stop offset=".5" stop-color="#6ae04a"/><stop offset="1" stop-color="#1a5a10"/></radialGradient></defs><path d="M38 4L16 34h14l-6 26 24-34H34z" fill="url(#h)" stroke="#0e3a08" stroke-width="1.5"/>`,
+  bloodrage: `<path d="M32 6c10 14 18 22 18 32a18 18 0 0 1-36 0c0-10 8-18 18-32z" fill="#c0181a" stroke="#4a0808" stroke-width="2"/><path d="M26 36c0 6 4 10 8 10" stroke="#ff8a7a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  plague: `<circle cx="32" cy="34" r="20" fill="#5a7a2a" opacity=".55"/><g fill="#1c1c10">${[...Array(12)].map((_, i) => `<ellipse cx="${16 + ((i * 17) % 34)}" cy="${16 + ((i * 23) % 34)}" rx="2.6" ry="1.6"/>`).join('')}</g>`,
+  melee: `<defs>${metal('m')}${goldG('g')}</defs><path d="M30 4h4l2 36h-8z" fill="url(#m)" stroke="#222"/><rect x="20" y="40" width="24" height="5" fill="url(#g)"/><path d="M32 45v12" stroke="#5a3a1c" stroke-width="5"/>`,
+  armor: `<defs>${metal('m')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M24 26h16M24 34h16" stroke="#555" stroke-width="3"/>`,
+  ranged: `<defs>${metal('m')}${woodG('w')}</defs><path d="M10 54L50 14" stroke="url(#w)" stroke-width="3"/><path d="M50 14l-12 2 10 10z" fill="url(#m)" stroke="#222"/><path d="M12 52l-4-10M12 52l10 4" stroke="#ddd" stroke-width="3"/>`,
+  ranger: `<defs>${woodG('w')}</defs><path d="M18 6c22 10 22 42 0 52" fill="none" stroke="url(#w)" stroke-width="5"/><path d="M18 6v52" stroke="#ddd" stroke-width="1.5"/><ellipse cx="42" cy="32" rx="12" ry="7" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="42" cy="32" r="4" fill="#2a6a2a"/>`,
+  siege: `<defs>${metal('m')}</defs><circle cx="38" cy="38" r="16" fill="url(#m)" stroke="#222" stroke-width="2"/><path d="M6 20l14 6M8 30l12 2M10 12l12 10" stroke="#ffb030" stroke-width="3" stroke-linecap="round"/>`,
+  ship: `<defs>${metal('m')}</defs><rect x="8" y="26" width="36" height="12" rx="6" fill="url(#m)" stroke="#222" stroke-width="2"/><path d="M44 32h12" stroke="#333" stroke-width="6"/><path d="M50 22l8-6M52 32h8M50 42l8 6" stroke="#ffb030" stroke-width="3" stroke-linecap="round"/>`,
+  hull: `<defs>${woodG('w')}${metal('m')}</defs><path d="M6 30h52l-8 18H14z" fill="url(#w)" stroke="#3a2412" stroke-width="2"/><path d="M10 38h44" stroke="url(#m)" stroke-width="4"/><path d="M30 6v24M30 8l16 14H30" fill="#eee" stroke="#555"/>`,
+};
+
+export function glyph(name: string, level?: number): string {
+  const body = G[name] ?? G.move;
+  const pips = level ? [...Array(level)].map((_, i) => `<rect x="${4 + i * 9}" y="54" width="7" height="7" fill="#ffd86a" stroke="#5a3a10"/>`).join('') : '';
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}${pips}</svg>`)}`;
+}

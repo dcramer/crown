@@ -1,0 +1,547 @@
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import type { Entity } from '../entities/Entity';
+import { Unit } from '../entities/Unit';
+import { Building } from '../entities/Building';
+import { BUILDINGS, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
+import { buildBuildingModel } from '../entities/buildingModels';
+import { N, TILE, toTile } from '../world/GameMap';
+
+export type Mode =
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' }
+  | { kind: 'cast'; spell: SpellKey }
+  | { kind: 'build'; key: BuildingKey };
+
+const MAX_SEL = 9;
+
+export class Input {
+  hovered: Entity | null = null;
+  hoverTree = -1;
+  dragStart: { x: number; y: number } | null = null;
+  dragCur: { x: number; y: number } | null = null;
+  mode: Mode | null = null;
+  mouse = { x: 0, y: 0 };
+  readonly ground = new THREE.Vector3();
+  hasGround = false;
+  onSelectionChange: () => void = () => {};
+  private ghost: THREE.Group | null = null;
+  private marks: THREE.InstancedMesh;
+  private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
+  private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
+  placeTx = 0;
+  placeTz = 0;
+  placeOk = false;
+  private ray = new THREE.Raycaster();
+  private lastClick = { t: 0, e: null as Entity | null };
+  private lastGroup = { k: -1, t: 0 };
+  private panDrag: { x: number; y: number; tx: number; tz: number } | null = null;
+  private canvas: HTMLCanvasElement;
+  private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3);
+
+  constructor(private game: Game) {
+    this.canvas = game.renderer.renderer.domElement;
+    const g = new THREE.PlaneGeometry(TILE * 0.92, TILE * 0.92).rotateX(-Math.PI / 2);
+    this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }), 16);
+    this.marks.visible = false;
+    this.marks.frustumCulled = false;
+    this.marks.renderOrder = 6;
+    game.scene.add(this.marks);
+    this.bind();
+  }
+
+  get local(): Team {
+    return this.game.localTeam;
+  }
+  private get active() {
+    return this.game.state === 'playing' && !this.game.opts.spectate;
+  }
+
+  private bind() {
+    const c = this.canvas;
+    c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('pointerdown', (e) => this.onDown(e));
+    window.addEventListener('pointermove', (e) => this.onMove(e));
+    window.addEventListener('pointerup', (e) => this.onUp(e));
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.game.state !== 'won' && this.game.state !== 'lost') this.game.rig.zoomBy(e.deltaY);
+    }, { passive: false });
+    c.addEventListener('pointerenter', () => (this.game.rig.mouse.inside = true));
+    document.addEventListener('pointerleave', () => (this.game.rig.mouse.inside = false));
+    window.addEventListener('blur', () => this.game.rig.keys.clear());
+    window.addEventListener('keyup', (e) => this.game.rig.keys.delete(e.key.toLowerCase()));
+  }
+
+  // ---------------------------------------------------------------------------
+
+  screenToGround(x: number, y: number, out = new THREE.Vector3()): THREE.Vector3 | null {
+    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.game.camera);
+    const hit = this.ray.ray.intersectPlane(this.plane, out);
+    if (!hit) return null;
+    // refine against the heightfield (gentle terrain)
+    for (let i = 0; i < 3; i++) {
+      const h = Math.max(-0.12, this.game.map.heightAt(out.x, out.z));
+      this.plane.constant = -h;
+      this.ray.ray.intersectPlane(this.plane, out);
+    }
+    this.plane.constant = -0.3;
+    return out;
+  }
+
+  toScreen(p: THREE.Vector3) {
+    const v = p.clone().project(this.game.camera);
+    return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, behind: v.z > 1 };
+  }
+
+  pick(x: number, y: number): Entity | null {
+    const g = this.game;
+    let best: Entity | null = null,
+      bd = 1e9;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(g.camera.quaternion);
+    for (const e of g.entities) {
+      if (e.dead || e.kind !== 'unit' || !e.model.root.visible || (e as Unit).hidden) continue;
+      const c = e.pos.clone();
+      c.y += e.model.height * 0.45;
+      const s = this.toScreen(c);
+      if (s.behind) continue;
+      const edge = this.toScreen(c.addScaledVector(right, e.radius * 1.2));
+      const r = Math.max(12, Math.hypot(edge.x - s.x, edge.y - s.y));
+      const d = Math.hypot(s.x - x, s.y - y);
+      if (d < r && d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) return best;
+    const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    this.ray.setFromCamera(ndc, g.camera);
+    const roots = g.entities.filter((e) => e instanceof Building && !e.dead && e.model.root.visible).map((e) => e.model.root);
+    for (const h of this.ray.intersectObjects(roots, true)) {
+      const e = h.object.userData.entity as Entity | undefined;
+      if (e && !e.dead) return e;
+    }
+    // ground footprint fallback (e.g. oil patches)
+    const p = this.screenToGround(x, y);
+    if (p) for (const e of g.entities) if (e instanceof Building && !e.dead && e.model.root.visible && e.occupiesTile(toTile(p.x), toTile(p.z))) return e;
+    return null;
+  }
+
+  ownUnits(): Unit[] {
+    return this.game.selection.filter((e): e is Unit => e instanceof Unit && e.team === this.local && !e.dead);
+  }
+  ownBuilding(): Building | null {
+    const s = this.game.selection;
+    return s.length === 1 && s[0] instanceof Building && s[0].team === this.local ? s[0] : null;
+  }
+
+  setSelection(list: Entity[]) {
+    for (const e of this.game.selection) e.setSelected(false);
+    this.game.selection = list.slice(0, MAX_SEL);
+    for (const e of this.game.selection) e.setSelected(true);
+    this.mode = null;
+    this.cancelGhost();
+    this.onSelectionChange();
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private onDown(e: PointerEvent) {
+    this.mouse = { x: e.clientX, y: e.clientY };
+    if (e.button === 1) {
+      e.preventDefault();
+      this.panDrag = { x: e.clientX, y: e.clientY, tx: this.game.rig.target.x, tz: this.game.rig.target.z };
+      return;
+    }
+    if (this.game.state === 'paused') return;
+    if (e.button === 2) {
+      if (this.mode) this.setMode(null);
+      else if (this.active) this.smartOrder(e.clientX, e.clientY);
+      return;
+    }
+    if (e.button !== 0) return;
+    if (this.mode && this.active) {
+      this.executeMode(e.clientX, e.clientY, e.shiftKey);
+      return;
+    }
+    this.dragStart = { x: e.clientX, y: e.clientY };
+    this.dragCur = { x: e.clientX, y: e.clientY };
+  }
+
+  private onMove(e: PointerEvent) {
+    this.mouse = { x: e.clientX, y: e.clientY };
+    this.game.rig.mouse.x = e.clientX;
+    this.game.rig.mouse.y = e.clientY;
+    if (this.panDrag) {
+      const k = this.game.rig.currentZoom / 600;
+      this.game.rig.target.x = this.panDrag.tx - (e.clientX - this.panDrag.x) * k;
+      this.game.rig.target.z = this.panDrag.tz - (e.clientY - this.panDrag.y) * k * 1.3;
+    }
+    if (this.dragStart) this.dragCur = { x: e.clientX, y: e.clientY };
+  }
+
+  private onUp(e: PointerEvent) {
+    if (e.button === 1) {
+      this.panDrag = null;
+      return;
+    }
+    if (e.button !== 0 || !this.dragStart) return;
+    const ds = this.dragStart;
+    this.dragStart = this.dragCur = null;
+    if (Math.hypot(e.clientX - ds.x, e.clientY - ds.y) > 6) this.boxSelect(ds.x, ds.y, e.clientX, e.clientY, e.shiftKey);
+    else this.clickSelect(e.clientX, e.clientY, e.shiftKey);
+  }
+
+  private clickSelect(x: number, y: number, shift: boolean) {
+    const g = this.game;
+    const hit = this.pick(x, y);
+    if (!hit) {
+      if (!shift) this.setSelection([]);
+      return;
+    }
+    const now = performance.now();
+    if (hit.team !== this.local) {
+      this.setSelection([hit]);
+      if (hit instanceof Unit) g.say(hit, 'select');
+      return;
+    }
+    if (hit === this.lastClick.e && now - this.lastClick.t < 350 && hit instanceof Unit) {
+      const same = g.entities.filter((e) => e instanceof Unit && e.team === this.local && !e.dead && !e.hidden && e.key === hit.key && this.onScreen(e.pos));
+      this.setSelection(same);
+      this.lastClick.e = null;
+      return;
+    }
+    this.lastClick = { t: now, e: hit };
+    if (shift && hit instanceof Unit && g.selection.every((s) => s instanceof Unit && s.team === this.local)) {
+      if (g.selection.includes(hit)) this.setSelection(g.selection.filter((s) => s !== hit));
+      else this.setSelection([...g.selection, hit]);
+    } else this.setSelection([hit]);
+    if (hit instanceof Unit) g.say(hit, 'select');
+    g.sound.play('click');
+  }
+
+  private onScreen(p: THREE.Vector3) {
+    const s = this.toScreen(p);
+    return !s.behind && s.x >= 0 && s.y >= 0 && s.x <= window.innerWidth && s.y <= window.innerHeight;
+  }
+
+  private boxSelect(x0: number, y0: number, x1: number, y1: number, shift: boolean) {
+    const g = this.game;
+    const [ax, bx] = [Math.min(x0, x1), Math.max(x0, x1)],
+      [ay, by] = [Math.min(y0, y1), Math.max(y0, y1)];
+    let picked = g.entities.filter((e): e is Unit => {
+      if (!(e instanceof Unit) || e.team !== this.local || e.dead || e.hidden) return false;
+      const c = e.pos.clone();
+      c.y += e.model.height * 0.3;
+      const s = this.toScreen(c);
+      return !s.behind && s.x >= ax && s.x <= bx && s.y >= ay && s.y <= by;
+    });
+    if (picked.some((u) => !u.isWorker && u.domain === 'land')) picked = picked.filter((u) => !u.isWorker || picked.length <= MAX_SEL);
+    if (shift) this.setSelection([...new Set([...g.selection.filter((s) => s.team === this.local), ...picked])]);
+    else if (picked.length) this.setSelection(picked);
+    else this.setSelection([]);
+    if (picked.length) {
+      g.say(picked[0], 'select');
+      g.sound.play('click');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Orders
+
+  setMode(m: Mode | null) {
+    this.mode = m;
+    this.cancelGhost();
+    if (m?.kind === 'build') this.beginGhost(m.key);
+  }
+
+  private ack(units: Unit[], p: THREE.Vector3 | null, color: number) {
+    if (p) this.game.fx.ping(p, color);
+    if (units.length) this.game.say(units[0], 'ack');
+    this.game.sound.play('ack');
+  }
+
+  /** Classic smart right-click. */
+  smartOrder(x: number, y: number) {
+    const g = this.game;
+    const units = this.ownUnits();
+    const target = this.pick(x, y);
+    const p = this.screenToGround(x, y);
+    const b = this.ownBuilding();
+    if (!units.length) {
+      if (b && b.def.trains && p) {
+        b.rally = p.clone();
+        g.fx.ping(p, 0x66ff99);
+        g.sound.play('ack');
+      }
+      return;
+    }
+    const tile = p ? toTile(p.z) * N + toTile(p.x) : -1;
+    for (const u of units) {
+      if (target && target !== u) {
+        if (target.team !== this.local && target.team !== 2 && g.canHit(u, target)) {
+          u.command({ type: 'attack', target });
+          continue;
+        }
+        if (target instanceof Building) {
+          if (u.isWorker && target.key === 'goldmine') {
+            u.command({ type: 'gather', res: 'gold', source: target });
+            continue;
+          }
+          if (target.team === this.local) {
+            if (u.isWorker && !target.built) {
+              u.command({ type: 'build', key: target.key, tx: target.tx, tz: target.tz });
+              continue;
+            }
+            if (u.carry && target.accepts(u.carry)) {
+              u.command({ type: 'return' });
+              continue;
+            }
+            if (u.def.tanker && target.key === 'oilrig' && target.built) {
+              u.command({ type: 'gather', res: 'oil', source: target });
+              continue;
+            }
+            if (u.isWorker && target.hp < target.maxHp && target.built) {
+              u.command({ type: 'repair', target });
+              continue;
+            }
+          }
+        }
+        if (target instanceof Unit && target.team === this.local && target.key === 'transport' && u.domain === 'land') {
+          u.command({ type: 'board', transport: target });
+          continue;
+        }
+      }
+      if (p && u.isWorker && tile >= 0 && g.map.trees[tile]) {
+        u.command({ type: 'gather', res: 'lumber', tile });
+        continue;
+      }
+    }
+    const movers = units.filter((u) => {
+      const o = u.order;
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+    });
+    if (p && movers.length) {
+      const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
+      for (const t of transports) t.command({ type: 'unload', x: p.x, z: p.z });
+      g.issueMove(
+        movers.filter((u) => !transports.includes(u)),
+        p.x,
+        p.z,
+        'move',
+      );
+    }
+    const attacked = target && target.team !== this.local && target.team !== 2;
+    this.ack(units, attacked ? target.pos : p, attacked ? 0xff4433 : 0x55ff88);
+  }
+
+  private executeMode(x: number, y: number, shift: boolean) {
+    const g = this.game;
+    const m = this.mode!;
+    const units = this.ownUnits();
+    const p = this.screenToGround(x, y);
+    const target = this.pick(x, y);
+    if (m.kind === 'build') {
+      this.tryPlace(shift);
+      return;
+    }
+    if (m.kind === 'rally') {
+      const b = this.ownBuilding();
+      if (b && p) {
+        b.rally = p.clone();
+        g.fx.ping(p, 0x66ff99);
+      }
+      this.setMode(null);
+      return;
+    }
+    if (!p) return;
+    switch (m.kind) {
+      case 'move':
+        g.issueMove(units, p.x, p.z, 'move');
+        this.ack(units, p, 0x55ff88);
+        break;
+      case 'attack':
+        if (target && target.team !== this.local) {
+          for (const u of units) if (g.canHit(u, target)) u.command({ type: 'attack', target });
+          this.ack(units, target.pos, 0xff4433);
+        } else {
+          g.issueMove(units, p.x, p.z, 'attackMove');
+          this.ack(units, p, 0xff5544);
+        }
+        break;
+      case 'patrol':
+        g.issueMove(units, p.x, p.z, 'patrol');
+        this.ack(units, p, 0x55aaff);
+        break;
+      case 'ground':
+        for (const u of units) if (u.key === 'siege') u.command({ type: 'attackGround', x: p.x, z: p.z });
+        this.ack(units, p, 0xff4433);
+        break;
+      case 'repair':
+        if (target instanceof Building && target.team === this.local) for (const u of units) if (u.isWorker) u.command({ type: 'repair', target });
+        this.ack(units, p, 0xffcc44);
+        break;
+      case 'harvest': {
+        const tile = toTile(p.z) * N + toTile(p.x);
+        for (const u of units) {
+          if (u.isWorker && target instanceof Building && target.key === 'goldmine') u.command({ type: 'gather', res: 'gold', source: target });
+          else if (u.isWorker) u.command({ type: 'gather', res: 'lumber', tile: g.map.trees[tile] ? tile : undefined });
+          else if (u.def.tanker) u.command({ type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined });
+        }
+        this.ack(units, p, 0xffcc44);
+        break;
+      }
+      case 'unload':
+        for (const u of units) if (u.key === 'transport') u.command({ type: 'unload', x: p.x, z: p.z });
+        this.ack(units, p, 0x55aaff);
+        break;
+      case 'cast': {
+        const sp = SPELLS[m.spell];
+        const casters = units.filter((u) => u.def.spells?.includes(m.spell) || u.key === 'caster');
+        const c = casters.sort((a, b) => b.mana - a.mana)[0];
+        if (!c) break;
+        if (sp.target === 'ground') c.command({ type: 'cast', spell: m.spell, x: p.x, z: p.z });
+        else if (target instanceof Unit && ((sp.target === 'enemy' && target.team !== this.local) || (sp.target === 'ally' && target.team === this.local))) c.command({ type: 'cast', spell: m.spell, target });
+        else {
+          g.sound.play('error');
+          return;
+        }
+        this.ack([c], p, 0xaa66ff);
+        break;
+      }
+    }
+    if (!shift) this.setMode(null);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Placement
+
+  private beginGhost(key: BuildingKey) {
+    const p = this.game.players[this.local];
+    const m = buildBuildingModel(key, p.faction, this.local);
+    m.root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        (o as THREE.Mesh).material = this.okMat;
+        o.castShadow = false;
+      }
+    });
+    this.ghost = m.root;
+    this.game.scene.add(this.ghost);
+    this.marks.visible = true;
+  }
+
+  private cancelGhost() {
+    if (this.ghost) this.game.scene.remove(this.ghost);
+    this.ghost = null;
+    this.marks.visible = false;
+  }
+
+  private updateGhost(key: BuildingKey) {
+    if (!this.ghost || !this.hasGround) return;
+    const def = BUILDINGS[key];
+    const g = this.game;
+    let tx = Math.round(this.ground.x / TILE - def.size / 2),
+      tz = Math.round(this.ground.z / TILE - def.size / 2);
+    if (def.placement === 'oil') {
+      const patch = g.entities.find((e): e is Building => e instanceof Building && e.key === 'oilpatch' && !e.dead && Math.hypot(e.cx - this.ground.x, e.cz - this.ground.z) < 5);
+      if (patch) [tx, tz] = [patch.tx, patch.tz];
+    }
+    this.placeTx = tx;
+    this.placeTz = tz;
+    const builder = this.ownUnits().find((u) => u.isWorker || u.def.tanker);
+    this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1);
+    const tiles = g.placementTiles(key, tx, tz);
+    this.ghost.position.set((tx + def.size / 2) * TILE, def.placement === 'oil' ? -0.1 : g.map.heightAt((tx + def.size / 2) * TILE, (tz + def.size / 2) * TILE) + 0.05, (tz + def.size / 2) * TILE);
+    const mat = this.placeOk ? this.okMat : this.badMat;
+    this.ghost.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = mat;
+    });
+    const m4 = new THREE.Matrix4();
+    const col = new THREE.Color();
+    let i = 0;
+    for (let z = 0; z < def.size; z++)
+      for (let x = 0; x < def.size; x++) {
+        const wx = (tx + x + 0.5) * TILE,
+          wz = (tz + z + 0.5) * TILE;
+        m4.makeTranslation(wx, Math.max(-0.05, g.map.heightAt(wx, wz)) + 0.1, wz);
+        this.marks.setMatrixAt(i, m4);
+        col.set(tiles[i] ? (this.placeOk ? 0x33ff77 : 0xffaa33) : 0xff2a2a).multiplyScalar(1.4);
+        this.marks.setColorAt(i, col);
+        i++;
+      }
+    this.marks.count = def.size * def.size;
+    this.marks.instanceMatrix.needsUpdate = true;
+    if (this.marks.instanceColor) this.marks.instanceColor.needsUpdate = true;
+  }
+
+  private tryPlace(shift: boolean) {
+    const g = this.game;
+    const m = this.mode;
+    if (m?.kind !== 'build') return;
+    const def = BUILDINGS[m.key];
+    const p = g.players[this.local];
+    if (!this.placeOk) {
+      g.sound.play('error');
+      g.notify(this.local, 'Cannot build there', 'warn');
+      return;
+    }
+    const lack = p.lacking(def.cost);
+    if (lack) {
+      g.sound.play('error');
+      g.notify(this.local, `Not enough ${lack}`, 'warn');
+      return;
+    }
+    const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));
+    const cx = (this.placeTx + def.size / 2) * TILE,
+      cz = (this.placeTz + def.size / 2) * TILE;
+    const b = builders.sort((a, c) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(c.pos.x - cx, c.pos.z - cz))[0];
+    if (!b) return;
+    b.command({ type: 'build', key: m.key, tx: this.placeTx, tz: this.placeTz });
+    g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
+    g.say(b, 'ack');
+    if (!shift) this.setMode(null);
+  }
+
+  // ---------------------------------------------------------------------------
+
+  centerOn(list: Entity[]) {
+    if (!list.length) return;
+    const x = list.reduce((s, e) => s + e.pos.x, 0) / list.length,
+      z = list.reduce((s, e) => s + e.pos.z, 0) / list.length;
+    this.game.rig.lookAt(x, z + 6);
+  }
+
+  recallGroup(n: number, assign: boolean) {
+    const g = this.game;
+    if (assign) {
+      g.groups.set(n, g.selection.filter((s) => s.team === this.local));
+      g.hud?.message(`Group ${n} assigned`, 'info');
+      return;
+    }
+    const grp = (g.groups.get(n) ?? []).filter((s) => !s.dead && !(s instanceof Unit && s.hidden));
+    if (!grp.length) return;
+    this.setSelection(grp);
+    const now = performance.now();
+    if (this.lastGroup.k === n && now - this.lastGroup.t < 400) this.centerOn(grp);
+    this.lastGroup = { k: n, t: now };
+  }
+
+  update() {
+    this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
+    this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
+    this.hoverTree = this.hasGround && this.game.map.trees[toTile(this.ground.z) * N + toTile(this.ground.x)] ? toTile(this.ground.z) * N + toTile(this.ground.x) : -1;
+    if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
+    const units = this.ownUnits();
+    let cur = 'cur-default';
+    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
+    else if (this.hovered && this.hovered.team !== this.local && this.hovered.team !== 2 && units.length) cur = 'cur-attack';
+    else if (units.some((u) => u.isWorker) && ((this.hovered instanceof Building && this.hovered.key === 'goldmine') || this.hoverTree >= 0)) cur = 'cur-harvest';
+    else if (this.hovered) cur = 'cur-select';
+    const c = this.canvas;
+    if (c.dataset.cur !== cur) {
+      c.classList.remove(c.dataset.cur ?? 'x');
+      c.classList.add(cur);
+      c.dataset.cur = cur;
+    }
+  }
+}

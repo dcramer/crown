@@ -1,0 +1,898 @@
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import type { Input } from './Input';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type ResearchKey, type Team, type UnitKey, type SpellKey } from '../core/defs';
+import { Unit } from '../entities/Unit';
+import { Building } from '../entities/Building';
+import type { Entity } from '../entities/Entity';
+import { glyph, portrait } from './icons';
+import { Ground, N, TILE, WORLD } from '../world/GameMap';
+import { TEAM_CSS } from '../entities/materials';
+
+interface Cmd {
+  icon: string;
+  title: string;
+  key: string;
+  cost?: Cost;
+  desc?: string;
+  enabled: boolean;
+  reason?: string;
+  run: () => void;
+  level?: number;
+}
+
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
+};
+
+const RES_ICON = {
+  gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
+  lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
+  oil: `<svg viewBox="0 0 32 32"><path d="M16 3c6 9 10 13 10 18a10 10 0 0 1-20 0c0-5 4-9 10-18z" fill="#141418" stroke="#6a6a7a"/><path d="M11 20c0 4 2 6 5 6" stroke="#8a8aa0" stroke-width="2" fill="none"/></svg>`,
+  food: `<svg viewBox="0 0 32 32"><path d="M6 14h20l-2 12H8z" fill="#8a5a2a" stroke="#3a2210"/><circle cx="12" cy="12" r="4" fill="#d8402a"/><circle cx="19" cy="11" r="4.5" fill="#e6b830"/><path d="M15 10c2-4 6-5 8-4" stroke="#4a8a2a" stroke-width="2" fill="none"/></svg>`,
+};
+
+export class HUD {
+  private root: HTMLDivElement;
+  private overlay: HTMLCanvasElement;
+  private octx: CanvasRenderingContext2D;
+  private mini: HTMLCanvasElement;
+  private mctx: CanvasRenderingContext2D;
+  private terrainImg!: HTMLCanvasElement;
+  private terrainVer = -1;
+  private fogCanvas: HTMLCanvasElement;
+  private fogImg: ImageData;
+  private info: HTMLDivElement;
+  private card: HTMLDivElement;
+  private cardBtns: HTMLButtonElement[] = [];
+  private res: Record<'gold' | 'lumber' | 'oil' | 'food', HTMLSpanElement> = {} as never;
+  private status: HTMLDivElement;
+  private msgs: HTMLDivElement;
+  private menuEl: HTMLDivElement;
+  private helpEl: HTMLDivElement;
+  private submenu: 'basic' | 'advanced' | null = null;
+  private cmds: (Cmd | null)[] = [];
+  private infoKey = '';
+  private cardKey = '';
+  private slowT = 0;
+  private miniT = 0;
+  private miniDrag = false;
+  private hoverCmd: Cmd | null = null;
+  textLayer: HTMLDivElement;
+
+  constructor(
+    private game: Game,
+    private input: Input,
+  ) {
+    const faction = game.players[game.localTeam].faction;
+    document.body.classList.add(`theme-${faction}`);
+    this.root = h('div', 'hud');
+    document.body.appendChild(this.root);
+    this.overlay = h('canvas', 'overlay');
+    this.octx = this.overlay.getContext('2d')!;
+    this.textLayer = h('div', 'text-layer');
+    this.root.append(this.overlay, this.textLayer);
+
+    // left console
+    const con = h('div', 'console');
+    const mmFrame = h('div', 'mm-frame');
+    this.mini = h('canvas', 'minimap');
+    this.mini.width = this.mini.height = 256;
+    this.mctx = this.mini.getContext('2d')!;
+    mmFrame.append(this.mini);
+    this.info = h('div', 'info');
+    this.card = h('div', 'card');
+    for (let i = 0; i < 9; i++) {
+      const b = h('button', 'cmd');
+      b.onclick = () => this.click(i);
+      b.onmouseenter = () => {
+        this.hoverCmd = this.cmds[i] ?? null;
+        this.renderStatus();
+      };
+      b.onmouseleave = () => {
+        this.hoverCmd = null;
+        this.renderStatus();
+      };
+      b.oncontextmenu = (e) => e.preventDefault();
+      this.cardBtns.push(b);
+      this.card.appendChild(b);
+    }
+    con.append(h('div', 'crest', `<span>${FACTIONS[faction].name}</span>`), mmFrame, this.info, this.card);
+    this.root.appendChild(con);
+
+    // top bar
+    const top = h('div', 'topbar');
+    for (const k of ['gold', 'lumber', 'oil', 'food'] as const) {
+      const cell = h('div', `res res-${k}`, `<i>${RES_ICON[k]}</i>`);
+      const v = h('span', 'v', '0');
+      cell.appendChild(v);
+      cell.title = k[0].toUpperCase() + k.slice(1);
+      this.res[k] = v;
+      top.appendChild(cell);
+    }
+    const menuBtn = h('button', 'menu-btn', 'Menu <small>F10</small>');
+    menuBtn.onclick = () => this.toggleMenu();
+    top.appendChild(menuBtn);
+    this.root.appendChild(top);
+
+    this.msgs = h('div', 'messages');
+    this.status = h('div', 'status');
+    this.root.append(this.msgs, this.status);
+    this.menuEl = this.buildMenu();
+    this.helpEl = this.buildHelp();
+    this.root.append(this.menuEl, this.helpEl);
+
+    this.fogCanvas = document.createElement('canvas');
+    this.fogCanvas.width = this.fogCanvas.height = N;
+    this.fogImg = this.fogCanvas.getContext('2d')!.createImageData(N, N);
+    this.bindMinimap();
+    this.bindKeys();
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+    input.onSelectionChange = () => {
+      this.submenu = null;
+      this.cardKey = '';
+      this.infoKey = '';
+    };
+    game.fx.textLayer = this.textLayer;
+    if (game.opts.spectate) this.root.classList.add('spectate');
+  }
+
+  private resize() {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    this.overlay.width = window.innerWidth * dpr;
+    this.overlay.height = window.innerHeight * dpr;
+    this.octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  message(text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
+    const el = h('div', `msg ${kind}`);
+    el.textContent = text;
+    this.msgs.appendChild(el);
+    while (this.msgs.children.length > 6) this.msgs.firstElementChild!.remove();
+    setTimeout(() => el.classList.add('fade'), 5000);
+    setTimeout(() => el.remove(), 6000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Commands
+
+  private get me() {
+    return this.game.players[this.game.localTeam];
+  }
+
+  private buildCmds(): (Cmd | null)[] {
+    const g = this.game;
+    const p = this.me;
+    const sel = g.selection.filter((e) => !e.dead);
+    const out: (Cmd | null)[] = Array(9).fill(null);
+    if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
+    const f = p.faction;
+    const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
+
+    if (sel[0] instanceof Building) {
+      const b = sel[0];
+      if (!b.built) {
+        out[8] = cancel(() => b.cancelConstruction(), 'Cancel construction');
+        return out;
+      }
+      let i = 0;
+      for (const uk of b.def.trains ?? []) {
+        const d = UNITS[uk];
+        const missing = p.missing(d.requires);
+        out[i++] = {
+          icon: portrait('unit', uk, f, g.localTeam),
+          title: `Train ${unitName(f, uk, p.researched)}`,
+          key: hotkeyFor(unitName(f, uk, p.researched), out),
+          cost: d.cost,
+          desc: UNIT_DESC[uk],
+          enabled: missing.length === 0 && b.queue.length < 5,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
+          run: () => this.queue(b, 'unit', uk),
+        };
+      }
+      for (const rk of b.def.researches ?? []) {
+        if (p.researched.has(rk) || g.researching(p.team, rk)) continue;
+        const r = RESEARCH[rk];
+        const prereq = r.requires.find((q) => q in RESEARCH) as ResearchKey | undefined;
+        if (prereq && !p.researched.has(prereq) && !g.researching(p.team, prereq)) continue;
+        const missing = p.missing(r.requires);
+        out[i++] = {
+          icon: glyph(researchGlyph(rk, f), rk.endsWith('2') ? 2 : 1),
+          title: `Research ${RESEARCH_NAMES[f][rk]}`,
+          key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
+          cost: r.cost,
+          desc: researchDesc(rk),
+          enabled: missing.length === 0 && b.queue.length === 0,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : b.queue.length ? 'Busy' : undefined,
+          run: () => this.queue(b, 'research', rk),
+        };
+      }
+      for (const uk of b.def.upgradesTo ?? []) {
+        const d = BUILDINGS[uk];
+        const missing = p.missing(d.requires);
+        out[i++] = {
+          icon: portrait('building', uk, f, g.localTeam),
+          title: `Upgrade to ${BUILDING_NAMES[f][uk]}`,
+          key: hotkeyFor(BUILDING_NAMES[f][uk], out),
+          cost: d.cost,
+          desc: uk === 'keep' ? 'Unlocks stables, rangers and battleships.' : uk === 'castle' ? 'Unlocks mages and flyers.' : d.weapon ? `Range ${d.weapon.range}, ${d.weapon.hitsAir ? 'hits air' : 'ground only'}` : '',
+          enabled: missing.length === 0 && b.queue.length === 0,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : b.queue.length ? 'Busy' : undefined,
+          run: () => this.queue(b, 'upgrade', uk),
+        };
+      }
+      if (b.queue.length) out[8] = cancel(() => b.cancelQueue(b.queue.length - 1), 'Cancel last order');
+      else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
+      return out;
+    }
+
+    const units = sel.filter((e): e is Unit => e instanceof Unit);
+    const workers = units.filter((u) => u.isWorker);
+    if (this.submenu && workers.length) {
+      const list: BuildingKey[] = this.submenu === 'basic' ? ['farm', 'barracks', 'mill', 'smith', 'tower', 'hall'] : ['shipyard', 'stables', 'arcane', 'aviary'];
+      list.forEach((k, i) => {
+        const d = BUILDINGS[k];
+        const missing = p.missing(d.requires);
+        out[i] = {
+          icon: portrait('building', k, f, g.localTeam),
+          title: `Build ${BUILDING_NAMES[f][k]}`,
+          key: hotkeyFor(BUILDING_NAMES[f][k], out),
+          cost: d.cost,
+          desc: buildingDesc(k, f),
+          enabled: missing.length === 0,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
+          run: () => this.input.setMode({ kind: 'build', key: k }),
+        };
+      });
+      out[8] = cancel(() => {
+        this.submenu = null;
+        this.cardKey = '';
+      });
+      return out;
+    }
+    const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
+    const allSea = units.every((u) => u.domain === 'sea');
+    out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'S', enabled: true, run: () => units.forEach((u) => u.stop()) };
+    if (fighters.length) {
+      out[2] = { icon: glyph('attack'), title: 'Attack', key: 'A', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
+      out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => fighters.forEach((u) => u.command({ type: 'standGround' })) };
+    }
+    if (workers.length && workers.length === units.length) {
+      out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
+      out[4] = { icon: glyph('harvest'), title: 'Harvest Lumber / Mine Gold', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
+      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => workers.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
+      out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
+    }
+    if (units.some((u) => u.def.tanker) && units.every((u) => u.def.tanker)) {
+      out[4] = { icon: glyph('harvest'), title: 'Haul Oil', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
+      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => units.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      const d = BUILDINGS.oilrig;
+      const missing = p.missing(d.requires);
+      out[6] = { icon: portrait('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
+    }
+    if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
+    if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
+    const caster = units.find((u) => u.key === 'caster');
+    if (caster) {
+      FACTION_SPELLS[f].forEach((sk, i) => {
+        const sp = SPELLS[sk];
+        const learned = !sp.requires || p.researched.has(sp.requires);
+        out[6 + i] = {
+          icon: glyph(sk),
+          title: SPELL_NAMES[sk],
+          key: hotkeyFor(SPELL_NAMES[sk], out),
+          desc: `${SPELL_DESC[sk]} (${sp.mana} mana)`,
+          enabled: learned && caster.mana >= sp.mana,
+          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f].arcane}` : caster.mana < sp.mana ? 'Not enough mana' : undefined,
+          run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
+        };
+      });
+    }
+    if (allSea && !units.some((u) => u.def.basic)) {
+      out[2] = out[3] = null;
+    }
+    return out;
+  }
+
+  private openSub(s: 'basic' | 'advanced') {
+    this.submenu = s;
+    this.cardKey = '';
+    this.game.sound.play('click');
+  }
+
+  private queue(b: Building, kind: 'unit' | 'research' | 'upgrade', key: UnitKey | ResearchKey | BuildingKey) {
+    const err = b.enqueue(kind, key);
+    if (err) {
+      this.message(err, 'warn');
+      this.game.sound.play('error');
+    } else this.game.sound.play('click');
+    this.cardKey = '';
+  }
+
+  private click(i: number) {
+    const c = this.cmds[i];
+    if (!c) return;
+    if (!c.enabled) {
+      if (c.reason) this.message(c.reason, 'warn');
+      this.game.sound.play('error');
+      return;
+    }
+    if (c.cost) {
+      const lack = this.me.lacking(c.cost);
+      if (lack) {
+        this.message(`Not enough ${lack}`, 'warn');
+        this.game.sound.play('error');
+        return;
+      }
+    }
+    this.game.sound.play('click');
+    c.run();
+    this.cardKey = '';
+  }
+
+  private renderCard() {
+    this.cmds = this.buildCmds();
+    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
+    if (key === this.cardKey) return;
+    this.cardKey = key;
+    this.cmds.forEach((c, i) => {
+      const b = this.cardBtns[i];
+      if (!c) {
+        b.className = 'cmd empty';
+        b.innerHTML = '';
+        return;
+      }
+      const afford = !c.cost || !this.me.lacking(c.cost);
+      b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
+      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;
+    });
+    if (this.hoverCmd) {
+      const idx = this.cardBtns.findIndex((b) => b.matches(':hover'));
+      this.hoverCmd = idx >= 0 ? this.cmds[idx] : null;
+    }
+    this.renderStatus();
+  }
+
+  private renderStatus() {
+    const c = this.hoverCmd;
+    if (!c) {
+      const m = this.input.mode;
+      this.status.innerHTML = m ? `<b>${modeText(m)}</b> — left-click to target, right-click to cancel` : '';
+      this.status.classList.toggle('show', !!m);
+      return;
+    }
+    const cost = c.cost ? costHtml(c.cost, this.me) : '';
+    this.status.innerHTML = `<b>${c.title}</b> <kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${cost}${c.desc ? `<span class="desc">${c.desc}</span>` : ''}${!c.enabled && c.reason ? `<span class="why">${c.reason}</span>` : ''}`;
+    this.status.classList.add('show');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Info panel
+
+  private renderInfo() {
+    const g = this.game;
+    const sel = g.selection.filter((e) => !e.dead);
+    if (!sel.length) {
+      const p = this.me;
+      const key = `none${p.foodUsed}/${p.foodCap}${Math.floor(g.time / 5)}`;
+      if (key === this.infoKey) return;
+      this.infoKey = key;
+      const m = Math.floor(g.time / 60),
+        s = Math.floor(g.time % 60);
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div><div>${FACTIONS[p.faction].name}</div><small>Time ${m}:${String(s).padStart(2, '0')}</small></div>`;
+      return;
+    }
+    if (sel.length === 1) return this.renderSingle(sel[0]);
+    const key = 'multi' + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
+    if (key === this.infoKey) return;
+    this.infoKey = key;
+    this.info.innerHTML = `<div class="multi">${sel
+      .map((e) => {
+        const u = e as Unit;
+        const f = e.hp / e.maxHp;
+        return `<div class="chip" data-id="${e.id}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+      })
+      .join('')}</div>`;
+    this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
+      el.onclick = (ev) => {
+        const id = Number(el.dataset.id);
+        const e = sel.find((s) => s.id === id);
+        if (!e) return;
+        if (ev.shiftKey) this.input.setSelection(sel.filter((s) => s !== e));
+        else this.input.setSelection([e]);
+      };
+    });
+  }
+
+  private renderSingle(e: Entity) {
+    const g = this.game;
+    const own = e.team === g.localTeam;
+    const hpF = e.hp / e.maxHp;
+    let img: string, extra = '';
+    if (e instanceof Unit) {
+      img = portrait('unit', e.key, e.faction, e.team as 0 | 1 | 2);
+      const s = e.stats;
+      const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
+        hi = s.basic + s.piercing;
+      if (e.key !== 'critter') {
+        extra += `<div class="stats"><span>Armor <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
+      }
+      if (e.def.mana) extra += `<div class="mana"><div class="bar mana-bar"><i style="width:${(e.mana / e.def.mana) * 100}%"></i></div><small>Mana ${Math.floor(e.mana)}</small></div>`;
+      if (e.carry && own) extra += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
+      if (e.key === 'transport') extra += `<div class="cargo">${e.passengers.map((p) => `<img src="${portrait('unit', p.key, p.faction, p.team as 0 | 1)}"/>`).join('') || '<small>Empty</small>'}</div>`;
+      if (e.bloodrageUntil > g.time) extra += `<div class="buff">Bloodrage!</div>`;
+    } else {
+      const b = e as Building;
+      img = portrait('building', b.key, b.faction, b.team as 0 | 1 | 2);
+      if (b.key === 'goldmine') extra += `<div class="carry">Gold left <b>${b.gold.toLocaleString()}</b> <i>${RES_ICON.gold}</i></div>`;
+      else if (b.key === 'oilpatch') extra += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
+      else if (!b.built) extra += `<div class="prog"><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div><small>Under construction ${Math.floor(b.progress * 100)}%</small></div>`;
+      else if (own && b.queue.length) {
+        const q = b.queue[0];
+        const label = q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
+        extra += `<div class="prog"><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div><small>${label}</small></div><div class="queue">${b.queue
+          .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? portrait('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? portrait('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
+          .join('')}</div>`;
+      } else if (own && (b.def.food ?? 0) > 1) extra += `<div class="carry">Food <b>${this.me.foodUsed} / ${this.me.foodCap}</b> <i>${RES_ICON.food}</i></div>`;
+      else if (own && b.def.accepts) extra += `<div class="carry">Accepts ${b.def.accepts.join(', ')}</div>`;
+      if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
+    }
+    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}`;
+    if (key === this.infoKey) return;
+    this.infoKey = key;
+    const owner = e.team === 2 ? 'Neutral' : FACTIONS[g.players[e.team].faction].name;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}</div><div class="owner">${owner}</div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}</div></div>${extra}`;
+    this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
+      im.onclick = () => {
+        (e as Building).cancelQueue(Number(im.dataset.i));
+        this.cardKey = '';
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Minimap
+
+  private renderTerrain() {
+    const c = (this.terrainImg ??= document.createElement('canvas'));
+    c.width = c.height = N;
+    const ctx = c.getContext('2d')!;
+    const img = ctx.createImageData(N, N);
+    const m = this.game.map;
+    for (let i = 0; i < N * N; i++) {
+      const g = m.ground[i];
+      let col: [number, number, number];
+      if (g === Ground.Water) col = [20, 52, 92];
+      else if (g === Ground.Shallow) col = [40, 92, 120];
+      else if (g === Ground.Rock) col = [96, 92, 86];
+      else if (m.trees[i]) col = [22, 60, 20];
+      else if (g === Ground.Dirt) col = [120, 96, 60];
+      else col = m.shore[i] <= 1 ? [176, 160, 110] : [68, 120, 40];
+      const v = 0.92 + ((i * 7919) % 17) / 100;
+      img.data[i * 4] = col[0] * v;
+      img.data[i * 4 + 1] = col[1] * v;
+      img.data[i * 4 + 2] = col[2] * v;
+      img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  private bindMinimap() {
+    const toWorld = (e: PointerEvent) => {
+      const r = this.mini.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * WORLD, z: ((e.clientY - r.top) / r.height) * WORLD };
+    };
+    this.mini.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.mini.addEventListener('pointerdown', (e) => {
+      const w = toWorld(e);
+      if (e.button === 0) {
+        this.miniDrag = true;
+        this.game.rig.lookAt(w.x, w.z + 8);
+      } else if (e.button === 2) {
+        const units = this.input.ownUnits();
+        if (units.length) {
+          this.game.issueMove(units, w.x, w.z, 'move');
+          this.game.sound.play('ack');
+        }
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.miniDrag) return;
+      const w = toWorld(e);
+      this.game.rig.lookAt(Math.max(0, Math.min(WORLD, w.x)), Math.max(0, Math.min(WORLD, w.z + 8)));
+    });
+    window.addEventListener('pointerup', () => (this.miniDrag = false));
+  }
+
+  private drawMinimap() {
+    const g = this.game;
+    const ctx = this.mctx;
+    const S = this.mini.width;
+    const k = S / WORLD;
+    const ver = g.map.version;
+    if (ver !== this.terrainVer) {
+      this.terrainVer = ver;
+      this.renderTerrain();
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.terrainImg, 0, 0, S, S);
+    for (const e of g.entities) {
+      if (e.dead || !e.model.root.visible) continue;
+      if (e instanceof Unit && e.hidden) continue;
+      if (e instanceof Building) {
+        ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
+        ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
+      } else {
+        ctx.fillStyle = e.team === 2 ? '#eee' : e.selected ? '#fff' : TEAM_CSS[e.team];
+        const s = e.selected ? 5 : 4;
+        ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
+      }
+    }
+    if (!g.fog.revealAll) {
+      const fd = this.fogImg.data;
+      for (let i = 0; i < N * N; i++) {
+        fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 110 : 255;
+      }
+      this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);
+      ctx.drawImage(this.fogCanvas, 0, 0, S, S);
+    }
+    for (const a of g.alerts) {
+      const t = (g.time - a.t) % 1;
+      ctx.strokeStyle = `rgba(255,70,50,${1 - t})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a.x * k, a.z * k, 4 + t * 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const pts: { x: number; z: number }[] = [];
+    for (const [x, y] of [
+      [290, 40],
+      [window.innerWidth, 40],
+      [window.innerWidth, window.innerHeight],
+      [290, window.innerHeight],
+    ]) {
+      const p = this.input.screenToGround(x, y, new THREE.Vector3());
+      if (p) pts.push({ x: p.x, z: p.z });
+    }
+    if (pts.length === 4) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.z * k) : ctx.moveTo(p.x * k, p.z * k)));
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Overlay
+
+  private drawOverlay() {
+    const g = this.game;
+    const ctx = this.octx;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const show = new Set<Entity>(g.selection);
+    if (this.input.hovered) show.add(this.input.hovered);
+    const p = new THREE.Vector3();
+    for (const e of show) {
+      if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
+      if (e.team === 2 && e instanceof Building) continue;
+      p.copy(e.pos);
+      p.y += e.model.height + 0.4;
+      const s = this.input.toScreen(p);
+      if (s.behind) continue;
+      const w = Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      const f = e.hp / e.maxHp;
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(s.x - w / 2 - 1, s.y - 1, w + 2, 5);
+      ctx.fillStyle = hpColor(f);
+      ctx.fillRect(s.x - w / 2, s.y, w * f, 3);
+      if (e instanceof Unit && e.def.mana && e.team === g.localTeam) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);
+        ctx.fillStyle = '#4aa0ff';
+        ctx.fillRect(s.x - w / 2, s.y + 5, (w * e.mana) / e.def.mana, 2);
+      }
+      if (e === this.input.hovered && !e.selected) {
+        ctx.font = '600 13px "Alegreya Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(e.name, s.x + 1, s.y - 5);
+        ctx.fillStyle = e.team === g.localTeam ? '#e8f4ff' : e.team === 2 ? '#fff3c0' : '#ffc0b0';
+        ctx.fillText(e.name, s.x, s.y - 6);
+      }
+    }
+    const b = this.input.ownBuilding();
+    if (b?.rally) {
+      const a = this.input.toScreen(new THREE.Vector3(b.cx, b.baseY + 1, b.cz));
+      const r = this.input.toScreen(new THREE.Vector3(b.rally.x, Math.max(0, g.map.heightAt(b.rally.x, b.rally.z)), b.rally.z));
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(140,255,170,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(r.x, r.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = TEAM_CSS[g.localTeam];
+      ctx.fillRect(r.x, r.y - 18, 2, 18);
+      ctx.beginPath();
+      ctx.moveTo(r.x + 2, r.y - 18);
+      ctx.lineTo(r.x + 14, r.y - 14);
+      ctx.lineTo(r.x + 2, r.y - 10);
+      ctx.fill();
+    }
+    const ds = this.input.dragStart,
+      dc = this.input.dragCur;
+    if (ds && dc && Math.hypot(dc.x - ds.x, dc.y - ds.y) > 6) {
+      ctx.strokeStyle = 'rgba(120,255,140,0.95)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.min(ds.x, dc.x) + 0.5, Math.min(ds.y, dc.y) + 0.5, Math.abs(dc.x - ds.x), Math.abs(dc.y - ds.y));
+      ctx.fillStyle = 'rgba(120,255,140,0.07)';
+      ctx.fillRect(Math.min(ds.x, dc.x), Math.min(ds.y, dc.y), Math.abs(dc.x - ds.x), Math.abs(dc.y - ds.y));
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Keys, menus
+
+  private bindKeys() {
+    window.addEventListener('keydown', (e) => {
+      const g = this.game;
+      const k = e.key;
+      if (k === 'F10' || (k === 'Escape' && !this.input.mode && !this.submenu && !g.selection.length)) {
+        e.preventDefault();
+        this.toggleMenu();
+        return;
+      }
+      if (k === 'F1') {
+        e.preventDefault();
+        this.helpEl.classList.toggle('hidden');
+        return;
+      }
+      if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
+      if (k.startsWith('Arrow')) {
+        e.preventDefault();
+        g.rig.keys.add(k.toLowerCase());
+        return;
+      }
+      if (/^[0-9]$/.test(k)) {
+        e.preventDefault();
+        this.input.recallGroup(Number(k), e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (k === 'Escape') {
+        if (this.input.mode) this.input.setMode(null);
+        else if (this.submenu) {
+          this.submenu = null;
+          this.cardKey = '';
+        } else this.input.setSelection([]);
+        return;
+      }
+      if (k === ' ') {
+        e.preventDefault();
+        this.input.centerOn(g.selection);
+        return;
+      }
+      if (k === '+' || k === '=') return this.setSpeed(Math.min(2, g.speed + 0.5));
+      if (k === '-') return this.setSpeed(Math.max(0.5, g.speed - 0.5));
+      const up = k.toUpperCase();
+      const idx = this.cmds.findIndex((c) => c && c.key === up);
+      if (idx >= 0) {
+        e.preventDefault();
+        this.click(idx);
+      }
+    });
+  }
+
+  private setSpeed(s: number) {
+    this.game.speed = s;
+    this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
+  }
+
+  private toggleMenu() {
+    const open = this.menuEl.classList.toggle('hidden') === false;
+    this.game.setPaused(open);
+  }
+
+  private buildMenu() {
+    const el = h('div', 'modal hidden');
+    el.innerHTML = `<div class="panel"><h2>Game Menu</h2>
+      <button data-a="resume">Return to Game</button>
+      <button data-a="speed">Game Speed: <span class="sp">Normal</span></button>
+      <button data-a="music">Music: <span class="mu">On</span></button>
+      <button data-a="voice">Voices: <span class="vo">On</span></button>
+      <button data-a="help">How to Play</button>
+      <button data-a="restart">Restart Scenario</button>
+      <button data-a="quit">Quit to Main Menu</button></div>`;
+    el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      b.onclick = () => {
+        const g = this.game;
+        g.sound.play('click');
+        switch (b.dataset.a) {
+          case 'resume':
+            this.toggleMenu();
+            break;
+          case 'speed': {
+            const sp = g.speed === 1 ? 1.5 : g.speed === 1.5 ? 2 : g.speed === 2 ? 0.5 : 1;
+            g.speed = sp;
+            el.querySelector('.sp')!.textContent = sp === 1 ? 'Normal' : sp < 1 ? 'Slow' : sp === 1.5 ? 'Fast' : 'Fastest';
+            break;
+          }
+          case 'music':
+            el.querySelector('.mu')!.textContent = g.sound.toggleMusic() ? 'On' : 'Off';
+            break;
+          case 'voice':
+            g.voice = !g.voice;
+            el.querySelector('.vo')!.textContent = g.voice ? 'On' : 'Off';
+            break;
+          case 'help':
+            this.helpEl.classList.remove('hidden');
+            break;
+          case 'restart':
+            location.reload();
+            break;
+          case 'quit':
+            location.href = location.pathname;
+            break;
+        }
+      };
+    });
+    return el;
+  }
+
+  private buildHelp() {
+    const el = h('div', 'modal help hidden');
+    el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
+      <div><h3>Command</h3><dl>
+      <dt>Left click / drag</dt><dd>Select (up to 9 units)</dd>
+      <dt>Double click</dt><dd>Select all of a type on screen</dd>
+      <dt>Right click</dt><dd>Move, attack, mine gold, chop trees, repair, board ships</dd>
+      <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
+      <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
+      <dt>Arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
+      <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
+      <div><h3>Economy</h3><p>Workers mine <em>gold</em> and fell trees for <em>lumber</em>, returning loads to your hall (or a sawmill). Oil barges haul <em>oil</em> from platforms built on offshore seeps back to a shipyard.</p>
+      <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
+      <h3>Victory</h3><p>Destroy every enemy building and worker.</p></div></div>
+      <button class="close">Close</button></div>`;
+    el.querySelector<HTMLButtonElement>('.close')!.onclick = () => el.classList.add('hidden');
+    return el;
+  }
+
+  showEnd(won: boolean) {
+    const g = this.game;
+    const [a, b] = g.players;
+    const rows: [string, number, number][] = [
+      ['Units trained', a.stats.unitsTrained, b.stats.unitsTrained],
+      ['Units lost', a.stats.unitsLost, b.stats.unitsLost],
+      ['Enemies slain', a.stats.kills, b.stats.kills],
+      ['Buildings raised', a.stats.buildingsBuilt, b.stats.buildingsBuilt],
+      ['Buildings razed', a.stats.razed, b.stats.razed],
+      ['Gold mined', a.stats.gold, b.stats.gold],
+      ['Lumber harvested', a.stats.lumber, b.stats.lumber],
+      ['Oil hauled', a.stats.oil, b.stats.oil],
+    ];
+    const m = Math.floor(g.time / 60),
+      s = Math.floor(g.time % 60);
+    const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `The ${FACTIONS[b.faction].name} lie broken.` : `The ${FACTIONS[a.faction].name} has fallen.`} Time ${m}:${String(s).padStart(2, '0')}</p>
+      <table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
+      ${rows.map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`).join('')}
+      </table><div class="row"><button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+    el.querySelector<HTMLButtonElement>('[data-a=again]')!.onclick = () => location.reload();
+    el.querySelector<HTMLButtonElement>('[data-a=menu]')!.onclick = () => (location.href = location.pathname);
+    this.root.appendChild(el);
+  }
+
+  update(dt: number) {
+    this.input.update();
+    const p = this.me;
+    this.res.gold.textContent = Math.floor(p.gold).toLocaleString();
+    this.res.lumber.textContent = Math.floor(p.lumber).toLocaleString();
+    this.res.oil.textContent = Math.floor(p.oil).toLocaleString();
+    this.res.food.textContent = `${p.foodUsed} / ${p.foodCap}`;
+    this.res.food.classList.toggle('low', p.foodUsed >= p.foodCap);
+    this.slowT -= dt;
+    if (this.slowT <= 0) {
+      this.slowT = 0.12;
+      this.renderInfo();
+      this.renderCard();
+      if (this.input.mode && !this.hoverCmd) this.renderStatus();
+      else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
+    }
+    this.miniT -= dt;
+    if (this.miniT <= 0) {
+      this.miniT = 1 / 12;
+      this.drawMinimap();
+    }
+    this.drawOverlay();
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+function hpColor(f: number) {
+  return f > 0.6 ? '#3de060' : f > 0.3 ? '#f0d030' : '#e83a2a';
+}
+
+function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
+  const used = new Set(taken.filter(Boolean).map((c) => c!.key));
+  for (const ch of name.toUpperCase().replace(/[^A-Z]/g, '')) if (!used.has(ch) && !'MSAPT'.includes(ch)) return ch;
+  for (const ch of name.toUpperCase().replace(/[^A-Z]/g, '')) if (!used.has(ch)) return ch;
+  return 'Q';
+}
+
+function nameOf(f: 'crown' | 'horn', k: string) {
+  if (k in RESEARCH && !(k in BUILDINGS)) return RESEARCH_NAMES[f][k as ResearchKey];
+  return BUILDING_NAMES[f][k as BuildingKey];
+}
+
+function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
+  if (k.startsWith('melee')) return 'melee';
+  if (k.startsWith('armor')) return 'armor';
+  if (k.startsWith('ranged')) return 'ranged';
+  if (k === 'ranger') return 'ranger';
+  if (k.startsWith('siege')) return 'siege';
+  if (k.startsWith('ship')) return 'ship';
+  if (k.startsWith('hull')) return 'hull';
+  return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
+}
+
+function researchDesc(k: ResearchKey) {
+  if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
+  if (k.startsWith('armor')) return '+2 armor for infantry and cavalry.';
+  if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
+  if (k === 'ranger') return 'Ranged troops gain +1 range and +3 sight.';
+  if (k.startsWith('siege')) return '+15 damage for siege engines.';
+  if (k.startsWith('ship')) return '+5 damage for warships.';
+  if (k.startsWith('hull')) return '+5 armor for all ships.';
+  return 'Teaches casters a new spell.';
+}
+
+function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
+  const d: Partial<Record<BuildingKey, string>> = {
+    farm: 'Feeds four units.',
+    barracks: 'Trains infantry, archers, cavalry and siege.',
+    mill: 'Accepts lumber. Researches ranged upgrades.',
+    smith: 'Researches weapons and armor. Needed for siege.',
+    tower: 'Lookout post. Upgrade into a guard or cannon tower.',
+    hall: 'Accepts gold and lumber. Trains workers.',
+    shipyard: 'Must be built on the coast. Builds ships, accepts oil.',
+    stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
+    arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
+    aviary: `Trains ${unitName(f, 'air')}s.`,
+  };
+  return d[k] ?? '';
+}
+
+function costHtml(c: Cost, p: { gold: number; lumber: number; oil: number }) {
+  const part = (k: 'gold' | 'lumber' | 'oil') => (c[k] ? `<span class="c ${p[k] < c[k] ? 'short' : ''}"><i>${RES_ICON[k]}</i>${c[k]}</span>` : '');
+  return `<span class="cost">${part('gold')}${part('lumber')}${part('oil')}</span>`;
+}
+
+function modeText(m: NonNullable<Input['mode']>) {
+  switch (m.kind) {
+    case 'build':
+      return 'Choose a building site';
+    case 'cast':
+      return `Cast ${SPELL_NAMES[m.spell]}`;
+    case 'ground':
+      return 'Attack ground';
+    case 'rally':
+      return 'Set rally point';
+    default:
+      return m.kind[0].toUpperCase() + m.kind.slice(1);
+  }
+}
+
+export { costString };
+export type { Team };

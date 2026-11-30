@@ -1,0 +1,435 @@
+import * as THREE from 'three';
+import { BUILDINGS, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES } from '../core/defs';
+import type { Game } from '../core/Game';
+import { Entity } from './Entity';
+import { buildBuildingModel } from './buildingModels';
+import { N, TILE } from '../world/GameMap';
+import { newAnim } from './unitModels';
+import { rand, rotateTowards, angleDiff } from '../core/util';
+import type { Unit } from './Unit';
+
+export interface QueueItem {
+  kind: 'unit' | 'research' | 'upgrade';
+  key: UnitKey | ResearchKey | BuildingKey;
+  progress: number;
+  time: number;
+  cost: Cost;
+  started: boolean;
+}
+
+const tmp = new THREE.Vector3();
+const scaffoldMat = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 });
+
+export class Building extends Entity {
+  readonly kind = 'building' as const;
+  key: BuildingKey;
+  def: BuildingDef;
+  readonly tx: number;
+  readonly tz: number;
+  readonly size: number;
+  readonly cx: number;
+  readonly cz: number;
+  readonly baseY: number;
+  built = false;
+  progress = 0;
+  builder: Unit | null = null;
+  queue: QueueItem[] = [];
+  rally: THREE.Vector3 | null = null;
+  gold = 0;
+  inside = 0;
+  facing = 0;
+  private anim = newAnim();
+  private scaffold: THREE.Group | null = null;
+  private firePts: THREE.Vector3[] = [];
+  private emitT = 0;
+  private dying = 0;
+  private boomT = 0;
+  private cooldown = 0;
+  private target: Entity | null = null;
+  private scanT = 0;
+  private turretYaw = 0;
+
+  constructor(game: Game, key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean) {
+    const def = BUILDINGS[key];
+    super(game, team, faction, buildBuildingModel(key, faction, team));
+    this.key = key;
+    this.def = def;
+    this.tx = tx;
+    this.tz = tz;
+    this.size = def.size;
+    this.cx = (tx + def.size / 2) * TILE;
+    this.cz = (tz + def.size / 2) * TILE;
+    const m = game.map;
+    this.baseY = def.placement === 'land' || def.placement === 'coast' ? this.footprintHeight() : -0.12;
+    this.pos.set(this.cx, this.baseY, this.cz);
+    this.maxHp = def.hp;
+    this.hp = built ? def.hp : Math.max(1, def.hp * 0.1);
+    this.built = built;
+    this.progress = built ? 1 : 0;
+    if (key === 'shipyard') this.facing = this.waterFacing();
+    this.placeModel();
+    for (let i = 0; i < 4; i++) this.firePts.push(new THREE.Vector3(rand(-0.35, 0.35) * this.size * TILE, this.model.height * rand(0.3, 0.6), rand(-0.35, 0.35) * this.size * TILE));
+    if (key !== 'oilpatch' || true) this.setOccupancy(1);
+    if (!built) this.makeScaffold();
+    this.ring.scale.set(this.size * TILE * 1.25, 1, this.size * TILE * 1.25);
+    void m;
+  }
+
+  get name() {
+    return BUILDING_NAMES[this.faction][this.key];
+  }
+  get radius() {
+    return (this.size * TILE) / 2;
+  }
+  get armor() {
+    return this.def.armor;
+  }
+  get sight() {
+    return this.built ? this.def.sight : 2;
+  }
+  get neutral() {
+    return this.team === 2;
+  }
+  get producing() {
+    return this.queue.length > 0;
+  }
+
+  private footprintHeight() {
+    let s = 0,
+      n = 0;
+    for (let z = 0; z <= this.size; z++)
+      for (let x = 0; x <= this.size; x++) {
+        s += this.game.map.heightAt((this.tx + x) * TILE, (this.tz + z) * TILE);
+        n++;
+      }
+    return s / n;
+  }
+
+  private waterFacing() {
+    // rotate so the pier (+z) faces the nearest water
+    let bx = 0,
+      bz = 0;
+    for (let z = this.tz - 3; z <= this.tz + this.size + 3; z++)
+      for (let x = this.tx - 3; x <= this.tx + this.size + 3; x++) {
+        if (this.game.map.seaFree(x, z) || this.game.map.groundAt(x, z) >= 2) {
+          bx += x + 0.5 - (this.tx + this.size / 2);
+          bz += z + 0.5 - (this.tz + this.size / 2);
+        }
+      }
+    const a = Math.atan2(bx, bz);
+    return Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+  }
+
+  private placeModel() {
+    this.model.root.position.copy(this.pos);
+    this.model.root.rotation.y = this.facing;
+    this.ring.position.set(this.cx, this.baseY + 0.25, this.cz);
+  }
+
+  setOccupancy(delta: 1 | -1) {
+    const occ = this.game.map.occupied;
+    for (let z = this.tz; z < this.tz + this.size; z++)
+      for (let x = this.tx; x < this.tx + this.size; x++) {
+        if (x < 0 || z < 0 || x >= N || z >= N) continue;
+        occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
+      }
+  }
+
+  occupiesTile(tx: number, tz: number) {
+    return tx >= this.tx && tx < this.tx + this.size && tz >= this.tz && tz < this.tz + this.size;
+  }
+
+  /** Tile is in the ring just outside the footprint. */
+  adjacentTile(tx: number, tz: number, reach = 1) {
+    return tx >= this.tx - reach && tx < this.tx + this.size + reach && tz >= this.tz - reach && tz < this.tz + this.size + reach && !this.occupiesTile(tx, tz);
+  }
+
+  override distTo(x: number, z: number) {
+    const x0 = this.tx * TILE,
+      x1 = (this.tx + this.size) * TILE,
+      z0 = this.tz * TILE,
+      z1 = (this.tz + this.size) * TILE;
+    return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+  }
+
+  override aimPoint(out: THREE.Vector3) {
+    return out.set(this.cx + rand(-0.3, 0.3) * this.size * TILE, this.baseY + this.model.height * rand(0.2, 0.45), this.cz + rand(-0.3, 0.3) * this.size * TILE);
+  }
+
+  accepts(kind: 'gold' | 'lumber' | 'oil') {
+    return this.built && !this.dead && !!this.def.accepts?.includes(kind);
+  }
+
+  private makeScaffold() {
+    const g = new THREE.Group();
+    const S = this.size * TILE;
+    const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
+    const n = this.size + 1;
+    for (let i = 0; i < n; i++)
+      for (const [x, z] of [
+        [-S / 2 + (i / (n - 1)) * S, -S / 2 + 0.1],
+        [-S / 2 + (i / (n - 1)) * S, S / 2 - 0.1],
+        [-S / 2 + 0.1, -S / 2 + (i / (n - 1)) * S],
+        [S / 2 - 0.1, -S / 2 + (i / (n - 1)) * S],
+      ]) {
+        const p = new THREE.Mesh(poleGeo, scaffoldMat);
+        p.position.set(x, 0, z);
+        p.castShadow = true;
+        g.add(p);
+      }
+    const planks = new THREE.Mesh(new THREE.BoxGeometry(S, 0.06, 0.25), scaffoldMat);
+    g.add(planks);
+    const planks2 = planks.clone();
+    planks2.rotation.y = Math.PI / 2;
+    g.add(planks2);
+    // dirt patch
+    const dirt = new THREE.Mesh(new THREE.BoxGeometry(S - 0.2, 0.1, S - 0.2), new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 1 }));
+    dirt.position.y = 0.02;
+    dirt.receiveShadow = true;
+    g.add(dirt);
+    g.position.copy(this.pos);
+    this.scaffold = g;
+    this.game.scene.add(g);
+    this.applyProgress();
+  }
+
+  private applyProgress() {
+    const p = this.progress;
+    const body = this.model.body;
+    if (this.built) {
+      body.scale.y = 1;
+      body.position.y = 0;
+      body.visible = true;
+      return;
+    }
+    body.visible = p > 0.12;
+    const k = Math.max(0.05, (p - 0.12) / 0.88);
+    body.scale.y = 0.25 + 0.75 * k;
+    body.position.y = 0;
+    if (this.scaffold) {
+      const h = Math.max(0.6, this.model.height * (0.35 + 0.65 * Math.min(1, p * 1.4)));
+      this.scaffold.children.forEach((c, i) => {
+        if (i < this.scaffold!.children.length - 3) {
+          c.scale.y = h;
+          c.position.y = h / 2;
+        } else if (i < this.scaffold!.children.length - 1) c.position.y = h * 0.6;
+      });
+    }
+  }
+
+  /** Called by the builder each frame. */
+  construct(dt: number) {
+    if (this.built || this.dead) return;
+    const d = dt / this.def.time;
+    this.progress = Math.min(1, this.progress + d);
+    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
+    this.applyProgress();
+    if (Math.random() < dt * 6 && this.game.isVisible(this)) {
+      tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
+      this.game.fx.dust(tmp, 1.2);
+      if (Math.random() < 0.5) this.game.fx.sparks(tmp, 2);
+    }
+    if (this.progress >= 1) this.finish();
+  }
+
+  finish() {
+    this.built = true;
+    this.progress = 1;
+    if (this.scaffold) {
+      this.game.scene.remove(this.scaffold);
+      this.scaffold = null;
+    }
+    this.applyProgress();
+    this.game.onBuildingComplete(this);
+  }
+
+  cancelConstruction() {
+    if (this.built) return;
+    this.game.players[this.team as Team]?.refund(this.def.cost, 0.75);
+    this.hp = 0;
+    this.dead = true;
+    this.game.onDeath(this, null);
+    this.onDeath();
+  }
+
+  // -- production -----------------------------------------------------------
+
+  canQueue(): boolean {
+    return this.built && !this.dead && this.queue.length < 5;
+  }
+
+  enqueue(kind: QueueItem['kind'], key: QueueItem['key']): string | null {
+    const p = this.game.players[this.team as Team];
+    if (!p || !this.canQueue()) return 'Queue full';
+    let cost: Cost, time: number;
+    if (kind === 'unit') {
+      const d = UNITS[key as UnitKey];
+      if (!p.meets(d.requires)) return 'Requirements not met';
+      cost = d.cost;
+      time = d.time;
+    } else if (kind === 'research') {
+      const r = RESEARCH[key as ResearchKey];
+      if (p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
+      if (!p.meets(r.requires)) return 'Requirements not met';
+      cost = r.cost;
+      time = r.time;
+    } else {
+      const d = BUILDINGS[key as BuildingKey];
+      if (this.queue.length) return 'Busy';
+      if (!p.meets(d.requires)) return 'Requirements not met';
+      cost = d.cost;
+      time = d.time;
+    }
+    const lack = p.lacking(cost);
+    if (lack) return `Not enough ${lack}`;
+    p.spend(cost);
+    this.queue.push({ kind, key, progress: 0, time, cost, started: false });
+    return null;
+  }
+
+  cancelQueue(index: number) {
+    const it = this.queue[index];
+    if (!it) return;
+    this.queue.splice(index, 1);
+    this.game.players[this.team as Team]?.refund(it.cost);
+  }
+
+  private updateQueue(dt: number) {
+    const it = this.queue[0];
+    if (!it) return;
+    const p = this.game.players[this.team as Team];
+    if (it.kind === 'unit' && !it.started) {
+      const food = UNITS[it.key as UnitKey].food;
+      if (p.foodUsed + food > p.foodCap) {
+        this.game.warnFood(p.team);
+        return;
+      }
+    }
+    it.started = true;
+    it.progress += dt / it.time;
+    if (it.progress < 1) return;
+    this.queue.shift();
+    if (it.kind === 'unit') this.game.spawnTrained(this, it.key as UnitKey);
+    else if (it.kind === 'research') {
+      p.researched.add(it.key as ResearchKey);
+      this.game.onResearched(p.team, it.key as ResearchKey);
+    } else this.upgradeTo(it.key as BuildingKey);
+  }
+
+  private upgradeTo(key: BuildingKey) {
+    const frac = this.hp / this.maxHp;
+    this.game.scene.remove(this.model.root);
+    this.key = key;
+    this.def = BUILDINGS[key];
+    this.model = buildBuildingModel(key, this.faction, this.team);
+    this.game.scene.add(this.model.root);
+    this.model.root.traverse((o) => (o.userData.entity = this));
+    this.placeModel();
+    this.maxHp = this.def.hp;
+    this.hp = Math.max(this.hp, this.maxHp * frac);
+    this.game.onUpgraded(this);
+  }
+
+  // -- update ---------------------------------------------------------------
+
+  update(dt: number) {
+    const g = this.game;
+    this.anim.time += dt;
+    if (this.dead) {
+      this.updateDying(dt);
+      return;
+    }
+    if (!this.built) {
+      if (!this.builder || this.builder.dead) {
+        // abandoned site stays until a worker resumes
+      }
+      this.model.animate(dt, this.anim);
+      return;
+    }
+    this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
+    if (this.key === 'oilrig') this.anim.work = 0;
+    this.updateQueue(dt);
+    if (this.def.weapon) this.updateTower(dt);
+    const vis = g.isVisible(this);
+    if (vis) {
+      this.emitT -= dt;
+      if (this.emitT <= 0) {
+        this.emitT = 0.15;
+        for (const e of this.model.emitters) {
+          e.obj.getWorldPosition(tmp);
+          if (e.kind === 'smoke') g.fx.chimney(tmp);
+          else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
+          else if (e.kind === 'magic') g.fx.magicMote(tmp, this.faction);
+          else g.fx.steam(tmp);
+        }
+      }
+      const hpf = this.hp / this.maxHp;
+      if (hpf < 0.5 && !this.neutral) {
+        const n = hpf < 0.25 ? 4 : 2;
+        for (let i = 0; i < n; i++) {
+          if (Math.random() < 0.55) {
+            tmp.copy(this.firePts[i]).add(this.pos);
+            g.fx.burn(tmp, hpf < 0.25 ? 1.6 : 1.0);
+          }
+        }
+      }
+    }
+    this.model.animate(dt, this.anim);
+  }
+
+  private updateTower(dt: number) {
+    const w = this.def.weapon!;
+    const g = this.game;
+    this.cooldown -= dt;
+    if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
+    this.scanT -= dt;
+    if (!this.target && this.scanT <= 0) {
+      this.scanT = 0.35;
+      this.target = g.findTarget(this, w.range * TILE, w.hitsAir, true);
+    }
+    const t = this.target;
+    if (!t) return;
+    const desired = Math.atan2(t.pos.x - this.cx, t.pos.z - this.cz);
+    this.turretYaw = rotateTowards(this.turretYaw, desired, 3 * dt);
+    const turret = this.model.muzzle;
+    if (turret.name === 'turret') turret.rotation.y = this.turretYaw;
+    if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
+    this.cooldown = w.cooldown;
+    tmp.set(this.cx, this.baseY + this.model.height * 0.85, this.cz);
+    g.combat.launch(this, t, w.projectile, tmp, () => rollDamage(w.basic, w.piercing, g.armorOf(t)), w.splash ?? 0);
+  }
+
+  protected override onDamaged(from: Entity | null) {
+    if (this.team === this.game.localTeam && from) this.game.alertAttack(this);
+  }
+
+  protected onDeath() {
+    this.dying = 1.4;
+    this.setOccupancy(-1);
+    if (this.scaffold) {
+      this.game.scene.remove(this.scaffold);
+      this.scaffold = null;
+    }
+    if (this.builder && !this.builder.dead) this.builder.ejectFrom(this);
+    this.queue.length = 0;
+  }
+
+  private updateDying(dt: number) {
+    if (this.dying <= 0) return;
+    const g = this.game;
+    this.dying -= dt;
+    this.boomT -= dt;
+    if (this.boomT <= 0 && this.key !== 'oilpatch') {
+      this.boomT = 0.25;
+      tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.model.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
+      g.fx.collapse(tmp, 0.8 + this.size * 0.3);
+    }
+    this.model.body.position.y -= dt * this.model.height * 0.55;
+    this.model.body.rotation.z += dt * 0.04;
+    if (this.dying <= 0) {
+      if (this.key !== 'oilpatch' && this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
+      if (this.key !== 'oilpatch') g.sound.play('collapse', this.pos);
+      this.dispose();
+    }
+  }
+}
