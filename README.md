@@ -4,7 +4,7 @@ This repo holds two games built with Three.js, TypeScript and Vite. Everything i
 
 ```bash
 npm install
-npm run dev        # Shardfall at /, Crown at /warbanner/
+npm run dev        # Crown at /
 npm run build      # typecheck + production bundle in dist/
 ```
 
@@ -27,7 +27,7 @@ A homage to the classic fantasy RTS of the mid-90s: two factions (more can be ad
 
 See [`warbanner/docs/ART.md`](warbanner/docs/ART.md) for real-GPU captures, performance numbers and an audio sample.
 
-Direct links: `/warbanner/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/warbanner/?gallery=units` or `?gallery=buildings` for the model gallery.
+Direct links: `/?play=1&f=crown&d=normal` (`f=horn` to swap sides, `d=easy|hard`), `/?gallery=pixel` for the model gallery.
 
 Code lives in `warbanner/src`: `core/` (game loop, data, player, combat, camera), `world/` (map generation, terrain, water, forest, decor, fog, pathfinding), `entities/` (units, buildings, procedural models), `ui/` (console HUD, input, icons, gallery), `ai/`, `audio/`, `fx/`.
 

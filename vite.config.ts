@@ -6,8 +6,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
       input: {
-        shardfall: resolve(__dirname, 'index.html'),
-        warbanner: resolve(__dirname, 'warbanner/index.html'),
+        crown: resolve(__dirname, 'index.html'),
       },
     },
   },
