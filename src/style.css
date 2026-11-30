@@ -2483,3 +2483,18 @@ body.theme-horn .production {
 .console > .mm-frame {
   overflow: visible !important;
 }
+/* idle bar: the faction seat of power fills the right of the panel */
+.info-empty {
+  position: relative;
+}
+.info-empty .idle-art {
+  position: absolute;
+  right: 6px;
+  bottom: -6px;
+  height: 150px;
+  width: auto;
+  opacity: 0.9;
+  pointer-events: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.5));
+}
