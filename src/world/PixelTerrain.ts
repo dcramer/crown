@@ -337,7 +337,11 @@ export class PixelTerrain {
         // wavy edges, stepped on a 2px grid like the pack's own coastlines
         // edges follow smooth, low-frequency curves (clean pixel lines, not ragged noise)
         const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
-        const w = this.field(x, y, isW) + jit;
+        // the shore is sampled through a gentle warp (about a third of a tile) so coastlines bend
+        // instead of notching on the 16px grid
+        const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
+          sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
+        const w = this.field(sx2, sy2, isW) + jit;
         if (w > 0.5) {
           // domain-warped so depth contours and currents meander instead of stepping on the tile grid
           const qx = Math.round(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.25 + 40, y * 0.25) - 0.5) * 26))),

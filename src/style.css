@@ -2467,3 +2467,19 @@ body.theme-horn .production {
   transform: scale(1.45);
   transform-origin: 50% 50%;
 }
+/* SC2-style minimap: larger, rising above the bar at the bottom-left */
+.mm-frame {
+  align-self: end !important;
+  width: 212px !important;
+  height: 212px !important;
+  margin-top: -64px;
+  position: relative;
+  z-index: 2;
+}
+.console {
+  overflow: visible !important;
+  grid-template-columns: 212px minmax(0, 1fr) 272px !important;
+}
+.console > .mm-frame {
+  overflow: visible !important;
+}
