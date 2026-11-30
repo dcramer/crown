@@ -408,7 +408,7 @@ export class PixelTerrain {
 
         // wildflowers, sparse
         const fl = hash2(x >> 2, y >> 2, 91);
-        if (fl < 0.01 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.006 ? 0xf4f4f4 : 0xe8c560;
+        if (fl < 0.006 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.0025 ? 0xe8e0cc : 0xe8c560;
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
         this.put(x, y, c);

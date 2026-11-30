@@ -322,6 +322,19 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     sh.position.set(0.1, -0.05, -0.01);
     root.add(sh);
   }
+  if (domain === 'sea') {
+    // the hull's own silhouette as a dark patch on the water, down-right; it shares the body's
+    // texture so it follows every frame and heading
+    const bm = body.material as THREE.MeshBasicMaterial;
+    const wet = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: bm.map, color: 0x02101c, transparent: true, opacity: 0.45, alphaTest: 0.2, depthWrite: false, depthTest: false }));
+    wet.scale.copy(body.scale);
+    wet.position.set(body.position.x + 3 / PPU, body.position.y - 4 / PPU, 0);
+    wet.renderOrder = -2;
+    // hull joins the transparent pass so its order (above the shadow) holds
+    bm.transparent = true;
+    body.renderOrder = 1;
+    root.add(wet);
+  }
   if (domain === 'air') {
     const m = body.material as THREE.MeshBasicMaterial;
     m.depthTest = false;
