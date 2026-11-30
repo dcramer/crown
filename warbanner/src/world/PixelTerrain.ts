@@ -297,15 +297,18 @@ export class PixelTerrain {
           // the surf rim is bright white foam, edged by the pale shallows
           if (band === 0) {
             // a 2-3px foam band hugging the shore, broken into clumps, over darker shallows
-            const foam = e < 0.075 && hash2(x >> 1, y >> 1, 83) < 0.7;
-            wc = foam ? (e < 0.035 ? 0xf2f6ee : 0xc8e0e4) : 0x3e86a8;
+            // foam laps 2-3px out from the beach in broken white clumps
+            const foam = (e < 0.07 || (e < 0.15 && hash2(x >> 1, y >> 1, 83) < 0.45)) && hash2(x, y >> 1, 84) < 0.85;
+            wc = foam ? (e < 0.07 ? 0xf2f6ee : 0xc8e0e4) : 0x3e86a8;
           }
           this.put(x, y, wc, true, band === 0 && e < 0.06);
           continue;
         }
         const e = 0.5 - w;
-        if (e < 0.12) {
-          this.put(x, y, this.tile(T.sand, x, y));
+        if (e < 0.2) {
+          // dark wet sand at the waterline, dry sand above it
+          const sc = this.tile(T.sand, x, y);
+          this.put(x, y, e < 0.07 ? ((((sc >> 16) & 255) * 0.78) << 16) | ((((sc >> 8) & 255) * 0.78) << 8) | ((sc & 255) * 0.78) : sc);
           continue;
         }
         const rock = this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) + jit;

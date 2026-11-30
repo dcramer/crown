@@ -395,13 +395,14 @@ export function puffSprite(dark = false): THREE.Mesh {
       strip.ellipse(cx, cy, r, r * 0.85, 0xcfcfcf);
       strip.ellipse(cx + r * 0.3, cy + r * 0.3, r * 0.75, r * 0.6, 0x9a9a9a);
       strip.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.45, r * 0.35, 0xf0f0f0);
+      if (i === 3) for (let y = 0; y < 16; y++) for (let x = i * 16; x < i * 16 + 16; x++) if ((x + y) % 2 === 0) strip.clear(x, y);
 
     });
     puffTex = makeTexture(strip.toCanvas());
   }
   const tex = puffTex.clone();
   tex.repeat.set(1 / 4, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0xa8a8a8 : 0xffffff });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x8a7c70 : 0xffffff });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(16 / PPU, 16 / PPU, 1);
   m.renderOrder = 11;

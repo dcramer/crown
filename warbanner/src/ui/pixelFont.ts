@@ -88,7 +88,7 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
   return { url, w: w * scale, h: h * scale };
 }
 
-const SEL = '.topbar, .console, .msgs';
+const SEL = '.topbar, .console, .msgs, .tip, .cmd';
 
 /** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
 export function pixelizeHud(root: HTMLElement) {
@@ -98,7 +98,7 @@ export function pixelizeHud(root: HTMLElement) {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.textContent ?? '').trim()) nodes.push(n as Text);
     for (const t of nodes) {
       const parent = t.parentElement;
-      if (!parent || parent.closest('button, .tip')) continue;
+      if (!parent || parent.closest('.pxt')) continue;
       const style = getComputedStyle(parent);
       // resource counters get the big 3x digits; everything else 2x so it fits its panel
       const scale = parent.closest('.topbar') ? 3 : 2;

@@ -83,7 +83,7 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
 }
 
-const ready = import('./pixel/mw').then((m) => m.loadMW());
+const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
 if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('play')) {

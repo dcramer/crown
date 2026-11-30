@@ -95,7 +95,62 @@ const G: Record<string, string> = {
   hull: `<defs>${woodG('w')}${metal('m')}</defs><path d="M6 30h52l-8 18H14z" fill="url(#w)" stroke="#3a2412" stroke-width="2"/><path d="M10 38h44" stroke="url(#m)" stroke-width="4"/><path d="M30 6v24M30 8l16 14H30" fill="#eee" stroke="#555"/>`,
 };
 
+const baked = new Map<string, string>();
+
+/** Turn the painted SVG glyphs into 22px pixel art (posterized, ink-outlined), drawn 3x. */
+export async function bakeGlyphs(): Promise<void> {
+  const jobs: Promise<void>[] = [];
+  for (const name of Object.keys(G))
+    for (const level of [0, 1, 2, 3])
+      jobs.push(
+        new Promise<void>((res) => {
+          const img = new Image();
+          img.onload = () => {
+            const N = 22;
+            const c = document.createElement('canvas');
+            c.width = c.height = N;
+            const ctx = c.getContext('2d')!;
+            ctx.drawImage(img, 0, 0, N, N);
+            const d = ctx.getImageData(0, 0, N, N);
+            const a = d.data;
+            for (let k = 0; k < N * N; k++) {
+              if (a[k * 4 + 3] < 110) {
+                a[k * 4 + 3] = 0;
+                continue;
+              }
+              a[k * 4 + 3] = 255;
+              for (let ch = 0; ch < 3; ch++) a[k * 4 + ch] = Math.min(255, Math.round(a[k * 4 + ch] / 40) * 40);
+            }
+            // 1px ink outline around the silhouette
+            const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && a[(y * N + x) * 4 + 3] === 255;
+            const ink: number[] = [];
+            for (let y = 0; y < N; y++)
+              for (let x = 0; x < N; x++) if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) ink.push(y * N + x);
+            for (const k of ink) {
+              a[k * 4] = a[k * 4 + 1] = a[k * 4 + 2] = 23;
+              a[k * 4 + 3] = 255;
+            }
+            ctx.putImageData(d, 0, 0);
+            const big = document.createElement('canvas');
+            big.width = big.height = N * 3;
+            const b = big.getContext('2d')!;
+            b.imageSmoothingEnabled = false;
+            b.drawImage(c, 0, 0, N * 3, N * 3);
+            baked.set(`${name}:${level}`, big.toDataURL());
+            res();
+          };
+          img.onerror = () => res();
+          img.src = svgGlyph(name, level || undefined);
+        }),
+      );
+  await Promise.all(jobs);
+}
+
 export function glyph(name: string, level?: number): string {
+  return baked.get(`${name}:${level ?? 0}`) ?? svgGlyph(name, level);
+}
+
+function svgGlyph(name: string, level?: number): string {
   const body = G[name] ?? G.move;
   const pips = level ? [...Array(level)].map((_, i) => `<rect x="${4 + i * 9}" y="54" width="7" height="7" fill="#ffd86a" stroke="#5a3a10"/>`).join('') : '';
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}${pips}</svg>`)}`;
