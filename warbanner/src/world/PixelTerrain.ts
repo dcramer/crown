@@ -329,7 +329,8 @@ export class PixelTerrain {
         }
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
-        const patch = nB > 0.64 ? 1 : nB < 0.3 ? -1 : 0;
+        const pn = this.noise(this.noiseB, (x * 3) % (SIZE - 8), (y * 3) % (SIZE - 8));
+        const patch = pn > 0.66 ? 1 : pn < 0.3 ? -1 : 0;
         let k = 2 + patch * 0;
         if (hb < 0.16) k = 1; // darker blade
         else if (hb > 0.9) k = 3; // lit blade tip

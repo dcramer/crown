@@ -410,6 +410,11 @@ export class Effects {
 
   // --- spells -------------------------------------------------------------
 
+  /** A short smoke streak behind cannonballs and boulders. */
+  shotTrail(pos: THREE.Vector3) {
+    if (Math.random() < 0.45) this.puff(pos.x, pos.y, pos.z, true, 0.45);
+  }
+
   trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull') {
     if (kind === 'fire' || kind === 'skull') {
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.25, size: kind === 'fire' ? 0.8 : 0.5, sizeEnd: 0.1, r: 5, g: 2, b: 0.4 });
@@ -475,6 +480,7 @@ export class Effects {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : objectSprite('fireball', 0, 0, 16, 16, 2);
     if (kind === 'bigflame') m.scale.multiplyScalar(2);
+    if (kind === 'boom') m.scale.multiplyScalar(1.5);
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     m.renderOrder = 12;
     if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;

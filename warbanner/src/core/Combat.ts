@@ -210,6 +210,7 @@ export class Combat {
       }
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull');
+        else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
         else if (p.kind === 'bolt') g.fx.trail(p.pos, 'bolt');
         else if (p.kind === 'hex') g.fx.trail(p.pos, 'hex');
       }

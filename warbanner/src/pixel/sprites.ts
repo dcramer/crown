@@ -161,13 +161,13 @@ function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
   const ctx = src.getContext('2d')!;
   const col = sheet.cols - 1; // the built frame
   const d = ctx.getImageData(col * fw, 0, fw, fh).data;
-  const ox = 4,
-    oy = 2;
+  const ox = 5,
+    oy = 3;
   const p = new Pix(fw + ox, fh + oy);
   for (let y = 0; y < fh; y++)
     for (let x = 0; x < fw; x++) if (d[(y * fw + x) * 4 + 3] > 0) p.set(x + ox, y + oy, 0x0c2410);
   const t = makeTexture(p.toCanvas());
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false }));
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
   m.scale.set((fw + ox) / PPU, (fh + oy) / PPU, 1);
   m.position.set(body.position.x + ox / 2 / PPU, body.position.y - oy / 2 / PPU, body.position.z - 0.02);
   m.renderOrder = -3;
@@ -206,7 +206,7 @@ function unitShadow(w: number) {
     p.ellipse(6, 2.5, 6, 2.5, 0x0c2410);
     unitShadowTex = makeTexture(p.toCanvas());
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false }));
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false }));
   m.scale.set(w / PPU, 5 / PPU, 1);
   m.renderOrder = -2;
   return m;
@@ -391,6 +391,7 @@ export function puffSprite(dark = false): THREE.Mesh {
     radii.forEach((r, i) => {
       const cx = i * 16 + 8,
         cy = 8;
+      strip.ellipse(cx, cy, r + 1, r * 0.85 + 1, (x, y) => ((x + y) % 2 ? 0x9a9a9a : null));
       strip.ellipse(cx, cy, r, r * 0.85, 0xcfcfcf);
       strip.ellipse(cx + r * 0.3, cy + r * 0.3, r * 0.75, r * 0.6, 0x9a9a9a);
       strip.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.45, r * 0.35, 0xf0f0f0);
