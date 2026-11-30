@@ -142,7 +142,7 @@ export class Effects {
       const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false }), undefined, 'decal');
       const mesh = new THREE.Mesh(pg, mat);
       mesh.visible = false;
-      mesh.renderOrder = 1;
+      mesh.renderOrder = -4; // ground decals: under shadows (-3/-2) and sprite bodies (1)
       scene.add(mesh);
       this.decals.push({ mesh, mat, life: 0, max: 1 });
     }
