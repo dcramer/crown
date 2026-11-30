@@ -524,14 +524,11 @@ export class HUD {
     const m = this.game.map;
     for (let i = 0; i < N * N; i++) {
       const g = m.ground[i];
-      let col: [number, number, number];
-      if (g === Ground.Water) col = [20, 52, 92];
-      else if (g === Ground.Shallow) col = [40, 92, 120];
-      else if (g === Ground.Rock) col = [96, 92, 86];
-      else if (m.trees[i]) col = [22, 60, 20];
-      else if (g === Ground.Dirt) col = [120, 96, 60];
-      else col = m.shore[i] <= 1 ? [176, 160, 110] : [68, 120, 40];
-      const v = 0.92 + ((i * 7919) % 17) / 100;
+      // sample the painted map so the minimap matches the world's colours
+      let col = this.game.terrain.tileColor(i % N, Math.floor(i / N));
+      if (m.trees[i]) col = [70, 140, 60];
+      void g;
+      const v = 1;
       img.data[i * 4] = col[0] * v;
       img.data[i * 4 + 1] = col[1] * v;
       img.data[i * 4 + 2] = col[2] * v;

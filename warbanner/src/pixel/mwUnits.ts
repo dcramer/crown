@@ -1,0 +1,207 @@
+/**
+ * Unit sprites cut from MiniWorld sheets. Sheets have 4 facings (down, up, right,
+ * left); our 8 headings snap to the nearest, preferring side views on diagonals.
+ */
+import type { Faction, UnitKey } from '../core/defs';
+import { Pix } from './Pix';
+import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
+import { FRAMES, type FrameSet } from './rig';
+
+type Dir = 'down' | 'up' | 'right' | 'left';
+interface Strip {
+  row: number;
+  n: number;
+  col?: number;
+  /** Mirror (for sheets that only draw one side). */
+  flip?: boolean;
+  /** Use a different sheet for this strip. */
+  from?: string;
+}
+type Strips = Record<Dir, Strip>;
+
+interface Desc {
+  /** Sheet name; `$` is replaced by the team colour (red/cyan) when the pack has both. */
+  sheet: string;
+  /** Only drawn in red: recolour for the cyan team. */
+  redOnly?: boolean;
+  cell: number;
+  walk: Strips;
+  attack?: Strips;
+  /** Walk while hauling (workers). */
+  carry?: Strips;
+  /** Pixel row of the feet within a cell (default: cell − 1). */
+  foot?: number;
+}
+
+const std = (w: number, a: number, walkRow = 0, atkRow = 4): { walk: Strips; attack: Strips } => ({
+  walk: { down: { row: walkRow, n: w }, up: { row: walkRow + 1, n: w }, right: { row: walkRow + 2, n: w }, left: { row: walkRow + 3, n: w } },
+  attack: { down: { row: atkRow, n: a }, up: { row: atkRow + 1, n: a }, right: { row: atkRow + 2, n: a }, left: { row: atkRow + 3, n: a } },
+});
+
+const KNIGHT: Pick<Desc, 'walk' | 'attack'> = {
+  walk: { down: { row: 0, n: 4 }, right: { row: 3, n: 4 }, left: { row: 6, n: 4 }, up: { row: 9, n: 4 } },
+  attack: { down: { row: 2, n: 4 }, right: { row: 5, n: 4 }, left: { row: 8, n: 4 }, up: { row: 11, n: 4 } },
+};
+const DRAGON: Pick<Desc, 'walk' | 'attack'> = {
+  walk: { down: { row: 0, n: 4 }, up: { row: 1, n: 4 }, left: { row: 2, n: 4 }, right: { row: 3, n: 4 } },
+  attack: { down: { row: 4, n: 2 }, up: { row: 5, n: 2 }, left: { row: 6, n: 2 }, right: { row: 7, n: 2 } },
+};
+const BALLISTA: Pick<Desc, 'walk' | 'attack'> = {
+  walk: { up: { row: 0, n: 4, col: 3 }, down: { row: 1, n: 4, col: 3 }, right: { row: 2, n: 4, col: 3 }, left: { row: 3, n: 4, col: 3 } },
+  attack: { up: { row: 0, n: 3 }, down: { row: 1, n: 3 }, right: { row: 2, n: 3 }, left: { row: 3, n: 3 } },
+};
+const one = (row: number, col: number, n = 1, flip = false): Strip => ({ row, col, n, flip });
+
+const CROWN: Partial<Record<UnitKey, Desc>> = {
+  worker: { sheet: '$-worker', cell: 16, ...std(5, 3, 0, 8), carry: std(5, 3, 4).walk },
+  melee: { sheet: '$-sword', cell: 16, ...std(5, 4) },
+  ranged: { sheet: '$-bow', cell: 16, ...std(5, 3) },
+  cavalry: { sheet: '$-knight', cell: 32, ...KNIGHT, foot: 27 },
+  siege: { sheet: 'ballista', cell: 16, ...BALLISTA },
+  caster: { sheet: '$-mage', cell: 16, ...std(4, 6) },
+  sapper: { sheet: '$-musket', cell: 16, ...std(5, 4) },
+  air: { sheet: 'dragon-yellow', cell: 32, ...DRAGON },
+  scout: { sheet: 'dragon-white', cell: 32, ...DRAGON },
+  tanker: { sheet: 'boat', cell: 16, walk: { down: one(0, 0), up: one(0, 0), right: one(0, 1), left: one(0, 1, 1, true) } },
+  destroyer: { sheet: 'warship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
+  transport: { sheet: '$-ship', cell: 32, walk: { left: one(0, 0, 3), right: one(0, 0, 3, true), down: one(0, 0, 3), up: one(0, 0, 3, true) } },
+  battleship: { sheet: 'warship', cell: 32, walk: { left: one(1, 0), down: one(1, 2), up: one(1, 1), right: one(1, 3) } },
+  submarine: { sheet: 'marine', cell: 16, walk: { down: one(0, 3), up: one(1, 3), right: one(2, 3), left: one(3, 3) } },
+};
+
+const HORN: Partial<Record<UnitKey, Desc>> = {
+  worker: {
+    sheet: 'goblin-worker',
+    redOnly: true,
+    cell: 16,
+    walk: { down: { row: 0, n: 5 }, up: { row: 1, n: 5 }, right: { row: 2, n: 5 }, left: { row: 2, n: 5, flip: true } },
+    attack: { down: { row: 3, n: 3 }, up: { row: 4, n: 3 }, right: { row: 5, n: 3 }, left: { row: 6, n: 3 } },
+  },
+  melee: { sheet: 'orc', redOnly: true, cell: 16, ...std(5, 6) },
+  ranged: { sheet: 'goblin-archer', redOnly: true, cell: 16, ...std(5, 3) },
+  cavalry: {
+    sheet: 'mammoth',
+    cell: 16,
+    walk: { right: { row: 0, n: 4 }, left: { row: 0, n: 4, flip: true }, down: { row: 2, n: 4 }, up: { row: 3, n: 4 } },
+    attack: { right: { row: 4, n: 3 }, left: { row: 4, n: 3, flip: true }, down: { row: 6, n: 3 }, up: { row: 7, n: 3 } },
+  },
+  siege: { sheet: 'ballista', cell: 16, ...BALLISTA },
+  caster: { sheet: 'orc-shaman', redOnly: true, cell: 16, ...std(5, 5) },
+  sapper: { sheet: 'goblin-bomber', redOnly: true, cell: 16, ...std(5, 5) },
+  air: { sheet: 'dragon-red', cell: 32, ...DRAGON },
+  scout: { sheet: 'dragon-black', cell: 32, ...DRAGON },
+  tanker: { sheet: 'boat', cell: 16, walk: { down: one(0, 0), up: one(0, 0), right: one(0, 1), left: one(0, 1, 1, true) } },
+  destroyer: { sheet: 'pirateship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
+  transport: { sheet: '$-ship', cell: 32, walk: { left: one(0, 0, 3), right: one(0, 0, 3, true), down: one(0, 0, 3), up: one(0, 0, 3, true) } },
+  battleship: { sheet: 'pirateship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
+  submarine: { sheet: 'marine', cell: 16, walk: { down: one(0, 0, 2), up: one(1, 0, 2), right: one(2, 0, 2), left: one(3, 0, 2) } },
+};
+
+export function mwDesc(f: Faction, k: UnitKey): Desc | null {
+  return (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
+}
+
+/** 8 headings (0 = south, clockwise via east) → the sheet's 4 facings. */
+const DIR8: Dir[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
+
+export interface MWFrames {
+  frames: Pix[][];
+  w: number;
+  h: number;
+  ax: number;
+  ay: number;
+  sets: FrameSet[];
+}
+
+// The pack has no sheep: hand-pixelled to match it (same ink, whites and greys).
+const SHEEP_KEY: Record<string, number> = { k: 0x171717, w: 0xf4f4f4, g: 0xb1b1b1, d: 0x515151, e: 0xf4f4f4 };
+const pad = (rows: string[]) => [...Array(16 - rows.length).fill(''), ...rows];
+const SHEEP = {
+  right: [
+    pad(['.....kkkkk......', '....kwwwwwk.....', '...kwwwwwwwkkk..', '..kwwwwwwwwkdddk', '..kwwwwwwwwkdedk', '..kgwwwwwwwkdddk', '..kggwwwwgwkkdk.', '...kggggggk.kk..', '...kdk..kdk.....', '...kdk..kdk.....', '...kk...kk......', '................']),
+    pad(['.....kkkkk......', '....kwwwwwk.....', '...kwwwwwwwkkk..', '..kwwwwwwwwkdddk', '..kwwwwwwwwkdedk', '..kgwwwwwwwkdddk', '..kggwwwwgwkkdk.', '...kggggggk.kk..', '....kdk.kdk.....', '...kdk..kdk.....', '...kk....kk.....', '................']),
+  ],
+  down: [
+    pad(['....kkkkkkkk....', '...kwwwwwwwwk...', '..kwwkkkkkkwwk..', '..kwkddddddkwk..', '..kwkdeddedkwk..', '..kwkddddddkwk..', '..kgwkddddkwgk..', '...kggkkkkggk...', '....kdk..kdk....', '....kdk..kdk....', '....kk....kk....', '................']),
+    pad(['....kkkkkkkk....', '...kwwwwwwwwk...', '..kwwkkkkkkwwk..', '..kwkddddddkwk..', '..kwkdeddedkwk..', '..kwkddddddkwk..', '..kgwkddddkwgk..', '...kggkkkkggk...', '....kdk..kdk....', '....kk...kdk....', '..........kk....', '................']),
+  ],
+  up: [
+    pad(['....kkkkkkkk....', '...kwwwwwwwwk...', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kgwwwwwwwwgk..', '...kggwwwwggk...', '...kkggggggkk...', '....kdk..kdk....', '....kdk..kdk....', '....kk....kk....', '................']),
+    pad(['....kkkkkkkk....', '...kwwwwwwwwk...', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kgwwwwwwwwgk..', '...kggwwwwggk...', '...kkggggggkk...', '....kdk..kdk....', '....kdk..kk.....', '....kk..........', '................']),
+  ],
+};
+
+function sheepFrames(): MWFrames {
+  const mk = (rows: string[], flip = false) => {
+    const p = new Pix(16, 16);
+    p.stamp(0, 0, rows, SHEEP_KEY, flip);
+    return p;
+  };
+  const view = (D: Dir) => (D === 'left' ? SHEEP.right.map((r) => mk(r, true)) : SHEEP[D].map((r) => mk(r)));
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const v = view(DIR8[dir]);
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.4, 170), rot90(v[0]), tint(rot90(v[0]), 0.6)];
+    frames.push(row);
+  }
+  return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
+}
+
+export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
+  if (k === 'critter') return sheepFrames();
+  const d = mwDesc(f, k);
+  if (!d) return null;
+  const C = d.cell;
+  const name = (s: string) => s.replace('$', team === 0 ? 'cyan' : 'red');
+  const src = (s?: string) => {
+    const p = sheet(name(s ?? d.sheet));
+    return d.redOnly ? teamed(p, team) : p;
+  };
+  const base = src();
+  const strip = (st: Strip, i: number, from = base): Pix => {
+    const col = (st.col ?? 0) + (i % st.n);
+    const p = crop(from, col * C, st.row * C, C, C);
+    return st.flip ? flipX(p) : p;
+  };
+  const sets: FrameSet[] = [...FRAMES];
+  if (d.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const row: Pix[] = [];
+    for (const s of sets) {
+      for (let i = 0; i < s.n; i++) {
+        if (s.action === 'idle') row.push(strip(s.carry && d.carry ? d.carry[D] : d.walk[D], 0));
+        else if (s.action === 'walk') {
+          const st = s.carry && d.carry ? d.carry[D] : d.walk[D];
+          row.push(strip(st, Math.floor((i * st.n) / s.n)));
+        } else if (s.action === 'attack') {
+          const st = d.attack?.[D] ?? d.walk[D];
+          row.push(strip(st, Math.min(st.n - 1, Math.floor((i * st.n) / s.n))));
+        } else {
+          // death: a white hit-flash, then the body keeled over, then darker
+          const body = strip(d.walk[D], 0);
+          if (i === 0) row.push(tint(body, 0.4, 170));
+          else {
+            const lying = rot90(body);
+            row.push(i === 1 ? tint(lying, 0.85) : tint(lying, 0.6));
+          }
+        }
+      }
+    }
+    frames.push(row);
+  }
+  return { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+}
+
+function crop(src: Pix, x0: number, y0: number, w: number, h: number): Pix {
+  const p = new Pix(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const sx = x0 + x,
+        sy = y0 + y;
+      if (sx < src.w && sy < src.h) p.px[y * w + x] = src.px[sy * src.w + sx];
+    }
+  return p;
+}
+void cell;

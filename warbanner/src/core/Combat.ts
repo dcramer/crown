@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { objectSprite, objectFrame } from '../pixel/sprites';
 import { rollDamage, SPELLS, type ProjectileKind, type SpellKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
@@ -59,35 +60,16 @@ export class Combat {
   private geos: Partial<Record<PKind, () => THREE.Object3D>>;
 
   constructor(private game: Game) {
-    const wood = new THREE.MeshStandardMaterial({ color: 0x8a6238, roughness: 0.8 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.8 });
-    const stone = new THREE.MeshStandardMaterial({ color: 0x6a645c, roughness: 0.9, flatShading: true });
-    const bone = new THREE.MeshStandardMaterial({ color: 0xe9dfc4, roughness: 0.6 });
-    const iron = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.4, metalness: 0.8 });
-    const shaft = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4).rotateX(Math.PI / 2);
-    const fletch = new THREE.BoxGeometry(0.12, 0.01, 0.18);
+    const orient = (m: THREE.Mesh) => ((m.userData.orient = true), m);
     this.geos = {
-      arrow: () => {
-        const g = new THREE.Group();
-        g.add(new THREE.Mesh(shaft, wood));
-        const f = new THREE.Mesh(fletch, white);
-        f.position.z = -0.4;
-        g.add(f);
-        return g;
-      },
-      spear: () => {
-        const g = new THREE.Group();
-        const s = new THREE.Mesh(shaft, wood);
-        s.scale.set(1.5, 1.5, 1.6);
-        g.add(s);
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.25, 5).rotateX(Math.PI / 2), bone);
-        tip.position.z = 0.8;
-        g.add(tip);
-        return g;
-      },
-      boulder: () => new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), stone),
-      skull: () => new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), bone),
-      cannon: () => new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), iron),
+      arrow: () => orient(objectSprite('arrow', 16, 16)),
+      spear: () => orient(objectSprite('spear', 0, 0)),
+      bolt: () => objectSprite('fireball', 32, 0),
+      hex: () => objectSprite('fireball', 48, 0),
+      fireball: () => objectSprite('fireball', 0, 0),
+      boulder: () => objectSprite('bullet', 0, 16),
+      skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
+      cannon: () => objectSprite('bullet', 0, 0),
     };
   }
 
@@ -125,7 +107,6 @@ export class Combat {
     const make = this.geos[o.kind];
     const mesh = make ? make() : null;
     if (mesh) {
-      mesh.traverse((c) => ((c as THREE.Mesh).castShadow = true));
       this.game.scene.add(mesh);
     }
     const p: Projectile = { ...o, pos: o.start.clone(), t: 0, mesh, team: o.attacker.team };
@@ -222,8 +203,10 @@ export class Combat {
       if (p.mesh) {
         p.mesh.visible = vis;
         p.mesh.position.copy(p.pos);
-        if (p.pos.distanceToSquared(prev) > 1e-6) p.mesh.lookAt(tmp.copy(p.pos).multiplyScalar(2).sub(prev));
-        if (p.kind === 'boulder' || p.kind === 'skull') p.mesh.rotation.x += dt * 8;
+        const m = p.mesh as THREE.Mesh;
+        // point along the on-screen path (screen up = height − depth)
+        if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = Math.atan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
+        if (m.userData.frames > 1) objectFrame(m, p.t * 14);
       }
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull');

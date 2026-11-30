@@ -8,8 +8,12 @@ import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { UNITS } from '../core/defs';
 import { Pix } from './Pix';
 import { FRAMES, paintUnitFrame, unitSpec, fallbackSpec, type UnitSpriteSpec } from './unitArt';
-import { buildingArt, paintBuilding, BUILDING_STAGES, type Stage } from './buildingArt';
+import { BUILDING_STAGES, type Stage } from './buildingArt';
 import { PPU } from '../render/Renderer';
+import { mwUnitFrames } from './mwUnits';
+import { crop, sheet as mwSheet } from './mw';
+import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
+import { BUILDINGS } from '../core/defs';
 import { P } from './palette';
 
 interface Sheet {
@@ -66,10 +70,16 @@ function layout(spec: UnitSpriteSpec) {
   return { map: out, total: c };
 }
 
-export function unitFrames(f: Faction, k: UnitKey) {
-  const key = f + k;
+export function unitFrames(f: Faction, k: UnitKey, team = 0) {
+  const key = f + k + team;
   let e = unitPix.get(key);
   if (!e) {
+    const mw = mwUnitFrames(f, k, team);
+    if (mw) {
+      e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets, build: () => {} } };
+      unitPix.set(key, e);
+      return e;
+    }
     const spec = unitSpec(f, k) ?? fallbackSpec(k);
     const fr = spec.frames ?? FRAMES;
     const frames: Pix[][] = [];
@@ -87,7 +97,7 @@ export function unitFrames(f: Faction, k: UnitKey) {
 export function unitSheet(f: Faction, k: UnitKey, team: number): Sheet & { spec: UnitSpriteSpec } {
   const key = `${f}${k}${team}`;
   let s = unitSheets.get(key);
-  const e = unitFrames(f, k);
+  const e = unitFrames(f, k, team);
   if (!s) {
     s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
     unitSheets.set(key, s);
@@ -101,23 +111,34 @@ export function unitSheet(f: Faction, k: UnitKey, team: number): Sheet & { spec:
 const bPix = new Map<string, Pix[]>();
 const bSheets = new Map<string, Sheet>();
 
-export function buildingFrames(f: Faction, k: BuildingKey): Pix[] {
-  const key = f + k;
+/** Footprint size, height above the footprint and smoke/fire emitters. */
+function artOf(f: Faction, k: BuildingKey) {
+  const size = BUILDINGS[k].size;
+  const S = size * 16;
+  return {
+    size,
+    top: MW_TOP(f, k) + S,
+    emitters: mwEmitters(f, k).map((e) => ({ p: [e.x - S / 2, S / 2 - e.y, 0] as [number, number, number], kind: e.kind })),
+    anchorY: (h: number) => h - S / 2,
+  };
+}
+
+export function buildingFrames(f: Faction, k: BuildingKey, team = 0, links = 0): Pix[] {
+  const key = `${f}${k}${team}${links}`;
   let e = bPix.get(key);
   if (!e) {
-    e = BUILDING_STAGES(k).map((st) => paintBuilding(f, k, st));
+    e = BUILDING_STAGES(k).map((st) => paintMW(f, k, st, team, links).pix);
     bPix.set(key, e);
   }
   return e;
 }
 
-function buildingSheet(f: Faction, k: BuildingKey, team: number) {
-  const key = `${f}${k}${team}`;
+function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
+  const key = `${f}${k}${team}${links}`;
   let s = bSheets.get(key);
   if (!s) {
-    const frames = buildingFrames(f, k);
-    const art = buildingArt(f, k);
-    s = sheetFrom([frames], team, frames[0].w / 2, art.anchorY(frames[0].h));
+    const frames = buildingFrames(f, k, team, links);
+    s = sheetFrom([frames], team, frames[0].w / 2, artOf(f, k).anchorY(frames[0].h));
     bSheets.set(key, s);
   }
   return s;
@@ -173,11 +194,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     root.add(shadow);
   }
   const muzzle = new THREE.Object3D();
-  muzzle.position.set(0, (spec.ay - 10) / PPU * 0.7, 0);
+  muzzle.position.set(0, (spec.ay * 0.55) / PPU, 0);
   root.add(muzzle);
   let heading = 0;
   let walkT = 0;
-  const height = Math.max(1, (spec.ay - 6) / PPU);
+  const height = Math.max(1.2, (spec.ay - 2) / PPU);
   return {
     root,
     body,
@@ -218,9 +239,8 @@ export interface SpriteBuildingModel extends Model {
 }
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
-  const art = buildingArt(faction, key);
-  const k2 = key === 'wall' ? (`wall${links}` as BuildingKey) : key;
-  const sheet = key === 'wall' ? wallSheet(faction, team, links) : buildingSheet(faction, k2, team);
+  const art = artOf(faction, key);
+  const sheet = buildingSheet(faction, key, team, key === 'wall' ? links : 0);
   const stages = BUILDING_STAGES(key);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
@@ -248,7 +268,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     emitters,
     animate(dt: number, a: Anim) {
       root.rotation.set(0, 0, 0);
-      if (a.work >= 0 && art.workFrames) {
+      if (a.work >= 0 && false) {
         workT += dt * 5;
         void workT;
       }
@@ -263,23 +283,36 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   };
 }
 
-const wallSheets = new Map<string, Sheet>();
-function wallSheet(f: Faction, team: number, links: number): Sheet {
-  const key = `${f}${team}${links}`;
-  let s = wallSheets.get(key);
-  if (!s) {
-    const frames = BUILDING_STAGES('wall').map((st) => paintBuilding(f, 'wall', st, links));
-    const art = buildingArt(f, 'wall');
-    s = sheetFrom([frames], team, frames[0].w / 2, art.anchorY(frames[0].h));
-    wallSheets.set(key, s);
-  }
-  return s;
-}
-
 /** Portrait for the HUD: the unit's south-facing idle frame (or building art), scaled up. */
 export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Faction, team: number): HTMLCanvasElement {
-  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey).frames[1][0] : buildingFrames(f, key as BuildingKey).slice(-1)[0];
+  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team).slice(-1)[0];
   return pix.toCanvas(team);
 }
 
 export const INK = P.ink;
+
+const objTex = new Map<string, THREE.Texture>();
+/** A flat sprite quad cut from a MiniWorld sheet (projectiles, small props). */
+export function objectSprite(name: string, x: number, y: number, w = 16, h = 16, frames = 1): THREE.Mesh {
+  const key = `${name}:${x}:${y}:${w}:${h}:${frames}`;
+  let t = objTex.get(key);
+  if (!t) {
+    const strip = crop(mwSheet(name), x, y, w * frames, h);
+    t = makeTexture(strip.toCanvas());
+    objTex.set(key, t);
+  }
+  const tex = t.clone();
+  tex.repeat.set(1 / frames, 1);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(w / PPU, h / PPU, 1);
+  m.renderOrder = 25;
+  m.userData.frames = frames;
+  return m;
+}
+
+/** Show frame i of an objectSprite strip. */
+export function objectFrame(m: THREE.Mesh, i: number) {
+  const n = m.userData.frames as number;
+  ((m.material as THREE.MeshBasicMaterial).map as THREE.Texture).offset.x = (Math.floor(i) % n) / n;
+}

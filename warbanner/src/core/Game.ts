@@ -587,7 +587,6 @@ export class Game {
       this.lastFrame = now;
       if (this.state === 'playing') this.tick(dt * this.speed);
       this.frame(dt);
-      this.autoQuality(now);
       onFrame?.(dt);
     };
     requestAnimationFrame(loop);

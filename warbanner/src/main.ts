@@ -84,14 +84,15 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
 }
 
+const ready = import('./pixel/mw').then((m) => m.loadMW());
 if (params.get('gallery') === 'pixel') {
-  import('./pixel/preview').then((m) => m.pixelPreview(app));
+  ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('gallery')) {
-  gallery(app, params.get('gallery') === 'buildings' ? 'buildings' : 'units');
+  ready.then(() => gallery(app, params.get('gallery') === 'buildings' ? 'buildings' : 'units'));
 } else if (params.has('play')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
-  startGame({ faction: f, enemyFaction: e, difficulty: (params.get('d') as GameOptions['difficulty']) ?? 'normal', spectate: params.has('spectate') });
+  ready.then(() => startGame({ faction: f, enemyFaction: e, difficulty: (params.get('d') as GameOptions['difficulty']) ?? 'normal', spectate: params.has('spectate') }));
 } else {
-  menu();
+  ready.then(menu);
 }

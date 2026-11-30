@@ -1,5 +1,7 @@
 import { paintUnitFrame, unitSpec, fallbackSpec, FRAMES } from './unitArt';
-import { paintBuilding, BUILDING_STAGES } from './buildingArt';
+import { BUILDING_STAGES } from './buildingArt';
+import { paintMW } from './mwBuildings';
+import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 
@@ -34,18 +36,17 @@ export function pixelPreview(container: HTMLElement) {
   for (const f of factions) {
     const team = f === 'crown' ? 0 : 1;
     for (const k of units) {
-      const spec = unitSpec(f, k) ?? fallbackSpec(k);
-      const r = row(`${f} ${k}${unitSpec(f, k) ? '' : ' (stand-in)'}`);
-      if (q.has('anim')) {
-        for (const fr of spec.frames ?? FRAMES) for (let i = 0; i < fr.n; i++) r.appendChild(paintUnitFrame(spec, 1, fr.action, fr.n === 1 ? 0 : i / fr.n).toCanvas(team, scale));
-      } else for (let dir = 0; dir < 8; dir++) r.appendChild(paintUnitFrame(spec, dir, 'idle', 0).toCanvas(team, scale));
+      const e = unitFrames(f, k, team);
+      const r = row(`${f} ${k}`);
+      if (q.has('anim')) for (const p of e.frames[q.has('dir') ? Number(q.get('dir')) : 2]) r.appendChild(p.toCanvas(team, scale));
+      else for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) r.appendChild(e.frames[dir][0].toCanvas(team, scale));
     }
     if (blds.length) {
       const r = row(`${f} buildings`);
       for (const k of blds) {
         if (f === 'horn' && (k === 'goldmine' || k === 'oilpatch')) continue;
         for (const st of q.has('stages') ? BUILDING_STAGES(k) : (['built'] as const)) {
-          const c = paintBuilding(f, k, st, k === 'wall' ? 10 : 0).toCanvas(team, scale);
+          const c = paintMW(f, k, st, team, k === 'wall' ? 10 : 0).pix.toCanvas(team, scale);
           c.title = k;
           r.appendChild(c);
         }

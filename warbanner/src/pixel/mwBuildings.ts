@@ -1,0 +1,183 @@
+/**
+ * Buildings composed from MiniWorld pieces. The pack's buildings are one or two
+ * tiles; Warcraft-sized footprints (2–4 tiles) are filled by arranging several
+ * pieces into a compound: keep + houses + market for a town hall, tents and a drill
+ * yard for a war camp, and so on. `$` in a sheet name is the team colour.
+ */
+import type { BuildingKey, Faction } from '../core/defs';
+import { BUILDINGS } from '../core/defs';
+import { Pix, hash2 } from './Pix';
+import { crop, flipX, sheet, teamed, tint } from './mw';
+
+/** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
+type Piece = [string, number, number, number, number, number, number, boolean?];
+export interface Recipe {
+  /** Pixels the art rises above the footprint. */
+  top: number;
+  pieces: Piece[];
+  emitters?: { x: number; y: number; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
+}
+
+const c16 = (s: string, col: number, row: number, dx: number, dy: number, flip = false): Piece => [s, col * 16, row * 16, 16, 16, dx, dy, flip];
+const ORC = 'orc-buildings';
+const o16 = (col: number, row: number, dx: number, dy: number, flip = false) => c16(ORC, col, row, dx, dy, flip);
+
+const CROWN: Partial<Record<BuildingKey, Recipe>> = {
+  farm: { top: 2, pieces: [c16('$-houses', 0, 1, 0, -2), c16('wheat', 3, 0, 16, 0), c16('wheat', 2, 0, 0, 16), c16('wheat', 3, 0, 16, 16)], emitters: [{ x: 4, y: -2, kind: 'smoke' }] },
+  hall: {
+    top: 8,
+    pieces: [c16('$-houses', 1, 1, 0, 4), c16('$-houses', 2, 2, 48, 4), ['$-keep', 32, 0, 32, 32, 16, -8], c16('$-market', 0, 0, 0, 26), c16('$-market', 2, 1, 48, 26), c16('$-huts', 1, 0, 2, 46), c16('$-well', 0, 0, 24, 30), c16('$-huts', 3, 0, 46, 46), c16('$-taverns', 1, 1, 24, 46)],
+    emitters: [{ x: 6, y: 4, kind: 'smoke' }],
+  },
+  keep: {
+    top: 10,
+    pieces: [c16('$-tower', 1, 1, 0, -2), c16('$-tower', 1, 1, 48, -2), ['$-keep', 0, 0, 32, 32, 16, -10], c16('$-tower', 1, 4, 0, 14), c16('$-tower', 1, 4, 48, 14), c16('$-houses', 0, 2, 0, 32), c16('$-market', 1, 0, 16, 32), c16('$-market', 2, 0, 32, 32), c16('$-houses', 2, 3, 48, 32), c16('$-tower', 0, 3, 0, 48), c16('$-tower', 1, 3, 16, 48), c16('$-tower', 1, 3, 32, 48), c16('$-tower', 2, 3, 48, 48)],
+  },
+  castle: {
+    top: 12,
+    pieces: [c16('$-tower', 0, 3, 0, -8), c16('$-tower', 1, 3, 16, -8), c16('$-tower', 1, 3, 32, -8), c16('$-tower', 2, 3, 48, -8), ['$-keep', 64, 0, 32, 32, 16, -2], ['$-keep', 64, 32, 32, 32, 16, 18], c16('$-tower', 0, 4, 0, 8), c16('$-tower', 2, 4, 48, 8), c16('$-tower', 0, 4, 0, 24), c16('$-tower', 2, 4, 48, 24), c16('$-tower', 0, 5, 0, 40), c16('$-tower', 2, 5, 48, 40)],
+  },
+  barracks: {
+    top: 6,
+    pieces: [c16('$-barracks', 1, 0, 0, -6), c16('$-barracks', 2, 0, 16, -6), c16('$-barracks', 3, 0, 32, -6), c16('$-barracks', 1, 4, 0, 10), c16('$-barracks', 2, 4, 16, 10), c16('$-barracks', 3, 4, 32, 10), c16('$-barracks', 1, 3, 0, 30), c16('$-barracks', 3, 2, 16, 30), c16('$-barracks', 1, 3, 32, 30, true)],
+  },
+  mill: { top: 6, pieces: [c16('$-resources', 0, 2, 0, -4), c16('$-resources', 1, 1, 16, -6), c16('$-resources', 2, 2, 32, -4), c16('$-resources', 1, 2, 0, 14), c16('$-docks', 1, 0, 16, 16), c16('$-docks', 1, 1, 32, 16), c16('trees', 0, 0, 2, 32), c16('trees', 0, 0, 12, 34), c16('$-docks', 3, 0, 30, 32)] },
+  smith: {
+    top: 6,
+    pieces: [c16('$-workshops', 0, 0, 0, -4), c16('$-workshops', 1, 1, 16, -4), c16('$-workshops', 2, 0, 32, -4), c16('$-resources', 1, 3, 0, 14), c16('$-workshops', 0, 1, 16, 14), c16('$-resources', 2, 3, 32, 14), c16('chests', 0, 0, 4, 32), c16('signs', 0, 0, 20, 32), c16('chests', 0, 0, 34, 32)],
+    emitters: [{ x: 8, y: 14, kind: 'fire' }, { x: 26, y: -4, kind: 'smoke' }],
+  },
+  stables: { top: 6, pieces: [c16('$-taverns', 0, 0, 0, -4), c16('$-taverns', 1, 0, 16, -4), c16('$-taverns', 2, 0, 32, -4), c16('$-barracks', 1, 2, 0, 14), c16('$-barracks', 2, 2, 16, 14), c16('$-barracks', 1, 2, 32, 14, true), ['horse', 0, 0, 32, 32, 4, 12], ['horse', 0, 64, 32, 32, 22, 18]] },
+  arcane: {
+    top: 18,
+    pieces: [c16('$-chapels', 2, 1, 0, 4), c16('$-tower', 0, 1, 16, -18), c16('$-tower', 1, 4, 16, -2), c16('$-tower', 1, 4, 16, 14), c16('$-chapels', 2, 1, 32, 4, true), c16('$-well', 1, 1, 4, 30), c16('$-market', 1, 2, 16, 30), c16('$-well', 1, 1, 30, 30)],
+    emitters: [{ x: 24, y: -14, kind: 'magic' }],
+  },
+  aviary: { top: 12, pieces: [c16('$-taverns', 0, 2, 0, -2), c16('$-tower', 0, 1, 16, -12), c16('$-tower', 1, 4, 16, 4), c16('$-taverns', 2, 2, 32, -2), ['dragon-yellow', 0, 0, 32, 32, 8, 16], c16('$-barracks', 1, 2, 0, 30), c16('$-barracks', 1, 2, 32, 30, true)] },
+  shipyard: { top: 4, pieces: [c16('$-docks', 0, 0, 0, -4), c16('$-docks', 2, 0, 16, -4), c16('$-docks', 0, 1, 32, -4), c16('$-docks', 1, 0, 0, 12), c16('$-docks', 1, 0, 16, 12), c16('$-docks', 1, 1, 32, 12), c16('$-docks', 3, 0, 0, 28), c16('$-docks', 3, 1, 32, 28), ['$-ship', 0, 0, 32, 32, 8, 18]] },
+  oilrig: { top: 14, pieces: [c16('$-docks', 1, 0, 0, 16), c16('$-docks', 1, 1, 16, 16), c16('$-docks', 1, 0, 32, 16), c16('$-docks', 3, 0, 0, 0), c16('$-docks', 3, 1, 32, 0), c16('tower2-wood', 0, 0, 16, -14), c16('tower2-wood', 0, 1, 16, 2), c16('$-resources', 0, 3, 8, 30), c16('$-resources', 2, 3, 26, 30)], emitters: [{ x: 24, y: 30, kind: 'steam' }] },
+  tower: { top: 14, pieces: [c16('tower2-wood', 0, 0, 8, -14), c16('tower2-wood', 0, 1, 8, 2), c16('signs', 1, 0, 0, 16), c16('chests', 0, 0, 20, 18)] },
+  guardtower: { top: 16, pieces: [c16('$-tower', 0, 1, 8, -16), c16('$-tower', 1, 4, 8, 0), c16('$-tower', 1, 5, 8, 14)] },
+  cannontower: { top: 16, pieces: [c16('$-tower', 1, 1, 8, -16), c16('$-tower', 1, 4, 8, 0), c16('$-tower', 1, 5, 8, 14), c16('$-resources', 0, 3, 0, 18)] },
+  workshop: { top: 6, pieces: [c16('$-workshops', 0, 2, 0, -4), c16('$-workshops', 1, 2, 16, -4), c16('$-workshops', 2, 2, 32, -4), c16('$-workshops', 2, 1, 0, 14), c16('$-resources', 1, 3, 16, 14), c16('$-workshops', 1, 0, 32, 14), c16('chests', 0, 0, 6, 32), c16('signs', 2, 0, 22, 32)], emitters: [{ x: 22, y: -4, kind: 'smoke' }] },
+  chapel: { top: 8, pieces: [c16('$-chapels', 0, 1, 0, -6), c16('$-chapels', 1, 1, 16, -8), c16('$-chapels', 2, 1, 32, -6), c16('$-chapels', 0, 0, 0, 10), c16('$-chapels', 1, 0, 16, 10), c16('$-chapels', 2, 0, 32, 10), c16('tombstones', 0, 0, 4, 30), c16('$-well', 2, 1, 16, 30), c16('tombstones', 1, 0, 30, 30)] },
+  refinery: { top: 6, pieces: [c16('$-resources', 0, 3, 0, -2), c16('$-resources', 1, 3, 16, -4), c16('$-resources', 0, 3, 32, -2), c16('$-docks', 2, 0, 0, 14), c16('$-workshops', 2, 2, 16, 14), c16('$-docks', 2, 1, 32, 14), c16('$-docks', 1, 0, 0, 30), c16('$-docks', 1, 1, 16, 30), c16('$-docks', 1, 0, 32, 30)], emitters: [{ x: 24, y: -2, kind: 'smoke' }] },
+  foundry: { top: 6, pieces: [c16('$-resources', 2, 3, 0, -4), c16('$-workshops', 0, 1, 16, -4), c16('$-resources', 1, 3, 32, -4), c16('$-workshops', 1, 2, 0, 14), c16('$-barracks', 3, 4, 16, 14), c16('$-workshops', 2, 2, 32, 14), c16('$-docks', 1, 0, 0, 30), c16('$-docks', 1, 1, 16, 30), c16('$-docks', 1, 0, 32, 30)], emitters: [{ x: 8, y: -2, kind: 'fire' }, { x: 40, y: -4, kind: 'smoke' }] },
+};
+
+const HORN: Partial<Record<BuildingKey, Recipe>> = {
+  farm: { top: 2, pieces: [o16(1, 4, 0, -2), o16(2, 10, 16, 0), o16(7, 8, 0, 16), o16(3, 10, 16, 16)] },
+  hall: { top: 8, pieces: [o16(2, 4, 0, 4), o16(3, 4, 48, 4), [ORC, 0, 0, 32, 32, 16, -8], o16(6, 6, 24, 24), o16(1, 5, 0, 24), o16(4, 5, 48, 24), o16(5, 10, 6, 44), o16(6, 6, 24, 44), o16(7, 10, 42, 44)], emitters: [{ x: 8, y: 6, kind: 'smoke' }] },
+  keep: { top: 10, pieces: [o16(0, 8, 0, -4), o16(0, 8, 48, -4, true), [ORC, 64, 0, 32, 32, 16, -10], o16(2, 6, 0, 16), o16(3, 6, 48, 16), o16(6, 5, 0, 36), o16(7, 6, 24, 30), o16(6, 5, 48, 36), o16(5, 10, 16, 48), o16(5, 10, 34, 48)] },
+  castle: { top: 12, pieces: [o16(4, 10, 0, -10), o16(4, 10, 48, -10, true), [ORC, 96, 32, 32, 32, 16, -12], o16(4, 6, 0, 8), o16(4, 6, 48, 8), o16(6, 5, 0, 28), o16(7, 5, 16, 22), o16(7, 5, 32, 22, true), o16(6, 5, 48, 28), o16(6, 10, 8, 44), o16(7, 6, 24, 42), o16(5, 10, 40, 44)] },
+  barracks: { top: 6, pieces: [o16(0, 8, 0, -6), o16(2, 8, 16, -6), o16(3, 8, 32, -6), o16(1, 10, 0, 12), o16(2, 10, 16, 12), o16(3, 10, 32, 12), o16(5, 6, 0, 30), o16(6, 5, 16, 30), o16(5, 6, 32, 30)] },
+  mill: { top: 4, pieces: [o16(0, 9, 0, -4), o16(3, 9, 16, -4), o16(4, 9, 32, -4), o16(6, 7, 0, 14), o16(5, 8, 16, 14), o16(6, 7, 32, 14), c16('trees', 0, 0, 4, 32), c16('pines', 0, 0, 16, 32), c16('trees', 0, 0, 28, 32)] },
+  smith: { top: 6, pieces: [o16(5, 4, 0, -4), o16(6, 4, 16, -4), o16(7, 4, 32, -4), o16(1, 9, 0, 14), o16(0, 7, 16, 14), o16(2, 9, 32, 14), o16(6, 6, 16, 32)], emitters: [{ x: 24, y: 18, kind: 'fire' }, { x: 8, y: -4, kind: 'smoke' }] },
+  stables: { top: 4, pieces: [o16(1, 4, 0, -4), o16(5, 7, 16, -4), o16(1, 4, 32, -4, true), o16(2, 10, 0, 14), o16(3, 10, 16, 14), o16(2, 10, 32, 14, true), ['mammoth', 0, 32, 16, 16, 8, 18], ['mammoth', 0, 48, 16, 16, 26, 24]] },
+  arcane: { top: 6, pieces: [o16(5, 10, 0, -4), o16(6, 10, 16, -6), o16(7, 10, 32, -4), o16(0, 7, 0, 14), o16(1, 7, 16, 14), o16(0, 7, 32, 14), o16(6, 6, 16, 30)], emitters: [{ x: 24, y: 16, kind: 'magic' }] },
+  aviary: { top: 8, pieces: [o16(0, 8, 0, -6), o16(4, 7, 16, 0), o16(0, 8, 32, -6, true), ['dragon-red', 0, 0, 32, 32, 8, 6], o16(7, 8, 0, 32), o16(7, 8, 32, 32)] },
+  shipyard: { top: 4, pieces: [o16(1, 9, 0, -4), o16(5, 7, 16, -4), o16(2, 9, 32, -4), c16('red-docks', 1, 0, 0, 12), c16('red-docks', 1, 1, 16, 12), c16('red-docks', 1, 0, 32, 12), c16('red-docks', 3, 0, 0, 28), c16('red-docks', 3, 1, 32, 28), ['$-ship', 0, 0, 32, 32, 8, 18]] },
+  oilrig: { top: 12, pieces: [c16('red-docks', 1, 0, 0, 16), c16('red-docks', 1, 1, 16, 16), c16('red-docks', 1, 0, 32, 16), o16(4, 10, 16, -12), o16(4, 11, 16, 2), o16(1, 7, 4, 30), o16(2, 7, 28, 30)] },
+  tower: { top: 14, pieces: [o16(4, 10, 8, -14), o16(4, 11, 8, 2)] },
+  guardtower: { top: 16, pieces: [o16(2, 8, 8, -16), o16(4, 6, 8, 0), o16(6, 5, 8, 14)] },
+  cannontower: { top: 16, pieces: [o16(4, 8, 8, -16), o16(3, 6, 8, 0), o16(0, 7, 8, 14)] },
+  workshop: { top: 4, pieces: [o16(0, 9, 0, -4), o16(1, 9, 16, -4), o16(3, 9, 32, -4), o16(0, 7, 0, 14), o16(1, 7, 16, 14), o16(3, 7, 32, 14), o16(7, 8, 0, 32), o16(7, 8, 32, 32)], emitters: [{ x: 8, y: 16, kind: 'steam' }, { x: 24, y: 16, kind: 'smoke' }] },
+  chapel: { top: 6, pieces: [o16(5, 11, 0, -4), o16(7, 10, 16, -6), o16(6, 11, 32, -4), o16(6, 6, 16, 12), o16(5, 10, 0, 14), o16(5, 10, 32, 14, true), o16(7, 6, 16, 30)] },
+  refinery: { top: 4, pieces: [o16(1, 7, 0, -2), o16(5, 7, 16, -4), o16(2, 7, 32, -2), o16(4, 7, 0, 14), o16(3, 7, 16, 14), o16(4, 7, 32, 14), c16('red-docks', 1, 0, 0, 30), c16('red-docks', 1, 1, 16, 30), c16('red-docks', 1, 0, 32, 30)], emitters: [{ x: 24, y: 16, kind: 'smoke' }] },
+  foundry: { top: 6, pieces: [o16(5, 4, 0, -4), o16(0, 9, 16, -4), o16(6, 4, 32, -4), o16(7, 4, 0, 14), o16(2, 9, 16, 14), o16(5, 4, 32, 14), c16('red-docks', 1, 0, 0, 30), c16('red-docks', 1, 1, 16, 30), c16('red-docks', 1, 0, 32, 30)], emitters: [{ x: 8, y: -2, kind: 'fire' }, { x: 40, y: -2, kind: 'smoke' }] },
+};
+
+const NEUTRAL: Partial<Record<BuildingKey, Recipe>> = {
+  goldmine: {
+    top: 8,
+    pieces: [['cliff', 82, 40, 28, 24, 10, -8], c16('cliff', 3, 0, 0, 4), c16('cliff', 4, 0, 32, 4), c16('cliff', 3, 0, 16, 0, true), c16('cliff', 4, 1, 0, 18), c16('cliff', 3, 1, 16, 18), c16('cliff', 4, 1, 32, 18, true), c16('cave', 0, 0, 0, 32), c16('red-resources', 0, 4, 16, 33), c16('cave', 0, 1, 32, 32)],
+  },
+};
+
+export function recipe(f: Faction, k: BuildingKey): Recipe | null {
+  if (k === 'oilpatch' || k === 'wall') return null;
+  return NEUTRAL[k] ?? (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
+}
+
+function piece(p: Piece, team: number): Pix {
+  const name = p[0].replace('$', team === 1 ? 'red' : 'cyan');
+  let src = sheet(name);
+  const redOnly = name === ORC || name === 'dragon-red' || name === 'red-docks';
+  let pix = crop(src, p[1], p[2], p[3], p[4]);
+  if (redOnly && name !== 'red-docks') pix = teamed(pix, team);
+  if (p[7]) pix = flipX(pix);
+  void src;
+  src = pix;
+  return src;
+}
+
+/** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
+export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
+  const size = BUILDINGS[k].size;
+  const S = size * 16;
+  if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: 2 };
+  if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
+  const r = recipe(f, k)!;
+  const pix = new Pix(S, S + r.top);
+  if (stage === 'site') {
+    // staked-out plot: plank floor and a few crates
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) if (hash2(x, y, 3) < 0.55) pix.blit(crop(sheet('red-docks'), 16, 0, 16, 16), x * 16, r.top + y * 16);
+    pix.blit(crop(sheet('chests'), 0, 0, 16, 16), S - 16, r.top + S - 16);
+    pix.blit(crop(sheet('signs'), 0, 0, 16, 16), 0, r.top + S - 16);
+    return { pix, top: r.top };
+  }
+  for (const p of r.pieces) pix.blit(piece(p, team), p[5], r.top + p[6]);
+  if (stage === 'frame') {
+    // half-raised: the upper part is still bare scaffolding
+    const cut = Math.floor(pix.h * 0.5);
+    const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
+    for (let y = 0; y < cut; y++) for (let x = 0; x < pix.w; x++) pix.px[y * pix.w + x] = 0;
+    for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
+    return { pix: tint(pix, 0.85), top: r.top };
+  }
+  return { pix, top: r.top };
+}
+
+function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
+  // N=1 E=2 S=4 W=8
+  const n = links & 1,
+    e = links & 2,
+    s = links & 4,
+    w = links & 8;
+  let p: Pix;
+  if (f === 'crown') {
+    const col = w && e ? 1 : e ? 0 : w ? 2 : 1;
+    const row = n && s ? 4 : s ? 3 : n ? 5 : 4;
+    p = crop(sheet(team === 1 ? 'red-tower' : 'cyan-tower'), col * 16, row * 16, 16, 16);
+  } else {
+    p = (n || s) && !(e || w) ? crop(sheet('spearwall'), 32, 16, 16, 16) : crop(sheet('spearwall'), ((links * 7) % 3) * 16, 0, 16, 16);
+  }
+  const out = new Pix(16, 18);
+  out.blit(p, 0, 2);
+  return stage === 'built' ? out : tint(out, 0.75);
+}
+
+function oilSlick(): Pix {
+  const p = new Pix(48, 48);
+  const dark = 0x14101a,
+    mid = 0x2a2232,
+    hi = 0x6a5a7a;
+  p.ellipse(24, 24, 20, 15, mid);
+  p.ellipse(22, 23, 16, 11, dark);
+  p.ellipse(30, 28, 8, 6, dark);
+  for (const [x, y] of [
+    [16, 18],
+    [17, 18],
+    [27, 21],
+    [31, 26],
+    [32, 26],
+    [20, 28],
+  ])
+    p.set(x, y, hi);
+  p.outline(0x0a0810);
+  return p;
+}
+
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? 2 : k === 'oilpatch' ? 0 : recipe(f, k)?.top ?? 0);
+export const mwEmitters = (f: Faction, k: BuildingKey) => recipe(f, k)?.emitters ?? [];

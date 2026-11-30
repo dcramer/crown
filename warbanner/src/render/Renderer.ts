@@ -6,8 +6,8 @@ THREE.ColorManagement.enabled = false;
 
 export type Quality = 'high' | 'medium' | 'low';
 
-/** One world unit = 16 art pixels (a 2-unit tile is 32px, as in the classics). */
-export const PPU = 16;
+/** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
+export const PPU = 8;
 
 /**
  * The map's oblique projection: ground maps 1:1 to the screen, height lifts things
@@ -46,7 +46,7 @@ export class GameRenderer {
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
   /** Screen pixels per art pixel. */
-  scale = 3;
+  scale = 5;
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

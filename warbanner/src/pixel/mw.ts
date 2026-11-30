@@ -1,0 +1,146 @@
+/**
+ * MiniWorld Sprites (Shade, CC0) — the base art. Sheets are loaded once before the
+ * game starts and sliced into 16px (or 32px) cells. Team colours: the pack ships red
+ * and cyan versions of the human art; from those pairs we learn a red→cyan colour map
+ * and apply it to art that only exists in red (orcs, dragons, orc buildings).
+ */
+import { Pix } from './Pix';
+
+const BASE = '/warbanner/mw/';
+const sheets = new Map<string, Pix>();
+let redToCyan: Map<number, number> | null = null;
+
+const FILES = [
+  'grass', 'grass-tex', 'shore', 'cliff', 'cliff-water', 'deadgrass', 'trees', 'pines', 'rocks', 'wheat', 'deadtrees', 'bridge', 'boat', 'warship', 'transport', 'pirateship', 'well', 'chests', 'signs', 'tombstones', 'marine', 'horse',
+  'arrow', 'spear', 'axe', 'fireball', 'bolt', 'bullet', 'orc-buildings', 'spearwall', 'cave', 'tower2-wood', 'ballista', 'orc', 'goblin-worker', 'goblin-spear', 'goblin-archer', 'goblin-bomber', 'goblin-club', 'orc-shaman', 'orc-mage', 'minotaur', 'mammoth',
+  'dragon-red', 'dragon-blue', 'dragon-black', 'dragon-white', 'dragon-yellow',
+  ...['red', 'cyan'].flatMap((c) => ['barracks', 'chapels', 'docks', 'houses', 'huts', 'keep', 'market', 'resources', 'ship', 'taverns', 'tower', 'well', 'workshops', 'worker', 'sword', 'spear', 'axe', 'bow', 'mage', 'musket', 'knight'].map((k) => `${c}-${k}`)),
+];
+
+function toPix(img: HTMLImageElement): Pix {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  const p = new Pix(c.width, c.height);
+  for (let i = 0; i < c.width * c.height; i++) if (d[i * 4 + 3] > 127) p.px[i] = 0x1000000 | (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2];
+  return p;
+}
+
+export async function loadMW(): Promise<void> {
+  if (sheets.size) return;
+  await Promise.all(
+    FILES.map(
+      (f) =>
+        new Promise<void>((res, rej) => {
+          const img = new Image();
+          img.onload = () => {
+            sheets.set(f, toPix(img));
+            res();
+          };
+          img.onerror = () => rej(new Error('missing art ' + f));
+          img.src = BASE + f + '.png';
+        }),
+    ),
+  );
+  // learn the red → cyan team swap from every paired sheet
+  redToCyan = new Map();
+  for (const f of FILES) {
+    if (!f.startsWith('red-')) continue;
+    const a = sheets.get(f)!,
+      b = sheets.get('cyan-' + f.slice(4));
+    if (!b || a.w !== b.w || a.h !== b.h) continue;
+    for (let i = 0; i < a.px.length; i++) {
+      const x = a.px[i] & 0xffffff,
+        y = b.px[i] & 0xffffff;
+      if (a.px[i] && b.px[i] && x !== y && !redToCyan.has(x)) redToCyan.set(x, y);
+    }
+  }
+}
+
+export function sheet(name: string): Pix {
+  const s = sheets.get(name);
+  if (!s) throw new Error('art not loaded: ' + name);
+  return s;
+}
+
+/** Copy a w×h block of cells (cell size cw×ch) starting at (col,row). */
+export function cell(name: string, col: number, row: number, cw = 16, ch = 16, wCells = 1, hCells = 1): Pix {
+  return crop(sheet(name), col * cw, row * ch, cw * wCells, ch * hCells);
+}
+
+export function crop(src: Pix, x0: number, y0: number, w: number, h: number): Pix {
+  const p = new Pix(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const sx = x0 + x,
+        sy = y0 + y;
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      p.px[y * w + x] = src.px[sy * src.w + sx];
+    }
+  return p;
+}
+
+export function flipX(src: Pix): Pix {
+  const p = new Pix(src.w, src.h);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) p.px[y * src.w + x] = src.px[y * src.w + src.w - 1 - x];
+  return p;
+}
+
+/** Rotate 90° clockwise (lossless: used for fallen bodies). */
+export function rot90(src: Pix): Pix {
+  const p = new Pix(src.h, src.w);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) p.px[x * p.w + (src.h - 1 - y)] = src.px[y * src.w + x];
+  return p;
+}
+
+/** Swap the red team colours for cyan ones. */
+export function toCyan(src: Pix): Pix {
+  const p = src.clone();
+  const m = redToCyan!;
+  for (let i = 0; i < p.px.length; i++) {
+    const v = p.px[i];
+    if (!v) continue;
+    const c = v & 0xffffff;
+    const t = m.get(c);
+    if (t !== undefined) p.px[i] = 0x1000000 | t;
+    else {
+      // unseen reds: rotate the hue toward the cyan team colour
+      const r = (c >> 16) & 255,
+        g = (c >> 8) & 255,
+        b = c & 255;
+      if (r > g * 1.45 && r > b * 1.45 && r > 90) p.px[i] = 0x1000000 | ((Math.round(g * 0.5) << 16) | (Math.round(r * 0.78) << 8) | Math.round(r * 0.8));
+    }
+  }
+  return p;
+}
+
+/** Team-coloured version of red art (team 0 = cyan, 1 = red, 2 = as drawn). */
+export function teamed(src: Pix, team: number) {
+  return team === 0 ? toCyan(src) : src;
+}
+
+/** Tint: multiply every pixel (dead bodies, ghosts). */
+export function tint(src: Pix, k: number, add = 0): Pix {
+  const p = src.clone();
+  for (let i = 0; i < p.px.length; i++) {
+    const v = p.px[i];
+    if (!v) continue;
+    const r = Math.min(255, ((v >> 16) & 255) * k + add),
+      g = Math.min(255, ((v >> 8) & 255) * k + add),
+      b = Math.min(255, (v & 255) * k + add);
+    p.px[i] = 0x1000000 | (r << 16) | (g << 8) | b;
+  }
+  return p;
+}
+
+/** Paste src onto dst at (x,y), optionally mirrored. */
+export function paste(dst: Pix, src: Pix, x: number, y: number, flip = false) {
+  dst.blit(src, x, y, flip);
+}
+
+export function isLoaded() {
+  return sheets.size > 0;
+}

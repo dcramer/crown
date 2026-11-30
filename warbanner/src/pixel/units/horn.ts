@@ -4,6 +4,7 @@ import type { UnitSpriteSpec } from '../unitArt';
 import { texSpeckle } from '../Raster';
 import { P, TEAM, add3, faceDots, m, type Outfit } from '../rig';
 import { axe, human } from './common';
+import { HORN_SHIPS } from './horn-ships';
 
 const hornMelee: Outfit = {
   skin: P.skinGreen,
@@ -36,5 +37,6 @@ const hornMelee: Outfit = {
 
 
 export const HORN_UNITS: Partial<Record<UnitKey, UnitSpriteSpec>> = {
+  ...HORN_SHIPS,
   melee: human({ size: 1.08, bulk: 1.25, style: 'swing', hunch: 0.5, legs: 0.85 }, hornMelee),
 };

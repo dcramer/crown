@@ -139,8 +139,8 @@ export function fogOverlay(fog: FogOfWar) {
         return (m[i] + 0.5) / 16.0;
       }
       void main() {
-        vec2 px = floor(vXZ * 16.0);
-        float f = texture2D(uFow, (px + 0.5) / 16.0 / ${WORLD.toFixed(1)}).r;
+        vec2 px = floor(vXZ * 8.0);
+        float f = texture2D(uFow, (px + 0.5) / 8.0 / ${WORLD.toFixed(1)}).r;
         float b = bayer(px);
         float a = 0.0;
         if (f < 0.18 + (b - 0.5) * 0.16) a = 1.0;
