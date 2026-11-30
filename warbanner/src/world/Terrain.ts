@@ -157,7 +157,7 @@ export class Terrain {
       uSunDir: { value: sunDir.clone().normalize() },
       uSunColor: { value: new THREE.Color(1.0, 0.92, 0.75).multiplyScalar(3.0) },
       uDeep: { value: new THREE.Color(0.01, 0.07, 0.16) },
-      uShallow: { value: new THREE.Color(0.06, 0.32, 0.36) },
+      uShallow: { value: new THREE.Color(0.03, 0.3, 0.36) },
       uSkyHorizon: { value: new THREE.Color(0.7, 0.78, 0.85) },
       uSkyZenith: { value: new THREE.Color(0.2, 0.36, 0.62) },
       uFowTex: fowUniforms.uFowTex,
@@ -211,14 +211,14 @@ export class Terrain {
           float dk = smoothstep(0.0, 2.2, depth);
           vec3 water = mix(uShallow, uDeep, dk);
           float caus = pow(vnoise(p * 1.4 + vec2(uTime * 0.5, -uTime * 0.3)) * vnoise(p * 1.9 - vec2(uTime * 0.4, uTime * 0.25)), 2.0);
-          water += vec3(0.3, 0.5, 0.45) * caus * (1.0 - dk) * 0.9;
+          water += vec3(0.2, 0.4, 0.38) * caus * (1.0 - dk) * 0.45;
           vec3 col = mix(water, sky, fres * 0.8) + uSunColor * spec;
           float foamN = vnoise(p * 0.9 + uTime * 0.25) * 0.6 + vnoise(p * 2.1 - uTime * 0.3) * 0.4;
           float band = 0.5 + 0.5 * sin(depth * 10.0 - uTime * 1.6 + foamN * 3.0);
-          float foam = smoothstep(0.55, 0.05, depth) * smoothstep(0.5, 0.95, band) * foamN;
-          foam += smoothstep(0.12, 0.0, depth) * 0.65;
+          float foam = smoothstep(0.32, 0.04, depth) * smoothstep(0.6, 0.95, band) * foamN;
+          foam += smoothstep(0.1, 0.0, depth) * 0.6;
           col = mix(col, vec3(0.9, 0.95, 0.95), clamp(foam, 0.0, 1.0) * 0.8);
-          float alpha = clamp(smoothstep(0.0, 0.2, depth) * (0.6 + dk * 0.38) + fres * 0.25 + foam * 0.4, 0.0, 0.98);
+          float alpha = clamp(smoothstep(0.0, 0.12, depth) * (0.72 + dk * 0.26) + fres * 0.2 + foam * 0.35, 0.0, 0.98);
           gl_FragColor = vec4(col, alpha);
           vec2 vFowXZ = clamp(vWorld.xz, vec2(0.5), vec2(${(WORLD - 0.5).toFixed(1)}));
           ${FOW_FRAG_APPLY}
@@ -231,6 +231,38 @@ export class Terrain {
 
   update(t: number) {
     this.waterU.uTime.value = t;
+  }
+
+  /** Wear a dirt path between two world points. */
+  paintPath(ax: number, az: number, bx: number, bz: number, width = 1.3) {
+    const attr = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 1) return;
+    const steps = Math.ceil(len);
+    const touched = new Set<number>();
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const wob = Math.sin(t * 9 + ax) * 0.8;
+      const px = ax + (bx - ax) * t + ((bz - az) / len) * wob,
+        pz = az + (bz - az) * t - ((bx - ax) / len) * wob;
+      for (let vz = Math.floor(pz - width - 1); vz <= pz + width + 1; vz++)
+        for (let vx = Math.floor(px - width - 1); vx <= px + width + 1; vx++) {
+          if (vx < 0 || vz < 0 || vx > WORLD || vz > WORLD) continue;
+          const i = vz * VS + vx;
+          if (touched.has(i)) continue;
+          const d = Math.hypot(vx - px, vz - pz);
+          const kk = smoothstep(width + 0.8, width * 0.3, d) * 0.6;
+          if (kk <= 0.05) continue;
+          touched.add(i);
+          const c = mix(COL.dirt, COL.dirtDark, 0.4 + Math.sin(vx * 1.3 + vz * 2.1) * 0.3);
+          const j = i * 3;
+          arr[j] += (c[0] - arr[j]) * kk;
+          arr[j + 1] += (c[1] - arr[j + 1]) * kk;
+          arr[j + 2] += (c[2] - arr[j + 2]) * kk;
+        }
+    }
+    attr.needsUpdate = true;
   }
 
   /** Paint a soft, trodden-earth apron around a building footprint into the terrain. */

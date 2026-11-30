@@ -244,6 +244,7 @@ body.theme-horn .console::after {
 }
 
 .info {
+  position: relative;
   flex: 1;
   min-height: 150px;
   padding: 10px;
@@ -910,4 +911,25 @@ body.theme-horn .cmd img {
   font-size: 22px;
   letter-spacing: 0.2em;
   color: var(--gold);
+}
+
+/* faded crest watermark fills the info panel */
+.info::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 120px;
+  height: 135px;
+  transform: translateX(-50%);
+  opacity: 0.1;
+  pointer-events: none;
+  background: no-repeat center / contain;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72'><path d='M6 4h52v34c0 16-14 26-26 32C20 64 6 54 6 38z' fill='%23e3b955'/><path d='M16 40l4-16 8 8 4-12 4 12 8-8 4 16z' fill='%23000'/></svg>");
+}
+body.theme-horn .info::after {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72'><path d='M6 4h52v34c0 16-14 26-26 32C20 64 6 54 6 38z' fill='%23d8b072'/><path d='M14 18c4 14 10 18 18 18s14-4 18-18c-4 8-10 10-12 10-2 0-4 6-6 6s-4-6-6-6c-2 0-8-2-12-10z' fill='%23000'/></svg>");
+}
+.info:has(.info-empty)::after {
+  display: none;
 }

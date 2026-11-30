@@ -185,3 +185,30 @@ export function makeRingTexture(): THREE.Texture {
   ctx.stroke();
   return new THREE.CanvasTexture(c);
 }
+
+/** Teardrop flame tongue (white, tinted per particle). */
+export function makeFlameSprite(): THREE.Texture {
+  const w = 64,
+    h = 128;
+  const [c, ctx] = canvas(w, h);
+  const img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w - 0.5;
+      const v = (y + 0.5) / h; // 0 top .. 1 bottom
+      // body widest near the bottom, tapering to a point at the top
+      const width = 0.42 * Math.pow(Math.sin(Math.min(1, v * 1.05) * Math.PI * 0.62), 1.3);
+      const d = Math.abs(u) / Math.max(width, 1e-3);
+      const edge = Math.max(0, 1 - d);
+      const base = Math.min(1, (1 - v) * 6);
+      const a = Math.pow(edge, 1.4) * base * Math.min(1, v * 3);
+      const core = Math.pow(edge, 4) * Math.min(1, v * 2);
+      const i = (y * w + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = Math.round(200 + core * 55);
+      img.data[i + 2] = Math.round(140 + core * 115);
+      img.data[i + 3] = Math.round(Math.min(1, a) * 255);
+    }
+  ctx.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}

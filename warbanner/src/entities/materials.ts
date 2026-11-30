@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Faction, Team } from '../core/defs';
 import { patchFog } from '../world/FogOfWar';
+import { makeTerrainDetail } from '../render/textures';
 
 export const TEAM_COLORS = [0x2f62d8, 0xc22424, 0x9a9a9a] as const;
 export const TEAM_CSS = ['#3d74f0', '#d83030', '#aaaaaa'] as const;
@@ -158,7 +159,7 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     stoneDark: S({ color: crown ? 0x7d776e : 0x5e554c, roughness: 0.9, map: stoneTex }, 'tex'),
     roof: S({ color: crown ? (team === 0 ? 0x4a5f86 : team === 1 ? 0x8e3b2c : 0x5e6066) : 0x6b4a30, roughness: 0.7, map: roofTex }, 'tex'),
     thatch: S({ color: 0xc49a52, roughness: 0.95, map: thatchTex }, 'tex'),
-    hide: S({ color: 0xa57d52, roughness: 0.85 }),
+    hide: S({ color: crown ? 0xa57d52 : 0x8a6440, roughness: 0.85 }),
     skin: S({ color: crown ? 0xe0a982 : 0x8a8a6a, roughness: 0.7 }),
     fur: S({ color: crown ? 0x6b4b2e : 0x3d2b1e, roughness: 0.95 }),
     bone: S({ color: 0xe9dfc4, roughness: 0.6 }),
@@ -177,6 +178,23 @@ export function mats(faction: Faction, team: Team | 2): Mats {
     earth: S({ color: crown ? 0x5c4a36 : 0x4a3a2a, roughness: 1, map: thatchTex }, 'tex'),
     goldOre: S({ color: 0xffc94a, roughness: 0.25, metalness: 1, emissive: new THREE.Color(0.5, 0.32, 0.05), emissiveIntensity: 0.6 }),
   };
+  // surface relief: shared tileable detail normal map on the big building surfaces
+  reliefTex ??= makeTerrainDetail().normal;
+  for (const [mat, k] of [
+    [m.stone, 0.9],
+    [m.stoneDark, 0.9],
+    [m.plaster, 0.6],
+    [m.wood, 0.5],
+    [m.woodDark, 0.5],
+    [m.thatch, 0.8],
+    [m.roof, 0.7],
+    [m.hide, 0.7],
+    [m.earth, 1.0],
+  ] as const) {
+    mat.normalMap = reliefTex;
+    mat.normalScale = new THREE.Vector2(k, k);
+  }
   cache.set(key, m);
   return m;
 }
+let reliefTex: THREE.Texture | null = null;

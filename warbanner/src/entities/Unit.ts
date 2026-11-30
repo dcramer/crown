@@ -106,9 +106,9 @@ export class Unit extends Entity {
     this.pos.set(x, this.groundY(x, z), z);
     this.guard.copy(this.pos);
     this.lastPos.copy(this.pos);
-    this.ring.scale.setScalar(this.def.radius * 2.3 + 0.3);
+    this.ring.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.3 : 1.7) + 0.3);
     this.disc = new THREE.Mesh(discGeo, discMat(team));
-    this.disc.scale.setScalar(this.def.radius * 2.1 + 0.2);
+    this.disc.scale.setScalar(this.def.radius * (this.def.domain === 'land' ? 2.1 : 1.6) + 0.2);
     this.disc.renderOrder = 3;
     game.scene.add(this.disc);
     game.renderer.outlineAdd(this.model.root);

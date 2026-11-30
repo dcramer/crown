@@ -81,6 +81,7 @@ export class Game {
     this.scene.add(this.forest.group);
     this.decor = new Decor(this.map);
     this.scene.add(this.decor.group);
+    this.renderer.onQuality = (q) => this.forest.group.traverse((o) => (o.castShadow = q === 'high'));
     const back = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x03060a }));
     back.position.set(N, -3, N);
     this.scene.add(back);
@@ -424,6 +425,10 @@ export class Game {
   }
 
   onBuildingComplete(b: Building) {
+    if (b.team !== 2 && b.def.placement === 'land' && b.key !== 'wall') {
+      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && (h.key === 'hall' || h.key === 'keep' || h.key === 'castle'));
+      if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
+    }
     if (b.team === this.localTeam) {
       this.notify(this.localTeam, `${b.name} complete`, 'good');
       this.sound.play('ready', b.pos);

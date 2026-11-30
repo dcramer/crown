@@ -21,6 +21,22 @@ export interface QueueItem {
 const tmp = new THREE.Vector3();
 const scaffoldMat = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 });
 const rubbleGeo = new THREE.DodecahedronGeometry(1, 0);
+const charCache = new Map<string, THREE.Material>();
+function charred(m: THREE.Material, stage: number): THREE.Material {
+  const key = m.uuid + stage;
+  let c = charCache.get(key);
+  if (!c) {
+    const sm = m as THREE.MeshStandardMaterial;
+    if (!sm.isMeshStandardMaterial) return m;
+    const clone = sm.clone();
+    clone.color.multiplyScalar(stage === 2 ? 0.32 : 0.55).lerp(new THREE.Color(0.08, 0.06, 0.05), stage === 2 ? 0.35 : 0.15);
+    clone.roughness = 1;
+    patchFog(clone, undefined, 'char' + (clone.map ? 't' : ''));
+    charCache.set(key, clone);
+    c = clone;
+  }
+  return c;
+}
 const rubbleStone = patchFog(new THREE.MeshStandardMaterial({ color: 0x5a554e, roughness: 0.95, flatShading: true }), undefined, 'p');
 const rubbleWood = patchFog(new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.95, flatShading: true }), undefined, 'p');
 const rubbleChar = patchFog(new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 1, flatShading: true }), undefined, 'p');
@@ -392,7 +408,7 @@ export class Building extends Entity {
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.25 ? 4 : 2;
         for (let i = 0; i < n; i++) {
-          if (Math.random() < 0.55) {
+          if (Math.random() < 0.8) {
             tmp.copy(this.firePts[i]).add(this.pos);
             g.fx.burn(tmp, hpf < 0.25 ? 1.6 : 1.0);
           }
@@ -411,7 +427,10 @@ export class Building extends Entity {
       this.model.root.remove(this.rubble);
       this.rubble = null;
     }
-    if (!stage) return;
+    if (!stage) {
+      this.charBody(0);
+      return;
+    }
     const g = new THREE.Group();
     const mats = [rubbleStone, rubbleWood, rubbleChar];
     const S = this.size * TILE;
@@ -428,15 +447,20 @@ export class Building extends Entity {
       mesh.castShadow = true;
       g.add(mesh);
     }
-    // scorched body
-    this.model.body.traverse((o) => {
-      const mm = o as THREE.Mesh;
-      if (mm.isMesh && !mm.userData.origMat) {
-        mm.userData.origMat = mm.material;
-      }
-    });
+    this.charBody(stage);
     this.rubble = g;
     this.model.root.add(g);
+  }
+
+  /** Blacken the building's surfaces as it burns (restored on repair). */
+  private charBody(stage: number) {
+    this.model.body.traverse((o) => {
+      const mm = o as THREE.Mesh;
+      if (!mm.isMesh || Array.isArray(mm.material)) return;
+      const orig = (mm.userData.origMat as THREE.Material | undefined) ?? mm.material;
+      mm.userData.origMat = orig;
+      mm.material = stage ? charred(orig, stage) : orig;
+    });
   }
 
   private updateTower(dt: number) {

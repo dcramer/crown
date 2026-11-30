@@ -132,6 +132,13 @@ function timberHouse(m: Mats, w: number, d: number, h: number, roofH: number, op
   roof.position.y = 0.45 + h;
   g.add(roof);
   g.add(at(box(0.12, 0.12, w + 0.7, m.woodDark), 0, 0.45 + h + roofH, 0, 0, HALF_PI));
+  // eave boards and gable bargeboards
+  for (const z of [d / 2 + 0.28, -d / 2 - 0.28]) g.add(at(box(w + 0.62, 0.08, 0.1, m.woodDark), 0, 0.45 + h + 0.04, z));
+  for (const x of [w / 2 + 0.3, -w / 2 - 0.3])
+    for (const sgn of [-1, 1]) {
+      const len = Math.hypot(d / 2 + 0.25, roofH);
+      g.add(at(box(0.08, len, 0.1, m.woodDark), x, 0.45 + h + roofH / 2, (sgn * (d / 2 + 0.25)) / 2, -sgn * Math.atan2(d / 2 + 0.25, roofH), 0, 0));
+    }
   return g;
 }
 
@@ -285,8 +292,16 @@ function crops(m: Mats, w: number, d: number) {
   const kinds = [0xc9a83a, 0xd8b84a, 0x6f8f2e, 0x4f7a34, 0xa88a3a];
   const crop = cropMat(kinds[Math.floor(Math.random() * kinds.length)]);
   const rows = Math.round(w / 0.4);
-  const tall = 0.2 + Math.random() * 0.2;
-  for (let i = 0; i < rows; i++) g.add(at(box(0.18, tall, d * 0.92, crop), -w / 2 + (i + 0.5) * (w / rows), tall / 2 + 0.03, 0));
+  const tall = 0.22 + Math.random() * 0.2;
+  const per = Math.round(d / 0.28);
+  for (let i = 0; i < rows; i++) {
+    const x = -w / 2 + (i + 0.5) * (w / rows);
+    g.add(at(box(0.08, 0.03, d * 0.94, m.black), x + w / rows / 2, 0.065, 0));
+    for (let j = 0; j < per; j++) {
+      const hgt = tall * (0.8 + Math.random() * 0.4);
+      g.add(at(cone(0.09, hgt, 5, crop), x + (Math.random() - 0.5) * 0.06, 0.06 + hgt / 2, -d / 2 + (j + 0.5) * (d / per)));
+    }
+  }
   return g;
 }
 
@@ -620,6 +635,12 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     const totem = group(at(cyl(0.22, 0.25, 2.6, 7, m.wood), 0, 1.3, 0), at(skull(m, 1.2), 0, 2.7, 0.05));
     totem.position.set(-2.8, 0.15, 3.1);
     g.add(totem, at(banner(m, 2.8), 2.9, 0.15, 3.1));
+    // tusks along the roof ridge and stakes along the eaves
+    for (let i = 0; i < 5; i++) {
+      const x = -2.2 + i * 1.1;
+      g.add(at(cone(0.09, 0.7, 5, m.bone), x, 4.05, -0.2, -0.35), at(cone(0.09, 0.7, 5, m.bone), x, 4.05, -1.0, 0.35));
+      g.add(at(cone(0.07, 0.6, 4, m.woodDark), x, 2.0, 1.5, 0.9), at(cone(0.07, 0.6, 4, m.woodDark), x, 2.0, -2.7, -0.9));
+    }
     return { body: g, height: 5, emitters: [{ obj: b1.userData.fire, kind: 'fire' }, { obj: b2.userData.fire, kind: 'fire' }] };
   },
   keep: (m) => {
@@ -714,6 +735,13 @@ const horn: Partial<Record<BuildingKey, Builder>> = {
     const pole = group(at(cyl(0.06, 0.06, 3.2, 5, m.woodDark), 0, 1.6, 0), at(skull(m, 1.0), 0, 3.3, 0), at(banner(m, 2.6), 0.05, 0, 0));
     pole.position.set(-2.2, 0.15, 1.8);
     g.add(pole);
+    const back = palisade(m, 5.4, 1.5);
+    back.position.set(0, 0.15, -2.6);
+    const side = palisade(m, 3.6, 1.3);
+    side.position.set(2.6, 0.15, -0.6);
+    side.rotation.y = HALF_PI;
+    g.add(back, side);
+    for (let i = 0; i < 4; i++) g.add(at(cone(0.07, 0.9, 4, m.bone), -2.4 + i * 0.5, 0.5, 2.7, -0.7));
     const b = brazier(m, 0.8);
     b.position.set(0.2, 0.15, 1.6);
     g.add(b);

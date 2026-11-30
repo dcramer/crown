@@ -179,8 +179,12 @@ export class GameRenderer {
     this.composer.setSize(w, h);
   }
 
+  /** Extra per-quality tweaks owned by the game (e.g. forest shadows). */
+  onQuality: (q: Quality) => void = () => {};
+
   setQuality(q: Quality) {
     this.quality = q;
+    this.onQuality(q);
     const pr = Math.min(window.devicePixelRatio, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
     this.renderer.setPixelRatio(pr);
     this.ao.enabled = q !== 'low';
