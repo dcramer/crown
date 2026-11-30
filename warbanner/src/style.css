@@ -1188,3 +1188,6 @@ img, canvas { image-rendering: pixelated; }
 .stats { display: grid !important; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
 .stats span { white-space: nowrap; }
 .stats b { margin-left: 6px; }
+
+.topbar button .pxt img, .topbar button { text-shadow: none !important; }
+.info-empty .hint { text-wrap: balance; }

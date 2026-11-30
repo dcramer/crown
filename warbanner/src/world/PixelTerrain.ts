@@ -272,7 +272,7 @@ export class PixelTerrain {
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
-          const dv = shore + (bayer(x >> 1, y >> 1) - 0.5) * 0.9;
+          const dv = shore + (bayer(x, y) - 0.5) * 0.9;
           let band = dv < 1.8 ? 1 : dv < 3.2 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
