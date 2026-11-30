@@ -399,8 +399,9 @@ export class Effects {
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
     // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
     // flames sized to the fire (small buildings never wear a pillar of flame); big tongues only on large, badly hurt buildings
-    if (Math.random() < 0.22)
-      this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.35, 0.6), Math.min(1, Math.max(0.6, intensity * 0.66)));
+    // few, long-lived tongues (each loops its own phase) instead of a stack of short stamps
+    if (Math.random() < 0.05)
+      this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.9, 1.5), Math.min(1, Math.max(0.6, intensity * 0.66)) * rand(0.7, 1.1));
     if (Math.random() < 0.08) this.puff(pos.x + rand(-0.25, 0.25), pos.y + 1.4 * intensity, pos.z, true, rand(1.6, 2.2));
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
   }
@@ -491,9 +492,14 @@ export class Effects {
     const lift = kind === 'boom' ? 0 : m.scale.y / 2;
     m.position.set(Math.round(x * 8) / 8, Math.round((y + lift) * 8) / 8, z);
     m.renderOrder = 12;
-    if (kind === 'flame' && Math.random() < 0.5) m.scale.x *= -1;
+    if (kind !== 'boom') {
+      if (Math.random() < 0.5) m.scale.x *= -1;
+      // each tongue its own warmth, so a fire is not a grid of identical stamps
+      (m.material as THREE.MeshBasicMaterial).color.setRGB(1, rand(0.82, 1), rand(0.7, 1));
+    }
     this.scene.add(m);
-    this.sfx.push({ m, t: 0, life, fps: kind === 'boom' ? 12 : 10, vy: kind === 'boom' ? 0 : 0.25, loop: kind !== 'boom' });
+    // flames start mid-cycle at their own phase and barely drift
+    this.sfx.push({ m, t: kind === 'boom' ? 0 : rand(0, 0.4), life: kind === 'boom' ? life : life + 0.4, fps: kind === 'boom' ? 12 : rand(8, 12), vy: kind === 'boom' ? 0 : 0.12, loop: kind !== 'boom' });
   }
 
   update(dt: number) {
@@ -514,7 +520,7 @@ export class Effects {
         const k = f.t / f.life;
         // opaque pixel smoke: it grows through its frames and lightens as it rises
         void k;
-        mm.color.lerp(new THREE.Color(0xe0e0e0), dt * 0.8);
+        mm.color.lerp(new THREE.Color(0xb4b4b4), dt * 0.8);
       }
       const n = f.m.userData.frames as number;
       objectFrame(f.m, f.loop ? f.t * f.fps : Math.min(n - 1, (f.t / f.life) * n));
