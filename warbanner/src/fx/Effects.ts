@@ -138,16 +138,16 @@ export class Effects {
     }
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     for (let i = 0; i < 90; i++) {
-      const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), undefined, 'decal');
+      const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false }), undefined, 'decal');
       const mesh = new THREE.Mesh(pg, mat);
       mesh.visible = false;
       mesh.renderOrder = 1;
       scene.add(mesh);
       this.decals.push({ mesh, mat, life: 0, max: 1 });
     }
-    const ringTex = makeRingTexture();
+    const ringTex = this.pixelize(makeRingTexture(), 32);
     for (let i = 0; i < 8; i++) {
-      const mat = new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const mat = new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
       const mesh = new THREE.Mesh(pg, mat);
       mesh.visible = false;
       mesh.renderOrder = 13;
@@ -165,7 +165,38 @@ export class Effects {
     f.peak = peak;
   }
 
+  /** Re-draw a soft decal as hard-edged, dithered pixel art at ~2px per world unit. */
+  private pixelized = new WeakMap<THREE.Texture, THREE.Texture>();
+  private pixelize(tex: THREE.Texture, size: number) {
+    let t = this.pixelized.get(tex);
+    if (t) return t;
+    const src = tex.image as HTMLCanvasElement;
+    const n = Math.max(12, Math.round(size));
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(src, 0, 0, n, n);
+    const id = ctx.getImageData(0, 0, n, n);
+    const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let i = 0; i < n * n; i++) {
+      const x = i % n,
+        y = Math.floor(i / n);
+      const a = id.data[i * 4 + 3] / 255;
+      const keep = a > (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      id.data[i * 4 + 3] = keep ? 255 : 0;
+      for (let k = 0; k < 3; k++) id.data[i * 4 + k] = Math.round(id.data[i * 4 + k] / 24) * 24;
+    }
+    ctx.putImageData(id, 0, 0);
+    t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    this.pixelized.set(tex, t);
+    return t;
+  }
+
   private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
+    tex = this.pixelize(tex, 24);
     const d = this.decals[this.dci++ % this.decals.length];
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
@@ -272,6 +303,7 @@ export class Effects {
   }
 
   private spawnDebris(pos: THREE.Vector3, scale: number) {
+    return void pos, void scale;
     const d = this.debris[this.di++ % this.debris.length];
     d.mesh.visible = true;
     d.mesh.position.copy(pos);

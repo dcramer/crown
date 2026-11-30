@@ -43,9 +43,11 @@ export class PixelTerrain {
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
   private felled = new Uint8Array(N * N);
+  /** Tiles of open water between each water tile and the nearest land. */
+  private depth = new Float32Array(N * N);
   private tiles!: { grass: Pix[]; grassAlt: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
   private dirty: Rect | null = null;
-  private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 } };
+  private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() } };
   renderer: THREE.WebGLRenderer | null = null;
 
   constructor(private map: GameMap) {
@@ -70,6 +72,51 @@ export class PixelTerrain {
       rock: cell('cliff', 1, 2),
     };
 
+    // breadth-first distance from land, for depth bands
+    {
+      const q: number[] = [];
+      for (let i = 0; i < N * N; i++) {
+        const g = map.ground[i];
+        const w = g === Ground.Water || g === Ground.Shallow;
+        this.depth[i] = w ? 1e9 : 0;
+        if (!w) q.push(i);
+      }
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h],
+          x = i % N,
+          z = Math.floor(i / N);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx,
+            nz = z + dz;
+          if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+          const j = nz * N + nx;
+          if (this.depth[j] > this.depth[i] + 1) {
+            this.depth[j] = this.depth[i] + 1;
+            q.push(j);
+          }
+        }
+      }
+    }
+    // soften the diamond-shaped BFS contours into organic depth
+    for (let pass = 0; pass < 4; pass++) {
+      const src = this.depth.slice();
+      for (let z = 0; z < N; z++)
+        for (let x = 0; x < N; x++) {
+          const i = z * N + x;
+          if (src[i] === 0) continue;
+          let s = 0,
+            c = 0;
+          for (let dz = -1; dz <= 1; dz++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx,
+                zz = z + dz;
+              if (xx < 0 || zz < 0 || xx >= N || zz >= N) continue;
+              s += src[zz * N + xx];
+              c++;
+            }
+          this.depth[i] = Math.max(0.5, s / c);
+        }
+    }
     this.repaint({ x0: 0, y0: 0, x1: SIZE, y1: SIZE });
     this.tex = new THREE.DataTexture(this.data, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.tex.magFilter = THREE.NearestFilter;
@@ -78,6 +125,8 @@ export class PixelTerrain {
     this.tex.flipY = false;
     this.tex.needsUpdate = true;
     this.uniforms.map.value = this.tex;
+    const sea = this.tile(this.tiles.water[1], 8, 8);
+    this.uniforms.uSea.value.setRGB(((sea >> 16) & 255) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255);
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       depthWrite: false,
@@ -86,12 +135,17 @@ export class PixelTerrain {
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D map; uniform float uTime; varying vec2 vUv;
+        uniform sampler2D map; uniform float uTime; uniform vec3 uSea; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() {
           vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
           vec4 c = texture2D(map, uv);
-          if (c.a < 0.995) {
+          if (c.a < 0.965) {
+            // surf: the pale foam line laps in and out in 2px clumps
+            vec2 p = floor(uv * ${SIZE.toFixed(1)} / 2.0);
+            float ph = fract(h(p) * 3.0 + floor(uTime * 4.0) / 16.0);
+            if (ph < 0.35) c.rgb = uSea;
+          } else if (c.a < 0.995) {
             // water: drifting glints, a few pixels each, stepping like hand animation
             vec2 p = floor(uv * ${SIZE.toFixed(1)});
             vec2 cell = floor(vec2(p.x / 12.0, p.y / 7.0));
@@ -150,13 +204,13 @@ export class PixelTerrain {
     return arr[i] + (arr[i + 1] - arr[i]) * fx + (arr[i + NG] - arr[i]) * fy + (arr[i] - arr[i + 1] - arr[i + NG] + arr[i + NG + 1]) * fx * fy;
   }
 
-  private put(px: number, py: number, c: number, water = false) {
+  private put(px: number, py: number, c: number, water = false, foam = false) {
     const o = (py * SIZE + px) * 4;
     const [r, g, b] = rgb(c);
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
-    this.data[o + 3] = water ? 250 : 255;
+    this.data[o + 3] = foam ? 244 : water ? 250 : 255;
   }
 
   private pick(r: Ramp, v: number, x: number, y: number) {
@@ -187,13 +241,31 @@ export class PixelTerrain {
         const jit = (this.noise(this.noiseA, (x & ~1) * 2, (y & ~1) * 2) - 0.5) * 0.5;
         const w = this.field(x, y, isW) + jit;
         if (w > 0.5) {
-          const shore = this.field(x, y, (_g, i) => Math.min(6, m.shore[i]));
+          const shore = this.field(x, y, (_g, i) => Math.min(7, this.depth[i]));
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
-          let band = shore < 1.6 ? 1 : shore < 3.2 ? 2 : shore < 4.6 ? 3 : 4;
-          if (e < 0.04) band = 0;
-          else if (e < 0.1 && band > 1) band = 1;
-          this.put(x, y, this.tile(T.water[band], x, y), true);
+          let band = shore < 1.8 ? 1 : shore < 3.2 ? 2 : shore < 5 ? 3 : 4;
+          // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
+          if (band >= 2) {
+            const cur = this.noise(this.noiseB, (x & ~1) * 0.9 + 20, (y & ~1) * 1.6 + 20);
+            if (cur > 0.66) band -= 1;
+            else if (cur < 0.3 && band < 4) band += 1;
+          }
+          if (e < 0.07) band = 0;
+          else if (e < 0.13 && band > 1) band = 1;
+          let wc = this.tile(T.water[band], x, y);
+          // little wave crests: a 3px light dash with a dark pixel under it
+          const wx = Math.floor(x / 11),
+            wy = Math.floor(y / 6);
+          if (band >= 2 && hash2(wx, wy, 71) < 0.18) {
+            const ox = Math.floor(hash2(wx, wy, 72) * 7),
+              oy = Math.floor(hash2(wx, wy, 73) * 4);
+            const lx = x - wx * 11 - ox,
+              ly = y - wy * 6 - oy;
+            if (ly === 0 && lx >= 0 && lx < 3) wc = this.tile(T.water[Math.max(1, band - 2)], x, y);
+            else if (ly === 1 && lx === 1) wc = this.tile(T.water[Math.min(4, band + 1)], x, y);
+          }
+          this.put(x, y, wc, true, band === 0);
           continue;
         }
         const e = 0.5 - w;
