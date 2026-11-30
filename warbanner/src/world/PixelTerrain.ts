@@ -14,9 +14,10 @@ import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
-  [0x4e8c44, 0x5d9c56, 0x6aae5e, 0x76ba68],
+  // patch ramps sit halfway to the base ramp: gentle variation, not camouflage blotches
+  [0x56944d, 0x66a85a, 0x70bc66, 0x80c871],
   [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
-  [0x6fb35f, 0x7ec46c, 0x8ad67a, 0x9be08a],
+  [0x66a85a, 0x76bc66, 0x80d074, 0x92db82],
 ];
 /** Trodden earth, dark→light. */
 const DIRT = [0x50391c, 0x7a5434, 0x93674d, 0xa87a58];
@@ -406,6 +407,17 @@ export class PixelTerrain {
         if (hash2(x, y - 1, 77) > 0.9) k = 1;
         let c = GRASS[patch + 1][k];
 
+        // sparse V-shaped tufts of taller grass: detail for open fields
+        {
+          const cx = x >> 3,
+            cy = y >> 3;
+          if (hash2(cx, cy, 95) < 0.1) {
+            const lx = (x & 7) - 1 - Math.floor(hash2(cx, cy, 96) * 3),
+              ly = (y & 7) - 2 - Math.floor(hash2(cx, cy, 97) * 3);
+            const T = ['#...#', '.#.#.', '..#..'];
+            if (ly >= 0 && ly < 3 && lx >= 0 && lx < 5 && T[ly][lx] === '#') c = ly === 0 ? 0xa6e48c : ly === 1 ? 0x4a8a40 : 0x3e7a38;
+          }
+        }
         // wildflowers, sparse
         const fl = hash2(x >> 2, y >> 2, 91);
         if (fl < 0.006 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.0025 ? 0xe8e0cc : 0xe8c560;
