@@ -518,8 +518,8 @@ export class Effects {
         f.m.position.x += f.vx * dt;
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
-        // opaque pixel smoke: it grows through its frames and lightens as it rises
-        void k;
+        // pixel smoke grows through its frames, lightens as it rises and fades out at the end
+        mm.opacity = 1 - Math.max(0, (k - 0.6) / 0.4) * 0.7;
         mm.color.lerp(new THREE.Color(0xb4b4b4), dt * 0.8);
       }
       const n = f.m.userData.frames as number;

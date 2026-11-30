@@ -504,13 +504,16 @@ export function puffSprite(dark = false): THREE.Mesh {
         // lobes sit a little higher than they hang: billows roll upward
         lobes.push([Math.cos(a) * d, Math.sin(a) * d * 0.8 - r * 0.1, r * (0.4 + hash(i + 7) * 0.22)]);
       }
-      const layer = (dx: number, dy: number, k: number, c: number) => {
+      const layer = (dx: number, dy: number, k: number, c: number | ((x: number, y: number) => number | null)) => {
         for (const [lx, ly, lr] of lobes) strip.ellipse(cx + lx + dx, cy + ly + dy, lr * k + 0.3, lr * k * 0.9 + 0.3, c);
       };
-      layer(0, 0, 1, 0x6a6a6a); // underside / rim shadow
-      layer(-0.6, -0.7, 0.86, 0x969696); // body
-      layer(-1.1, -1.3, 0.6, 0xbebebe); // lit side
-      layer(-1.5, -1.8, 0.3, 0xe4e4e4); // crown highlights
+      // no dark outline (that read as rubble): a dithered warm-grey fringe softens the edge,
+      // a mid-grey underside gives volume, and the lit side climbs to near-white
+      layer(0, 0, 1, (x, y) => ((x + y) & 1 ? 0xa29d94 : null)); // soft fringe
+      layer(0.4, 0.5, 0.88, 0x8e8a82); // shaded underside
+      layer(-0.5, -0.6, 0.8, 0xb0aba2); // body
+      layer(-1.1, -1.3, 0.56, 0xccc8c0); // lit side
+      layer(-1.5, -1.8, 0.28, 0xe6e3dc); // crown highlights
       const t = thin[f];
       if (t > 0)
         for (let y = 0; y < PUFF_S; y++)
