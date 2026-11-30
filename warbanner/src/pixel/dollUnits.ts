@@ -20,27 +20,32 @@ export interface FigureSpec {
   stout?: boolean;
   /** Long robe: legs hidden, hem drawn instead. */
   robe?: Part;
-  /** Ridden beast: per-view parts with two walk poses; the rider sits on its back. */
-  mount?: { down: [Part, Part]; up: [Part, Part]; side: [Part, Part]; seat: number };
+  /**
+   * Ridden beast: per-view parts with two walk poses; the rider sits on its back, `seat` rows above
+   * the infantry waist. `fore` is drawn over the rider's lap (the head, seen from the front).
+   */
+  mount?: { down: [Part, Part]; up: [Part, Part]; side: [Part, Part]; fore?: Partial<Record<View, Part>>; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
 }
 
-/** Feet land on row 22 of a 24×24 frame. */
+/** Mounted units get a bigger cell so the beast (and the rider on it) towers over infantry. */
+export const MOUNT_CELL = 40;
+
+/** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 38 of a mounted 40×40 one. */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
   const mounted = !!s.mount;
-  const d = new Doll(mounted ? 32 : 24, mounted ? 32 : 24);
+  const size = mounted ? MOUNT_CELL : 24;
+  const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  const cx = mounted ? 16 : 12;
+  const cx = size / 2;
   const legY = 19;
-  const rise = mounted ? s.mount!.seat : 0;
-  const torsoY = 13 + bob - rise + (mounted ? 8 : 0);
-  const headY = 3 + bob - rise + (mounted ? 8 : 0);
-  if (mounted) {
-    const pose = act === 'walk' ? frame % 2 : 0;
-    d.put(s.mount![view][pose], cx, 31, m, 0);
-  }
+  // rider parts keep their 24px coordinates relative to the foot line; `seat` lifts them onto the mount
+  const rise = (mounted ? s.mount!.seat : 0) - (size - 24);
+  const torsoY = 13 + bob - rise;
+  const headY = 3 + bob - rise;
+  if (mounted) d.put(s.mount![view][act === 'walk' ? frame % 2 : 0], cx, size - 1, m, 0);
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
   // weapon hand position per view
   const handF = { x: cx - 6, y: torsoY + 4 };
@@ -54,6 +59,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   } else if (s.robe) d.put(s.robe, cx, legY - 1, m, 1);
   else d.put(legs(view, act === 'walk' ? frame : 0, s.stout), view === 'side' ? cx - 1 : cx - 4 + 4, legY, m, 1);
   d.put(s.torso[view], cx, torsoY, m, 2);
+  const fore = s.mount?.fore?.[view];
+  if (fore) d.put(fore, cx, size - 1, m, 2.5);
   if (view === 'down') {
     d.put(s.arm, handF.x + 1, torsoY + 1, m, 3);
     if (s.weapon) d.put(s.weapon[swing < 0 ? 0 : swing], handF.x, handF.y, m, 4);
@@ -310,138 +317,270 @@ export const BLASTKIN: FigureSpec = {
 // ---------------------------------------------------------------------------
 // Horn Tusk Rider: a marauder on a bristling war-boar
 
+/** Mount rows drawn in canvas columns (x = 0..MOUNT_CELL-1); `top` = canvas row of the first string. */
+const onCanvas = (top: number, ...rows: string[]): Part => part(MOUNT_CELL / 2, MOUNT_CELL - 1 - top, ...rows);
+
 const boarSide = (stride: number): Part =>
-  part(
-    13,
-    13,
-    '.......ffff.f.f.f.....',
-    '....fffffffffffffff...',
-    '..fffffffffffffffffpp.',
-    '.ffffffffffffffffffpppk',
-    'fffffffffffffffffffpppn',
-    'ffffffttttttfffffffppn.',
-    '.fffffffffffffffffff...',
-    '..ffffffffffffffff.....',
-    stride ? '..ff..ff....ff..ff.....' : '...ff.ff.....ffff......',
-    stride ? '..ff..ff....ff..ff.....' : '...ff.ff.....ffff......',
-    stride ? '..hh..hh....hh..hh.....' : '...hh.hh.....hhhh......',
+  onCanvas(
+    20,
+    '..................F..F..F..F',
+    '...............F.FF.FF.FF.FF',
+    '............F.FFFFFFFFFFFFFFFF',
+    '.........Fffffffffffffffffffff',
+    '...F...fffffffffffffffffffffff',
+    '...FFfffffffffbbbbbbbbbbffffff',
+    '....fffffffffftttttlltttfffffff',
+    '....fffffffffftttttlltttfffffff',
+    '...ffffffffffftttttlltttfffffff',
+    '...ffffffffffftttttlltttfffffff',
+    '...fffffffffffnnnnbbbnnnfffffff',
+    '...fffffffffffffffffffffffffffff',
+    '....ffffffffffffffffffffffffffff',
+    '.....ffffffffffffffffffffffffff',
+    '......ffffffffffffffffffffffff',
+    ...(stride
+      ? [
+          '.......fff.FF..........FF..fff',
+          '......fff...FF........FF....fff',
+          '.....fff....FF........FF.....fff',
+          '.....fff.....FF......FF......fff',
+          '.....hhh.....HH......HH......hhh',
+        ]
+      : [
+          '.......fff.FF..........FF..fff',
+          '.......fff.FF..........FF..fff',
+          '.......fff.FF..........FF..fff',
+          '.......fff.FF..........FF..fff',
+          '.......hhh.HH..........HH..hhh',
+        ]),
   );
 const boarFront = (stride: number): Part =>
-  part(
-    8,
-    13,
-    '...f.f.f.f.f....',
-    '..ffffffffffff..',
-    '.ffffffffffffff.',
-    'nffkffffffffkffn',
-    'n.ffffppppffff.n',
-    '..fffppppppfff..',
-    '..fffpkppkp fff..'.replace(' ', ''),
-    '...ffppppppfff..',
-    '...fftttttff....',
-    stride ? '...ff....ff.....' : '...ff..ff.......',
-    stride ? '...ff....ff.....' : '...ff..ff.......',
-    stride ? '...hh....hh.....' : '...hh..hh.......',
+  onCanvas(
+    23,
+    '............ffffffffffffffff',
+    '..........ffffffffffffffffffff',
+    '.........fttffffffffffffffffttf',
+    '.........fllffffffffffffffffllf',
+    '........ftllfffffffffffffffflltf',
+    '........ftllfffffffffffffffflltf',
+    '........ftbbffffffffffffffffbbtf',
+    '........ffffffffffffffffffffffff',
+    '........ffffffffffffffffffffffff',
+    '.........ffffffffffffffffffffff',
+    '..........ffffffffffffffffffff',
+    ...(stride
+      ? [
+          '...........fff............fff',
+          '...........fff.FF......FF.fff',
+          '...........hhh.FF......FF.fff',
+          '...............FF......FF.fff',
+          '...............HH......HH.hhh',
+        ]
+      : [
+          '...........fff............fff',
+          '...........fff.FF......FF.fff',
+          '...........fff.FF......FF.fff',
+          '...........fff.FF......FF.fff',
+          '...........hhh.HH......HH.hhh',
+        ]),
   );
 const boarBack = (stride: number): Part =>
-  part(
-    8,
-    13,
-    '...f.f.f.f.f....',
-    '..ffffffffffff..',
-    '.ffffffffffffff.',
-    '.ffffffffffffff.',
-    '.ffffttttttffff.',
-    '..ffffffffffff..',
-    '..ffffffffffff..',
-    '...ffff..ffff...',
-    '.......ff.......',
-    stride ? '...ff....ff.....' : '...ff..ff.......',
-    stride ? '...ff....ff.....' : '...ff..ff.......',
-    stride ? '...hh....hh.....' : '...hh..hh.......',
+  onCanvas(
+    23,
+    '............fffffffFFfffffff',
+    '..........fffffffffFFfffffffff',
+    '.........fttfffffffFFfffffffttf',
+    '.........fllffffffffffffffffllf',
+    '........ftllfffffffffffffffflltf',
+    '........ftllfffffffffffffffflltf',
+    '........ftbbffffffffffffffffbbtf',
+    '........fffffffffffFFfffffffffff',
+    '........ffffffffffffFfffffffffff',
+    '.........ffffffffffffffffffffff',
+    '..........ffffffffffffffffffff',
+    ...(stride
+      ? [
+          '...........fff............fff',
+          '...........fff.FF......FF.fff',
+          '...........fff.FF......FF.hhh',
+          '...........fff.FF......FF',
+          '...........hhh.HH......HH',
+        ]
+      : [
+          '...........fff............fff',
+          '...........fff.FF......FF.fff',
+          '...........fff.FF......FF.fff',
+          '...........fff.FF......FF.fff',
+          '...........hhh.HH......HH.hhh',
+        ]),
   );
+/** The boar's tusked head, drawn over the rider's lap in the front view. */
+const boarHead = onCanvas(
+  23,
+  '.............FF..........FF',
+  '.............FFffffffffffFF',
+  '.............ffFFffffffFFff',
+  '............nffkffffffffkffn',
+  '............nffffffffffffffn',
+  '............nffffppppppffffn',
+  '.............nffppkppkppffn',
+  '.............fnffppppppffnf',
+  '..............ffffffffffff',
+  '...............ffffffffff',
+  '.................ffffff',
+);
+/** The boar's head in profile, drawn over the body so an ink seam sets it apart. */
+const boarHeadSide = onCanvas(
+  21,
+  '..............................F',
+  '.............................FF',
+  '............................ffff',
+  '...........................ffffffff',
+  '...........................fffffffff',
+  '...........................fffffkfff',
+  '...........................fffffffffpp',
+  '...........................ffffffffnpkp',
+  '............................fffffffnppp',
+  '............................ffffffnnpp',
+  '.............................ffffn',
+  '..............................fff',
+);
 
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
   mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
-  mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], seat: 9 },
+  mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], fore: { down: boarHead, side: boarHeadSide }, seat: 10 },
 };
 
 // ---------------------------------------------------------------------------
 // Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
 
-/** Rows drawn in canvas columns (x = 0..31); `top` = canvas row of the first string. */
-const onCanvas = (top: number, ...rows: string[]): Part => part(16, 31 - top, ...rows);
-
 const horseSide = (stride: number): Part =>
   onCanvas(
-    8,
-    '........................c.c',
-    '......................mchhh',
-    '.....................mmchhhh',
-    '....................mmcchkhhh',
-    '....................mccchhhhcc',
-    '...................mccccc..ckc',
-    '...................mcccc...cc',
-    '..................mccccc',
-    '..................mcccccc',
-    '.................mccccgttt',
-    '...........bbtttttbggttttt',
-    '.......ttttttttttttttttttt',
-    '......tttttttttlltttttttttt',
-    '.....mttgttttttllttttttttt',
-    '....mmtgggtttttllttttttttt',
-    '....m.ttgttttttbbbtttttttt',
-    '....m.ttttttttttttttttttt',
-    '...mm.gtgtgtgtgtgtgtgtgtg',
+    11,
+    '...........................c.c',
+    '..........................mcccc',
+    '.........................mmccchhh',
+    '.........................mcckcchhhh',
+    '........................mmcccccchhhhc',
+    '........................mcccccccchhhcc',
+    '........................mccccccccccckc',
+    '.......................mmcccccc..cccc',
+    '.......................mcccccccc',
+    '......................mmcccccccc',
+    '...............bb.....mcccccccccc',
+    '.......mmttttttbbbtttttbbgtttttttt',
+    '......mmttttttttttttttttttttttttttt',
+    '.....mmttttttttttttlltttttttttttttt',
+    '....mm.tttgttttttttlltttttttttgtttt',
+    '....mm.ttgggtttttttllttttttttgggttt',
+    '...mm.ttttgttttttttlltttttttttgtttt',
+    '...mm.ttttgtttttttbbbtttttttttgtttt',
+    '...mm.ttttttttttttttttttttttttttttt',
+    '...mm.ttttttttttttttttttttttttttttt',
+    '...m...gtgtgtgtgtgtgtgtgtgtgtgtgtgt',
     ...(stride
       ? [
-          '...m....cc.CC.......CC.cc',
-          '.......cc..CC.......CC..cc',
-          '.......cc...CC.....CC...cc',
-          '......cc....CC.....CC....cc',
-          '......ff....FF.....FF....ff',
+          '........ccc.CC............CC..ccc',
+          '.......ccc..CC............CC...ccc',
+          '.......ccc...CC..........CC....ccc',
+          '......ccc....CC..........CC.....ccc',
+          '......ccc.....CC........CC......ccc',
+          '.....ccc......CC........CC.......ccc',
+          '.....fff......FF........FF.......fff',
         ]
       : [
-          '...m....cc.CC.......CC.cc',
-          '........cc.CC.......CC.cc',
-          '........cc.CC.......CC.cc',
-          '........cc.CC.......CC.cc',
-          '........ff.FF.......FF.ff',
+          '........ccc.CC............CC..ccc',
+          '........ccc.CC............CC..ccc',
+          '........ccc.CC............CC..ccc',
+          '........ccc.CC............CC..ccc',
+          '........ccc.CC............CC..ccc',
+          '........ccc.CC............CC..ccc',
+          '........fff.FF............FF..fff',
         ]),
   );
 const horseFront = (stride: number): Part =>
   onCanvas(
-    19,
-    '........tttttttttttttttt',
-    '........tlltccchhccctllt',
-    '........tllttcchhccttllt',
-    '........tllttkchhckttllt',
-    '........tbbttcchhccttbbt',
-    '........ttttttchhctttttt',
-    '........ttttttchhctttttt',
-    '........gtgtgtccccgtgtgt',
-    '..........cc..ckkc..cc',
-    ...(stride ? ['..........cc........cc', '..........ff........cc', '....................ff'] : ['..........cc........cc', '..........cc........cc', '..........ff........ff']),
+    22,
+    '..........tttttttttttttttttttt',
+    '.........tttttttttttttttttttttt',
+    '.........tllttttttttttttttttllt',
+    '.........tlltgttttttttttttgtllt',
+    '.........tllgggttttttttttgggllt',
+    '.........tlltgttttttttttttgtllt',
+    '.........tbbttttttttttttttttbbt',
+    '.........tttttttttttttttttttttt',
+    '.........tttttttttttttttttttttt',
+    '.........gtgtgtgtgtgtgtgtgtgtgt',
+    ...(stride
+      ? [
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........fff.CC......CC.ccc',
+          '...............CC......CC.ccc',
+          '...............FF......FF.fff',
+        ]
+      : [
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........fff.FF......FF.fff',
+        ]),
   );
 const horseBack = (stride: number): Part =>
   onCanvas(
-    19,
-    //        1111111111222222222233
-    //234567890123456789012345678901
-    '........tttttttttttttttt........',
-    '........tllttttttttttllt........',
-    '........tlltttgmmgtttllt........',
-    '........tllttttmmttttllt........',
-    '........tbbttttmmttttbbt........',
-    '........ttttttmmmmtttttt........',
-    '........ttttttmmmmtttttt........',
-    '........gtgtgtmmmmgtgtgt........',
-    '........Tt.cc.mmmm.cc.tT........',
-    stride ? '...........cc..mm..cc...........' : '...........cc..mm..cc...........',
-    stride ? '...........ff.......cc..........' : '...........cc.......cc..........',
-    stride ? '....................ff..........' : '...........ff.......ff..........',
+    22,
+    '..........tttttttttttttttttttt',
+    '.........tttttttttttttttttttttt',
+    '.........tllttttttgmmgttttttllt',
+    '.........tllttttttgmmgttttttllt',
+    '.........tlltttttttmmtttttttllt',
+    '.........tbbttttttmmmmttttttbbt',
+    '.........tttttttttmmmmttttttttt',
+    '.........tttttttttmmmmttttttttt',
+    '.........tttttttttmmmmttttttttt',
+    '.........gtgtgtgtgmmmmgtgtgtgtg',
+    ...(stride
+      ? [
+          '...........ccc....mmmm....ccc',
+          '...........ccc.....mm.....ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.fff',
+          '...........ccc.CC......CC',
+          '...........fff.FF......FF',
+        ]
+      : [
+          '...........ccc....mmmm....ccc',
+          '...........ccc.....mm.....ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........ccc.CC......CC.ccc',
+          '...........fff.FF......FF.fff',
+        ]),
   );
+/** The horse's head, drawn over the rider's lap in the front view. */
+const horseHead = onCanvas(
+  22,
+  '.................cc..cc',
+  '.................cchhcc',
+  '................cchhhhcc',
+  '................cchhhhcc',
+  '................kchhhhck',
+  '................cchhhhcc',
+  '.................cchhcc',
+  '.................cchhcc',
+  '.................cccccc',
+  '.................cccccc',
+  '.................ckccck',
+  '..................cccc',
+);
 
 const lance: [Part, Part, Part] = [
   part(1, 16, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d'),
@@ -463,5 +602,5 @@ export const KNIGHT: FigureSpec = {
     front: part(3, 0, 'hhhhhhh', 'httgtth', 'htgggth', 'httgtth', 'httgtth', '.httth.', '..hth..', '...h...'),
     side: part(1, 0, 'hh', 'tt', 'tg', 'tt', 'tt', '.t'),
   },
-  mount: { down: [horseFront(0), horseFront(1)], up: [horseBack(0), horseBack(1)], side: [horseSide(0), horseSide(1)], seat: 7 },
+  mount: { down: [horseFront(0), horseFront(1)], up: [horseBack(0), horseBack(1)], side: [horseSide(0), horseSide(1)], fore: { down: horseHead }, seat: 11 },
 };

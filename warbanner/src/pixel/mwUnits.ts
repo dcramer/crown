@@ -217,8 +217,8 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
       }
     frames.push(row);
   }
-  const sz = spec.mount ? 32 : 24;
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: spec.mount ? 30 : 22, sets };
+  const sz = spec.mount ? 40 : 24;
+  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
 }
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {

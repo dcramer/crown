@@ -323,7 +323,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(body);
   let shadow: THREE.Mesh | null = null;
   if (domain === 'land') {
-    const sh = unitShadow(Math.min(sheet.fw, 14));
+    const sh = unitShadow(sheet.fw >= 40 ? 28 : Math.min(sheet.fw, 14));
     sh.position.set(0.1, -0.05, -0.01);
     root.add(sh);
   }
