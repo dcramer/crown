@@ -51,6 +51,7 @@ export class HUD {
   private prodEl!: HTMLDivElement;
   private prodKey = '';
   private cardBtns: HTMLButtonElement[] = [];
+  private tbClock!: HTMLElement;
   private res: Record<'gold' | 'lumber' | 'oil' | 'food', HTMLSpanElement> = {} as never;
   private status: HTMLDivElement;
   private msgs: HTMLDivElement;
@@ -120,6 +121,9 @@ export class HUD {
       this.res[k] = v;
       top.appendChild(cell);
     }
+    // game clock at the left of the bar (WC2 leaves this strip bare; a clock earns the space)
+    this.tbClock = h('div', 'tb-clock', '0:00');
+    top.prepend(this.tbClock);
     const menuBtn = h('button', 'menu-btn', 'Menu&nbsp;&nbsp;<small>F10</small>');
     menuBtn.onclick = () => this.toggleMenu();
     top.appendChild(menuBtn);
@@ -868,10 +872,21 @@ export class HUD {
   update(dt: number) {
     this.input.update();
     const p = this.me;
-    this.res.gold.textContent = Math.floor(p.gold).toLocaleString();
-    this.res.lumber.textContent = Math.floor(p.lumber).toLocaleString();
-    this.res.oil.textContent = Math.floor(p.oil).toLocaleString();
-    this.res.food.textContent = `${p.foodUsed} / ${p.foodCap}`;
+    // write only on change: pixel-font text is re-rendered on every DOM mutation
+    const m = Math.floor(this.game.time / 60),
+      sec = Math.floor(this.game.time % 60);
+    const vals: [HTMLElement, string][] = [
+      [this.res.gold, Math.floor(p.gold).toLocaleString()],
+      [this.res.lumber, Math.floor(p.lumber).toLocaleString()],
+      [this.res.oil, Math.floor(p.oil).toLocaleString()],
+      [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
+      [this.tbClock, `${m}:${String(sec).padStart(2, '0')}`],
+    ];
+    for (const [el, v] of vals)
+      if (el.dataset.v !== v) {
+        el.dataset.v = v;
+        el.textContent = v;
+      }
     this.res.food.classList.toggle('low', p.foodUsed >= p.foodCap);
     this.slowT -= dt;
     if (this.slowT <= 0) {

@@ -1460,3 +1460,11 @@ body {
 .multi-kinds > span {
   white-space: nowrap;
 }
+/* top bar clock, left-aligned; resources stay right */
+.tb-clock {
+  margin-right: auto;
+  padding: 4px 12px;
+  color: #efe3c6;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.18);
+}
