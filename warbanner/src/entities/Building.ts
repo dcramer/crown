@@ -96,9 +96,10 @@ export class Building extends Entity {
     if (key !== 'oilpatch' || true) this.setOccupancy(1);
     this.applyProgress();
     if (key === 'farm') this.setLinks(((tx * 7 + tz * 13) % 3) || 3);
-    // selection box: the footprint, drawn flat on the ground
-    this.ring.rotation.x = -Math.PI / 2;
-    this.ring.scale.set(this.size * TILE, this.size * TILE, 1);
+    // selection box around the whole drawn building: an upright frame on the south edge, as
+    // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
+    const body = this.model.root.children[0];
+    this.ring.scale.set(this.size * TILE, (body ? Math.abs(body.scale.y) : this.size * TILE) + 0.2, 1);
     void m;
   }
 

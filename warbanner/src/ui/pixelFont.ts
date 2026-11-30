@@ -53,6 +53,10 @@ const G: Record<string, string[]> = {
   ')': ['#.', '.#', '.#', '.#', '.#', '.#', '#.'],
   '%': ['##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##'],
   '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
+  '×': ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  '·': ['.', '.', '.', '#', '.', '.', '.'],
+  '—': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
+  '…': ['.....', '.....', '.....', '.....', '.....', '.....', '#.#.#'],
   F1: [],
 };
 
@@ -71,11 +75,15 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
     c.width = w * scale;
     c.height = h * scale;
     const ctx = c.getContext('2d')!;
+    // dark text (e.g. on gold buttons) gets a light emboss; light text a black drop shadow
+    const m = color.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
+    const lum = 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2];
+    const shadow = lum < 110 ? 'rgba(255,240,200,0.45)' : 'rgba(0,0,0,0.85)';
     let x = 1;
     [...s].forEach((ch, i) => {
       const g = G[ch] ?? G['?'];
       for (let pass = 0; pass < 2; pass++) {
-        ctx.fillStyle = pass === 0 ? 'rgba(0,0,0,0.85)' : color;
+        ctx.fillStyle = pass === 0 ? shadow : color;
         g.forEach((row, y) => {
           for (let gx = 0; gx < row.length; gx++) if (row[gx] === '#') ctx.fillRect((x + gx + (pass ? 0 : 1)) * scale, (1 + y + (pass ? 0 : 1)) * scale, scale, scale);
         });
@@ -88,7 +96,7 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
   return { url, w: w * scale, h: h * scale };
 }
 
-const SEL = '.topbar, .console, .messages, .tip, .cmd';
+const SEL = '.topbar, .console, .messages, .tip, .cmd, .status';
 
 /** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
 export function pixelizeHud(root: HTMLElement) {
@@ -105,14 +113,19 @@ export function pixelizeHud(root: HTMLElement) {
       // one image per word, so long lines still wrap like text
       const span = document.createElement('span');
       span.className = 'pxt';
-      span.innerHTML = t
-        .textContent!.trim()
-        .split(/\s+/)
-        .map((word) => {
-          const img = pixelText(word, style.color, scale);
-          return `<img src="${img.url}" width="${img.w}" height="${img.h}" alt="${word.replace(/"/g, '')}"/>`;
-        })
-        .join(' ');
+      const raw = t.textContent!;
+      // keep the gap to a neighbouring element ("Food <b>2 / 4</b>")
+      span.innerHTML =
+        (/^\s/.test(raw) ? ' ' : '') +
+        raw
+          .trim()
+          .split(/\s+/)
+          .map((word) => {
+            const img = pixelText(word, style.color, scale);
+            return `<img src="${img.url}" width="${img.w}" height="${img.h}" alt="${word.replace(/"/g, '')}"/>`;
+          })
+          .join(' ') +
+        (/\s$/.test(raw) ? ' ' : '');
       t.replaceWith(span);
     }
   };

@@ -437,7 +437,7 @@ export class HUD {
         return;
       }
       this.infoKey = key;
-      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div><div class="realm">${FACTIONS[p.faction].name}</div>
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
         <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b><span>Time</span><b class="clock">${clock}</b></div>
         <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
           .map(([k, n]) => `<span><img src="${portrait('unit', k, p.faction, g.localTeam)}"/>${n}</span>`)
@@ -595,10 +595,11 @@ export class HUD {
       const fd = this.fogImg.data;
       for (let i = 0; i < N * N; i++) {
         const nz = ((i * 2654435761) >>> 24) / 255;
-        fd[i * 4] = 92 + nz * 14;
-        fd[i * 4 + 1] = 74 + nz * 10;
-        fd[i * 4 + 2] = 48 + nz * 6;
-        fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 110 : 255;
+        // near-black like the fog on the field (brown read as open dirt)
+        fd[i * 4] = 10 + nz * 8;
+        fd[i * 4 + 1] = 9 + nz * 7;
+        fd[i * 4 + 2] = 8 + nz * 6;
+        fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 130 : 255;
       }
       this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
@@ -644,8 +645,15 @@ export class HUD {
     for (const e of show) {
       if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
       if (e.team === 2 && e instanceof Building) continue;
-      p.copy(e.pos);
-      p.y += e.model.height + 0.4;
+      // just above the top edge of the sprite itself (the model's first child is its body quad)
+      const body = e.model.root.children[0];
+      if (body) {
+        body.getWorldPosition(p);
+        p.y += Math.abs(body.scale.y) / 2 + 0.45;
+      } else {
+        p.copy(e.pos);
+        p.y += e.model.height + 0.4;
+      }
       const s = this.input.toScreen(p);
       if (s.behind) continue;
       const w = Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
@@ -937,7 +945,7 @@ function panelTexture(f: 'crown' | 'horn') {
 }
 
 function hpColor(f: number) {
-  return f > 0.6 ? '#3de060' : f > 0.3 ? '#f0d030' : '#e83a2a';
+  return f > 0.6 ? '#2f9a44' : f > 0.3 ? '#b8901c' : '#b8302a';
 }
 
 function hotkeyFor(name: string, taken: (Cmd | null)[]): string {

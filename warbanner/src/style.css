@@ -1207,3 +1207,71 @@ img, canvas { image-rendering: pixelated; }
     0 0 0 1px rgba(0, 0, 0, 0.7),
     0 1px 0 rgba(255, 220, 150, 0.14);
 }
+
+/* ---- contrast & layout pass ---------------------------------------------- */
+/* crest: name and finials stay on one line */
+.crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.crest::before,
+.crest::after {
+  width: 12px;
+  height: 9px;
+  margin: 0 5px;
+  flex: none;
+}
+/* hint: solid colour (the pixel font inherits alpha, which washed it out) */
+.info-empty .hint {
+  font-style: normal;
+  color: #cbbd98;
+}
+/* health bar tall enough for its 2x pixel label, which is centred on it */
+.bar.hp {
+  height: 20px;
+}
+.bar.hp span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+/* main menu: calmer backdrop, legible tagline, footer and labels */
+.title {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.82) 72%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.2) 35%, rgba(0, 0, 0, 0.2) 65%, rgba(0, 0, 0, 0.65));
+}
+.tagline {
+  font-weight: 700;
+  color: #f4e6c0;
+  letter-spacing: 0.42em;
+  text-shadow: 0 2px 0 #000, 0 0 14px rgba(0, 0, 0, 0.95);
+}
+.foot {
+  font-size: 15px;
+  color: #e9dbb8;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+.menu-panel .opts {
+  color: #4a3214;
+  font-weight: 700;
+}
+.minimap {
+  background: #0b0a08;
+}
+/* tooltip bar: pixel font, readable description */
+.status {
+  min-height: 34px;
+}
+.status .desc {
+  color: #d4c6a4;
+}
+/* alerts sit on a dark strip so they read over bright grass or water */
+.messages > * {
+  width: fit-content;
+  padding: 2px 8px;
+  background: rgba(10, 8, 5, 0.6);
+}
