@@ -223,15 +223,21 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
 }
 
 function oilSlick(): Pix {
-  // a seep of dark oil spreading on the water: brown-black with a rainbow sheen, not a hole
+  // an oil seep: irregular dark slicks with a rainbow sheen, rising bubbles and stained water around them
   const p = new Pix(48, 48);
-  p.ellipse(24, 24, 15, 10, 0x2b2420);
-  p.ellipse(22, 23, 11, 7, 0x1a1512);
-  p.ellipse(31, 27, 5, 3, 0x2b2420);
-  p.ellipse(15, 28, 4, 3, 0x2b2420);
+  p.ellipse(24, 25, 17, 11, 0x2a4a6a);
+  for (const [x, y, rx, ry] of [[22, 24, 9, 5], [30, 27, 6, 4], [17, 28, 5, 3], [26, 20, 5, 3]]) p.ellipse(x, y, rx, ry, 0x2b2420);
+  for (const [x, y, rx, ry] of [[21, 23, 5, 3], [30, 26, 3, 2]]) p.ellipse(x, y, rx, ry, 0x15110e);
   const sheen = [0x8a5ab8, 0x4e88c8, 0x5ab878, 0xd8b850];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) p.set(16 + i * 4 + j, 20 + i, sheen[i]);
-  for (const [x, y] of [[20, 22], [21, 22], [27, 25]]) p.set(x, y, 0xe0e8f0);
+  for (let i = 0; i < 4; i++) {
+    p.set(18 + i * 2, 21 + (i & 1), sheen[i]);
+    p.set(19 + i * 2, 21 + (i & 1), sheen[(i + 1) % 4]);
+    p.set(28 + i, 25, sheen[(i + 2) % 4]);
+  }
+  for (const [x, y] of [[24, 22], [27, 26], [19, 27], [31, 24], [23, 26]]) {
+    p.set(x, y, 0xd8d8d8);
+    p.set(x + 1, y - 1, 0x818181);
+  }
   return p;
 }
 

@@ -400,7 +400,7 @@ export function puffSprite(dark = false): THREE.Mesh {
   }
   const tex = puffTex.clone();
   tex.repeat.set(1 / 4, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x9a9a9a : 0xffffff });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0xa8a8a8 : 0xffffff });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(16 / PPU, 16 / PPU, 1);
   m.renderOrder = 11;

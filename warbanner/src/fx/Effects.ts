@@ -498,7 +498,8 @@ export class Effects {
         f.m.position.x += f.vx * dt;
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
-        void k;
+        // fade in three crisp steps as it rises
+        mm.opacity = k < 0.45 ? 0.9 : k < 0.75 ? 0.65 : 0.4;
         mm.color.lerp(new THREE.Color(0xe0e0e0), dt * 0.8);
       }
       const n = f.m.userData.frames as number;

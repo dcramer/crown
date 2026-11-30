@@ -336,7 +336,7 @@ export class PixelTerrain {
         // blades are 1x2: a lit pixel sits on a dark one below
         if (hash2(x, y - 1, 77) > 0.9) k = 1;
         let c = GRASS[patch + 1][k];
-        if (this.nearTrees(x, y)) c = GRASS[0][Math.max(0, k - 1)];
+
         // wildflowers, sparse
         const fl = hash2(x >> 2, y >> 2, 91);
         if (fl < 0.014 && (x & 3) === 1 && (y & 3) === 1) c = fl < 0.005 ? 0xf4f4f4 : fl < 0.01 ? 0xe8c560 : 0xd987c8;
@@ -345,6 +345,34 @@ export class PixelTerrain {
         this.put(x, y, c);
       }
     this.props(R);
+    this.softenCanopy(R);
+  }
+
+  /** Inside a wood, tree outlines between overlapping crowns become dark leaf instead of ink. */
+  private softenCanopy(R: Rect) {
+    const d = this.data;
+    const ink = (x: number, y: number) => {
+      const o = (y * SIZE + x) * 4;
+      return d[o] === 0x17 && d[o + 1] === 0x17 && d[o + 2] === 0x17;
+    };
+    const leafy = (x: number, y: number) => {
+      const o = (y * SIZE + x) * 4;
+      return d[o + 1] > d[o] && d[o + 1] > d[o + 2] && d[o + 1] > 60 && !ink(x, y);
+    };
+    const fix: number[] = [];
+    for (let y = Math.max(1, R.y0); y < Math.min(SIZE - 1, R.y1); y++)
+      for (let x = Math.max(1, R.x0); x < Math.min(SIZE - 1, R.x1); x++) {
+        if (!ink(x, y)) continue;
+        const tile = (y >> 4) * N + (x >> 4);
+        if (!this.map.trees[tile]) continue;
+        let n = 0;
+        if (leafy(x - 1, y) || ink(x - 1, y)) n++;
+        if (leafy(x + 1, y) || ink(x + 1, y)) n++;
+        if (leafy(x, y - 1)) n++;
+        if (leafy(x, y + 1)) n++;
+        if (n >= 3) fix.push(x, y);
+      }
+    for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x2f5a2c);
   }
 
   private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false) {
