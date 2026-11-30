@@ -294,6 +294,15 @@ export class Effects {
   // --- combat ------------------------------------------------------------
 
   hit(pos: THREE.Vector3, building: boolean) {
+    // a small orange impact flash, pixel-crisp
+    if (Math.random() < 0.6) {
+      const m = explosionSprite();
+      m.scale.multiplyScalar(building ? 0.7 : 0.45);
+      m.position.set(pos.x, pos.y, pos.z + 0.05);
+      m.renderOrder = 12;
+      this.scene.add(m);
+      this.sfx.push({ m, t: 0, life: 0.22, fps: 0, vy: 0, loop: false });
+    }
     for (let i = 0; i < (building ? 3 : 5); i++)
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.1, 0.22), size: rand(0.07, 0.14), r: 2, g: 1.4, b: 0.7, gravity: 14 });
     if (building) this.dust(pos, 0.8);
