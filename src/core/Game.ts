@@ -178,6 +178,7 @@ export class Game {
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, Math.atan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
+    this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
@@ -629,6 +630,16 @@ export class Game {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.hud?.update(dt);
     this.renderer.render(dt);
+  }
+
+  /** Optional observer for every unit a building finishes training (used by the balance sim). */
+  onUnitTrained?: (team: number, key: string) => void;
+
+  /** Free the GPU context and canvas (the balance sim builds many games in one page). */
+  dispose() {
+    this.renderer.renderer.dispose();
+    this.renderer.renderer.forceContextLoss();
+    this.renderer.renderer.domElement.remove();
   }
 
   simulate(seconds: number, step = 1 / 30) {

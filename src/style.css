@@ -2498,3 +2498,62 @@ body.theme-horn .production {
   image-rendering: pixelated;
   filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, 0.5));
 }
+
+/* ==== balance sim report ==================================================== */
+.sim {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 17px;
+  color: #efe3c6;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.sim h1,
+.sim h2,
+.sim h3 {
+  font-family: 'Cinzel', serif;
+  color: #f2c75a;
+  margin: 22px 0 8px;
+}
+.sim .sim-sub,
+.sim .sim-progress {
+  color: #cbbd98;
+}
+.sim table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #1c1610;
+}
+.sim th,
+.sim td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #3a2e22;
+  text-align: left;
+}
+.sim th {
+  font-family: 'Cinzel', serif;
+  color: #f2c75a;
+}
+.sim small {
+  color: #cbbd98;
+}
+.sim-mix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.sim-mix ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: #1c1610;
+}
+.sim-mix li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-bottom: 1px solid #3a2e22;
+}

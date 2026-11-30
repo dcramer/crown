@@ -1,0 +1,103 @@
+/**
+ * Balance simulator: `/?sim=20` runs that many AI-vs-AI games back to back without drawing,
+ * alternating which faction holds which start, then reports win rates, game length and what
+ * each faction built. Options: `d=easy|normal|hard`, `max=<minutes>` (default 60).
+ * The raw results are also left on `window.simResults` for scripting.
+ */
+import { Game } from './core/Game';
+import { FACTIONS, UNIT_NAMES, type Faction } from './core/defs';
+import type { GameOptions } from './core/Game';
+
+interface SideResult {
+  faction: Faction;
+  won: boolean;
+  stats: Record<string, number>;
+  trained: Record<string, number>;
+  tier: number;
+}
+interface GameResult {
+  index: number;
+  minutes: number;
+  winner: Faction | null;
+  sides: [SideResult, SideResult];
+}
+
+const FACS: Faction[] = ['crown', 'horn'];
+
+export async function runSim(app: HTMLElement, params: URLSearchParams) {
+  const n = Math.max(1, Math.min(200, Number(params.get('sim')) || 10));
+  const diff = (params.get('d') ?? 'normal') as GameOptions['difficulty'];
+  const maxMin = Math.max(5, Number(params.get('max')) || 60);
+  document.title = `Crown — balance sim (${n} games)`;
+  app.innerHTML = `<div class="sim"><h1>Balance sim</h1><p class="sim-sub">${n} AI-vs-AI games · ${diff} · up to ${maxMin} min each · sides alternate</p><div class="sim-progress"></div><div class="sim-report"></div></div>`;
+  const progress = app.querySelector<HTMLElement>('.sim-progress')!;
+  const report = app.querySelector<HTMLElement>('.sim-report')!;
+  // games render into a hidden host; nothing is drawn while they simulate
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;width:320px;height:200px;left:-10000px;top:0;overflow:hidden';
+  document.body.appendChild(host);
+
+  const results: GameResult[] = [];
+  (window as unknown as { simResults: GameResult[] }).simResults = results;
+  for (let i = 0; i < n; i++) {
+    const f0 = FACS[i % 2],
+      f1 = FACS[(i + 1) % 2];
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: diff, spectate: true });
+    const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
+    game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
+    while (game.time < maxMin * 60 && !game.players.some((p) => p.defeated)) {
+      game.simulate(30);
+      progress.textContent = `Game ${i + 1}/${n}: ${FACTIONS[f0].short} vs ${FACTIONS[f1].short} · ${Math.floor(game.time / 60)}:${String(Math.floor(game.time % 60)).padStart(2, '0')}`;
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const loser = game.players.find((p) => p.defeated);
+    const winner = loser ? game.players.find((p) => p !== loser)! : null;
+    results.push({
+      index: i,
+      minutes: game.time / 60,
+      winner: winner ? winner.faction : null,
+      sides: game.players.map((p) => ({ faction: p.faction, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team], tier: p.tier() })) as [SideResult, SideResult],
+    });
+    game.dispose();
+    report.innerHTML = renderReport(results, n);
+  }
+  progress.textContent = `Done: ${n} games.`;
+  host.remove();
+  console.log('simResults', JSON.stringify(results));
+}
+
+function renderReport(rs: GameResult[], n: number): string {
+  const by = (f: Faction) => rs.flatMap((r) => r.sides.filter((s) => s.faction === f));
+  const wins = (f: Faction) => rs.filter((r) => r.winner === f).length;
+  const draws = rs.filter((r) => !r.winner).length;
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const fmt = (x: number) => (x >= 1000 ? Math.round(x).toLocaleString() : x.toFixed(x < 10 ? 1 : 0));
+  const statKeys = ['unitsTrained', 'unitsLost', 'kills', 'buildingsBuilt', 'buildingsLost', 'gold', 'lumber', 'oil'];
+  const statLabel: Record<string, string> = { unitsTrained: 'Units trained', unitsLost: 'Units lost', kills: 'Kills', buildingsBuilt: 'Buildings raised', buildingsLost: 'Buildings lost', gold: 'Gold mined', lumber: 'Lumber', oil: 'Oil' };
+  const rows = statKeys.map((k) => `<tr><td>${statLabel[k]}</td>${FACS.map((f) => `<td>${fmt(avg(by(f).map((s) => s.stats[k] ?? 0)))}</td>`).join('')}</tr>`).join('');
+  const mix = (f: Faction) => {
+    const tot: Record<string, number> = {};
+    for (const s of by(f)) for (const [k, v] of Object.entries(s.trained)) tot[k] = (tot[k] ?? 0) + v;
+    const games = Math.max(1, by(f).length);
+    return Object.entries(tot)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `<li>${UNIT_NAMES[f][k as keyof (typeof UNIT_NAMES)['crown']] ?? k}<b>${(v / games).toFixed(1)}</b></li>`)
+      .join('');
+  };
+  const decided = rs.length - draws;
+  const pct = (w: number) => (decided ? Math.round((w / decided) * 100) : 0);
+  const games = rs
+    .map((r) => `<tr><td>${r.index + 1}</td><td>${FACTIONS[r.sides[0].faction].short} vs ${FACTIONS[r.sides[1].faction].short}</td><td>${r.winner ? FACTIONS[r.winner].short : 'Time limit'}</td><td>${r.minutes.toFixed(1)}</td></tr>`)
+    .join('');
+  return `
+    <h2>Results (${rs.length}/${n})</h2>
+    <table class="sim-wins"><tr><th></th>${FACS.map((f) => `<th>${FACTIONS[f].name}</th>`).join('')}<th>Time limit</th></tr>
+      <tr><td>Wins</td>${FACS.map((f) => `<td>${wins(f)} <small>(${pct(wins(f))}%)</small></td>`).join('')}<td>${draws}</td></tr>
+      <tr><td>Avg game length</td><td colspan="3">${avg(rs.filter((r) => r.winner).map((r) => r.minutes)).toFixed(1)} min (decided games)</td></tr></table>
+    <h2>Average per game</h2>
+    <table class="sim-stats"><tr><th></th>${FACS.map((f) => `<th>${FACTIONS[f].name}</th>`).join('')}</tr>${rows}</table>
+    <h2>Units trained per game</h2>
+    <div class="sim-mix">${FACS.map((f) => `<div><h3>${FACTIONS[f].name}</h3><ul>${mix(f)}</ul></div>`).join('')}</div>
+    <h2>Games</h2>
+    <table class="sim-games"><tr><th>#</th><th>Start 1 vs start 2</th><th>Winner</th><th>Minutes</th></tr>${games}</table>`;
+}
