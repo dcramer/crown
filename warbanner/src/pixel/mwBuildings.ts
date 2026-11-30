@@ -30,8 +30,8 @@ const o16 = (col: number, row: number, dx: number, dy: number, flip = false) => 
 const CROWN: Partial<Record<BuildingKey, Recipe>> = {
   farm: { top: 2, pieces: [c16('$-houses', 0, 1, 0, -2), c16('wheat', 3, 0, 16, 0), c16('wheat', 2, 0, 0, 16), c16('wheat', 3, 0, 16, 16)], emitters: [{ x: 4, y: -2, kind: 'smoke' }] },
   hall: {
-    top: 8,
-    pieces: [c16('$-houses', 1, 1, 0, 4), c16('$-houses', 2, 2, 48, 4), ['$-keep', 32, 0, 32, 32, 16, -8], c16('$-market', 0, 0, 0, 26), c16('$-market', 2, 1, 48, 26), c16('$-huts', 1, 0, 2, 46), c16('$-well', 0, 0, 24, 30), c16('$-huts', 3, 0, 46, 46), c16('$-taverns', 1, 1, 24, 46)],
+    top: 14,
+    pieces: [c16('$-tower', 0, 0, 24, -14), c16('$-houses', 1, 1, 0, 4), c16('$-houses', 2, 2, 48, 4), ['$-keep', 32, 0, 32, 32, 16, -8], c16('$-market', 0, 0, 0, 26), c16('$-market', 2, 1, 48, 26), c16('$-huts', 1, 0, 2, 46), c16('$-well', 0, 0, 24, 30), c16('$-huts', 3, 0, 46, 46), c16('$-taverns', 1, 1, 24, 46)],
     emitters: [{ x: 6, y: 4, kind: 'smoke' }],
   },
   keep: {
@@ -43,8 +43,8 @@ const CROWN: Partial<Record<BuildingKey, Recipe>> = {
     pieces: [c16('$-tower', 0, 3, 0, -8), c16('$-tower', 1, 3, 16, -8), c16('$-tower', 1, 3, 32, -8), c16('$-tower', 2, 3, 48, -8), ['$-keep', 64, 0, 32, 32, 16, -2], ['$-keep', 64, 32, 32, 32, 16, 18], c16('$-tower', 0, 4, 0, 8), c16('$-tower', 2, 4, 48, 8), c16('$-tower', 0, 4, 0, 24), c16('$-tower', 2, 4, 48, 24), c16('$-tower', 0, 5, 0, 40), c16('$-tower', 2, 5, 48, 40)],
   },
   barracks: {
-    top: 6,
-    pieces: [c16('$-barracks', 1, 0, 0, -6), c16('$-barracks', 2, 0, 16, -6), c16('$-barracks', 3, 0, 32, -6), c16('$-barracks', 1, 4, 0, 10), c16('$-barracks', 2, 4, 16, 10), c16('$-barracks', 3, 4, 32, 10), c16('$-barracks', 1, 3, 0, 30), c16('$-barracks', 3, 2, 16, 30), c16('$-barracks', 1, 3, 32, 30, true)],
+    top: 12,
+    pieces: [c16('$-tower', 0, 1, 32, -12), c16('$-barracks', 1, 0, 0, -6), c16('$-barracks', 2, 0, 16, -4), c16('$-barracks', 3, 0, 32, -6), c16('$-barracks', 1, 4, 0, 10), c16('$-barracks', 2, 4, 16, 10), c16('$-barracks', 3, 4, 32, 10), c16('$-barracks', 1, 3, 0, 30), c16('$-barracks', 3, 2, 16, 30), c16('$-barracks', 1, 3, 32, 30, true)],
   },
   mill: { top: 6, pieces: [c16('$-resources', 0, 2, 0, -4), c16('$-resources', 1, 1, 16, -6), c16('$-resources', 2, 2, 32, -4), c16('$-resources', 1, 2, 0, 14), c16('$-docks', 1, 0, 16, 16), c16('$-docks', 1, 1, 32, 16), c16('trees', 0, 0, 2, 32), c16('trees', 0, 0, 12, 34), c16('$-docks', 3, 0, 30, 32)] },
   smith: {
@@ -72,10 +72,10 @@ const CROWN: Partial<Record<BuildingKey, Recipe>> = {
 
 const HORN: Partial<Record<BuildingKey, Recipe>> = {
   farm: { top: 2, pieces: [o16(1, 4, 0, -2), o16(2, 10, 16, 0), o16(7, 8, 0, 16), o16(3, 10, 16, 16)] },
-  hall: { top: 8, pieces: [o16(2, 4, 0, 4), o16(3, 4, 48, 4), [ORC, 0, 0, 32, 32, 16, -8], o16(6, 6, 24, 24), o16(1, 5, 0, 24), o16(4, 5, 48, 24), o16(5, 10, 6, 44), o16(6, 6, 24, 44), o16(7, 10, 42, 44)], emitters: [{ x: 8, y: 6, kind: 'smoke' }] },
+  hall: { top: 14, pieces: [o16(4, 10, 24, -14), o16(2, 4, 0, 4), o16(3, 4, 48, 4), [ORC, 0, 0, 32, 32, 16, -8], o16(6, 6, 24, 24), o16(1, 5, 0, 24), o16(4, 5, 48, 24), o16(5, 10, 6, 44), o16(6, 6, 24, 44), o16(7, 10, 42, 44)], emitters: [{ x: 8, y: 6, kind: 'smoke' }] },
   keep: { top: 10, pieces: [o16(0, 8, 0, -4), o16(0, 8, 48, -4, true), [ORC, 64, 0, 32, 32, 16, -10], o16(2, 6, 0, 16), o16(3, 6, 48, 16), o16(6, 5, 0, 36), o16(7, 6, 24, 30), o16(6, 5, 48, 36), o16(5, 10, 16, 48), o16(5, 10, 34, 48)] },
   castle: { top: 12, pieces: [o16(4, 10, 0, -10), o16(4, 10, 48, -10, true), [ORC, 96, 32, 32, 32, 16, -12], o16(4, 6, 0, 8), o16(4, 6, 48, 8), o16(6, 5, 0, 28), o16(7, 5, 16, 22), o16(7, 5, 32, 22, true), o16(6, 5, 48, 28), o16(6, 10, 8, 44), o16(7, 6, 24, 42), o16(5, 10, 40, 44)] },
-  barracks: { top: 6, pieces: [o16(0, 8, 0, -6), o16(2, 8, 16, -6), o16(3, 8, 32, -6), o16(1, 10, 0, 12), o16(2, 10, 16, 12), o16(3, 10, 32, 12), o16(5, 6, 0, 30), o16(6, 5, 16, 30), o16(5, 6, 32, 30)] },
+  barracks: { top: 10, pieces: [o16(4, 8, 16, -10), o16(0, 8, 0, -6), o16(3, 8, 32, -4), o16(1, 10, 0, 12), o16(2, 10, 16, 12), o16(3, 10, 32, 12), o16(5, 6, 0, 30), o16(6, 5, 16, 30), o16(5, 6, 32, 30)] },
   mill: { top: 4, pieces: [o16(0, 9, 0, -4), o16(3, 9, 16, -4), o16(4, 9, 32, -4), o16(6, 7, 0, 14), o16(5, 8, 16, 14), o16(6, 7, 32, 14), c16('trees', 0, 0, 4, 32), c16('pines', 0, 0, 16, 32), c16('trees', 0, 0, 28, 32)] },
   smith: { top: 6, pieces: [o16(5, 4, 0, -4), o16(6, 4, 16, -4), o16(7, 4, 32, -4), o16(1, 9, 0, 14), o16(0, 7, 16, 14), o16(2, 9, 32, 14), o16(6, 6, 16, 32)], emitters: [{ x: 24, y: 18, kind: 'fire' }, { x: 8, y: -4, kind: 'smoke' }] },
   stables: { top: 4, pieces: [o16(1, 4, 0, -4), o16(5, 7, 16, -4), o16(1, 4, 32, -4, true), o16(2, 10, 0, 14), o16(3, 10, 16, 14), o16(2, 10, 32, 14, true), ['mammoth', 0, 32, 16, 16, 8, 18], ['mammoth', 0, 48, 16, 16, 26, 24]] },
@@ -147,7 +147,12 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
     return { pix, top: r.top };
   }
   if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
-  for (const p of r.pieces) pix.blit(piece(p, team), p[5], r.top + p[6]);
+  r.pieces.forEach((p, i) => {
+    // back-row pieces step up and down a few pixels so a row of roofs isn't a flat repeat
+    const back = p[6] < 2 && p[3] === 16;
+    const lift = back ? [0, 3, 1, 2][(i + k.length) % 4] : 0;
+    pix.blit(piece(p, team), p[5], r.top + p[6] - lift);
+  });
   if (stage === 'built' && size >= 3 && k !== 'goldmine') {
     // team banners on the back corners break the tiled symmetry and say who owns it
     const flag = bannerPix(f, team);
