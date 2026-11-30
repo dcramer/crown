@@ -1503,3 +1503,7 @@ body {
   object-fit: cover;
   object-position: 50% 40%;
 }
+/* idle hint: warm light text, not grey on grey */
+.info-empty .hint {
+  color: #e8dcb8;
+}

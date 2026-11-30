@@ -399,7 +399,7 @@ export class Effects {
     // flames sized to the fire (small buildings never wear a pillar of flame); big tongues only on large, badly hurt buildings
     // few, long-lived tongues (each loops its own phase) instead of a stack of short stamps
     if (Math.random() < 0.05)
-      this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.9, 1.5), Math.min(1, Math.max(0.6, intensity * 0.66)) * rand(0.7, 1.1));
+      this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.9, 1.5), Math.min(0.62, Math.max(0.4, intensity * 0.42)) * rand(0.75, 1.15));
     if (Math.random() < 0.08) this.puff(pos.x + rand(-0.25, 0.25), pos.y + 1.4 * intensity, pos.z, true, rand(1.6, 2.2));
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
   }
