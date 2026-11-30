@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { explosionSprite, flameSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
+import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
@@ -388,7 +388,19 @@ export class Effects {
   }
 
   private fireLightT = 0;
+  /** A flickering pool of firelight on the ground under a burning building. */
+  private glowFx(x: number, z: number, scale: number) {
+    if (this.sfx.length > 260) return;
+    const m = fireGlowSprite();
+    m.scale.multiplyScalar(scale);
+    m.position.set(Math.round(x * 8) / 8, Math.round(0.6 * 8) / 8, z + 0.02);
+    (m.material as THREE.MeshBasicMaterial).opacity = rand(0.7, 1);
+    this.scene.add(m);
+    this.sfx.push({ m, t: 0, life: rand(0.5, 0.8), fps: 0, vy: 0, loop: false, glow: true } as never);
+  }
+
   burn(pos: THREE.Vector3, intensity: number) {
+    if (Math.random() < 0.07) this.glowFx(pos.x + rand(-0.3, 0.3), pos.z, Math.min(1.6, 0.8 + intensity * 0.4));
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
       this.fireLightT = performance.now();
@@ -526,6 +538,11 @@ export class Effects {
         mm.color.lerp(new THREE.Color(0xb4b4b4), dt * 0.8);
       }
       const n = f.m.userData.frames as number;
+      if (!n) {
+        // single-image effects (firelight): fade out over their life
+        (f.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - f.t / f.life) * 0.9;
+        continue;
+      }
       objectFrame(f.m, f.loop ? f.t * f.fps : Math.min(n - 1, (f.t / f.life) * n));
     }
     for (const f of this.flashes) {

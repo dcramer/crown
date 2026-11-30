@@ -509,6 +509,35 @@ const PUFF_N = 6,
  * frame to frame, lit from the upper left (white crown, grey body, dark underside),
  * then frays from its rim inward in random 2×2 tufts as it thins.
  */
+let fireGlowTex: THREE.Texture | null = null;
+/**
+ * Firelight on the ground: a 48×24 ellipse of warm light in three Bayer-dithered rings, drawn
+ * with additive blending so the grass, dirt and walls under a fire actually brighten.
+ */
+export function fireGlowSprite(): THREE.Mesh {
+  if (!fireGlowTex) {
+    const W = 48,
+      H = 24;
+    const p = new Pix(W, H);
+    const bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const d = Math.hypot((x + 0.5 - W / 2) / (W / 2), (y + 0.5 - H / 2) / (H / 2));
+        if (d >= 1) continue;
+        const b = (bay[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        const k = 1 - d;
+        // inner core solid, mid ring dithered, rim sparse
+        if (k > 0.55 || (k > 0.28 && b < 0.6) || b < k * 1.6) p.set(x, y, k > 0.55 ? 0x521604 : k > 0.28 ? 0x380e03 : 0x200802);
+      }
+    fireGlowTex = makeTexture(p.toCanvas());
+  }
+  const mat = new THREE.MeshBasicMaterial({ map: fireGlowTex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(48 / PPU, 24 / PPU, 1);
+  m.renderOrder = 0;
+  return m;
+}
+
 export function puffSprite(dark = false): THREE.Mesh {
   if (!puffTex) {
     const strip = new Pix(PUFF_S * PUFF_N, PUFF_S);
