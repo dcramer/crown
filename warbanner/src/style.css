@@ -1191,3 +1191,5 @@ img, canvas { image-rendering: pixelated; }
 
 .topbar button .pxt img, .topbar button { text-shadow: none !important; }
 .info-empty .hint { text-wrap: balance; }
+
+.menu-btn small { margin-left: 8px; }

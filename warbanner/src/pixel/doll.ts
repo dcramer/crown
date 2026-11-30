@@ -15,7 +15,7 @@ export const R = {
   skin: [0x99703b, 0xbc8b4d, 0xd3a061, 0xe2ad6e],
   // deeper, yellower than the grass so orcs stand out on the field
   // olive-yellow: reads as orc skin but stays clear of the grass hues
-  orc: [0x4e4a1e, 0x706a2c, 0x968e40, 0xbab25c],
+  orc: [0x5a501a, 0x847828, 0xac9e38, 0xd0c458],
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
   wood: [0x50391c, 0x93674d, 0xbc8b4d, 0xd3a061],
   leather: [0x50391c, 0x7a5434, 0x99703b, 0xbc8b4d],

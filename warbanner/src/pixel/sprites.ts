@@ -153,6 +153,44 @@ const shadowGeo = (() => {
   return g;
 })();
 
+const sootCache = new Map<string, THREE.Texture>();
+/** The whole building sheet with soot and scorch dithered over it (stage 1 light, 2 heavy). */
+function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
+  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols;
+  let t = sootCache.get(key);
+  if (!t) {
+    const c = document.createElement('canvas');
+    c.width = sheet.canvas.width;
+    c.height = sheet.canvas.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(sheet.canvas, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height);
+    const a = d.data;
+    const amt = stage === 1 ? 0.28 : 0.55;
+    for (let y = 0; y < c.height; y++)
+      for (let x = 0; x < c.width; x++) {
+        const o = (y * c.width + x) * 4;
+        if (!a[o + 3]) continue;
+        // clustered soot: blotches on a coarse hash, dithered at their edges
+        const h1 = Math.sin((x >> 2) * 12.99 + (y >> 2) * 78.23) * 43758.5;
+        const blot = h1 - Math.floor(h1);
+        const h2 = Math.sin(x * 3.1 + y * 7.7) * 9999;
+        const fine = h2 - Math.floor(h2);
+        if (blot < amt && (blot < amt * 0.6 || fine < 0.5)) {
+          const dark = fine < 0.35;
+          a[o] = dark ? 22 : 52;
+          a[o + 1] = dark ? 20 : 42;
+          a[o + 2] = dark ? 28 : 36;
+        }
+      }
+    ctx.putImageData(d, 0, 0);
+    t = makeTexture(c);
+    sootCache.set(key, t);
+  }
+  const clone = t.clone();
+  return clone;
+}
+
 /** A cast shadow cut from the building's own silhouette, offset to the lower right. */
 function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
   const src = sheet.canvas;
@@ -324,6 +362,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   // a dithered cast shadow to the lower right gives the compound some volume
   if (key !== 'oilpatch' && key !== 'oilrig') root.add(silhouetteShadow(sheet, body));
   const mat = body.material as THREE.MeshBasicMaterial;
+  const baseMap = mat.map!;
   let workT = 0;
   return {
     root,
@@ -343,7 +382,12 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       setCell(body, sheet, i, 0);
     },
     setTint(k: number) {
-      mat.color.setScalar(k);
+      // damage shows as opaque soot dithered over the art, not a muddy tint
+      const stage = k >= 1 ? 0 : k > 0.85 ? 1 : 2;
+      mat.map = stage ? sootTexture(sheet, stage) : baseMap;
+      mat.map.offset.copy(baseMap.offset);
+      mat.map.repeat.copy(baseMap.repeat);
+      mat.needsUpdate = true;
     },
   };
 }
@@ -391,17 +435,23 @@ export function puffSprite(dark = false): THREE.Mesh {
     radii.forEach((r, i) => {
       const cx = i * 16 + 8,
         cy = 8;
-      strip.ellipse(cx, cy, r + 1, r * 0.85 + 1, (x, y) => ((x + y) % 2 ? 0x9a9a9a : null));
-      strip.ellipse(cx, cy, r, r * 0.85, 0xcfcfcf);
-      strip.ellipse(cx + r * 0.3, cy + r * 0.3, r * 0.75, r * 0.6, 0x9a9a9a);
-      strip.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.45, r * 0.35, 0xf0f0f0);
+      // three overlapping lobes make an irregular billow; 4 greys from shadow to lit top
+      const lobes: [number, number, number][] = [
+        [-r * 0.45, r * 0.15, r * 0.7],
+        [r * 0.4, r * 0.2, r * 0.65],
+        [0, -r * 0.3, r * 0.75],
+      ];
+      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx, cy + dy, rr + 0.5, rr * 0.85 + 0.5, 0x8a8a8a);
+      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx, cy + dy - 0.5, rr * 0.8, rr * 0.7, 0xb4b4b4);
+      for (const [dx, dy, rr] of lobes) strip.ellipse(cx + dx - rr * 0.25, cy + dy - rr * 0.35, rr * 0.4, rr * 0.3, 0xdedede);
+      if (i === 3) for (let y = 0; y < 16; y++) for (let x = i * 16; x < i * 16 + 16; x++) if ((x * 7 + y * 3) % 5 === 0) strip.clear(x, y);
 
     });
     puffTex = makeTexture(strip.toCanvas());
   }
   const tex = puffTex.clone();
   tex.repeat.set(1 / 4, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x8a7c70 : 0xffffff });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, depthTest: false, depthWrite: false, color: dark ? 0x5e5650 : 0xffffff });
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(16 / PPU, 16 / PPU, 1);
   m.renderOrder = 11;

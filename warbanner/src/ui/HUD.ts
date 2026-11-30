@@ -120,7 +120,7 @@ export class HUD {
       this.res[k] = v;
       top.appendChild(cell);
     }
-    const menuBtn = h('button', 'menu-btn', 'Menu <small>F10</small>');
+    const menuBtn = h('button', 'menu-btn', 'Menu&nbsp;&nbsp;<small>F10</small>');
     menuBtn.onclick = () => this.toggleMenu();
     top.appendChild(menuBtn);
     this.root.appendChild(top);
