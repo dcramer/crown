@@ -177,7 +177,7 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
     };
     const fw = sheet.fw,
       fh = sheet.fh;
-    const n = stage === 1 ? 2 : 4;
+    const n = stage === 1 ? 4 : 7;
     const char = new Float32Array(c.width * c.height);
     const hole = new Uint8Array(c.width * c.height);
     for (let fy = 0; fy < c.height; fy += fh)

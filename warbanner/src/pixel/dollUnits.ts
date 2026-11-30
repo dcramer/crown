@@ -308,7 +308,8 @@ export const SAPPER: FigureSpec = {
 
 export const DRUDGE: FigureSpec = {
   squat: true,
-  mats: { o: R.orc, h: R.hide, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, t: R.team, f: R.fur, n: R.bone, g: R.gold },
+  // the vest is team colour: a Tuskborn crowd separates into red workers and dark-armoured warriors
+  mats: { o: R.orc, h: R.hide, b: R.team, l: R.hide, s: R.orc, w: R.steel, d: R.wood, t: R.team, f: R.fur, n: R.bone, g: R.gold },
   head: {
     down: P(4, 5, '..tttt..', '.tttttt.', 'oooooooo', '.okooko.', '.onoono.', '..oooo..'),
     up: P(4, 5, '..tttt..', '.tttttt.', 'oottttoo', '.oooooo.', '.oooooo.', '..oooo..'),

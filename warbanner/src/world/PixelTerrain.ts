@@ -15,9 +15,9 @@ const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
   // patch ramps sit halfway to the base ramp: gentle variation, not camouflage blotches
-  [0x56944d, 0x66a85a, 0x70bc66, 0x80c871],
+  [0x4a8442, 0x58964e, 0x64a85a, 0x72b466],
   [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
-  [0x66a85a, 0x76bc66, 0x80d074, 0x92db82],
+  [0x6aac5c, 0x7cc06a, 0x88d07a, 0x9ade8a],
 ];
 /** Trodden earth, dark→light. */
 const DIRT = [0x50391c, 0x7a5434, 0x93674d, 0xa87a58];
@@ -413,7 +413,9 @@ export class PixelTerrain {
         // with only gentle, hard-edged broad patches (no checkerboard seams)
         // meadow-scale variation: broad, gentle regions of lighter and darker sward
         const pn = this.noise(this.noiseB, x % (SIZE - 8), y % (SIZE - 8));
-        const patch = pn > 0.66 ? 1 : pn < 0.3 ? -1 : 0;
+        // broad lighter and darker swards (dithered along their edges) so open fields have shape
+        const pe = pn + (bayer(x, y) - 0.5) * 0.05;
+        const patch = pe > 0.62 ? 1 : pe < 0.36 ? -1 : 0;
         let k = 2 + patch * 0;
         if (hb < 0.16) k = 1; // darker blade
         else if (hb > 0.9) k = 3; // lit blade tip
@@ -554,6 +556,7 @@ export class PixelTerrain {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
             else if (ht < 0.04) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.027);
             else if (ht < 0.05) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.045);
+            else if (ht < 0.062) this.stamp(this.leafy[Math.floor(hash2(tx, tz, 60) * 3)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.056); // lone trees in the open
           }
         }
       }
