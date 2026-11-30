@@ -1496,3 +1496,10 @@ body {
   background-size: 46% auto;
   opacity: 0.32;
 }
+/* army roster icons: square, so the (wide, trimmed) portrait crops to the figure, not a sliver */
+.army img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
