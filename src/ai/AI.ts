@@ -61,10 +61,10 @@ export class AI {
   }
 
   /** Build orders handed out (worker -> when, where); a site never started is abandoned. */
-  private buildOrders = new Map<Unit, { t: number; key: string }>();
+  private buildOrders = new Map<Unit, { t: number; key: string; limit: number }>();
   private badSpots = new Set<string>();
 
-  /** Drop build orders whose worker never got a site going (unreachable or blocked spot). */
+  /** Drop build orders whose worker never got a site going in the time the walk should take (unreachable or blocked spot). */
   private expireBuildOrders() {
     for (const [w, o] of this.buildOrders) {
       const still = !w.dead && w.order.type === 'build';
@@ -72,7 +72,7 @@ export class AI {
         this.buildOrders.delete(w);
         continue;
       }
-      if (this.game.time - o.t > 90) {
+      if (this.game.time - o.t > o.limit) {
         this.badSpots.add(o.key);
         this.buildOrders.delete(w);
         w.command({ type: 'idle' } as never);
@@ -133,7 +133,9 @@ export class AI {
     const workers = this.units('worker');
     const tier = p.tier();
     const want = this.diff === 'easy' ? 8 : tier >= 2 ? 15 : 11;
-    if (workers.length < want && hall.built && hall.queue.length === 0 && p.foodUsed < p.foodCap && p.gold >= 400) hall.enqueue('unit', 'worker');
+    // workers respect the savings reserve (an expansion or tier-up), unless the town is short of them
+    const keepBack = this.saving && workers.length >= 8 ? this.reserve.gold : 0;
+    if (workers.length < want && hall.built && hall.queue.length === 0 && p.foodUsed < p.foodCap && p.gold - keepBack >= 400) hall.enqueue('unit', 'worker');
 
     const goldN = workers.filter((w) => w.order.type === 'gather' && w.order.res === 'gold').length;
     const lumberN = workers.filter((w) => w.order.type === 'gather' && w.order.res === 'lumber').length;
@@ -160,7 +162,9 @@ export class AI {
     const mine = this.game.nearestMine(hall.cx, hall.cz);
     const needExpand = !mine || mine.distTo(hall.cx, hall.cz) > 20 || mine.gold < 7000;
     const halls = p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).length;
-    this.saving = needExpand && halls < 3 && this.game.time - this.lastExpand > 120;
+    // keep the hall's cost in hand while a builder walks out to expand, or the army spends it
+    const expanding = p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'hall');
+    this.saving = needExpand && halls < 3 && (expanding || this.game.time - this.lastExpand > 120);
     this.reserve = this.saving ? { gold: 1200, lumber: 800, oil: 0 } : { gold: 0, lumber: 0, oil: 0 };
     // save up for the next tier
     const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && this.game.time > 560 ? 'castle' : null;
@@ -267,7 +271,9 @@ export class AI {
       cz = tc(spot[1]);
     ws.sort((a, b) => (a.carry ? 1 : 0) - (b.carry ? 1 : 0) || Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz));
     ws[0].command({ type: 'build', key, tx: spot[0], tz: spot[1] });
-    this.buildOrders.set(ws[0], { t: this.game.time, key: `${key}:${spot[0]},${spot[1]}` });
+    // time allowed to get a site going: the walk there (at a worker's pace) plus a minute's slack
+    const walk = Math.hypot(ws[0].pos.x - cx, ws[0].pos.z - cz) / Math.max(0.5, ws[0].def.speed);
+    this.buildOrders.set(ws[0], { t: this.game.time, key: `${key}:${spot[0]},${spot[1]}`, limit: 60 + walk * 1.6 });
     return true;
   }
 
