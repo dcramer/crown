@@ -598,7 +598,11 @@ export class Unit extends Entity {
     switch (this.gatherState) {
       case 'seek': {
         if (o.res === 'gold') {
-          if (!o.source || o.source.dead || o.source.gold <= 0) o.source = g.nearestMine(this.pos.x, this.pos.z) ?? undefined;
+          if (!o.source || o.source.dead || o.source.gold <= 0) {
+            // a spent mine sends its miners to the next one nearby, never on a trek across the map
+            const next = g.nearestMine(this.pos.x, this.pos.z);
+            o.source = next && next.distTo(this.pos.x, this.pos.z) < 40 ? next : undefined;
+          }
           if (!o.source) return this.idle();
           this.goAdjacent(o.source);
           this.gatherState = 'toSource';

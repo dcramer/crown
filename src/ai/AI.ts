@@ -147,13 +147,13 @@ export class AI {
     // rebalance: pull surplus lumberjacks onto gold
     if (goldN < goldWant - 1) {
       const lj = workers.find((w) => w.order.type === 'gather' && w.order.res === 'lumber' && !w.carry && !w.hidden);
-      const mine = this.game.nearestMine(hall.cx, hall.cz);
+      const mine = this.safeMine(hall);
       if (lj && mine) lj.command({ type: 'gather', res: 'gold', source: mine });
     }
     for (const w of workers) {
       if (w.hidden || w.order.type !== 'idle') continue;
       if (goldN < goldWant) {
-        const mine = this.game.nearestMine(hall.cx, hall.cz);
+        const mine = this.safeMine(hall);
         if (mine) {
           w.command({ type: 'gather', res: 'gold', source: mine });
           continue;
@@ -186,6 +186,20 @@ export class AI {
         if (spot && this.assignBuilder('hall', spot)) this.lastExpand = this.game.time;
       }
     }
+  }
+
+  /** Where our miners should dig: a mine by one of our halls, else the nearest one clear of enemy towers and halls. */
+  private safeMine(hall: Building): Building | null {
+    const p = this.player;
+    const foe = this.game.players[1 - p.team];
+    const halls = p.buildings.filter((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle'));
+    const threats = foe.buildings.filter((b) => !b.dead && (b.def.weapon || b.key === 'hall' || b.key === 'keep' || b.key === 'castle'));
+    const mines = this.game.entities.filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead && e.gold > 0);
+    const reach = (m: Building) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), m.tx, m.tz, m.size);
+    const near = (m: Building) => Math.min(...halls.map((h) => h.distTo(m.cx, m.cz)));
+    const home = mines.filter((m) => halls.length && near(m) < 24 && reach(m)).sort((a, b) => near(a) - near(b))[0];
+    if (home) return home;
+    return mines.filter((m) => reach(m) && !threats.some((t) => t.distTo(m.cx, m.cz) < 30)).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0] ?? null;
   }
 
   /** The closest untaken mine with enough gold left to be worth a new hall. */
@@ -526,21 +540,6 @@ export class AI {
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     // a starved side can't grow its army any further, so it fights with whatever it has
     const need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
-    if (army.length === 0 && this.starved && p.gold < UNITS.melee.cost.gold) {
-      // last stand: nothing left to buy, so the serfs take up arms (a few stay home to chop and repair)
-      const ws = this.units('worker').filter((w) => !w.hidden && !this.attackers.has(w));
-      const levy = ws.slice(3);
-      if (levy.length) {
-        for (const w of levy) {
-          this.attackers.add(w);
-          this.attackSent.set(w, this.game.time);
-        }
-        const e = this.enemyBase();
-        this.game.issueMove(levy, e.x, e.z, 'attackMove');
-      }
-      this.waveT = 60;
-      return;
-    }
     if (army.length < need) {
       this.waveT = 25;
       return;
