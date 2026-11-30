@@ -572,29 +572,43 @@ export function flameSprite(big = false): THREE.Mesh {
       [0.2, 0xf4e4a0],
       [0.1, 0xfffbe8], // white-hot core
     ];
+    // each frame is a main tongue plus two smaller side tongues of changing height and lean,
+    // drawn layer by layer across all three so they merge into one fire, not a single stamp
+    const side: [number, number, number, number][][] = [
+      [[4, 0.55, -1, 0.55], [12, 0.45, 1, 0.5]],
+      [[4, 0.42, -2, 0.5], [11, 0.62, 2, 0.55]],
+      [[5, 0.6, 0, 0.55], [12, 0.4, 1, 0.45]],
+      [[4, 0.5, -1, 0.5], [12, 0.58, 2, 0.55]],
+    ];
     for (let f = 0; f < 4; f++) {
       const ox = f * W;
-      for (const [k, col] of layers) {
-        const w = 6.5 * k + 0.5,
-          h = tall[f] * (0.35 + 0.65 * k);
-        const base = H - 1,
-          cx = ox + 8;
-        // teardrop: round belly at the bottom, tip leaning with the sway
-        strip.poly(
-          [
-            [cx - w, base - h * 0.28],
-            [cx - w * 0.6, base - h * 0.62],
-            [cx + sway[f] * k, base - h],
-            [cx + w * 0.6, base - h * 0.6],
-            [cx + w, base - h * 0.28],
-          ],
-          col,
-        );
-        strip.ellipse(cx, base - h * 0.25, w, h * 0.26, col);
-      }
-      // a couple of loose sparks above the tip
+      const base = H - 1;
+      const tongues: [number, number, number, number][] = [[8, 1, sway[f], 1], ...side[f]];
+      layers.forEach(([k, col], li) => {
+        for (const [tx, hf, sw, wf] of tongues) {
+          if (wf < 1 && li >= 4) continue; // side tongues have no white-hot core
+          const w = (6.5 * k + 0.5) * wf,
+            h = tall[f] * hf * (0.35 + 0.65 * k);
+          const cx = ox + tx;
+          // teardrop: round belly at the bottom, tip leaning with the sway
+          strip.poly(
+            [
+              [cx - w, base - h * 0.28],
+              [cx - w * 0.6, base - h * 0.62],
+              [cx + sw * k, base - h],
+              [cx + w * 0.6, base - h * 0.6],
+              [cx + w, base - h * 0.28],
+            ],
+            col,
+          );
+          strip.ellipse(cx, base - h * 0.25, w, h * 0.26, col);
+        }
+      });
+      // loose sparks and embers above the tips
       strip.set(ox + 8 + sway[f] * 2, H - tall[f] - 3, 0xe8c560);
       strip.set(ox + 6 - sway[f], H - tall[f] - 1, 0xe08a3a);
+      strip.set(ox + 3 + (f % 2), H - Math.round(tall[f] * 0.6) - 2, 0xe08a3a);
+      strip.set(ox + 12 - (f % 2), H - Math.round(tall[f] * 0.7) - 3, 0xe8c560);
     }
     flameTex = makeTexture(strip.toCanvas());
   }
