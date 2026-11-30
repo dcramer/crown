@@ -434,12 +434,13 @@ function penFloor(p: Pix, x: number, y: number, w: number, h: number, seed = 1) 
       const cx = Math.min(xx - x, x + w - 1 - xx),
         cy = Math.min(yy - y, y + h - 1 - yy);
       if (cx + cy < 3) continue;
-      let c = T4;
+      let c = T2;
       const n = hash2(xx, yy, seed);
       if (cx === 0 || cy === 0 || cx + cy === 3) c = T3;
-      else if (n < 0.04) c = T5;
-      else if (n > 0.95) c = GL;
-      else if (hash2(xx >> 1, yy, seed + 1) < 0.16) c = T2;
+      else if (n < 0.03) c = T5;
+      else if (n > 0.93) c = GL;
+      else if (hash2(xx >> 1, yy, seed + 1) < 0.2) c = T4;
+      else if (hash2(xx, yy >> 1, seed + 2) < 0.08) c = T1;
       p.set(xx, yy, c);
     }
 }
@@ -553,6 +554,22 @@ function bone(p: Pix, x: number, y: number, flip = false) {
   p.stamp(x, y, ['kk...kk', 'kwkkkwk', '.kwwwbk', 'kwkkkbk', 'kk...kk'], { k: K, w: W, b: S2 }, flip);
 }
 
+/** A golden haystack: a rounded mound with a lit crown and straw streaks. */
+function hornHay(p: Pix, x: number, y: number, w = 12, h = 10) {
+  layer(p, (l) => {
+    l.ellipse(x + w / 2, y + h * 0.62, w / 2, h * 0.62, T1);
+    for (let yy = y; yy < y + h; yy++)
+      for (let xx = x; xx < x + w; xx++) {
+        if (!l.has(xx, yy)) continue;
+        const ty = (yy - y) / h;
+        if (ty < 0.3 && !l.has(xx, yy - 1)) l.set(xx, yy, GL);
+        else if (ty > 0.8) l.set(xx, yy, T3);
+        else if ((xx * 3 + yy * 5) % 7 === 0) l.set(xx, yy, T2);
+        else if ((xx + yy * 2) % 9 === 0) l.set(xx, yy, GL);
+      }
+  });
+}
+
 /** A goat skull with curled horns on a stake. */
 function skullStake(p: Pix, x: number, y: number) {
   layer(p, (l) => {
@@ -568,12 +585,11 @@ function hornFarm(v: number): Pix {
   if (v === 0) {
     // hut back-left, drying rack beside it; the pen fills the front
     penFloor(p, 0, F + 9, 32, 23, 1);
-    rack(p, 18, F - 4);
+    hornHay(p, 19, F - 1, 12, 10);
     hut(p, 0, 18, 3);
     trough(p, 20, F + 11, 9);
     stakeFenceV(p, 30, F + 12, 14, 4);
-    goat(p, 1, F + 13, false, 'white');
-    goat(p, 17, F + 17, true, 'black');
+    goat(p, 8, F + 15, false, 'white');
     bone(p, 8, F + 24);
     stakeFence(p, 0, F + 25, 32, 3);
   } else if (v === 1) {
@@ -590,11 +606,10 @@ function hornFarm(v: number): Pix {
   } else {
     // hut centred, rack on the left; two goats penned in front
     penFloor(p, 0, F + 9, 32, 23, 7);
-    rack(p, 0, F - 2);
+    hornHay(p, 0, F, 12, 10);
     hut(p, 13, 18, 11);
     stakeFenceV(p, 30, F + 12, 14, 8);
-    goat(p, 0, F + 15, false, 'black');
-    goat(p, 16, F + 17, true, 'white');
+    goat(p, 14, F + 16, true, 'white');
     trough(p, 6, F + 23, 8);
     bone(p, 18, F + 13, true);
     stakeFence(p, 0, F + 25, 32, 8);

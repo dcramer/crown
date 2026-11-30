@@ -290,9 +290,14 @@ function unitShadow(w: number) {
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
   tex.repeat.set(1 / sheet.cols, 1 / sheet.rows);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: false });
+  // Alpha-tested (hard pixel edges, depth still written), but in the transparent pass: three.js
+  // draws every opaque object before any transparent one, so an opaque body was being drawn
+  // *under* its own 50% cast shadow, muddying every building and unit. In the transparent pass
+  // renderOrder applies, and bodies (>= 0) land on top of shadows (-3/-2).
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true });
   const mesh = new THREE.Mesh(quad, mat);
   mesh.scale.set(sheet.fw / PPU, sheet.fh / PPU, 1);
+  mesh.renderOrder = 1;
   return mesh;
 }
 

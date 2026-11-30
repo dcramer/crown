@@ -140,13 +140,15 @@ export function pixelizeHud(root: HTMLElement) {
   };
   const run = () => root.querySelectorAll(SEL).forEach(convert);
   run();
-  let queued = false;
-  new MutationObserver(() => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      run();
-    });
+  // Convert in the observer callback itself (a microtask, before the next paint), and only the
+  // elements that changed: a rAF delay let the plain text show for a frame on every HUD update.
+  new MutationObserver((recs) => {
+    const seen = new Set<Element>();
+    for (const r of recs) {
+      const el = r.target.nodeType === 1 ? (r.target as Element) : r.target.parentElement;
+      if (!el || seen.has(el) || !el.closest(SEL)) continue;
+      seen.add(el);
+      convert(el);
+    }
   }).observe(root, { subtree: true, childList: true, characterData: true });
 }
