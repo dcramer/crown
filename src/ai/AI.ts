@@ -25,6 +25,9 @@ export class AI {
   private rigTanker = new Set<Unit>();
   /** Hold resources back for an expansion or tier upgrade. */
   private saving = false;
+  /** Gold income has dried up (every reachable mine is spent or taken): fight with what we have. */
+  private starved = false;
+  private goldSeen = { amount: -1, t: 0 };
   private reserve = { gold: 0, lumber: 0, oil: 0 };
   /** Cost of the structure we want but cannot afford yet (army waits for it). */
   private blocked = { gold: 0, lumber: 0, oil: 0 };
@@ -165,23 +168,40 @@ export class AI {
     const halls = p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).length;
     // keep the hall's cost in hand while a builder walks out to expand, or the army spends it
     const expanding = p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'hall');
-    this.saving = needExpand && halls < 3 && (expanding || this.game.time - this.lastExpand > 120);
+    const next = needExpand && halls < 3 ? this.expansionTarget(hall) : null;
+    // only hold money back for an expansion that can actually happen
+    this.saving = expanding || (!!next && this.game.time - this.lastExpand > 120);
+    // no gold mined for two minutes: the map is dry for us, so stop hoarding and spend it all on the army
+    if (p.stats.gold !== this.goldSeen.amount) this.goldSeen = { amount: p.stats.gold, t: this.game.time };
+    this.starved = this.game.time - this.goldSeen.t > 120 && !expanding;
+    if (this.starved) this.saving = false;
     this.reserve = this.saving ? { gold: 1200, lumber: 800, oil: 0 } : { gold: 0, lumber: 0, oil: 0 };
     // save up for the next tier
     const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && this.game.time > 560 ? 'castle' : null;
-    if (tierUp && hall.queue.length === 0 && !this.saving) this.reserve = { ...BUILDINGS[tierUp].cost };
+    if (tierUp && hall.queue.length === 0 && !this.saving && !this.starved) this.reserve = { ...BUILDINGS[tierUp].cost };
     if (workers.length < Math.min(want, 6)) this.reserve.gold += 400;
-    if (needExpand && halls < 3 && this.game.time - this.lastExpand > 120 && p.gold >= 1200 && p.lumber >= 800) {
-      const next = this.game.entities
-        .filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead && e.gold > 4000)
-        .filter((m) => !p.buildings.some((b) => (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') && b.distTo(m.cx, m.cz) < 18))
-        .filter((m) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), m.tx, m.tz, m.size))
-        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-      if (next) {
+    if (next && this.game.time - this.lastExpand > 120 && p.gold >= 1200 && p.lumber >= 800) {
+      {
         const spot = this.findSpot('hall', next.cx, next.cz, 6, 11);
         if (spot && this.assignBuilder('hall', spot)) this.lastExpand = this.game.time;
       }
     }
+  }
+
+  /** The closest untaken mine with enough gold left to be worth a new hall. */
+  private expansionTarget(hall: Building): Building | null {
+    const p = this.player;
+    const foe = this.game.players[1 - p.team];
+    const isHall = (b: Building) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle');
+    return (
+      this.game.entities
+        .filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead && e.gold > 4000)
+        .filter((m) => !p.buildings.some((b) => isHall(b) && b.distTo(m.cx, m.cz) < 18) && !foe.buildings.some((b) => isHall(b) && b.distTo(m.cx, m.cz) < 18))
+        // a mine whose hall site was abandoned (unreachable, blocked) is not tried again
+        .filter((m) => ![...this.badSpots].some((k) => k.startsWith('hall:') && ((xz) => Math.hypot(tc(xz[0]) - m.cx, tc(xz[1]) - m.cz) < 14 * TILE)(k.slice(5).split(',').map(Number))))
+        .filter((m) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), m.tx, m.tz, m.size))
+        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0] ?? null
+    );
   }
 
   /** Retarget fighters onto the most wounded enemy unit in (or near) their reach. */
@@ -504,7 +524,23 @@ export class AI {
       return;
     }
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
-    const need = Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
+    // a starved side can't grow its army any further, so it fights with whatever it has
+    const need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
+    if (army.length === 0 && this.starved && p.gold < UNITS.melee.cost.gold) {
+      // last stand: nothing left to buy, so the serfs take up arms (a few stay home to chop and repair)
+      const ws = this.units('worker').filter((w) => !w.hidden && !this.attackers.has(w));
+      const levy = ws.slice(3);
+      if (levy.length) {
+        for (const w of levy) {
+          this.attackers.add(w);
+          this.attackSent.set(w, this.game.time);
+        }
+        const e = this.enemyBase();
+        this.game.issueMove(levy, e.x, e.z, 'attackMove');
+      }
+      this.waveT = 60;
+      return;
+    }
     if (army.length < need) {
       this.waveT = 25;
       return;
