@@ -57,6 +57,15 @@ const G: Record<string, string[]> = {
   '·': ['.', '.', '.', '#', '.', '.', '.'],
   '—': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
   '…': ['.....', '.....', '.....', '.....', '.....', '.....', '#.#.#'],
+  ';': ['..', '..', '.#', '..', '..', '.#', '#.'],
+  '=': ['....', '....', '####', '....', '####', '....', '....'],
+  '"': ['#.#', '#.#', '...', '...', '...', '...', '...'],
+  '[': ['##', '#.', '#.', '#.', '#.', '#.', '##'],
+  ']': ['##', '.#', '.#', '.#', '.#', '.#', '##'],
+  '<': ['...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#'],
+  '>': ['#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...'],
+  '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
+  '*': ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
   F1: [],
 };
 
@@ -96,7 +105,7 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
   return { url, w: w * scale, h: h * scale };
 }
 
-const SEL = '.topbar, .console, .messages, .tip, .cmd, .status';
+const SEL = '.topbar, .console, .messages, .tip, .cmd, .status, .modal, .menu-panel, .foot';
 
 /** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
 export function pixelizeHud(root: HTMLElement) {
@@ -109,7 +118,7 @@ export function pixelizeHud(root: HTMLElement) {
       if (!parent || parent.closest('.pxt')) continue;
       const style = getComputedStyle(parent);
       // resource counters get the big 3x digits; everything else 2x so it fits its panel
-      const scale = parent.closest('.topbar') && !parent.closest('button') ? 3 : 2;
+      const scale = parent.closest('h1') ? 6 : parent.closest('h2') || parent.closest('.go') ? 3 : parent.closest('.topbar') && !parent.closest('button') ? 3 : 2;
       // one image per word, so long lines still wrap like text
       const span = document.createElement('span');
       span.className = 'pxt';

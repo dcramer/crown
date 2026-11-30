@@ -63,6 +63,7 @@ function menu() {
     </div>
     <div class="foot">One map · 1 versus 1 · Gold, lumber &amp; oil · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
+  void import('./ui/pixelFont').then((m) => m.pixelizeHud(el));
   el.querySelectorAll<HTMLElement>('.fcard').forEach((c) => {
     c.onclick = () => {
       faction = c.dataset.f as Faction;

@@ -32,7 +32,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: s
 const RES_ICON = {
   gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
   lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
-  oil: `<svg viewBox="0 0 32 32"><path d="M16 3c6 9 10 13 10 18a10 10 0 0 1-20 0c0-5 4-9 10-18z" fill="#141418" stroke="#6a6a7a"/><path d="M11 20c0 4 2 6 5 6" stroke="#8a8aa0" stroke-width="2" fill="none"/></svg>`,
+  oil: `<svg viewBox="0 0 32 32"><path d="M16 3c6 9 10 13 10 18a10 10 0 0 1-20 0c0-5 4-9 10-18z" fill="#2c4256" stroke="#a8c4d8"/><path d="M11 20c0 4 2 6 5 6" stroke="#d0e4f0" stroke-width="2" fill="none"/></svg>`,
   food: `<svg viewBox="0 0 32 32"><path d="M6 14h20l-2 12H8z" fill="#8a5a2a" stroke="#3a2210"/><circle cx="12" cy="12" r="4" fill="#d8402a"/><circle cx="19" cy="11" r="4.5" fill="#e6b830"/><path d="M15 10c2-4 6-5 8-4" stroke="#4a8a2a" stroke-width="2" fill="none"/></svg>`,
 };
 
@@ -449,11 +449,12 @@ export class HUD {
     const key = 'multi' + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
-    this.info.innerHTML = `<div class="multi">${sel
+    const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
+    this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi-kinds">${kinds.map(([n, c]) => `<span>${c} ${n}</span>`).join('')}</div><div class="multi">${sel
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
-        return `<div class="chip" data-id="${e.id}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip" data-id="${e.id}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -496,8 +497,7 @@ export class HUD {
         extra += `<div class="prog"><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div><small>${label}</small></div><div class="queue">${b.queue
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? portrait('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? portrait('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
-      } else if (own && (b.def.food ?? 0) > 1) extra += `<div class="carry">Food <b>${this.me.foodUsed} / ${this.me.foodCap}</b> <i>${RES_ICON.food}</i></div>`;
-      else if (own && b.def.accepts) extra += `<div class="carry">Accepts ${b.def.accepts.join(', ')}</div>`;
+      }
       if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
@@ -774,14 +774,17 @@ export class HUD {
 
   private buildMenu() {
     const el = h('div', 'modal hidden');
-    el.innerHTML = `<div class="panel"><h2>Game Menu</h2>
-      <button data-a="resume">Return to Game</button>
-      <button data-a="speed">Game Speed: <span class="sp">Normal</span></button>
-      <button data-a="music">Music: <span class="mu">On</span></button>
-      <button data-a="voice">Voices: <span class="vo">On</span></button>
+    el.innerHTML = `<div class="panel game-menu"><h2>Game Menu</h2>
+      <button data-a="resume" class="primary">Return to Game</button>
+      <div class="menu-group">
+      <button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>
+      <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
+      <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="help">How to Play</button>
-      <button data-a="restart">Restart Scenario</button>
-      <button data-a="quit">Quit to Main Menu</button></div>`;
+      </div>
+      <div class="menu-group danger-group">
+      <button data-a="restart" class="danger">Restart Scenario</button>
+      <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
         const g = this.game;
