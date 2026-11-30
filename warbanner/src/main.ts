@@ -46,6 +46,7 @@ function menu() {
   const card = (f: Faction, blurb: string) =>
     `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
   el.innerHTML = `
+    <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
     <div class="logo"></div>
     <div class="tagline">Crown &amp; Horn</div>
     <div class="menu-panel">
@@ -63,6 +64,33 @@ function menu() {
     </div>
     <div class="foot">One map · 1 versus 1 · Gold, lumber &amp; oil · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
+  // key art: each faction's seat of power with its champion, drawn from the game's own sprites
+  void Promise.all([import('./pixel/sprites'), import('./pixel/palette')]).then(([sp, pal]) => {
+    // same colour grade as the game view, so team cyan reads as Crown blue
+    const graded = (c: HTMLCanvasElement) => {
+      const ctx = c.getContext('2d')!;
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      for (let i = 0; i < d.data.length; i += 4) {
+        if (!d.data[i + 3]) continue;
+        const [r, g, b] = pal.grade(d.data[i], d.data[i + 1], d.data[i + 2]);
+        d.data[i] = r;
+        d.data[i + 1] = g;
+        d.data[i + 2] = b;
+      }
+      ctx.putImageData(d, 0, 0);
+      return c;
+    };
+    const put = (side: string, f: Faction, team: number, hall: string, champ: string) => {
+      const host = el.querySelector(`.keyart .${side}`)!;
+      const b = graded(sp.portraitCanvas('building', hall, f, team));
+      const u = graded(sp.portraitCanvas('unit', champ, f, team));
+      b.className = 'ka-hall';
+      u.className = 'ka-champ';
+      host.append(b, u);
+    };
+    put('crown', 'crown', 0, 'castle', 'cavalry');
+    put('horn', 'horn', 1, 'castle', 'cavalry');
+  });
   void import('./ui/pixelFont').then((m) => {
     const logo = m.pixelLogo('Tuskmarch', 13);
     el.querySelector('.logo')!.innerHTML = `<img src="${logo.url}" width="${logo.w}" height="${logo.h}" alt="Tuskmarch"/>`;

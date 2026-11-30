@@ -2267,3 +2267,55 @@ body.theme-horn .production {
 .info .stats {
   grid-template-columns: repeat(5, auto) !important;
 }
+
+/* title key art: the two seats of power flank the logo, each with its mounted champion */
+.keyart {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.keyart .side {
+  position: absolute;
+  bottom: 9%;
+  width: 34vw;
+  height: 70vh;
+}
+.keyart .crown {
+  left: 1vw;
+}
+.keyart .horn {
+  right: 1vw;
+}
+.keyart canvas {
+  position: absolute;
+  image-rendering: pixelated;
+  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
+}
+.keyart .ka-hall {
+  bottom: 0;
+  width: auto;
+  height: 62vh;
+}
+.keyart .ka-champ {
+  bottom: 0;
+  height: 26vh;
+  width: auto;
+}
+.keyart .crown .ka-hall {
+  left: 0;
+}
+.keyart .crown .ka-champ {
+  left: 21vw;
+}
+.keyart .horn .ka-hall {
+  right: 0;
+}
+.keyart .horn .ka-champ {
+  right: 21vw;
+  transform: scaleX(-1);
+}
+.title > :not(.keyart):not(.foot) {
+  position: relative;
+  z-index: 1;
+}
