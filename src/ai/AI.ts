@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, researchCost, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
+import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -584,7 +584,7 @@ export class AI {
     for (const r of wants) {
       if (p.researched.has(r) || this.game.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
-      if (!at || !this.canSpend(researchCost(p.faction, r), true)) continue;
+      if (!at || !this.canSpend(RESEARCH[r].cost, true)) continue;
       if (at.enqueue('research', r) === null) return;
     }
   }

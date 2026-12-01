@@ -42,6 +42,8 @@ export const RIME = {
   /** The Thinning: share of every spell's cost, and aether per unit dying on rime. */
   castShare: 0.3,
   deathPay: 3,
+  /** And a trickle from the rime itself, the sky thinning over the frost: aether a second for each tile of their rime. */
+  perTile: 0.001,
   /** The Cold Maw bites the living for a quarter of what it takes from walls. */
   mawOnUnits: 0.25,
   whiteout: 12,
@@ -65,6 +67,8 @@ export class Rime {
   /** Per tile: how many sources cover it, and whose rime it is (team + 1; 0 for none). */
   readonly cover = new Uint16Array(N * N);
   readonly owner = new Uint8Array(N * N);
+  /** Tiles of rime each side holds (kept at the front as tiles freeze and thaw). */
+  readonly tiles: number[];
   /** Bumped whenever a tile freezes or thaws (the overlay redraws from `owner`). */
   version = 0;
   /** Any Rimebound side in the match: everything here is skipped when not. */
@@ -90,6 +94,7 @@ export class Rime {
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'rime');
     this.favour = game.players.map(() => 0);
+    this.tiles = game.players.map(() => 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -106,6 +111,7 @@ export class Rime {
   private inc(i: number, team: Team) {
     if (this.cover[i]++ === 0) {
       this.owner[i] = team + 1;
+      this.tiles[team]++;
       this.version++;
       this.acc = Math.imul(this.acc ^ (i * 2 + 1), 0x01000193);
     }
@@ -113,6 +119,7 @@ export class Rime {
   private dec(i: number) {
     if (this.cover[i] === 0) return;
     if (--this.cover[i] === 0) {
+      this.tiles[this.owner[i] - 1]--;
       this.owner[i] = 0;
       this.version++;
       this.acc = Math.imul(this.acc ^ (i * 2), 0x01000193);
@@ -345,6 +352,11 @@ export class Rime {
       p.stats.oil += spent * RIME.castShare;
       this.addFavour(p.team, spent * RIME.hand.perAether);
     }
+  }
+
+  /** The Thinning's own trickle for a side, aether a second: the sky thins over their frost. */
+  trickle(team: Team) {
+    return this.active && this.game.players[team].faction === 'rime' ? this.tiles[team] * RIME.perTile : 0;
   }
 
   /** A unit dying on rime feeds the side whose rime it is. */

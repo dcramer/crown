@@ -269,7 +269,19 @@ function houndPelt(src: Pix): Pix {
 }
 
 /** The Wearer: the troll's hide gone corpse-grey, its hair a crust of rime, spikes of ice on the shoulders. */
-function wearerFrom(src: Pix): Pix {
+function wearerFrom(src: Pix, loll = 0): Pix {
+  // the head lolls as it walks, as if nobody inside is holding it up (the troll's head sits in rows 0–6, columns 10–21)
+  if (loll) {
+    // on a copy: the troll's frames are shared with the lair trolls
+    const head = src;
+    src = src.clone();
+    for (let y = 0; y <= 6; y++) for (let x = 10; x <= 21; x++) src.px[y * src.w + x] = 0;
+    for (let y = 0; y <= 6; y++)
+      for (let x = 10; x <= 21; x++) {
+        const v = head.px[y * head.w + x];
+        if (v) src.set(x + loll, y + (loll > 1 && y < 4 ? 1 : 0), v & 0xffffff);
+      }
+  }
   let top = src.h;
   for (let i = 0; i < src.px.length; i++) if (src.px[i] && TROLL_SKIN.includes(src.px[i] & 0xffffff)) top = Math.min(top, Math.floor(i / src.w));
   const p = swap(
@@ -474,7 +486,7 @@ const SETS: FrameSet[] = [
  * the Barrow Hound (cavalry), the Cold Maw (siege), the Wearer and the Mouth's Hand. Null for anything else.
  */
 export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i)) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
+  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
   if (!draw) return null;
   const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
   const frames: Pix[][] = [];

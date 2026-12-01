@@ -8,6 +8,8 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
+import { flipX } from '../mw';
+import { feedsFour } from './gags';
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
 import { rimeWall } from './rime';
@@ -202,7 +204,9 @@ function cottage(p: Pix, x: number, w: number, roofKind: 'tile' | 'thatch', door
   timber(p, x + 1, F + 5, w - 2, 9, 5);
   sill(p, x + 1, F + 13, w - 2);
   const dx = door === 'left' ? x + 3 : x + w - 9;
-  plankDoor(p, dx, F + 7, 6, 10, roofKind === 'thatch');
+  // (soldier-sized, under a lintel beam: at 6×10 a knight stood as tall as the eaves)
+  plankDoor(p, dx, F + 3, 7, 14, roofKind === 'thatch');
+  p.rect(dx - 1, F + 2, 9, 1, T3);
   box(p, dx - 1, F + 16, 8, 2, S2);
   const wx = door === 'left' ? x + w - 8 : x + 4;
   window(p, wx, F + 7, true, roofKind === 'thatch');
@@ -475,7 +479,7 @@ function hut(p: Pix, x: number, w: number, seed: number) {
   });
   hideDome(p, cx, 2, w / 2, 12, seed);
   layer(p, (l) => l.rect(Math.round(cx) - 2, 2, 4, 2, T5));
-  doorway(p, Math.round(cx) - 3, F + 4, 7, 9);
+  doorway(p, Math.round(cx) - 4, F + 2, 8, 12);
 }
 
 /** Pen floor: trampled earth with droppings and straw, no ink so it sits on the grass. */
@@ -707,7 +711,11 @@ function hornFarm(v: number): Pix {
 /** 32×(32+FARM_TOP) farm art for one of three variants. Reds are team colour. */
 export function farmSprite(f: Faction, variant: number): Pix {
   // (the Tuskborn draw six plots: with three, a base of goat pens repeated one hut and goat)
-  return f === 'crown' ? crownFarm(mod(variant, 6)) : hornFarm(mod(variant, 6));
+  const p = f === 'crown' ? crownFarm(mod(variant, 6)) : hornFarm(mod(variant, 6));
+  // (PARODY.md: the sign post with four notches: it feeds four)
+  feedsFour(p, 0, FARM_TOP + 29);
+  // variants 6-11 are the same plots mirrored: a base of farms repeated the same few huts
+  return mod(variant, 12) >= 6 ? flipX(p) : p;
 }
 
 // ---------------------------------------------------------------------------

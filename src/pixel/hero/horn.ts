@@ -4,6 +4,7 @@
  * 1px ink outlines. Every mass is drawn on its own layer and outlined, then stacked
  * back to front. Reds are the team colour and appear only on hides, banners and paint.
  */
+import { goldSlot, roofFire } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
@@ -672,6 +673,7 @@ function greatHall(): Pix {
   banner(p, 6, 58, 25);
   torch(p, 18, 82);
   torch(p, 45, 82);
+  goldSlot(p, 15, 63);
   return p;
 }
 
@@ -1402,6 +1404,7 @@ function alchemistDen(): Pix {
     l.line(32, 42, 33, 34, B8);
     l.line(33, 34, 29, 30, B8);
   });
+  roofFire(p, 13, 15);
   return p;
 }
 

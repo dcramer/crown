@@ -18,6 +18,7 @@ export const ACTIONS = {
   warTable: ['The war table', 'Backquote'],
   faster: ['Game speed up', 'Equal'],
   slower: ['Game speed down', 'Minus'],
+  ping: ['Ping the map (then click; or Alt + click)', 'F3'],
 } as const;
 export type Action = keyof typeof ACTIONS;
 

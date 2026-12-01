@@ -4,7 +4,8 @@
  * signaling API (in memory). Each page's side is played by the scripted player (`&bot=1`,
  * src/core/ScriptBot.ts) through the command layer, exactly as a person's clicks are. Both machines
  * report their state hash every second of game time; the host compares them as it would in any match,
- * and this script compares every hash the two pages have in common at the end.
+ * and this script compares every hash the two pages have in common at the end. At the start the host
+ * pings the map, and only the host, its allies and observers may show it.
  *
  *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--observers 1] [--drop] [--shots dir]
  *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
@@ -117,7 +118,17 @@ const state = (p) =>
 
 let dropped = false;
 let failed = '';
-for (;;) {
+
+// a ping from the host travels the lockstep stream: the host, its allies and the observers show it, its foes never do
+const pinger = await host.evaluate(() => {
+  input.ping(128, 128);
+  return game.localTeam;
+});
+await new Promise((r) => setTimeout(r, 1500));
+const pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, shown: input.pings.shown, want: game.opts.spectate || game.allied(game.localTeam, t) ? 1 : 0 }), pinger)));
+if (pinged.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
+else log(`ping from side ${pinger}: shown on ${pinged.filter((x) => x.shown).length} of ${pinged.length} machines, as it should be`);
+while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
   const live = dropped ? pages.slice(0, -1) : pages;
   const s = await Promise.all(live.map(state));

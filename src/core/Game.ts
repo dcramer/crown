@@ -91,6 +91,8 @@ export interface HudLike {
   /** `watch`: the match goes on without this player, who may stay and watch it. */
   showEnd(won: boolean, watch?: boolean): void;
   update(dt: number): void;
+  /** A side pinged the map (a `ping` command): presentation only, never read back by the sim. */
+  ping?(team: Team, x: number, z: number): void;
 }
 
 export class Game {
@@ -403,6 +405,8 @@ export class Game {
           a += (cy.oil ?? 0) * n * ley;
         }
       }
+      // the Rimebound draw a trickle of aether from the sky thinning over their rime
+      a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
       a *= p.harvestBonus;
       p.gold += g * step;
