@@ -230,7 +230,7 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.62, 64) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
+          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
         }
       }
     frames.push(row);
@@ -253,7 +253,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.62, 64), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -270,7 +270,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.62, 64), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -365,7 +365,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
         } else {
           // death: a white hit-flash, then the body keeled over, then darker
           const body = strip(d.walk[D], 0);
-          if (i === 0) row.push(tint(body, 0.62, 64));
+          if (i === 0) row.push(tint(body, 0.7, 40));
           else {
             const foot = d.foot ?? C - 1;
             row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));
