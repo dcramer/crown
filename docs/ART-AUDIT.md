@@ -3,22 +3,23 @@
 Written 2026-11-30, against `b58198d` (2× default at 1080p, 1× minimum zoom, unlimited selection).
 Every capture comes from `tools/audit/capture.mjs` (see `tools/audit/README.md`); the crops here
 are cut from those runs with `tools/audit/crop.py`. Items are ranked by how bad they look in
-normal play at 2× and 1×, worst first. **Status** says what this pass did about each.
+normal play at 2× and 1×, worst first. **Status** says what this pass did about each; each
+section ends with the fix and an after capture taken at the same spot.
 
 | # | Problem | Where | Status |
 | --- | --- | --- | --- |
-| 1 | Horses and boars don't read as animals | `src/pixel/dollUnits.ts` | Open |
-| 2 | Infantry too big for the tiles and buildings | `src/pixel/doll.ts`, `dollUnits.ts` | Open |
-| 3 | Command card: tiny icons, giant hotkeys, invisible disabled buttons | `HUD.ts`, `style.css` | Open |
-| 4 | Info panel: empty slab, mismatched group counts, clipped queue | `HUD.ts`, `style.css` | Open |
-| 5 | Two type systems; cheap mustard menu buttons; stale help text | `style.css`, `HUD.ts` | Open |
-| 6 | Alerts and tooltips unreadable over the map | `style.css` | Open |
-| 7 | Death is a white flash and a sprite turned on its side | `mwUnits.ts` | Open |
-| 8 | Crown scout (ornithopter) reads as a "+" | `mwUnits.ts` | Open |
-| 9 | Terrain still cartoony (DESIGN §6) | `PixelTerrain.ts` | Open |
+| 1 | Horses and boars don't read as animals | `src/pixel/mounts.ts` (new) | Fixed |
+| 2 | Infantry too big for the tiles and buildings | `src/pixel/doll.ts`, `dollUnits.ts` | Fixed |
+| 3 | Command card: tiny icons, giant hotkeys, invisible disabled buttons | `HUD.ts`, `icons.ts`, `style.css` | Fixed |
+| 4 | Info panel: empty slab, mismatched group counts, clipped queue | `HUD.ts`, `style.css` | Fixed |
+| 5 | Two type systems; cheap mustard menu buttons; stale help text | `pixelFont.ts`, `style.css`, `HUD.ts` | Fixed |
+| 6 | Alerts and tooltips unreadable over the map | `style.css` | Fixed |
+| 7 | Death is a white flash and a sprite turned on its side | `mw.ts`, `mwUnits.ts` | Fixed |
+| 8 | Crown scout (ornithopter) reads as a "+" | `mwUnits.ts` | Fixed |
+| 9 | Terrain still cartoony (DESIGN §6) | `PixelTerrain.ts` | Partly fixed (colour and outlines) |
 | 10 | Map letterboxed in black at 1× | `Renderer.ts`, map size | Open (256-map work on `main` fixes it) |
 | 11 | Only four views; diagonals reuse the side view | `mwUnits.ts` | Open |
-| 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Open |
+| 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Fixed |
 
 ---
 
@@ -36,6 +37,17 @@ art, so it's the first thing a player sees.
 ![Tusk Rider, all facings](art-audit/01-boar-before.png)
 ![Main menu key art](art-audit/01-menu-knight-before.png)
 
+**Fix.** Both mounts moved to `src/pixel/mounts.ts` and were redrawn:
+
+- **Warhorse.** A bay destrier with an arched neck and a long head under a steel forehead plate. It has a deep chest, a tail and slender jointed legs (hocks bend back), and wears a team saddle-cloth instead of a full caparison.
+- **War-boar.** Humped and bristling, with a wedge head carried low, a pink snout and tusks.
+- **Legs.** Plotted per row from x positions, so the mounts walk in four poses (stand, stride, passing with a hoof lifted, opposite stride) in front, back and side views.
+- **Coat colour.** The coat stays below the red→team hue-swap threshold in `toCyan`, so it isn't recoloured.
+
+![Knight after](art-audit/01-knight-after.png)
+![Tusk Rider after](art-audit/01-boar-after.png)
+![Main menu after](art-audit/01-menu-knight-after.png)
+
 ## 2. Infantry are too big
 
 A footman is 17–18 px tall on 16 px tiles, a head taller than a tile, and wider than a tile with
@@ -44,6 +56,12 @@ next to a 3×3 barracks (48 px) a soldier is a third of the building's height. M
 ships are big on purpose and stay as they are.
 
 ![Lineup at 2×](art-audit/02-lineup-2x-before.png)
+
+**Fix.** Infantry lose a leg row and a body row. `figure()` takes the row out of the torso, the
+weapon arm and robes, so a footman stands about 15 px instead of 17 (about 12% smaller). Heads keep their size, so units still read at
+1×. Squat workers and sappers drop one more leg row. Riders, mounts, siege and ships are unchanged.
+
+![Lineup at 2× after](art-audit/02-lineup-2x-after.png)
 
 ## 3. Command card
 
@@ -54,6 +72,15 @@ ships are big on purpose and stay as they are.
 - The 3×3 grid leaves a dead band under it.
 
 ![Command card](art-audit/03-command-card-before.png)
+
+**Fix.**
+
+- The card is a raised 3×3 wing that mirrors the minimap, with square buttons.
+- Icons come from the new `cmdIcon()` in `icons.ts`: the sprite cropped tight and drawn at the largest whole-number scale that fits a 64 px box, shown 1:1.
+- The hotkey sits in a corner tab.
+- Unavailable commands are greyed but legible, and "Esc" fits.
+
+![Command card after](art-audit/03-command-card-after.png)
 
 ## 4. Info panel
 
@@ -66,6 +93,16 @@ ships are big on purpose and stay as they are.
 ![Training queue clipped](art-audit/04-queue-clipped-before.png)
 ![Single unit](art-audit/04-single-before.png)
 
+**Fix.**
+
+- **Idle.** The crest, ledger and army roster sit in one row, and the production list (up to three jobs) sits on the right of the same panel.
+- **One unit or building.** A larger integer-scaled portrait; name, health, stats and description; and a side column for training progress, the queue (nothing clipped), mana and cargo.
+- **Chips and grouped chips.** All counts are the same size.
+
+![Grouped selection after](art-audit/04-group-chips-after.png)
+![Building with a queue after](art-audit/04-queue-after.png)
+![Single unit after](art-audit/04-single-after.png)
+
 ## 5. Two type systems, cheap menu buttons
 
 The HUD uses the pixel font, but the game menu, field manual and end screens use Cinzel and
@@ -76,6 +113,16 @@ Its right column is half empty.
 ![Game menu](art-audit/05-game-menu-before.png)
 ![Field manual](art-audit/05-help-before.png)
 
+**Fix.**
+
+- **Font.** The pixel font gains lowercase letters with two-row descenders. Every word in the game uses it in mixed case: HUD, game menu, field manual, end screen, hover names and floating text. The title screen keeps Cinzel and Alegreya.
+- **Dialogs.** Text sits on dark wells inside the stone panel. Buttons are dark beveled slots: the primary one is gold-edged, the destructive ones are dark red.
+- **Field manual.** It no longer claims a nine-unit limit and explains grouped selections.
+- **Stylesheet.** One consolidated sheet (about 1,300 lines, by component) replaces about 2,600 lines of stacked override passes.
+
+![Game menu after](art-audit/05-game-menu-after.png)
+![Field manual after](art-audit/05-help-after.png)
+
 ## 6. Alerts and tooltips over the map
 
 Alert lines ("Not enough food", "Our forces are under attack!") are pixel text with no backing:
@@ -85,6 +132,11 @@ the HUD frame's edge.
 ![Alerts](art-audit/06-messages-before.png)
 ![Tooltip](art-audit/06-tooltip-before.png)
 
+**Fix.** Each alert sits on its own dark strip, and the tooltip is a framed board right above the
+command card that is sized to its text.
+
+![Alerts after](art-audit/06-messages-after.png)
+
 ## 7. Death animation
 
 Death flashes the whole sprite white, then shows the standing sprite rotated 90°, first plain and
@@ -93,12 +145,22 @@ as a glitch, and in a big battle the field fills with sideways soldiers.
 
 ![Death frames, every facing](art-audit/07-death-before.png)
 
+**Fix.** `fallen()` in `mw.ts` turns the body on its side, flattens it by the camera's tilt and
+lays it on the foot line, with a dark stain under it in the last frame. The hit flash is softer.
+
+![Death frames after](art-audit/07-death-after.png)
+
 ## 8. Crown scout
 
 The ornithopter is drawn from straight above as a thin cross. Every other unit is drawn in the
 oblique view, so at 1× it reads as a "+" and at 3× as a weathervane.
 
 ![Ornithopter](art-audit/08-ornithopter-before.png)
+
+**Fix.** Redrawn in the oblique view: a wooden hull with a glazed cockpit under canvas wings that
+beat between two frames.
+
+![Ornithopter after](art-audit/08-ornithopter-after.png)
 
 ## 9. Terrain still cartoony
 
@@ -112,6 +174,24 @@ oblique view, so at 1× it reads as a "+" and at 3× as a weathervane.
 Units and buildings compete with the ground instead of standing on it.
 
 ![Terrain at 3×](art-audit/09-terrain-before.png)
+
+**Fix (partial).** The land gets a grade at the pixel write, `terrainGrade()` in `PixelTerrain.ts`, so the terrain's structure doesn't change:
+
+- greens lean to olive and moss and lose a third of their saturation;
+- earth leans to umber;
+- the water loses some glare;
+- the black ink around trees, rocks and bushes becomes a deep shadow-green.
+
+The minimap's woods follow. The units now stand out from the ground.
+
+Still open, for after the elevation work on `main` lands:
+
+- ground-type blending (heath, scree, snow);
+- slope shading;
+- forest species and depth;
+- reeds and river banks.
+
+![Terrain at 3× after](art-audit/09-terrain-after.png)
 
 ## 10. Black letterbox at 1×
 
@@ -130,3 +210,13 @@ cut. Drawing ¾ views for every unit is a large job; left open.
 
 The hover name over a unit is drawn on the overlay canvas in Alegreya, at a fractional size that
 blurs, next to pixel-crisp HP bars.
+
+**Fix.** Hover names are pixel-font images drawn on whole pixels.
+
+## Still open, next most severe
+
+1. **Terrain**: the structural half of §9, listed above.
+2. **Four views** (#11): ¾ views for every unit.
+3. **Building portraits at 1×**: in the portrait and on the command card, buildings over 52 px tall fall to 1× in their box (barracks, castles), so they look small next to units drawn at 3–6×.
+4. **Building scale**: the hall and keep dwarf the 3×3 production buildings. Worth a pass once the 256-map spacing is in.
+5. **Group chips by role**: the grouped panel sorts by count. Sorting by role (melee, ranged, siege) would match how players think.
