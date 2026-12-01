@@ -432,6 +432,7 @@ export class Unit extends Entity {
     } else if (this.def.domain === 'sea' || this.key === 'siege') {
       this.aimPoint(tmp);
       g.fx.explosion(tmp, 1.2);
+      if (this.key === 'siege' && g.isVisible(this)) g.fx.wreck(tmp);
     }
     // the faction's own death: a shaft of light, embers, or seed (presentation only)
     else if (this.team !== NEUTRAL && this.key !== 'critter' && g.isVisible(this)) g.fx.death(this.pos, this.faction);

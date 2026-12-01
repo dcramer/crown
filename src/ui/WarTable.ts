@@ -12,7 +12,7 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { Ground, N, TILE } from '../world/GameMap';
+import { Ground, N, TILE, type GameMap } from '../world/GameMap';
 import { hash2 } from '../pixel/Pix';
 import { moveCmd } from '../core/Commands';
 import { NEUTRAL } from '../core/defs';
@@ -106,55 +106,7 @@ export class WarTable {
   private paintBase() {
     const m = this.game.map;
     const ctx = this.base.getContext('2d')!;
-    const img = ctx.createImageData(SIZE, SIZE);
-    const d = img.data;
-    const put = (x: number, y: number, c: number) => {
-      const o = (y * SIZE + x) * 4;
-      d[o] = (c >> 16) & 255;
-      d[o + 1] = (c >> 8) & 255;
-      d[o + 2] = c & 255;
-      d[o + 3] = 255;
-    };
-    const g = (tx: number, tz: number) => (m.inBounds(tx, tz) ? m.ground[tz * N + tx] : Ground.Rock);
-    const isWater = (v: number) => v === Ground.Water || v === Ground.Shallow;
-    for (let y = 0; y < SIZE; y++)
-      for (let x = 0; x < SIZE; x++) {
-        const tx = (x / PX) | 0,
-          tz = (y / PX) | 0;
-        const i = tz * N + tx;
-        const gr = m.ground[i];
-        const lx = x % PX,
-          ly = y % PX;
-        // vellum: a warm ground with slow stains and fine grain
-        const stain = hash2(x >> 5, y >> 5, 3) * 0.5 + hash2(x >> 3, y >> 3, 4) * 0.3 + hash2(x, y, 5) * 0.2;
-        let c = stain > 0.62 ? 0xdfcfa4 : stain > 0.4 ? 0xe6d7b0 : 0xebdeb9;
-        if (m.level[i]) c = stain > 0.5 ? 0xd9c594 : 0xe0cd9e; // high ground, washed a shade darker
-        if (isWater(gr)) {
-          const shore = [g(tx + 1, tz), g(tx - 1, tz), g(tx, tz + 1), g(tx, tz - 1)].some((v) => !isWater(v) && v !== Ground.Ford && v !== Ground.Bridge);
-          c = gr === Ground.Water ? 0x8faab4 : 0xa9bfc0;
-          if (shore && (lx === 0 || ly === 0 || lx === PX - 1 || ly === PX - 1) && hash2(x, y, 6) < 0.7) c = 0x4c5e68;
-          else if ((x + y * 3) % 11 === 0) c = 0x7c98a4; // a wash of ripples
-        } else if (gr === Ground.Ford) c = (x + y) % 3 === 0 ? 0x7c98a4 : 0xb7c6c0;
-        else if (gr === Ground.Bridge) c = lx === 0 || lx === PX - 1 ? 0x4a3420 : 0x8a6440;
-        else if (gr === Ground.Rock) {
-          // mountains: hachured slopes
-          c = 0xcdb98c;
-          if ((x - y + 64) % 3 === 0) c = 0x7a6448;
-          if (hash2(tx, tz, 7) < 0.25 && ly < 2 && lx > 0) c = 0x4a3a28;
-        } else if (gr === Ground.Cliff) c = (x + y) % 2 === 0 ? 0x5a4630 : 0x8a7454;
-        else if (gr === Ground.Marsh) {
-          if (ly === 2 && (lx === 1 || lx === 3) && hash2(tx, tz, 8) < 0.6) c = 0x6f7a4a;
-        }
-        if (m.road[i] && !isWater(gr) && gr !== Ground.Bridge) c = (x + y) % 4 < 2 ? 0x9a6a3e : 0xb8885a;
-        if (m.trees[i] && (gr === Ground.Grass || gr === Ground.Dirt || gr === Ground.Marsh)) {
-          // a wood: little inked crowns on a green wash
-          c = 0xc8c79a;
-          const t = hash2(tx, tz, 9);
-          if (t < 0.55 && ((lx === 1 && ly === 1) || (lx === 2 && ly === 1) || (lx === 1 && ly === 2) || (lx === 2 && ly === 2))) c = ly === 1 ? 0x6e7a46 : 0x4e5a32;
-        }
-        put(x, y, c);
-      }
-    ctx.putImageData(img, 0, 0);
+    ctx.putImageData(paintVellum(m, SIZE, PX), 0, 0);
     // a double ink frame round the sheet
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
@@ -493,4 +445,60 @@ export class WarTable {
     this.pings.push({ x: w.x, z: w.z, t: g.time, c: soldiers.length ? '#ff8a6a' : '#9aff9a' });
     g.sound.play('click');
   }
+}
+
+/**
+ * The war table's parchment: the map inked in vellum, `px` parchment pixels per tile (the war table
+ * uses 4; the skirmish screen's preview a fraction of one).
+ */
+export function paintVellum(m: GameMap, size: number, px: number): ImageData {
+  const img = new ImageData(size, size);
+  const d = img.data;
+  const put = (x: number, y: number, c: number) => {
+    const o = (y * size + x) * 4;
+    d[o] = (c >> 16) & 255;
+    d[o + 1] = (c >> 8) & 255;
+    d[o + 2] = c & 255;
+    d[o + 3] = 255;
+  };
+  const g = (tx: number, tz: number) => (m.inBounds(tx, tz) ? m.ground[tz * N + tx] : Ground.Rock);
+  const isWater = (v: number) => v === Ground.Water || v === Ground.Shallow;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const tx = (x / px) | 0,
+        tz = (y / px) | 0;
+      const i = tz * N + tx;
+      const gr = m.ground[i];
+      const lx = x % px,
+        ly = y % px;
+      // vellum: a warm ground with slow stains and fine grain
+      const stain = hash2(x >> 5, y >> 5, 3) * 0.5 + hash2(x >> 3, y >> 3, 4) * 0.3 + hash2(x, y, 5) * 0.2;
+      let c = stain > 0.62 ? 0xdfcfa4 : stain > 0.4 ? 0xe6d7b0 : 0xebdeb9;
+      if (m.level[i]) c = stain > 0.5 ? 0xd9c594 : 0xe0cd9e; // high ground, washed a shade darker
+      if (isWater(gr)) {
+        const shore = [g(tx + 1, tz), g(tx - 1, tz), g(tx, tz + 1), g(tx, tz - 1)].some((v) => !isWater(v) && v !== Ground.Ford && v !== Ground.Bridge);
+        c = gr === Ground.Water ? 0x8faab4 : 0xa9bfc0;
+        if (shore && (lx === 0 || ly === 0 || lx === px - 1 || ly === px - 1) && hash2(x, y, 6) < 0.7) c = 0x4c5e68;
+        else if ((x + y * 3) % 11 === 0) c = 0x7c98a4; // a wash of ripples
+      } else if (gr === Ground.Ford) c = (x + y) % 3 === 0 ? 0x7c98a4 : 0xb7c6c0;
+      else if (gr === Ground.Bridge) c = lx === 0 || lx === px - 1 ? 0x4a3420 : 0x8a6440;
+      else if (gr === Ground.Rock) {
+        // mountains: hachured slopes
+        c = 0xcdb98c;
+        if ((x - y + 64) % 3 === 0) c = 0x7a6448;
+        if (hash2(tx, tz, 7) < 0.25 && ly < 2 && lx > 0) c = 0x4a3a28;
+      } else if (gr === Ground.Cliff) c = (x + y) % 2 === 0 ? 0x5a4630 : 0x8a7454;
+      else if (gr === Ground.Marsh) {
+        if (ly === 2 && (lx === 1 || lx === 3) && hash2(tx, tz, 8) < 0.6) c = 0x6f7a4a;
+      }
+      if (m.road[i] && !isWater(gr) && gr !== Ground.Bridge) c = (x + y) % 4 < 2 ? 0x9a6a3e : 0xb8885a;
+      if (m.trees[i] && (gr === Ground.Grass || gr === Ground.Dirt || gr === Ground.Marsh)) {
+        // a wood: little inked crowns on a green wash
+        c = 0xc8c79a;
+        const t = hash2(tx, tz, 9);
+        if (t < 0.55 && ((lx === 1 && ly === 1) || (lx === 2 && ly === 1) || (lx === 1 && ly === 2) || (lx === 2 && ly === 2))) c = ly === 1 ? 0x6e7a46 : 0x4e5a32;
+      }
+      put(x, y, c);
+    }
+  return img;
 }

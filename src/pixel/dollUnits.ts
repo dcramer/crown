@@ -430,7 +430,8 @@ export const SPEARHURLER: FigureSpec = {
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
-  mats: { h: R.dark, o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
+  // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
+  mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
     down: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hheooehh', 'hnoooonh', 'hnOOOOnh', '.hooooh.'),
     up: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),

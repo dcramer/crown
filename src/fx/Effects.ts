@@ -154,6 +154,9 @@ export class Effects {
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
+  /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
+  private wrecks = new Float32Array(8 * 5);
+  private wi = 0;
   /** Birds, leaves and critters; made on the first update, once the camera is known. */
   private ambience: Ambience | null = null;
   onShake: (pos: THREE.Vector3, amount: number) => void = () => {};
@@ -355,18 +358,51 @@ export class Effects {
   hit(pos: THREE.Vector3, building: boolean, faction?: Faction) {
     const f = faction ?? 'horn';
     const [heart, ember] = SPARK[f];
-    this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.3);
+    // long enough that a melee always has some on screen: a 0.3 s flare was gone between captures
+    this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.42);
     // an additive pop under the flare, so every blow in a crowded melee still registers
     this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.09, size: building ? 0.7 : 0.5, sizeEnd: 0.15, r: heart[0] * 0.35, g: heart[1] * 0.35, b: heart[2] * 0.35 });
-    for (let i = 0; i < (building ? 3 : 2); i++)
-      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.12, 0.26), size: rand(0.07, 0.14), r: heart[0] * 0.4, g: heart[1] * 0.4, b: heart[2] * 0.4, r2: ember[0], g2: ember[1], b2: ember[2], gravity: f === 'wild' ? -1 : 14, drag: f === 'wild' ? 3 : 0 });
+    for (let i = 0; i < (building ? 4 : 3); i++)
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.2, 0.4), size: rand(0.07, 0.14), r: heart[0] * 0.4, g: heart[1] * 0.4, b: heart[2] * 0.4, r2: ember[0], g2: ember[1], b2: ember[2], gravity: f === 'wild' ? -1 : 14, drag: f === 'wild' ? 3 : 0 });
+    // steel on steel: two hot white sparks that arc and fall, whoever strikes
+    for (let i = 0; i < 2; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 5), vz: rand(-1, 1), life: rand(0.18, 0.32), size: 0.08, sizeEnd: 0.04, r: 4, g: 3.6, b: 2.4, gravity: 18 });
     if (building) this.dust(pos, 0.8);
     else {
+      // the feet scuffle: a low kick of dust under the blow
+      if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
       for (let i = 0; i < 6; i++)
         this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.34, 0.46), g: 0.05, b: 0.04, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
+    }
+  }
+
+  /** A siege engine's wreck burns on for a while: tongues of flame, embers and a column of smoke. */
+  wreck(pos: THREE.Vector3) {
+    const o = (this.wi++ % 8) * 5;
+    this.wrecks[o] = pos.x;
+    this.wrecks[o + 1] = Math.max(0, pos.y - 0.4);
+    this.wrecks[o + 2] = pos.z;
+    this.wrecks[o + 3] = 14;
+    this.wrecks[o + 4] = 0;
+  }
+
+  private updateWrecks(dt: number) {
+    const w = this.wrecks;
+    for (let o = 0; o < w.length; o += 5) {
+      if (w[o + 3] <= 0) continue;
+      w[o + 3] -= dt;
+      const k = Math.min(1, w[o + 3] / 6); // the fire dies down over its last six seconds
+      const x = w[o],
+        y = w[o + 1],
+        z = w[o + 2];
+      if (Math.random() < dt * 4 * k) this.spriteFx('flame', x + rand(-0.5, 0.5), y, z + 0.05, rand(0.8, 1.2), 0.4 + 0.15 * k);
+      if (Math.random() < dt * 14) this.glow.spawn({ x: x + rand(-0.5, 0.5), y: y + 0.4, z, vx: rand(-0.4, 0.4), vy: rand(1.5, 3), vz: 0, life: rand(0.6, 1.1), size: 0.1, r: 3, g: 1.3, b: 0.3, gravity: -0.4 });
+      if ((w[o + 4] -= dt) <= 0) {
+        w[o + 4] = 0.45;
+        this.puff(x + rand(-0.2, 0.2), y + 1.2, z, true, rand(1.8, 2.4));
+      }
     }
   }
 
@@ -383,8 +419,9 @@ export class Effects {
    */
   death(pos: THREE.Vector3, faction: Faction) {
     const [heart, ember] = SPARK[faction];
-    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.1);
-    for (let i = 0; i < 5; i++)
+    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.5);
+    this.dust(pos, 0.9);
+    for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
   }
 
@@ -670,6 +707,7 @@ export class Effects {
   }
 
   update(dt: number) {
+    if (dt > 0) this.updateWrecks(dt);
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);
     this.ambience?.update(dt);
     this.fsprites.update(dt);
