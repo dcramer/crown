@@ -1,4 +1,5 @@
 import { N, TILE } from './GameMap';
+import { dhypot } from '../core/dmath';
 
 /**
  * Sight, the sim's half of the fog: what each tile shows now and what has ever been seen. The rules
@@ -38,7 +39,7 @@ export class FogOfWar {
           const ex = x + 0.5 - cx,
             ez = z + 0.5 - cz;
           if (ex * ex + ez * ez > far) continue;
-          const d = Math.hypot(ex, ez);
+          const d = dhypot(ex, ez);
           const v = Math.min(1, Math.max(0, (r - d) / 2.2 + 0.6));
           const i = z * N + x;
           if (v > vis[i]) vis[i] = v;
