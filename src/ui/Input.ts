@@ -8,6 +8,7 @@ import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type T
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
+import { pesterClick } from './pester';
 
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' }
@@ -210,6 +211,7 @@ export class Input {
     const now = performance.now();
     if (hit.team !== this.local) {
       this.setSelection([hit]);
+      pesterClick(g, hit);
       if (hit instanceof Unit) g.say(hit, 'select');
       return;
     }

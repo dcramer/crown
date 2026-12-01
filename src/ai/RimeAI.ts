@@ -59,7 +59,9 @@ export class RimePlan {
     const dx = enemy.x - b.cx,
       dz = enemy.z - b.cz,
       d = dhypot(dx, dz) || 1;
-    return { x: b.cx + (dx / d) * 4 * TILE, z: b.cz + (dz / d) * 4 * TILE };
+    // just beyond its walls, still well inside its rime
+    const r = (b.size * TILE) / 2 + 3;
+    return { x: b.cx + (dx / d) * r, z: b.cz + (dz / d) * r };
   }
 
   /** Spires to want: more as gold piles up, since they carry the rime forward. */
@@ -100,16 +102,47 @@ export class RimePlan {
     return this.game.storm !== 'calm';
   }
 
-  /** When a storm breaks, everyone off the rime comes home to it. */
-  storm(hall: Building | undefined) {
+  /** Each think: storms, and the Mouth's Hand. */
+  think(hall: Building | undefined, enemy: Pt) {
+    this.storm(hall);
+    this.hand(enemy);
+  }
+
+  /**
+   * At full favour, call the Hand onto the spire nearest the foe's army (or their base); then keep it
+   * grasping at whatever comes near, never far from the rime it needs.
+   */
+  private hand(enemy: Pt) {
+    const g = this.game,
+      p = this.player;
+    if (g.rime.favour[p.team] >= RIME.hand.favour) {
+      const foes = g.players.filter((q) => q.team !== p.team).flatMap((q) => q.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
+      const at = foes.length ? { x: foes.reduce((a, u) => a + u.pos.x, 0) / foes.length, z: foes.reduce((a, u) => a + u.pos.z, 0) / foes.length } : enemy;
+      const spire = p.buildings.filter((b) => b.key === 'tower' && b.built && !b.dead).sort((a, b) => a.distTo(at.x, at.z) - b.distTo(at.x, at.z))[0];
+      if (spire) g.rime.callHand(p.team, spire);
+    }
+    const mine = p.team + 1;
+    for (const h of p.units) {
+      if (h.dead || h.key !== 'hand' || h.order.type === 'attack') continue;
+      const foe = g.findTarget(h, 14 * TILE, false, true);
+      if (foe instanceof Unit && g.rime.at(toTile(foe.pos.x), toTile(foe.pos.z)) === mine) h.command({ type: 'attack', target: foe });
+      else if (foe && h.order.type === 'idle') h.command({ type: 'attack', target: foe });
+    }
+  }
+
+  /** When a storm breaks, everyone off the rime shelters beside the nearest of our buildings, where the rime holds. */
+  private storm(hall: Building | undefined) {
     const raging = this.game.storm === 'raging';
     if (raging && !this.wasStorm && hall) {
       const g = this.game,
         mine = this.player.team + 1;
+      const homes = this.anchors(hall);
       for (const u of this.player.units) {
-        if (u.dead || u.hidden || u.isWorker || u.domain !== 'land') continue;
+        if (u.dead || u.hidden || u.domain !== 'land' || u.key === 'hand') continue;
         if (g.rime.at(toTile(u.pos.x), toTile(u.pos.z)) === mine) continue;
-        u.command({ type: 'move', x: hall.cx + (u.id % 7) - 3, z: hall.cz + hall.size + 2 + (u.id % 5) });
+        const b = homes.sort((a, c) => a.distTo(u.pos.x, u.pos.z) - c.distTo(u.pos.x, u.pos.z))[0] ?? hall;
+        if (u.isWorker && u.order.type !== 'idle') continue;
+        u.command({ type: 'move', x: b.cx + (u.id % 5) - 2, z: b.cz + (b.size * TILE) / 2 + 1 + (u.id % 3) });
       }
     }
     this.wasStorm = raging;

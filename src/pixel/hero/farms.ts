@@ -617,7 +617,7 @@ function hornFarm(v: number): Pix {
     hut(p, 14, 18, 7);
     bone(p, 26, F + 22, true);
     stakeFence(p, 0, F + 25, 32, 6);
-  } else {
+  } else if (v === 2) {
     // hut centred, rack on the left; two goats penned in front
     penFloor(p, 0, F + 9, 32, 23, 7);
     hornHay(p, 0, F, 12, 10);
@@ -627,14 +627,41 @@ function hornFarm(v: number): Pix {
     trough(p, 6, F + 23, 8);
     bone(p, 18, F + 13, true);
     stakeFence(p, 0, F + 25, 32, 8);
+  } else if (v === 3) {
+    // hut back-left under a different hide, root plot on the right, a black goat tethered by it
+    penFloor(p, 0, F + 9, 32, 23, 10);
+    tilled(p, 17, F + 12, 14, 12);
+    hut(p, 0, 18, 13);
+    goat(p, 3, F + 15, true, 'black');
+    skullStake(p, 27, F - 3);
+    stakeFence(p, 0, F + 25, 32, 11);
+  } else if (v === 4) {
+    // hut back-right, hay stacked on the left, a white and a black goat sharing the trough
+    penFloor(p, 0, F + 9, 32, 23, 14);
+    hornHay(p, 1, F - 1, 11, 9);
+    hut(p, 14, 18, 17);
+    goat(p, 2, F + 14, false, 'black');
+    goat(p, 15, F + 17, true, 'white');
+    trough(p, 9, F + 24, 9);
+    stakeFence(p, 0, F + 25, 32, 15);
+  } else {
+    // hut centred, the pen empty but for bones and a trough, a skull post at the gate
+    penFloor(p, 0, F + 9, 32, 23, 18);
+    hut(p, 7, 18, 19);
+    stakeFenceV(p, 1, F + 12, 14, 20);
+    trough(p, 18, F + 13, 9);
+    bone(p, 9, F + 20);
+    bone(p, 22, F + 22, true);
+    skullStake(p, 28, F + 6);
+    stakeFence(p, 0, F + 25, 32, 21);
   }
   return p;
 }
 
 /** 32×(32+FARM_TOP) farm art for one of three variants. Reds are team colour. */
 export function farmSprite(f: Faction, variant: number): Pix {
-  const v = mod(variant, 3);
-  return f === 'crown' ? crownFarm(v) : hornFarm(v);
+  // (the Tuskborn draw six plots: with three, a base of goat pens repeated one hut and goat)
+  return f === 'crown' ? crownFarm(mod(variant, 3)) : hornFarm(mod(variant, 6));
 }
 
 // ---------------------------------------------------------------------------

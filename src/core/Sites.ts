@@ -12,6 +12,7 @@ import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
 import { Pedlar } from './Pedlar';
+import { Eel } from './Eel';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -21,11 +22,14 @@ export class Sites {
 
   /** The Pedlar's Wagon and its round (Pedlar.ts). */
   readonly pedlar: Pedlar;
+  /** The Sunder's eel, under the fords (Eel.ts). */
+  readonly eel: Eel;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
   constructor(private g: Game) {
     this.pedlar = new Pedlar(g);
+    this.eel = new Eel(g);
   }
 
   /** Every tick: bring back razed sites whose footprint is clear. */
@@ -48,6 +52,7 @@ export class Sites {
     this.tendPickups(step);
     this.mendBridges();
     this.pedlar.tick();
+    this.eel.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 
