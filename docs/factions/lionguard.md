@@ -1,6 +1,6 @@
 # The Lionguard (`crown`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) and stage 2 (defences) are built; stages 3–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day, hp and the Mangonel's reach, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) and stage 2 (defences) are built; stages 3–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day and hp, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A wall of steel that wins by day and builds better than anyone.**
 
@@ -37,8 +37,8 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Core mechanics
 
-1. **Sun's Watch.** In full day, Halberdiers and Knights have +1 armour (`src/core/Lionguard.ts`).
-2. **Lanterns.** At night they keep 85% of their sight (others 60%), but they carry light. After dark every foe sees a 1.5-tile glow around each Lionguard soldier, and notices them from its full daytime sight rather than its shortened night sight. They can't sneak. Both live in the sim (per-side vision and target acquisition), so the AI pays the price too.
+1. **Sun's Watch.** In full day, Halberdiers have +1 armour (`src/core/Lionguard.ts`).
+2. **Lanterns.** At night they keep 75% of their sight (others 60%), but they carry light. After dark every foe sees a 1.5-tile glow around each Lionguard soldier, and notices them from its full daytime sight rather than its shortened night sight. They can't sneak. Both live in the sim (per-side vision and target acquisition), so the AI pays the price too.
 3. **Engineering.** Only they keep the tower line (Watchtower → Bow Tower / Bombard Tower). Stone Walls have 1.5× hp, and Serfs repair 50% faster.
 
 **Economy:** the shared flow economy (works, wells, villages, tribute). **Night:** their weak hours. **Magic:** magi (Ashby's Fire, Frostfall, Shepherding) and paladins (Sun's Mercy). **Map twists:** they take and hold villages and bridges.
@@ -48,10 +48,10 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Serf | Builds, repairs 50% faster, staffs works and wells. |
-| `melee` | Halberdier | The line: 70 hp, slower (1.3). |
+| `melee` | Halberdier | The line: 75 hp, slower (1.3); Mail. |
 | `ranged` | Longbowman → Wick Ranger | Shared stats; Wick Rangers add +1 range. |
-| `cavalry` | Knight → Paladin | 100 hp, slower (1.95). Paladins cast Sun's Mercy. |
-| `siege` | Mangonel | Range 9, slower. |
+| `cavalry` | Knight → Paladin | 100 hp, slower (1.95); Plate. Paladins cast Sun's Mercy. |
+| `siege` | Mangonel | Slower (shared range). |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
 | new | **Herald** (stage 4) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. |
@@ -70,7 +70,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Counters and weaknesses
 
-- **Night raids:** their lanterns give them away. Tuskborn hide until 2.5 tiles off.
+- **Night raids:** their lanterns give them away. Tuskborn hide until 4 tiles off.
 - **Slow, expensive armies** lose a war of attrition.
 - **The Colossus** is announced to every side when its stone is laid, the scaffold is fragile, it is too heavy for bridges, and its fists can't hit fliers.
 - **The Lion Knight** falls to massed arrows and towers.
@@ -93,3 +93,16 @@ The shared AI (`src/ai/AI.ts`), plus small marked additions:
 
 - Does Sun's Watch need to be louder than +1 armour to be felt in five minutes?
 - Should Lanterns be a toggle (douse them to sneak, and lose the sight)?
+
+## Balance log (Lionguard–Tuskborn, owned by the asymmetry session)
+
+AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs --max 60`, on top of the counter web (c84234f) and the pacing change (7c5bed6):
+
+| Step | crown–horn | crown–wild | horn–wild |
+|---|---|---|---|
+| Stage 2 as pushed (24 games, seeds 100) | 6–18 | 9–14 | 16–7 |
+| Tuskborn trimmed (blood 8%, Spearhurler shared piercing) | 24–24 (pre-counter-web) | | |
+| + night cover 4 tiles, Tusk Rider shared hp, Marauder Light and 10% faster, Halberdier 75 hp | 25–23 | 31–13 | 28–19 |
+| + Lanterns keep 75% (was 85%), Sun's Watch on Halberdiers only, Mangonel shared range | **25–23** | **29–17** | (28–19, unchanged by these) |
+
+Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).

@@ -8,7 +8,7 @@ import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
-import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
@@ -201,9 +201,11 @@ const ORNITHOPTER_SIDE = [
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  // a narrow hide bag with two great tusks lashed out at its sides (the Free Companies' patched envelope
+  // shared the old full-width outline, 0.98 alike)
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kyyk.k....', '....k......k....', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -219,6 +221,8 @@ const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings raised beside the head, the downbeat's pair (head-on it hung in the air without a beat)
   ['................', '....kk....kk....', 'k...kbbbbbbk...k', 'kBk.kbbbbbbk.kBk', 'kBBkkbyobboykBBk', '.kBBkbbnnbbkBBk.', '..kkbbbbbbbbkk..', '...kbwwbbwwbk...', '...kbwwbbwwbk...', '...kbbTTTTbbk...', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
+  // wings swept down below the body: the third pose, so the beat runs level, down, up (two poses flickered)
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kBBkbbTTTTbbkBBk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
 
 // the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
@@ -416,8 +420,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
-          // struck: he drops to his knees (the seated pose, no seat), then falls (mounts just stagger)
-          const knees = spec.mount ? tint(body, 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
+          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
             const side = fx(figure(spec, 'side', 'walk', 0));
             row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2, spec.mount.riderDx), i === 1 ? 0.95 : 0.88));
@@ -452,7 +456,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) =>
     // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
     // nose-down like a dark post)
     const lie = (pool: boolean) => (kind === 'warg' ? downed(body, pool) : fallen(body, undefined, pool));
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
+    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -474,7 +478,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i, tilt < 0)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i, tilt < 0)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
+    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }

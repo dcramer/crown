@@ -77,6 +77,20 @@ export class RimePlan {
     return 0.65;
   }
 
+  /**
+   * Extra Long Hall picks, by what the foe fields. Their axes do little against heavy armour (the
+   * Wellwrought's Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of
+   * bowmen and spear-throwers, the hounds close the distance and chill them where they stand.
+   */
+  mix(): ('ranged' | 'cavalry')[] {
+    const foes = this.game.players.filter((q) => q.team !== this.player.team).flatMap((q) => q.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
+    if (foes.length < 6) return ['ranged'];
+    const armor = foes.reduce((s, u) => s + u.armor, 0) / foes.length;
+    if (armor >= 4.5) return ['ranged', 'ranged', 'ranged', 'ranged', 'ranged'];
+    const shooters = foes.filter((u) => u.key === 'ranged').length / foes.length;
+    return shooters >= 0.45 ? ['ranged', 'cavalry', 'cavalry'] : ['ranged'];
+  }
+
   /** The Maw Pit raises Cold Maws for the waves and a Wearer or two to carry the rime. */
   train(b: Building, spare: number, wave: number) {
     const p = this.player;

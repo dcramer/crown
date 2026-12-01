@@ -10,7 +10,7 @@ import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 
 /** How close a foe must come to see a Tuskborn in the dark (tiles). */
-export const NIGHT_SPOTTED = 2.5;
+export const NIGHT_SPOTTED = 4;
 
 /** Nightsight: after dark a Tuskborn on the ground is unseen until a foe comes close or it strikes. */
 export function nightCloaked(u: Unit) {
@@ -26,7 +26,7 @@ export function dayBlind(u: Unit) {
 export function bloodBack(victim: Entity, killer: Entity | null) {
   if (!(killer instanceof Unit) || killer.faction !== 'horn' || killer.dead || killer.team === NEUTRAL) return;
   if (!(victim instanceof Unit) || victim.team === killer.team || victim.key === 'critter' || victim.def.lifetime) return;
-  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.12);
+  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.08);
 }
 
 // ---------------------------------------------------------------------------
@@ -34,7 +34,6 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
 
 /** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
 export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
-const STORM: [number, number, number] = [2.2, 2.6, 6];
 const from = new THREE.Vector3(),
   to = new THREE.Vector3();
 
@@ -56,7 +55,7 @@ export function stormStrike(b: Building, t: Entity): boolean {
     struck.push(cur);
     cur.damage(Math.max(1, Math.round(g.combat.roll(b, cur, w.basic, w.piercing) * share)), b);
     cur.aimPoint(to);
-    if (g.isVisible(cur)) g.fx.magicBurst(to, STORM, 8);
+    if (g.isVisible(cur)) g.fx.chainBolt(from, to);
     from.copy(to);
     share *= TOTEM.falloff;
     let next: Entity | null = null,

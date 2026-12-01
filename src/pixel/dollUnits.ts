@@ -64,7 +64,10 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // big-headed toys. Infantry now keep the full doll's proportions and are shrunk whole to three
   // quarters afterwards (mwUnits.ts), like mounts; `compact` stays for any caller that wants it.
   const small = !!opts?.compact && !mounted;
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
+  // the diagonals stand on the front (or back) stance under the three-quarter body (on the profile's
+  // stride, SE and NE were the side view by a few pixels)
+  const legView = view === 'side' && opts?.turn && !mounted ? opts.turn : view;
+  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
   // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
   // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
@@ -115,6 +118,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
   else d.put(leg, cx, legY, m, 1);
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
+  // walking away on a diagonal, the weapon rides on the far shoulder behind the body: the outline then
+  // breaks the other side from the toward-camera diagonal (SE and NE were one silhouette)
+  const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0;
+  if (farArm) {
+    d.put(reach(arm), cx - 4, handY, m, 0.4, true);
+    if (weapon) d.put(weapon, cx - 4, handY, m, 0.4);
+  }
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
@@ -135,7 +145,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the
   // front view, so it is mirrored here to face forward
   const front = swing >= 0;
-  if (view === 'side') {
+  if (view === 'side' && !farArm) {
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
@@ -325,8 +335,10 @@ export const MARAUDER: FigureSpec = {
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
   torso: {
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....tttttttt....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....tttttttt....'),
+    // a team sash slung shoulder to hip over the hide jerkin (a 6-wide plate split by the diagonals'
+    // dark centre read as two glowing eyes on a box)
+    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttaaaaafhhh', 'oookaattaaaakooo', 'aaakaaaattaakaaa', 'oookaaaaaattkooo', '....tttttttt....'),
+    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfaaaaattfhhh', 'oookaaaattaakooo', 'aaakaattaaaakaaa', 'oookttaaaaaakooo', '....tttttttt....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
   },
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
@@ -459,6 +471,12 @@ export const DRUDGE: FigureSpec = {
   arm: P(1, 4, 'oo', 'oo', 'oo', 'aa', 'oo'),
   weapon: pick,
   carry,
+  // a lumpy hide sack of ore slung high on the back, bone-tied: from behind he and the Serf were one figure
+  pack: {
+    down: P(-3, 6, '.ff.', 'ffff', 'fnff', 'ffff', '.ff.'),
+    side: P(8, 6, '.ff...', 'fffff.', 'fnfff.', 'fffff.', '.fff..'),
+    up: P(3, 4, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'ffffff', '.ffff.'),
+  },
 };
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
@@ -538,7 +556,7 @@ export const TUSK_RIDER: FigureSpec = {
   // the boar's own coat, lit along the spine and dark at the belly (in the rider's fur they fused into
   // one lump, and a near-black coat made a rider over a hole); the pale snout and tusks carry the read
   // (the snout a pale, dull hide: salmon-pink read as team red, and dark brown lost the face altogether)
-  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: [0x4a4036, 0x6a5e50, 0x8a7e6c, 0xa89a84], q: R.dark, p: [0x5a4438, 0x7a5e4e, 0x967a66, 0xb09684] },
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: [0x4a4036, 0x6a5e50, 0x8a7e6c, 0xa89a84], q: R.dark, p: [0x7a6656, 0x9a8270, 0xb49c86, 0xcab49c] },
   // a bare iron cap and a boar spear: the horned helm and pale axe were the Marauder's read, and the
   // brightest thing on the sprite, so the rider read as a Marauder on a table
   head: {
