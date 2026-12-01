@@ -145,17 +145,22 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
   - The Thornwild do best in the fens: their woods walking ignores the marsh.
   - The Tuskborn and the Wellwrought do worst.
 
-### The Cinderwaste (`--map waste`), at the first build
+### The Cinderwaste (`--map waste`), after the mirror fix (d2dee9a)
 
-| Pairing | Wins | Mean length | Timeouts |
-|---|---|---|---|
-| **Lionguard–Tuskborn** | **17–7** | 34.3 min | 0 |
-| Tuskborn–Thornwild | 9–15 | 31.6 min | 0 |
-| Wellwrought–Free Companies | 10–13 | 32.9 min | 1 |
-| **Thornwild–Rimebound** | **7–17** | 37.1 min | 0 |
+48 games per pairing (seeds 100–123 and 200–223):
 
-- **Games land in the window:** 13–19 of each 24 end inside 20–35 minutes, the best of any map.
-- **Flag: seats.** The south-west seat won 57 of 96, nearly two standard deviations off even. The land is mirrored and the vents burst in mirrored pairs, so this wants a second seed set before anyone digs.
+| Pairing | Wins | Timeouts |
+|---|---|---|
+| **Lionguard–Tuskborn** | **32–14** | 2 |
+| Tuskborn–Thornwild | 22–26 | 0 |
+| Wellwrought–Free Companies | 19–24 | 5 |
+| **Thornwild–Rimebound** | **10–34** | 2 |
+
+- **Seats fixed:** the south-west won 97 of 181 decided games (54%). Before the fix it was 57 of 96. It was the half-tile mirror, not the vents, which already burst in mirrored pairs.
+- **Games land in the window:** 10–15 of each 24 end inside 20–35 minutes.
+- **Flags:**
+  - The Lionguard over the Tuskborn: 70% on open ground, where the Tuskborn's raids have nowhere to hide.
+  - The Thornwild at 23%: few woods on a waste. That's the people's terrain, and it compounds the Thornwild AI's general weakness (see the cross-map note below).
 
 ### Hollowcrown (`--map crown`), at the first build
 
@@ -170,19 +175,27 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 - **Seats:** the south-west won 39 of 96, under two standard deviations off even. A second seed set should look before anyone digs.
 - **What changed it.** The first build walled the drawn natural in with woods, and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
 
-### The Moot (`--seats`, 2v2), at the first build
+### The team maps (`--seats`), after the mirror fix
 
 Team against team, 24 games each, odd games swapping which team holds the south-west halls:
 
-| Team (south-west halls first) | Against | Wins | Mean length |
-|---|---|---|---|
-| Lionguard + Thornwild | Tuskborn + Rimebound | 8–16 | 32.9 min |
-| Wellwrought + Free Companies | Lionguard + Tuskborn | 16–8 | 31.8 min |
-| Thornwild + Rimebound | Wellwrought + Free Companies | 4–20 | 32.7 min |
+| Map | Team (listed first) | Against | Wins | Mean length |
+|---|---|---|---|---|
+| The Moot | Lionguard + Thornwild | Tuskborn + Rimebound | 11–13 | 33.2 min |
+| The Moot | Thornwild + Rimebound | Wellwrought + Free Companies | **7–17** | 32.6 min |
+| The Long Ice | Lionguard + Thornwild | Tuskborn + Rimebound | **8–16** | 31.3 min |
+| The Long Ice | Wellwrought + Free Companies | Lionguard + Tuskborn | **19–5** | 30.0 min |
+| The Long Ice | Thornwild + Rimebound | Wellwrought + Free Companies | **3–20** | 29.7 min |
+| The Mirefields | Lionguard + Thornwild + Tuskborn | Rimebound + Wellwrought + Free Companies | **6–18** | 34.9 min |
+| The Mirefields | Wellwrought + Free Companies + Rimebound | Lionguard + Tuskborn + Thornwild | **23–1** | 32.6 min |
 
-- **Every game ends inside 25–40 minutes, and none timed out.**
-- **Flag: teams with the Thornwild lose.** The fires burn the woods they hide and walk in. That adds to the Thornwild AI's late-game weakness the AI-design session is rebuilding; rerun after it lands.
-- **Seats:** the team on the south-west halls won 40 of 72.
+- **Seats are fair:** the team on the south-west halls won 26 of 48 on the Moot, 35 of 71 on the Long Ice and 25 of 48 on the Mirefields. No game timed out.
+- **Games land in the window:** 14–22 of each 24 end inside 20–35 minutes.
+- **The Moot's fire.** At first it singed only the Thornwild (the one people who stand in woods) and burnt their home woods: their teams went 8–16 and 4–20. Now it hurts nobody and keeps 32 tiles from every hall; the same teams go 11–13 and 7–17.
+- **Flags, the same on every team map:**
+  - Any team with the Thornwild loses.
+  - Any team with the Wellwrought and the Free Companies wins.
+  - That's the AIs' pairing strength (team games reward the strongest late game), not the maps. It's routed to the AI design session. Rerun after its rebuild.
 
 ### The maps for many players (`tools/manyai.mjs`), at the first build
 

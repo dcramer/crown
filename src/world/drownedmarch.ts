@@ -16,6 +16,8 @@ import { generateDuel, type DuelSpec } from './duel';
 export const DROWNED_MARCH: DuelSpec = {
   river: null,
   wet: 0.6,
+  // islands keep veins and stones apart: a drawn layout places a vein and a stone more than a duel's usual
+  picks: { lanes: 3, leys: 3 },
   channels: [
     // the crease, from the far corner to the Moot Isle's north tip
     { pts: [[0, 0], [40, 46], [80, 84], [104, 104]], w: 4.5 },
@@ -31,6 +33,7 @@ export const DROWNED_MARCH: DuelSpec = {
     { at: [106, 226], kind: 'tide' }, // the moat ford, south
     { at: [98, 156], kind: 'tide' }, // north island to south island
     { at: [64, 66], kind: 'tide' }, // across the crease, to the far half's south island
+    { at: [90, 93], kind: 'tide' }, // and nearer the middle (the walk between the halls was a fifth longer than the Vale's)
     { at: [18, 20], kind: 'tide' }, // out by the far corner
     { at: [100, 116], kind: 'bridge' }, // onto the Moot Isle from the north island: at high water, the only way over
     { at: [128, 155], kind: 'tide' }, // onto the Moot Isle from the south island
@@ -49,7 +52,7 @@ export const DROWNED_MARCH: DuelSpec = {
   classic: {
     mines: [
       [68, 230, 40000, 8], // natural, on the home island
-      [24, 112, 50000, 8], // north island
+      [34, 124, 50000, 8], // north island
       [150, 222, 50000, 8], // south island
       [116, 130, 60000, 7], // rich, on the Moot Isle
     ],
@@ -61,7 +64,7 @@ export const DROWNED_MARCH: DuelSpec = {
     ],
     leys: [
       [66, 118], // north island
-      [176, 236], // south island, far
+      [126, 212], // south island (a Wellwrought's supply is its wells: the far stone starved them)
     ],
     lairs: [
       [118, 142], // the Moot Isle, by the rich vein
@@ -71,7 +74,7 @@ export const DROWNED_MARCH: DuelSpec = {
   },
   zones: {
     natural: [[68, 230], [60, 196]],
-    lanes: [[24, 112], [150, 222], [40, 76], [176, 240], [70, 134]],
+    lanes: [[34, 124], [150, 222], [40, 76], [176, 240], [70, 134]],
     lairs: [
       { lair: [118, 142], vein: [116, 130] },
       { lair: [22, 70], vein: [14, 54] },
@@ -80,7 +83,7 @@ export const DROWNED_MARCH: DuelSpec = {
       { lair: [150, 190], vein: [160, 200] },
     ],
     villages: [[80, 236], [44, 126], [140, 194], [58, 92], [124, 220], [30, 92]],
-    leys: [[66, 118], [176, 236], [86, 132], [130, 238], [20, 130]],
+    leys: [[66, 118], [126, 212], [86, 132], [130, 238], [20, 130]],
     ruins: [[60, 182], [128, 212], [36, 100], [150, 176], [76, 110], [196, 246]],
   },
   routes: () => [
