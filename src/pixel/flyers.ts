@@ -319,6 +319,25 @@ function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix
   return p;
 }
 
+/**
+ * A profile turned a quarter toward the camera (tilt 1: the head dips, nearer) or away (-1: the head
+ * rises), foreshortened a tenth: the three side facings each way were one frame. Sampled from the
+ * destination back, so the shear leaves no holes.
+ */
+function turned(src: Pix, tilt: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sx = Math.round(cx + (x - cx) / 0.9);
+      const sy = y - Math.round((sx - cx) * 0.2 * tilt);
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      const v = src.px[sy * src.w + sx];
+      if (v) out.px[y * src.w + x] = v;
+    }
+  return out;
+}
+
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
@@ -344,7 +363,9 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
       const ud = D === 'down' || D === 'up';
-      const p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
+      if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);
