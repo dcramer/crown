@@ -3,7 +3,14 @@ import { srand } from './rng';
 // Three peoples: the Lionguard and the Tuskborn share most of a roster (distinct names, art and spells);
 // the Thornwild (`wild`) differ in kind: per-faction overrides below (FACTION_UNITS, FACTION_BUILDINGS).
 
-export type Team = 0 | 1;
+/** A player's side: up to eight in a match. */
+export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** The side of everything nobody plays: monsters, critters, mines, villages, crates, bridges. */
+export const NEUTRAL = 8 as const;
+/** Who owns an entity: a player's side, or nobody. */
+export type Side = Team | typeof NEUTRAL;
+/** The most sides a match can hold. */
+export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild'];
 export type Domain = 'land' | 'air' | 'sea';
@@ -473,36 +480,6 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
-};
-
-export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: string; workDone: string; attacked: string; lowFood: string; built: string }> = {
-  crown: {
-    select: ['My lord?', 'Your command?', 'At your service.', 'Speak, my lord.'],
-    ack: ['By your will.', 'At once.', 'For the Crown!', 'Moving.', 'As you say, my lord.'],
-    ready: 'Sworn and ready.',
-    workDone: "It's finished, my lord.",
-    attacked: 'The enemy is on us!',
-    lowFood: 'The men are hungry, my lord. More farms.',
-    built: 'The masons are done, my lord.',
-  },
-  horn: {
-    select: ['Hrrm.', 'Speak.', 'Chief?', 'Warlord.'],
-    ack: ['Hrrah!', 'It is done.', 'For the warband!', 'We go.', 'Good. Hungry.'],
-    ready: 'Point me at something.',
-    workDone: 'Done. What next?',
-    attacked: 'Blood on the walls!',
-    lowFood: 'The pens are empty. Dig more.',
-    built: 'It stands.',
-  },
-  wild: {
-    select: ['The wood listens.', 'Speak softly.', 'Yes, Warden?', 'Under the leaves.'],
-    ack: ['As the root grows.', 'Through the trees.', 'For the green!', 'Swift and quiet.', 'It shall be.'],
-    ready: 'The wood stirs.',
-    workDone: 'It has taken root.',
-    attacked: 'The wood bleeds!',
-    lowFood: 'Plant more berry bowers.',
-    built: 'It has grown.',
-  },
 };
 
 /** One line for the end screen, by the player's people. */

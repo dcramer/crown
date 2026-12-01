@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -483,7 +483,7 @@ export class HUD {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -511,7 +511,7 @@ export class HUD {
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
-        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
@@ -532,7 +532,7 @@ export class HUD {
       extra = '',
       side = '';
     if (e instanceof Unit) {
-      img = cmdIcon('unit', e.key, e.faction, e.team as 0 | 1 | 2, 'xl');
+      img = cmdIcon('unit', e.key, e.faction, e.team as Side, 'xl');
       const s = e.stats;
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
@@ -545,7 +545,7 @@ export class HUD {
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
     } else {
       const b = e as Building;
-      img = cmdIcon('building', b.key, b.faction, b.team as 0 | 1 | 2, 'xl');
+      img = cmdIcon('building', b.key, b.faction, b.team as Side, 'xl');
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
@@ -565,7 +565,7 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
-      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
+      if (b.team !== NEUTRAL && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
@@ -573,8 +573,8 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === 2 ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
         this.game.issue({ k: 'unqueue', b: e.id, i: Number(im.dataset.i) });
@@ -654,7 +654,7 @@ export class HUD {
         ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
         ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
       } else {
-        ctx.fillStyle = e.team === 2 ? '#eee' : e.selected ? '#fff' : TEAM_CSS[e.team];
+        ctx.fillStyle = e.team === NEUTRAL ? '#eee' : e.selected ? '#fff' : TEAM_CSS[e.team];
         const s = e.selected ? 5 : 4;
         ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
       }
@@ -712,7 +712,7 @@ export class HUD {
     const p = new THREE.Vector3();
     for (const e of show) {
       if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
-      if (e.team === 2 && e instanceof Building) continue;
+      if (e.team === NEUTRAL && e instanceof Building) continue;
       // on the top edge of the selection marker, so bar and brackets read as one unit
       p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
       const s = this.input.toScreen(p);
@@ -734,7 +734,7 @@ export class HUD {
         ctx.fillRect(s.x - w / 2, s.y + 5, (w * e.mana) / e.maxMana, 2);
       }
       if (e === this.input.hovered && !e.selected) {
-        const label = pixelImage(e.name, e.team === g.localTeam ? '#e8f4ff' : e.team === 2 ? '#fff3c0' : '#ffc0b0');
+        const label = pixelImage(e.name, e.team === g.localTeam ? '#e8f4ff' : e.team === NEUTRAL ? '#fff3c0' : '#ffc0b0');
         if (label.complete) ctx.drawImage(label, Math.round(s.x - label.width / 2), Math.round(s.y - label.height - 4));
       }
     }
@@ -932,27 +932,36 @@ export class HUD {
     return el;
   }
 
-  showEnd(won: boolean) {
+  /** The end of the battle, or of this player's part in it (`watch`: the others play on, and this one may stay to watch). */
+  showEnd(won: boolean, watch = false) {
     const g = this.game;
     const [a, b] = g.players;
-    const me = g.players[g.localTeam],
-      foe = g.players[1 - g.localTeam];
-    const rows: [string, number, number][] = [
-      ['Troops mustered', a.stats.unitsTrained, b.stats.unitsTrained],
-      ['Troops lost', a.stats.unitsLost, b.stats.unitsLost],
-      ['Enemies slain', a.stats.kills, b.stats.kills],
-      ['Buildings raised', a.stats.buildingsBuilt, b.stats.buildingsBuilt],
-      ['Buildings razed', a.stats.razed, b.stats.razed],
-      ['Gold earned', Math.round(a.stats.gold), Math.round(b.stats.gold)],
-      ['Aether drawn', Math.round(a.stats.oil), Math.round(b.stats.oil)],
-    ];
+    const me = g.players[g.localTeam];
+    const foes = g.players.filter((p) => p !== me);
+    const foe = foes[0];
+    const stat = (p: (typeof g.players)[number]): number[] => [p.stats.unitsTrained, p.stats.unitsLost, p.stats.kills, p.stats.buildingsBuilt, p.stats.razed, Math.round(p.stats.gold), Math.round(p.stats.oil)];
+    const names = ['Troops mustered', 'Troops lost', 'Enemies slain', 'Buildings raised', 'Buildings razed', 'Gold earned', 'Aether drawn'];
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
+    const many = g.players.length > 2;
+    const why = won
+      ? many
+        ? 'The last banner standing is yours.'
+        : `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}`
+      : `${FACTIONS[me.faction].name} have fallen.`;
+    const table = many
+      ? `<table><tr><th></th>${g.players.map((p) => `<th style="color:${TEAM_CSS[p.team]}">${FACTIONS[p.faction].short}${p === me ? ' (you)' : ''}</th>`).join('')}</tr>
+        ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${stat(p)[r].toLocaleString()}</td>`).join('')}</tr>`).join('')}</table>`
+      : `<table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
+      ${names
+        .map((n, r) => [n, stat(a)[r], stat(b)[r]] as const)
+        .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`)
+        .join('')}
+      </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}` : `${FACTIONS[me.faction].name} have fallen.`} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
-      <table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
-      ${rows.map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`).join('')}
-      </table><div class="row"><button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
+      ${table}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+    el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => el.remove());
     el.querySelector<HTMLButtonElement>('[data-a=again]')!.onclick = () => location.reload();
     el.querySelector<HTMLButtonElement>('[data-a=menu]')!.onclick = () => (location.href = location.pathname);
     this.root.appendChild(el);
@@ -981,6 +990,9 @@ export class HUD {
       this.slowT = 0.12;
       this.renderInfo();
       this.renderCard();
+      // big roster icons only while they fit beside the ledger and the production list (checked after both lay out)
+      const roster = this.info.querySelector('.army');
+      if (roster && !roster.classList.contains('compact') && roster.scrollWidth > roster.clientWidth) roster.classList.add('compact');
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
       else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
     }

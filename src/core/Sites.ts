@@ -1,0 +1,305 @@
+/**
+ * The map's sites and what happens at them, outside the core loop: villages that change hands by
+ * presence and send tribute, treasure chests and the relics razed lairs leave, bridges that burn and
+ * are rebuilt, and veins and ley stones coming back where their works or well was razed.
+ */
+import * as THREE from 'three';
+import type { Game } from './Game';
+import { BUILDINGS, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
+import { Building } from '../entities/Building';
+import { Unit } from '../entities/Unit';
+import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
+import { srand } from './rng';
+
+export class Sites {
+  /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
+  readonly pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
+  /** Capture progress and tribute timers per village. */
+  private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
+
+  constructor(private g: Game) {}
+
+  /** Every tick: bring back razed sites whose footprint is clear. */
+  respawn() {
+    for (let i = this.pendingSites.length - 1; i >= 0; i--) {
+      const ps = this.pendingSites[i];
+      if (this.g.time < ps.t) continue;
+      let clear = true;
+      for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.g.map.occupied[z * N + x]) clear = false;
+      if (!clear) continue;
+      this.pendingSites.splice(i, 1);
+      const b = this.g.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
+      if (ps.key === 'goldmine') b.gold = 1e9;
+    }
+  }
+
+  /** Once a second: villages, treasure, bridges being rebuilt. */
+  tick(step: number) {
+    this.tendVillages(step);
+    this.tendPickups(step);
+    this.mendBridges();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Treasure: crates turn up in the wilds in mirrored pairs; relics are what a razed lair leaves.
+
+  private crateT = 90;
+  private revealUntil = -1;
+
+  private tendPickups(step: number) {
+    if (this.revealUntil > 0 && this.g.time > this.revealUntil) {
+      this.revealUntil = -1;
+      if (!this.g.opts.spectate) this.g.fog.revealAll = false;
+    }
+    for (const b of [...this.g.entities]) {
+      if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
+      // the first soldier or worker to reach it claims it
+      let who: Unit | null = null;
+      for (const e of this.g.spatial.query(b.cx, b.cz, 3)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain === 'air' || e.key === 'wagon') continue;
+        if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
+      }
+      if (who) this.claimPickup(b, who);
+    }
+    this.crateT -= step;
+    if (this.crateT <= 0) {
+      this.crateT = 110 + srand() * 40;
+      if (this.g.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
+    }
+  }
+
+  private spawnCratePair() {
+    const m = this.g.map;
+    const halls = this.g.players.flatMap((p) => p.buildings.filter((b) => !b.dead && isSeat(b.key)));
+    const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.g.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
+    for (let tries = 0; tries < 60; tries++) {
+      const tx = 4 + Math.floor(srand() * (N - 8)),
+        tz = 4 + Math.floor(srand() * (N - 8));
+      const mx = N - 1 - tx,
+        mz = N - 1 - tz;
+      if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
+      this.g.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
+      this.g.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
+      return;
+    }
+  }
+
+  private claimPickup(b: Building, u: Unit) {
+    const team = u.team as Team;
+    const p = this.g.players[team];
+    const r = srand();
+    let text: string;
+    const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
+      for (let i = 0; i < n; i++) {
+        const s = this.g.freeTileNear(b, 'land', u.pos);
+        if (s) this.g.spawnUnit(k, t, p.faction, s.x, s.z);
+      }
+    };
+    if (b.def.pickup === 'relic') {
+      if (r < 0.3) {
+        p.gold += 2000;
+        text = "A drake's hoard: 2,000 gold";
+      } else if (r < 0.6) {
+        p.bannerUntil = this.g.time + 180;
+        text = 'A war banner: your army strikes harder for three minutes';
+      } else if (r < 0.8) {
+        for (const x of p.units) if (!x.dead) x.hp = x.maxHp;
+        for (const x of p.buildings) if (!x.dead && x.built) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * 0.5);
+        text = 'A mending stone: your army is made whole and your buildings half-mended';
+      } else {
+        near('troll', 2, team);
+        text = 'The brood bends the knee: two hill trolls join you';
+      }
+    } else {
+      if (r < 0.4) {
+        p.gold += 500;
+        text = 'A strongbox of gold: 500';
+      } else if (r < 0.6) {
+        p.oil += 150;
+        text = 'A cache of ley crystals: 150 aether';
+      } else if (r < 0.85) {
+        near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
+        text = 'Two lost veterans were guarding it: they join you';
+      } else {
+        text = "A seer's glass: the whole Vale is revealed for 30 seconds";
+        if (team === this.g.localTeam && !this.g.opts.spectate) {
+          this.g.fog.revealAll = true;
+          this.revealUntil = this.g.time + 30;
+        }
+        this.g.revealed[team] = this.g.time + 30;
+      }
+    }
+    this.g.notify(team, text, 'good');
+    if (b.def.pickup === 'relic') for (const t of this.g.teams()) if (t !== team) this.g.notify(t, 'The enemy has claimed a relic', 'warn');
+    this.g.sound.play('coin', b.pos);
+    this.g.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
+    b.dead = true;
+    b.setOccupancy(-1);
+    b.dispose();
+  }
+
+  private seatOf(team: Team, x: number, z: number): Building | null {
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const b of this.g.players[team].buildings) {
+      if (b.dead || !b.built || !isSeat(b.key)) continue;
+      const d = b.distTo(x, z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  private tendVillages(step: number) {
+    const R = 5 * TILE;
+    for (const v of [...this.g.entities]) {
+      if (!(v instanceof Building) || v.key !== 'village' || v.dead || v.removed) continue;
+      let st = this.villageState.get(v);
+      if (!st) {
+        st = { who: -1, prog: 0, tribute: 25 };
+        this.villageState.set(v, st);
+      }
+      const near = this.g.players.map(() => 0);
+      // the Thornwild never take a village; their presence only contests it, or frees one held by a foe
+      const wild = this.g.players.map(() => 0);
+      let guarded = false;
+      for (const e of this.g.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
+        // a village's monster guards must fall before anyone can claim it
+        if (e.def.monster) {
+          if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
+          continue;
+        }
+        if (e.team === NEUTRAL || v.distTo(e.pos.x, e.pos.z) > R) continue;
+        if (e.faction === 'wild') wild[e.team]++;
+        else near[e.team]++;
+      }
+      // one side alone takes it; two or more contest it
+      const here = near.map((n, t) => n + wild[t]);
+      const present = here.flatMap((n, t) => (n ? [t] : []));
+      const holder = guarded || present.length !== 1 ? -1 : present[0];
+      const frees = holder >= 0 && !near[holder];
+      if (holder >= 0 && holder !== v.team && !(frees && v.team === NEUTRAL)) {
+        if (st.who !== holder) {
+          st.who = holder;
+          st.prog = 0;
+        }
+        // a few soldiers take it faster than one; ten seconds for one alone
+        st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
+        if (st.prog >= 10) {
+          this.claimVillage(v, frees ? NEUTRAL : (holder as Team), holder as Team);
+          continue;
+        }
+      } else st.prog = Math.max(0, st.prog - step * 2);
+      if (v.team !== NEUTRAL) {
+        st.tribute -= step;
+        if (st.tribute <= 0) {
+          st.tribute = 45;
+          this.sendTribute(v);
+        }
+      }
+    }
+    // wagons that reach a hall pay out; lost ones head for the nearest one again
+    for (const p of this.g.players)
+      for (const u of p.units) {
+        if (u.dead || u.key !== 'wagon') continue;
+        const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
+        if (!seat) continue;
+        if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {
+          const amt = TRIBUTE;
+          p.gold += amt * p.harvestBonus;
+          p.stats.gold += amt * p.harvestBonus;
+          if (p.team === this.g.localTeam) this.g.fx.floatText(u.pos.clone().setY(1.5), `+${Math.round(amt * p.harvestBonus)}`, '#ffe58a');
+          u.dead = true;
+          u.setSelected(false);
+          u.dispose();
+        } else if (u.order.type === 'idle') u.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+      }
+  }
+
+  private claimVillage(v: Building, team: Side, by: Team = team as Team) {
+    const { tx, tz } = v;
+    const was = v.team;
+    if (was !== NEUTRAL) {
+      const list = this.g.players[was].buildings;
+      const i = list.indexOf(v);
+      if (i >= 0) list.splice(i, 1);
+    }
+    v.setOccupancy(-1);
+    v.dead = true;
+    v.setSelected(false);
+    v.dispose();
+    this.villageState.delete(v);
+    const nv = this.g.spawnBuilding('village', team, team === NEUTRAL ? 'crown' : this.g.players[team].faction, tx, tz, true);
+    this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
+    if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');
+    else this.g.notify(team, 'A village swears fealty', 'good');
+    if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
+  }
+
+  private sendTribute(v: Building) {
+    const team = v.team as Team;
+    const seat = this.seatOf(team, v.cx, v.cz);
+    if (!seat) return;
+    const spot = this.g.freeTileNear(v, 'land', new THREE.Vector3(seat.cx, 0, seat.cz));
+    if (!spot) return;
+    const w = this.g.spawnUnit('wagon', team, this.g.players[team].faction, spot.x, spot.z);
+    w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bridges burn: the deck falls into the river (taking anyone on it), and workers can rebuild it.
+
+  private crossingOf(b: Building) {
+    return this.g.map.crossings.find((c) => c.kind === 'bridge' && Math.floor(c.x) === b.tx && Math.floor(c.z) === b.tz) ?? null;
+  }
+
+  /** The bank end of a bridge nearest a point: workers rebuild from the shore. */
+  bridgeEnd(b: Building, x: number, z: number): { x: number; z: number } | null {
+    const c = this.crossingOf(b);
+    if (!c) return null;
+    const ends = [1, -1].map((s) => ({ x: tc(0) - TILE / 2 + (c.x + c.ux * c.len * s) * TILE, z: (c.z + c.uz * c.len * s) * TILE }));
+    return ends.sort((a, e) => Math.hypot(a.x - x, a.z - z) - Math.hypot(e.x - x, e.z - z))[0];
+  }
+
+  breakBridge(b: Building) {
+    const c = this.crossingOf(b);
+    if (!c) return;
+    const m = this.g.map;
+    c.broken = true;
+    c.tiles = [];
+    const r = Math.ceil(c.len + 2);
+    for (let z = Math.floor(c.z) - r; z <= c.z + r; z++)
+      for (let x = Math.floor(c.x) - r; x <= c.x + r; x++) {
+        if (!m.inBounds(x, z) || m.ground[z * N + x] !== Ground.Bridge) continue;
+        m.ground[z * N + x] = Ground.Water;
+        c.tiles.push(z * N + x);
+      }
+    m.version++;
+    // anyone on the deck goes into the river
+    const on = new Set(c.tiles);
+    for (const p of this.g.players)
+      for (const u of p.units) if (!u.dead && !u.hidden && u.domain === 'land' && on.has(toTile(u.pos.z) * N + toTile(u.pos.x))) u.damage(u.hp + 999, null);
+    this.g.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
+    this.g.sound.play('collapse', b.pos);
+    for (let i = 0; i < 6; i++) this.g.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
+    for (const t of this.g.teams()) if (this.g.fog.isExplored(b.cx, b.cz) || t !== this.g.localTeam) this.g.notify(t, 'A bridge burns: the crossing is cut', 'warn');
+  }
+
+  private mendBridges() {
+    for (const e of this.g.entities) {
+      if (!(e instanceof Building) || e.key !== 'bridge' || !e.broken || e.hp < e.maxHp * 0.5) continue;
+      const c = this.crossingOf(e);
+      if (!c) continue;
+      for (const i of c.tiles ?? []) this.g.map.ground[i] = Ground.Bridge;
+      c.broken = false;
+      e.broken = false;
+      this.g.map.version++;
+      const r = Math.ceil(c.len + 2);
+      this.g.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
+      this.g.notify(this.g.localTeam, 'A bridge stands again: the crossing is open', 'info');
+    }
+  }
+}

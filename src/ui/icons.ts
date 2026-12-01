@@ -1,11 +1,11 @@
-import type { BuildingKey, Faction, UnitKey } from '../core/defs';
+import type { BuildingKey, Faction, UnitKey, Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 
 const cache = new Map<string, string>();
 
 /** Pixel portrait: the sprite itself, cropped and enlarged by whole pixels. */
-export function portrait(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2): string {
+export function portrait(kind: 'unit' | 'building', key: string, faction: Faction, team: Side): string {
   const id = `${kind}:${key}:${faction}:${team}`;
   const hit = cache.get(id);
   if (hit) return hit;
@@ -77,7 +77,7 @@ const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> =
   xl: { w: 112, h: 104, unit: 6 },
   sm: { w: 32, h: 32, unit: 2 },
 };
-export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
