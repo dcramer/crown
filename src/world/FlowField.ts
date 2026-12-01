@@ -80,7 +80,7 @@ export class FlowField {
         // no corner cutting, matching the A* pathfinder
         if (k >= 4 && (pf.blocked(cx + DX[k], cz) || pf.blocked(cx, cz + DZ[k]))) continue;
         const ni = nz * N + nx;
-        const nd = d0 + COST[k];
+        const nd = d0 + (pf.stepCost ? COST[k] * pf.stepCost(ni) : COST[k]);
         if (nd < dist[ni]) {
           dist[ni] = nd;
           if (size < heap.length) push(ni);

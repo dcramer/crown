@@ -57,8 +57,8 @@ export const HIGH = {
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
-  marsh: [0x3a4430, 0x48523a, 0x566044, 0x666e50],
-  marshPool: [0x3a4a48, 0x4e605c, 0x6a7c76],
+  marsh: [0x4a5438, 0x586444, 0x66724e, 0x76805a],
+  marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
   reed: [0x3e4628, 0x6a6438],
 };
 
