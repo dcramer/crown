@@ -165,9 +165,11 @@ function sheepFrames(): MWFrames {
 
 // Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
 const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0xbc4e4e, T: 0xa43434, b: 0xd3a061, B: 0xbc8b4d, w: 0xf4f4f4, g: 0x818181, r: 0xbc4e4e, R: 0xa43434 };
+// A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
+// over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 const ORNITHOPTER = [
-  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '.kkkkkkbbkkkkkk.', 'kccccckbbkccccck', 'kTTTTTkbbkTTTTTk', '.kkkkkkbbkkkkkk.', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
-  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '...kkkkbbkkkk...', '..kccckbbkccck..', '..kTTTkbbkTTTk..', '...kkkkbbkkkk...', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTcck..kccTk..', '...kkTckkcTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kcccckk..kkcccck', 'kTTTcckbbkccTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
 ];
 const BALLOON = [
   ['....kkkkkkkk....', '..kkrrrrrrrrkk..', '.krrrrwwwwrrrrk.', '.krrrwwwwwwrrrk.', 'krrrrwkwwkwrrrrk', 'krrrrwwwwwwrrrrk', '.krrrrwkkwrrrrk.', '.kRrrrwwwwrrrRk.', '..kRRrrrrrrRRk..', '...kkRRRRRRkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
