@@ -13,6 +13,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
+import { tutorialAid, type TutorialAid } from './TutorialAid';
 
 /** An `Order` with its entity references replaced by ids. */
 export type WireOrder =
@@ -44,7 +45,9 @@ export type Command =
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
   | { k: 'release'; b: number }
-  | { k: 'surrender' };
+  | { k: 'surrender' }
+  /** The guided first game helping the player along (src/core/TutorialAid.ts); ignored in any other game. */
+  | { k: 'tutorial'; a: TutorialAid; n?: number; b?: number };
 
 /** A command as the lockstep stream carries it: who gave it and the frame it applies on. */
 export interface Stamped {
@@ -161,6 +164,9 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'surrender':
       g.surrender(team);
+      return null;
+    case 'tutorial':
+      tutorialAid(g, team, c.a, c.n, c.b);
       return null;
   }
 }
