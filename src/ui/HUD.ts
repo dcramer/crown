@@ -383,6 +383,7 @@ export class HUD {
     // no empty "town is idle" box: the panel only appears when something is being made
     this.prodEl.style.display = idle && jobs.length ? '' : 'none';
     this.info.classList.toggle('with-prod', idle && jobs.length > 0);
+    this.fitRoster();
     if (!idle || !jobs.length) return;
     const f = this.me.faction;
     this.prodEl.innerHTML = `${jobs
@@ -446,6 +447,15 @@ export class HUD {
   // ---------------------------------------------------------------------------
   // Info panel
 
+  /**
+   * Big roster icons only while they fit beside the ledger and the production list. Called wherever
+   * either changes (a check on the slow tick alone left the row overflowing under the list for a beat).
+   */
+  private fitRoster() {
+    const roster = this.info.querySelector('.army');
+    if (roster && !roster.classList.contains('compact') && roster.scrollWidth > roster.clientWidth) roster.classList.add('compact');
+  }
+
   private renderInfo() {
     const g = this.game;
     const sel = g.selection.filter((e) => !e.dead);
@@ -483,6 +493,7 @@ export class HUD {
           const compact = kinds.length > 5;
           return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`).join('')}</div>`;
         })()}</div>`;
+      this.fitRoster();
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);
@@ -1057,9 +1068,7 @@ export class HUD {
       this.slowT = 0.12;
       this.renderInfo();
       this.renderCard();
-      // big roster icons only while they fit beside the ledger and the production list (checked after both lay out)
-      const roster = this.info.querySelector('.army');
-      if (roster && !roster.classList.contains('compact') && roster.scrollWidth > roster.clientWidth) roster.classList.add('compact');
+      this.fitRoster();
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
       else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
     }
