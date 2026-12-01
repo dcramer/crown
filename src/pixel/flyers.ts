@@ -31,6 +31,36 @@ const BEAT = [-12, -5, 7, -4];
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
   const w = dark ? k.wing.map((c) => c) : k.wing;
+  // the moth: two pairs of rounded wings, fore and hind, not a pointed blade
+  if (k.style === 'moth') {
+    const fx = Math.round((root[0] + tip[0]) / 2),
+      fy = Math.round((root[1] + tip[1]) / 2);
+    const rx = Math.max(3, Math.abs(tip[0] - root[0]) / 2 + 1),
+      ry = Math.max(2.5, Math.abs(tip[1] - root[1]) / 2 + 1.5);
+    p.ellipse(fx, fy, rx, ry, dark ? w[0] : w[2]);
+    p.ellipse(Math.round((root[0] + back[0]) / 2), Math.round((root[1] + back[1]) / 2) + 2, rx * 0.6, ry * 0.7, dark ? w[0] : w[1]);
+    if (!dark) {
+      p.set(fx, fy, R.bone[2]);
+      p.set(fx + 1, fy, R.team[2]);
+    }
+    return;
+  }
+  // the drake: a bat's wing, membrane stretched between three finger spokes to a scalloped edge
+  if (k.style === 'leather') {
+    const f2: [number, number] = [Math.round(tip[0] * 0.6 + back[0] * 0.4), Math.round(tip[1] * 0.6 + back[1] * 0.4) + 3];
+    const f3: [number, number] = [Math.round(tip[0] * 0.25 + back[0] * 0.75), Math.round(tip[1] * 0.25 + back[1] * 0.75) + 3];
+    p.poly([root, tip, f2], dark ? w[0] : w[1]);
+    p.poly([root, f2, f3], dark ? w[0] : w[2]);
+    p.poly([root, f3, back], dark ? w[0] : w[1]);
+    for (const f of [tip, f2, f3]) p.line(root[0], root[1], f[0], f[1], dark ? w[1] : R.bone[0]);
+    p.line(root[0], root[1] + 1, tip[0], tip[1] + 1, dark ? w[0] : w[2]);
+    if (!dark) {
+      const bx = Math.round(root[0] + (tip[0] - root[0]) * 0.3),
+        by = Math.round(root[1] + (tip[1] - root[1]) * 0.3);
+      p.rect(bx - 1, by + 1, 2, 2, R.team[2]);
+    }
+    return;
+  }
   const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 3 : -3)];
   p.poly([root, tip, mid, back], dark ? w[0] : w[1]);
   // a doubled leading edge, so a wing seen level is still 2px thick (at 1px it flickered to nothing)
