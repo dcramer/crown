@@ -99,8 +99,8 @@ export const FROSTBITTEN: FigureSpec = {
     side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
-    down: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
-    up: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
+    down: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
+    up: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
     side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
   },
   arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
@@ -359,6 +359,9 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       g.line(x, by + 2, x - 2 + s, 27, 'n', 1.6, 1);
       g.line(x + 2, by + 2, x + 3 - s, 28, 'n', 1.6, 1);
     }
+    // a short tail at the back end, so the open maw can only be the front (with nothing behind, a blind test
+    // took the maw for a tail)
+    g.line(4 + lunge, by + 1, 1 + lunge, by + 3, 'f', 2, 1);
     // the body: a hump of pale flesh, low and long, the mouth end swollen
     g.ellipse(12 + lunge, by, 9, 5, 'f', 0.8, 3);
     g.ellipse(21 + lunge, by + 1, 6, 5.5, 'f', 0.6, 5);
