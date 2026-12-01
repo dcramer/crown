@@ -166,7 +166,8 @@ export const HILD: FigureSpec = {
     up: P(5, 0, 'hhhhhhhhhh', 'hhhtttthhh', 'hhhtttthhh', 'hhhtttthhh', 'sshtttthss', '.hhhhhhhh.'),
     side: P(3, 0, 'hhhh...', 'hhtttt.', 'hhtttt.', 'hgtttgg', '.htttt.', '.hcccc.'),
   },
-  robe: P(5, 4, '.hcccccch.', 'hhcccccchh', 'hhcccccchh', 'hhhhhhhhhh', 'gggggggggg'),
+  // (the hem parted over the feet: a full-width hem stood her on a plinth)
+  robe: P(5, 4, '.hcccccch.', 'hhcccccchh', 'hhcccccchh', 'hhhhh.hhhh', '.gggg.ggg.'),
   arm: P(1, 4, 'hhh', 'hhh', 'hh.', '.hh', '.ss'),
   weapon: hildStaff,
 };

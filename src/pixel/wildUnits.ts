@@ -183,7 +183,8 @@ export const GREEN_WARDEN: FigureSpec = {
     up: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'ccttttttc.', 'sstttttss.', '.cccccccc.'),
     side: P(3, 0, 'cccc...', 'cctttt.', 'cctttt.', 'cgtttgg', 'cctttt.', '.chhht.'),
   },
-  robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'cccccccccc', 'llllllllll'),
+  // (the hem parted over the feet: a full-width hem stood him on a plinth, a slab in a blind test)
+  robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'ccccc.cccc', '.llll.lll.'),
   arm: P(1, 4, 'ccc', 'ccc', 'cc.', '.cc', '.ss'),
   weapon: branch,
 };
