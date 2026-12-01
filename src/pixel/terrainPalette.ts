@@ -59,7 +59,7 @@ export const HIGH = {
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
-  marsh: [0x4a5438, 0x586444, 0x66724e, 0x76805a],
+  marsh: [0x525c3e, 0x606c4a, 0x6e7a54, 0x7e8860],
   marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
   reed: [0x3e4628, 0x6a6438],
 };
@@ -68,7 +68,8 @@ export const HIGH = {
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
   // slate river water: saturation kept under the grade's 'vivid' threshold so it stays grim, not navy
-  depth: [0x627476, 0x506066, 0x415058, 0x34424c],
+  // (a step lighter than it was: open water measured near black beside the meadow and read as a slab)
+  depth: [0x6a7c7c, 0x58696e, 0x485a62, 0x3a4b56],
   /** Soft foam (no white outline): lip and broken clumps. */
   foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */

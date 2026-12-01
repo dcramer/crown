@@ -123,11 +123,14 @@ export class Sites {
       }
     } else {
       if (r < 0.4) {
-        p.gold += 500;
-        text = 'A strongbox of gold: 500';
+        // the Free Companies know where to look: a strongbox pays them half again
+        const loot = p.faction === 'coin' ? 750 : 500;
+        p.gold += loot;
+        text = `A strongbox of gold: ${loot}`;
       } else if (r < 0.6) {
-        p.oil += 150;
-        text = 'A cache of ley crystals: 150 aether';
+        const ley = p.faction === 'coin' ? 225 : 150;
+        p.oil += ley;
+        text = `A cache of ley crystals: ${ley} aether`;
       } else if (r < 0.85) {
         near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
         text = 'Two lost veterans were guarding it: they join you';

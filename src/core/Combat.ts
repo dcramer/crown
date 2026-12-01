@@ -124,6 +124,8 @@ export class Combat {
   cast(caster: Unit, spell: SpellKey, from: THREE.Vector3, target: Entity | null, x: number, z: number) {
     const g = this.game;
     const sp = SPELLS[spell];
+    // the Rimebound feed on every spell anyone casts
+    g.rime.onCast(sp);
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {
@@ -198,6 +200,25 @@ export class Combat {
           caster.mana += g.manaCost(sp.mana);
           g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
         }
+        break;
+      case 'stealwarmth':
+        if (target instanceof Unit) g.rime.stealWarmth(caster, target);
+        break;
+      case 'whiteout':
+        g.rime.whiteout(x, z, sp.radius! * TILE);
+        break;
+      case 'opensky':
+        g.rime.openSky(caster, x, z, sp.radius! * TILE);
+        break;
+      case 'longwinter':
+        g.rime.longWinter(caster, sp.radius! * TILE);
+        break;
+      case 'appraise':
+      case 'paywounded':
+      case 'writ':
+      case 'doublepay':
+      case 'caltrops':
+        if (!g.companies.cast(caster, spell, target, x, z)) caster.mana += g.manaCost(sp.mana);
         break;
       case 'bloodrage':
         if (target instanceof Unit) {

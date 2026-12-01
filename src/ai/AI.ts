@@ -1,12 +1,14 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
+import { RimePlan } from './RimeAI';
+import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 
@@ -42,6 +44,10 @@ export class AI {
   private blocked = { gold: 0, lumber: 0, oil: 0 };
   /** The Thornwild's own tactics (groves, woods, twilight, spells); null for the other peoples. */
   private wild: WildPlan | null;
+  /** The Rimebound's (rime, spires, storms, Hild, Whitesingers); null for the other peoples. */
+  private rime: RimePlan | null;
+  /** The Free Companies' (lairs, the brood, Nell, tallymen, a camp that runs); null for the other peoples. */
+  private coin: CompaniesPlan | null;
 
   constructor(
     private game: Game,
@@ -50,6 +56,8 @@ export class AI {
   ) {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
     this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
+    this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
+    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -58,7 +66,7 @@ export class AI {
     if (hall && !u.def.tanker && u.domain === 'land') {
       const toward = this.enemyBase();
       // the Thornwild wait under the trees
-      const wood = this.wild?.rally(hall, toward);
+      const wood = this.wild?.rally(hall, toward) ?? this.rime?.rally(hall, toward);
       if (wood) {
         u.command({ type: 'move', x: wood.x + (srand() - 0.5) * 6, z: wood.z + (srand() - 0.5) * 6 });
         return;
@@ -72,6 +80,7 @@ export class AI {
 
   onDeath(e: Entity) {
     if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
+    if (e instanceof Unit && e.team === this.player.team) this.rime?.onDeath(e);
     if (e instanceof Unit) {
       this.attackers.delete(e);
       this.attackSent.delete(e);
@@ -83,6 +92,12 @@ export class AI {
   private wardenFell = -1e9;
   private wardenDue() {
     return !this.units('warden').length && this.game.time - this.wardenFell > 240;
+  }
+
+  /** Can this people raise this building at all? */
+  private menu(k: BuildingKey) {
+    const m = BUILD_MENU[this.player.faction];
+    return m.basic.includes(k) || m.advanced.includes(k) || k === 'keep' || k === 'castle';
   }
 
   private bdef(k: BuildingKey) {
@@ -158,6 +173,7 @@ export class AI {
     this.army();
     this.claimVillages();
     this.navy();
+    this.rime?.storm(this.hall());
     // a clear edge is pressed at once rather than waiting out the wave timer
     if (this.waveT > 30 && this.diff !== 'easy') {
       const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
@@ -209,7 +225,7 @@ export class AI {
     const vein = busy ? null : this.safeSite('goldmine', hall, (b) => !claiming('mineworks', b) && home(b));
     if (vein && p.gold >= buildingDef(p.faction, 'mineworks').cost.gold && !this.badSpots.has(`mineworks:${vein.tx},${vein.tz}`)) this.assignBuilder('mineworks', [vein.tx, vein.tz]);
     const wellWant = this.diff === 'easy' ? 1 : tier >= 2 ? 2 : 1;
-    if (!busy && this.count('leywell') < wellWant) {
+    if (!busy && this.count('leywell') < wellWant && this.menu('leywell')) {
       const ley = this.safeSite('leystone', hall, (b) => !claiming('leywell', b));
       if (ley && p.gold >= buildingDef(p.faction, 'leywell').cost.gold + (vein ? buildingDef(p.faction, 'mineworks').cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);
     }
@@ -229,6 +245,7 @@ export class AI {
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
     // the Thornwild save for the Green Warden once the Elder Oak has grown
     if (this.wild && p.has('keep') && this.wardenDue() && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
+    if (this.rime) this.reserve.gold += this.rime.hildReserve();
   }
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
@@ -306,6 +323,7 @@ export class AI {
         if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
+      else if (e.key === 'lair' && this.coin?.lairBand(idle.length)) jobs.push({ b: e, need: this.coin.lairBand(idle.length) });
       else if (e.key === 'lair' && idle.length >= 16) jobs.push({ b: e, need: 12 });
     }
     const job = jobs
@@ -392,13 +410,16 @@ export class AI {
         ['aviary', 1],
         ['farm', 10],
       ];
+      if (this.rime) order.push(['tower', this.rime.spires()]);
       // then keep adding production while gold piles up: big wars need many barracks
       const rich = Math.floor(p.gold / 2500);
       if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
-        if (this.count(k) >= n) continue;
+        if (this.count(k) >= n || this.coin?.skip(k)) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
+        // what this people can't raise at all (the Rimebound's chapel)
+        if (!this.menu(k)) continue;
         const def = this.bdef(k);
         if (!p.meets(def.requires)) continue;
         want = k;
@@ -408,7 +429,7 @@ export class AI {
     if (!want) {
       this.blocked = { gold: 0, lumber: 0, oil: 0 };
       // tower upgrades (a Briar Ward has none)
-      for (const t of this.wild ? [] : p.buildings) {
+      for (const t of this.wild || this.coin ? [] : p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
           const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
           if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
@@ -429,8 +450,15 @@ export class AI {
       const dx = e.x - hall.cx,
         dz = e.z - hall.cz,
         d = dhypot(dx, dz);
-      spot = this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
+      spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
     } else spot = this.findSpot(want, hall.cx, hall.cz, 5, 16);
+    // the Rimebound build only on their rime: any rime near any of their buildings
+    if (!spot && this.rime) spot = this.rime.spot(want, hall, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
+    // no room on the rime: raise a Rime Spire at its edge to spread more
+    if (!spot && this.rime && want !== 'tower' && this.canSpend(this.bdef('tower').cost)) {
+      spot = this.rime.towerSpot(hall, this.enemyBase(), (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
+      if (spot) want = 'tower';
+    }
     if (spot) this.assignBuilder(want, spot);
   }
 
@@ -557,12 +585,15 @@ export class AI {
         if (p.has('mill')) opts.push('ranged', 'ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
+        if (this.coin) opts.push(...this.coin.troops());
         const k = spick(opts);
         if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
       } else if (b.key === 'aviary' && this.units('air').length < 4 + Math.floor(this.wave / 3)) {
         if (p.gold - reserve > 2500) b.enqueue('unit', 'air');
+      } else if (b.key === 'workshop' && this.rime) {
+        this.rime.train(b, p.gold - reserve, this.wave);
       } else if (b.key === 'workshop') {
         if (this.units('scout').length < 1 && p.gold - reserve > 500) b.enqueue('unit', 'scout');
         else if (this.wave >= 2 && this.units('sapper').length < 2 && p.gold - reserve > 700) b.enqueue('unit', 'sapper');
@@ -572,6 +603,19 @@ export class AI {
     if (this.wild && p.has('keep') && this.wardenDue() && p.gold >= 900 && p.oil >= 100) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
+    }
+    if (this.rime) {
+      this.rime.hero();
+      if (this.diff !== 'easy' || srand() < 0.6) this.rime.spells();
+      if (this.diff === 'hard') this.focusFire();
+      return;
+    }
+    if (this.coin) {
+      this.coin.captain();
+      if (this.diff !== 'easy' || srand() < 0.6) this.coin.spells(this.hall());
+      this.coin.camp(this.hall(), this.enemyBase(), (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
+      if (this.diff === 'hard') this.focusFire();
+      return;
     }
     if (this.wild) {
       if (this.diff !== 'easy' || srand() < 0.6) this.wild.spells(this.hall());
@@ -675,7 +719,7 @@ export class AI {
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
     if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
-    if (army.length < need) {
+    if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
       return;
     }

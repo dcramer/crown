@@ -511,6 +511,14 @@ export class Input {
     if (m?.kind !== 'build') return;
     const p = g.players[this.local];
     const def = buildingDef(p.faction, m.key);
+    // a Free Company's camp wagon sets up where it is sent (Companies.ts)
+    const wagon = this.ownUnits().find((u) => u.key === 'camp');
+    if (wagon) {
+      const err = g.issue({ k: 'unpack', u: [wagon.id], tx: this.placeTx, tz: this.placeTz });
+      if (err) g.notify(this.local, err, 'warn');
+      this.setMode(null);
+      return;
+    }
     if (!this.placeOk) {
       g.sound.play('error');
       g.notify(this.local, 'Cannot build there', 'warn');

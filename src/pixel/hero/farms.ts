@@ -10,6 +10,7 @@
  */
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
+import { rimeWall } from './rime';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 
@@ -812,6 +813,7 @@ export function wallSprite(f: Faction, links: number): Pix {
     s = links & 4,
     w = links & 8;
   if (f === 'wild') return wildWall(links, WALL_TOP);
+  if (f === 'rime') return rimeWall(links, WALL_TOP);
   if (f === 'crown') {
     if (n) crownRunV(p, 0, 8);
     if (w) crownRunH(p, 0, 8);

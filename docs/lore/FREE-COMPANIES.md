@@ -56,14 +56,15 @@ Companymen call the Paymaster "boss", and mean "the one with the money".
 
 Mobile raiders and mercenaries (`DESIGN-v2`).
 
-- **Bounty.** They are paid for every kill, every monster and every broken lair. Their mines and
+- **Bounty.** They are paid for every kill, every monster and every broken lair. For monsters the
+  tallyman pays on the **heartstone** (WORLD §4), so lairbreakers cut it out before the body is cold. Their mines and
   tolls pay less than anyone's, because nobody tithes to a company and the veins they work are
   claims, not holdings. They have to fight to eat, and they know it.
 - **The camp moves.** Every company building but the mine claims and wells packs into a wagon and
   rolls. A company base is wherever the company happens to be this week. They build no stone walls,
   because walls don't pack.
 - **Shares.** Company soldiers get better with every kill. Fresh sellswords are cheap and brittle; a
-  sellsword who has lived through ten fights is a Brand-rank killer worth five of them.
+  sellsword who has lived through ten fights is a Silver-rank killer worth five of them.
 - **Lairs and loot.** They break lairs faster than anyone, and when they break one they **hire the
   brood**: trolls and wargs that bend the knee to the strongest (WORLD §4) find the strongest is now
   a company with a payroll.
@@ -81,7 +82,7 @@ Mobile raiders and mercenaries (`DESIGN-v2`).
 | `cavalry` | **Outrider** | A horse archer who shoots on the move. The company's eyes, scouts and favourite raiders. |
 | `siege` | **Powder Cart** | A gun on a wagon. Fast for siege, but it has to unlimber before it fires and limber up before it runs. |
 | `caster` | **Tallyman** | Orm's priest and the company's accountant. Appraises a target (it hits harder and pays double), pays the wounded's debts to heal them, and can serve a writ that seizes a burning building. |
-| `lairbreaker` | **Lairbreaker** | The trade's veterans: hunters who kill monsters, champions and summoned things for a living. Trained at Spark rank, and never cheap. |
+| `lairbreaker` | **Lairbreaker** | The trade's veterans: hunters who kill monsters, champions and summoned things for a living. Trained at Iron rank, and never cheap. |
 | `troll`, `warg` | **Hired brood** | Hill trolls and wargs from a broken lair, on the payroll. The trolls work for meat; the wargs for whatever the trolls leave. |
 | `air` | **Hired Drake** | A drake and a rider who'll fly for anyone. Usually has. |
 | `scout` | **Spyglass Balloon** | A patched balloon, a spyglass and a camp hand who doesn't mind heights. Sees what hides. |
@@ -123,7 +124,7 @@ are lairbreakers: the one trade with a steady supply of essences.
   sack.
 - A sellsword who has survived a couple of fights is handed one at the muster with a mug of ale,
   and swallows it. The rite is called **signing on**. It is quick, cheap and mostly safe.
-- The cost: a pennyweight bearer climbs fast and stalls early. Few get past Brand. And pennyweights
+- The cost: a pennyweight bearer climbs fast and stalls early. Few get past Silver. And pennyweights
   come from sour pools; one bearer in a few hundred sours with it, and his own company has to put
   him down. They have a word for that too. They don't say it in front of the new hands.
 
@@ -132,17 +133,17 @@ They count rank in **shares** of the take:
 | Common | Free Companies |
 |---|---|
 | Unlit | **day-hire** (no share) |
-| Spark | **half-share** |
-| Ember | **full share** |
-| Brand | **double share** |
-| Blaze | **captain's share** |
-| Pyre | **the whole ledger** (a joke: nobody wants a captain who can't die and won't retire) |
+| Iron | **half-share** |
+| Bronze | **full share** |
+| Silver | **double share** |
+| Gold | **captain's share** |
+| Diamond | **the whole ledger** (a joke: nobody wants a captain who can't die and won't retire) |
 
 ## Heroes and notable people
 
 - **Captain Nell Fourteen-Shares** (champion, `captain`): started as a camp hand in the Ledger
   Company, bought her first share with a dead man's boots, and kept buying until she held fourteen,
-  which was three more than the captain. The vote took ten minutes. Blaze rank, mounted, and the
+  which was three more than the captain. The vote took ten minutes. Gold rank, mounted, and the
   only champion in the war who gets better as she goes: she learns from every fight and carries the
   company's best relics on her own saddle. When she falls, her saddlebags spill, and anyone (anyone)
   can pick up what's in them. She returns to camp ninety seconds later, alive, furious and broke.
@@ -150,7 +151,7 @@ They count rank in **shares** of the take:
 - **The Second Bridge Company** (ultimate): the most famous company in the trade, called in by
   the Paymaster for a very large fee. They're named for their second contract: they were paid to
   burn the bridge at Kingsbridge, and then paid by the other side to rebuild it, and then paid again
-  to burn it. Eight Brand-rank sellswords and two arbalests who march in from the edge of the Vale
+  to burn it. Eight Silver-rank sellswords and two arbalests who march in from the edge of the Vale
   with their drums going, because they want you to know they're coming. It's part of the price.
 - **Tallyman Prosper Hale**: the Ledger Company's tallyman, who has witnessed four thousand
   kills and disputed six hundred of them.
@@ -189,29 +190,16 @@ a mother or a forest.
 
 ## Inspiration
 
-**From *He Who Fights with Monsters*** (kinds of ideas, no names or plots):
+### Lore
 
-- **Monster hunting as a profession and an institution.** The series has organised, chartered
-  monster-hunters with ranks, contracts and politics. Our lairbreakers and Orm's tallymen are that
-  idea with a ledger: the god of the trade audits it.
-- **Loot that makes you stronger.** In the series the remains of monsters feed advancement. Here,
-  lairs give up pennyweight essences, and the companies have built a business on them.
-- **Ranks earned by doing the work.** The series' ladder is climbed by fighting. The companies are
-  the only people in Crown whose soldiers climb it in the middle of a battle.
-- **Dry humour in a dangerous job.** The companies are the series' banter register made into a
-  people: jokes about money while things try to eat you.
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
 
-**Mythic and historical touchstones:**
+- **A chartered society of monster-hunters.** Organised hunters with ranks, contracts and politics: ours are lairbreakers under Orm's charter, audited by his tallymen.
+- **Monster cores and loot that make you stronger.** Bounty paid on **heartstones**; **pennyweight** essences from lair-runts; relics from the bottom of a lair's **fold**.
+- **Ranks earned by doing the work.** The only people in Crown whose soldiers climb the ladder in the middle of a battle, counted in shares.
+- **Coin of the awakened.** Paid in gold and ley crystal, and always arguing the rate.
+- **Dry humour in a dangerous job.** Jokes about money while things try to eat you.
 
-- **The free companies of the Hundred Years' War**, unemployed soldiers who became their own
-  armies between truces: the name and the shape.
-- **Sir John Hawkwood and the White Company**, and the Italian **condottieri** (from *condotta*, a
-  contract): captains who sold whole wars by the season.
-- **Landsknechts**: motley, slashed and patched clothes, captured gear, and swagger.
-- **Joint-stock companies**, from the Dutch East India Company down: shares, a book, and a board
-  that votes.
-- **Pirate articles** and privateers' letters of marque: a written share of the take, and a licence
-  to take it.
-- **Orm and the tallymen** borrow from Mercury and Hermes (gods of trade, travel and thieves) and
-  from medieval **tally sticks**, notched and split so both sides could prove the debt.
-- RTS echoes are listed in `DESIGN-v2.md` ("Homages") and stay out of the game's text.
+### Systems
+
+The RTS mechanics it parodies (veterancy, the levelling hero with items, call-ins, squads, a base that packs up) are in [docs/factions/free-companies.md](../factions/free-companies.md). They stay in the mechanics and never reach the game's text.

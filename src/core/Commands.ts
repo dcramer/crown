@@ -45,6 +45,9 @@ export type Command =
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
   | { k: 'release'; b: number }
+  /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
+  | { k: 'pack'; b: number }
+  | { k: 'unpack'; u: number[]; tx: number; tz: number }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
@@ -59,7 +62,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'surrender', 'buy']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
 
 /**
@@ -78,6 +81,7 @@ export function validCommand(v: unknown): v is Command {
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
+  if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
   if (c.k === 'queue') {
     const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
     if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
@@ -199,6 +203,14 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'release':
       own(c.b, Building)?.releaseCrew();
       return null;
+    case 'pack': {
+      const b = own(c.b, Building);
+      return b ? g.companies.pack(b) : null;
+    }
+    case 'unpack': {
+      const w = units(c.u).find((u) => u.key === 'camp');
+      return w ? g.companies.unpack(w, c.tx, c.tz) : null;
+    }
     case 'surrender':
       g.surrender(team);
       return null;
