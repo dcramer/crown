@@ -2898,3 +2898,110 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==== replays (src/replay/) ===================================================== */
+.replay-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 15px;
+}
+.replay-bar button,
+.replay-bar select {
+  min-width: 34px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--board-hi);
+  border: 1px solid var(--gold-lo);
+  cursor: pointer;
+}
+.replay-bar button:hover,
+.replay-bar select:hover {
+  border-color: var(--gold);
+}
+.replay-bar .rp-speeds {
+  display: flex;
+  gap: 2px;
+}
+.replay-bar .rp-speeds .sel {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+}
+.replay-bar .rp-seek {
+  width: 280px;
+  accent-color: var(--gold);
+}
+.replay-bar .rp-time {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar.seeking .rp-time::after {
+  content: ' seeking…';
+  color: var(--gold);
+}
+.replay-bar .rp-note:empty {
+  display: none;
+}
+.replay-bar .rp-note.ok {
+  color: var(--gold-hi);
+}
+.replay-bar .rp-note.bad {
+  color: #d0705a;
+}
+/* the command card has nothing to command in a replay */
+.hud.replaying .card {
+  visibility: hidden;
+}
+.archive .panel {
+  width: min(720px, 92vw);
+}
+.archive .ar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.archive .ar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #3a2e22;
+}
+.archive .ar-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.archive .ar-what small {
+  color: #a8987a;
+}
+.archive .ar-what .ar-old,
+.archive .ar-empty.bad {
+  color: #d0705a;
+}
+.archive .ar-empty {
+  color: #a8987a;
+  text-align: center;
+}
+
+/* ==== hud while replaying (fx-hud) ============================================== */
+/* the card wing is hidden in a replay: its shoulder would step down into nothing */
+.hud.replaying .shoulder.r {
+  display: none;
+}
