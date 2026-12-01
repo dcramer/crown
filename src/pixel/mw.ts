@@ -161,6 +161,17 @@ export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
       const v = src.px[y * q.w + x];
       if (v && (v & 0xffffff) === ink && (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1))) q.px[y * q.w + x] = 0;
     }
+  // interior ink on a row or column about to go (eyes, visors, belts, seams) moves into the kept
+  // neighbour, so faces don't lose their eyes
+  const isInk = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && (q.px[y * q.w + x] & 0xffffff) === ink && !!q.px[y * q.w + x];
+  for (let y = 0; y < q.h; y++) {
+    if (shrinkKeep(y, phase) || y + 1 >= q.h) continue;
+    for (let x = 0; x < q.w; x++) if (isInk(x, y) && q.px[(y + 1) * q.w + x] && !isInk(x, y + 1)) q.px[(y + 1) * q.w + x] = q.px[y * q.w + x];
+  }
+  for (let x = 0; x < q.w; x++) {
+    if (shrinkKeep(x, phase) || x + 1 >= q.w) continue;
+    for (let y = 0; y < q.h; y++) if (isInk(x, y) && q.px[y * q.w + x + 1] && !isInk(x + 1, y)) q.px[y * q.w + x + 1] = q.px[y * q.w + x];
+  }
   const xs = [...Array(q.w).keys()].filter((i) => shrinkKeep(i, phase)),
     ys = [...Array(q.h).keys()].filter((i) => shrinkKeep(i, phase));
   const out = new Pix(xs.length, ys.length);

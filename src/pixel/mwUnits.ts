@@ -158,7 +158,7 @@ function sheepFrames(): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
-    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.55, 120), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
     frames.push(row);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
@@ -185,7 +185,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
   const a = mk(rows[0]),
     b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
   const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.55, 120), tint(a, 0.7), tint(a, 0.5)]);
+  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.62, 64), tint(a, 0.7), tint(a, 0.5)]);
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
@@ -215,15 +215,15 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.55, 120) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
+          row.push(i === 0 ? tint(body, 0.62, 64) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
         }
       }
     frames.push(row);
   }
   const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
-  // a mounted unit is drawn on the full doll, then brought down to three-quarter size
-  return outlined(spec.mount ? small(out) : out, team);
+  // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size
+  return outlined(small(out), team);
 }
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
@@ -278,7 +278,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
         } else {
           // death: a white hit-flash, then the body keeled over, then darker
           const body = strip(d.walk[D], 0);
-          if (i === 0) row.push(tint(body, 0.55, 120));
+          if (i === 0) row.push(tint(body, 0.62, 64));
           else {
             const foot = d.foot ?? C - 1;
             row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));

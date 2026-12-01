@@ -43,7 +43,7 @@ export const CELL = 24;
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
@@ -54,9 +54,12 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
   // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
   // Riders keep the full doll; the whole mounted frame is shrunk afterwards (mwUnits.ts).
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, mounted ? (s.squat ? 1 : 0) : s.squat ? 3 : 2);
+  // `compact` is the old way to a 12px soldier (cutting head, body and leg rows), which made
+  // big-headed toys. Infantry now keep the full doll's proportions and are shrunk whole to three
+  // quarters afterwards (mwUnits.ts), like mounts; `compact` stays for any caller that wants it.
+  const small = !!opts?.compact && !mounted;
+  const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
-  const small = !mounted;
   const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
