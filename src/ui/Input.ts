@@ -11,7 +11,7 @@ import { N, TILE, toTile } from '../world/GameMap';
 import { pesterClick } from './pester';
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' }
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
@@ -461,6 +461,12 @@ export class Input {
         g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0xff4433);
         break;
+      case 'callin': {
+        const err = g.issue({ k: 'callin', x: p.x, z: p.z });
+        if (err) g.notify(this.local, err, 'warn');
+        else g.fx.ping(p, 0xffcc44);
+        break;
+      }
       case 'repair':
         if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }, shift));
         this.ack(units, p, 0xffcc44);

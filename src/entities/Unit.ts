@@ -198,7 +198,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
-    if (this.key === 'captain') return ['doublepay'];
+    if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.isWorker && this.faction === 'coin') return ['caltrops'];
     if (this.def.spells) return this.def.spells;
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
@@ -655,6 +655,14 @@ export class Unit extends Entity {
     return true;
   }
 
+  /** Stunned (Captain Nell's charge): no moving and no striking for a while. */
+  stun(seconds: number) {
+    this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
+    this.cooldown = Math.max(this.cooldown, seconds);
+    this.attackT = -1;
+    this.path = [];
+  }
+
   /** An Outrider shoots whatever is in reach without breaking stride. */
   private fireOnTheMove(dt: number) {
     this.acquire(dt, this.stats.range * TILE);
@@ -705,9 +713,11 @@ export class Unit extends Entity {
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
     const t = this.attackFor;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.strikeMul(this, t);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a foe Captain Nell fought dirty misses its next blow
+    if (g.companies.nell.misses(this)) return;
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();

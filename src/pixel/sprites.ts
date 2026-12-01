@@ -298,7 +298,7 @@ const UNIT_LIFT = 1.08;
  * crowns and reads as standing on the treetops. When a unit's feet are under canopy, the pixels whose
  * view ray lands on canopy are drawn as a 50% art-pixel checker, so it reads as walking under the
  * trees; a unit in front of a wood (feet in the open) draws whole. The mask comes from the terrain
- * painter (`terrain.canopyTex`: R8, 255 under a crown, same UV as the terrain); until it is set,
+ * painter (`terrain.canopyTex`: R8, 1 under a crown or trunk, UV = world xz / WORLD); until it is set,
  * nothing changes.
  */
 const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
@@ -328,8 +328,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2) {
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
   {
-    vec2 uvF = vec2(vFoot.x / ${WORLD.toFixed(1)}, 1.0 - vFoot.y / ${WORLD.toFixed(1)});
-    vec2 uvG = vec2(vGround.x / ${WORLD.toFixed(1)}, 1.0 - vGround.y / ${WORLD.toFixed(1)});
+    vec2 uvF = vFoot / ${WORLD.toFixed(1)};
+    vec2 uvG = vGround / ${WORLD.toFixed(1)};
     if (texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
   }`,
       );

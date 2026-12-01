@@ -614,6 +614,7 @@ export class AI {
       this.coin.captain();
       if (this.diff !== 'easy' || srand() < 0.6) this.coin.spells(this.hall());
       this.coin.camp(this.hall(), this.enemyBase(), (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
+      this.coin.callin(this.hall(), this.enemyBase());
       if (this.diff === 'hard') this.focusFire();
       return;
     }

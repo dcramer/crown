@@ -13,6 +13,7 @@ import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Companies } from './Companies';
+import { Items } from './items';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
@@ -28,6 +29,7 @@ import { canPlantGrove, groveYield } from './Wild';
 import { Rime } from './Rime';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
+import { setCanopyTexture } from '../pixel/sprites';
 
 export interface GameOptions {
   faction: Faction;
@@ -128,6 +130,8 @@ export class Game {
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** Items on champions, and on the ground where one fell (items.ts). */
+  readonly items: Items;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
@@ -170,6 +174,7 @@ export class Game {
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
+    if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
     this.terrain.renderer = this.renderer.renderer;
     if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
@@ -182,6 +187,7 @@ export class Game {
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
+    this.items = new Items(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
@@ -677,6 +683,7 @@ export class Game {
 
   onDeath(e: Entity, killer: Entity | null) {
     this.companies.onDeath(e, killer);
+    if (e instanceof Unit) this.items.drop(e);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
@@ -1099,6 +1106,7 @@ export class Game {
     this.combat.update(dt);
     this.rime.tick(dt);
     this.companies.tick(dt);
+    this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.weather.tick(dt);

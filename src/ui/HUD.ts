@@ -6,6 +6,9 @@ import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
+import { CALLIN, RANKS } from '../core/Companies';
+import { ITEMS } from '../core/items';
+import { SKILLS } from '../core/Nell';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -307,6 +310,11 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
+      // a Free Company's Counting House calls in the Second Bridge Company
+      if (b.key === 'castle' && b.faction === 'coin') {
+        const err = g.companies.callinError(p.team);
+        out[6] = { icon: glyph('callin'), title: 'Call in the Second Bridge Company', key: 'C', cost: { gold: CALLIN.cost, lumber: 0, oil: 0 }, desc: 'Eight Silver-rank sellswords and two arbalests march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums. Once every six minutes.', enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
+      }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
       // a Rime Spire is where the Speaker calls the Mouth's Hand down
@@ -396,6 +404,20 @@ export class HUD {
           run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
           ...(sp.auto && { auto, alt: () => g.issue({ k: 'autocast', u: casters.map((u) => u.id), s: sk, on: auto ? 0 : 1 }) }),
         };
+      });
+    }
+    // Captain Nell: her skills from slot 5 on, and a pick between two skills when she levels
+    const nell = units.length === 1 && units[0].key === 'captain' && units[0].faction === 'coin' ? units[0] : null;
+    if (nell) {
+      for (let i = 5; i < 9; i++) out[i] = null;
+      nell.spellList().forEach((sk, i) => {
+        const sp = SPELLS[sk];
+        out[5 + i] = { icon: glyph(sk), title: SPELL_NAMES[sk], key: hotkeyFor(SPELL_NAMES[sk], out), desc: `${SPELL_DESC[sk]} (${g.manaCost(sp.mana)} aether)`, enabled: nell.mana >= g.manaCost(sp.mana), reason: nell.mana < g.manaCost(sp.mana) ? 'Too drained' : undefined, run: () => this.input.setMode({ kind: 'cast', spell: sk }) };
+      });
+      const offer = g.companies.nell.offer(p.team);
+      offer?.forEach((s, i) => {
+        const r = g.companies.nell.rank(p.team, s);
+        out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
     }
     if (allSea && !units.some((u) => u.def.basic)) {
@@ -702,6 +724,10 @@ export class HUD {
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
+      // a Free Company soldier's rank; the captain's level and what she carries
+      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
+      const held = g.items.of(e);
+      if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
@@ -1605,6 +1631,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return `Cast ${SPELL_NAMES[m.spell]}`;
     case 'ground':
       return 'Attack ground';
+    case 'callin':
+      return 'Where should the company march?';
     case 'rally':
       return 'Set rally point';
     case 'scroll':
