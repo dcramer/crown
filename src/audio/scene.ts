@@ -1,4 +1,4 @@
-import type { Faction } from '../core/defs';
+import { type Faction, NEUTRAL } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
@@ -72,7 +72,7 @@ export function readScene(game: Game, lx: number, lz: number, zoom: number, s: A
       const vis = u.team === me || game.isVisible(u);
       if (!vis) continue;
       if (u.team === me) own++;
-      else if (u.team !== 2) foe++;
+      else if (u.team !== NEUTRAL) foe++;
       if (u.anim.attack >= 0 || now - u.lastHitTime < 1.2) {
         const w = 1 - d / rr;
         fight += w;

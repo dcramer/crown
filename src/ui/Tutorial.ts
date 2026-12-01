@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import type { WarTable } from './WarTable';
-import { BUILDINGS, BUILDING_NAMES, UNITS, unitName, type BuildingKey, type Faction } from '../core/defs';
+import { BUILDINGS, BUILDING_NAMES, UNITS, unitName, type BuildingKey, type Faction, NEUTRAL } from '../core/defs';
 import { Building } from '../entities/Building';
 import { N, TILE } from '../world/GameMap';
 import { Unit } from '../entities/Unit';
@@ -170,7 +170,7 @@ export class Tutorial {
     this.homeWorks = me.buildings.find((b) => b.key === 'mineworks') ?? null;
     const hall = this.hall;
     const near = <T extends Entity>(list: T[]) => list.sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0] ?? null;
-    const neutral = (k: BuildingKey) => game.entities.filter((e): e is Building => e instanceof Building && e.key === k && !e.dead && e.team === 2);
+    const neutral = (k: BuildingKey) => game.entities.filter((e): e is Building => e instanceof Building && e.key === k && !e.dead && e.team === NEUTRAL);
     this.vein = near(neutral('goldmine'));
     this.ley = near(neutral('leystone'));
     // the nearest village no monsters stand guard over

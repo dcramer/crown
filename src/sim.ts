@@ -65,7 +65,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
       index: i,
       minutes: game.time / 60,
       winner: winner ? winner.faction : null,
-      sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team], tier: p.tier() })) as [SideResult, SideResult],
+      sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team as 0 | 1], tier: p.tier() })) as [SideResult, SideResult],
     });
     game.dispose();
     report.innerHTML = renderReport(results, n);

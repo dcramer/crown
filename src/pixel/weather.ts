@@ -12,7 +12,7 @@
  * Works on finished, team-coloured art, so it applies to pack recipes and hand-drawn heroes alike.
  */
 import { Pix, hash2 } from './Pix';
-import type { Faction } from '../core/defs';
+import { type Faction, NEUTRAL } from '../core/defs';
 
 const hsv = (c: number): [number, number, number] => {
   const r = ((c >> 16) & 255) / 255,
@@ -56,7 +56,7 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
   const seen = new Uint8Array(W * H);
   const roofs = new Uint8Array(W * H);
   // (neutral sites have no team paint to strip, but weather like everything else)
-  for (let i = 0; i < W * H && team !== 2; i++) {
+  for (let i = 0; i < W * H && team !== NEUTRAL; i++) {
     if (seen[i] || !p.px[i] || !isTeam(p.px[i] & 0xffffff, team)) continue;
     const comp: number[] = [];
     const stack = [i];
@@ -158,7 +158,7 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
  * team stripe down its middle and its edge pixels, so a fleet reads by trim, not by slabs of colour.
  */
 export function sailcloth(src: Pix, team: number): Pix {
-  if (team === 2) return src;
+  if (team === NEUTRAL) return src;
   const p = src.clone();
   const W = p.w,
     H = p.h;

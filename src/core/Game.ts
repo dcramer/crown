@@ -13,7 +13,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -34,8 +34,10 @@ export interface GameOptions {
   seed?: number;
   /** The side this machine plays (default 0). */
   localTeam?: Team;
-  /** Both sides are people on two machines (a lockstep match): no AI, and each side's sight is simulated. */
+  /** Every side is a person on their own machine (a lockstep match): no AI, and each side's sight is simulated. */
   online?: boolean;
+  /** Each side's people, in side order, for a match of more than two (up to MAX_SIDES); `faction` and `enemyFaction` otherwise. */
+  sides?: Faction[];
   /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
   tutorial?: boolean;
 }
@@ -50,7 +52,8 @@ export interface Lockstep {
 
 export interface HudLike {
   message(text: string, kind: 'good' | 'bad' | 'warn' | 'info'): void;
-  showEnd(won: boolean): void;
+  /** `watch`: the match goes on without this player, who may stay and watch it. */
+  showEnd(won: boolean, watch?: boolean): void;
   update(dt: number): void;
 }
 
@@ -58,7 +61,7 @@ export class Game {
   /** Fixed sim step for lockstep play and the headless runs (single player steps by the frame). */
   static readonly STEP = 1 / 60;
   /** Sides a game can hold (src/net/session.ts caps a lobby's seats at this). */
-  static readonly MAX_SIDES = 2;
+  static readonly MAX_SIDES = MAX_SIDES;
   time = 0;
   /** Ticks simulated so far: the lockstep clock. */
   frameNo = 0;
@@ -124,11 +127,11 @@ export class Game {
     resetEntityIds();
     seedSim(this.seed);
     this.stormT = 420 + srand() * 120;
-    if (opts.online) this.vision = [new Uint8Array(N * N), new Uint8Array(N * N)];
+    const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
     this.renderer = new GameRenderer(container);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(7);
+    this.map = new GameMap(7, sides.length);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = new PixelTerrain(this.map, this.map.starts[this.localTeam]);
@@ -150,7 +153,8 @@ export class Game {
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
       if (k > 0) this.rig.shake(amt * k);
     };
-    this.players = [new Player(0, opts.faction, this), new Player(1, opts.enemyFaction, this)];
+    this.players = sides.map((f, i) => new Player(i as Team, f, this));
+    if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
     const diff = opts.difficulty;
     if (!opts.online && !opts.tutorial) {
@@ -172,19 +176,19 @@ export class Game {
   private setup() {
     const m = this.map;
     for (const mine of m.mines) {
-      const b = this.spawnBuilding('goldmine', 2, 'crown', mine.tx, mine.tz, true);
+      const b = this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true);
       b.gold = mine.gold;
     }
-    for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
-    for (const v of m.villages) this.spawnBuilding('village', 2, 'crown', v.tx, v.tz, true);
-    for (const l of m.leys) this.spawnBuilding('leystone', 2, 'crown', l.tx, l.tz, true);
+    for (const o of m.oil) this.spawnBuilding('oilpatch', NEUTRAL, 'crown', o.tx, o.tz, true);
+    for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
+    for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)
     const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => Math.hypot(s.tx + 2 - tx, s.tz + 2 - tz)));
     const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
       kinds.forEach((k, i) => {
         const a = (i / kinds.length) * Math.PI * 2 + 0.4;
-        this.spawnUnit(k, 2, 'horn', cx + Math.cos(a) * 4, cz + Math.sin(a) * 4);
+        this.spawnUnit(k, NEUTRAL, 'horn', cx + Math.cos(a) * 4, cz + Math.sin(a) * 4);
       });
     for (const v of m.villages) {
       const d = far(v.tx + 1.5, v.tz + 1.5);
@@ -193,13 +197,13 @@ export class Game {
     for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
     for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
     // each bridge carries a marker that can be burnt (and a burnt one rebuilt)
-    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', 2, 'crown', Math.floor(c.x), Math.floor(c.z), true);
+    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', NEUTRAL, 'crown', Math.floor(c.x), Math.floor(c.z), true);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
-      const lair = this.spawnBuilding('lair', 2, 'horn', l.tx, l.tz, true);
+      const lair = this.spawnBuilding('lair', NEUTRAL, 'horn', l.tx, l.tz, true);
       (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
         const a = (i / 5) * Math.PI * 2;
-        this.spawnUnit(k, 2, 'horn', lair.cx + Math.cos(a) * 5, lair.cz + Math.sin(a) * 5 + 2);
+        this.spawnUnit(k, NEUTRAL, 'horn', lair.cx + Math.cos(a) * 5, lair.cz + Math.sin(a) * 5 + 2);
       });
     }
     this.players.forEach((p, i) => {
@@ -229,7 +233,7 @@ export class Game {
         tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
       if (m.starts.some((s) => Math.hypot(s.tx - tx, s.tz - tz) < 12)) continue;
-      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), srand() * 6);
+      this.spawnUnit('critter', NEUTRAL, 'crown', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
   }
@@ -237,21 +241,21 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Spawning
 
-  spawnUnit(key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0): Unit {
+  spawnUnit(key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0): Unit {
     const u = new Unit(this, key, team, faction, x, z, heading);
     this.entities.push(u);
     this.byId.set(u.id, u);
-    if (team !== 2) this.players[team].units.push(u);
+    if (team !== NEUTRAL) this.players[team].units.push(u);
     return u;
   }
 
-  spawnBuilding(key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean): Building {
+  spawnBuilding(key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
     if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
     this.byId.set(b.id, b);
-    if (team !== 2) this.players[team].buildings.push(b);
+    if (team !== NEUTRAL) this.players[team].buildings.push(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
     return b;
   }
@@ -290,16 +294,16 @@ export class Game {
     if (this.storm === 'calm') {
       this.storm = 'gathering';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
+      for (const t of this.teams()) this.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
     } else if (this.storm === 'gathering') {
       this.storm = 'raging';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
+      for (const t of this.teams()) this.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
       this.sound.play('thunder');
     } else {
       this.storm = 'calm';
       this.stormT = 360 + srand() * 120;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm passes', 'info');
+      for (const t of this.teams()) this.notify(t, 'The ley storm passes', 'info');
     }
   }
   /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
@@ -348,7 +352,7 @@ export class Game {
       for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.map.occupied[z * N + x]) clear = false;
       if (!clear) continue;
       this.pendingSites.splice(i, 1);
-      const b = this.spawnBuilding(ps.key, 2, 'crown', ps.tx, ps.tz, true);
+      const b = this.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
       if (ps.key === 'goldmine') b.gold = 1e9;
     }
     this.econT += dt;
@@ -406,7 +410,7 @@ export class Game {
       // the first soldier or worker to reach it claims it
       let who: Unit | null = null;
       for (const e of this.spatial.query(b.cx, b.cz, 3)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon') continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain === 'air' || e.key === 'wagon') continue;
         if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
       }
       if (who) this.claimPickup(b, who);
@@ -428,8 +432,8 @@ export class Game {
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
       if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
-      this.spawnBuilding('crate', 2, 'crown', tx, tz, true);
-      this.spawnBuilding('crate', 2, 'crown', mx, mz, true);
+      this.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
+      this.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
       return;
     }
   }
@@ -480,7 +484,7 @@ export class Game {
       }
     }
     this.notify(team, text, 'good');
-    if (b.def.pickup === 'relic') this.notify((1 - team) as Team, 'The enemy has claimed a relic', 'warn');
+    if (b.def.pickup === 'relic') for (const t of this.teams()) if (t !== team) this.notify(t, 'The enemy has claimed a relic', 'warn');
     this.sound.play('coin', b.pos);
     this.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
     b.dead = true;
@@ -511,9 +515,9 @@ export class Game {
         st = { who: -1, prog: 0, tribute: 25 };
         this.villageState.set(v, st);
       }
-      const near = [0, 0];
+      const near = this.players.map(() => 0);
       // the Thornwild never take a village; their presence only contests it, or frees one held by a foe
-      const wild = [0, 0];
+      const wild = this.players.map(() => 0);
       let guarded = false;
       for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
         if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
@@ -522,14 +526,16 @@ export class Game {
           if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
           continue;
         }
-        if (e.team === 2 || v.distTo(e.pos.x, e.pos.z) > R) continue;
+        if (e.team === NEUTRAL || v.distTo(e.pos.x, e.pos.z) > R) continue;
         if (e.faction === 'wild') wild[e.team]++;
         else near[e.team]++;
       }
-      const here = [near[0] + wild[0], near[1] + wild[1]];
-      const holder = guarded ? -1 : here[0] && !here[1] ? 0 : here[1] && !here[0] ? 1 : -1;
+      // one side alone takes it; two or more contest it
+      const here = near.map((n, t) => n + wild[t]);
+      const present = here.flatMap((n, t) => (n ? [t] : []));
+      const holder = guarded || present.length !== 1 ? -1 : present[0];
       const frees = holder >= 0 && !near[holder];
-      if (holder >= 0 && holder !== v.team && !(frees && v.team === 2)) {
+      if (holder >= 0 && holder !== v.team && !(frees && v.team === NEUTRAL)) {
         if (st.who !== holder) {
           st.who = holder;
           st.prog = 0;
@@ -537,11 +543,11 @@ export class Game {
         // a few soldiers take it faster than one; ten seconds for one alone
         st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
         if (st.prog >= 10) {
-          this.claimVillage(v, frees ? 2 : (holder as Team), holder as Team);
+          this.claimVillage(v, frees ? NEUTRAL : (holder as Team), holder as Team);
           continue;
         }
       } else st.prog = Math.max(0, st.prog - step * 2);
-      if (v.team !== 2) {
+      if (v.team !== NEUTRAL) {
         st.tribute -= step;
         if (st.tribute <= 0) {
           st.tribute = 45;
@@ -568,10 +574,10 @@ export class Game {
       }
   }
 
-  private claimVillage(v: Building, team: Team | 2, by: Team = team as Team) {
+  private claimVillage(v: Building, team: Side, by: Team = team as Team) {
     const { tx, tz } = v;
     const was = v.team;
-    if (was !== 2) {
+    if (was !== NEUTRAL) {
       const list = this.players[was].buildings;
       const i = list.indexOf(v);
       if (i >= 0) list.splice(i, 1);
@@ -581,11 +587,11 @@ export class Game {
     v.setSelected(false);
     v.dispose();
     this.villageState.delete(v);
-    const nv = this.spawnBuilding('village', team, team === 2 ? 'crown' : this.players[team].faction, tx, tz, true);
+    const nv = this.spawnBuilding('village', team, team === NEUTRAL ? 'crown' : this.players[team].faction, tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
-    if (team === 2) this.notify(by, 'A village is freed from the foe', 'good');
+    if (team === NEUTRAL) this.notify(by, 'A village is freed from the foe', 'good');
     else this.notify(team, 'A village swears fealty', 'good');
-    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
+    if (was !== NEUTRAL) this.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
   }
 
   private sendTribute(v: Building) {
@@ -635,7 +641,7 @@ export class Game {
     this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
     this.sound.play('collapse', b.pos);
     for (let i = 0; i < 6; i++) this.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
-    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge burns: the crossing is cut', 'warn');
+    for (const t of this.teams()) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge burns: the crossing is cut', 'warn');
   }
 
   private mendBridges() {
@@ -854,7 +860,7 @@ export class Game {
     if (this.veiled(e) && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
     if (this.fog.revealAll || e.team === this.localTeam) return true;
     // a side whose last building has fallen is revealed, so its stragglers can be hunted down
-    if (e instanceof Unit && e.team !== 2 && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
+    if (e instanceof Unit && e.team !== NEUTRAL && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
     if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
     return this.fog.isVisible(e.pos.x, e.pos.z);
   }
@@ -890,14 +896,14 @@ export class Game {
       z = a.pos.z;
     for (const e of this.spatial.query(x, z, range + 6)) {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
-      if (e.team === a.team || (e.team === 2 && !this.isMonster(e)) || !this.targetable(e)) continue;
+      if (e.team === a.team || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
-      if (this.vision ? a.team !== 2 && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.isVisible(e)) continue;
+      if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.isVisible(e)) continue;
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit && !(e.def.basic + e.def.piercing)) s += 4;
@@ -950,17 +956,17 @@ export class Game {
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
       this.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
-      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
+      if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
       this.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
     }
-    if (e.team !== 2) {
+    if (e.team !== NEUTRAL) {
       const p = this.players[e.team];
       if (e instanceof Building) p.stats.buildingsLost++;
       else p.stats.unitsLost++;
-      if (killer && killer.team !== 2 && killer.team !== e.team) {
+      if (killer && killer.team !== NEUTRAL && killer.team !== e.team) {
         const kp = this.players[killer.team];
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
@@ -973,7 +979,7 @@ export class Game {
   }
 
   onBuildingComplete(b: Building) {
-    if (b.team !== 2 && b.def.placement === 'land' && b.key !== 'wall') {
+    if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && (h.key === 'hall' || h.key === 'keep' || h.key === 'castle'));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
@@ -1015,7 +1021,7 @@ export class Game {
   polymorph(u: Unit) {
     if (u.dead || u.domain !== 'land' || u.key === 'critter') return;
     this.fx.poof(u.pos);
-    const sheep = this.spawnUnit('critter', 2, 'crown', u.pos.x, u.pos.z, u.heading);
+    const sheep = this.spawnUnit('critter', NEUTRAL, 'crown', u.pos.x, u.pos.z, u.heading);
     sheep.command({ type: 'idle' });
     u.hp = 0;
     u.dead = true;
@@ -1217,13 +1223,13 @@ export class Game {
   }
 
   /** What each side sees, by tile, in a lockstep match (null otherwise): soldiers only target what their side sees. */
-  private vision: [Uint8Array, Uint8Array] | null = null;
+  private vision: Uint8Array[] | null = null;
   /** Until when each side's seer's glass shows it everything. */
-  private revealed = [-1, -1];
+  private revealed: number[] = [];
 
   private updateVision(team: Team) {
     const vis = this.vision![team];
-    if (this.time < this.revealed[team]) {
+    if (this.time < (this.revealed[team] ?? -1)) {
       vis.fill(1);
       return;
     }
@@ -1367,7 +1373,7 @@ export class Game {
     if (this.fogT <= 0) {
       this.fogT = 0.12;
       this.fog.update(this.visionSources());
-      if (this.vision) for (const t of [0, 1] as Team[]) this.updateVision(t);
+      if (this.vision) for (const t of this.teams()) this.updateVision(t);
     }
     for (const e of this.entities) {
       if (e.team === this.localTeam || e.removed) continue;
@@ -1383,27 +1389,41 @@ export class Game {
     this.checkEnd(dt);
   }
 
+  /** Every player's side, in order. */
+  teams(): Team[] {
+    return this.players.map((p) => p.team);
+  }
+
+  private toldDefeat = false;
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
       const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker);
       if (!alive) p.defeated = true;
     }
-    const me = this.players[this.localTeam],
-      foe = this.players[1 - this.localTeam];
-    if (me.defeated || foe.defeated) {
+    const me = this.players[this.localTeam];
+    const standing = this.players.filter((p) => !p.defeated);
+    // the match is over when one side (or none) stands
+    if (standing.length <= 1) {
       this.endT += dt;
       if (this.endT > 2) {
-        const won = foe.defeated && !me.defeated;
+        const won = !me.defeated;
         this.state = won ? 'won' : 'lost';
+        if (this.toldDefeat) return;
         this.sound.play(won ? 'victory' : 'defeat');
         this.hud?.showEnd(won);
       }
+    } else if (me.defeated && !this.toldDefeat && !this.opts.spectate) {
+      // beaten in a bigger match: the others play on (every machine keeps simulating), and this one may watch
+      this.toldDefeat = true;
+      this.sound.play('defeat');
+      this.fog.revealAll = true;
+      this.hud?.showEnd(false, true);
     }
   }
 
   unitLabel(u: Unit) {
-    return unitName(u.faction, u.key, u.team === 2 ? undefined : this.players[u.team].researched);
+    return unitName(u.faction, u.key, u.team === NEUTRAL ? undefined : this.players[u.team].researched);
   }
 
   setPaused(p: boolean) {

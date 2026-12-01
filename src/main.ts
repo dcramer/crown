@@ -84,7 +84,8 @@ function room(code: string) {
   Object.assign(window, { net: session });
   session.onStart = (s) => {
     lobby.close();
-    void startGame({ faction: s.seats[0].faction, enemyFaction: s.seats[1].faction, difficulty: 'normal', spectate: false, online: true, seed: s.seed, localTeam: session.team }, session);
+    const sides = s.seats.map((x) => x.faction);
+    void startGame({ faction: sides[0], enemyFaction: sides[1], sides: sides.length > 2 ? sides : undefined, difficulty: 'normal', spectate: false, online: true, seed: s.seed, localTeam: session.team }, session);
   };
 }
 

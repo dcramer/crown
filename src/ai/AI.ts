@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey } from '../core/defs';
+import { BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -231,7 +231,7 @@ export class AI {
     const foeArmy = foe.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land');
     return (
       this.game.entities
-        .filter((e): e is Building => e instanceof Building && e.key === key && !e.dead && e.team === 2)
+        .filter((e): e is Building => e instanceof Building && e.key === key && !e.dead && e.team === NEUTRAL)
         .filter((b) => ok(b) && !threats.some((t) => t.distTo(b.cx, b.cz) < 30) && foeArmy.filter((u) => b.distTo(u.pos.x, u.pos.z) < 20).length < 3 && !this.monstersNear(b.cx, b.cz, 18))
         .filter((b) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size))
         .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0] ?? null
@@ -290,7 +290,7 @@ export class AI {
       if (!(e instanceof Building) || e.dead || this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
       const guards = this.monstersNear(e.cx, e.cz, 18);
       // the Thornwild cannot take a village, only free one the foe holds
-      if (e.key === 'village' && e.team !== p.team && !(this.wild && e.team === 2)) {
+      if (e.key === 'village' && e.team !== p.team && !(this.wild && e.team === NEUTRAL)) {
         if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
@@ -319,7 +319,7 @@ export class AI {
       let best: Unit | null = null,
         bestF = 1.01;
       for (const e of g.spatial.query(u.pos.x, u.pos.z, reach)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === u.team || e.team === 2) continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === u.team || e.team === NEUTRAL) continue;
         if (!g.canHit(u, e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {

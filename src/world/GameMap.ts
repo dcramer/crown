@@ -1,6 +1,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
 import { generateVale } from './mapgen';
+import { generateRealm } from './realm';
 
 export const N = 256;
 export const TILE = 2;
@@ -67,8 +68,9 @@ export class GameMap {
   /** Distance-to-water field (tiles) used for shading. */
   readonly shore = new Float32Array(N * N);
 
-  constructor(seed = 7) {
-    this.generate(seed);
+  /** `sides`: two play the Vale; three to eight the Crowned Ring (realm.ts). */
+  constructor(seed = 7, sides = 2) {
+    this.generate(seed, sides);
   }
 
   idx(tx: number, tz: number) {
@@ -122,8 +124,9 @@ export class GameMap {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;
   }
 
-  private generate(seed: number) {
-    generateVale(this, seed);
+  private generate(seed: number, sides: number) {
+    if (sides > 2) generateRealm(this, seed, sides);
+    else generateVale(this, seed);
     const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
       nB = createNoise2D(rng),

@@ -8,7 +8,7 @@
  * other commands.
  */
 import type { Game } from './Game';
-import { BUILDINGS, type BuildingKey, type Team } from './defs';
+import { BUILDINGS, type BuildingKey, type Team, NEUTRAL } from './defs';
 import type { Command } from './Commands';
 import { moveCmd, orderCmd } from './Commands';
 import { Unit } from '../entities/Unit';
@@ -73,12 +73,14 @@ export class ScriptBot {
 
     // the army: gather, sometimes patrol or stop, and march once it's big enough
     // the first waves clear the nearest monsters; later ones go for the enemy's hall
-    const enemy = g.map.starts[1 - this.team];
+    // the nearest rival still standing
+    const rivals = g.players.filter((q) => q.team !== this.team && !q.defeated).map((q) => g.map.starts[q.team]);
+    const enemy = rivals.sort((x, y) => Math.hypot(x.tx - hall.tx, x.tz - hall.tz) - Math.hypot(y.tx - hall.tx, y.tz - hall.tz))[0] ?? g.map.starts[this.team];
     let ex = tc(enemy.tx) + 2,
       ez = tc(enemy.tz) + 2;
     if (this.wave < 2) {
       const prey = g.entities
-        .filter((e) => e.team === 2 && !e.dead && g.isMonster(e))
+        .filter((e) => e.team === NEUTRAL && !e.dead && g.isMonster(e))
         .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
       if (prey) [ex, ez] = [prey.pos.x, prey.pos.z];
     }

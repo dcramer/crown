@@ -4,7 +4,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd } from '../core/Commands';
 import { Building } from '../entities/Building';
-import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
+import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
@@ -292,7 +292,7 @@ export class Input {
     };
     for (const u of units) {
       if (target && target !== u) {
-        if (target.team !== this.local && (target.team !== 2 || g.isMonster(target)) && g.canHit(u, target)) {
+        if (target.team !== this.local && (target.team !== NEUTRAL || g.isMonster(target)) && g.canHit(u, target)) {
           order(u, { type: 'attack', target });
           continue;
         }
@@ -346,7 +346,7 @@ export class Input {
       if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }));
       g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move'));
     }
-    const attacked = target && target.team !== this.local && target.team !== 2;
+    const attacked = target && target.team !== this.local && target.team !== NEUTRAL;
     this.ack(units, attacked ? target.pos : p, attacked ? 0xff4433 : 0x55ff88);
   }
 
@@ -553,7 +553,7 @@ export class Input {
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
-    else if (this.hovered && this.hovered.team !== this.local && this.hovered.team !== 2 && units.length) cur = 'cur-attack';
+    else if (this.hovered && this.hovered.team !== this.local && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
     else if (units.some((u) => u.isWorker) && ((this.hovered instanceof Building && this.hovered.key === 'goldmine') || this.hoverTree >= 0)) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';
     const c = this.canvas;

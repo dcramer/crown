@@ -5,6 +5,7 @@
  * and apply it to art that only exists in red (orcs, dragons, orc buildings).
  */
 import { Pix } from './Pix';
+import { TEAM_HUES, TEAM_TONE } from './palette';
 
 const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
@@ -225,7 +226,41 @@ export function toCyan(src: Pix): Pix {
   return p;
 }
 
-/** Team-coloured version of red art (team 0 = cyan, 1 = red, 2 = as drawn). */
+/**
+ * Sides 2–7 (core/defs: up to eight): their art is side 0's, with its cyan-to-blue team paint turned to the
+ * side's hue (palette TEAM_HUES), keeping each pixel's saturation and brightness. Side 0's art is the
+ * source because cyan there is only ever team paint, where red art also has fire and blood.
+ */
+export function toTeamHue(src: Pix, team: number): Pix {
+  const hue = TEAM_HUES[team];
+  if (hue === undefined) return src;
+  const p = src.clone();
+  for (let i = 0; i < p.px.length; i++) {
+    const v = p.px[i];
+    if (!v || v >>> 24 !== 1) continue;
+    const c = v & 0xffffff;
+    const r = ((c >> 16) & 255) / 255,
+      g = ((c >> 8) & 255) / 255,
+      b = (c & 255) / 255;
+    const mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
+    const sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.3 || mx < 0.12) continue;
+    const d = mx - mn;
+    const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    if (h < 165 || h > 245) continue;
+    // HSV back to RGB at the side's hue
+    const k = (n: number) => (n + hue / 60) % 6;
+    const [ks, kv] = TEAM_TONE[team] ?? [1, 1];
+    const val = mx * kv,
+      sa = sat * ks;
+    const f = (n: number) => Math.round(255 * (val - val * sa * Math.max(0, Math.min(k(n), 4 - k(n), 1))));
+    p.px[i] = 0x1000000 | (f(5) << 16) | (f(3) << 8) | f(1);
+  }
+  return p;
+}
+
+/** Team-coloured version of red art (team 0 = cyan, 1 = red, neutral = as drawn). */
 export function teamed(src: Pix, team: number) {
   return team === 0 ? toCyan(src) : src;
 }

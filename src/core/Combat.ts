@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
-import { rollDamage, SPELLS, type ProjectileKind, type SpellKey } from './defs';
+import { rollDamage, SPELLS, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
@@ -255,7 +255,7 @@ export class Combat {
       let boom = r.life <= 0 ? false : false;
       if (r.life > 0)
         for (const e of g.spatial.query(r.x, r.z, 3)) {
-          if (e.team === r.team || e.team === 2 || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
+          if (e.team === r.team || e.team === NEUTRAL || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
           if (Math.hypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
         }
       if (boom) {
