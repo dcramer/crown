@@ -340,7 +340,7 @@ if (want('battle')) {
     [1280, 720, '-1280'],
   ]) {
     const p = await page('/?play=1&f=crown&e=horn&d=normal', { width: w, height: h });
-    await p.waitForFunction(() => window.game?.hud && window.game.state === 'playing' && !document.querySelector('.loading-card'), null, { timeout: 120000 });
+    await p.waitForFunction(() => window.game?.hud && window.game.state === 'playing' && !document.querySelector('.curtain, #boot'), null, { timeout: 120000 });
     await p.evaluate(installHelpers);
     const frames = (n = 8) =>
       p.evaluate(

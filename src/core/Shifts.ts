@@ -7,6 +7,8 @@
  * - `truce`, the Tithefields' Tithe Wall: rock across the middle until the harvest is in, then rubble for good.
  * - `sluice`, the Wheelfen's causeways: the wheel at the heart drains one diagonal and floods the other at each bell.
  * - `slide`, the Sherds' stairs: each canyon's stair is shut by rockfall in turn.
+ * - `thin`, the Long Ice's river: frozen and walkable, until a crowd stands on one stretch; then it cracks, breaks
+ *   (`THIN`) and freezes again a while later. The crowd, not the clock, decides; everything else is the clock's.
  *
  * A group's `phase` sets it apart from its kind's other groups (which causeway, which stair). A wall or a stair
  * shuts as rock (`shut`), the rest as water.
@@ -21,7 +23,7 @@ import { phaseAt } from './Weather';
 /** A closing takes this share of each soaked unit's full health. */
 const CHILL = 1 / 3;
 
-export type ShiftKind = 'mere' | 'tide' | 'truce' | 'sluice' | 'slide';
+export type ShiftKind = 'mere' | 'tide' | 'truce' | 'sluice' | 'slide' | 'thin';
 
 /** The tide's round: low water for most of it, high water for the last `TIDE.high` seconds. */
 export const TIDE = { cycle: 240, high: 50, warn: 25 };
@@ -29,6 +31,8 @@ export const TIDE = { cycle: 240, high: 50, warn: 25 };
 export const TRUCE = { ends: 420, warn: 60 };
 /** The wheel: both causeways flooded until `first`, then one drained for each `bell` in turn. */
 export const SLUICE = { first: 300, bell: 180, warn: 20 };
+/** Thin ice: more than `crowd` soldiers on one stretch cracks it, it breaks `warn` seconds later, and freezes again after `refreeze`. */
+export const THIN = { crowd: 12, warn: 4, refreeze: 90 };
 /** The stairs: all open until `first`, then each shut for a `turn` in turn (three of them). */
 export const SLIDE = { first: 300, turn: 240, warn: 20 };
 
@@ -84,6 +88,15 @@ const KINDS: Record<ShiftKind, Kind> = {
     closes: 'The wheel turns: a causeway floods',
     warning: `The wheel creaks: it turns in ${SLUICE.warn} seconds`,
   },
+  thin: {
+    walk: Ground.Ice,
+    // (the crowd decides: see Shifts.thin)
+    open: () => true,
+    warn: () => false,
+    opens: 'The river freezes over again',
+    closes: 'The ice breaks under the army',
+    warning: `The ice is cracking under the army: it breaks in ${THIN.warn} seconds`,
+  },
   slide: {
     walk: Ground.Dirt,
     shut: Ground.Rock,
@@ -98,6 +111,9 @@ const KINDS: Record<ShiftKind, Kind> = {
 class Group {
   open: boolean;
   warned = false;
+  /** Thin ice: when it breaks under a crowd (0: not cracking), and when it freezes again. */
+  breakAt = 0;
+  freezeAt = 0;
   /** Each tile's ground when it can't be walked (open water or its shallow rim), in `tiles` order. */
   private wet: Uint8Array;
   private on: Uint8Array;
@@ -166,7 +182,7 @@ export class Shifts {
     let changed = false;
     for (const s of this.groups) {
       const k = KINDS[s.kind];
-      const open = k.open(g.time, s.phase);
+      const open = s.kind === 'thin' ? this.thin(s, () => tell(k.warning, 'warn')) : k.open(g.time, s.phase);
       if (open !== s.open) {
         s.set(g, open);
         if (!open) this.haulOut(s);
@@ -185,6 +201,26 @@ export class Shifts {
       // ground that joins or parts the land: the AI asks what it can reach by land
       if (this.groups.some((s) => KINDS[s.kind].shut === Ground.Rock || s.kind === 'sluice')) g.map.relink();
     }
+  }
+
+  /** Whether a stretch of thin ice holds this second: it cracks under a crowd, breaks, and freezes again. */
+  private thin(s: Group, warn: () => void): boolean {
+    const g = this.g;
+    if (!s.open) return g.time >= s.freezeAt;
+    if (s.breakAt) {
+      if (g.time < s.breakAt) return true;
+      s.breakAt = 0;
+      s.freezeAt = g.time + THIN.refreeze;
+      return false;
+    }
+    let n = 0;
+    for (const p of g.players)
+      for (const u of p.units) if (!u.dead && !u.hidden && u.domain === 'land' && s.has(toTile(u.pos.z) * N + toTile(u.pos.x))) n++;
+    if (n > THIN.crowd) {
+      s.breakAt = g.time + THIN.warn;
+      warn();
+    }
+    return true;
   }
 
   /** Everyone on ground that just went: out at the nearest open shore, and colder for it. */

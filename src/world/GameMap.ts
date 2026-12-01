@@ -93,6 +93,8 @@ export class GameMap {
   readonly run: { tx: number; tz: number }[] = [];
   /** Lightning sets the woods alight now and then (src/core/Wildfire.ts). */
   wildfire = false;
+  /** Pairs of bog lights drifting over the marsh (src/core/Wisps.ts). */
+  wisps = 0;
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */
