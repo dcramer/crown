@@ -11,6 +11,8 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
+import { lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { dayBlind, nightCloaked } from '../core/Tuskborn';
 import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -170,15 +172,25 @@ export class Unit extends Entity {
     return this.team === NEUTRAL ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
-    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
+    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0) + sunsWatch(this);
   }
   get sight() {
-    const s = this.stats.sight;
+    const s = this.stats.sight - dayBlind(this);
     return this.faction === 'wild' && this.team !== NEUTRAL && twilight(this.game) ? s * 1.3 : s;
   }
-  /** A forest walker standing in the woods, unseen until it attacks or a foe comes close. */
+  /** Sight after the night takes its share: Lionguard lanterns keep more of it, Tuskborn eyes all of it. */
+  get seeing() {
+    const g = this.game;
+    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'crown' ? lanternSightMul(g) : this.faction === 'horn' ? 1 : g.sightMul;
+    return this.sight * m;
+  }
+  /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
+  get inWoods() {
+    return this.woods && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
+  }
+  /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Tuskborn in the dark. */
   get concealed() {
-    return this.woods && !this.dead && !this.hidden && this.game.time > this.revealUntil && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
+    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || nightCloaked(this));
   }
   get rooted() {
     return this.rootedUntil > this.game.time;
@@ -500,7 +512,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.sight * TILE * this.game.sightMul);
+          this.acquire(dt, this.seeing * TILE, this.sight * TILE);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -514,7 +526,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.sight * TILE * this.game.sightMul);
+        this.acquire(dt, this.seeing * TILE, this.sight * TILE);
         if (this.target) {
           this.pace = 0;
           if (!this.engage(dt, true)) {
@@ -610,14 +622,15 @@ export class Unit extends Entity {
     return this.def.basic + this.def.piercing > 0;
   }
 
-  private acquire(dt: number, range: number) {
+  /** `lit`: how far off a foe's lantern catches the eye after dark. */
+  private acquire(dt: number, range: number, lit = range) {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
-    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, lit);
   }
 
   /** Effective attack reach in world units. */

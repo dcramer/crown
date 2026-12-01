@@ -178,9 +178,11 @@ export class Combat {
         }
         break;
       case 'runes':
-        // three runes: in the dense armies of the big map five turned every cast into a massacre
-        for (let i = 0; i < 3; i++) {
-          const a = (i / 3) * Math.PI * 2;
+        // two runes, lighter ones: in the dense armies of the big map five turned every cast into a
+        // massacre, and three at 30 still decided Tuskborn matchups (fixed seeds, horn–wild: 16–8 with
+        // them, 11–11 without)
+        for (let i = 0; i < 2; i++) {
+          const a = (i / 2) * Math.PI * 2;
           const rx = x + (i ? dcos(a) * 1.8 : 0),
             rz = z + (i ? dsin(a) * 1.8 : 0);
           const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -308,7 +310,7 @@ export class Combat {
         tmp.set(r.x, g.map.heightAt(r.x, r.z) + 0.3, r.z);
         g.fx.explosion(tmp, 1.2);
         g.sound.play('boom', tmp);
-        this.splashDamage(tmp, TILE * 1.2, r.team, () => 30, r.source, null);
+        this.splashDamage(tmp, TILE * 1.2, r.team, () => 22, r.source, null);
       }
       if (boom || r.life <= 0) {
         g.scene.remove(r.mesh);

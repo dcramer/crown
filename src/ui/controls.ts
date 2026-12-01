@@ -37,6 +37,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
     keys: [
       ['WASD, arrows, screen edge, middle drag', 'Scroll the map'],
       ['Wheel', 'Zoom'],
+      [`Alt + click, or ${k('ping')} then click`, 'Ping the map or the minimap for your allies (three in five seconds)'],
       [k('alert'), 'Jump to the latest attack; again for the one before (to the selection when all is quiet)'],
       [k('warTable') === '`' ? '` (below Esc)' : k('warTable'), 'The war table'],
       [`${k('faster')} / ${k('slower')}`, 'Game speed'],
