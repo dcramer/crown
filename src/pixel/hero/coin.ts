@@ -21,6 +21,8 @@ const SLATE = [0x2c3036, 0x464c54, 0x626a72];
 const WOOD = [0x2a2018, 0x40322a, 0x58463a, 0x705a48, 0x86705a];
 const IRON = [0x26272a, 0x3e4146, 0x5c6066, 0x7c8086];
 const GOLD = [0x5a4422, 0x8a6a30, 0xb08c48];
+/** Tarnished brass for the pennants (the kit's R.gold). */
+const BRASS = [0x5a4422, 0x7e6030, 0xa08040, 0xbea060];
 const EARTH = [0x3a3024, 0x4a3e2e, 0x5c4e3a];
 const STRAW = [0x5a4e34, 0x76683e, 0x928250];
 const FIRE = [0x8a3a10, 0xd06a20, 0xf0a040];
@@ -50,16 +52,16 @@ function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
   p.blit(q, 0, 0);
 }
 
-/** A trampled patch of earth under the camp, so it sits on the ground and not on grass. */
+/** A few dirt flecks and a peg or two at the footprint's edge: the terrain already tramples the yard. */
 function ground(p: Pix, F: number, S: number, seed: number) {
-  for (let y = F + 2; y < F + S; y++)
-    for (let x = 1; x < S - 1; x++) {
-      const nx = (x - S / 2) / (S / 2 - 1),
-        ny = (y - F - S / 2) / (S / 2 - 1);
-      const d = nx * nx + ny * ny;
-      if (d > 1 || (d > 0.75 && hash2(x, y, seed) < (d - 0.75) * 4)) continue;
-      p.set(x, y, EARTH[hash2(x >> 2, y >> 2, seed + 1) < 0.25 ? 0 : hash2(x, y, seed + 2) < 0.06 ? 2 : 1]);
-    }
+  for (let i = 0; i < S / 3; i++) {
+    const a = hash2(i, seed, 1) * Math.PI * 2,
+      r = 0.82 + hash2(i, seed, 2) * 0.16;
+    const x = Math.round(S / 2 + Math.cos(a) * r * (S / 2 - 2)),
+      y = Math.round(F + S / 2 + Math.sin(a) * r * (S / 2 - 2));
+    p.set(x, y, EARTH[hash2(i, seed, 3) < 0.5 ? 1 : 0]);
+    if (hash2(i, seed, 4) < 0.3) p.set(x + 1, y, EARTH[2]);
+  }
 }
 
 /**
@@ -201,7 +203,7 @@ function pennant(p: Pix, x: number, base: number, h: number, flip = false) {
     for (let j = 0; j < span; j++) {
       // the swallow tail: a notch in the middle of the fly end
       if (i >= 7 && j >= 1 && j <= 2) continue;
-      const c = j === 2 && i < 7 ? TK[2] : j === 0 ? OCHRE[3] : OCHRE[2];
+      const c = j === 2 && i < 7 ? TK[2] : j === 0 ? BRASS[3] : BRASS[2];
       p.set(fx, base - h + j + (i > 5 ? 0 : 0), c);
     }
   }
@@ -523,10 +525,28 @@ function tower(p: Pix, F: number, S: number) {
   pennant(p, 15, F - 16, 12);
 }
 
+/** Cook Tent: a bell tent, a pot on a tripod over the fire, sacks of meal and a water butt. */
+function farm(p: Pix, F: number, S: number) {
+  ground(p, F, S, 31);
+  bellTent(p, 11, F + 22, 9, 18, 31);
+  layer(p, (q) => {
+    // tripod and pot
+    q.line(21, F + 14, 18, F + 24, WOOD[1]);
+    q.line(23, F + 14, 26, F + 24, WOOD[1]);
+    q.line(22, F + 14, 22, F + 24, WOOD[2]);
+    q.ellipse(22, F + 20, 3, 2, IRON[1]);
+    q.rect(20, F + 18, 5, 1, IRON[2]);
+  });
+  campfire(p, 22, F + 25);
+  sacks(p, 2, F + 25);
+  barrel(p, 26, F + 6);
+}
+
 export const COIN_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: hero(4, 26, hall, [{ x: 26, y: 6, kind: 'smoke' }]),
   keep: hero(4, 26, keep, [{ x: 32, y: 4, kind: 'smoke' }]),
   castle: hero(4, 26, castle, [{ x: 30, y: 3, kind: 'smoke' }]),
+  farm: hero(2, 12, farm, [{ x: 22, y: 6, kind: 'smoke' }]),
   barracks: hero(3, 16, barracks),
   mill: hero(3, 10, mill),
   smith: hero(3, 14, smith, [{ x: 38, y: 40, kind: 'smoke' }, { x: 38, y: 26, kind: 'fire' }]),
