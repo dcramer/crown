@@ -640,6 +640,14 @@ export class Effects {
     this.sfx.push({ m, t: 0, life: rand(0.9, 1.4), fps: 0, vy: rand(3, 6) * Math.sqrt(scale), vx: rand(-2.5, 2.5) * scale, loop: false, g: 14, debris: true });
   }
 
+  /** Play an animated pixel strip made elsewhere (`userData.frames` across its texture) once, over `life` seconds. */
+  play(m: THREE.Mesh, x: number, y: number, z: number, life: number) {
+    if (this.sfx.length > 260) return;
+    m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
+    this.scene.add(m);
+    this.sfx.push({ m, t: 0, life, fps: 0, vy: 0, loop: false });
+  }
+
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');

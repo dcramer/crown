@@ -11,6 +11,21 @@ import { dhypot } from '../core/dmath';
 
 export function useNeutrals(g: Game, p: Player) {
   pedlar(g, p);
+  eel(g, p);
+}
+
+/** When a ford ripples, everyone of ours standing in it heads for the nearer bank. */
+function eel(g: Game, p: Player) {
+  const eel = g.sites.eel;
+  for (const u of p.units) {
+    if (u.dead || u.hidden || u.domain !== 'land') continue;
+    const f = eel.fordAt(u.pos.x, u.pos.z);
+    if (f < 0 || !eel.stirring(f)) continue;
+    // already crossing toward a bank: let it go on
+    if (u.order.type === 'move' && eel.fordAt(u.order.x, u.order.z) < 0) continue;
+    const b = eel.bank(f, u.pos.x, u.pos.z);
+    u.command({ type: 'move', x: b.x, z: b.z });
+  }
 }
 
 /** A battered army that passes the pedlar buys a mending, if the treasury can spare it. */
