@@ -405,6 +405,8 @@ export class Game {
           a += (cy.oil ?? 0) * n * ley;
         }
       }
+      // the Rimebound draw a trickle of aether from the sky thinning over their rime
+      a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
       a *= p.harvestBonus;
       p.gold += g * step;
