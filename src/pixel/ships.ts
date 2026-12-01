@@ -1125,6 +1125,8 @@ const TURTLE: Def = {
 const DEFS: Record<Faction, Record<ShipKey, Def>> = {
   crown: { tanker: BARGE, destroyer: CUTTER, transport: COG, battleship: GALLEON, submarine: NAUTILUS },
   horn: { tanker: HAULER, destroyer: LONGSHIP, transport: WAR_RAFT, battleship: DREADHULK, submarine: TURTLE },
+  // the Thornwild keep no fleet of their own (the navy is parked): reed and hide craft like the Tuskborn's
+  wild: { tanker: HAULER, destroyer: LONGSHIP, transport: WAR_RAFT, battleship: DREADHULK, submarine: TURTLE },
 };
 
 interface Shot {

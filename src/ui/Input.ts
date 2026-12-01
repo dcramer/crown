@@ -3,7 +3,7 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { BUILDINGS, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
+import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
@@ -452,8 +452,8 @@ export class Input {
 
   private updateGhost(key: BuildingKey) {
     if (!this.ghost || !this.hasGround) return;
-    const def = BUILDINGS[key];
     const g = this.game;
+    const def = buildingDef(g.players[this.local].faction, key);
     let tx = Math.round(this.ground.x / TILE - def.size / 2),
       tz = Math.round(this.ground.z / TILE - def.size / 2);
     if (def.placement === 'oil') {
@@ -490,8 +490,8 @@ export class Input {
     const g = this.game;
     const m = this.mode;
     if (m?.kind !== 'build') return;
-    const def = BUILDINGS[m.key];
     const p = g.players[this.local];
+    const def = buildingDef(p.faction, m.key);
     if (!this.placeOk) {
       g.sound.play('error');
       g.notify(this.local, 'Cannot build there', 'warn');

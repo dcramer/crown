@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -7,7 +7,8 @@ import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
 import { patchFog } from '../world/FogOfWar';
 import { rand, rotateTowards, angleDiff } from '../core/util';
-import type { Unit } from './Unit';
+import { Unit } from './Unit';
+import { HEAL, growthRate, root } from '../core/Wild';
 
 export interface QueueItem {
   kind: 'unit' | 'research' | 'upgrade';
@@ -71,9 +72,14 @@ export class Building extends Entity {
   private target: Entity | null = null;
   private scanT = 0;
   private turretYaw = 0;
+  /** A thicket withers away at this time. */
+  expireAt = -1;
+  /** Thornwild: cached growth rate of a planted seed (trees nearby speed it). */
+  private growT = 0;
+  private grow = 1;
 
   constructor(game: Game, key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean) {
-    const def = BUILDINGS[key];
+    const def = buildingDef(faction, key);
     super(game, team, faction, buildingModel(key, faction, team === 2 ? 2 : team));
     this.key = key;
     this.def = def;
@@ -184,6 +190,21 @@ export class Building extends Entity {
       }
     }
     super.damage(amount, from);
+  }
+
+  /** A thicket's thorns fall away (no rubble, no loss counted). */
+  wither() {
+    if (this.dead) return;
+    this.hp = 0;
+    this.dead = true;
+    this.setSelected(false);
+    this.game.deselect(this);
+    this.setOccupancy(-1);
+    if (this.game.isVisible(this)) {
+      tmp.set(this.cx, this.baseY + 0.5, this.cz);
+      this.game.fx.chips(tmp);
+    }
+    this.dispose();
   }
 
   /** Send the crew of a works (or well) back out. */
@@ -297,8 +318,12 @@ export class Building extends Entity {
     this.applyProgress();
     if (Math.random() < dt * 6 && this.game.isVisible(this)) {
       tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
-      this.game.fx.dust(tmp, 1.2);
-      if (Math.random() < 0.5) this.game.fx.sparks(tmp, 2);
+      if (this.faction === 'wild') {
+        if (Math.random() < 0.35) this.game.fx.magicMote(tmp, 'wild');
+      } else {
+        this.game.fx.dust(tmp, 1.2);
+        if (Math.random() < 0.5) this.game.fx.sparks(tmp, 2);
+      }
     }
     if (this.progress >= 1) this.finish();
   }
@@ -334,8 +359,9 @@ export class Building extends Entity {
     if (!p || !this.canQueue()) return 'Queue full';
     let cost: Cost, time: number;
     if (kind === 'unit') {
-      const d = UNITS[key as UnitKey];
+      const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
+      if (d.hero && (p.units.some((u) => !u.dead && u.key === key) || p.buildings.some((b) => !b.dead && b.queue.some((q) => q.key === key)))) return `Only one ${UNIT_NAMES[p.faction][key as UnitKey]} may walk the land`;
       cost = d.cost;
       time = d.time;
     } else if (kind === 'research') {
@@ -345,7 +371,7 @@ export class Building extends Entity {
       cost = r.cost;
       time = r.time;
     } else {
-      const d = BUILDINGS[key as BuildingKey];
+      const d = buildingDef(p.faction, key as BuildingKey);
       if (this.queue.length) return 'Busy';
       if (!p.meets(d.requires)) return 'Requirements not met';
       cost = d.cost;
@@ -407,7 +433,7 @@ export class Building extends Entity {
     const frac = this.hp / this.maxHp;
     this.game.scene.remove(this.model.root);
     this.key = key;
-    this.def = BUILDINGS[key];
+    this.def = buildingDef(this.faction, key);
     this.model = buildingModel(key, this.faction, this.team === 2 ? 2 : this.team);
     this.sprite.setStage('built');
     this.game.scene.add(this.model.root);
@@ -427,13 +453,22 @@ export class Building extends Entity {
       this.updateDying(dt);
       return;
     }
+    if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
-      if (!this.builder || this.builder.dead) {
-        // abandoned site stays until a worker resumes
+      // the Thornwild's buildings grow by themselves once planted (faster near trees)
+      if (this.faction === 'wild' && this.team !== 2) {
+        this.growT -= dt;
+        if (this.growT <= 0) {
+          this.growT = 3;
+          this.grow = growthRate(this);
+        }
+        this.construct(dt * this.grow);
       }
       this.model.animate(dt, this.anim);
       return;
     }
+    // and once grown they mend themselves when left alone
+    if (this.faction === 'wild' && this.team !== 2 && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     if (this.key === 'oilrig') this.anim.work = 0;
     this.updateQueue(dt);
@@ -526,6 +561,18 @@ export class Building extends Entity {
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
     // a ley storm throws a tower's aim off
     this.cooldown = w.cooldown * (this.game.storm === 'raging' ? 1.6 : 1);
+    if (w.projectile === 'none') {
+      // the Briar Ward: roots burst up under the foe and hold it fast
+      t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);
+      if (t instanceof Unit) root(t, 2.2);
+      if (g.isVisible(t)) {
+        t.aimPoint(tmp);
+        g.fx.magicBurst(tmp.setY(0.3), [1.2, 4, 0.9], 10);
+        g.fx.chips(tmp);
+        g.sound.play('thunk', t.pos);
+      }
+      return;
+    }
     tmp.set(this.cx, this.baseY + this.model.height * 0.85, this.cz);
     g.combat.launch(this, t, w.projectile, tmp, () => rollDamage(w.basic, w.piercing, g.armorOf(t)), w.splash ?? 0);
   }

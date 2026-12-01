@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type ResearchKey, type Team, type UnitKey, type SpellKey } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, BUILD_MENU, buildingDef, unitDef } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -195,7 +195,7 @@ export class HUD {
       }
       let i = 0;
       for (const uk of b.def.trains ?? []) {
-        const d = UNITS[uk];
+        const d = unitDef(f, uk);
         const missing = p.missing(d.requires);
         out[i++] = {
           icon: cmdIcon('unit', uk, f, g.localTeam),
@@ -226,7 +226,7 @@ export class HUD {
         };
       }
       for (const uk of b.def.upgradesTo ?? []) {
-        const d = BUILDINGS[uk];
+        const d = buildingDef(f, uk);
         const missing = p.missing(d.requires);
         out[i++] = {
           icon: cmdIcon('building', uk, f, g.localTeam),
@@ -248,9 +248,9 @@ export class HUD {
     const units = sel.filter((e): e is Unit => e instanceof Unit);
     const workers = units.filter((u) => u.isWorker);
     if (this.submenu && workers.length) {
-      const list: BuildingKey[] = this.submenu === 'basic' ? ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'] : ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'];
+      const list: BuildingKey[] = BUILD_MENU[f][this.submenu];
       list.forEach((k, i) => {
-        const d = BUILDINGS[k];
+        const d = buildingDef(f, k);
         const missing = p.missing(d.requires);
         out[i] = {
           icon: k === 'wall' ? glyph('wall') : cmdIcon('building', k, f, g.localTeam),
@@ -966,7 +966,7 @@ export class HUD {
  * Console texture in the art pack's own palette and pixel scale: flagstones for
  * the Crown, rough planks for the Horn. Drawn at 1:1 and scaled up crisply.
  */
-function panelTexture(f: 'crown' | 'horn') {
+function panelTexture(f: Faction) {
   // docs/ART-DIRECTION.md: the chrome is part of the world. The Lionguard's is blackened iron
   // plate with rivets and rust; the Tuskborn's is charred planking bound with iron bands.
   const S = 64;
@@ -1009,6 +1009,32 @@ function panelTexture(f: 'crown' | 'horn') {
           px(xx, yy, h(xx, yy) < 0.3 ? '#3a2a20' : '#222327');
         }
       }
+    }
+  } else if (f === 'wild') {
+    // the Thornwild's chrome is living bark: deep furrows, lichen and a creeping root
+    ctx.fillStyle = '#1a1712';
+    ctx.fillRect(0, 0, S, S);
+    for (let x = 0; x < S; x++) {
+      const ridge = Math.sin(x * 0.55 + Math.sin(x * 0.13) * 2) > 0.2;
+      for (let y = 0; y < S; y++) {
+        const w = Math.sin(y * 0.09 + x * 0.7) * 0.5 + h(x, y >> 2) * 0.5;
+        if (ridge) px(x, y, w > 0.62 ? '#38302a' : w > 0.3 ? '#2c261f' : '#241f19');
+        else if (h(x, y) > 0.9) px(x, y, '#120f0c');
+      }
+    }
+    // lichen in dull grey-green flecks
+    for (let k = 0; k < 60; k++) {
+      const xx = Math.floor(h(k, 3) * S),
+        yy = Math.floor(h(7, k) * S);
+      px(xx, yy, h(xx, yy) < 0.5 ? '#3a4232' : '#465038');
+      px(xx + 1, yy, '#323a2c');
+    }
+    // a root winding across
+    for (let x = 0; x < S; x++) {
+      const y = Math.round(40 + Math.sin(x * 0.12) * 6);
+      px(x, y, '#3e3226');
+      px(x, y + 1, '#2e251c');
+      px(x, y + 2, '#110e0b');
     }
   } else {
     ctx.fillStyle = '#1e1610';
@@ -1069,12 +1095,12 @@ function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   return 'Q';
 }
 
-function nameOf(f: 'crown' | 'horn', k: string) {
+function nameOf(f: Faction, k: string) {
   if (k in RESEARCH && !(k in BUILDINGS)) return RESEARCH_NAMES[f][k as ResearchKey];
   return BUILDING_NAMES[f][k as BuildingKey];
 }
 
-function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
+function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1082,7 +1108,7 @@ function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
   if (k.startsWith('siege')) return 'siege';
   if (k.startsWith('ship')) return 'ship';
   if (k.startsWith('hull')) return 'hull';
-  if (k === 'paladin') return f === 'crown' ? 'heal' : 'runes';
+  if (k === 'paladin') return RIDER_SPELL[f];
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
@@ -1098,7 +1124,7 @@ function researchDesc(k: ResearchKey) {
   return 'Teaches casters a new spell.';
 }
 
-function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
+function buildingDesc(k: BuildingKey, f: Faction) {
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four units.',
     barracks: 'Trains infantry, archers, cavalry and siege.',
@@ -1115,10 +1141,20 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
-    chapel: `Researches the cavalry upgrade (${f === 'crown' ? 'Paladins' : 'Bloodsworn Riders'}).`,
+    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
+    grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
     refinery: 'Coastal. Oil delivered here yields 25% more.',
     foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
+  if (f === 'wild') {
+    const w: Partial<Record<BuildingKey, string>> = {
+      hall: 'Seat of the wood: levies 6 gold a second. Trains Seedtenders and the Green Warden.',
+      tower: 'Strikes with roots that hold a foe in place for a moment.',
+      farm: 'Feeds four.',
+    };
+    if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
+    return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
+  }
   return d[k] ?? '';
 }
 
