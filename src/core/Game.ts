@@ -1171,6 +1171,7 @@ export class Game {
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
     this.sound.listener.zoom = this.rig.currentZoom;
+    this.sound.update(this, dt);
     this.hud?.update(dt);
     this.renderer.render(dt);
   }
