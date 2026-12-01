@@ -586,6 +586,36 @@ function massed(m: MWFrames): MWFrames {
   return { ...m, frames: m.frames.map((r) => r.map((p) => close(close(close(p))))) };
 }
 
+/**
+ * Lit from the open sky: the top edge of a flyer (the first colour under its outline) lifted toward pale, so
+ * a dark drake keeps an edge over the dark pines (without it the drakes were brown smears over the woods).
+ * The fallen lie on the ground and keep their colour.
+ */
+function skylit(m: MWFrames): MWFrames {
+  let at = 0,
+    die = 1e9;
+  for (const st of m.sets) {
+    if (st.action === 'die') die = at;
+    at += st.n;
+  }
+  const ink = (v: number) => (v & 0xffffff) === 0x171717;
+  const lit = (p: Pix) => {
+    const q = p.clone();
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) {
+        const v = p.px[y * p.w + x];
+        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0) continue;
+        const up = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
+        const up2 = y > 1 ? p.px[(y - 2) * p.w + x] : 0;
+        if (up && !(ink(up) && !up2)) continue;
+        const mix = (c: number, l: number) => Math.round(c + (l - c) * 0.55);
+        q.px[y * p.w + x] = 0x1000000 | (mix((v >> 16) & 255, 0xd8) << 16) | (mix((v >> 8) & 255, 0xd0) << 8) | mix(v & 255, 0xbc);
+      }
+    return q;
+  };
+  return { ...m, frames: m.frames.map((r) => r.map((p, i) => (i >= die ? p : lit(p)))) };
+}
+
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
 function grow(m: MWFrames): MWFrames {
   const up = (p: Pix) => {
@@ -646,7 +676,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(massed(flyerFrames(f, team)), team);
+  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
   if (k === 'scout') {
