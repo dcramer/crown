@@ -401,15 +401,17 @@ export class Game {
     this.econT = 0;
     for (const p of this.players) {
       let g = 0,
-        a = 0;
+        a = 0,
+        tax = 0;
       // a raging ley storm floods the wells (and the Wellwrought draw more from them)
       const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // a ley well under the Rimebound's rime is iced
         if (b.key === 'leywell' && this.rime.iced(b)) continue;
-        // every seat of power levies a small tax
-        g += b.def.tax ?? 0;
+        // the side's seat of power levies a small tax: once, from its best seat (with veins running dry, a tax per
+        // seat made halls a gold farm for a people whose supply comes from halls)
+        tax = Math.max(tax, b.def.tax ?? 0);
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         let bg = 0;
@@ -427,6 +429,7 @@ export class Game {
         // what a works or grove pays comes out of its vein, until the vein is spent
         g += drawGold(this, b, bg, step);
       }
+      g += tax;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
