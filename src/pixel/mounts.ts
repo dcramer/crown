@@ -77,15 +77,15 @@ const horseSide = HORSE_GAIT.map((g) => onCanvas(9, ...HORSE_SIDE_BODY, ...legRo
 
 /** Head-on: the chest between the saddle-cloth's flaps, two straight forelegs (hind legs hidden behind). */
 const HORSE_FRONT_BODY = [
-  // the saddle-cloth: a band across the chest and long panels hanging either side, fringed (short square
-  // flaps out at the shoulders read as two round team-coloured pauldrons)
-  '.......tttttttttttttttttt.......',
+  // the saddle-cloth: a narrow cloth over the withers flaring into a short fringed skirt (a band as wide
+  // as the horse on two long panels read as the rider sat on a table)
+  '.........tttttttttttttt.........',
+  '........ttcccccccccccctt........',
   '.......tttccccccccccccttt.......',
-  '.......tttccccccccccccttt.......',
-  '.......tttccccccccccccttt.......',
-  '.......tttccccccccccccttt.......',
-  '.......ttt..cccccccc..ttt.......',
-  '.......g.g...cccccc...g.g.......',
+  '.......g.gccccccccccccg.g.......',
+  '............cccccccc............',
+  '............cccccccc............',
+  '.............cccccc.............',
 ];
 /** Head-on gaits: the two forelegs (near), hind legs drawn behind them; a lifted leg is shorter. */
 export const frontGait = (n: number, l: number, r: number): Gait[] => {
@@ -119,14 +119,14 @@ const horseHeadFront = onCanvas(
 
 /** From behind: the round rump, the tail down the middle, hind legs. */
 const HORSE_BACK_BODY = [
-  // the cloth's panels either side of the rump, the tail down the middle
-  '.......tttttttttttttttttt.......',
-  '.......tttccccccccccccttt.......',
-  '.......tttccccccccccccttt.......',
+  // the cloth's skirt either side of the rump, the tail down the middle
+  '.........tttttttttttttt.........',
+  '........ttcccccccccccctt........',
   '.......tttcccccmmcccccttt.......',
-  '.......tttcccccmmcccccttt.......',
-  '.......ttt..cccmmccc..ttt.......',
-  '.......g.g..cccmmccc..g.g.......',
+  '.......g.gcccccmmcccccg.g.......',
+  '............cccmmccc............',
+  '............cccmmccc............',
+  '............cccmmccc............',
 ];
 const horseBack = frontGait(6, 10, 20).map((g) => {
   const rows = frontLegs(6, g, 'c');

@@ -78,13 +78,16 @@ function side(step: number, sway: number): Pix {
   p.blit(
     inked((q) => {
       const sw = [0, 1, 0, -1][step % 4];
+      // a hind pair and a fore pair, each a far leg in shadow beside a near one (four 1px posts in a row
+      // read as a comb)
       for (const [lx, ph] of [
         [20, 1],
-        [22, -1],
-        [25, -1],
-        [27, 1],
-      ])
-        q.rect(lx + sw * ph, 23, 1, 5, MULE[0]);
+        [27, -1],
+      ]) {
+        q.rect(lx + 1 - sw * ph, 23, 1, 5, MULE[0]);
+        q.rect(lx + sw * ph, 23, 1, 5, MULE[1]);
+        q.set(lx + sw * ph, 27, INK);
+      }
       q.ellipse(24, 20, 5, 3, (x, y) => (y < 19 ? MULE[3] : y < 21 ? MULE[2] : MULE[1]));
       q.rect(28, 16, 3, 5, (x, y) => (y < 18 ? MULE[2] : MULE[1]));
       q.rect(29, 19, 3, 2, MUZZLE);
@@ -104,6 +107,8 @@ function down(step: number, sway: number): Pix {
   p.blit(
     inked((q) => {
       q.ellipse(16, 11, 9, 8, (x, y) => (y > 12 ? null : canvas(x, y, 7, 18, 3)));
+      // the hood's open front, dark inside its bows (a closed pale dome over the mule read as a mushroom)
+      q.ellipse(16, 11, 5, 5, (x, y) => (y > 12 ? null : 0x2a2018));
       q.rect(7, 11, 18, 6, (x, y) => (y === 11 ? W[3] : W[2]));
       q.rect(9, 6, 3, 2, PATCH[1]);
       q.rect(6, 12, 2, 7, W[1]);
@@ -151,6 +156,7 @@ function up(step: number): Pix {
   p.blit(
     inked((q) => {
       q.ellipse(16, 20, 9, 8, (x, y) => (y > 21 ? null : canvas(x, y, 7, 18, 12)));
+      q.ellipse(16, 20, 5, 5, (x, y) => (y > 21 ? null : 0x2a2018));
       q.rect(7, 20, 18, 6, (x, y) => (y > 24 ? W[1] : W[2]));
       q.rect(8, 25, 16, 1, W[0]);
       q.rect(19, 15, 3, 3, PATCH[0]);

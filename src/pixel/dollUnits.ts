@@ -698,10 +698,12 @@ export const OLD_TUSK: FigureSpec = {
   },
   arm: P(2, 4, 'aaaa', 'oooo', 'tttt', 'ooo.', 'ooo.'),
   weapon: maul,
-  // a war-drum on her hip: hide head, bone rim, a red band
-  shield: {
-    front: P(2, -2, '.nnn.', 'nhhhn', 'nrrrn', 'nhhhn', '.nnn.'),
-    side: P(1, -2, 'nn', 'hr', 'hr', 'nn'),
+  // a trophy pole on her back, a skull over a team pennant, standing above her head: the champion's
+  // outline (a war-drum at her hip read as a hubcap, and she stood no taller than her clan)
+  pack: {
+    down: P(-5, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
+    side: P(6, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
+    up: P(9, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
   },
 };
 
@@ -712,9 +714,10 @@ export const OLD_TUSK: FigureSpec = {
 
 /** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
 const clipboard: [Part, Part, Part] = [
-  P(1, 3, '.i.', 'nin', 'nnn', 'nkn', 'ddd'),
-  P(1, 5, '.i.', 'nin', 'nnn', 'nkn', 'ddd'),
-  P(0, 1, '..i.', 'dnnn', 'dddd'),
+  // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
+  P(2, 3, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
+  P(2, 5, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
+  P(0, 1, '..ii.', 'dnnnn', 'dnkkn', 'ddddd'),
 ];
 
 export const HERALD: FigureSpec = {

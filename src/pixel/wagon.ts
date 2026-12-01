@@ -82,6 +82,9 @@ function side(step: number): Pix {
   p.set(29, 15, HORN);
   p.set(30, 14, HORN);
   p.set(28, 15, HORN);
+  // the yoke over the neck, the shaft's end bound to it (unhitched, cart and ox read as two brown lumps)
+  p.rect(26, 15, 1, 5, W[3]);
+  p.set(25, 15, W[1]);
   return p;
 }
 
@@ -118,6 +121,11 @@ function down(step: number): Pix {
   p.set(11, 19, HORN);
   p.set(19, 20, HORN);
   p.set(20, 19, HORN);
+  // the shafts from the cart's front to a yoke across the ox's neck
+  p.rect(10, 16, 1, 3, W[2]);
+  p.rect(21, 16, 1, 3, W[2]);
+  p.rect(9, 18, 14, 1, W[3]);
+  p.rect(9, 19, 14, 1, W[0]);
   return p;
 }
 
@@ -150,6 +158,10 @@ function up(step: number): Pix {
     0,
     0,
   );
+  // the shafts running up to the ox and the yoke over its shoulders
+  p.rect(11, 11, 1, 3, W[2]);
+  p.rect(20, 11, 1, 3, W[2]);
+  p.rect(10, 10, 12, 1, W[3]);
   return p;
 }
 
