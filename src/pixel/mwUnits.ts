@@ -270,7 +270,7 @@ const bar = (r: string, i: number) => r.split('').map((c, x) => (c === 'b' && (x
 const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replace(/[yon]/g, 'b'), i) : i === 7 || i === 8 ? bar(r.replace(/w/g, 'b'), i) : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
 const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
-function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false): MWFrames {
+function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false, diagFront = false): MWFrames {
   // (a pixel of margin all round: the grids run edge to edge, and the edge sealing then doubled their ink
   // outline into black tabs beside and over the balloons)
   const mk = (r: string[], dy = 0, flip = false, tilt = 0) => {
@@ -287,7 +287,10 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
     // (a balloon looks alike from every side: squashed and sheared on the diagonals, where units stand
     // until they first turn, it was a barrel leaning over)
     const tilt = round ? 0 : dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    const [a, b, mid] = side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
+    // (the crow and the ornithopter show their spread wings on the diagonals, head-on or from behind: their
+    // profiles at a slant read as a pillow and as wreckage in blind tests)
+    const diag = dir % 2 === 1;
+    const [a, b, mid] = diagFront && diag ? (dir > 2 && dir < 6 && back ? pair(back) : pair(rows)) : side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
     const c = mid ?? a;
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
     // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
@@ -699,7 +702,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the ornithopter a step larger: at the scouts' 4/3 a flying machine was a wedge smaller than a footman)
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS), grid === ORNITHOPTER ? 1.6 : 4 / 3);
+    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS, grid === CROW || grid === ORNITHOPTER), grid === ORNITHOPTER ? 1.6 : 4 / 3);
   }
   const d = mwDesc(f, k);
   if (!d) return null;

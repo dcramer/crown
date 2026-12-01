@@ -93,7 +93,8 @@ export const PALE_HAND: FigureSpec = {
 export const FROSTBITTEN: FigureSpec = {
   // (stout under broad ice pauldrons: at a hooded worker's build only the helm told him apart)
   build: 'stout',
-  mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: [0x5aa8c0, 0x7cc8dc, 0xa8e4f0, 0xd8f6fc] },
+  // (a lighter violet than the shared frost: violet on the dark ground, his pauldrons and helm were lost)
+  mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: [0x5aa8c0, 0x7cc8dc, 0xa8e4f0, 0xd8f6fc] },
   head: {
     // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
     down: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
@@ -133,9 +134,10 @@ export const WHITESINGER: FigureSpec = {
   mats: { h: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOW, e: COLD, n: ICE, q: HOLLOW },
   head: {
     // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
-    down: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 7, '...n.n..', '...nnn..', '..nnhn..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    // (a ring of ice light over the head, a halo: the crescent's horns read as bunny ears)
+    down: P(4, 7, '..nnnn..', '.n....n.', '..nnnn..', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 7, '..nnnn..', '.n....n.', '..nnnn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 7, '..nnnn..', '.n....n.', '..nnnn..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -490,9 +492,7 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 3, 2.2);
     g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
     if (front) {
-      // under the knuckles the palm's seam opens on a single violet eye
-      g.ellipse(20, py + 3, 3, 1.2, 'q');
-      g.set(20, py + 3, 'e');
+      // (no eye in the palm's seam: a centred violet eye made the hand a crab's face)
     } else {
       // the wrist, torn off into a stump of sky, with the Mouth's band
       g.ellipse(20, py - 4, 4, 3, 'f');

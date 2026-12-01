@@ -37,7 +37,8 @@ const ELKC = [0x2e2419, 0x463828, 0x5e4c38, 0x78644c];
 const club: [Part, Part, Part] = [
   // (a head a row wider each side, so it breaks the outline: the Briarkin passed for the Druid)
   // (the head in dark living bark under pale thorns: in pale ash the thorns vanished into it)
-  P(3, 9, 'n.n.n.n', 'nrrrrrn', '.rrrrr.', 'nrrrrrn', '.rrrrr.', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  // (thorns at the sides only: a row of thorns along the top read as fingers, a fan or an open hand)
+  P(3, 9, '.rrrrr.', 'nrrrrrn', '.rrrrr.', 'nrrrrrn', '.rrrrr.', '...d...', '...d...', '...d...', '...d...', '...d...'),
   P(1, 5, '...n.n.', '...rrrn', '..nrrr.', '..drn..', '..d....', '.d.....', 'd......'),
   P(0, 1, '......n.n.', 'ddddddrrrr', '......n.n.'),
 ];

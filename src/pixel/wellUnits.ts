@@ -90,6 +90,7 @@ export const PIER_GUARD: FigureSpec = {
   arm: P(1, 4, 'vhh', 'hhh', 'hhh', '.hh', '.hh'),
   weapon: maul,
   // a slab of dressed stone taller than its torso: the line that doesn't move
+  shieldFore: true,
   shield: {
     // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
     // the thing a blind test saw, a mace, and the slab was lost)

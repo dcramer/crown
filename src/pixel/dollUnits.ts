@@ -24,6 +24,8 @@ export interface FigureSpec {
   weapon?: [Part, Part, Part];
   /** Off-hand gear (shield), front view and side view, anchored at the top centre. */
   shield?: { front: Part; side: Part };
+  /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
+  shieldFore?: boolean;
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
@@ -122,7 +124,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
-  if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
+  // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
+  if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
+  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 4));
   if (mounted) {
     /* legs hidden by the mount */
   } else if (s.robe) {
