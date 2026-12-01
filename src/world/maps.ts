@@ -13,8 +13,9 @@ import { generateRealm } from './realm';
 import { generateWinterfold } from './winterfold';
 import { generateDrownedMarch } from './drownedmarch';
 import { generateCinderwaste } from './cinderwaste';
+import { generateHollowcrown } from './hollowcrown';
 
-export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'ring';
+export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
 export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland';
 
@@ -70,6 +71,15 @@ export const MAPS: readonly MapInfo[] = [
     max: 2,
     theme: 'wasteland',
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
+  },
+  {
+    id: 'crown',
+    name: 'Hollowcrown',
+    blurb: 'One against one round a great hill: the richest veins on its top, four ramps up, and a warg pack running the low road round its foot.',
+    min: 2,
+    max: 2,
+    theme: 'forest',
+    generate: (map, seed, _sides, layout) => generateHollowcrown(map, seed, layout),
   },
   {
     id: 'ring',

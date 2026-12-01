@@ -27,6 +27,11 @@ export interface DuelSpec {
    * (src/core/Shifts.ts `tide`); a bridge burns like the Vale's.
    */
   spans?: { at: P; kind: 'bridge' | 'ford' | 'tide' }[];
+  /**
+   * Half of a closed road a warg pack runs laps of (src/core/Wargs.ts), in order; the other half is its mirror, so
+   * it should end where its mirror begins. Also laid as a road.
+   */
+  run?: P[];
   /** Vents that burst now and then (src/core/Vents.ts): tiles, each with its mirror. */
   vents?: P[];
   /** Wild woods besides the stands: 0 is the Vale's, below it sparser (a waste), above it denser. */
@@ -310,6 +315,10 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
 
   // ---------------------------------------------------------------- roads
   const routes = spec.routes({ bridges, fords });
+  if (spec.run) {
+    routes.push(spec.run);
+    for (const half of [0, 1]) for (const p of spec.run) map.run.push(half ? { tx: Math.round(M - p[0]), tz: Math.round(M - p[1]) } : { tx: Math.round(p[0]), tz: Math.round(p[1]) });
+  }
   const stampRoad = (x: number, z: number) => {
     for (const [qx, qz] of [
       [x, z],

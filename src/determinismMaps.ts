@@ -8,6 +8,9 @@
  *
  * The Cinderwaste's vents (src/core/Vents.ts): a band of each side stands round the vents on its own half and
  * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it.
+ *
+ * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
+ * road a little way round from each den, and the packs run into them.
  */
 import type { Game } from './core/Game';
 import { moveCmd } from './core/Commands';
@@ -16,6 +19,7 @@ import type { Team } from './core/defs';
 import { DAY } from './core/Weather';
 import { TIDE, type ShiftKind } from './core/Shifts';
 import { dhypot } from './core/dmath';
+import { RUN } from './core/Wargs';
 
 /** Game times just before each kind's ground opens, and just before it closes again. */
 const TIMES: Record<ShiftKind, { open: number; close: number }> = {
@@ -86,4 +90,19 @@ export const ventStage = {
       g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(v.tx), tc(v.tz), 'attackMove'));
     }
   },
+};
+
+export const wargStage = {
+  setup(g: Game) {
+    g.time = RUN.first - 3;
+    const road = g.map.run;
+    for (const t of [0, 1] as Team[]) {
+      const w = road[(t * (road.length >> 1) + 2) % road.length];
+      for (let i = 0; i < 6; i++) {
+        const p = g.landNear(tc(w.tx) + ((i % 3) - 1) * 2, tc(w.tz) + Math.floor(i / 3) * 2, 4);
+        if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+    }
+  },
+  drive() {},
 };
