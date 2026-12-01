@@ -349,7 +349,7 @@ function back(st: Style, wheel: number, arm: number): Doll {
 
 function draw(kind: SiegeKind, view: View, wheel: number, arm: number): Pix {
   const st = STYLE[kind];
-  return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render();
+  return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render({ flat: true });
 }
 
 /** All frames for one siege engine, in the `MWFrames` layout units use. */

@@ -329,6 +329,41 @@ function seated(src: Pix, seat: [number[], number[]] | null): Pix {
 }
 const INK_DOLL = 0x171717;
 
+/**
+ * A rider's beast brought down: the beast squashed onto its side with its legs folded under, the rider
+ * thrown clear and lying in front of it (the standing sprite tipped over left the horse's legs out
+ * sideways and the rider still in the saddle). The rider is the pixels above the seat near the middle;
+ * the beast's head and neck, further forward, stay with the beast. Drawn in profile for every facing.
+ */
+function mountFallen(src: Pix, seat: number, pool: boolean): Pix {
+  const W = src.w,
+    H = src.h,
+    foot = H - 2,
+    cx = W / 2,
+    waist = H - 1 - seat;
+  const beast = new Pix(W, H),
+    rider = new Pix(W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = src.px[y * W + x];
+      if (v) (y < waist && Math.abs(x - cx) <= 6 ? rider : beast).px[y * W + x] = v;
+    }
+  const out = new Pix(W, H);
+  // bottom rows first, so the barrel lands over the folded legs
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = 0; x < W; x++) {
+      const v = beast.px[y * W + x];
+      if (v) out.set(x, foot - Math.round((foot - y) * 0.45), v);
+    }
+  const r = fallen(rider, foot + 1, pool);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = r.px[y * W + x];
+      if (v && x - 7 >= 0) out.set(x - 7, y, v);
+    }
+  return out;
+}
+
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' }, { action: 'sit', n: 1 });
@@ -356,7 +391,10 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           // struck: he drops to his knees (the seated pose, no seat), then falls (mounts just stagger)
           const knees = spec.mount ? tint(body, 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
-          row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
+          if (spec.mount) {
+            const side = fx(figure(spec, 'side', 'walk', 0));
+            row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2), i === 1 ? 0.95 : 0.88));
+          } else row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
         }
       }
     frames.push(row);

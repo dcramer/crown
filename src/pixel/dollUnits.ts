@@ -88,7 +88,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const weapon = weaponP && small ? trimShaft(weaponP, 5) : weaponP;
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
-  const handY = torsoY + arm.ay;
+  // the arm swings through the walk: the weapon hand a pixel higher on the second passing step (the two
+  // passing frames were one pose, so a 4-frame walk showed three)
+  const handY = torsoY + arm.ay + (act === 'walk' && frame % 4 === 2 ? -1 : 0);
   const handF = { x: cx + hx, y: handY };
   const handB = { x: cx - 1 - hx, y: handY };
   const handS = { x: cx + 3, y: handY };
@@ -107,7 +109,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
+  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
   else d.put(leg, cx, legY, m, 1);
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
