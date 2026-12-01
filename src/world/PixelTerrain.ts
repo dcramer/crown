@@ -590,7 +590,7 @@ export class PixelTerrain {
           const faceH = 18 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 8);
           let d = 0;
           if (h0 < 0.5)
-            for (let k = 2; k <= faceH + 7; k += 2)
+            for (let k = 2; k <= faceH + 11; k += 2)
               if (H(x, y - k) >= 0.5) {
                 d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
                 break;
@@ -607,8 +607,9 @@ export class PixelTerrain {
             continue;
           }
           if (d > faceH) {
-            // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside
-            const t = (d - faceH) / 7;
+            // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside,
+            // over the low ground's shadow band
+            const t = Math.min(1, (d - faceH) / 11);
             const sx = x >> 1,
               sy = (y + (sx & 1)) >> 1;
             const hs = hash2(sx, sy, 62);
@@ -618,8 +619,8 @@ export class PixelTerrain {
               this.putRaw(x, y, under ? HIGH.cliffCrack : HIGH.face[2 + Math.floor(hash2(sx, sy, 63) * 3)]);
               continue;
             }
-            // contact shade between the stones
-            if (bayer(x, y) < 0.6 * (1 - t)) this.shadowNext = true;
+            // the drop's shadow on the low ground, densest at the foot
+            if (bayer(x, y) < 0.95 - t * 0.6) this.shadowNext = true;
           } else if (h0 < 0.5 && cf > 0.45) {
             // an east or west edge: the side of the plateau as a narrow rock face, lit when it faces
             // the sun (west), in shade when it faces away
@@ -636,7 +637,8 @@ export class PixelTerrain {
               }
             }
             this.lift = 0;
-            if (side) this.putRaw(x, y, this.rockFacet(x, y, k + 4, 14, side));
+            // (a slope seen from above: it shades like the brow of a face, not its dark foot)
+            if (side) this.putRaw(x, y, this.rockFacet(x, y, 2 + (k >> 1), 14, side));
             else {
               // where no face stands at all (the cliff's ends): rough scree and grass
               const st = hash2(x >> 1, y >> 1, 67);
@@ -1188,7 +1190,8 @@ export class PixelTerrain {
     const t = Math.min(1, d / faceH);
     // each slab rounds away from the sun: lit on its left, shaded on its right
     // (side 1: the plateau lies east, so the slope faces west, into the sun)
-    let lv = 3.9 - nx * 0.9 + ny * 0.6 - ox * 1.6 - t * 2.3 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // three broad bands down the face (lit brow, mid, dark foot) carry the height; facets only vary them
+    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
     // the brow just under the lip catches the light
     if (d <= 3) lv += 1.2;
     // strata: a faint darker course every so often across the face
