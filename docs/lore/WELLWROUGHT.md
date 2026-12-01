@@ -136,11 +136,11 @@ The Undrunk name the ranks as courses of stone, from rubble to the top of the wo
 | Common | Wellwrought |
 |---|---|
 | Unlit | **rubble** |
-| Spark | **coursed** |
-| Ember | **dressed** |
-| Brand | **keyed** |
-| Blaze | **capstone** |
-| Pyre | **crowned** (said with distaste: it is what the council tried to be) |
+| Iron | **coursed** |
+| Bronze | **dressed** |
+| Silver | **keyed** |
+| Gold | **capstone** |
+| Diamond | **crowned** (said with distaste: it is what the council tried to be) |
 
 - An essence is a **set**, like mortar. The awakening rite is **laying**: the set is pressed into
   the breastbone at a well's lip and the bearer stands until it cures.
@@ -150,13 +150,13 @@ The Undrunk name the ranks as courses of stone, from rubble to the top of the wo
 ## Heroes and notable people
 
 - **Councillor Ashlar** (champion and ultimate, `councillor`): the one council member who voted
-  no, and the last of the council. Blaze rank, six hundred years old, and awake for barely two of them. She does
+  no, and the last of the council. Gold rank, six hundred years old, and awake for barely two of them. She does
   not wait to be trained: she walks out of the stone at the start of the war, beside the Wellhouse,
   with her sleeves already rolled up. She builds faster than any four Tenders and carries the
   **Sluice Lance**, a channel-flushing tool that opens a line of scalding ley-water through
   anything in front of it. She chose to forget the names of the councillors who drank, so that she
-  could stop hating them; she still knows exactly how many there were. **When she falls she goes
-  Pyre**: everything she holds burns out at once, and the stone takes her back to rebuild. While it
+  could stop hating them; she still knows exactly how many there were. **When she falls she
+  shatters**: everything she holds burns out at once, and the stone takes her back to rebuild. While it
   does, every conduit in her grid goes dark. She has done this before, and calls it "a reset".
   - **Call the Storm.** Ashlar cannot call Thurl. What she can do is open every sluice on the
     nearest stones at once, so a great plume of aether rises into the sky. The Cold notices, and

@@ -54,8 +54,8 @@ file.
 |---|---|---|---|---|
 | Ley storm (`Game.storm`) | "A ley storm gathers…", "The ley storm breaks", "The storm passes"; clock tag "Storm" | **Keep, complete the text** | **ley storm**: it **gathers**, **breaks**, **passes** | The notices say wells pay double and spells cost half, but not that **towers shoot wild** (tower cooldown ×1.6 in `Building.ts`). Add it. See STYLE rewrites. |
 | Night (`Game.phase`) | "Night falls: sight is short until dawn", "Dawn breaks"; clock tags Dusk / Night / Dawn | **Keep** | **day**, **dusk**, **night**, **dawn** | Sight falls to 60% at full night; buildings keep theirs. |
-| Hill troll (`troll`) | Hill Troll | **Keep** | **hill troll** | Stoneborn, Ember rank. **They don't mend**: "heals nothing" is canon. |
-| Warg (`warg`) | Warg | **Keep** | **warg** | A quickened wolf, Spark rank. Runs with trolls. |
+| Hill troll (`troll`) | Hill Troll | **Keep** | **hill troll** | Stoneborn, Bronze rank. **They don't mend**: "heals nothing" is canon. |
+| Warg (`warg`) | Warg | **Keep** | **warg** | A quickened wolf, Iron rank. Runs with trolls. |
 | Monster pack guarding a site | — | **Lore** | **guards** / **the brood** | "A guarded village can't swear fealty." |
 | *(spill)* | — | **Lore, for later** | **spill** | Monsters pouring out of an overflowing pool. Candidate for a future map event: "A pool spills: monsters pour from the [place]". |
 | *(the Swell)* | — | **Lore** | **the Swell** | Why the Vale's pools are filling now. Campaign and menu text. |
@@ -74,7 +74,7 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **unlit** | Not awakened. Most people. | Lore and descriptions of levy troops. |
 | **drained** | A caster with no aether left. | The "can't cast" reason: "Too drained". |
 | **burn** | To draw and spend aether; how bearers grow in rank. | Lore, and a future veterancy system ("burned enough to rank up"). |
-| **Spark, Ember, Brand, Blaze, Pyre** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Spark → Ember), monster tooltips ("Ember-rank"), hero titles. Never "level", never "tier". |
+| **Iron, Bronze, Silver, Gold, Diamond** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Iron → Bronze), monster tooltips ("Bronze-rank"), hero titles. Never "level", never "tier". |
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
 | **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Thornwild druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
@@ -86,7 +86,7 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **rime**, **chill**, **frozen** | Rimebound: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimebound tooltips and notices. |
 | **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimebound feed on it. | Rimebound economy text. |
 | **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
-| **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Spark, Ember, Brand). | Free Companies tooltips. |
+| **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Free Companies tooltips. |
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Thornwild: unrooted, sapling, greenwood, oakheart, old growth,
@@ -161,7 +161,7 @@ Tar Pits): ships should run on aether or on nothing.
 | mana | aether; "drained" when empty | One substance. |
 | mage, wizard | magus / magi (Lionguard), hexer (Tuskborn), druid (Thornwild) | Each people names its own casters. |
 | orc, goblin, elf, fairy | Tuskborn, Thornwild, fey | Ours, not stock. |
-| level, level up, XP, tier (of a unit) | rank, Spark/Ember/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
+| level, level up, XP, tier (of a unit) | rank, Iron/Bronze/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
 | hero | champion (or the hero's title) | Fits the voice. |
 | spawn, mob, aggro, DPS, HP | appear/arrive, monster/brood, attack, damage, health | Developer words. |
 | treasure chest, loot | strongbox, plunder | Tone. |

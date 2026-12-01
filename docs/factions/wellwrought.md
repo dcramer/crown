@@ -15,7 +15,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Reaching for godhood, and refusing:** the Wellwright council drank the Crown to become gods and broke the world. The Undrunk are the apprentices who said no; their whole ethic is "draw, don't drink".
 - **Magic as infrastructure:** the ley as a utility grid, wells as plumbing, conduits as hand-laid ley lines.
 - **Essences and weddings:** an essence is a *set*, **laid** into the breastbone like a foundation stone. The council were all **wedded** bearers; it didn't help.
-- **Ranks with a cost:** rubble, coursed, dressed, keyed, capstone, crowned (said with distaste). Ashlar is capstone (Blaze), six hundred years old and awake for barely two; when she falls she goes Pyre and her stone takes her back.
+- **Ranks with a cost:** rubble, coursed, dressed, keyed, capstone, crowned (said with distaste). Ashlar is capstone (Gold), six hundred years old and awake for barely two; when she falls she shatters and her stone takes her back.
 - **The coin of the awakened:** the Undrunk keep their accounts in ley crystal, by the slab, and think gold is for people who can't measure.
 - **Dry humour in dark places:** "Someone has built a well wrong. Again."
 
@@ -39,7 +39,7 @@ When the last council drank the Crown, a few hundred apprentices refused, one sw
 How the mechanics read in lore:
 - The **Undrunk Cloister** is built over a stone and wakes its sleeper: each caster trained is one fewer asleep.
 - **Call the Storm:** Ashlar can't summon Thurl. She vents every sluice on the nearest stones at once; the plume draws the Cold, the Cold presses, and Thurl comes to fight it. It's the most dangerous thing an Undrunk does.
-- **Going Pyre:** when Ashlar falls she burns everything she holds at once, and her stone takes her back to rebuild her. While it does, her grid is dark.
+- **Shattering:** when Ashlar falls she burns everything she holds at once, and her stone takes her back to rebuild her. While it does, her grid is dark.
 
 ## Core mechanics (`src/core/Well.ts`)
 
@@ -80,7 +80,7 @@ The last Undrunk councillor **starts the game on the field** beside the Wellhous
 - She builds anything a Tender can at 4× speed, repairs wrought at 3 hp/s, and fires a weak bolt (range 4). 900 hp, armour 5, speed 1.2.
 - **Sluice Lance** (the D-gun): a 2-tile-wide blast in a 5-tile line that deals 400 to every ground unit in it. 60 aether, recharges in 20 s.
 - **Call the Storm:** the next ley storm begins in 20 s, announced to all as usual. Once per 8 minutes.
-- **When she falls** she goes Pyre: 600 to everything within 5 tiles, friend and foe, and every Wellwrought building is **unpowered for 90 s**. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
+- **When she falls** she shatters: 600 to everything within 5 tiles, friend and foe, and every Wellwrought building is **unpowered for 90 s**. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
 
 ## Homage: the Drawer (C&C harvester)
 
