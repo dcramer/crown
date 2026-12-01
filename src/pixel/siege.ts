@@ -169,11 +169,13 @@ function side(st: Style, wheel: number, arm: number): Doll {
     for (const x of [9, 17, 24]) f.fill(x, 22, 1, 3, 'i');
   }
   if (!wreck) {
-    f.fill(18, 13, 2, 9, 'd');
-    f.line(26, 21, 21, 15, 'd', 2);
+    // the Tuskborn engine squats low on a short post, the Lionguard's stands tall: two outlines, not
+    // one frame in two palettes
+    if (H) f.fill(18, 16, 2, 6, 'd').line(26, 21, 21, 18, 'd', 2);
+    else f.fill(18, 13, 2, 9, 'd').line(26, 21, 21, 15, 'd', 2);
     if (H) {
-      f.stamp(17, 10, ['.ee.', 'eEEe', 'eEEe', '.ee.']);
-      f.fill(18, 16, 2, 1, 'b').fill(18, 19, 2, 1, 'b');
+      f.stamp(17, 13, ['.ee.', 'eEEe', 'eEEe', '.ee.']);
+      f.fill(18, 19, 2, 1, 'b');
     } else {
       f.stamp(17, 10, ['iiii', 'bddi', 'bddi', 'iiii']);
       f.fill(18, 17, 2, 1, 'i');

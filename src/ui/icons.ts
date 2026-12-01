@@ -1,6 +1,7 @@
 import type { BuildingKey, Faction, UnitKey, Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
+import { crop, upscale } from './fine';
 
 const cache = new Map<string, string>();
 
@@ -123,7 +124,9 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
     const dx = Math.round((W - dw) / 2);
     // units: on the floor when they fit, else keep the head (top 2px margin); buildings: centred
     const dy = kind === 'unit' ? (dh <= H - 2 ? H - dh - 2 : 2) : Math.round((H - dh) / 2);
-    o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);
+    // whole scales go through Scale2x/3x (src/ui/fine.ts): the HUD reads a step finer than the world
+    if (s >= 2 && Number.isInteger(s)) o.drawImage(upscale(crop(src, x0, y0, bw, bh), s), dx, dy);
+    else o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);
     const od = o.getImageData(0, 0, W, H);
     for (let i = 0; i < W * H; i++) {
       if (!od.data[i * 4 + 3]) continue;
@@ -151,11 +154,13 @@ const scroll = (seal: string, mark: string) =>
   `<path d="M10 30h34v22H10z" fill="#d8ccaa" stroke="#3a2a18" stroke-width="2"/><ellipse cx="10" cy="41" rx="5" ry="11" fill="#b8a880" stroke="#3a2a18" stroke-width="2"/><ellipse cx="44" cy="41" rx="5" ry="11" fill="#c8bc96" stroke="#3a2a18" stroke-width="2"/><path d="M16 36h22M16 42h18M16 48h20" stroke="#8a7a5a" stroke-width="2"/><circle cx="27" cy="54" r="6" fill="${seal}" stroke="#1a1410" stroke-width="2"/>${mark}`;
 
 const G: Record<string, string> = {
-  move: `<defs>${metal('m')}</defs><path d="M22 10c6 0 10 4 10 10v14h6l4 8H18c-4 0-6-3-6-6v-4l8-4V16c0-3 0-6 2-6z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M14 46h30" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/>`,
+  // an armoured sabaton striding, plates and a gilt spur, with motion chevrons behind it
+  move: `<defs>${metal('m')}${goldG('g')}</defs><path d="M4 30l8-6 0 12zM10 22l8-6 0 12z" fill="#c8b070" opacity=".75"/><path d="M28 6h14v22l4 6 12 4c3 1 4 4 4 7v5H24l-4-6V14c0-5 3-8 8-8z" fill="url(#m)" stroke="#16181c" stroke-width="2"/><path d="M26 18h16M26 26h17M30 34l14 0M44 38l6 2" stroke="#3a3e46" stroke-width="2" fill="none"/><path d="M30 10h8" stroke="#eef0f2" stroke-width="2"/><path d="M22 50h40" stroke="#16181c" stroke-width="3"/><circle cx="20" cy="42" r="4" fill="url(#g)" stroke="#2a1c08" stroke-width="1.5"/>`,
   stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#3a5584" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
   attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
   patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
-  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#8a2a22" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
+  // a banner planted fast: pale ash pole driven between stones, a swallowtail standard with a gilt bar
+  stand: `<defs>${goldG('g')}<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0402e"/><stop offset="1" stop-color="#6a1810"/></linearGradient></defs><path d="M18 6v46" stroke="#1e140a" stroke-width="7" stroke-linecap="round"/><path d="M18 6v46" stroke="#c8a870" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="6" r="4" fill="url(#g)" stroke="#2a1c08" stroke-width="1.5"/><path d="M21 10h32l-7 10 7 10H21z" fill="url(#r)" stroke="#2a0a06" stroke-width="2"/><path d="M21 17h27" stroke="url(#g)" stroke-width="3"/><path d="M6 56c2-5 7-7 12-7s10 2 12 7z" fill="#6a6258" stroke="#1e1a16" stroke-width="2"/><path d="M10 54l4-2M22 52l4 2" stroke="#9a9286" stroke-width="2"/>`,
   harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
   return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
@@ -214,7 +219,7 @@ const G: Record<string, string> = {
 
 const baked = new Map<string, string>();
 
-/** Turn the painted SVG glyphs into 32px pixel art (posterized, graded, ink-outlined), drawn 2× (64px, the icon box). */
+/** Turn the painted SVG glyphs into 64px pixel art (posterized, graded, ink-outlined), the icon box's own size. */
 export async function bakeGlyphs(): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const name of Object.keys(G))
@@ -223,8 +228,8 @@ export async function bakeGlyphs(): Promise<void> {
         new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
-            // (32px, drawn 2×: at 21px drawn 3× the glyphs were coarse blobs beside the fine building icons)
-            const N = 32;
+            // baked at the icon box's full 64px: the HUD runs a pixel scale finer than the world
+            const N = 64;
             const c = document.createElement('canvas');
             c.width = c.height = N;
             const ctx = c.getContext('2d')!;
@@ -255,12 +260,7 @@ export async function bakeGlyphs(): Promise<void> {
               a[k * 4 + 3] = 255;
             }
             ctx.putImageData(d, 0, 0);
-            const big = document.createElement('canvas');
-            big.width = big.height = N * 2;
-            const b = big.getContext('2d')!;
-            b.imageSmoothingEnabled = false;
-            b.drawImage(c, 0, 0, N * 2, N * 2);
-            baked.set(`${name}:${level}`, big.toDataURL());
+            baked.set(`${name}:${level}`, c.toDataURL());
             res();
           };
           img.onerror = () => res();

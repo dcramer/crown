@@ -5,6 +5,7 @@
  * rising off its roof. Everything is cut and graded once per unit type; a frame redraws only when
  * what it shows changes, and the per-frame path allocates nothing.
  */
+import { crop, upscale } from './fine';
 import { unitFrames } from '../pixel/sprites';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import type { Faction, UnitKey } from '../core/defs';
@@ -110,7 +111,8 @@ function cutUnit(f: Faction, k: UnitKey, team: number): Cut | null {
         cell.height = dh;
         const cx = cell.getContext('2d')!;
         cx.imageSmoothingEnabled = false;
-        cx.drawImage(src, x0, y0, bw, bh, 0, 0, dw, dh);
+        // through Scale2x/3x (fine.ts) like the icons, so the portrait is finer than the field
+        cx.drawImage(upscale(crop(src, x0, y0, bw, bh), s), 0, 0);
         gradeCanvas(cell);
         cells.set(r * 64 + c, cell);
       }
