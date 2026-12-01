@@ -87,7 +87,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/core/Wild.ts` | Thornwild-only mechanics (living buildings, groves, thickets, twilight) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
-| `src/world/` | `mapgen.ts` (the 256×256 Sundered Vale, two sides), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/world/` | `maps.ts` (the maps and the players each holds), `mapgen.ts` (the 256×256 Sundered Vale, two sides, with seeded layouts), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
 | `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tutorial` |
@@ -97,6 +97,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 
 ## Design, art and words
 
+- **The peoples:** `docs/factions/` holds one design doc per people (identity, inspiration, lore fit, mechanics, roster, champion, ultimates, homages, AI plan, look). Each file has one owner, named in `docs/factions/README.md`.
 - **Game design:** `docs/DESIGN-v2.md` is the current direction: Red Alert pace and asymmetry with Supreme Commander scale. It records the user's decisions: workers keep building; factions are asymmetric with no traditional superweapons; map twists; 20–35-minute games; a third faction (the Thornwild). `docs/DESIGN.md` records v1 and what was built from it.
 - **Art direction:** `docs/ART-DIRECTION.md` (grim, muted; saturation only for team colour, blood, fire and magic). Open issues are in `docs/ART-AUDIT.md`.
 - **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*. Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.

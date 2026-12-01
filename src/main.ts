@@ -172,7 +172,21 @@ function mountRoom(code: string): Unmount {
   session.onStart = (s) => {
     handedOff = true;
     const sides = s.seats.map((x) => x.faction);
-    void show({ to: 'play', opts: { faction: sides[0], enemyFaction: sides[1], sides: sides.length > 2 ? sides : undefined, difficulty: 'normal', spectate: false, online: true, seed: s.seed, localTeam: session.team }, session });
+    const opts: GameOptions = {
+      faction: sides[0],
+      enemyFaction: sides[1],
+      sides,
+      alliances: s.seats.map((x) => x.alliance),
+      // computer seats run on every machine alike (lockstep)
+      ai: s.seats.map((x) => x.ai ?? null),
+      difficulty: 'normal',
+      spectate: false,
+      online: true,
+      seed: s.seed,
+      layout: s.layout,
+      localTeam: session.team,
+    };
+    void show({ to: 'play', opts, session });
   };
   return () => {
     lobby.close();
@@ -205,7 +219,7 @@ function mountTitle(): Unmount {
   el.className = 'title';
   let faction: Faction = 'crown';
   let diff: GameOptions['difficulty'] = 'normal';
-  /** The opponent: a named people, or any of the other two. */
+  /** The opponent: a named people, or any of the others. */
   let foe: Faction | 'any' = 'any';
   const card = (f: Faction, blurb: string) =>
     `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'horn' ? 1 : 0)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
@@ -218,6 +232,9 @@ function mountTitle(): Unmount {
         ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
         ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
         ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
+        ${card('well', "The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink.")}
+        ${card('rime', 'The White Stair clans, who gave their warmth to the Cold: patient, quiet, and the ground freezes where they stand.')}
+        ${card('coin', "Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset.")}
       </div>
       <div class="skirmish">
         <div class="sk-opts">
@@ -322,8 +339,8 @@ function mountTitle(): Unmount {
   if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
   else if (location.hash === '#about') about();
   el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
-    // the guide teaches the village game, which the Thornwild don't play: they learn it as the Lionguard
-    const f: Faction = faction === 'wild' ? 'crown' : faction;
+    // the guide is written for the Lionguard and the Tuskborn: the other peoples learn it as the Lionguard
+    const f: Faction = faction === 'horn' ? 'horn' : 'crown';
     void show({ to: 'play', opts: { faction: f, enemyFaction: f === 'crown' ? 'horn' : 'crown', difficulty: 'easy', spectate: false, tutorial: true } });
   };
   return () => {

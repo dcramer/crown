@@ -8,6 +8,7 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
+import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
@@ -408,7 +409,8 @@ function doorway(p: Pix, x: number, y: number, w: number, h: number) {
   layer(p, (l) => {
     for (let j = 0; j < h; j++) {
       const inset = j === 0 ? 2 : j === 1 ? 1 : 0;
-      for (let i = inset; i < w - inset; i++) l.set(x + i, y + j, j < 1 || i < 1 ? K : T5);
+      // (the interior is marked as hearth-lit: it glows from inside at night, pixel/lighting.ts)
+      for (let i = inset; i < w - inset; i++) l.set(x + i, y + j, j < 1 || i < 1 ? K : HEARTH_DARK);
     }
     for (let j = 1; j < h - 1; j++) for (let i = 0; i < Math.max(1, Math.floor((w * (h - j)) / h / 2.5)); i++) l.set(x + w - 1 - i, y + j, i === 0 ? RD : R);
   });

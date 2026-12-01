@@ -16,7 +16,12 @@ import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 type P = [number, number];
 
-export function generateRealm(map: GameMap, seed: number, n: number) {
+/**
+ * `layout` 0 is the classic ring; anything else draws where the second vein, the rich vein and its lair, the
+ * villages and the contested ley stone sit inside each sector (and how rich the veins are) from its own stream.
+ * One draw serves every sector, so all seats stay alike. The hall, its home vein and home ley stone never move.
+ */
+export function generateRealm(map: GameMap, seed: number, n: number, layout = 0) {
   const M = N - 1;
   const C = M / 2;
   const rng = mulberry32(seed * 31 + n);
@@ -93,6 +98,26 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
 
   // ---------------------------------------------------------------- halls, veins, sites
   const startR = 98;
+  // one draw for every sector (fractions of a sector for angles, tiles for radii)
+  const pick = mulberry32((layout * 7919 + 29) >>> 0);
+  const range = (classic: number, lo: number, hi: number) => (layout ? lo + pick() * (hi - lo) : classic);
+  const steps = (classic: number, lo: number, hi: number) => (layout ? lo + Math.floor(pick() * ((hi - lo) / 5000 + 1)) * 5000 : classic);
+  const L = {
+    secondR: range(26, 20, 32),
+    secondA: range(-0.2, -0.3, -0.12),
+    secondGold: steps(45000, 40000, 50000),
+    richR: range(10, 8, 14),
+    richA: range(0.5, 0.42, 0.58),
+    richGold: steps(60000, 55000, 70000),
+    lairR: range(17, 15, 20),
+    lairA: range(0.42, 0.36, 0.48),
+    gapR: range(26, 20, 32),
+    gapA: range(0.36, 0.25, 0.4),
+    homeVillageR: range(8, 4, 12),
+    homeVillageA: range(-0.32, -0.4, -0.25),
+    leyR: range(12, 10, 18),
+    leyA: range(0, -0.12, 0.12),
+  };
   const clearings: { x: number; z: number; r: number }[] = [];
   /** Force a disc to open grass: the halls' and veins' ground is never left to chance. */
   const open = (x: number, z: number, r: number) => {
@@ -113,12 +138,12 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
     const home = polar(startR + 3, a + 0.11);
     map.mines.push({ tx: Math.round(home[0] - 1.5), tz: Math.round(home[1] - 1.5), gold: 70000 });
     open(home[0], home[1], 4.5);
-    const second = polar(startR - 26, a - sector * 0.2);
-    map.mines.push({ tx: Math.round(second[0] - 1.5), tz: Math.round(second[1] - 1.5), gold: 45000 });
+    const second = polar(startR - L.secondR, a + sector * L.secondA);
+    map.mines.push({ tx: Math.round(second[0] - 1.5), tz: Math.round(second[1] - 1.5), gold: L.secondGold });
     open(second[0], second[1], 6);
     // the rich vein in the gap toward the middle, under a lair
-    const rich = polar(lakeR + 10, a + sector / 2);
-    map.mines.push({ tx: Math.round(rich[0] - 1.5), tz: Math.round(rich[1] - 1.5), gold: 60000 });
+    const rich = polar(lakeR + L.richR, a + sector * L.richA);
+    map.mines.push({ tx: Math.round(rich[0] - 1.5), tz: Math.round(rich[1] - 1.5), gold: L.richGold });
     open(rich[0], rich[1], 7);
   }
 
@@ -195,11 +220,11 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
           }
   };
   const a = angleOf(0);
-  place(polar(startR - 26, a + sector * 0.36), 3, map.villages); // toward the gap, short of the pass
-  place(polar(startR - 8, a - sector * 0.32), 3, map.villages); // a home village along the ring
-  place(polar(startR - 14, a + 0.22), 2, map.leys); // home ley stone
-  place(polar(lakeR + 12, a), 2, map.leys); // contested, down the road on the shore
-  place(polar(lakeR + 17, a + sector * 0.42), 3, map.lairs); // beside the rich vein
+  place(polar(startR - L.gapR, a + sector * L.gapA), 3, map.villages); // toward the gap, short of the pass
+  place(polar(startR - L.homeVillageR, a + sector * L.homeVillageA), 3, map.villages); // a home village along the ring
+  place(polar(startR - 14, a + 0.22), 2, map.leys); // home ley stone: every layout
+  place(polar(lakeR + L.leyR, a + sector * L.leyA), 2, map.leys); // contested, down by the shore
+  place(polar(lakeR + L.lairR, a + sector * L.lairA), 3, map.lairs); // beside the rich vein
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

@@ -16,17 +16,38 @@
  *   (a surrender command, sequenced like any other) and the rest play on. A guest that loses the host
  *   for a minute has lost the match: there is no host migration yet.
  */
-import { Game, type Lockstep } from '../core/Game';
+import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
 import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
 import { MAX_PLAYERS } from './signal-protocol';
 import type { LinkStatus, Transport } from './transport';
 
+type Difficulty = GameOptions['difficulty'];
+const DIFFS: Difficulty[] = ['easy', 'normal', 'hard'];
+
+/** A side in the match: a person (by peer) or the computer (`ai`, its peer a placeholder `ai<slot>`). */
 export interface Seat {
   peer: string;
   name: string;
   faction: Faction;
+  /** Alliance id: seats sharing one fight together (GameOptions.alliances). */
+  alliance: number;
+  ai?: Difficulty;
 }
+
+/** A lobby slot: open for a joiner, closed, a person, or the computer. Filled slots become the sides, in order. */
+export type Slot = { kind: 'open' } | { kind: 'closed' } | ({ kind: 'human' } & Seat) | ({ kind: 'ai' } & Seat & { ai: Difficulty });
+
+/** What the host may change about a slot (`setSlot`); a person's slot keeps its person. */
+export interface SlotChange {
+  kind?: 'open' | 'closed' | 'ai';
+  faction?: Faction;
+  alliance?: number;
+  ai?: Difficulty;
+}
+
+/** Alliance ids for "on their own": every slot's own index; teams are TEAM_BASE + n, shared. */
+export const TEAM_BASE = 100;
 
 export interface LobbyState {
   room: string;
@@ -34,7 +55,12 @@ export interface LobbyState {
   detail?: string;
   isHost: boolean;
   self: string;
+  /** Every slot, in side order. */
+  slots: Slot[];
+  /** The filled slots: who would play if the match began now. */
   seats: Seat[];
+  /** Whether the host could start now (two sides or more, and more than one alliance), or why not. */
+  ready: true | string;
   /** Seats the game can hold now. */
   max: number;
   /** Turned away: the room is full or already playing. */
@@ -44,15 +70,17 @@ export interface LobbyState {
 export interface MatchStart {
   seed: number;
   seats: Seat[];
+  /** Where the expansions lie (GameOptions.layout); absent, the seed's own. */
+  layout?: number;
 }
 
 /** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
 type Msg =
   | { t: 'hello'; name: string; faction: Faction }
-  | { t: 'pick'; faction: Faction }
-  | { t: 'lobby'; seats: Seat[] }
+  | { t: 'pick'; faction?: Faction; alliance?: number }
+  | { t: 'lobby'; slots: Slot[] }
   | { t: 'refuse'; why: string }
-  | { t: 'start'; seed: number; seats: Seat[] }
+  | { t: 'start'; seed: number; seats: Seat[]; layout?: number }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
   | { t: 'h'; f: number; h: number }
@@ -83,6 +111,8 @@ export interface NetView {
 export class NetSession implements Lockstep {
   readonly isHost: () => boolean;
   seats: Seat[] = [];
+  /** The lobby's slots (the host's word goes; guests mirror them). */
+  slots: Slot[] = [];
   game: Game | null = null;
   team: Team = 0;
   private status: LinkStatus = 'connecting';
@@ -119,7 +149,7 @@ export class NetSession implements Lockstep {
       status: (s, d) => {
         this.status = s;
         this.detail = d ?? '';
-        if (s === 'open' && this.isHost() && !this.seats.length) this.seats = [{ peer: t.self, ...this.me }];
+        if (s === 'open' && this.isHost() && !this.slots.length) this.slots = Array.from({ length: this.max }, (_, i): Slot => (i ? { kind: 'open' } : { kind: 'human', peer: t.self, ...this.me, alliance: 0 }));
         if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
         this.lobby();
       },
@@ -157,43 +187,81 @@ export class NetSession implements Lockstep {
     this.t.send(m, to);
   }
 
-  private lobby() {
-    this.onLobby({ room: this.room, status: this.status, detail: this.detail, isHost: this.isHost(), self: this.t.self, seats: this.seats, max: this.max, refused: this.refused || undefined });
+  /** The filled slots as sides, in slot order. */
+  private filled(): Seat[] {
+    return this.slots.flatMap((sl) => (sl.kind === 'human' || sl.kind === 'ai' ? [{ peer: sl.peer, name: sl.name, faction: sl.faction, alliance: sl.alliance, ...(sl.kind === 'ai' ? { ai: sl.ai } : {}) }] : []));
   }
 
-  /** This player picks a faction in the lobby. */
-  pick(faction: Faction) {
-    this.me.faction = faction;
+  private readiness(): true | string {
+    const seats = this.filled();
+    if (seats.length < 2) return 'Waiting for players…';
+    if (new Set(seats.map((x) => x.alliance)).size < 2) return 'Everyone is on one team';
+    return true;
+  }
+
+  private lobby() {
+    this.onLobby({ room: this.room, status: this.status, detail: this.detail, isHost: this.isHost(), self: this.t.self, slots: this.slots, seats: this.filled(), ready: this.readiness(), max: this.max, refused: this.refused || undefined });
+  }
+
+  private mySlot() {
+    return this.slots.find((x): x is Extract<Slot, { kind: 'human' }> => x.kind === 'human' && x.peer === this.t.self);
+  }
+
+  /** This player picks a faction, or a team (an alliance id), in the lobby. */
+  pick(choice: Faction | { faction?: Faction; alliance?: number }) {
+    const c = typeof choice === 'string' ? { faction: choice } : choice;
+    if (c.faction) this.me.faction = c.faction;
     if (this.isHost()) {
-      const s = this.seats.find((x) => x.peer === this.t.self);
-      if (s) s.faction = faction;
+      const sl = this.mySlot();
+      if (sl) Object.assign(sl, c.faction ? { faction: c.faction } : {}, Number.isSafeInteger(c.alliance) ? { alliance: c.alliance } : {});
       this.pushLobby();
-    } else this.post({ t: 'pick', faction });
+    } else this.post({ t: 'pick', ...c });
   }
 
   /** This player renames themself in the lobby. */
   rename(name: string) {
     this.me.name = name;
     if (this.isHost()) {
-      const s = this.seats.find((x) => x.peer === this.t.self);
-      if (s) s.name = name;
+      const sl = this.mySlot();
+      if (sl) sl.name = name;
       this.pushLobby();
     } else this.post({ t: 'hello', ...this.me });
   }
 
-  /** The host starts the match. */
-  start() {
-    if (!this.isHost() || this.seats.length < 2 || this.game) return;
-    const seed = (Math.random() * 2 ** 32) >>> 0;
-    this.post({ t: 'start', seed, seats: this.seats });
-    this.begin({ seed, seats: this.seats });
+  /**
+   * The host sets slot `i`: open it, close it, or seat the computer there (with a difficulty, people and team);
+   * on a filled slot, change its people or team. A person's slot keeps its person.
+   */
+  setSlot(i: number, c: SlotChange) {
+    const sl = this.slots[i];
+    if (!this.isHost() || this.game || !sl) return;
+    if (sl.kind === 'human') {
+      if (c.faction && ALL_FACTIONS.includes(c.faction) && sl.peer !== this.t.self) sl.faction = c.faction;
+      if (Number.isSafeInteger(c.alliance)) sl.alliance = c.alliance!;
+    } else if (c.kind === 'open' || c.kind === 'closed') this.slots[i] = { kind: c.kind };
+    else if (c.kind === 'ai' || sl.kind === 'ai') {
+      const was = sl.kind === 'ai' ? sl : null;
+      const ai = c.ai && DIFFS.includes(c.ai) ? c.ai : (was?.ai ?? 'normal');
+      const faction = c.faction && ALL_FACTIONS.includes(c.faction) ? c.faction : (was?.faction ?? ALL_FACTIONS[i % ALL_FACTIONS.length]);
+      this.slots[i] = { kind: 'ai', peer: `ai${i}`, name: `${ai[0].toUpperCase()}${ai.slice(1)} AI`, faction, alliance: Number.isSafeInteger(c.alliance) ? c.alliance! : (was?.alliance ?? i), ai };
+    }
+    this.pushLobby();
+  }
+
+  /** The host starts the match; `layout` picks where the expansions lie (a menu's reroll), else the seed's own. */
+  start(layout?: number) {
+    if (!this.isHost() || this.readiness() !== true || this.game) return;
+    const seed = (Math.random() * 4294967296) >>> 0;
+    const s: MatchStart = { seed, seats: this.filled(), ...(Number.isSafeInteger(layout) ? { layout } : {}) };
+    this.post({ t: 'start', ...s });
+    this.begin(s);
   }
 
   private begin(s: MatchStart) {
     this.seats = s.seats;
     this.team = s.seats.findIndex((x) => x.peer === this.t.self) as Team;
     const now = performance.now();
-    for (const x of s.seats) this.heard.set(x.peer, now);
+    for (const x of s.seats) if (!x.ai) this.heard.set(x.peer, now);
     this.onStart(s);
   }
 
@@ -205,7 +273,7 @@ export class NetSession implements Lockstep {
   }
 
   private pushLobby() {
-    this.post({ t: 'lobby', seats: this.seats });
+    this.post({ t: 'lobby', slots: this.slots });
     this.lobby();
   }
 
@@ -213,11 +281,15 @@ export class NetSession implements Lockstep {
     if (!this.isHost()) return;
     const now = performance.now();
     for (const p of peers) if (!this.heard.has(p)) this.heard.set(p, now);
-    // in the lobby, a guest whose link is gone gives up its seat
+    // in the lobby, a guest whose link is gone gives up its slot
     if (!this.game) {
-      const before = this.seats.length;
-      this.seats = this.seats.filter((s) => s.peer === this.t.self || peers.includes(s.peer));
-      if (this.seats.length !== before) this.pushLobby();
+      let changed = false;
+      this.slots = this.slots.map((sl) => {
+        if (sl.kind !== 'human' || sl.peer === this.t.self || peers.includes(sl.peer)) return sl;
+        changed = true;
+        return { kind: 'open' };
+      });
+      if (changed) this.pushLobby();
     }
   }
 
@@ -235,26 +307,30 @@ export class NetSession implements Lockstep {
         }
         const name = String(m.name).slice(0, 24);
         const faction = ALL_FACTIONS.includes(m.faction) ? m.faction : 'crown';
-        const seat = this.seats.find((s) => s.peer === from);
+        const seat = this.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === from);
         if (seat) Object.assign(seat, { name, faction });
-        else if (this.seats.length >= this.max) {
-          this.post({ t: 'refuse', why: `The room is full (${this.max} players)` }, from);
-          return;
-        } else this.seats.push({ peer: from, name, faction });
+        else {
+          const i = this.slots.findIndex((sl) => sl.kind === 'open');
+          if (i < 0) {
+            this.post({ t: 'refuse', why: 'The room is full' }, from);
+            return;
+          }
+          this.slots[i] = { kind: 'human', peer: from, name, faction, alliance: i };
+        }
         this.pushLobby();
         return;
       }
       case 'pick': {
-        const seat = this.seats.find((s) => s.peer === from);
-        if (host && seat && !this.game && ALL_FACTIONS.includes(m.faction)) {
-          seat.faction = m.faction;
-          this.pushLobby();
-        }
+        const seat = this.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === from);
+        if (!host || !seat || this.game) return;
+        if (m.faction && ALL_FACTIONS.includes(m.faction)) seat.faction = m.faction;
+        if (Number.isSafeInteger(m.alliance) && m.alliance! >= 0 && m.alliance! < TEAM_BASE + 8) seat.alliance = m.alliance!;
+        this.pushLobby();
         return;
       }
       case 'lobby':
-        if (!host && Array.isArray(m.seats)) {
-          this.seats = m.seats;
+        if (!host && Array.isArray(m.slots)) {
+          this.slots = m.slots;
           this.lobby();
         }
         return;
@@ -265,7 +341,7 @@ export class NetSession implements Lockstep {
         }
         return;
       case 'start':
-        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats });
+        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats, ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}) });
         return;
       case 'c': {
         // the host stamps a guest's commands for that guest's own side, whatever they say
@@ -360,7 +436,7 @@ export class NetSession implements Lockstep {
     const silent: string[] = [];
     let left = DROP_MS;
     for (const s of this.seats) {
-      if (s.peer === this.t.self || this.dropped.has(s.peer)) continue;
+      if (s.peer === this.t.self || s.ai || this.dropped.has(s.peer)) continue;
       const quiet = now - (this.heard.get(s.peer) ?? now);
       if (quiet > SILENT_MS) {
         const since = this.waitSince.get(s.peer) ?? now - quiet;
@@ -388,7 +464,7 @@ export class NetSession implements Lockstep {
     }
     // don't run away from a guest that's falling behind (a slow machine, a stalled tab)
     let slowest = g.frameNo;
-    for (const s of this.seats) if (s.peer !== this.t.self && !this.dropped.has(s.peer)) slowest = Math.min(slowest, this.acks.get(s.peer) ?? 0);
+    for (const s of this.seats) if (s.peer !== this.t.self && !s.ai && !this.dropped.has(s.peer)) slowest = Math.min(slowest, this.acks.get(s.peer) ?? 0);
     this.acc = Math.min(this.acc + dt, MAX_STEPS * Game.STEP);
     const out: Stamped[] = [];
     let n = 0;

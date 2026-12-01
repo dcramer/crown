@@ -5,6 +5,7 @@
  * black ink so they sit in the land. The explosion keeps the pack's hot palette.
  */
 import { Pix, hash2 } from './Pix';
+import { SHADOW } from './trees';
 
 const INK = 0x171717;
 const WHITE = 0xf4f4f4;
@@ -242,7 +243,7 @@ const EMBER = 0x3a1c10;
 function debris(p: Pix, ox: number, t: number, n = 9) {
   for (let i = 0; i < n; i++) {
     const a = hash2(i, 1, 77) * Math.PI * 2;
-    const d = 6 + t * (8 + hash2(i, 2, 77) * 6);
+    const d = 4 + t * (5 + hash2(i, 2, 77) * 4);
     const x = Math.round(ox + 16 + Math.cos(a) * d),
       y = Math.round(16 + Math.sin(a) * d * 0.85 + t * t * 3);
     // only outside the fire: black specks inside the fireball read as holes punched in it
@@ -256,33 +257,35 @@ function debris(p: Pix, ox: number, t: number, n = 9) {
 /** Five 32×32 frames of a blast: flash, fireball, peak with a smoke ring, burn-out, drifting smoke. */
 
 export function explosionStrip(): Pix {
+  // the blast fills about 20 of its 32 px: shown 1:1 it is a man and a half across, so a fight stays readable
+  const K = 0.62;
   const out = new Pix(160, 32);
   const fire = (u: number) => (u < 0.22 ? WHITE : u < 0.42 ? F0 : u < 0.62 ? F1 : u < 0.82 ? F2 : F3);
   const smoke = (u: number, x: number, y: number) => (u < 0.55 ? G3 : hash2(x >> 1, y >> 1, 5) < 0.25 ? G3 : G4);
   const frames: ((p: Pix, ox: number) => void)[] = [
     // 0: white-hot flash
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 17, 6, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)), EMBER);
-      for (const [dx, dy] of [[-9, 0], [9, 0], [0, -8], [0, 9]]) p.set(ox + 16 + dx, 17 + dy, F0);
+      layer(p, (q) => blob(q, ox + 16, 17, 6 * K, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)), EMBER);
+      for (const [dx, dy] of [[-6, 0], [6, 0], [0, -5], [0, 6]]) p.set(ox + 16 + dx, 17 + dy, F0);
     },
     // 1: the fireball swells
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 16, 10, 2, fire), EMBER);
+      layer(p, (q) => blob(q, ox + 16, 16, 10 * K, 2, fire), EMBER);
       debris(p, ox, 0.25);
     },
     // 2: peak: fireball inside a dark smoke ring
     (p, ox) => {
       layer(p, (q) => {
-        blob(q, ox + 16, 16, 12.5, 3, smoke);
-        blob(q, ox + 16, 15.5, 9.5, 4, (u) => (u < 0.18 ? WHITE : u < 0.38 ? F0 : u < 0.6 ? F1 : u < 0.8 ? F2 : F3));
+        blob(q, ox + 16, 16, 12.5 * K, 3, smoke);
+        blob(q, ox + 16, 15.5, 9.5 * K, 4, (u) => (u < 0.18 ? WHITE : u < 0.38 ? F0 : u < 0.6 ? F1 : u < 0.8 ? F2 : F3));
       }, EMBER);
       debris(p, ox, 0.55);
     },
     // 3: burning out: embers in a billowing cloud
     (p, ox) => {
       layer(p, (q) => {
-        blob(q, ox + 16, 15, 12.5, 5, smoke);
-        blob(q, ox + 16, 15, 8, 6, (u) => (u < 0.3 ? F1 : u < 0.6 ? F2 : u < 0.85 ? F3 : F4));
+        blob(q, ox + 16, 15, 12.5 * K, 5, smoke);
+        blob(q, ox + 16, 15, 8 * K, 6, (u) => (u < 0.3 ? F1 : u < 0.6 ? F2 : u < 0.85 ? F3 : F4));
       }, EMBER);
       debris(p, ox, 0.85);
     },
@@ -292,9 +295,9 @@ export function explosionStrip(): Pix {
         for (let i = 0; i < 7; i++) {
           if (i === 2) continue; // a gap where the ring has broken
           const a = (i / 7) * Math.PI * 2 + 0.4;
-          blob(q, ox + 16 + Math.cos(a) * 8.5, 14 + Math.sin(a) * 7, 3 + hash2(i, 4, 8) * 1.5, i, (u) => (u < 0.5 ? G3 : G4));
+          blob(q, ox + 16 + Math.cos(a) * 8.5 * K, 14 + Math.sin(a) * 7 * K, (3 + hash2(i, 4, 8) * 1.5) * K, i, (u) => (u < 0.5 ? G3 : G4));
         }
-        blob(q, ox + 16, 15, 4, 8, (u) => (u < 0.5 ? F3 : F4));
+        blob(q, ox + 16, 15, 4 * K, 8, (u) => (u < 0.5 ? F3 : F4));
       }, EMBER);
       debris(p, ox, 1, 6);
     },
@@ -358,4 +361,229 @@ export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: P
     return p;
   };
   return { tufts: [1, 2, 3, 4].map(tuft), heather: [1, 2, 3].map(heather), pebbles: [1, 2, 3].map(pebbles) };
+}
+
+// ---------------------------------------------------------------------------
+// doodads: the land's history, placed with purpose by the terrain painter (bones round lairs,
+// fences, carts and sacks round villages, milestones by roads, the foundations of old ruins).
+// All of them lie low: units walk over them.
+
+// (dull, half sunk in the grass: brighter bone outshone everything round the lair)
+const BONE = [0x3e3a30, 0x5c5748, 0x7a7461, 0x958d76];
+/** Weathered timber, grey-brown, shade → lit. */
+const TIM = [0x2e2620, 0x46392c, 0x5e4c3a, 0x76624a];
+/** Rag cloth, faded oxblood: old enough that it no longer counts as a team colour. */
+const RAG = [0x3a2624, 0x4e322c, 0x623e34];
+
+export interface Doodad {
+  pix: Pix;
+  ax: number;
+  ay: number;
+}
+
+/** A skull, a rib cage, crossed long bones, a jaw and scatter: the litter round a monster's lair. */
+export function boneStamps(): Doodad[] {
+  const out: Doodad[] = [];
+  const skull = new Pix(16, 16);
+  layer(skull, (q) => {
+    q.ellipse(8, 10, 4.2, 3.4, (_x, _y, nx, ny) => (ny < -0.35 ? BONE[3] : nx + ny > 0.6 ? BONE[1] : BONE[2]));
+    q.rect(6, 13, 5, 1, BONE[1]);
+  }, PROP_EDGE);
+  skull.set(6, 10, BONE[0]);
+  skull.set(7, 10, PROP_EDGE);
+  skull.set(9, 10, PROP_EDGE);
+  skull.set(10, 10, BONE[0]);
+  skull.set(8, 12, BONE[0]);
+  out.push({ pix: skull, ax: 8, ay: 15 });
+  const ribs = new Pix(16, 16);
+  layer(ribs, (q) => {
+    // a spine with ribs curling up off it, the far side sunk into the ground
+    q.line(2, 13, 13, 12, BONE[1]);
+    for (let i = 0; i < 4; i++) {
+      const x = 4 + i * 3;
+      q.set(x, 12, BONE[2]);
+      q.set(x - 1, 11, BONE[2]);
+      q.set(x - 1, 10, BONE[3]);
+      q.set(x, 9, BONE[3]);
+      if (i < 3) q.set(x + 1, 9, BONE[2]);
+    }
+  }, PROP_EDGE);
+  out.push({ pix: ribs, ax: 8, ay: 15 });
+  const long = new Pix(16, 16);
+  layer(long, (q) => {
+    q.line(3, 13, 12, 9, BONE[2]);
+    q.line(4, 9, 12, 13, BONE[3]);
+    for (const [x, y] of [[3, 13], [12, 9], [4, 9], [12, 13]] as const) q.rect(x - 1, y - 1, 2, 2, BONE[3]);
+  }, PROP_EDGE);
+  out.push({ pix: long, ax: 8, ay: 15 });
+  const scatter = new Pix(16, 16);
+  layer(scatter, (q) => {
+    q.line(2, 12, 6, 12, BONE[2]);
+    q.line(9, 10, 12, 11, BONE[3]);
+    q.rect(10, 13, 3, 1, BONE[1]);
+    q.set(5, 9, BONE[2]);
+  }, PROP_EDGE);
+  out.push({ pix: scatter, ax: 8, ay: 15 });
+  return out;
+}
+
+/** A length of post-and-rail fence, east–west; `broken` sags a rail and leans a post. */
+function fence(broken: boolean): Pix {
+  const p = new Pix(16, 16);
+  layer(p, (q) => {
+    for (const x of [1, 13]) {
+      const lean = broken && x === 13 ? 1 : 0;
+      for (let y = 5; y < 14; y++) q.rect(x + (y < 9 ? lean : 0), y, 2, 1, y === 5 ? TIM[3] : TIM[1]);
+    }
+    q.rect(2, 7, 12, 1, TIM[3]);
+    q.rect(2, 8, 12, 1, TIM[1]);
+    if (broken) q.line(2, 10, 12, 13, TIM[2]);
+    else {
+      q.rect(2, 10, 12, 1, TIM[2]);
+      q.rect(2, 11, 12, 1, TIM[0]);
+    }
+  }, PROP_EDGE);
+  return p;
+}
+
+/** Fence lengths, sound and broken. */
+export function fenceStamps(): Doodad[] {
+  return [fence(false), fence(false), fence(true)].map((pix) => ({ pix, ax: 8, ay: 14 }));
+}
+
+/** Village clutter: a broken cart, sacks and barrels, a signpost, a tattered standard. */
+export function villageStamps(): { cart: Doodad; sacks: Doodad; post: Doodad; standard: Doodad } {
+  const cart = new Pix(32, 20);
+  layer(cart, (q) => {
+    // the bed, tipped onto its broken side
+    q.poly([[4, 9], [25, 7], [26, 12], [5, 14]], TIM[2]);
+    for (let x = 6; x < 25; x += 4) q.line(x, 9, x + 1, 13, TIM[1]);
+    q.line(4, 9, 25, 7, TIM[3]);
+    // shafts resting on the ground
+    q.line(25, 10, 31, 13, TIM[1]);
+    q.line(25, 12, 31, 15, TIM[0]);
+    // the standing wheel
+    q.ellipse(9, 14, 4.5, 4.5, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.7 ? TIM[1] : null));
+    q.line(5, 14, 13, 14, TIM[0]);
+    q.line(9, 10, 9, 18, TIM[0]);
+    q.set(9, 14, TIM[3]);
+    // the other wheel lies flat in the grass
+    q.ellipse(22, 16, 5, 2.2, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.6 ? TIM[2] : null));
+  }, PROP_EDGE);
+  // a spill of old straw
+  for (const [x, y] of [[14, 13], [16, 14], [18, 13], [15, 15]] as const) cart.set(x, y, 0x7a6c44);
+  const sacks = new Pix(16, 16);
+  layer(sacks, (q) => {
+    q.ellipse(5, 11, 3.5, 3, (_x, _y, nx, ny) => (nx + ny < -0.4 ? 0x7a6e58 : nx + ny > 0.5 ? 0x4e4638 : 0x645a48));
+    q.ellipse(9, 12, 3.2, 2.6, (_x, _y, nx, ny) => (nx + ny < -0.4 ? 0x7a6e58 : nx + ny > 0.5 ? 0x4e4638 : 0x645a48));
+    // a barrel behind them
+    q.rect(10, 4, 5, 8, TIM[2]);
+    q.rect(10, 4, 5, 1, TIM[3]);
+    q.rect(10, 6, 5, 1, G4);
+    q.rect(10, 10, 5, 1, G4);
+    q.rect(14, 5, 1, 7, TIM[1]);
+  }, PROP_EDGE);
+  const post = new Pix(16, 20);
+  layer(post, (q) => {
+    q.rect(7, 4, 2, 15, TIM[1]);
+    q.rect(7, 4, 1, 15, TIM[2]);
+    q.poly([[2, 5], [13, 4], [14, 7], [3, 9]], TIM[2]);
+    q.line(2, 5, 13, 4, TIM[3]);
+    q.line(4, 7, 11, 6, TIM[0]);
+  }, PROP_EDGE);
+  const standard = new Pix(16, 28);
+  layer(standard, (q) => {
+    q.rect(7, 2, 1, 25, TIM[1]);
+    q.rect(4, 3, 8, 1, TIM[2]);
+    // cloth hanging from the crossbar, frayed and torn at the foot
+    for (let y = 4; y < 15; y++)
+      for (let x = 4; x < 12; x++) {
+        if (y > 11 && hash2(x, y, 7) < (y - 11) * 0.3) continue;
+        if (x === 10 && y > 7 && y < 11) continue; // a tear
+        q.set(x, y, x < 6 ? RAG[2] : x > 9 ? RAG[0] : RAG[1]);
+      }
+  }, PROP_EDGE);
+  return { cart: { pix: cart, ax: 16, ay: 18 }, sacks: { pix: sacks, ax: 8, ay: 15 }, post: { pix: post, ax: 8, ay: 18 }, standard: { pix: standard, ax: 7, ay: 26 } };
+}
+
+/** A milestone by a road: a short upright stone, notched, mossy at the foot. */
+export function milestoneStamp(): Doodad {
+  const p = new Pix(16, 16);
+  layer(p, (q) => {
+    q.rect(6, 6, 4, 8, G2);
+    q.rect(6, 6, 4, 1, G1);
+    q.rect(9, 7, 1, 7, G3);
+    q.set(7, 9, G4);
+    q.set(8, 9, G4);
+    q.rect(5, 13, 6, 1, G3);
+  }, PROP_EDGE);
+  p.set(6, 12, L3);
+  p.set(7, 13, L2);
+  return { pix: p, ax: 8, ay: 14 };
+}
+
+/**
+ * The foundations of an old building, `w`×`h` tiles: a ring of broken wall stubs (lit tops, a
+ * course or two of face), gaps choked with rubble, a hearthstone and rubble inside. Anchored at the
+ * middle of its south edge.
+ */
+export function ruinStamp(w: number, h: number, seed: number): Doodad {
+  const W = w * 16,
+    H = h * 16 + 6;
+  const p = new Pix(W, H);
+  const x0 = 3,
+    y0 = 7,
+    x1 = W - 4,
+    y1 = H - 4;
+  // wall blocks round the perimeter, every 3px, each standing 0-3px (0: fallen)
+  const blocks: [number, number, number][] = [];
+  for (let x = x0; x <= x1 - 2; x += 3) blocks.push([x, y0, 0], [x, y1, 0]);
+  for (let y = y0 + 3; y <= y1 - 3; y += 3) blocks.push([x0, y, 1], [x1 - 2, y, 1]);
+  layer(p, (q) => {
+    for (const [x, y, side] of blocks) {
+      const corner = (x === x0 || x >= x1 - 4) && (y === y0 || y >= y1 - 3);
+      // whole runs have fallen: the height follows a slow wave round the ring, broken by single blocks
+      const run = hash2(Math.floor((x + y) / 9), seed, 50);
+      // (side walls run north–south: seen from above they show only their tops, and more of them is down)
+      const hgt = corner ? 2 + Math.floor(hash2(x, y, seed + 57) * 3) : Math.floor(run * 4 + hash2(x + seed * 31, y, 51) * 1.6 - (side ? 3.6 : 2.8));
+      if (hgt < 0) {
+        // fallen: rubble spilled out of the line where the wall stood
+        for (let k = 0; k < 2; k++)
+          if (hash2(x + k, y + seed, 52) < 0.55) {
+            const rx = x + Math.floor(hash2(x, y + k, 53) * 4) - 1,
+              ry = y + Math.floor(hash2(x + k, y, 58) * 5) - 1;
+            q.rect(rx, ry, 2, 1, G3);
+            q.set(rx + 1, ry + 1, G4);
+          }
+        continue;
+      }
+      q.rect(x, y - hgt, 3, 2, G2); // the top course
+      q.set(x, y - hgt, G1);
+      q.rect(x, y - hgt + 2, 3, hgt, G4); // the face, in its own shade
+      q.set(x + 2, y - hgt + 1, G3);
+    }
+    // what's left of the floor: a few sunk flagstones, seamed dark
+    for (let i = 0; i < 2 + w; i++) {
+      const fx = x0 + 4 + Math.floor(hash2(i, seed, 60) * (x1 - x0 - 10)),
+        fy = y0 + 4 + Math.floor(hash2(i, seed, 61) * (y1 - y0 - 8));
+      q.rect(fx, fy, 4, 3, hash2(i, seed, 62) < 0.5 ? 0x5e5a50 : 0x56524a);
+      q.rect(fx, fy + 2, 4, 1, G4);
+    }
+    // a hearthstone and fallen blocks inside
+    for (let i = 0; i < 3 + w; i++) {
+      const rx = x0 + 4 + Math.floor(hash2(i, seed, 54) * (x1 - x0 - 8)),
+        ry = y0 + 4 + Math.floor(hash2(i, seed, 55) * (y1 - y0 - 7));
+      q.rect(rx, ry, 2, 1, G2);
+      q.rect(rx, ry + 1, 2, 1, G4);
+    }
+  }, PROP_EDGE);
+  // moss and weeds on the stones
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) if (p.has(x, y) && p.col(x, y) !== PROP_EDGE && hash2(x, y, seed + 56) < 0.12) p.set(x, y, hash2(x, y, 59) < 0.5 ? L3 : L4);
+  // each standing stub throws a short shadow to the lower right
+  const sh = new Pix(W, H);
+  for (let y = 0; y < H - 1; y++)
+    for (let x = 0; x < W - 1; x++) if (p.has(x, y) && !p.has(x + 1, y + 1)) sh.set(x + 1, y + 1, SHADOW);
+  sh.blit(p, 0, 0);
+  return { pix: sh, ax: W >> 1, ay: H - 3 };
 }

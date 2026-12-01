@@ -1,7 +1,7 @@
 import { srand } from './rng';
 // Game data for Crown.
-// Three peoples: the Lionguard and the Tuskborn share most of a roster (distinct names, art and spells);
-// the Thornwild (`wild`) differ in kind: per-faction overrides below (FACTION_UNITS, FACTION_BUILDINGS).
+// Six peoples share unit and building keys; each differs by the per-faction overrides below
+// (FACTION_UNITS, FACTION_BUILDINGS). `well`, `rime` and `coin` start on the shared stats.
 
 /** A player's side: up to eight in a match. */
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -11,8 +11,8 @@ export const NEUTRAL = 8 as const;
 export type Side = Team | typeof NEUTRAL;
 /** The most sides a match can hold. */
 export const MAX_SIDES = 8;
-export type Faction = 'crown' | 'horn' | 'wild';
-export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild'];
+export type Faction = 'crown' | 'horn' | 'wild' | 'well' | 'rime' | 'coin';
+export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 export type Domain = 'land' | 'air' | 'sea';
 
 /**
@@ -48,7 +48,13 @@ export type UnitKey =
   /** The Thornwild hero, the Green Warden. */
   | 'warden'
   /** A tree the Green Warden has woken: fights for a short time. */
-  | 'treant';
+  | 'treant'
+  /** Free Companies: an elite monster hunter. */
+  | 'lairbreaker'
+  /** Free Companies champion, Captain Nell Fourteen-Shares. */
+  | 'captain'
+  /** Free Companies: a building packed up into a camp wagon (see Companies.ts). */
+  | 'camp';
 
 export type BuildingKey =
   | 'hall'
@@ -102,9 +108,11 @@ export type ResearchKey =
   | 'hull2'
   | 'spell2'
   | 'spell3'
-  | 'paladin';
+  | 'paladin'
+  /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
+  | 'brood';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -147,6 +155,14 @@ export interface UnitDef {
   hero?: boolean;
   /** Summoned: crumbles after this many seconds. */
   lifetime?: number;
+  /** Free Companies: shoots while moving (the Outrider). */
+  mobileFire?: boolean;
+  /** Free Companies: must stand still this many seconds before it fires (the Powder Cart). */
+  unlimber?: number;
+  /** Free Companies: armour its shots ignore (the Arbalest). */
+  pierceArmor?: number;
+  /** Free Companies: double damage to monsters, champions and summoned things (the Lairbreaker). */
+  hunter?: boolean;
 }
 
 export interface BuildingDef {
@@ -228,6 +244,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   // the Green Warden (Thornwild hero) and the trees she wakes
   warden: { key: 'warden', domain: 'land', hp: 380, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
+  // the Free Companies' own: the Lairbreaker, Captain Nell, and a camp packed into a wagon
+  lairbreaker: { key: 'lairbreaker', domain: 'land', hp: 160, armor: 3, basic: 11, piercing: 4, range: 1, sight: 6, speed: 1.5, cooldown: 1.1, cost: C(850, 0, 50), time: 32 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, hunter: true },
+  captain: { key: 'captain', domain: 'land', hp: 400, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
+  camp: { key: 'camp', domain: 'land', hp: 300, armor: 5, basic: 0, piercing: 0, range: 0, sight: 4, speed: 0.9, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.85 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -301,6 +321,17 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8 },
     caster: { piercing: 7, range: 3 },
   },
+  // The Free Companies: quick, fragile and cheap; they get better by killing (Companies.ts)
+  coin: {
+    worker: { speed: 1.6 },
+    melee: { hp: 55, cost: C(350) },
+    ranged: { basic: 2, piercing: 12, range: 5, cooldown: 2.2, cost: C(400), pierceArmor: 3 },
+    cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(550, 0, 30), mobileFire: true },
+    siege: { speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2 },
+    // the brood, for hire once a lair has fallen
+    troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
+    warg: { monster: false, cost: C(350), time: 16 * T, food: 1, producer: 'barracks', requires: ['brood'] },
+  },
 };
 
 export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
@@ -310,6 +341,17 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     castle: { trains: ['worker', 'warden'] },
     // the Briar Ward: a living defence that strikes with roots and holds what it hits
     tower: { hp: 260, armor: 12, cost: C(600, 150), time: 30 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(5, 4, 5, 2.0, 'none', false) },
+  },
+  // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 30% less
+  coin: {
+    hall: { tax: 5.6, trains: ['worker', 'captain'] },
+    keep: { tax: 5.6, trains: ['worker', 'captain'] },
+    castle: { tax: 5.6, trains: ['worker', 'captain'] },
+    mineworks: { yields: { gold: 4.9 }, crewYield: { gold: 2.8 } },
+    barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege', 'lairbreaker', 'warg', 'troll'] },
+    // the Watch Wagon: an arrow tower from the start, no upgrades
+    tower: { hp: 200, armor: 10, cost: C(650), time: 25 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(4, 10, 6, 1.2, 'arrow', true) },
+    wall: { buildable: false },
   },
 };
 
@@ -348,6 +390,9 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   horn: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
+  well: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  rime: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  coin: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
@@ -371,6 +416,8 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   spell2: { key: 'spell2', cost: C(1600, 0, 300), time: 50, at: 'arcane', requires: [] },
   spell3: { key: 'spell3', cost: C(2000, 0, 400), time: 60, at: 'arcane', requires: [] },
   paladin: { key: 'paladin', cost: C(800, 0, 200), time: 60, at: 'chapel', requires: ['stables'] },
+  // no building researches it: a Free Company earns it by razing a lair (Companies.ts)
+  brood: { key: 'brood', cost: C(0), time: 1, at: 'barracks', requires: [] },
 };
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
@@ -386,16 +433,25 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   thicket: { key: 'thicket', mana: 80, range: 9, target: 'ground', requires: 'spell2', radius: 1.4 },
   wildgrowth: { key: 'wildgrowth', mana: 110, range: 7, target: 'ground', requires: 'spell3', radius: 2.4 },
   awaken: { key: 'awaken', mana: 100, range: 7, target: 'ground', radius: 4 },
+  appraise: { key: 'appraise', mana: 50, range: 8, target: 'enemy' },
+  paywounded: { key: 'paywounded', mana: 30, range: 6, target: 'ground', requires: 'spell2', radius: 2 },
+  writ: { key: 'writ', mana: 120, range: 6, target: 'enemy', requires: 'spell3' },
+  doublepay: { key: 'doublepay', mana: 100, range: 0, target: 'ground', radius: 5 },
+  caltrops: { key: 'caltrops', mana: 0, range: 5, target: 'ground', radius: 1.5 },
 };
 
 /** Spells cavalry learn from the chapel research. */
-export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle' };
-export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Bloodsworn Rider', wild: 'Wild Hunter' };
+// `well`, `rime` and `coin` borrow Lionguard spells until their own are built
+export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'heal', rime: 'heal', coin: 'heal' };
+export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Bloodsworn Rider', wild: 'Wild Hunter', well: 'Strider', rime: 'Barrow Hounds', coin: 'Outrider' };
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   crown: ['fireball', 'blizzard', 'polymorph'],
   horn: ['hexbolt', 'bloodrage', 'plague'],
   wild: ['entangle', 'thicket', 'wildgrowth'],
+  well: ['fireball', 'blizzard', 'polymorph'],
+  rime: ['fireball', 'blizzard', 'polymorph'],
+  coin: ['appraise', 'paywounded', 'writ'],
 };
 
 // ---------------------------------------------------------------------------
@@ -405,15 +461,21 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
   crown: { name: 'The Lionguard', short: 'Lionguard', color: 0x2f62d8, accent: 0xe8c560, voice: { pitch: 1.0, rate: 1.0 } },
   horn: { name: 'The Tuskborn', short: 'Tuskborn', color: 0xc22424, accent: 0xd9a35e, voice: { pitch: 0.3, rate: 0.85 } },
   wild: { name: 'The Thornwild', short: 'Thornwild', color: 0x3f7a3a, accent: 0xa8c070, voice: { pitch: 1.25, rate: 0.9 } },
+  well: { name: 'The Wellwrought', short: 'Wellwrought', color: 0x2f9c8f, accent: 0xd8d0b8, voice: { pitch: 0.8, rate: 0.95 } },
+  rime: { name: 'The Rimebound', short: 'Rimebound', color: 0x8f8ac8, accent: 0xe6f0f5, voice: { pitch: 0.7, rate: 0.75 } },
+  coin: { name: 'The Free Companies', short: 'Companies', color: 0xc8802a, accent: 0x6a4a2a, voice: { pitch: 1.1, rate: 1.1 } },
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak' },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
 };
 
-export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker' };
+export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'Spout', rime: 'Rime Archer', coin: 'Arbalest' };
 
 /** Is this building a seat of power (hall, keep, castle)? */
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
@@ -424,12 +486,18 @@ export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
   horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
   wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  well: { hall: 'Wellhouse', keep: 'Undercroft', castle: 'Council Seat', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Sluice Works', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  rime: { hall: 'Barrow', keep: 'Deep Barrow', castle: 'Throne of Rime', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cairn', barracks: 'Long Hall', mill: 'Shard Cutter', smith: 'Cold Forge', stables: 'Hound Barrow', arcane: 'Choir Stair', aviary: 'Wraith Roost', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Rime Spire', guardtower: 'Rime Spire', cannontower: 'Rime Spire', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
-  crown: { melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
-  horn: { melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
-  wild: { melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
+  crown: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  horn: { brood: 'Hired Brood', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
+  wild: { brood: 'Hired Brood', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
+  well: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  rime: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  coin: { brood: 'Hired Brood', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order' },
 };
 
 export const SPELL_NAMES: Record<SpellKey, string> = {
@@ -445,6 +513,11 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   thicket: 'Thicket',
   wildgrowth: 'Wild Growth',
   awaken: 'Wake the Wood',
+  appraise: 'Appraise',
+  paywounded: 'Pay the Wounded',
+  writ: 'Writ of Seizure',
+  doublepay: 'Double Pay',
+  caltrops: 'Caltrops',
 };
 
 export const SPELL_DESC: Record<SpellKey, string> = {
@@ -460,6 +533,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   thicket: 'Grows a wall of thorns that blocks a path or a bridge for half a minute.',
   wildgrowth: 'Green light mends every ally in the area over six seconds.',
   awaken: 'The trees around the target wake and fight for thirty seconds.',
+  appraise: 'The tallyman puts a price on a foe: for 15 seconds it takes a quarter more damage and its bounty pays double.',
+  paywounded: 'Spends 150 gold to mend every ally within two tiles by 50.',
+  writ: 'Seizes an enemy building under 30% health, unless it is a seat of power. It is yours now; the paperwork says so.',
+  doublepay: 'For 15 seconds, allies within five tiles of the captain attack 30% faster and earn double bounty.',
+  caltrops: 'Scatters iron caltrops over a 3×3 patch for 100 gold: foes crossing it move at 60% speed for a minute.',
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
@@ -483,6 +561,9 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
+  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Spark rank.',
+  captain: 'Champion. Fourteen shares and every one of them earned. Troops trained near her start at Spark. Only one may walk the land.',
+  camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
 };
 
 /** One line for the end screen, by the player's people. */
@@ -490,6 +571,9 @@ export const ENDINGS: Record<Faction, { victory: string; defeat: string }> = {
   crown: { victory: "The Vale is the Crown's. The Chapel is already arguing over who gets the wells.", defeat: 'The Lion banner comes down over the Vale. Wendmere will hear of it by spring.' },
   horn: { victory: "The drums beat until dawn. The Vale is the clans', and so are its goats.", defeat: 'The warband breaks. Kesk will be collecting for a long time.' },
   wild: { victory: "The wood closes over the Vale. In a hundred years, nobody will know there was a war.", defeat: 'The woods burn. The Hush will remember this for a very long time.' },
+  well: { victory: 'The wells are sealed and drawn properly at last. Flow is good.', defeat: 'The wrought stop walking. Someone will build a well wrong again.' },
+  rime: { victory: 'The Vale is white and quiet. We were patient.', defeat: 'The rime melts off the Vale. We will wait.' },
+  coin: { victory: "The Vale is taken. It's for sale, boss, at a fair price.", defeat: "The companies pack up by sunset. Nobody's paying for this one." },
 };
 
 export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) {

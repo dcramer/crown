@@ -1,12 +1,13 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
+import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
 
 type Diff = 'easy' | 'normal' | 'hard';
@@ -41,6 +42,8 @@ export class AI {
   private blocked = { gold: 0, lumber: 0, oil: 0 };
   /** The Thornwild's own tactics (groves, woods, twilight, spells); null for the other peoples. */
   private wild: WildPlan | null;
+  /** The Free Companies' (lairs, the brood, Nell, tallymen, a camp that runs); null for the other peoples. */
+  private coin: CompaniesPlan | null;
 
   constructor(
     private game: Game,
@@ -49,6 +52,7 @@ export class AI {
   ) {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
     this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
+    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -304,6 +308,7 @@ export class AI {
         if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
+      else if (e.key === 'lair' && this.coin?.lairBand(idle.length)) jobs.push({ b: e, need: this.coin.lairBand(idle.length) });
       else if (e.key === 'lair' && idle.length >= 16) jobs.push({ b: e, need: 12 });
     }
     const job = jobs
@@ -394,7 +399,7 @@ export class AI {
       const rich = Math.floor(p.gold / 2500);
       if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
-        if (this.count(k) >= n) continue;
+        if (this.count(k) >= n || this.coin?.skip(k)) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
         const def = this.bdef(k);
@@ -406,7 +411,7 @@ export class AI {
     if (!want) {
       this.blocked = { gold: 0, lumber: 0, oil: 0 };
       // tower upgrades (a Briar Ward has none)
-      for (const t of this.wild ? [] : p.buildings) {
+      for (const t of this.wild || this.coin ? [] : p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
           const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
           if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
@@ -555,6 +560,7 @@ export class AI {
         if (p.has('mill')) opts.push('ranged', 'ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
+        if (this.coin) opts.push(...this.coin.troops());
         const k = spick(opts);
         if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
@@ -571,6 +577,13 @@ export class AI {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
+    if (this.coin) {
+      this.coin.captain();
+      if (this.diff !== 'easy' || srand() < 0.6) this.coin.spells(this.hall());
+      this.coin.camp(this.hall(), this.enemyBase(), (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
+      if (this.diff === 'hard') this.focusFire();
+      return;
+    }
     if (this.wild) {
       if (this.diff !== 'easy' || srand() < 0.6) this.wild.spells(this.hall());
       if (this.diff === 'hard') this.focusFire();
@@ -579,10 +592,10 @@ export class AI {
     // paladins / bloodsworn riders use their spell
     for (const c of this.units('cavalry')) {
       if (!c.maxMana || c.order.type === 'cast') continue;
-      if (p.faction === 'crown' && c.mana >= 40) {
+      if (RIDER_SPELL[p.faction] === 'heal' && c.mana >= 40) {
         const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
         if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
-      } else if (p.faction === 'horn' && c.mana >= 75) {
+      } else if (RIDER_SPELL[p.faction] === 'runes' && c.mana >= 75) {
         const foe = this.game.findTarget(c, 7 * TILE, false, true);
         if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
       }
@@ -596,8 +609,8 @@ export class AI {
       if (c.order.type === 'cast' || c.mana < 100) continue;
       const foe = this.game.findTarget(c, 8 * TILE, true, true);
       if (!foe) continue;
-      const f = p.faction;
-      if (f === 'crown') {
+      // peoples who borrow the Lionguard's spells cast them as the Lionguard do
+      if (FACTION_SPELLS[p.faction][0] === 'fireball') {
         if (p.researched.has('spell2') && c.mana >= 125) c.command({ type: 'cast', spell: 'blizzard', x: foe.pos.x, z: foe.pos.z });
         else c.command({ type: 'cast', spell: 'fireball', x: foe.pos.x, z: foe.pos.z });
       } else {

@@ -24,6 +24,10 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 | 5 | **Core command shortcuts** | Missing or broken: shift-queue on right-click (the sim supports it; the input layer drops it), Space to jump to the last alert, an idle-worker key, a select-army key, Tab through the unit types in a mixed selection, ordering several buildings to produce at once, and spell autocast. | M | a new controls session |
 | 6 | **Map variety** | The map seed is hard-coded to 7 (`Game.ts`), so every 1v1 is the same layout, and there's no map picker. | M | multiplayer (seeded resource zones), main-menu (picker) |
 
+## Ultimates
+
+The user wants every faction to have one or two "ultimate" units, each working totally differently and borrowing the signature mechanic of a different classic RTS: a levelling hero, an experimental, a commander, myth units, call-ins and so on. They are designed together in `docs/factions/` (one file per people), and each faction's builder implements its own.
+
 ## Tier 2: expected by players today
 
 | # | Gap | Today | Size |
@@ -31,7 +35,7 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 | 7 | **Replays** | None. The deterministic command log already exists in `determinism.ts`, so this is cheap. | M |
 | 8 | **Teams and alliances**, and AI for 3–8 sides | Free-for-all only. The AI is 1v1 only (`1 - p.team`), so the ring map has no AI opponents. | M |
 | 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
-| 10 | **Save and load** for single player | None. Games run 20–35 minutes and a browser tab can close. | M |
+| 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |
 | 11 | **End-game graphs** | A stats table only; no army, income or tech over time. | S |
 | 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
 | 13 | **Heroes and veterancy** | Only the Thornwild Warden, with no progression. | M (ties to #1) |

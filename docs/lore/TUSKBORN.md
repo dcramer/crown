@@ -26,6 +26,9 @@ cold mountains north-east of the Vale, honeycombed with caves that go down a ver
 - **Clans of the Gnash** include the Split Tusk, the Red Kettle, the Long Night, the Bone Drum,
   the Hollow Jaw and the Goat Hill. The Goat Hill clan is not taken seriously by anyone, and has
   won more wars than all the others.
+- There was a seventh: the **White Stair**, above the Cold Stair. Forty years ago, in a famine, it
+  gave its warmth to something from the Cold and became the **Rimebound** ([RIMEBOUND.md](RIMEBOUND.md)).
+  The clans don't count it any more, and still leave a coin for Kesk at the foot of the Stair.
 
 ## What they believe
 

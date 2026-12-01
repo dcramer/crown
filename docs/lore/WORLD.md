@@ -3,7 +3,9 @@
 Written 2026-11-30. This is the canon for names, history and how magic works in Crown. The other
 files in `docs/lore/` build on it:
 
-- [LIONGUARD.md](LIONGUARD.md), [TUSKBORN.md](TUSKBORN.md), [THORNWILD.md](THORNWILD.md): the three peoples.
+- [LIONGUARD.md](LIONGUARD.md), [TUSKBORN.md](TUSKBORN.md), [THORNWILD.md](THORNWILD.md),
+  [WELLWROUGHT.md](WELLWROUGHT.md), [RIMEBOUND.md](RIMEBOUND.md),
+  [FREE-COMPANIES.md](FREE-COMPANIES.md): the six peoples.
 - [GLOSSARY.md](GLOSSARY.md): the words the game uses, and what to rename.
 - [STYLE.md](STYLE.md): how in-game text should sound, with rewrites.
 
@@ -76,6 +78,11 @@ Beyond it is **the Cold**: unshaped clay, lightless, hungry for heat. See §6 fo
 
 - It is invisible until there is a lot of it. In quantity it shimmers like heat-haze; condensed,
   it sets into pale, faintly warm **ley crystal** (the "cache of ley crystals" a strongbox can hold).
+- **Ley crystal is the coin of the awakened.** Gold buys bread and soldiers; crystal buys rank. A
+  bearer can burn crystal to climb faster (§3), so anything magical (an essence, a healing, a
+  hexer's favour) is priced in it: by the **chip**, a fingernail's worth, and the **slab**, a
+  hundred chips in a block the size of a brick. Serfs have never held a chip. Knights carry them
+  in a purse inside the mail.
 - Living things hold a little of it. Awakened people (§3) hold a great deal, and spend it to work
   magic.
 - It does not like to sit still. Drawn off and used, it is power. Left to pool, it goes bad (§4).
@@ -160,6 +167,12 @@ commands and endures; of a Wolf, runs and hunts.
   formidable and usually a little strange.
 - **Three is the stuff of songs.** Every story of a thrice-woken ends with the third aspect
   winning, and the person who took it no longer quite being there.
+- **Unless the third is born, not taken.** When a twice-woken bearer's two aspects have lived
+  together long enough, they sometimes **wed**: a third aspect sets inside the bearer by itself,
+  made of the pair. Lion and Oath wed into **Throne**; Frost and Bell into **Stillness**; Blood and
+  Root into **Kin**. A wedded aspect was never a stranger, so it is the only safe way to bear
+  three. It can't be planned, only hoped for, which is why every Lionguard house matches its
+  children's essences like marriages. The Wellwright council were all wedded. It didn't help.
 
 Most people are **unlit**: never awakened. Serfs, drudges, most halberdiers and marauders, and
 nearly every villager. Essences are rare and expensive, and the rite kills about one in twenty
@@ -231,6 +244,31 @@ and three wargs.
     it, and stoneborn follow whatever is strongest nearby. Today that's you.
 - Relics are why **lairbreakers** exist (§8).
 
+### Heartstones
+
+Every monster that dies leaves a small knot of set aether where its heart was: a **heartstone**.
+A warg's is the size of a knuckle, a troll's the size of a fist, and grey-warm like a hearth brick
+in the morning.
+
+- Heartstones are **proof of a kill**. Orm's tallymen pay bounty on them, which is why lairbreakers
+  cut them out before the body is cold.
+- Bearers **burn** them to climb in rank, like ley crystal but sourer: a heartstone carries a little
+  of the monster in it. Burn too many and you start to want raw meat.
+- The runts of a brood sometimes leave something else: a tiny, weak essence, the **pennyweight**.
+  No kingdom bothers with them. The Free Companies buy them by the sack (FREE-COMPANIES.md).
+
+### Folds
+
+A pool that sours long enough starts to **fold**: it bends the world around itself until the inside
+of the lair is bigger than the outside. A fold is a pocket of somewhere else, with its own weather,
+its own light and sometimes its own sky. Most of the Vale's lairs are shallow, a cave and a stink;
+the oldest have folds, and the best relics lie at the bottom of them.
+
+Folds close when the pool is broken, with whoever is still inside. Lairbreakers count heads at the
+mouth on the way out. Wellwright mapmakers believed the whole Vale was once a fold that came
+undone at the Sundering, which would explain the mirror. *(Future: a lair with a fold could be a
+map feature, a small arena entered through the lair mouth.)*
+
 ### Guards
 
 Packs of trolls and wargs also hold the far villages, distant ley stones and the richest veins
@@ -289,7 +327,8 @@ Short notes for writers:
 
 ## 6. The Cold: outer threats
 
-The real enemy of everyone in the Vale is something none of the three peoples is fighting yet.
+The real enemy of everyone in the Vale is something almost nobody is fighting yet, and one people
+(the Rimebound) is on the side of.
 
 - **The Unfired** are what lives in the Cold: things never shaped, never baked, that want warmth
   the way a drowning man wants air. They have no fixed form outside the world. Inside it, they
@@ -371,8 +410,10 @@ What survived:
 
 ### The Empty Centuries
 
-For six hundred years the Vale belonged to monsters. With no Wellwrights to draw the stones off,
-the pools went sour and spills came every generation. The people who stayed survived by
+For six hundred years the Vale belonged to monsters. The Wellwrights' constructs, the **wrought**,
+kept walking it, mending the ley stones as they had been told to, which is why the stones still
+stand. But a stone only gathers aether; it takes a well and a living hand to draw it off. With
+nobody left to draw, the pools went sour and spills came every generation. The people who stayed survived by
 **paying**: first the monsters (sheep, left out at night), then whichever warlord, knight or
 bandit kept the monsters away that year. That is the origin of the Vale's villages and their
 tribute (§9).
@@ -389,6 +430,14 @@ to become the richest place in the world in essences and the most dangerous in m
   are hungry, and the Red Mother pointed.
 - The **Thornwild** were already here, in every wood, waiting to see which of the two would make
   the bigger mess.
+- The **Wellwrought** woke up. A few hundred Wellwright apprentices, the **Undrunk**, refused to
+  drink the Crown and slept in the ley stones; the Swell warmed them awake, and their wrought
+  answer to them again. They want every well drawn properly, by them ([WELLWROUGHT.md](WELLWROUGHT.md)).
+- The **Rimebound** came down from the White Stair, the clan that let a Mouth take their warmth
+  forty years ago. They want the Vale's magic spent, so the sky thins and their Mouth comes closer
+  ([RIMEBOUND.md](RIMEBOUND.md)).
+- The **Free Companies** signed on. Every lairbreaker company from the coast to the Gnash smelled
+  the richest season in six hundred years ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 
 The game is that war. The map's monsters, storms and ruined bridges are all symptoms of the Swell.
 
@@ -401,8 +450,8 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
   mean it, sincerely, until the next army arrives.
 - **Lairbreakers** are sellswords, scholars and fortune-hunters who clear lairs for the relics and
   essences inside. They're chartered by Orm's tallymen, which means every lair broken is
-  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. *(Future: mercenary camps
-  and neutral lairbreaker units.)*
+  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. In the Swell they have
+  come to the Vale in whole companies: see the **Free Companies** ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
   monsters, and two invasions by keeping their heads down. Magi use them as the default shape for
@@ -429,7 +478,30 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 
 ---
 
-## 10. Writing in this world
+## 10. Where the ideas come from
+
+Crown's lore is inspired by *He Who Fights with Monsters*: its kinds of ideas, recast in our own
+names and our own world, never its names or text. RTS games are parodied only in **mechanics**
+(see `docs/factions/`), never in the story or the words. This table is the map from the
+inspiration's concepts to ours; use it when writing anything new.
+
+| Concept in the books | Ours | Where |
+|---|---|---|
+| Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimebound's **giving** | §3, each people's file |
+| Confluence (essences combining into another) | **wedding**: two aspects that set a third inside the bearer | §3 |
+| The rank ladder | **Spark, Ember, Brand, Blaze, Pyre**, each with a cost; every people has its own names for it. (Our own names, not the books' metals.) | §3 |
+| Spirit coins | **ley crystal**, priced by the chip and the slab | §2 |
+| Monster cores | **heartstones** (and the runt **pennyweights**) | §4 |
+| The adventurers and their society | **lairbreakers** under **Orm's charter**, audited by **tallymen**; at war, the **Free Companies** | §8, FREE-COMPANIES.md |
+| Pocket realms | **folds**: a lair's inside bigger than its outside | §4 |
+| Outer powers pressing on the world | **the Cold**, **the Unfired**, the **Mouths**, the **sky-skin** | §6, RIMEBOUND.md |
+| Great beings above the gods | the **Kilnwrights**, who made the world and left | §1 |
+| Gods with churches and chosen | **Aurel**, **Ghura**, **Kesk**, **Orm**, **Thurl**, the **Gloaming Hart** | §5 |
+| Monster surges where magic pools | **spills** from **sour pools**, guarded **lairs** | §4 |
+| Power that costs the one who holds it | every rank's price; the Rimebound's gifts; the Wellwrights' drink | §3, §7 |
+| Dry humour in dark places | the house voice | STYLE.md |
+
+## 11. Writing in this world
 
 The short version (the full guide is [STYLE.md](STYLE.md)):
 

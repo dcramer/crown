@@ -2080,6 +2080,16 @@ canvas.cur-build {
 }
 .lobby .lobby-panel {
   min-width: 520px;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+/* rooms of more than four: seats in two columns */
+.lobby .seats.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.lobby .seats.two .seat .facs button {
+  padding: 2px 5px;
 }
 .lobby .sub .code {
   letter-spacing: 0.2em;
@@ -2143,6 +2153,17 @@ canvas.cur-build {
 .lobby .seat .facs button {
   padding: 2px 8px;
 }
+.lobby .seat select {
+  font: inherit;
+  color: var(--gold-hi);
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+  padding: 2px 4px;
+}
+.lobby .seat.closed {
+  opacity: 0.35;
+}
 .lobby .seat .facs button.sel {
   color: var(--gold-hi);
   box-shadow: inset 0 0 0 2px var(--gold-hi);
@@ -2182,6 +2203,12 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   /* a visible brass thumb: a panel cut off mid-sentence must say that it scrolls */
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
+}
+.lobby .map-line {
+  margin: 4px 0 10px;
+  font-size: 0.9em;
+  opacity: 0.85;
+  text-align: left;
 }
 
 /* ==== field manual fit ======================================================== */
