@@ -2922,3 +2922,9 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   color: #a8987a;
   text-align: center;
 }
+
+/* ==== hud while replaying (fx-hud) ============================================== */
+/* the card wing is hidden in a replay: its shoulder would step down into nothing */
+.hud.replaying .shoulder.r {
+  display: none;
+}
