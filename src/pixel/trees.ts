@@ -56,45 +56,66 @@ export function trunk(p: Pix, cx: number, foot: number, h: number, w: number, ba
 }
 
 /**
- * A broadleaf crown: a union of round leaf clumps, each lit as a sphere from the upper left, with
- * a leafy speckle, darker underneath, its edge on the darkest step.
+ * A broadleaf crown: the union of round clumps gives its outline, and it is lit twice over: as one
+ * rounded mass (so a crown reads as a tree, not a stack of lit caps) and, more lightly, as a
+ * cluster of small leaf tufts, each catching the light on its upper left with a dark gap under it.
+ * The underside falls into shade; the edge is the darkest step.
  */
 export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
   const L = [-0.55, -0.7, 0.45];
   const n = Math.hypot(...L);
   const [lx, ly, lz] = L.map((v) => v / n);
-  const cy0 = Math.min(...clumps.map((c) => c[1] - c[2])),
+  const x0 = Math.min(...clumps.map((c) => c[0] - c[2])),
+    x1 = Math.max(...clumps.map((c) => c[0] + c[2])),
+    cy0 = Math.min(...clumps.map((c) => c[1] - c[2])),
     cy1 = Math.max(...clumps.map((c) => c[1] + c[2]));
+  const gx = (x0 + x1) / 2,
+    gy = (cy0 + cy1) / 2,
+    gr = Math.max(x1 - x0, cy1 - cy0) / 2 + 1;
+  // leaf tufts: jittered centres on a 4px lattice
+  const tufts: [number, number][] = [];
+  for (let y = cy0 - 2; y <= cy1 + 2; y += 3.5)
+    for (let x = x0 - 2; x <= x1 + 2; x += 4) tufts.push([x + (hash2(x | 0, y | 0, seed) - 0.5) * 3 + ((y / 3.5) & 1) * 2, y + (hash2(x | 0, y | 0, seed + 1) - 0.5) * 2.5]);
   const lit = new Pix(p.w, p.h);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
-      // nearest-surface clump: the one this pixel is deepest inside (front-most)
-      let best = -1,
-        bx = 0,
-        by = 0,
-        br = 1;
+      // inside the crown? (deepest clump wins; a ragged leafy rim)
+      let best = -1;
       for (const [cx, cy, r] of clumps) {
-        // ragged leafy rim
         const rr = r + (vnoise(x * 0.9, y * 0.9, seed) - 0.5) * 1.6;
         const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-        if (d > rr) continue;
-        const depth = 1 - d / rr;
-        if (depth > best) {
-          best = depth;
-          bx = (x + 0.5 - cx) / rr;
-          by = (y + 0.5 - cy) / rr;
-          br = rr;
-        }
+        if (d <= rr) best = Math.max(best, 1 - d / rr);
       }
       if (best < 0) continue;
-      const bz = Math.sqrt(Math.max(0, 1 - bx * bx - by * by));
-      let v = 0.24 + 0.76 * Math.max(0, bx * lx + by * ly + bz * lz);
-      // self-shadow toward the bottom of the whole crown, leaf speckle, a dark rim
-      v *= 1 - 0.25 * ((y - cy0) / Math.max(1, cy1 - cy0));
-      // a sunlit rim on the clump's upper-left edge, so each crown is picked out from the mass
-      if (best < 0.3 && bx < -0.2 && by < -0.1) v = Math.max(v, 0.92);
-      v += (hash2(x >> 1, y, seed + 3) - 0.5) * 0.22;
-      if (best < 0.14 * (6 / br)) v = Math.min(v, 0.12);
+      // the whole crown as one sphere
+      const ux = (x + 0.5 - gx) / gr,
+        uy = (y + 0.5 - gy) / gr;
+      const uz = Math.sqrt(Math.max(0.05, 1 - ux * ux - uy * uy));
+      const g = Math.max(0, (ux * lx + uy * ly + uz * lz) / Math.hypot(ux, uy, uz));
+      // the nearest leaf tuft as a small sphere
+      let td = 1e9,
+        tx = 0,
+        ty = 0;
+      for (const [cx, cy] of tufts) {
+        const d = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2;
+        if (d < td) {
+          td = d;
+          tx = x + 0.5 - cx;
+          ty = y + 0.5 - cy;
+        }
+      }
+      const tr = 2.6;
+      const tnx = Math.max(-1, Math.min(1, tx / tr)),
+        tny = Math.max(-1, Math.min(1, ty / tr));
+      const tnz = Math.sqrt(Math.max(0, 1 - tnx * tnx - tny * tny));
+      const t = Math.max(0, tnx * lx + tny * ly + tnz * lz);
+      let v = 0.15 + 0.6 * g + 0.34 * t;
+      // the underside of the crown in shade
+      v *= 1 - 0.3 * Math.max(0, (y - gy) / (cy1 - gy));
+      v += (hash2(x >> 1, y, seed + 3) - 0.5) * 0.12;
+      // the gap under each tuft and the crown's own edge on the darkest step
+      if (tny > 0.85 && t < 0.3) v = Math.min(v, 0.2);
+      if (best < 0.14 * (6 / gr) * 1.6) v = Math.min(v, 0.12);
       lit.set(x, y, step(ramp, Math.max(0, Math.min(1, v)), x, y));
     }
   p.blit(lit, 0, 0);

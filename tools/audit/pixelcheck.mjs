@@ -43,7 +43,7 @@ const report = await p.evaluate(async () => {
     }
     if (mag || white || black) out.push(`${label}: magenta ${mag}, white ${white}, black ${black}`);
   };
-  for (const f of ['crown', 'horn', 'wild'])
+  for (const f of ['crown', 'horn', 'wild', 'well', 'rime', 'coin'])
     for (const team of [0, 1, 2]) {
       for (const k of units) {
         let e;

@@ -4,6 +4,7 @@
  * lichen-dark granite, dark olive scrub, weathered stumps, edged in a deep shadow-green instead of
  * black ink so they sit in the land. The explosion keeps the pack's hot palette.
  */
+import { rockHeap, type Boulder } from './hero/neutral';
 import { Pix, hash2 } from './Pix';
 import { SHADOW } from './trees';
 
@@ -26,8 +27,7 @@ const L3 = 0x54603c;
 const L4 = 0x3c462c;
 /** Terrain props are edged in a deep shadow-green, not ink. */
 const PROP_EDGE = 0x1d2419;
-/** Hawthorn berries and dried heather in the scrub (the blossoms were candy white and gold). */
-const BERRY = 0x6e2420;
+/** Dried heather in the scrub (the blossoms were candy white and gold, the berries read as blood). */
 const HEATHER = 0x5e4a52;
 // fire tones
 const F0 = 0xf4e4a0;
@@ -84,40 +84,31 @@ function crack(p: Pix, pts: [number, number][]) {
   }
 }
 
+/**
+ * Field boulders in the same rock as the mines' heaps (hero/neutral.ts rockHeap): broken stones
+ * lit in facets from the upper left, the stone behind falling into a crevice.
+ */
 export function boulderStamps(): Pix[] {
-  // a single squat boulder with a mossy crown
-  const a = new Pix(16, 16);
-  layer(a, (q) => stone(q, 8, 11.5, 6, 3.6), PROP_EDGE);
-  moss(a, 4, 8, 6);
-  crack(a, [[9, 10], [10, 12], [9, 14]]);
-  // a big stone with a small one leaning on it
-  const b = new Pix(16, 16);
-  layer(b, (q) => stone(q, 6.5, 11, 5, 4), PROP_EDGE);
-  layer(b, (q) => stone(q, 12, 13, 3, 2.2, true), PROP_EDGE);
-  moss(b, 3, 7, 4);
-  crack(b, [[6, 9], [7, 11]]);
-  // a cluster of three low rocks
-  const c = new Pix(16, 16);
-  layer(c, (q) => stone(q, 9.5, 11.5, 4.5, 3.2, true), PROP_EDGE);
-  layer(c, (q) => stone(q, 5, 12.5, 3.6, 2.6), PROP_EDGE);
-  layer(c, (q) => stone(q, 11.5, 13.8, 2.4, 1.4), PROP_EDGE);
-  moss(c, 8, 8, 4);
-  // a flat slab, half sunk in the turf
-  const d = new Pix(16, 16);
-  layer(d, (q) => stone(q, 8, 13, 6.5, 2.2), PROP_EDGE);
-  crack(d, [[5, 12], [8, 13], [10, 12]]);
-  // a standing stone, leaning
-  const e = new Pix(16, 16);
-  layer(e, (q) => q.poly([[6, 14], [5, 7], [7, 4], [10, 5], [10, 14]], G2), PROP_EDGE);
-  edges(e, G2, G1, G3);
-  moss(e, 6, 6, 3);
-  crack(e, [[8, 6], [7, 9], [8, 12]]);
-  // a boulder split in two by frost
-  const f2 = new Pix(16, 16);
-  layer(f2, (q) => stone(q, 5.5, 11.5, 4, 3.4), PROP_EDGE);
-  layer(f2, (q) => stone(q, 11, 12, 3.6, 3, true), PROP_EDGE);
-  moss(f2, 3, 8, 4);
-  return [a, b, c, d, e, f2].map(grounded);
+  const make = (stones: Boulder[], mossAt?: [number, number, number]) => {
+    const p = new Pix(16, 16);
+    rockHeap(p, stones, 0.08, PROP_EDGE);
+    if (mossAt) moss(p, ...mossAt);
+    return p;
+  };
+  return [
+    // a single squat boulder with a mossy crown
+    make([[8, 11.5, 6, 3.8, 21]], [5, 8, 5]),
+    // a big stone with a small one leaning on it
+    make([[6.5, 10.5, 5, 4.2, 22], [12, 12.8, 3, 2.4, 23]], [3, 7, 4]),
+    // a cluster of three low rocks
+    make([[9.5, 11, 4.5, 3.4, 24], [5, 12.5, 3.6, 2.6, 25], [11.5, 13.6, 2.6, 1.6, 26]]),
+    // a flat slab, half sunk in the turf
+    make([[8, 13, 6.5, 2.4, 27]]),
+    // a standing stone, leaning
+    make([[8, 9.5, 3, 5.5, 28]], [7, 5, 2]),
+    // a boulder split in two by frost
+    make([[5.5, 11.5, 4, 3.4, 29], [11, 12, 3.6, 3, 30]], [3, 8, 4]),
+  ].map(grounded);
 }
 
 /**
@@ -178,12 +169,11 @@ export function logStamps(): Pix[] {
 // ---------------------------------------------------------------------------
 // bushes
 
-/** A leafy lobe: forest green, lit crown, shaded underside, a few leaf flecks. */
+/** A leafy lobe: forest green, a lit crown on its upper left, a shaded underside, a few leaf flecks. */
 function lobe(q: Pix, cx: number, cy: number, r: number, ry = r * 0.85) {
   q.ellipse(cx, cy, r, ry, (x, y, nx, ny) => {
-    if (nx + ny * 1.2 > 0.7) return L4;
-    if (nx + ny < -0.7) return L2;
-    return hash2(x, y, 31) < 0.12 ? L4 : L3;
+    const v = -nx * 0.6 - ny * 0.8 + (hash2(x, y, 31) - 0.5) * 0.5;
+    return v > 0.55 ? L1 : v > 0.1 ? L2 : v > -0.45 ? L3 : L4;
   });
 }
 
@@ -210,10 +200,8 @@ export function bushStamps(): Pix[] {
   // a small thorn bush with berries and dried heather
   const c = new Pix(16, 16);
   bushLayer(c, [[6.5, 12, 3.2], [10, 11.5, 3.4]], [[9, 10]]);
-  for (const [x, y] of [[6, 10], [10, 9], [11, 12]]) {
-    c.set(x, y, BERRY);
-    c.set(x + 1, y + 1, HEATHER);
-  }
+  // (dried heather: dark red berries read as blood spattered on the scrub)
+  for (const [x, y] of [[6, 10], [10, 9], [11, 12]]) c.set(x, y, HEATHER);
   return [a, b, c].map(grounded);
 }
 

@@ -63,7 +63,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
   if (f === 'wild' && WISP_GLASS.has(c)) return WISP;
   if (isTeam(c)) return 0;
   // a mine's gold is ore, not lamplight
-  if (LAMP.has(c)) return k === 'goldmine' || k === 'mineworks' ? 0 : WARM;
+  if (LAMP.has(c)) return (k === 'goldmine' || k === 'mineworks') && c === 0xe8c560 ? 0 : WARM;
   if (c === 0x3a3a52 || c === 0x5a5a78) return PANE;
   if (c === HEARTH_DARK) return HEARTH;
   if (c === AETHER) return MAGIC;
