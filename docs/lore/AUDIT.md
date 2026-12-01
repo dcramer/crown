@@ -90,8 +90,7 @@ parked navy keeps its oil names until it returns (GLOSSARY §7).
 
 ## 6. The tutorial (`src/ui/Tutorial.ts`)
 
-**Handed off** to the onboarding session, which owns the file and is still editing it. The fixes it
-was sent:
+**Done** by the onboarding session, which owns the file (commit 8248f3e). The fixes:
 
 | Before | After |
 |---|---|
