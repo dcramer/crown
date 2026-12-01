@@ -222,14 +222,17 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
     const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
+    // diagonals: the profile with the head turned toward the viewer (next to front) or away (next to back)
+    const turn = dir === 1 || dir === 7 ? ('down' as const) : dir === 3 || dir === 5 ? ('up' as const) : undefined;
+    const o = { turn };
     const row: Pix[] = [];
     for (const s of sets)
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry)));
-        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry)));
-        else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
+        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
+        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
+        else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o)));
         else {
-          const body = fx(figure(spec, view, 'walk', 0));
+          const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
         }
       }
