@@ -131,25 +131,30 @@ function menu() {
         ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
         ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
       </div>
-      <div class="opts">Against
-        <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
-      </div>
-      <div class="opts">Difficulty
-        <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
+      <div class="skirmish">
+        <div class="sk-opts">
+          <div class="opts"><span class="lbl">Against</span>
+            <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
+          </div>
+          <div class="opts"><span class="lbl">Difficulty</span>
+            <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
+          </div>
+        </div>
+        <button class="go">Begin<br/>Skirmish</button>
       </div>
       <div class="menu-actions">
-        <button class="go">Begin Skirmish</button>
         <button class="mp">Multiplayer</button>
-        <button class="watch">Watch a Battle</button>
         <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
+        <button class="watch" title="Two AIs fight it out, with these peoples and this difficulty">Watch a Battle</button>
+        <button class="codex-btn" title="Every people, unit, building and spell, and the lore of the Vale">Codex</button>
         <button class="settings-btn">Settings</button>
+        <button class="about-btn" title="Credits and build">About</button>
       </div>
       <div class="mp-panel hidden">
         <button class="mp-new">Create a Game</button>
         <span>or join</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false"/><button class="mp-join">Join</button>
       </div>
     </div>
-    <div class="menu-corner"><button class="codex-btn" title="Every people, unit, building and spell, and the lore of the Vale">Codex</button><button class="about-btn" title="Credits and build">About</button></div>
     <div class="build-tag">${buildTag}</div>
     <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);

@@ -1049,7 +1049,7 @@ canvas.cur-build {
 /* the setup panel: a dark timber board in an ink border with gold bevels */
 .menu-panel {
   margin-top: 34px;
-  width: min(840px, 94vw);
+  width: min(880px, 96vw);
   padding: 22px 26px;
   background: #17161a;
   border: 4px solid var(--ink);
@@ -1110,22 +1110,49 @@ canvas.cur-build {
   font-size: 15px;
   color: #d8c9a8;
 }
+/* the skirmish's own choices, grouped with the button they feed */
+.skirmish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+.sk-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .opts {
   display: flex;
-  justify-content: center;
   align-items: center;
   gap: 10px;
-  margin: 18px 0 6px;
   font-family: 'Cinzel', serif;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #d8c9a8;
 }
+.opts .lbl {
+  width: 6.4em;
+  text-align: right;
+  margin-right: 4px;
+}
+.menu-panel .opts button {
+  padding: 8px 14px;
+}
+/* everything else: one even row, under a rule */
 .menu-actions {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55), inset 0 3px 0 rgba(138, 110, 58, 0.25);
+}
+.menu-actions button {
+  padding: 9px 6px;
+  white-space: nowrap;
+  font-size: 14px;
 }
 .menu-panel button {
   padding: 9px 18px;
@@ -1147,7 +1174,7 @@ canvas.cur-build {
   color: #e0c890;
 }
 .menu-panel .opts button.sel,
-.menu-actions .go {
+.skirmish .go {
   background: #5e4420;
   color: #f0e2c0;
   box-shadow:
@@ -1155,17 +1182,51 @@ canvas.cur-build {
     inset 3px 3px 0 #b8985a,
     inset -3px -3px 0 #7a5414;
 }
-.menu-actions .go:hover {
+.skirmish .go:hover {
   background: #6e5228;
   color: #f0e2c0;
 }
-.menu-actions .go,
-.menu-actions .watch {
-  font-size: 20px;
-  padding: 12px 40px;
+.skirmish .go {
+  align-self: stretch;
+  min-width: 170px;
+  padding: 10px 26px;
+  font-size: 21px;
+  line-height: 1.2;
 }
-.menu-actions .watch {
-  color: #e0c890;
+/* short screens: a smaller title, so the panel and the footer line both fit */
+@media (max-height: 820px) {
+  .logo {
+    font-size: clamp(56px, 13vh, 120px);
+  }
+  .tagline {
+    margin-top: 8px;
+    font-size: 18px;
+  }
+  .menu-panel {
+    margin-top: 18px;
+    padding: 16px 22px;
+  }
+  .fcard {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .fcard img {
+    height: 56px;
+  }
+  .fcard p {
+    font-size: 14px;
+  }
+  .skirmish,
+  .menu-actions {
+    margin-top: 12px;
+  }
+  .menu-actions {
+    padding-top: 12px;
+  }
+  .foot {
+    bottom: 6px;
+    font-size: 14px;
+  }
 }
 .foot {
   position: fixed;
@@ -1948,40 +2009,8 @@ canvas.cur-build {
   margin-top: 14px;
 }
 
-/* the title screen's corners: the codex and About up top, the build below, so a screenshot says
-   which build it was. `:not(.keyart)` matches the specificity of the title's own child rule. */
-.title > .menu-corner:not(.keyart) {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  z-index: 31;
-  display: flex;
-  gap: 10px;
-}
-.menu-corner button {
-  padding: 7px 16px;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  color: #e0c890;
-  background: rgba(32, 28, 24, 0.92);
-  box-shadow:
-    0 0 0 2px var(--ink),
-    inset 2px 2px 0 #4e3e2a,
-    inset -2px -2px 0 #16100a;
-}
-.menu-corner button:hover {
-  color: #f0e2c0;
-  background: #3a2c1c;
-  box-shadow:
-    0 0 0 2px var(--gold),
-    inset 2px 2px 0 #5e4a32,
-    inset -2px -2px 0 #16100a;
-}
+/* the title screen names its build in a corner, so a screenshot says which build it was.
+   `:not(.keyart)` matches the specificity of the title's own child rule. */
 .title > .build-tag:not(.keyart) {
   position: fixed;
   right: 12px;
