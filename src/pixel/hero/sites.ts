@@ -365,18 +365,31 @@ function lair(p: Pix, F: number) {
   }
 }
 
-/** A bridge-warden's lantern post at mid-span (the deck itself is painted with the terrain). */
+/**
+ * A bridge-warden's post at mid-span (the deck itself is painted with the terrain): a tarred,
+ * iron-banded post with a gallows arm and a small hanging lantern, its glow the only warm light on
+ * the river. (No fire emitter: a flame on a bridge reads as the bridge burning.)
+ */
 function bridgePost(p: Pix, F: number) {
   layer(p, (q) => {
-    q.rect(7, F - 8, 2, 16, W4);
-    q.rect(5, F - 11, 6, 4, W3);
+    // the post, lit on its left edge, two iron bands
+    q.rect(6, F - 10, 3, 17, (x) => (x === 6 ? W1 : x === 7 ? W2 : W3));
+    for (const y of [F - 6, F + 3]) q.rect(6, y, 3, 1, G3);
+    // the gallows arm and its brace
+    q.rect(6, F - 11, 8, 2, (x, y) => (y === F - 11 ? W2 : W3));
+    q.line(8, F - 6, 11, F - 9, W3);
   });
-  p.set(7, F - 9, 0xe8c560);
-  p.set(8, F - 9, 0xffe8a0);
+  layer(p, (q) => {
+    // the lantern: an iron cage with a warm core
+    q.rect(10, F - 8, 5, 6, G4);
+    q.rect(11, F - 7, 3, 4, 0xf0a020);
+    q.rect(11, F - 7, 2, 2, 0xffd860);
+    q.rect(11, F - 9, 3, 1, G3);
+  });
 }
 
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
-  bridge: hero(1, 14, bridgePost, [{ x: 8, y: 4, kind: 'fire' }]),
+  bridge: hero(1, 14, bridgePost),
   crate: hero(1, 4, crate),
   relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
