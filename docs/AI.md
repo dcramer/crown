@@ -139,6 +139,8 @@ The levels differ in how well the AI decides, not only in what it earns. Income:
 | Raids | no | yes | yes, two groups |
 | Casts spells | 60% of the time | always | always |
 
+Measured on Lionguard–Tuskborn (12 games each, sides and peoples alternating): Hard beat Normal 11–1, and Normal beat Easy 12–0.
+
 ## Results
 
 Baseline (the old AI) and the rebuild, 12 games each for Lionguard–Tuskborn, Thornwild–Rimebound, Wellwrought–Free Companies, Lionguard–Thornwild, Tuskborn–Wellwrought and Rimebound–Free Companies (seeds 100–111, Normal, 60-minute cap). Each people is averaged over the 24 games it played.
@@ -208,6 +210,10 @@ Still open:
   - Rimebound over the Free Companies (16–7);
   - Thornwild over the Tuskborn (15–8).
 - Timeouts, mostly in Wellwrought and Thornwild pairs: a Wellwrought base with Spillgates and fast rebuilding isn't broken by a push, and the Wellwrought can't break out either.
+
+**Spectated** (Lionguard against Tuskborn, seed 104, Normal):
+- [Minute 11](ai/march-minute-11.png): the Lionguard field army (16 strong, on its third push) marches out in column.
+- [Minute 21](ai/push-minute-21.png): a push of 31 led by the Lion Knight reaches a Tuskborn mine works. The Tuskborn army stands to defend it while their raid group of four is out and two squads take a village and clear a vein.
 
 **What moved the balance:**
 - **The unit mix is the strongest lever.** The Tuskborn went from 4–19 to 9–11 against the Rimebound, and from 5–19 to 13–11 against the Lionguard, by weighting their spear-throwers 6 to the Marauders' 4. Push timing and push share moved nothing.

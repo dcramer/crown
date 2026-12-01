@@ -16,7 +16,7 @@ import { Plan, type Pt } from './People';
 
 export class WellPlan extends Plan {
   override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3]];
-  override share = 0.75;
+  override share = 0.6;
   override raiders = 3;
 
   /** Few and heavy: the line, the Spouts behind it, Striders, Ley Lances; Golems from the pit. */
