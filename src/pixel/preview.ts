@@ -44,6 +44,34 @@ export function pixelPreview(container: HTMLElement) {
     for (const n of ['cyan-sword', 'orc']) r.appendChild(unitFrames(n === 'orc' ? 'horn' : 'crown', 'melee', n === 'orc' ? 1 : 0).frames[0][0].toCanvas(0, scale));
     return;
   }
+  if (q.has('sheet')) {
+    // contact sheet: every facing (rows) × every frame of every action (columns), per unit
+    const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+    for (const f of factions) {
+      const team = f === 'crown' ? 0 : 1;
+      for (const k of units.length ? units : ALL_UNITS) {
+        const e = unitFrames(f, k, team);
+        const sets = e.spec.frames ?? [];
+        const head = row(`${f} ${k}`);
+        head.style.fontWeight = 'bold';
+        const lbl = document.createElement('div');
+        lbl.textContent = sets.map((s) => `${s.action}${s.carry ? '/' + s.carry : ''}×${s.n}`).join('  ');
+        head.appendChild(lbl);
+        for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) {
+          const r = row(DIRS[dir]);
+          let col = 0;
+          for (const s of sets) {
+            const g = document.createElement('div');
+            g.style.cssText = 'display:flex;gap:1px;padding:2px;background:rgba(0,0,0,.12);margin-right:6px';
+            for (let i = 0; i < s.n; i++) g.appendChild(e.frames[dir][col + i].toCanvas(team, scale));
+            col += s.n;
+            r.appendChild(g);
+          }
+        }
+      }
+    }
+    return;
+  }
   if (q.has('hero')) {
     const r = row('hero vs compound');
     r.appendChild(crownTownHall().toCanvas(0, scale));

@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+/**
+ * Visual audit capture: drives Crown in headless Chromium and saves a screenshot of every visual
+ * surface (unit and building contact sheets, HUD states, menus, battle effects, zoom levels).
+ *
+ *   node tools/audit/capture.mjs [outDir] [--only name,name] [--url http://localhost:5201]
+ *
+ * Needs a dev server (npx vite --port 5201 --strictPort). See tools/audit/README.md.
+ */
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const flag = (name, dflt) => {
+  const i = args.indexOf(name);
+  if (i < 0) return dflt;
+  const v = args[i + 1];
+  args.splice(i, 2);
+  return v;
+};
+const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5201');
+const only = flag('--only', '')
+  .split(',')
+  .filter(Boolean);
+const out = args[0] ?? 'audit/shots';
+mkdirSync(out, { recursive: true });
+const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+
+const browser = await chromium.launch({
+  executablePath: exe,
+  args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'],
+});
+const want = (name) => !only.length || only.some((o) => name.startsWith(o));
+const saved = [];
+
+async function page(path, viewport = { width: 1920, height: 1080 }) {
+  const p = await browser.newPage({ viewport });
+  p.on('pageerror', (e) => console.error(`  [pageerror ${path}] ${e.message}`));
+  await p.goto(base + path);
+  return p;
+}
+async function shot(p, name, opts = {}) {
+  const file = join(out, `${name}.png`);
+  await p.screenshot({ path: file, ...opts });
+  saved.push(file);
+  console.log('  ' + file);
+}
+
+// ---------------------------------------------------------------------------
+// Galleries (no game running): every unit frame and every building stage
+
+const galleries = [
+  ['units-crown', '/?gallery=pixel&sheet&all8&f=crown&scale=2'],
+  ['units-horn', '/?gallery=pixel&sheet&all8&f=horn&scale=2'],
+  ['units-idle-3x', '/?gallery=pixel&f=both&u=all&all8&scale=3'],
+  ['units-idle-1x', '/?gallery=pixel&f=both&u=all&all8&scale=1'],
+  ['buildings', '/?gallery=pixel&f=both&b=all&stages&scale=2'],
+];
+for (const [name, path] of galleries) {
+  if (!want(name)) continue;
+  const p = await page(path);
+  await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 4, null, { timeout: 60000 });
+  // the game stylesheet pins the page to the viewport: let it grow, then size the viewport to fit
+  const size = await p.evaluate(() => {
+    for (const el of [document.documentElement, document.body, document.getElementById('app')]) el.style.cssText += ';overflow:visible;height:auto;position:static';
+    const a = document.getElementById('app');
+    return { width: Math.max(1920, Math.ceil(a.scrollWidth) + 20), height: Math.ceil(a.scrollHeight) + 20 };
+  });
+  await p.setViewportSize(size);
+  await p.waitForTimeout(300);
+  await shot(p, name);
+  await p.close();
+}
+
+// ---------------------------------------------------------------------------
+// Main menu
+
+if (want('menu')) {
+  const p = await page('/');
+  await p.waitForSelector('.title .fcard', { timeout: 60000 });
+  await p.waitForTimeout(2500);
+  await shot(p, 'menu');
+  await p.close();
+}
+
+// ---------------------------------------------------------------------------
+// In-game scenes on one skirmish
+
+/** In-page helpers, installed once per game page. */
+function installHelpers() {
+  const g = window.game;
+  const W = (t) => t * 2 + 1;
+  const h = {
+    /** The most open w×h tile rectangle (fewest trees/buildings/water), nearest the local hall. */
+    openArea(w, hh) {
+      const hall = g.players[g.localTeam].buildings.find((b) => b.key === 'hall');
+      let best = null;
+      for (let tz = 1; tz < 96 - hh; tz++)
+        for (let tx = 1; tx < 96 - w; tx++) {
+          let bad = 0;
+          for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) if (!g.map.landFree(tx + x, tz + z)) bad += g.map.isLandTile(tx + x, tz + z) ? 1 : 50;
+          const score = bad * 100 + Math.hypot(tx - hall.tx, tz - hall.tz);
+          if (!best || score < best.score) best = { tx, tz, score };
+        }
+      return best;
+    },
+    clear() {
+      g.hud.input.setSelection([]);
+      // quietly remove every army unit (polymorph-style: dead, counted, disposed)
+      for (const e of [...g.entities])
+        if (e.kind === 'unit' && !e.dead && !e.isWorker && e.key !== 'critter' && e.team !== 2) {
+          e.hp = 0;
+          e.dead = true;
+          g.onDeath(e, null);
+          e.dispose();
+        }
+    },
+    /** Every land unit of both factions in two rows, facing the viewer. */
+    lineup() {
+      const keys = ['worker', 'melee', 'ranged', 'cavalry', 'caster', 'sapper', 'siege'];
+      const a = h.openArea(keys.length * 2 + 2, 7);
+      const us = [];
+      keys.forEach((k, i) => {
+        us.push(g.spawnUnit(k, 0, 'crown', W(a.tx + 1 + i * 2), W(a.tz + 1), 0));
+        us.push(g.spawnUnit(k, 1, 'horn', W(a.tx + 1 + i * 2), W(a.tz + 4), 0));
+      });
+      return { x: W(a.tx + keys.length), z: W(a.tz + 3), us };
+    },
+  };
+  window.audit = h;
+}
+
+const gameScenes = [
+  'game-idle',
+  'lineup-1x',
+  'lineup-2x',
+  'lineup-3x',
+  'hud-single-unit',
+  'hud-single-enemy',
+  'hud-multi',
+  'hud-group',
+  'hud-building-queue',
+  'hud-build-basic',
+  'hud-build-advanced',
+  'hud-tooltip',
+  'hud-construction',
+  'menu-f10',
+  'help-f1',
+  'battle',
+  'end-victory',
+  'end-defeat',
+];
+if (gameScenes.some(want)) {
+  const p = await page('/?play=1&f=crown&e=horn&d=normal');
+  await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });
+  await p.evaluate(installHelpers);
+  await p.waitForTimeout(800);
+  const step = async (name, fn, opts) => {
+    if (!want(name)) return;
+    await p.evaluate(fn);
+    await p.waitForTimeout(opts?.wait ?? 400);
+    await shot(p, name);
+  };
+  await step('game-idle', () => {});
+  await p.evaluate(() => {
+    game.revealMap(true);
+    game.simulate(0.2);
+  });
+  // the same lineup at every zoom level
+  await p.evaluate(() => {
+    game.revealMap(true);
+    const l = audit.lineup();
+    for (const u of l.us) u.command({ type: 'standGround' });
+    // one short tick so the fog and visibility catch up, then freeze so the rows never fight
+    game.simulate(0.2);
+    game.rig.jumpTo(l.x, l.z + 2);
+    window.__lineup = l;
+    game.setPaused(true);
+  });
+  for (const s of [1, 2, 3])
+    await step(`lineup-${s}x`, `game.rig.r.setScale(${s}); game.rig.zoom = ${s}; game.rig.jumpTo(__lineup.x, __lineup.z + 4);`);
+  await p.evaluate(() => {
+    game.rig.r.setScale(2);
+    game.rig.zoom = 2;
+    game.rig.jumpTo(__lineup.x, __lineup.z + 4);
+  });
+  // still paused, so the two rows don't fight
+  await step('hud-single-unit', () => game.hud.input.setSelection([__lineup.us.find((u) => u.key === 'cavalry' && u.team === 0)]));
+  await step('hud-single-enemy', () => game.hud.input.setSelection([__lineup.us.find((u) => u.key === 'melee' && u.team === 1)]));
+  await step('hud-multi', () => game.hud.input.setSelection(__lineup.us.filter((u) => u.team === 0)));
+  await p.evaluate(() => {
+    audit.clear();
+    for (const u of __lineup.us) if (!u.dead) u.dispose();
+    // farms' worth of food, so the food counter and warnings stay calm in later shots
+    Object.defineProperty(game.players[game.localTeam], 'foodCap', { get: () => 200 });
+    game.setPaused(false);
+  });
+  await step('hud-group', () => {
+    const a = audit.openArea(8, 5);
+    const us = [];
+    const keys = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'cavalry', 'caster', 'worker'];
+    for (let i = 0; i < 32; i++) us.push(game.spawnUnit(keys[i % keys.length], 0, 'crown', (a.tx + (i % 8)) * 2 + 1, (a.tz + Math.floor(i / 8)) * 2 + 1, 0));
+    game.hud.input.setSelection(us);
+    game.rig.jumpTo((a.tx + 4) * 2, (a.tz + 3) * 2);
+  });
+  await step(
+    'hud-building-queue',
+    () => {
+      const me = game.players[game.localTeam];
+      me.gold = me.lumber = me.oil = 20000;
+      const a = audit.openArea(4, 4);
+      const b = game.spawnBuilding('barracks', 0, 'crown', a.tx, a.tz, true);
+      for (const k of ['melee', 'ranged', 'melee', 'cavalry']) b.enqueue('unit', k);
+      game.simulate(3);
+      game.hud.input.setSelection([b]);
+      game.rig.jumpTo(b.cx, b.cz + 3);
+    },
+    { wait: 600 },
+  );
+  await p.evaluate(() => {
+    const w = game.players[game.localTeam].units.find((u) => u.key === 'worker');
+    game.hud.input.setSelection([w]);
+    game.rig.jumpTo(w.pos.x, w.pos.z);
+  });
+  if (want('hud-build-basic')) {
+    await p.keyboard.press('b');
+    await p.waitForTimeout(400);
+    await shot(p, 'hud-build-basic');
+  }
+  if (want('hud-build-advanced')) {
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('v');
+    await p.waitForTimeout(400);
+    await shot(p, 'hud-build-advanced');
+  }
+  if (want('hud-tooltip')) {
+    const btn = p.locator('.card .cmd:not(.empty)').nth(1);
+    await btn.hover();
+    await p.waitForTimeout(400);
+    await shot(p, 'hud-tooltip');
+    await p.mouse.move(900, 400);
+  }
+  await step('hud-construction', () => {
+    const a = audit.openArea(3, 3);
+    const b = game.startConstruction('farm', 0, a.tx, a.tz);
+    b.progress = 0.4;
+    game.hud.input.setSelection([b]);
+    game.rig.jumpTo(b.cx, b.cz + 3);
+  });
+  if (want('menu-f10')) {
+    await p.evaluate(() => game.hud.input.setSelection([]));
+    await p.keyboard.press('F10');
+    await p.waitForTimeout(400);
+    await shot(p, 'menu-f10');
+    await p.keyboard.press('F10');
+  }
+  if (want('help-f1')) {
+    await p.keyboard.press('F1');
+    await p.waitForTimeout(400);
+    await shot(p, 'help-f1');
+    await p.keyboard.press('F1');
+  }
+  if (want('battle')) {
+    // two armies meet in the open; capture the melee as it develops
+    await p.evaluate(() => {
+      audit.clear();
+      const a = audit.openArea(14, 10);
+      const at = (tx, tz) => [(a.tx + tx) * 2 + 1, (a.tz + tz) * 2 + 1];
+      const army = (team, faction, row, dir) => {
+        const keys = ['melee', 'melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged', 'cavalry', 'cavalry', 'caster', 'siege', 'sapper'];
+        return keys.map((k, i) => game.spawnUnit(k, team, faction, ...at(1 + i, row + (i % 2)), dir));
+      };
+      const A = army(0, 'crown', 1, 0),
+        B = army(1, 'horn', 8, Math.PI);
+      game.issueMove(A, (a.tx + 7) * 2, (a.tz + 9) * 2, 'attackMove');
+      game.issueMove(B, (a.tx + 7) * 2, (a.tz + 1) * 2, 'attackMove');
+      game.rig.jumpTo((a.tx + 7) * 2, (a.tz + 5) * 2);
+    });
+    for (const [i, t] of [
+      [1, 2500],
+      [2, 1500],
+      [3, 1500],
+    ]) {
+      await p.waitForTimeout(t);
+      await shot(p, `battle-${i}`);
+    }
+  }
+  await step('end-victory', () => game.hud.showEnd(true));
+  await step('end-defeat', () => {
+    document.querySelectorAll('.modal.end').forEach((e) => e.remove());
+    game.hud.showEnd(false);
+  });
+  await p.close();
+}
+
+// ---------------------------------------------------------------------------
+// The AI playing itself: a mid-game base and army at 2× and 1×
+
+if (want('spectate')) {
+  const p = await page('/?play=1&f=crown&e=horn&d=normal&spectate=1');
+  await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });
+  await p.evaluate(() => game.simulate(420));
+  for (const s of [2, 1]) {
+    await p.evaluate((s) => {
+      const me = game.players[0];
+      const hall = me.buildings.find((b) => ['hall', 'keep', 'castle'].includes(b.key)) ?? me.buildings[0];
+      game.rig.jumpTo(hall.cx + 6, hall.cz - 4);
+      game.rig.r.setScale(s);
+      game.rig.zoom = s;
+    }, s);
+    await p.waitForTimeout(600);
+    await shot(p, `spectate-${s}x`);
+  }
+  await p.close();
+}
+
+await browser.close();
+console.log(`${saved.length} captures in ${out}`);

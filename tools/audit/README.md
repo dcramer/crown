@@ -1,0 +1,56 @@
+# Visual audit tools
+
+Repeatable screenshots of every visual surface in Crown, for before/after comparisons.
+
+Start a dev server first (any free port; 5199 is the main checkout's):
+
+```bash
+npx vite --port 5201 --strictPort
+```
+
+## capture.mjs: every surface in one run
+
+```bash
+node tools/audit/capture.mjs audit/before
+node tools/audit/capture.mjs audit/after --only lineup,hud   # name prefixes
+```
+
+It drives the game with playwright-core and headless Chromium (path from `$CHROME`, default
+`~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`, GPU on) at 1920×1080:
+
+| Capture | What it shows |
+| --- | --- |
+| `units-crown`, `units-horn` | Contact sheet: every unit, all 8 facings (rows) × every frame of every action (`/?gallery=pixel&sheet`) |
+| `units-idle-3x`, `units-idle-1x` | Every unit's idle frame in all 8 facings, at 3× and 1× |
+| `buildings` | Every building of both factions, every construction stage |
+| `menu` | The main menu |
+| `game-idle` | The opening view and the idle HUD |
+| `lineup-1x/2x/3x` | Every land unit of both factions in two rows, at each pixel scale |
+| `hud-single-unit`, `hud-single-enemy` | One unit selected (own, enemy) |
+| `hud-multi`, `hud-group` | 7 units (chips), 32 units (grouped panel) |
+| `hud-building-queue`, `hud-construction` | A barracks with a training queue, a farm under construction |
+| `hud-build-basic`, `hud-build-advanced`, `hud-tooltip` | Worker build menus and a command tooltip |
+| `menu-f10`, `help-f1` | The game menu and the field manual |
+| `battle-1..3` | Two armies meeting, three moments of the melee (effects) |
+| `end-victory`, `end-defeat` | The end screens |
+| `spectate-2x`, `spectate-1x` | The AI's own base after 7 minutes, at 2× and 1× |
+
+In the page, `window.audit` has helpers: `openArea(w, h)` (most open tile rectangle near the
+local hall), `lineup()`, `clear()`.
+
+## shoot.mjs: one URL
+
+```bash
+node tools/audit/shoot.mjs '/?gallery=pixel&u=cavalry&f=both&scale=4&all8' horse.png
+node tools/audit/shoot.mjs '/?play=1' hud.png --eval 'game.rig.r.setScale(1)'
+```
+
+## crop.py and compare.py (Python 3 + Pillow)
+
+```bash
+python3 tools/audit/crop.py shot.png 100 250 800 110 3      # crop, enlarge 3× (nearest)
+python3 tools/audit/crop.py units-crown.png --pages 1080    # split a tall sheet into pages
+python3 tools/audit/compare.py audit/before audit/after audit/compare lineup-2x --crop 600,400,800,300 --scale 2
+```
+
+Captures are not committed (keep them in a scratch folder or `audit/`, which git ignores).
