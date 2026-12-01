@@ -52,8 +52,8 @@ const HORSE_SIDE_BODY = [
   '......................mmcchhh...', // 11 steel plate on the forehead
   '......................mcckchhh..', // 12 eye
   '.....................mmcccccchh.', // 13
-  '.....................mcccc.ccccc', // 14 cheek, muzzle
-  '....................mmccc....cck', // 15 nostril
+  '.....................mcccc.cccnn', // 14 cheek, a pale muzzle (dark on dark, the head was a wedge)
+  '....................mmccc....cnk', // 15 nostril
   '....................mcccc.......', // 16 throat
   '...................mmcccc.......', // 17 neck
   '.......ccccbbbbbbbbccccc........', // 18 rump, saddle, withers
