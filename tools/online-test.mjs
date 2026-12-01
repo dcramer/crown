@@ -6,7 +6,11 @@
  * report their state hash every second of game time; the host compares them as it would in any match,
  * and this script compares every hash the two pages have in common at the end.
  *
- *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--shots dir] [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--drop] [--shots dir]
+ *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
+ *
+ * `--ai` adds computer seats after the players (one per difficulty listed); `--teams` puts slot i on team n
+ * (0: on its own). Every machine runs the computer seats in lockstep.
  *
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
  * Firefox player share a match over real WebRTC.
@@ -25,6 +29,8 @@ const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5206');
 const minutes = Number(flag('--minutes', '5'));
 const players = Number(flag('--players', '2'));
 const drop = args.includes('--drop');
+const ais = flag('--ai', '').split(',').filter(Boolean);
+const teams = flag('--teams', '').split(',').filter(Boolean).map(Number);
 const shots = flag('--shots', '');
 const net = flag('--net', '') === 'bc' ? '&net=bc' : '';
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
@@ -58,8 +64,17 @@ for (let i = 0; i < players; i++) {
   pages.push(p);
 }
 const host = pages[0];
-await host.waitForFunction((n) => document.querySelectorAll('.lobby .seat:not(.open)').length === n, players, { timeout: 30000 });
-log(`room ${room}: ${players} players seated, starting`);
+await host.waitForFunction((n) => window.net?.slots.filter((s) => s.kind === 'human').length === n, players, { timeout: 30000 });
+// computer seats after the people, then teams
+await host.evaluate(
+  ({ ais, teams, players }) => {
+    ais.forEach((d, k) => window.net.setSlot(players + k, { kind: 'ai', ai: d }));
+    teams.forEach((t, i) => window.net.setSlot(i, { alliance: t ? 100 + t : i }));
+  },
+  { ais, teams, players },
+);
+await host.waitForFunction(() => window.net.readiness?.() === true || document.querySelector('[data-a=start]:not([disabled])'), null, { timeout: 30000 });
+log(`room ${room}: ${players} players${ais.length ? ` and ${ais.length} AI` : ''} seated${teams.length ? `, teams ${teams.join(',')}` : ''}, starting`);
 const t0 = Date.now();
 await host.locator('[data-a=start]').click();
 for (const p of pages) await p.waitForFunction(() => window.game?.lockstep, null, { timeout: 60000 });
