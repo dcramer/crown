@@ -442,9 +442,11 @@ export const LONGBOWMAN: FigureSpec = {
 export const MAGUS: FigureSpec = {
   mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
-    down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
-    up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '.h......', '.hh.....', '..hhh...', '.tttttt.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
+    // a deep cowl with a team band, the face in its shadow over a grey beard (a pointed wizard's hat was a
+    // storybook mage, too cartoon for a grim war-mage)
+    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hskssksh', 'hhsssshh', '.hnssnh.', '.hnnnnh.', '..nnnn..', '...nn...'),
+    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 5, '..hh....', '.hhhh...', 'hhhhhh..', 'hhtttth.', 'hhhssks.', 'hhhssss.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
