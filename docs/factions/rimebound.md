@@ -117,12 +117,16 @@ Where it lives:
 **Whiteout in the sim.** Nobody picks a target across a cloud's edge, and towers inside fall silent. In lockstep, per-side vision from inside a cloud is clipped to it, and nobody outside sees in unless they have someone inside.
 
 **Where it differs from the design above (balance, 2026-11-30):**
-- **Tiers cost gold only:** Deep Barrow 2700 gold, Throne of Rime 4000 gold. With no ley wells their aether is the Thinning's, and the AI's 200-aether keep reserve froze its whole economy.
+- **The Thinning has a trickle from the rime itself:** 0.001 aether a second per tile of their rime, on top of spells and deaths on rime. AI foes rarely cast, so spells alone paid about 100 aether in 20 minutes and no level-2 upgrade was ever bought. With the trickle, on seed 4242 at 20 minutes, they draw 1460 aether against the AI (the Lionguard 2780) and 2160 against a foe whose four magi cast whenever they can (the Lionguard 2020). A casting human doesn't run their economy away. Research stays on aether.
+- **Tiers cost gold only:** Deep Barrow 2700 gold, Throne of Rime 4000 gold. The AI's 200-aether keep reserve froze its whole economy.
 - **Whitesinger:** 900 gold + 60 aether.
 - **A ley storm melts rime back to two rings around each standing source, not to nothing.** At one tile every 4 s, a raging storm melted a whole base in under half a minute, then burned everything at home, workers and 45-hp hounds included.
+- **Off rime in a storm they lose 0.5 hp/s, and never below 10 hp.** At 1 hp/s the storm killed most of the roster outright.
+- **Frostbitten speed 1.3** (1.2 in the design), still the slowest infantry.
+- **The Wearer costs 900 gold** and no aether, and it marches with the waves to carry the rime under them.
 - **The Cold Maw comes from the Maw Pit** (`workshop`), with the Wearer, so the Long Hall trains only Frostbitten, Rime Archers and Barrow Hounds. The Maw bites the living for a quarter of what it takes from walls.
 - **Barrow Hounds:** 500 gold a pair, 1 supply each.
-- **Rime Spire:** 650 gold + 100 aether, range 6, a 6/8 chilling bolt every 1.6 s.
+- **Rime Spire:** 750 gold, range 6, a 6/8 chilling bolt every 1.6 s.
 - **Ice Wall:** 40 gold.
 - **The Mouth's Hand's grasp is its blow,** every 5 s at melee reach (the design's 1.5 tiles is about one).
 - **The Slap:** +50% speed for 5 s, 5% hp, every 20 s per unit.
@@ -133,6 +137,12 @@ Where it lives:
 | Step | vs Lionguard | vs Tuskborn | vs Thornwild | vs Wellwrought | vs Companies |
 |---|---|---|---|---|---|
 | First pass (storms melt to nothing) | 0–23, 1 timeout | | | | |
+| Storms melt to two rings; AI shelters at home | 0–23, 1 | 0–24, 0 | 1–19, 4 | 0–21, 3 | 0–22, 2 |
+| (diagnosis: about 100 aether in 20 min, so no level-2 upgrades; the AI waited to match 90% of a foe it never out-produces, so it never attacked; storm burn killed half its losses) | | | | | |
+| Research in gold, burn 0.5 hp/s to 10 hp, waves at 65% of the foe | 6–7, 11 | 6–11, 7 | | | |
+| **Now:** research back on aether with the rime trickle; Wearers gold-only and in the waves; more Cold Maws | **12–8, 4** | **13–9, 2** | **13–4, 7** | **9–8, 7** | **5–7, 12** |
+
+Each cell is Rimebound–foe, then timeouts. Still open: timeouts run above a quarter against the Thornwild, the Wellwrought and the Companies (both sides turtle on rime and Spillgates; the Companies' camps move), and the Thornwild matchup leans to the Rimebound.
 
 ## Open questions
 
