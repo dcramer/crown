@@ -5,7 +5,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, researchCost, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -14,12 +14,14 @@ import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph } from './icons';
 import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
+import { scale2x } from './fine';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { moveCmd, orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
+import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 
 export interface Cmd {
@@ -207,6 +209,10 @@ export class HUD {
     game.life.signal.addEventListener('abort', () => {
       setPauseHook(null);
       this.root.remove();
+      // the faction theme and frame art were set on <body>: take them back, or the title (and the
+      // next battle as another faction) inherit this one's colours
+      document.body.classList.remove(`theme-${faction}`);
+      for (const k of ['--panel-tex', '--hf-plate', '--hf-slot', '--hf-slot-hot', '--hf-crest']) document.body.style.removeProperty(k);
     });
     this.resize();
     input.onSelectionChange = () => {
@@ -287,7 +293,7 @@ export class HUD {
           icon: glyph(researchGlyph(rk, f), rk.endsWith('2') ? 2 : 1),
           title: `Research ${RESEARCH_NAMES[f][rk]}`,
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
-          cost: r.cost,
+          cost: researchCost(f, rk),
           desc: researchDesc(rk),
           enabled: missing.length === 0 && room === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
@@ -1198,7 +1204,8 @@ export class HUD {
       <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
-      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
+      ${this.game.opts.spectate ? '' : '<button data-a="surrender" class="danger">Surrender</button>'}
+      ${online ? '' : '<button data-a="restart" class="danger">Restart Battle</button>'}
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -1302,11 +1309,12 @@ export class HUD {
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
     el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
-      ${table}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
     this.closeHelp();
     this.root.appendChild(el);
+    mountEndTabs(el, g);
     const pop = pushLayer({ el, back: () => {} });
     el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => {
       el.remove();
@@ -1452,7 +1460,8 @@ function panelTexture(f: Faction) {
       for (let x = 4; x < S; x += 8) px(x, by + 2, '#4a4a50');
     }
   }
-  return c.toDataURL();
+  // through Scale2x and shown 1:1 (128px tiles), a step finer than the world like the rest of the HUD
+  return scale2x(c).toDataURL();
 }
 
 /** What a unit is doing, for the selection panel. */

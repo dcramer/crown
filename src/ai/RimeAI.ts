@@ -66,7 +66,15 @@ export class RimePlan {
 
   /** Spires to want: more as gold piles up, since they carry the rime forward. */
   spires(): number {
-    return 2 + Math.min(4, Math.floor(this.player.gold / 3000));
+    return 2 + Math.min(2, Math.floor(this.player.gold / 4000));
+  }
+
+  /**
+   * The share of the foe's army a wave must match before it goes. Gold for gold the Rimebound win in the
+   * open, and they never out-produce a foe, so they go outnumbered.
+   */
+  matchShare(): number {
+    return 0.65;
   }
 
   /** The Maw Pit raises Cold Maws for the waves and a Wearer or two to carry the rime. */

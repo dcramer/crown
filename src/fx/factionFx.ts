@@ -193,10 +193,15 @@ function shaft(p: Pix, ox: number, oy: number, top: number, bottom = 19, dither 
   for (let y = top; y <= bottom; y++) {
     if (dither && (y & 1)) continue;
     const fade = y - top < 2;
-    p.set(ox + 10, oy + y, HOLY.lo);
+    // a dithered halo outside the edges: light, not a painted bar
+    if ((y + (dither ? 1 : 0)) & 1) {
+      p.set(ox + 9, oy + y, HOLY.rim);
+      p.set(ox + 14, oy + y + 1, HOLY.rim);
+    }
+    p.set(ox + 10, oy + y, (y & 1) ? HOLY.lo : HOLY.mid);
     p.set(ox + 11, oy + y, fade ? HOLY.mid : HOLY.white);
-    p.set(ox + 12, oy + y, fade ? HOLY.mid : HOLY.white);
-    p.set(ox + 13, oy + y, HOLY.lo);
+    p.set(ox + 12, oy + y, fade ? HOLY.mid : (y & 1) ? HOLY.white : HOLY.hi);
+    p.set(ox + 13, oy + y, (y & 1) ? HOLY.mid : HOLY.lo);
   }
 }
 function halo(p: Pix, ox: number, oy: number) {

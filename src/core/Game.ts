@@ -27,6 +27,7 @@ import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { Rime } from './Rime';
+import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture } from '../pixel/sprites';
@@ -128,13 +129,15 @@ export class Game {
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** The match over time, for the end screen's graphs. */
+  readonly timeline = new Timeline(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
-   * renderer, tutorial) passes this signal to its window listeners, so a disposed game leaves nothing
+   * renderer, tips) passes this signal to its window listeners, so a disposed game leaves nothing
    * listening behind it.
    */
   readonly life = new AbortController();
@@ -1128,6 +1131,7 @@ export class Game {
       this.entities = this.entities.filter((e) => !e.removed);
     }
     this.alerts = this.alerts.filter((a) => this.time - a.t < 4);
+    this.timeline.tick();
     this.checkEnd(dt);
   }
 
