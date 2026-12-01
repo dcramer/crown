@@ -41,7 +41,7 @@ file.
 | `village` | Village | **Keep** | **village** | A village **swears fealty** when claimed and **pays tribute**. When it changes hands, it now **pays the enemy**. |
 | `wagon` | Tribute Wagon / Tribute Cart | **Keep** | **tribute wagon** / **tribute cart** | |
 | `bridge` | Bridge | **Keep** | **bridge** | Bridges **burn** and are **rebuilt**. Lore: timber decks on Wellwright piers that never burn. |
-| `crate` | Treasure Chest (all three peoples) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
+| `crate` | Treasure Chest (every people) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
 | `grove` | Grove (Thornwild) | **Keep** | **grove** | Planted beside a vein or ley stones, anyone's. Pays a little, needs no crew, can't be captured. |
 | `thicket` | Thicket | **Keep** | **thicket** | A druid's wall of thorns, gone in half a minute. |
 | `relic` | Relic | **Keep** | **relic** | An object steeped in a lair's pooled aether. Claiming one is "claiming a relic". |
@@ -85,7 +85,10 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Thornwild: unrooted, sapling, greenwood, oakheart, old growth,
-heartwood). Use the common names in UI and the people's own in their voice lines.
+heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimebound: warm,
+frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, half-share, full
+share, double share, captain's share, the whole ledger). Use the common names in UI and the
+people's own in their voice lines.
 
 ## 5. Gods and powers
 

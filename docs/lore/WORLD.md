@@ -3,7 +3,9 @@
 Written 2026-11-30. This is the canon for names, history and how magic works in Crown. The other
 files in `docs/lore/` build on it:
 
-- [LIONGUARD.md](LIONGUARD.md), [TUSKBORN.md](TUSKBORN.md), [THORNWILD.md](THORNWILD.md): the three peoples.
+- [LIONGUARD.md](LIONGUARD.md), [TUSKBORN.md](TUSKBORN.md), [THORNWILD.md](THORNWILD.md),
+  [WELLWROUGHT.md](WELLWROUGHT.md), [RIMEBOUND.md](RIMEBOUND.md),
+  [FREE-COMPANIES.md](FREE-COMPANIES.md): the six peoples.
 - [GLOSSARY.md](GLOSSARY.md): the words the game uses, and what to rename.
 - [STYLE.md](STYLE.md): how in-game text should sound, with rewrites.
 
@@ -289,7 +291,8 @@ Short notes for writers:
 
 ## 6. The Cold: outer threats
 
-The real enemy of everyone in the Vale is something none of the three peoples is fighting yet.
+The real enemy of everyone in the Vale is something almost nobody is fighting yet, and one people
+(the Rimebound) is on the side of.
 
 - **The Unfired** are what lives in the Cold: things never shaped, never baked, that want warmth
   the way a drowning man wants air. They have no fixed form outside the world. Inside it, they
@@ -371,8 +374,10 @@ What survived:
 
 ### The Empty Centuries
 
-For six hundred years the Vale belonged to monsters. With no Wellwrights to draw the stones off,
-the pools went sour and spills came every generation. The people who stayed survived by
+For six hundred years the Vale belonged to monsters. The Wellwrights' constructs, the **wrought**,
+kept walking it, mending the ley stones as they had been told to, which is why the stones still
+stand. But a stone only gathers aether; it takes a well and a living hand to draw it off. With
+nobody left to draw, the pools went sour and spills came every generation. The people who stayed survived by
 **paying**: first the monsters (sheep, left out at night), then whichever warlord, knight or
 bandit kept the monsters away that year. That is the origin of the Vale's villages and their
 tribute (§9).
@@ -389,6 +394,14 @@ to become the richest place in the world in essences and the most dangerous in m
   are hungry, and the Red Mother pointed.
 - The **Thornwild** were already here, in every wood, waiting to see which of the two would make
   the bigger mess.
+- The **Wellwrought** woke up. A few hundred Wellwright apprentices, the **Undrunk**, refused to
+  drink the Crown and slept in the ley stones; the Swell warmed them awake, and their wrought
+  answer to them again. They want every well drawn properly, by them ([WELLWROUGHT.md](WELLWROUGHT.md)).
+- The **Rimebound** came down from the White Stair, the clan that let a Mouth take their warmth
+  forty years ago. They want the Vale's magic spent, so the sky thins and their Mouth comes closer
+  ([RIMEBOUND.md](RIMEBOUND.md)).
+- The **Free Companies** signed on. Every lairbreaker company from the coast to the Gnash smelled
+  the richest season in six hundred years ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 
 The game is that war. The map's monsters, storms and ruined bridges are all symptoms of the Swell.
 
@@ -401,8 +414,8 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
   mean it, sincerely, until the next army arrives.
 - **Lairbreakers** are sellswords, scholars and fortune-hunters who clear lairs for the relics and
   essences inside. They're chartered by Orm's tallymen, which means every lair broken is
-  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. *(Future: mercenary camps
-  and neutral lairbreaker units.)*
+  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. In the Swell they have
+  come to the Vale in whole companies: see the **Free Companies** ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
   monsters, and two invasions by keeping their heads down. Magi use them as the default shape for

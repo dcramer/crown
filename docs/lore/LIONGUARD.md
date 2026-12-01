@@ -85,7 +85,8 @@ Workshop, Chapel of Light, Mine Works, Ley Well.
 
 - **To seal it.** The Chapel wants every ley well in the Vale under a priest's hand, so no one can
   repeat the Sundering. (That the Chapel would then control the richest aether in the world is,
-  they say, a coincidence.)
+  they say, a coincidence.) The Wellwrought want exactly the same thing, and say they built the
+  wells in the first place, which is why the Chapel hates them more than it hates the Tuskborn.
 - **The essences.** The Swell is filling the Vale's pools. The houses want the essences that form
   there, to awaken more knights. The king wants them so he doesn't have to depend on the houses.
 - **The gold.** Wendmere is broke. The Vale's veins could pay for a generation.
