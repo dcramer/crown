@@ -113,11 +113,11 @@ export class Score {
     this.nextT = ctx.currentTime + 0.4;
   }
 
-  /** Briefly lower the score under a voice line. */
-  duckFor(sec: number) {
+  /** Briefly lower the score (to `depth`) under a call or an alert. */
+  duckFor(sec: number, depth = 0.6) {
     const t = this.s.ctx.currentTime;
     this.duck.gain.cancelScheduledValues(t);
-    this.duck.gain.setTargetAtTime(0.55, t, 0.05);
+    this.duck.gain.setTargetAtTime(depth, t, 0.05);
     this.duck.gain.setTargetAtTime(1, t + sec, 0.4);
   }
 
@@ -482,12 +482,12 @@ export class Score {
   }
 
   private snare(out: AudioNode, t: number, vol: number) {
-    this.s.noise(out, t, { vol, freq: 2600, dur: 0.13, type: 'bandpass', q: 0.8 });
+    this.s.noise(out, t, { vol, freq: 1900, dur: 0.13, type: 'bandpass', q: 0.8, color: 'pink' });
     this.s.tone(out, t, { vol: vol * 0.8, f0: 220, f1: 160, dur: 0.07, type: 'triangle', attack: 0.002 });
   }
 
   private shaker(out: AudioNode, t: number, vol: number) {
-    this.s.noise(out, t, { vol, freq: 6000, dur: 0.06, type: 'highpass', q: 0.7, attack: 0.02 });
+    this.s.noise(out, t, { vol, freq: 4200, dur: 0.06, type: 'bandpass', q: 0.8, attack: 0.02, color: 'pink' });
   }
 
   // ---- stingers -------------------------------------------------------------

@@ -121,7 +121,7 @@ export function openSettings(onClose?: () => void) {
       show();
     };
     // a sample of the effect level as you let go
-    inp.onchange = () => current()?.play(inp.dataset.k === 'voices' ? 'ack' : 'uiSelect');
+    inp.onchange = () => (inp.dataset.k === 'voices' ? current()?.sampleCall() : current()?.play('uiSelect'));
   });
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((inp) => {
     inp.onchange = () => {
