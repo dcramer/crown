@@ -62,8 +62,8 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
 - **Boars and bone.** Tusk Riders charge on war-boars from the Boar Pens. Skullflingers lob
   skulls (spiked, then burning, as the Bloodforge learns) over walls. Blastkin carry their own
   explosion to the enemy and are celebrated by name afterwards.
-- **Hexers** are the elders of Kesk's craft: Bronze-rank, wrinkled, and terrifying. Hex Bolt
-  withers, Bloodrage feeds a warrior the Mother's fury, and Kesk's Flies is exactly what it sounds like.
+- **Hexers** are the elders of Kesk's craft: Bronze-rank, wrinkled, and terrifying. Kesk's Loan
+  borrows the fresh dead back for one more fight, Bloodrage feeds a warrior the Mother's fury, and Kesk's Flies is exactly what it sounds like.
 - **Night raids.** They hit villages, wagons and wells in the dark, and are gone by dawn.
 - **Palisades, not walls.** Their bases are timber, hide, bone and earth: quick to raise, quick to
   burn, quick to raise again.

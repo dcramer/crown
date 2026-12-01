@@ -38,10 +38,21 @@ export interface FigureSpec {
   carry?: { gold: Part; lumber: Part };
   /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
   pack?: Record<View, Part>;
+  /** The summoned dead fall to bones: a collapsing heap, then the settled one, drawn on the foot line (no body, no blood). */
+  heap?: [Part, Part];
 }
 
 /** Infantry cell. */
 export const CELL = 24;
+
+/**
+ * The first full-doll row the walk's bob leaves still: the hips (or a rider's seat). Everything above it
+ * drops a pixel on the passing steps.
+ */
+export function bobRow(s: FigureSpec): number {
+  const size = s.mount ? MOUNT_CELL : CELL;
+  return s.mount ? size - 1 - s.mount.seat : size - 2 - (4 - (s.squat ? 1 : 0));
+}
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
@@ -49,12 +60,13 @@ export { MOUNT_CELL };
  * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
  * away from the viewer), which otherwise repeat the plain profile.
  */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up'; noBob?: boolean }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
   const m = s.mats;
-  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  // (`noBob`: the caller bobs the frame after the shrink; see bobRow)
+  const bob = !opts?.noBob && act === 'walk' && frame % 2 === 1 ? 1 : 0;
   // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
   let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
   const foot = size - 2;
@@ -165,6 +177,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
+  return d.render({ volume: true });
+}
+
+/** A heap frame (FigureSpec.heap) on the infantry cell. */
+export function heapFrame(s: FigureSpec, settled: boolean): Pix {
+  const d = new Doll(CELL, CELL);
+  d.put(s.heap![settled ? 1 : 0], CELL / 2, CELL - 2, s.mats, 0);
   return d.render({ volume: true });
 }
 
@@ -283,17 +302,20 @@ export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(tru
 /** A short bow (the Thornwild's): half the longbow's height, so the two archers aren't one silhouette. */
 export const shortbow: [Part, Part, Part] = [longbow(false, false, true, 11), longbow(true, true, false, 11), longbow(false, false, false, 11)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
+// the cast: the staff lifted high, then planted with a thump (swung level, its 1px haft fell between the
+// shrink's kept rows and the caster was left holding an orb in mid-air)
+const shaft16 = Array(16).fill('.d.');
 export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
-  P(1, 13, ...top, '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
-  P(1, 6, ...top.map((r) => '...' + r), '....d.', '...d..', '...d..', '..d...', '.d....', '.d....'),
-  P(3, 2, '.........' + top[0], '.........' + top[1], 'ddddddddd' + top[2], '.........' + top[3]),
+  P(1, 13, ...top, ...shaft16),
+  P(1, 16, ...top, ...shaft16),
+  P(1, 12, ...top, ...shaft16),
 ];
 /** The hexer's staff: a horned skull with glowing eyes on a tall haft. */
 const SKULL = ['.nnn.', 'nenen', '.nnn.', '.ndn.'];
 const skullStaff: [Part, Part, Part] = [
   P(2, 13, ...SKULL, ...Array(16).fill('..d..')),
-  P(1, 6, ...SKULL.map((r) => '..' + r), '....d..', '...d...', '...d...', '..d....', '.d.....', '.d.....'),
-  P(3, 2, ...SKULL.map((r, j) => (j === 2 ? 'ddddddddd' : '.........') + r)),
+  P(2, 16, ...SKULL, ...Array(16).fill('..d..')),
+  P(2, 12, ...SKULL, ...Array(16).fill('..d..')),
 ];
 /** A miner's pick held upright, its curved head at face height. */
 export const pick: [Part, Part, Part] = [
@@ -336,23 +358,25 @@ export const MARAUDER: FigureSpec = {
   handX: -6,
   mats: { h: R.dark, o: R.orc, t: R.team, a: R.hide, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
   // (horns a pixel past the helm, not out to the cell's edge: as wide as his body he looked a chibi toy)
-  // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
+  // the chin rests on a dark collar (sunk a row into the shoulders, he had no head): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
     // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
     // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
-    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
-    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
-    side: P(3, 6, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    // (the tusks two pixels thick where they leave the jaw: at one they were lost at play scale)
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
+    up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
+    side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
   },
-  // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
+  // spiked black pauldrons over thick bare arms; a dark hide jerkin, a team mantle and a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
   torso: {
-    // a team sash slung shoulder to hip over the hide jerkin (a 6-wide plate split by the diagonals'
-    // dark centre read as two glowing eyes on a box)
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttaaaaafhhh', 'oookaattaaaakooo', 'aaakaaaattaakaaa', 'oookaaaaaattkooo', '....tttttttt....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfaaaaattfhhh', 'oookaaaattaakooo', 'aaakaattaaaakaaa', 'oookttaaaaaakooo', '....tttttttt....'),
-    side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
+    // a dark hide collar under the jaw, then a team mantle across the shoulders and a team kilt below a
+    // leather belt (his head sank into an olive chest, a headless box; a sash slung corner to corner read
+    // on the red side as sword cuts)
+    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    side: P(5, 0, '.nhnhaaa..', 'nhhhtttta.', 'hhhhaaaaa.', '.aaaaaaaa.', '.abbbbbba.', '.tttttttt.'),
   },
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
   arm: P(2, 4, 'nhnh', 'hhhh', 'tttt', 'ttt.', 'ooo.'),
@@ -662,29 +686,155 @@ export const OLD_TUSK: FigureSpec = {
   mats: {
     ...MARAUDER.mats,
     // a weathered hide a step lighter than the Brutes', so her bone-studded mantle and ringed tusks show
-    h: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
+    // (the hood a step darker than the mantle: in one hide her head merged into her shoulders)
+    h: [0x2e261e, 0x463a2e, 0x5e4e3e, 0x766452],
     a: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
-    i: R.iron,
+    // (the maul head in bright steel, so it carries at play zoom like the Brute's axe)
+    i: R.steel,
     y: [0x8a8a80, 0xa8a89c, 0xc4c4b6, 0xd8d8cc],
     r: [0x3a0c0a, 0x4e1210, 0x5a1410, 0x5a1410],
   },
+  // tusks two pixels thick curving up and out from the jaw corners, a red ring round each, a gap of air
+  // between them and the mantle (one-pixel tusks on the jaw's edge merged into the mantle's bone studs)
   head: {
-    down: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhoyooyohh', 'hooooooooh', 'nooOOOOoon', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
-    up: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhhhhhhhhh', 'hhhhhhhhhh', 'nhhhhhhhhn', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
-    side: P(4, 6, '.hhhhh....', 'hhhhhhh...', 'hhhhhoy...', 'hhhooooo..', 'hhoooOOn..', '.hoooooon.', '........r.', '........n.', '........r.'),
+    down: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hoyooyoh.nn', 'rr.hooooooh.rr', '.nnoOOOOOOonn.', '..nnoooooonn..', '....oooooo....'),
+    up: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hhhhhhhh.nn', 'rr.hhhhhhhh.rr', '.nnhhhhhhhhnn.', '..nnoooooonn..', '....oooooo....'),
+    side: P(4, 5, '.hhhhh.....', 'hhhhhhh....', 'hhhhhoy..nn', 'hhhooooo.rr', 'hhoooOOonn.', '.hoooonnn..', '..oooo.....'),
   },
   torso: {
     // the mantle: hide studded with bone across her shoulders, over the oxblood sash
     // (a column wider each side than a Brute's: a champion, broad and stooped, should outweigh her clan)
     down: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaattaaaaafaaaa', 'aoookaattaaaakoooa', 'aaaakaaaattaakaaaa', '.oookaaaaaattkooo.', '.....tttttttt.....'),
-    up: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaaaaaaaaaaaaaa', 'aoookaaaaaaaakoooa', 'aaaakaaaaaaaakaaaa', '.oookaaaaaaaakooo.', '.....tttttttt.....'),
-    side: P(5, 0, 'nanaaaa...', 'aaaatttaa.', 'aaaatttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
+    // (the sash across her back too: from behind it hid under her hips and she carried no colour)
+    up: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaaaaaaaaaaaaaa', 'aoookaattaaaakoooa', 'aaaakaaaattaakaaaa', '.oookaaaaaattkooo.', '.....tttttttt.....'),
+    side: P(5, 0, 'nanattta..', 'aaaatttaa.', 'aaaatttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
   },
   arm: P(2, 4, 'aaaa', 'oooo', 'tttt', 'ooo.', 'ooo.'),
   weapon: maul,
-  // a war-drum on her hip: hide head, bone rim, a red band
+  // a trophy pole on her back, a skull over a team pennant, standing above her head: the champion's
+  // outline (a war-drum at her hip read as a hubcap, and she stood no taller than her clan)
+  pack: {
+    down: P(-5, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
+    side: P(6, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
+    up: P(9, 10, '.nnn..', '.knk..', '..nttt', '..dttt', '..dtt.', '..dt..', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...', '..d...'),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Lionguard Herald: the spy nobody stops. A serf's build in a borrowed undyed smock and a flat cap
+// (no team hood: the serf's is his mark), a satchel on the hip and a clipboard held to the chest. Team
+// colour only in a small cloth patch, so he passes in a crowd of the other side's workers.
+
+/** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
+const clipboard: [Part, Part, Part] = [
+  // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
+  P(2, 3, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
+  P(2, 5, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
+  P(0, 1, '..ii.', 'dnnnn', 'dnkkn', 'ddddd'),
+];
+
+export const HERALD: FigureSpec = {
+  squat: true,
+  mats: { p: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.cloth, s: R.skin, n: R.bone, i: R.iron, d: R.wood },
+  head: {
+    // a team band round the cap, seen from every side (the breast patch hid behind his arm in profile)
+    // (the band on the crown of the cap, a brim row of leather under it: at the brim, right over the eyes,
+    // it read as a blindfold)
+    down: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.ssssss.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..pppp...', '.tttttt..', 'ppppppppp', '..ssssss.', '..ssssks.', '...ssss..'),
+  },
+  // the satchel strap across the smock, a team patch sewn on the breast
+  torso: {
+    down: P(5, 0, '..bccccc..', '.ccbcttcc.', 'cccbcttccc', 'ccccbccccc', 'cccccbcccc', 'sscccccbss'),
+    up: P(5, 0, '..ccccbc..', '.ccccbccc.', 'ccccbccccc', 'cccbcccccc', 'ccbccccccc', 'sscccccccs'),
+    side: P(3, 0, '.bccc..', 'cbcttc.', 'ccbttc.', '.ccbcc.', '.cccbc.', '.ccccc.'),
+  },
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  weapon: clipboard,
+  pack: {
+    down: P(-4, -3, 'bbb.', 'bbbb', 'bbbb'),
+    side: P(6, -3, '.bbb', 'bbbb', 'bbbb'),
+    up: P(5, -3, '.bbb', 'bbbb', 'bbbb'),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Tuskborn Borrowed Dead (Kesk's Loan): a skeleton in whatever it died in, anyone's gear, rusted and
+// ill-fitting: a kettle helm slipped over one eye, one rusted pauldron and half a breastplate, a notched
+// sword. Hunched, with the waist a bare spine. Team colour is a scrap of grave-cloth at the hips and a
+// rag tied on the arm. It is summoned, so it dies into a heap of bones, not a pool of blood.
+
+const RUST = [0x3a2418, 0x5a3e26, 0x7a5a36, 0x94703e];
+const PITTED = [0x3a3430, 0x5a4e44, 0x7a6a5a, 0x948270];
+/** Grave-cold bone: cooler and greyer than the living's bone trim (in warm bone it read as a peasant in a tunic). */
+const DEADBONE = [0x5e5e58, 0x88887e, 0xb0aea2, 0xd0cec0];
+
+export const BORROWED: FigureSpec = {
+  build: 'lean',
+  mats: { n: DEADBONE, r: PITTED, t: R.team, l: DEADBONE, b: RUST, w: PITTED, g: RUST, d: R.wood },
+  head: {
+    down: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.kknnkkn', '.kknnkkn', '..nknk..'),
+    up: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.nnnnnnn', '.nnnnnnn', '..nnnn..'),
+    side: P(2, 5, '.rr....', 'rrrrn..', 'nnnnnn.', 'nnnkkn.', 'nnnkkn.', '.nnknkn'),
+  },
+  torso: {
+    // ribs: bone bars with black between them, the waist a bare spine (a solid torso read as a tunic)
+    down: P(4, 0, '.rrnnnn.', 'rrrknknn', 'rrnnnnnn', '.nkknkn.', '..kntk..', '.tttttt.'),
+    up: P(4, 0, '.nnnnrr.', 'nnnnnrrr', 'nknknkrr', '.nnnnnn.', '..knnk..', '.tttttt.'),
+    side: P(3, 0, '.rrnn..', 'rrrknn.', '.rnnnn.', '.nkknn.', '..knk..', '.tttt..'),
+  },
+  arm: P(1, 4, 'rr', 'tt', '.n', '.n', 'nn'),
+  // the notched sword hangs point-down at rest, dragged (held up like a soldier's, every Borrowed Dead
+  // seemed to be cheering); raised and struck as anyone's
+  weapon: [P(1, 1, '.d.', 'gdg', '.w.', '.w.', '.w.', '.w.', '.w.'), sword[1], sword[2]],
+  heap: [
+    P(6, 5, '....rrr.....', '...rnnnr....', '...nknkn.n..', '.n..nnnnnn..', 'nnnttttnn.nn', '.nn.tt.nnnn.'),
+    P(6, 4, '.....rrr....', '....rnnnn...', '.nn.nknkn.n.', 'nnnnnttnnnnn', '.n.nnttttn.n'),
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Lionguard Chapel Friar: round and earnest, tonsured, in a coarse undyed habit belted with rope and a
+// small team scapular down the front. The handbell in one hand, an open hymnal in the other; his "attack"
+// is the hymn: the bell rung overhead, mouth open in song.
+
+const HABIT = [0x3e342a, 0x5a4c3c, 0x76664e, 0x928062];
+const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
+
+/** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
+const handbell: [Part, Part, Part] = [
+  // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
+  P(1, 4, '.g.', 'ggg', 'ggg', 'gkg', '.d.'),
+  P(1, 7, '.g.', 'ggg', 'ggg', 'gkg', '.d.', '.d.', '.d.', '.d.'),
+  P(1, 6, '..gg', '.ggg', 'gggk', 'gg..', '.d..', '.d..', 'd...'),
+];
+
+export const FRIAR: FigureSpec = {
+  build: 'stout',
+  handX: -5,
+  mats: { c: HABIT, y: ROPE, t: R.team, s: R.skin, h: R.leather, g: R.gold, d: R.wood, n: R.bone, b: R.leather, l: HABIT },
+  head: {
+    // the tonsure: a bald crown over a fringe of hair; the mouth open in song
+    down: P(3, 5, '.ssss.', 'hhhhhh', 'hksskh', 'hssssh', '.skks.', '..ss..'),
+    up: P(3, 5, '.ssss.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.', '..ss..'),
+    side: P(3, 5, '.sss...', 'hhhhh..', 'hhhsks.', 'hhsssss', '.hsskk.', '..sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccc' + 'tt' + 'cccc', 'sccccccccs'),
+    up: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccccccccc', 'sccccccccs'),
+    // (the scapular over the shoulder too: in profile the bell arm hid its front)
+    side: P(3, 0, '.cttc..', 'ccttct.', 'cccctt.', 'yyyyyy.', 'cccctt.', '.ccccc.'),
+  },
+  // the habit to the ankles, the rope's end hanging at the front
+  // (sandals under the hem, not a dark band across it: with one he knelt on a plinth)
+  robe: P(5, 4, '.ccccycc..', '.ccccycc..', '.cccccccc.', 'cccccccccc', 'ccbbccbbcc'),
+  // a team cuff on the sleeve: in profile the bell arm hid the scapular
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'tt', 'ss'),
+  weapon: handbell,
+  // the open hymnal in the off hand
   shield: {
-    front: P(2, -2, '.nnn.', 'nhhhn', 'nrrrn', 'nhhhn', '.nnn.'),
-    side: P(1, -2, 'nn', 'hr', 'hr', 'nn'),
+    front: P(3, 0, 'nnnnnn', 'nknnkn', 'nnbbnn'),
+    side: P(1, 0, 'nn', 'nn', 'bn'),
   },
 };

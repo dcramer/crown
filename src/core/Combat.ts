@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
-import { shotSprite } from '../fx/factionFx';
-import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
+import { boltSprite, shotSprite } from '../fx/factionFx';
+import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, type Faction, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
@@ -9,13 +9,14 @@ import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
-import { BREACH, breachTarget } from './Lionguard';
-import { bloodDrum } from './Tuskborn';
+import { BREACH, breachTarget, startHymn } from './Lionguard';
+import { bloodDrum, kesksLoan } from './Tuskborn';
+import { burning } from './fire';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
-type PKind = ProjectileKind | 'fireball' | 'hex';
+type PKind = ProjectileKind | 'fireball';
 
 interface Projectile {
   kind: PKind;
@@ -68,15 +69,14 @@ export class Combat {
   private list: Projectile[] = [];
   private areas: Area[] = [];
   private runes: Rune[] = [];
-  private geos: Partial<Record<PKind, () => THREE.Object3D>>;
+  private geos: Partial<Record<PKind, (f: Faction) => THREE.Object3D>>;
 
   constructor(private game: Game) {
     const orient = (m: THREE.Mesh) => ((m.userData.orient = true), m);
     this.geos = {
       arrow: () => orient(objectSprite('arrow', 16, 16)),
       spear: () => orient(objectSprite('spear', 0, 0)),
-      bolt: () => objectSprite('fireball', 32, 0),
-      hex: () => objectSprite('fireball', 48, 0),
+      bolt: (f) => boltSprite(f),
       fireball: () => objectSprite('fireball', 0, 0),
       boulder: () => shotSprite('boulder'),
       skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
@@ -104,7 +104,7 @@ export class Combat {
         g.fx.breath(from, tmp);
         g.sound.play('fire', attacker.pos);
       }
-      target.damage(damage(target), attacker);
+      burning(() => target.damage(damage(target), attacker));
       return;
     }
     const end = target.aimPoint(new THREE.Vector3(), srand);
@@ -115,7 +115,8 @@ export class Combat {
       end.x += dsin(a) * TILE * 0.8;
       end.z += dcos(a) * TILE * 0.8;
     }
-    const dist = from.distanceTo(end);
+    // flight time from where the shooter stands, never from its model (muzzle, height): rules don't read art
+    const dist = dhypot(end.x - attacker.pos.x, end.z - attacker.pos.z);
     const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
     const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
     this.add({ kind, start: from.clone(), end, target: miss ? null : target, homing: !miss && kind !== 'boulder' && kind !== 'skull' && kind !== 'cannon', attacker, damage, splash, dur: Math.max(0.15, dist / speed), arc });
@@ -126,14 +127,14 @@ export class Combat {
   /** Siege attack-ground. */
   launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
     const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
-    const dist = from.distanceTo(end);
+    const dist = dhypot(x - attacker.pos.x, z - attacker.pos.z);
     this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
     this.game.sound.play('catapult', attacker.pos);
   }
 
   private add(o: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> & { basic?: number }) {
     const make = this.geos[o.kind];
-    const mesh = make ? make() : null;
+    const mesh = make ? make(o.attacker.faction) : null;
     if (mesh) {
       this.game.scene.add(mesh);
     }
@@ -154,20 +155,14 @@ export class Combat {
     switch (spell) {
       case 'fireball': {
         const end = new THREE.Vector3(x, g.map.heightAt(x, z) + 0.3, z);
-        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: from.distanceTo(end) / 16, arc: 1.5 };
+        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 16, arc: 1.5 };
         this.add(p);
         const last = this.list[this.list.length - 1];
         last.onImpact = (pt) => {
           g.fx.explosion(pt, 1.4, caster.faction);
           g.sound.play('boom', pt);
-          this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null);
+          burning(() => this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null));
         };
-        break;
-      }
-      case 'hexbolt': {
-        if (!target) return;
-        const end = target.aimPoint(new THREE.Vector3(), srand);
-        this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: from.distanceTo(end) / 15, arc: 0.5 });
         break;
       }
       case 'blizzard':
@@ -264,8 +259,17 @@ export class Combat {
         this.areas.push({ kind: 'charge', target: b, x: caster.pos.x, z: caster.pos.z, r: 0, waves: 1, interval: BREACH.fuse, t: BREACH.fuse, dmg: BREACH.damage, team: caster.team, source: caster });
         break;
       }
+      case 'convert':
+        if (target instanceof Unit) startHymn(caster, target);
+        break;
       case 'blooddrum':
         bloodDrum(caster, sp.radius! * TILE);
+        break;
+      case 'kesksloan':
+        if (!kesksLoan(caster, x, z, sp.radius! * TILE)) {
+          caster.mana += g.manaCost(sp.mana);
+          g.notify(caster.team as 0 | 1, 'No fresh dead there to borrow', 'warn');
+        }
         break;
       case 'appraise':
       case 'paywounded':
@@ -318,9 +322,11 @@ export class Combat {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
         else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.streak(p.pos, p.attacker.faction);
-        else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.trail(p.pos, p.kind, p.attacker.faction);
+        else if (p.kind === 'bolt') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
+      // it lands exactly where the sim aimed it: the start (a model's muzzle, built with Math.sin) only draws the arc
+      p.pos.copy(p.end);
       this.list.splice(i, 1);
       if (p.mesh) g.scene.remove(p.mesh);
       this.impact(p, vis);
@@ -397,7 +403,7 @@ export class Combat {
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
       g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
       g.sound.play('boom', p.pos);
-    } else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.boltHit(p.pos, p.attacker.faction);
+    } else if (p.kind === 'bolt') g.fx.boltHit(p.pos, p.attacker.faction);
     else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction);
     if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }

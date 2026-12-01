@@ -39,7 +39,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 4 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
 2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 10% of its health.
-3. **Necromancy** (stage 4). Corpses lie for 40 s in a sim-side list with deterministic ids, despawned on game time. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
+3. **Necromancy** (built). Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`): a sim-side list in order of death with ids counting up, kept 40 s of game time; the summoned, the borrowed and the Wellwrought's wrought never enter it. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
 **Economy:** the shared flow economy, cheap to spend. **Night:** theirs. **Magic:** hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Bloodsworn Riders (Rune Trap). **Map twists:** they raid wagons and villages in the dark.
 
@@ -54,7 +54,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | `siege` | Skullflinger | Range 7, splash 1.6. |
 | `caster` | Hexer | Kesk's Loan (stage 4), Bloodrage, Kesk's Flies. |
 | `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
-| new | **Borrowed Dead** (stage 4) | Raised corpses: 50 hp, 40 s. |
+| `borrowed` | **Borrowed Dead** (built) | Raised corpses: 50 hp, 40 s, Light/Blade. |
 
 **Buildings and defences.** Drum Hall → Tusk Hold → Citadel.
 - **Storm Totem** (built; replaces the Brazier Tower as the Lookout's second upgrade, +50 aether). Every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last. Each strike costs 2 aether; with none it falls silent (`stormStrike` in `src/core/Tuskborn.ts`). It borrows the Brazier Tower's sprite until its own art lands; the arc effect is with fx-hud.
@@ -63,16 +63,16 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Champion and ultimate
 
 - **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Mail, Blade.
-- **The Great Tusker** (ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply).
-  - 1800 hp, armour 6, speed 1.0. A tusk sweep (40, splash 1), and howdah spears (range 4, hits air).
-  - **Tramples** infantry: 30 damage and a shove to each foot soldier it walks through.
+- **The Great Tusker** (built: `tusker`, Plate/Siege; ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply), one at a time.
+  - 1800 hp, armour 6, speed 1.0. A tusk sweep (about 40; every foe on the ground within a tile of its target takes the blow, `sweep`). The howdah spears (range 4, hits air) are not yet built.
+  - **Tramples** foot soldiers: it ignores spacing with them and walks through; each one it passes takes 30, at most once a second (`tuskerTick`).
   - **Self-repairs** at 8 hp/s up to half health after 5 s unhit.
   - **Drum aura:** allies within 5 tiles strike 15% harder.
-  - **Fire panics it:** it stampedes for 3 s in a direction drawn from `srand()` inside its sim update (never on a frame path), trampling friend and foe.
+  - **Fire panics it:** a blow dealt inside `burning()` (the shared fire tag in `src/core/fire.ts`: Ashby's Fire, drake breath) sends it stampeding for 3 s toward a point drawn from `srand()` in the sim's damage path (`panic`), trampling friend and foe.
 
 ## Homage
 
-**The Rout** (Total War): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout.
+**The Rout** (built; Total War): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout. `routCheck` in `Tuskborn.ts`, on each Tuskborn blow that leaves a foe below a quarter of its health; a routed unit refuses orders (`Unit.command`) until it stops running.
 
 ## Counters and weaknesses
 

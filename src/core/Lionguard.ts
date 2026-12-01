@@ -7,8 +7,9 @@ import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
-import { NEUTRAL, type Team } from './defs';
+import { NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
+import { announce } from './announce';
 
 /** Sun's Watch: in full day the Lionguard's line stands a little harder. */
 export function sunsWatch(u: Unit) {
@@ -97,3 +98,147 @@ export function breachTarget(g: Game, caster: Unit, x: number, z: number, r: num
 
 /** The charge: 400 after a three-second fuse. */
 export const BREACH = { fuse: 3, damage: 400 };
+
+// ---------------------------------------------------------------------------
+// The Colossus of Saint Oswy
+
+/** Serfs on the site at once (the first inside, the rest beside it); its scaffold's share of the walker's health; its mending. */
+export const COLOSSUS = { crew: 8, scaffold: 0.25, mend: 4, mendR: 5 };
+const crews = new WeakMap<Building, { t: number; n: number }>();
+
+/** Only one Colossus (walking or rising) per side. */
+export function colossusAllowed(g: Game, team: Team) {
+  const p = g.players[team];
+  return !p.units.some((u) => !u.dead && u.key === 'colossus') && !p.buildings.some((b) => !b.dead && b.key === 'colossus');
+}
+
+/** The foundation stone is laid: every side hears the bells and sees where. */
+export function colossusLaid(b: Building) {
+  announce(b.game, {
+    x: b.cx,
+    z: b.cz,
+    text: 'Bells in the Vale: the Lionguard are raising a Colossus',
+    textFor: (t) => (b.game.allied(t, b.team) ? 'The foundation stone is laid: raise the Colossus with every Serf you can spare' : 'Bells in the Vale: the Lionguard are raising a Colossus'),
+    kind: 'warn',
+    reveal: 20,
+    r: 6,
+  });
+}
+
+/** A Serf beside the site lends a hand (Serfs raise it together, up to the crew). False when the crew is full. */
+export function assistColossus(b: Building, dt: number) {
+  const g = b.game;
+  let c = crews.get(b);
+  if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
+  if (c.n >= COLOSSUS.crew - 1) return false;
+  c.n++;
+  b.construct(dt);
+  return true;
+}
+
+/** Raised: the scaffold falls away and the Colossus walks; the crew goes back to work. */
+export function colossusRise(b: Building) {
+  const g = b.game;
+  const team = b.team as Team;
+  for (const u of g.players[team].units) if (!u.dead && u.order.type === 'build' && u.order.key === 'colossus') u.command({ type: 'idle' });
+  b.wither();
+  g.spawnUnit('colossus', team, 'crown', b.cx, b.cz);
+}
+
+/** Those who fight beside the Colossus mend. */
+export function colossusTick(u: Unit, dt: number) {
+  const g = u.game;
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, COLOSSUS.mendR * TILE + 2)) {
+    if (e === u || e.dead || e.kind !== 'unit' || !g.allied(e.team, u.team) || e.hp >= e.maxHp || e.distTo(u.pos.x, u.pos.z) > COLOSSUS.mendR * TILE) continue;
+    e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The Herald
+
+/** What a Herald takes from a seat, how long a tower stays blind, how long a building's ground stays seen. */
+export const HERALD = { steal: 0.15, stealMax: 500, blind: 30, reveal: 30, revealR: 8, deed: 3 };
+
+/** Nobody bothers the man with the clipboard, until he is caught at it: mid-deed, anyone may strike him. */
+export const heraldHidden = (u: Unit) => u.key === 'herald' && !(u.deedOn && !u.deedOn.dead);
+
+/** The Herald's deed takes a few seconds at the building; done, he infiltrates it. */
+export function heraldDeed(h: Unit, b: Building) {
+  if (h.deedOn !== b) {
+    h.deedOn = b;
+    h.deedAt = h.game.time + HERALD.deed;
+    return;
+  }
+  if (h.game.time >= h.deedAt) infiltrate(h, b);
+}
+
+/**
+ * A Herald walks into a foe's building and is spent: from a seat it robs the treasury, a tower it blinds, and
+ * anything else it reports on (the ground around it stays seen for a while).
+ */
+export function infiltrate(h: Unit, b: Building) {
+  const g = h.game;
+  if (b.dead || b.team === NEUTRAL || g.allied(b.team, h.team)) return;
+  const me = g.players[h.team as Team],
+    them = g.players[b.team as Team];
+  if (b.def.seat) {
+    const take = Math.min(HERALD.stealMax, Math.floor(them.gold * HERALD.steal));
+    them.gold -= take;
+    me.gold += take;
+    g.notify(h.team as Team, `The Herald came back with ${take} gold`, 'good');
+    g.notify(b.team as Team, `A stranger with a clipboard left the ${b.name}, and so did ${take} gold`, 'bad');
+  } else if (b.def.weapon) {
+    b.blindUntil = g.time + HERALD.blind;
+    g.notify(h.team as Team, `The ${b.name} is blind for ${HERALD.blind} seconds`, 'good');
+    g.notify(b.team as Team, `The ${b.name} has gone blind`, 'bad');
+  } else g.notify(h.team as Team, `The Herald reports on the ${b.name}`, 'good');
+  g.sites.sights.push({ team: h.team as Team, x: b.cx, z: b.cz, r: HERALD.revealR, until: g.time + HERALD.reveal });
+  h.wither();
+}
+
+// ---------------------------------------------------------------------------
+// The Chapel Friar
+
+/** The hymn's length, and how far the singer and the foe may drift apart before it breaks (tiles). */
+export const HYMN = { time: 6, reach: 7 };
+
+/** Who can be sung over: soldiers and workers on the ground; not champions, beasts, machines or the summoned. */
+export function hearsHymn(t: Unit) {
+  return !t.dead && t.domain === 'land' && t.team !== NEUTRAL && !t.def.hero && !t.def.monster && !t.def.lifetime && t.key !== 'critter' && !(t.faction === 'well' && t.key !== 'worker');
+}
+
+/** The friar starts to sing at a foe (Combat's convert cast). */
+export function startHymn(f: Unit, t: Unit) {
+  if (!hearsHymn(t)) {
+    f.mana += f.game.manaCost(SPELLS.convert.mana);
+    f.game.notify(f.team as Team, 'That one will not listen', 'warn');
+    return;
+  }
+  f.hymnOn = t;
+  f.hymnFrom = f.game.time;
+}
+
+/** Each tick a singing friar keeps on; a blow on him, a dead or distant foe ends it; the last verse turns the foe. */
+export function hymnTick(f: Unit) {
+  const t = f.hymnOn;
+  if (!t) return;
+  const g = f.game;
+  if (t.dead || f.lastHitTime >= f.hymnFrom || t.distTo(f.pos.x, f.pos.z) > HYMN.reach * TILE || g.allied(t.team, f.team)) {
+    f.hymnOn = null;
+    return;
+  }
+  if (g.time - f.hymnFrom < HYMN.time) return;
+  f.hymnOn = null;
+  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill)
+  const u = g.spawnUnit(t.key, f.team as Team, t.faction, t.pos.x, t.pos.z, t.heading);
+  u.hp = Math.min(u.maxHp, t.hp);
+  u.mana = t.mana;
+  if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
+  g.notify(t.team as Team, `A ${t.name} has gone over to the Lionguard`, 'bad');
+  t.hp = 0;
+  t.dead = true;
+  t.setSelected(false);
+  g.deselect(t);
+  t.dispose();
+}

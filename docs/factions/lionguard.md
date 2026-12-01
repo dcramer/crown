@@ -54,8 +54,8 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `siege` | Mangonel | Slower (shared range). |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
-| new | **Herald** (stage 4) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. |
-| new | **Chapel Friar** (homage) | Converts a foe after a 6 s chant. Damage breaks it; champions, ultimates and monsters can't be turned. 40 hp. |
+| `herald` | **Herald** (built; Barracks, needs the Keep, 600 gold) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. | It picks no fights of its own (`infiltrate` in `Lionguard.ts`; `findTarget` and the AI's focus-fire skip it). Not yet built: looking like the foe's own worker on their screen (a per-viewer model would have to keep the same height, or lockstep desyncs).
+| `friar` | **Chapel Friar** (built; homage; Chapel of Light, 700 gold + 100 aether) | **Hymn of Turning** (`convert`, 150 aether, range 5): sings at one foe for 6 s; a blow on the friar, a dead foe or one more than 7 tiles off breaks it. At the last verse the foe comes over as it is (its people, its wounds), not as a death: no corpse, no kill (`startHymn`, `hymnTick`). Champions, ultimates, beasts, the Wellwrought's machines and the summoned don't listen. 40 hp, no weapon. The AI keeps two and sings at the dearest foe it has seen in reach. |
 
 **Buildings and defences.** Marshal's Hall → Keep → Castle, and the full tower line.
 - **Wardstone** (built; 2×2; needs a Barracks; 600 gold + 50 aether). A dome reaching 2.5 tiles out from the stone, in which allies take 40% less from any blow struck from range: arrows, shot, bolts, breath, spells and towers. Melee is untouched. It drains 0.15 aether/s and goes dark when the treasury has none (`wardstoned` in `src/core/Lionguard.ts`, applied in `Entity.damage`). The sprite is a stand-in until the building art lands; the dome effect is with fx-hud.
@@ -64,9 +64,12 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 ## Champion and ultimates
 
 - **The Lion Knight** (built: `lionknight`; champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave: foot soldiers within a tile of her target take two-fifths (`cleave`). **Breaching Charge** (60 aether, cast at a point within 3 tiles): powder against the nearest enemy building there, bursting for 400 after 3 s (a `charge` area in Combat; refunds if there's no building). No regeneration. Plate, Blade.
-- **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
-  - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
-  - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.
+- **The Colossus of Saint Oswy** (built: building and unit key `colossus`; ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
+  - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether), and every side hears the bells (`colossusLaid`, via `announce`) and sees the site for 20 s. One per side, rising or walking.
+  - It rises over 180 s of one Serf's work; the first Serf works inside and up to seven more work from beside the site, each adding the same again (`assistColossus`). Four Serfs raise it in about 45 s.
+  - Its scaffold holds only a quarter of the walker's health (750) until it rises.
+  - Raised (`colossusRise`): 3000 hp, armour 10, speed 0.55, Fortified/Siege fists that can't hit fliers. Allies within 5 tiles mend 4 hp/s. It paths on a land map without bridges (`Game.heavyPath`), so it keeps to the fords.
+  - Not yet built: garrisoning 6 Longbowmen (+1 range) and walking through walls.
 
 ## Counters and weaknesses
 
@@ -106,5 +109,9 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 | + Lanterns keep 75% (was 85%), Sun's Watch on Halberdiers only, Mangonel shared range | **25–23** | **29–17** | (28–19, unchanged by these) |
 
 | Stage 3a on main with the reach fix (c75870e), AI intel and the Thornwild buff (0470d01): Lion Knight and Old Tusk in; Knights shared hp, Halberdier 72, cleave 40%, Tuskborn blood 10%, Tusk Rider 100 hp | **27–20** | **23–25** | **30–17** |
+| Stage 3b: the Colossus of Saint Oswy and the Great Tusker in (AI lays the Colossus with four Serfs, raises a Tusker at the Citadel); AI reads only its side's intel | **21–26** | **27–19** | **29–19** |
+| Stage 4: Kesk's Loan (replacing Hex Bolt) and the Herald | **24–24** | **22–25** | **30–17** |
+| Shots off the model (c3b0334), Herald counterplay | **26–20** | **22–26** | **29–17** |
+| Homages: the Chapel Friar and the Rout | **29–19** | **23–24** | **24–23** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).

@@ -20,7 +20,8 @@ interface UnitSpriteSpec {
   ay: number;
   frames?: FrameSet[];
 }
-import { crop, sealed, sheet as mwSheet, toTeamHue } from './mw';
+import { crop, sealed, sheet as mwSheet, toTeamHue, LIGHT_CYAN } from './mw';
+import { R } from './doll';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
 import { P, TEAM_RAMPS } from './palette';
@@ -169,7 +170,7 @@ const quad = new THREE.PlaneGeometry(1, 1);
 // flame would otherwise always be dimmed by a 50% building shadow drawn after it.
 // a flyer's shadow: a soft darkening of the ground, no team ring (a ring with nothing over it read as the
 // marker of a unit that had vanished; a black disc read as a pit)
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.28, depthWrite: false, depthTest: false });
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.26, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
   g.rotateX(-Math.PI / 2);
@@ -291,7 +292,7 @@ function teamNight(team: number): THREE.Color | null {
   let tc: THREE.Color | null = null;
   if (team < TEAM_RAMPS.length) {
     const hsl = { h: 0, s: 0, l: 0 };
-    tc = new THREE.Color().setHex(TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
+    tc = new THREE.Color().setHex(team === 0 ? LIGHT_CYAN[3] : team === 1 ? R.team[3] : TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
     tc.getHSL(hsl, THREE.LinearSRGBColorSpace);
     for (let l = 0.7; l > 0.3; l -= 0.02) {
       tc.setHSL(hsl.h, Math.min(Math.max(hsl.s, 0.55), 0.7), l, THREE.LinearSRGBColorSpace);
@@ -306,22 +307,27 @@ function teamNight(team: number): THREE.Color | null {
 function unitShadow(w: number, team: number) {
   let tex = unitShadowTexs.get(team);
   if (!tex) {
-    const p = new Pix(14, 6);
-    const ramp = TEAM_RAMPS[team] ?? TEAM_RAMPS[0];
-    // a dark edge outside a bright team band, the shadow inside it: the band reads by contrast on
-    // grass and dirt alike (a lone mid-tone band matched the grass's value, 1.05:1)
+    let p = new Pix(14, 6);
+    // an ink edge outside a band in the side's own cloth colour (the units' cyan or red, sides 2-7 re-hued
+    // from cyan), the shadow inside it: the band reads by contrast on grass and dirt alike (a lone
+    // mid-tone band matched the grass's value, 1.05:1; edged in the team's own dark, the red ring sank
+    // into brown dirt, and the steel-blue band was not the cyan the units wore)
     if (team !== NEUTRAL) {
-      p.ellipse(7, 3, 7, 3, ramp[1]);
-      p.ellipse(7, 3, 6.4, 2.5, ramp[4]);
+      p.ellipse(7, 3, 7, 3, 0x1a1612);
+      p.ellipse(7, 3, 6.4, 2.5, team === 1 ? R.team[2] : LIGHT_CYAN[2]);
     }
     // (a dark green-brown, not near-black: feet and the base merged into one black slab)
-    p.ellipse(7, 3, team !== NEUTRAL ? 5.2 : 7, team !== NEUTRAL ? 1.7 : 3, 0x24301e);
+    // (the band a little thinner and the shadow a step lighter: thick, over a near-black fill, a fight was
+    // a carpet of team pucks with legless figures on them)
+    p.ellipse(7, 3, team !== NEUTRAL ? 5.6 : 7, team !== NEUTRAL ? 1.9 : 3, 0x2c3824);
+    if (team !== NEUTRAL && team > 1) p = toTeamHue(p, team);
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);
   }
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
-  // after dusk the ring goes opaque and its bright band takes the side's night colour, the same as the
-  // rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false });
+  // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
+  // (fully over, at 70%, it glowed neon while the graded bodies went grey)
+  // (originally: the same as the rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's
   // highlight line and dithered to a beige checker)
   const tn = teamNight(team);
   mat.onBeforeCompile = (sh) => {
@@ -334,8 +340,8 @@ function unitShadow(w: number, team: number) {
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
   if (uTeamOn > 0.5 && (diffuseColor.g < diffuseColor.r + 0.02 || diffuseColor.b > diffuseColor.g + 0.02)) {
-    if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW);
-    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.7), uNightW);
+    if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW * 0.35);
+    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.82), uNightW);
   }`,
       );
   };
@@ -407,11 +413,19 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     vec2 uvG = vGround / ${WORLD.toFixed(1)};
     if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
     // hit confirm: the whole silhouette in bone-white for a frame
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
+    // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
+    // panel for a frame, which read as a rendering fault at night)
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash * 0.5);
     // at night the living lift a step before the screen grade darkens them with the ground: graded
     // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
-    if (uDead == 0.0) diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.4 * uNightW) + 0.03 * uNightW, vec3(1.0));
-    // after dusk the silhouette's top and left edges take the team colour: by day the side reads from
+    // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
+    if (uDead == 0.0) {
+      float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
+      float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
+      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.6 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
+    }
+    // after dusk the silhouette's top edge takes the team colour: by day the side reads from
     // cloth and ring, but through the night grade the cloth sank and both armies went grey
     vec2 ts = 1.0 / vec2(textureSize(map, 0));
     vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
@@ -424,10 +438,14 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       // (keyed tight, saturated cloth only, and drawn toward the capped team colour, never past it: a loose
       // key caught brown boar hide and a max() lift flooded whole Tuskborn bodies to clipped orange)
       if (sat > 0.14 && dot(normalize(cc), normalize(tcc)) > 0.96)
-        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.55 * uNightW * smoothstep(0.14, 0.24, sat));
-      // (the top and lit-left edges only: round the whole figure, weapons included, it was a sticker)
-      bool edge = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
-      if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, smoothstep(0.0, 0.5, uNightW));
+        // (a quarter of the way, not half: at 0.55 the red cloth came out brighter at night than by day, salmon)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.25 * uNightW * smoothstep(0.14, 0.24, sat));
+      // (the top edge only: round the whole figure it was a sticker, and on the left too a packed army
+      // became a mesh of team-coloured lines with no unit picked out)
+      bool edge = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+      // (a tinted dark line, not the full colour: full, every figure wore a neon cap and the rims and rings
+      // were all a night battle showed)
+      if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
     }
     // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
     // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
@@ -455,6 +473,11 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
   };
   // one program for every unit, whether or not the mask is set yet (an unset sampler reads 0)
   mat.customProgramCacheKey = () => 'unit-xray';
+  // the living write alpha 0 into the frame (colour still blends as usual): the screen grade reads it
+  // as a unit mask and grades them lighter than the land (render/Renderer.ts)
+  mat.blending = THREE.CustomBlending;
+  mat.blendSrcAlpha = THREE.ZeroFactor;
+  mat.blendDstAlpha = THREE.ZeroFactor;
 }
 
 function spriteMesh(sheet: Sheet) {
@@ -535,7 +558,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     m.depthTest = false;
     body.renderOrder = 30;
     shadow = new THREE.Mesh(shadowGeo, shadowMat);
-    shadow.scale.set(2.2, 1, 1.1);
+    // (smaller and fainter: a full-size dark oval far below its flyer read as a pit)
+    shadow.scale.set(1.6, 1, 0.8);
     shadow.renderOrder = 2;
     root.add(shadow);
   }
@@ -581,6 +605,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         // the fallen lose their team base (a ring under a corpse read as a living man), and sink
         // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
+        // (and take the land's full night grade again: they leave the unit mask, see xray())
+        (body.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending;
         deadT += dt;
         deadU.value = Math.max(0.001, Math.min(1, Math.max(0, deadT - 0.6) / 2.5));
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));

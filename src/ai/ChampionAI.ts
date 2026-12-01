@@ -1,6 +1,7 @@
 /**
  * The Lionguard's and the Tuskborn's champions in the computer's hands (docs/factions): raise the Lion Knight
- * or the Old Tusk once the keep stands (a fallen one waits four minutes), and use their gifts in a fight.
+ * or the Old Tusk once the keep stands (a fallen one waits four minutes), and use their gifts in a fight;
+ * the Tuskborn raise a Great Tusker once the Citadel stands.
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
@@ -8,7 +9,10 @@ import { SPELLS, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
-import { breachTarget } from '../core/Lionguard';
+import { colossusAllowed, hearsHymn } from '../core/Lionguard';
+import type { Intel } from './Intel';
+import type { Building } from '../entities/Building';
+import { buildingDef, unitDef, type BuildingKey, type Team } from '../core/defs';
 
 export class ChampionPlan {
   private fell = -1e9;
@@ -17,6 +21,7 @@ export class ChampionPlan {
   constructor(
     private game: Game,
     private player: Player,
+    private intel: Intel,
   ) {
     this.key = player.faction === 'crown' ? 'lionknight' : 'oldtusk';
   }
@@ -41,6 +46,9 @@ export class ChampionPlan {
 
   raise() {
     const p = this.player;
+    // the Great Tusker once the Citadel stands and the stores can carry it
+    if (p.faction === 'horn' && p.has('castle') && p.gold >= 2600 && p.oil >= 420 && !p.units.some((u) => !u.dead && u.key === 'tusker'))
+      p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('tusker') && b.queue.length === 0)?.enqueue('unit', 'tusker');
     if (!this.due() || p.gold < 900 || p.oil < 100) return;
     p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes(this.key) && b.queue.length === 0)?.enqueue('unit', this.key);
   }
@@ -50,20 +58,94 @@ export class ChampionPlan {
     const u = this.alive();
     if (!u || u.order.type === 'cast') return;
     const g = this.game;
+    // only what this side has seen: the buildings and soldiers its intel holds
+    const foeTeams = g.foes(u.team);
     if (u.key === 'lionknight') {
       if (u.mana < g.manaCost(SPELLS.breach.mana)) return;
-      const b = breachTarget(g, u, u.pos.x, u.pos.z, 5 * TILE);
-      if (b) u.command({ type: 'cast', spell: 'breach', x: b.cx, z: b.cz });
+      let best: Building | null = null,
+        bd = 5 * TILE;
+      for (const t of foeTeams)
+        for (const b of this.intel.buildingsOf(t)) {
+          const d = b.dead ? 1e9 : b.distTo(u.pos.x, u.pos.z);
+          if (d < bd) {
+            bd = d;
+            best = b;
+          }
+        }
+      if (best) u.command({ type: 'cast', spell: 'breach', x: best.cx, z: best.cz });
       return;
     }
     if (u.mana < g.manaCost(SPELLS.blooddrum.mana)) return;
     let allies = 0,
       foes = 0;
-    for (const e of g.spatial.query(u.pos.x, u.pos.z, 6 * TILE)) {
-      if (!(e instanceof Unit) || e.dead || e.isWorker) continue;
-      if (g.allied(e.team, u.team)) allies += e.distTo(u.pos.x, u.pos.z) <= 4 * TILE ? 1 : 0;
-      else if (e.team !== 8) foes++;
-    }
+    for (const e of g.spatial.query(u.pos.x, u.pos.z, 4 * TILE)) if (e instanceof Unit && !e.dead && !e.isWorker && e.team === u.team && e.distTo(u.pos.x, u.pos.z) <= 4 * TILE) allies++;
+    for (const t of foeTeams) for (const e of this.intel.armyOf(t)) if (!e.dead && e.distTo(u.pos.x, u.pos.z) <= 6 * TILE) foes++;
     if (allies >= 5 && foes >= 3) u.command({ type: 'cast', spell: 'blooddrum', x: u.pos.x, z: u.pos.z });
+  }
+
+  /** The Lionguard keep a Herald on the road once the Keep stands: it walks into the nearest seat (or tower) they know of. */
+  herald() {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !p.has('keep')) return;
+    const h = p.units.find((u) => !u.dead && u.key === 'herald');
+    if (!h) {
+      if (p.gold >= 1500 && !p.buildings.some((b) => b.queue.some((q) => q.key === 'herald')))
+        p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('herald') && b.queue.length === 0)?.enqueue('unit', 'herald');
+      return;
+    }
+    if (h.order.type === 'attack') return;
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const t of g.foes(h.team))
+      for (const b of this.intel.buildingsOf(t)) {
+        if (b.dead || !(b.def.seat || b.def.weapon)) continue;
+        const d = b.distTo(h.pos.x, h.pos.z) + (b.def.seat ? 0 : 40);
+        if (d < bd) {
+          bd = d;
+          best = b;
+        }
+      }
+    if (best) h.command({ type: 'attack', target: best });
+  }
+
+  /** The Lionguard keep two Chapel Friars once the Chapel stands; each sings at the dearest foe it has seen in reach. */
+  friars() {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !p.has('chapel')) return;
+    const fs = p.units.filter((u) => !u.dead && u.key === 'friar');
+    if (fs.length < 2 && p.gold >= 1400 && p.oil >= 200 && !p.buildings.some((b) => b.queue.some((q) => q.key === 'friar')))
+      p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('friar') && b.queue.length === 0)?.enqueue('unit', 'friar');
+    for (const f of fs) {
+      if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
+      let best: Unit | null = null,
+        worth = 0;
+      for (const t of g.foes(f.team))
+        for (const e of this.intel.armyOf(t)) {
+          if (!hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 5 * TILE) continue;
+          const w = unitDef(e.faction, e.key).cost.gold;
+          if (w > worth) {
+            worth = w;
+            best = e;
+          }
+        }
+      if (best) f.command({ type: 'cast', spell: 'convert', target: best });
+    }
+  }
+
+  /** The Lionguard lay the Colossus near home once they can, and put four Serfs on it together. */
+  colossus(hall: Building | null, findSpot: (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => [number, number] | null) {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !hall || !p.has('castle') || !p.has('chapel')) return;
+    const cost = buildingDef('crown', 'colossus').cost;
+    const site = p.buildings.find((b) => !b.dead && b.key === 'colossus' && !b.built);
+    if (!site && (!colossusAllowed(g, p.team as Team) || p.gold < cost.gold + 200 || p.oil < cost.oil + 20)) return;
+    const at = site ? [site.tx, site.tz] : findSpot('colossus', hall.cx, hall.cz, 6, 18);
+    if (!at) return;
+    const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'colossus').length;
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build' && u.order.type !== 'staff').slice(0, Math.max(0, 4 - crew)))
+      u.command({ type: 'build', key: 'colossus', tx: at[0], tz: at[1] });
   }
 }

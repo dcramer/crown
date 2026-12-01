@@ -20,7 +20,9 @@ export const R = {
   // (a step lighter than it was: dark olive, dark leather and ink sat within a few values of each other)
   orc: [0x544a2c, 0x7a6c3e, 0x9e8e52, 0xc2b06a],
   // dark hide trousers/boots: separates orc legs from skin by value
-  hide: [0x241c16, 0x3a2e24, 0x54443a, 0x70604e],
+  // (a step lighter again: a Tuskborn crowd in hide near-black, outlined in ink over dark ring fills, was
+  // one tar blob)
+  hide: [0x32281e, 0x4a3c2e, 0x645242, 0x806c58],
   // the art pack's red: the placeholder the team swap keys on (never change these values)
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
   wood: [0x3a2c1e, 0x5a4532, 0x75604a, 0x8e7a60],

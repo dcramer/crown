@@ -11,8 +11,9 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { cleave, lanternSightMul, sunsWatch } from '../core/Lionguard';
-import { dayBlind, nightCloaked, nightFury } from '../core/Tuskborn';
+import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
+import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -132,6 +133,18 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
+  hymnOn: Unit | null = null;
+  hymnFrom = -1;
+  /** Broken and running home until this time, deaf to orders (the Rout, Tuskborn.ts). */
+  routUntil = -1;
+  /** A Herald's deed: the building he is at work in, and when it is done (Lionguard.ts). */
+  deedOn: Building | null = null;
+  deedAt = -1;
+  /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
+  drummedUntil = -1;
+  /** A Great Tusker bolting from fire until this time. */
+  stampedeUntil = -1;
   /** Rimebound chill (Rime.ts): stacks, until when they last, and Frozen solid until. */
   chill = 0;
   chillUntil = -1;
@@ -148,7 +161,9 @@ export class Unit extends Entity {
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
-    super(game, team, faction, unitModel(key, faction, team));
+    // a Herald looks like one of their own workers to the side it walks among (view only: rules never read a model)
+    const disguised = key === 'herald' && team !== NEUTRAL && !game.opts.spectate && !game.allied(team, game.localTeam);
+    super(game, team, faction, disguised ? unitModel('worker', game.players[game.localTeam].faction, game.localTeam) : unitModel(key, faction, team));
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -247,7 +262,8 @@ export class Unit extends Entity {
   }
 
   command(o: Order, fromQueue = false) {
-    if (this.dead || this.hidden) return;
+    // a routed soldier hears no orders until it stops running
+    if (this.dead || this.hidden || this.routUntil > this.game.time) return;
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
     // a group move hands the field over just before commanding; any other order (or a queued one) drops it
@@ -363,7 +379,8 @@ export class Unit extends Entity {
     if (d === 'air') {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
-      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+      // the Colossus is too heavy for any bridge: it keeps to the fords
+      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
       const f = this.flow;
       const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
@@ -376,7 +393,7 @@ export class Unit extends Entity {
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
     if (dhypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
-    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
@@ -425,6 +442,8 @@ export class Unit extends Entity {
 
   override damage(amount: number, from: Entity | null) {
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+    if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
+    if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
   }
 
   protected override onDamaged(from: Entity | null) {
@@ -510,6 +529,9 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.key === 'tusker') tuskerTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this, dt);
+    else if (this.key === 'friar') hymnTick(this);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -636,6 +658,8 @@ export class Unit extends Entity {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
+    // a Herald picks no fights
+    if (this.key === 'herald') return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
@@ -646,7 +670,8 @@ export class Unit extends Entity {
   reach(t: Entity) {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
+    // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : this.key === 'herald' ? 1.8 : 0.95;
     return r * TILE;
   }
 
@@ -759,7 +784,7 @@ export class Unit extends Entity {
     const t = this.attackFor;
     // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
     // a foe Captain Nell fought dirty misses its next blow
@@ -771,9 +796,15 @@ export class Unit extends Entity {
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
+      // a Herald doesn't strike: it walks in
+      if (this.key === 'herald') {
+        if (t instanceof Building) heraldDeed(this, t);
+        return;
+      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
+      else if (this.key === 'tusker') sweep(this, t, dmg);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
         g.fx.hit(tmp, t.kind === 'building', this.faction);
@@ -783,6 +814,7 @@ export class Unit extends Entity {
     }
     // the Spout's jet scalds a whole line
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
@@ -1080,6 +1112,7 @@ export class Unit extends Entity {
       }
       p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
+      if (o.key === 'colossus') colossusLaid(b);
     }
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
@@ -1091,7 +1124,15 @@ export class Unit extends Entity {
       if (this.team === g.localTeam) g.say(this, 'workDone');
       return this.idle();
     }
-    if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
+    if (b.builder && b.builder !== this && !b.builder.dead) {
+      // Serfs raise the Colossus together: the rest work from beside the site
+      if (b.key === 'colossus' && assistColossus(b, dt)) {
+        this.face(b.cx, b.cz, dt);
+        this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
+        if (!b.built && !b.dead) return;
+      }
+      return this.idle();
+    }
     b.builder = this;
     this.inside = b;
     this.model.root.visible = false;
@@ -1177,6 +1218,7 @@ export class Unit extends Entity {
     this.attackT = 0;
     this.attackFor = null;
     this.cooldown = 1;
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
@@ -1357,6 +1399,8 @@ export class Unit extends Entity {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== this.def.domain) continue;
+      // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
+      if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       const ox = nx - u.pos.x,
         oz = nz - u.pos.z;
       const d = dhypot(ox, oz);

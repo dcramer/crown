@@ -49,6 +49,9 @@ already fit the lore and keeps the player's muscle memory.
 | `sapper` | Powder Sapper | Powder Sapper | A volunteer with a keg. Paid in advance. |
 | `scout` | Ornithopter | Ornithopter | A tinker's flying machine. Sees what hides. Fights nothing. |
 | `wagon` | Tribute Wagon | Tribute Wagon | An ox-cart full of what a sworn village owes you. |
+| `herald` | — | **Herald** | A spy in a borrowed smock with a clipboard. Nobody stops a man with a clipboard, until they catch him at it. |
+| `lionknight` | — | **The Lion Knight** | Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. |
+| `colossus` | — | **Colossus of Saint Oswy** | A walking stone cathedral with a saint inside. Raised by every serf you can spare; too heavy for any bridge. |
 
 ### The Tuskborn
 
@@ -66,6 +69,9 @@ already fit the lore and keeps the player's muscle memory.
 | `sapper` | Blastkin | Blastkin | A pot of alchemist's fire and a short fuse. Their names go on the drum. |
 | `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
 | `wagon` | Tribute Cart | Tribute Cart | Goat-drawn, overloaded, squeaking. |
+| `borrowed` | — | **Borrowed Dead** | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
+| `oldtusk` | — | **The Old Tusk** | Grandmother Ruk Ninewinters: half-blind by day, terrible by night. |
+| `tusker` | — | **Great Tusker** | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
 
 ### The Thornwild
 
@@ -343,7 +349,7 @@ the HUD may stay as a stat label.)
 | `blizzard` | Blizzard | ✱ **Frostfall** | Magus | Calls down shards of ice over an area. |
 | `polymorph` | Polymorph | ✱ **Shepherding** | Magus | Turns an enemy into a sheep: the cheapest shape aether can hold. |
 | `heal` | Holy Light | ✱ **Sun's Mercy** | Paladin | Restores 40 health to an ally and 25 to up to four wounded allies beside it. |
-| `hexbolt` | Hex Bolt | Hex Bolt | Hexer | A bolt of Kesk's magic that withers its target. |
+| `kesksloan` | Hex Bolt | ✱ **Kesk's Loan** | Hexer | Up to four of the fresh dead near the mark, friend or foe, get up and fight for the hexer for forty seconds. Kesk lends; Kesk collects. |
 | `bloodrage` | Bloodrage | Bloodrage | Hexer | Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time. |
 | `plague` | Plague Swarm | ✱ **Kesk's Flies** | Hexer | Kesk sends his flies: a stinging cloud that wounds all within it. |
 | `runes` | Rune Trap | Rune Trap | Bloodsworn Rider | Lays hidden runes that burst beneath enemies. |
@@ -351,6 +357,8 @@ the HUD may stay as a stat label.)
 | `thicket` | Thicket | Thicket | Druid | Grows a wall of thorns that blocks a path or a bridge for half a minute. |
 | `wildgrowth` | Wild Growth | Wild Growth | Druid | Green light mends every ally in the area over six seconds. |
 | `awaken` | Wake the Wood | Wake the Wood | Green Warden | The trees around the target wake and fight for thirty seconds. |
+| `breach` | — | **Breaching Charge** | The Lion Knight | Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building. |
+| `blooddrum` | — | **Blood Drum** | The Old Tusk | The Old Tusk beats the Red Mother's drum: every ally within four tiles of her rages for six seconds. |
 
 ---
 
