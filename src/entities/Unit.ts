@@ -11,7 +11,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { cleave, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, drummed, nightCloaked, nightFury, panic, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
@@ -368,7 +368,8 @@ export class Unit extends Entity {
     if (d === 'air') {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
-      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+      // the Colossus is too heavy for any bridge: it keeps to the fords
+      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
       const f = this.flow;
       const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
@@ -381,7 +382,7 @@ export class Unit extends Entity {
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
     if (dhypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
-    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
@@ -517,6 +518,7 @@ export class Unit extends Entity {
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this, dt);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -1088,6 +1090,7 @@ export class Unit extends Entity {
       }
       p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
+      if (o.key === 'colossus') colossusLaid(b);
     }
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
@@ -1099,7 +1102,15 @@ export class Unit extends Entity {
       if (this.team === g.localTeam) g.say(this, 'workDone');
       return this.idle();
     }
-    if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
+    if (b.builder && b.builder !== this && !b.builder.dead) {
+      // Serfs raise the Colossus together: the rest work from beside the site
+      if (b.key === 'colossus' && assistColossus(b, dt)) {
+        this.face(b.cx, b.cz, dt);
+        this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
+        if (!b.built && !b.dead) return;
+      }
+      return this.idle();
+    }
     b.builder = this;
     this.inside = b;
     this.model.root.visible = false;

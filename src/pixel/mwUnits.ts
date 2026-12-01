@@ -537,6 +537,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
   // the Great Tusker borrows the troll's bulk until its own mammoth is drawn
   if (k === 'tusker') return outlined(monsterFrames('troll', team), team);
+  // the Colossus borrows the golem's stone until its own cathedral-giant is drawn
+  if (k === 'colossus') return outlined(monsterFrames('troll', team, golemFrom), team);
   if (f === 'well' && k === 'siege') return outlined(small(lanceFrames(team)), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);

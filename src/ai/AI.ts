@@ -665,6 +665,7 @@ export class AI {
     // asymmetry: the Lionguard's and the Tuskborn's champions
     if (this.champion) {
       this.champion.raise();
+      this.champion.colossus(this.hall() ?? null, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
       if (this.diff !== 'easy' || srand() < 0.6) this.champion.use();
     }
     if (this.rime) {

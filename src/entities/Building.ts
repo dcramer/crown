@@ -10,7 +10,7 @@ import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
-import { wardstoneTick } from '../core/Lionguard';
+import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 
@@ -322,6 +322,8 @@ export class Building extends Entity {
     const d = dt / this.def.time;
     this.progress = Math.min(1, this.progress + d);
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
+    // a rising Colossus is only scaffold: a quarter of what walks out of it
+    if (this.key === 'colossus') this.hp = Math.min(this.hp, this.maxHp * COLOSSUS.scaffold);
     this.applyProgress();
     if (Math.random() < dt * 6 && this.game.isVisible(this)) {
       tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
@@ -344,6 +346,8 @@ export class Building extends Entity {
     }
     this.applyProgress();
     this.game.onBuildingComplete(this);
+    // the Colossus's scaffold falls away and it walks
+    if (this.key === 'colossus') colossusRise(this);
   }
 
   cancelConstruction() {

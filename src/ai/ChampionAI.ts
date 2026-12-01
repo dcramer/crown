@@ -9,7 +9,9 @@ import { SPELLS, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
-import { breachTarget } from '../core/Lionguard';
+import { breachTarget, colossusAllowed } from '../core/Lionguard';
+import type { Building } from '../entities/Building';
+import { buildingDef, type BuildingKey, type Team } from '../core/defs';
 
 export class ChampionPlan {
   private fell = -1e9;
@@ -69,5 +71,20 @@ export class ChampionPlan {
       else if (e.team !== 8) foes++;
     }
     if (allies >= 5 && foes >= 3) u.command({ type: 'cast', spell: 'blooddrum', x: u.pos.x, z: u.pos.z });
+  }
+
+  /** The Lionguard lay the Colossus near home once they can, and put four Serfs on it together. */
+  colossus(hall: Building | null, findSpot: (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => [number, number] | null) {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !hall || !p.has('castle') || !p.has('chapel')) return;
+    const cost = buildingDef('crown', 'colossus').cost;
+    const site = p.buildings.find((b) => !b.dead && b.key === 'colossus' && !b.built);
+    if (!site && (!colossusAllowed(g, p.team as Team) || p.gold < cost.gold + 600 || p.oil < cost.oil + 100)) return;
+    const at = site ? [site.tx, site.tz] : findSpot('colossus', hall.cx, hall.cz, 6, 18);
+    if (!at) return;
+    const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'colossus').length;
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build' && u.order.type !== 'staff').slice(0, Math.max(0, 4 - crew)))
+      u.command({ type: 'build', key: 'colossus', tx: at[0], tz: at[1] });
   }
 }

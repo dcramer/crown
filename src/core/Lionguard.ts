@@ -9,6 +9,7 @@ import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
 import { NEUTRAL, type Team } from './defs';
 import { TILE } from '../world/GameMap';
+import { announce } from './announce';
 
 /** Sun's Watch: in full day the Lionguard's line stands a little harder. */
 export function sunsWatch(u: Unit) {
@@ -97,3 +98,58 @@ export function breachTarget(g: Game, caster: Unit, x: number, z: number, r: num
 
 /** The charge: 400 after a three-second fuse. */
 export const BREACH = { fuse: 3, damage: 400 };
+
+// ---------------------------------------------------------------------------
+// The Colossus of Saint Oswy
+
+/** Serfs on the site at once (the first inside, the rest beside it); its scaffold's share of the walker's health; its mending. */
+export const COLOSSUS = { crew: 8, scaffold: 0.25, mend: 4, mendR: 5 };
+const crews = new WeakMap<Building, { t: number; n: number }>();
+
+/** Only one Colossus (walking or rising) per side. */
+export function colossusAllowed(g: Game, team: Team) {
+  const p = g.players[team];
+  return !p.units.some((u) => !u.dead && u.key === 'colossus') && !p.buildings.some((b) => !b.dead && b.key === 'colossus');
+}
+
+/** The foundation stone is laid: every side hears the bells and sees where. */
+export function colossusLaid(b: Building) {
+  announce(b.game, {
+    x: b.cx,
+    z: b.cz,
+    text: 'Bells in the Vale: the Lionguard are raising a Colossus',
+    textFor: (t) => (b.game.allied(t, b.team) ? 'The foundation stone is laid: raise the Colossus with every Serf you can spare' : 'Bells in the Vale: the Lionguard are raising a Colossus'),
+    kind: 'warn',
+    reveal: 20,
+    r: 6,
+  });
+}
+
+/** A Serf beside the site lends a hand (Serfs raise it together, up to the crew). False when the crew is full. */
+export function assistColossus(b: Building, dt: number) {
+  const g = b.game;
+  let c = crews.get(b);
+  if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
+  if (c.n >= COLOSSUS.crew - 1) return false;
+  c.n++;
+  b.construct(dt);
+  return true;
+}
+
+/** Raised: the scaffold falls away and the Colossus walks; the crew goes back to work. */
+export function colossusRise(b: Building) {
+  const g = b.game;
+  const team = b.team as Team;
+  for (const u of g.players[team].units) if (!u.dead && u.order.type === 'build' && u.order.key === 'colossus') u.command({ type: 'idle' });
+  b.wither();
+  g.spawnUnit('colossus', team, 'crown', b.cx, b.cz);
+}
+
+/** Those who fight beside the Colossus mend. */
+export function colossusTick(u: Unit, dt: number) {
+  const g = u.game;
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, COLOSSUS.mendR * TILE + 2)) {
+    if (e === u || e.dead || e.kind !== 'unit' || !g.allied(e.team, u.team) || e.hp >= e.maxHp || e.distTo(u.pos.x, u.pos.z) > COLOSSUS.mendR * TILE) continue;
+    e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);
+  }
+}
