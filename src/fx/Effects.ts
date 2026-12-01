@@ -3,7 +3,7 @@ import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
-import { patchFog } from '../world/FogOfWar';
+import { patchFog } from '../render/FogView';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
 import type { Faction } from '../core/defs';

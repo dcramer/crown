@@ -5,7 +5,7 @@ import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
-import { patchFog } from '../world/FogOfWar';
+import { patchFog } from '../render/FogView';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
