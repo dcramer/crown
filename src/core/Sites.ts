@@ -14,6 +14,7 @@ import { dhypot } from './dmath';
 import { Pedlar } from './Pedlar';
 import { Eel } from './Eel';
 import { Shifts } from './Shifts';
+import { Vents } from './Vents';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -27,6 +28,8 @@ export class Sites {
   readonly eel: Eel;
   /** Ground that comes and goes (Shifts.ts: the Winterfold's mere, the March's tide); built on the first tick. */
   shifts: Shifts | undefined;
+  /** The Cinderwaste's vents (Vents.ts); null on a map without them (and no draw from the sim stream). */
+  vents: Vents | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
@@ -58,6 +61,8 @@ export class Sites {
     this.pedlar.tick();
     this.eel.tick();
     (this.shifts ??= new Shifts(this.g)).tick();
+    if (this.vents === undefined) this.vents = this.g.map.vents.length ? new Vents(this.g) : null;
+    this.vents?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 

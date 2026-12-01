@@ -20,6 +20,19 @@ export type Crossing = { c: P; a: P; b: P };
 export interface DuelSpec {
   /** A river corner to corner along the crease, crossed at these points along it (0..1); null for none. */
   river: { bridges: number[]; fords: number[] } | null;
+  /** Channels of water along polylines, `w` tiles either side (the swamp's: islands instead of one river). */
+  channels?: { pts: P[]; w: number }[];
+  /**
+   * Crossings over the channels, each across the channel nearest it. A `tide` ford drowns at high water
+   * (src/core/Shifts.ts `tide`); a bridge burns like the Vale's.
+   */
+  spans?: { at: P; kind: 'bridge' | 'ford' | 'tide' }[];
+  /** Vents that burst now and then (src/core/Vents.ts): tiles, each with its mirror. */
+  vents?: P[];
+  /** Wild woods besides the stands: 0 is the Vale's, below it sparser (a waste), above it denser. */
+  forest?: number;
+  /** How far marsh spreads from the water, 0 (the Vale) to 1 (a fen). */
+  wet?: number;
   /** Rock massifs: [x, z, rx, rz, angle]. */
   massifs: [number, number, number, number, number][];
   /**
@@ -119,6 +132,41 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   const bridges = (spec.river?.bridges ?? []).map(crossing);
   const fords = (spec.river?.fords ?? []).map(crossing);
 
+  // ---------------------------------------------------------------- channels
+  const segDist = (x: number, z: number, a: P, b: P) => {
+    const vx = b[0] - a[0],
+      vz = b[1] - a[1];
+    const t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
+    return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
+  };
+  const lines = (spec.channels ?? []).flatMap((c) => [c, { pts: c.pts.map(rot), w: c.w }]);
+  if (lines.length) {
+    for (let z = 0; z < N; z++)
+      for (let x = 0; x < N; x++) {
+        let d = 99;
+        for (const c of lines) for (let k = 0; k < c.pts.length - 1; k++) d = Math.min(d, segDist(x + 0.5, z + 0.5, c.pts[k], c.pts[k + 1]) - c.w);
+        const i = at(x, z);
+        riverDist[i] = Math.min(riverDist[i], d);
+        const e = d + sym(nB, x, z, 0.3) * 0.35;
+        if (e < 0) ground[i] = Ground.Water;
+        else if (e < 1.3) ground[i] = Ground.Shallow;
+      }
+  }
+  /** The way across the channel nearest a point: a unit vector across its nearest segment, and its half-width. */
+  const across = (p: P): { n: P; len: number } => {
+    let best = { d: 1e9, n: [1, 0] as P, len: 4 };
+    for (const c of lines)
+      for (let k = 0; k < c.pts.length - 1; k++) {
+        const d = segDist(p[0], p[1], c.pts[k], c.pts[k + 1]);
+        if (d >= best.d) continue;
+        const vx = c.pts[k + 1][0] - c.pts[k][0],
+          vz = c.pts[k + 1][1] - c.pts[k][1],
+          l = dhypot(vx, vz);
+        best = { d, n: [-vz / l, vx / l], len: c.w + 2.2 };
+      }
+    return best;
+  };
+
   // ---------------------------------------------------------------- the mere
   // carved before the rock, so walls drawn into it stop at its shore and seal it: by day, the way across is round
   if (spec.mere) {
@@ -156,12 +204,6 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     for (let x = 0; x < N; x++) if (ground[at(x, z)] === Ground.Grass && rockAt(x + 0.5, z + 0.5) > 0) ground[at(x, z)] = Ground.Rock;
 
   // mountain ridges: long walls between the lanes, each broken by a pass
-  const segDist = (x: number, z: number, a: P, b: P) => {
-    const vx = b[0] - a[0],
-      vz = b[1] - a[1];
-    const t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
-    return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
-  };
   for (const r of ridges)
     for (const [pts, pass] of [
       [r.pts, r.pass],
@@ -226,12 +268,16 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   for (const i of cliffs) if (ground[i] === Ground.Grass || ground[i] === Ground.Rock) ground[i] = Ground.Cliff;
 
   // ---------------------------------------------------------------- marsh
+  // (a wetter map spreads it further from the water, but never onto a hall's ground)
+  const wet = spec.wet ?? 0;
+  const halls = spec.seats.flatMap(({ start: s }) => [[s[0] + 2, s[1] + 2] as P, rot([s[0] + 2, s[1] + 2])]);
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) {
       const i = at(x, z);
       if (ground[i] !== Ground.Grass || level[i] !== 0) continue;
       const d = riverDist[i];
-      if (d > 2 && d < 11 && sym(nB, x, z, 0.07) + sym(nA, x, z, 0.25) * 0.25 > 0.5 - (11 - d) * 0.015) ground[i] = Ground.Marsh;
+      if (wet && halls.some((h) => dhypot(x + 0.5 - h[0], z + 0.5 - h[1]) < 20)) continue;
+      if (d > 2 && d < 11 + wet * 10 && sym(nB, x, z, 0.07) + sym(nA, x, z, 0.25) * 0.25 > 0.5 - (11 - d) * 0.015 - wet * 0.25) ground[i] = Ground.Marsh;
     }
 
   // ---------------------------------------------------------------- starts and mines
@@ -297,9 +343,10 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     }
 
   // ---------------------------------------------------------------- crossings
-  const span = (cr: { c: P }, t: number, kind: Ground, width: number) => {
-    const [cx, cz] = cr.c;
-    map.crossings.push({ x: cx, z: cz, ux: u[0], uz: u[1], hw: width / 2, len: halfW(t) + 2.2, kind: kind === Ground.Bridge ? 'bridge' : 'ford' });
+  /** A crossing at `c` across water whose normal is `u`, `len` tiles to either bank; `out` collects its ford tiles. */
+  const spanAt = (c: P, u: P, len: number, kind: Ground, width: number, out?: number[]) => {
+    const [cx, cz] = c;
+    map.crossings.push({ x: cx, z: cz, ux: u[0], uz: u[1], hw: width / 2, len, kind: kind === Ground.Bridge ? 'bridge' : 'ford' });
     const v: P = [-u[1], u[0]]; // along the river
     for (let a = -12; a <= 12; a += 0.25)
       for (let b = -width / 2; b <= width / 2; b += 0.25) {
@@ -307,15 +354,29 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
           z = Math.floor(cz + u[1] * a + v[1] * b);
         if (!inB(x, z)) continue;
         const i = at(x, z);
-        if (ground[i] === Ground.Water || ground[i] === Ground.Shallow) ground[i] = kind;
-        else if (Math.abs(a) < 9 && Math.abs(b) < 1.3 && (ground[i] === Ground.Marsh || ground[i] === Ground.Grass)) {
+        if (ground[i] === Ground.Water || ground[i] === Ground.Shallow) {
+          ground[i] = kind;
+          out?.push(i);
+        } else if (Math.abs(a) < 9 && Math.abs(b) < 1.3 && (ground[i] === Ground.Marsh || ground[i] === Ground.Grass)) {
           ground[i] = Ground.Dirt;
           road[i] = 1;
         }
       }
   };
-  spec.river?.bridges.forEach((t, k) => span(bridges[k], t, Ground.Bridge, 2.6));
-  spec.river?.fords.forEach((t, k) => span(fords[k], t, Ground.Ford, 4));
+  spec.river?.bridges.forEach((t, k) => spanAt(bridges[k].c, u, halfW(t) + 2.2, Ground.Bridge, 2.6));
+  spec.river?.fords.forEach((t, k) => spanAt(fords[k].c, u, halfW(t) + 2.2, Ground.Ford, 4));
+  if (spec.spans?.length) {
+    const tide: number[] = [];
+    for (const s of spec.spans)
+      for (const [c, k] of [
+        [s.at, 1],
+        [rot(s.at), -1],
+      ] as [P, number][]) {
+        const { n, len } = across(c);
+        spanAt(c, [n[0] * k, n[1] * k], len, s.kind === 'bridge' ? Ground.Bridge : Ground.Ford, s.kind === 'bridge' ? 2.6 : 4, s.kind === 'tide' ? tide : undefined);
+      }
+    if (tide.length) map.shifts.push({ kind: 'tide', tiles: tide });
+  }
 
   // ---------------------------------------------------------------- a drawn layout's veins
   // after the roads, so no vein sits on one; before the woods, so each gets its clearing
@@ -362,6 +423,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
 
   // ---------------------------------------------------------------- forests
   const { woods } = spec;
+  const forest = spec.forest ?? 0;
   const woodBonus = (x: number, z: number) => {
     let v = 0;
     for (const [wx, wz, r] of woods)
@@ -374,7 +436,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
       if (ground[i] !== Ground.Grass) continue;
       const edge = Math.min(x, z, M - x, M - z);
       let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x + 40, z, 0.16) * 0.3 - 0.02;
-      d += woodBonus(x + 0.5, z + 0.5) * 0.9;
+      d += woodBonus(x + 0.5, z + 0.5) * 0.9 + forest;
       d += clamp(1 - edge / 8, 0, 1) * 0.8;
       if (riverDist[i] < 3) d -= 0.4;
       if (clearings.some((k) => dhypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r)) continue;
@@ -478,6 +540,16 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     let n = 0;
     for (const z of shuffled(spec.zones.ruins)) if (n < 3 && ruin(jitter(z, 5), kinds[n])) n++;
   } else spec.zones.ruins.slice(0, 3).forEach((z, k) => ruin(z, k as 0 | 1 | 2));
+
+  // ---------------------------------------------------------------- vents, on open ground
+  for (const [vx, vz] of spec.vents ?? []) {
+    map.vents.push({ tx: Math.round(vx), tz: Math.round(vz) }, { tx: M - Math.round(vx), tz: M - Math.round(vz) });
+    for (const [qx, qz] of [
+      [vx, vz],
+      [M - vx, M - vz],
+    ])
+      for (let z = Math.floor(qz - 3); z <= qz + 3; z++) for (let x = Math.floor(qx - 3); x <= qx + 3; x++) if (inB(x, z)) trees[at(x, z)] = 0;
+  }
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

@@ -95,6 +95,10 @@ export const WINTERFOLD: DuelSpec = {
     [12, 196, 10],
     [174, 196, 8],
     [44, 36, 10],
+    // spruce at the gates' mouths and on the mere's shore: cover for the Thornwild where every army must pass
+    [46, 74, 9],
+    [184, 212, 9],
+    [96, 150, 7],
   ],
 };
 
