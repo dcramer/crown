@@ -29,6 +29,7 @@ import { canPlantGrove, groveYield } from './Wild';
 import { Rime } from './Rime';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
+import { setCanopyTexture } from '../pixel/sprites';
 
 export interface GameOptions {
   faction: Faction;
@@ -173,6 +174,7 @@ export class Game {
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
+    if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
     this.terrain.renderer = this.renderer.renderer;
     if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
