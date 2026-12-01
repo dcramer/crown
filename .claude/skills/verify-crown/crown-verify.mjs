@@ -160,6 +160,67 @@ const JOURNEYS = {
     await j.step('back on the title', { path: await j.page.evaluate(() => location.pathname + location.search) });
     j.expect(!(await j.page.evaluate(() => location.search.includes('play='))), 'URL no longer names the match');
   },
+  async 'setup-cyclers'(j) {
+    await JOURNEYS.title(j);
+    const val = (sel) => j.page.textContent(`${sel} .val`).then((t) => t?.trim());
+    const map0 = await val('.fe-cycle[data-k=map]');
+    await j.page.click('.fe-cycle[data-k=map] .next');
+    const map1 = await val('.fe-cycle[data-k=map]');
+    const who0 = await val('.fe-seat[data-i="1"] .fe-cycle[data-k=who]');
+    await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .next');
+    const who1 = await val('.fe-seat[data-i="1"] .fe-cycle[data-k=who]');
+    await j.step('cyclers changed', { map: [map0, map1], seat2: [who0, who1] });
+    j.expect(map0 !== map1, 'the map cycler changes the map');
+    j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
+  },
+  async restart(j) {
+    await JOURNEYS['start-battle'](j);
+    await j.page.evaluate(() => { const g = window.game; for (let i = 0; i < 300; i++) g.step(); });
+    const before = await j.page.evaluate(() => window.game.time);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=restart]');
+    await j.page.click('.modal.confirm .yes');
+    await j.page.waitForFunction((t) => window.game && window.game.time < t && window.game.time > 0.5, before, { timeout: 90_000 });
+    await j.step('battle restarted', { before, after: await j.page.evaluate(() => window.game.time) });
+  },
+  async surrender(j) {
+    await JOURNEYS['start-battle'](j);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=surrender]');
+    await j.page.click('.modal.confirm .yes');
+    await j.page.waitForSelector('[data-a=again]', { state: 'visible', timeout: 30_000 });
+    await j.step('end screen after surrender', { state: await j.page.evaluate(() => window.game?.state) });
+    await j.page.click('[data-a=menu]');
+    await titleReady(j.page);
+    await j.step('back on the title from the end screen');
+  },
+  async room(j) {
+    await JOURNEYS.title(j);
+    const who = '.fe-seat[data-i="1"] .fe-cycle[data-k=who]';
+    for (let i = 0; i < 8 && (await j.page.textContent(`${who} .val`))?.trim() !== 'Open seat'; i++) await j.page.click(`${who} .next`);
+    const label = (await j.page.textContent('.go.start'))?.trim();
+    j.expect(label === 'Open the Room', `an open seat makes the button "Open the Room" (was "${label}")`);
+    await j.step('seat 2 open');
+    await j.page.click('.go.start');
+    await j.page.waitForFunction(() => location.search.includes('room='), null, { timeout: 30_000 });
+    await j.step('room opened', { url: await j.page.evaluate(() => location.search) });
+    await j.page.goBack();
+    await titleReady(j.page);
+    await j.step('Back leaves the room for the title', { url: await j.page.evaluate(() => location.pathname + location.search) });
+  },
+  async 'replay-export'(j) {
+    await JOURNEYS.replays(j);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=quit]');
+    await j.page.click('.modal.confirm .yes').catch(() => {});
+    await titleReady(j.page);
+    await j.page.click('.fe-more [data-m=replays]');
+    await j.page.waitForSelector('.ar-row', { timeout: 15_000 });
+    const [dl] = await Promise.all([j.page.waitForEvent('download', { timeout: 15_000 }), j.page.click('.ar-row [data-a=export]')]);
+    const name = dl.suggestedFilename();
+    await j.step('replay exported', { file: name });
+    j.expect(name.endsWith('.crownreplay'), 'the export is a .crownreplay file');
+  },
   async watch(j) {
     await JOURNEYS.title(j);
     await j.page.click('.fe-more [data-m=watch]');
