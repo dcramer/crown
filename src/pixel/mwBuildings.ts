@@ -16,10 +16,20 @@ import { limestone } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
+import { goldMineVein } from './hero/neutral';
+import { mineWorksVein } from './hero/sites';
 
-export type Stage = 'site' | 'frame' | 'built';
+/** `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). */
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
-  return k === 'goldmine' || k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
+  if (k === 'goldmine') return ['built', 'thin', 'spent'];
+  if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
+  return k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
+}
+
+/** The stage that shows a vein with `gold` left of `start`: thin at a quarter, spent when empty. */
+export function veinStage(gold: number, start: number): Stage {
+  return gold <= 0 ? 'spent' : gold <= start * 0.25 ? 'thin' : 'built';
 }
 
 /** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
@@ -124,8 +134,13 @@ function piece(p: Piece, team: number): Pix {
 
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
-export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
-  const r = paintRaw(f, k, stage, team, links);
+export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
+  // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
+  if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
+    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(mineWorksVein(stage), team);
+    return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
+  }
+  const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };

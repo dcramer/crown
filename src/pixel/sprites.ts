@@ -413,7 +413,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
-  const shadow = key !== 'oilpatch' && key !== 'oilrig' ? castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body) : null;
+  const shadow = key !== 'oilpatch' && key !== 'oilrig' ? castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body) : null;
   if (shadow) root.add(shadow);
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
@@ -437,9 +437,10 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     setStage(st: Stage) {
       const i = Math.max(0, stages.indexOf(st));
       setCell(body, sheet, i, 0);
-      if (glow) glow.mesh.visible = st === 'built';
+      const up = st !== 'site' && st !== 'frame';
+      if (glow) glow.mesh.visible = up && st !== 'spent';
       // (the shadow is the finished building's: a building site cast it over empty ground)
-      if (shadow) shadow.visible = st === 'built';
+      if (shadow) shadow.visible = up;
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint
@@ -454,7 +455,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
 
 /** Portrait for the HUD: the unit's south-facing idle frame (or building art), scaled up. */
 export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Faction, team: number): HTMLCanvasElement {
-  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team).slice(-1)[0];
+  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team)[BUILDING_STAGES(key as BuildingKey).indexOf('built')];
   return pix.toCanvas(team);
 }
 
