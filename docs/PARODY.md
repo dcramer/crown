@@ -149,3 +149,23 @@ The shared slots. Every people fills them in its own make; the trope is the same
 | **Something in the Sunder** | The sandworm that eats whoever stands in the open (Dune's) | Ripples in a ford | Never named. "Something in the Sunder took 3 of ours." |
 | **The sheep that had enough** | The easter egg where a pestered sheep explodes (Warcraft's) | A sheep | Ours leaves in a puff of wool. "That sheep had had enough." Nobody is harmed; one sheep is inconvenienced. |
 | **The Crown Well** *(planned)* | The wonder victory with a public countdown (Age of Empires') | A well over the river's heart | Raise it and hold it, and the Many-Fingered declares you the winner on a timer everyone can see. |
+
+## Notices and quips
+
+Text gags, built from the backlog (`src/ui/notices.ts`, `src/ui/quips.ts`, and the codex lines in `docs/lore/`). Presentation only.
+
+| Thing | Mocks | Where | Gag |
+|---|---|---|---|
+| **Work complete** | The peasant who announces every finished job | Building-complete notice | Mine Works complete: "Done and billed." Every people's workers say it, and hate that they do. |
+| **We require more farms** | The supply-cap warning | Out-of-supply notice | "Not enough supply. The Mouth can keep no more of us. Raise a Cairn." |
+| **The tired herald** | The base-under-attack announcer on repeat | Third alarm in a minute | "Yes. Still under attack." |
+| **The prerequisite** | The tech tree that wants a building for no reason | The top seat tier's requirement | "Requires Fletchery. Nobody knows why." |
+| **That was quick.** | The rush | First blow from a rival before minute 4 | Three words, no exclamation mark. |
+| **Click-spam** | The unit that snaps when clicked too often | Floating text over the unit | "My lord has a great many fingers." The Rimebound: three silences, then "We are patient. You are not." |
+| **All of us?** | Select-all, right-click the enemy base | Floating text at the order | "Everyone? That's overtime." |
+| **Busy.** | Clicking very fast to look skilled | Floating text at the spot | It changes nothing. It just says so. |
+| **They had help.** | The Hard AI that cheats | End screen | "They had help: the Hard computer gathers 35% more." Honesty as the joke. |
+| **The last word** | Typing "gg" | End screen | The beaten side: "Good meat." / "We will wait." / "Good business." |
+| **Field notes** | Memorised build orders | Each people's codex page | "Do not build a fourth farm yet. (You will build a fourth farm.)" |
+| **Proud champions** | The hero who carries the army | Champion codex cards | "Kills: most of them." "Resets: several." |
+
