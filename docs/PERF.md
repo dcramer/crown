@@ -104,7 +104,8 @@ GPU, A/B interleaved, load ~38, mean of 3:
 | a battle by link (`/?play=1…`), cold, mean of 2 | 4.8 s | 4.3 s |
 
 CI's smoke test gates startup on the main thread's CPU time to the first drawn frame, on software GL. That
-was 7.0 s for the title (cap 8 s) and is 2.6 s expected now; the cap is 4.5 s. On this machine, same
+was 7.0 s for the title and 5.6 s for a battle (cap 8 s). It is now 1.5 s and 2.0 s (title wall time
+14.4 → 2.7 s there), and the cap is 4.5 s. On this machine, same
 measure: title 4.8 → 1.8 s, a battle 4.0 → 2.35 s.
 
 Where the cold title's time went, before → after (approximate: CPU profiles of an unminified build, which runs a little slower):

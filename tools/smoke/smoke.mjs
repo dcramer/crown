@@ -20,7 +20,7 @@
  * playwright's own Chromium, which CI installs). SMOKE_SIM_MAX=<minutes> caps each sim game
  * (default 40). SMOKE_SIM_GAMES=<n> (default 2). SMOKE_DETERMINISM_MIN=<minutes> per run (default 6, long enough for fights).
  * SMOKE_STARTUP_MS=<ms> caps the main thread's CPU time from navigation to the first drawn frame
- * (default 4500: CI's 2-core runner took 2.6 s for the title and 3.4 for a game after docs/PERF.md's
+ * (default 4500: CI's 2-core runner takes 1.5 s for the title and 2.0 for a game since docs/PERF.md's
  * startup work, 7.0 and 5.6 before it). SMOKE_ONLY=<regex> runs only the checks whose names match.
  */
 import { chromium } from 'playwright-core';
