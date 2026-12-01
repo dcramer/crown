@@ -115,7 +115,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   const cy = 18,
     cx = 16;
   const t = BEAT[beat];
-  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 15, cy - 1 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
+  // tips raised (a dihedral) and the span short of the cell, so a flight in line leaves gaps between wings
+  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   if (back) {
@@ -127,10 +128,12 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.set(cx + 1, cy - 3, INK);
     p.rect(cx - 1, cy - 1, 2, 1, f === 'crown' ? k.beak[1] : k.head[1]);
   }
-  // rider: cloth, helm, plume
+  // rider: a helm over a team chest block (a bare spike read as the mount's beak)
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
-  p.rect(cx - 1, cy - (back ? 6 : 7), 3, 3, R.steel[2]);
-  p.rect(cx, cy - (back ? 8 : 9), 1, 2, R.team[1]);
+  p.rect(cx - 1, cy - (back ? 5 : 6), 3, 2, R.team[2]);
+  p.rect(cx - 1, cy - (back ? 8 : 9), 3, 3, R.steel[2]);
+  p.set(cx - 1, cy - (back ? 8 : 9), R.steel[3]);
+  p.rect(cx, cy - (back ? 10 : 11), 1, 2, R.team[1]);
   p.outline(INK);
   return p;
 }
