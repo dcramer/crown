@@ -350,8 +350,17 @@ export class Economy {
   // ---------------------------------------------------------------------------
   // Veins and wells: expansion on a schedule
 
+  /** Can a walker get from the hall to this site? (A path search: remembered until the next refresh.) */
+  private reachable = new Map<Building, boolean>();
+  private reach(b: Building, hall: Building) {
+    let r = this.reachable.get(b);
+    if (r === undefined) this.reachable.set(b, (r = this.g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)));
+    return r;
+  }
+
   private refreshSites() {
     this.sitesT = this.g.time;
+    this.reachable.clear();
     this.veins = [];
     this.stones = [];
     this.seats = [];
@@ -418,7 +427,7 @@ export class Economy {
       if (b.dead || b.team !== NEUTRAL) continue;
       const d = b.distTo(hall.cx, hall.cz);
       if (d >= bd || !monstersNear(this.g, b.cx, b.cz, 18) || !this.ours(b, hall)) continue;
-      if (!this.g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)) continue;
+      if (!this.reach(b, hall)) continue;
       bd = d;
       best = b;
     }
@@ -464,7 +473,7 @@ export class Economy {
         if (!unsafe && intel.armyOf(t).filter((u) => !u.dead && b.distTo(u.pos.x, u.pos.z) < 20).length >= 3) unsafe = true;
       }
       if (unsafe || monstersNear(g, b.cx, b.cz, 18)) continue;
-      if (!g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)) continue;
+      if (!this.reach(b, hall)) continue;
       bd = d;
       best = b;
     }

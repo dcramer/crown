@@ -14,7 +14,7 @@
 import { readFileSync, globSync } from 'node:fs';
 
 /** Code every machine runs identically: the rules, the entities, the AI and the map generators. */
-const SIM = ['src/core/*.ts', 'src/entities/{Unit,Building,Entity}.ts', 'src/ai/*.ts', 'src/world/{mapgen,realm,GameMap,Pathfinder,FlowField,FogOfWar}.ts'];
+const SIM = ['src/core/*.ts', 'src/entities/{Unit,Building,Entity}.ts', 'src/ai/*.ts', 'src/world/{mapgen,duel,winterfold,drownedmarch,cinderwaste,hollowcrown,moot,longice,mirefields,realm,GameMap,Pathfinder,FlowField,FogOfWar}.ts'];
 /** In src/core but not the sim: the camera, settings, the headless sinks, util's view helpers, and dmath itself. */
 const NOT_SIM = new Set(['src/core/CameraRig.ts', 'src/core/settings.ts', 'src/core/headless.ts', 'src/core/util.ts', 'src/core/dmath.ts']);
 

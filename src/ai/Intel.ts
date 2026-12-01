@@ -33,6 +33,7 @@ export class Intel {
   /** Look through every eye the side has (call about once a second). */
   sweep() {
     const g = this.game;
+    this.cache.clear();
     for (const e of g.entities) {
       if (e.dead || !g.allied(e.team, this.team)) continue;
       if (e instanceof Unit && e.hidden) continue;
@@ -89,16 +90,26 @@ export class Intel {
     return false;
   }
 
+  /** Answers worked out once per sweep (the AI asks the same questions many times a think). Read-only to callers. */
+  private cache = new Map<string, Building[] | Unit[]>();
+
   /** The buildings of `team` this side believes stand (a razed one lingers until seen gone). */
   buildingsOf(team: number): Building[] {
-    return [...this.buildings].filter((b) => b.team === team);
+    const k = `b${team}`;
+    let out = this.cache.get(k) as Building[] | undefined;
+    if (!out) this.cache.set(k, (out = [...this.buildings].filter((b) => b.team === team)));
+    return out;
   }
 
   /** Soldiers of `team` seen in the last minute and a half (`memory`: or longer). */
   armyOf(team: number, memory = UNIT_MEMORY): Unit[] {
+    const k = `a${team}:${memory}`;
+    let out = this.cache.get(k) as Unit[] | undefined;
+    if (out) return out;
     const t0 = this.game.time - memory;
-    const out: Unit[] = [];
+    out = [];
     for (const [u, t] of this.units) if (t >= t0 && u.team === team && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter') out.push(u);
+    this.cache.set(k, out);
     return out;
   }
 

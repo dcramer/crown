@@ -6,6 +6,7 @@ import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
+import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, ARMOUR_NAMES, unitCounterLine, counterLine } from '../core/defs';
@@ -1446,10 +1447,10 @@ export class HUD {
             openSettings(() => this.keysChanged());
             break;
           case 'codex':
-            void import('./codex').then((m) => m.openCodex({}, { faction: this.me.faction }));
+            void chunks.codex().then((m) => m.openCodex({}, { faction: this.me.faction }), chunkFailed('The codex'));
             break;
           case 'about':
-            void import('./about').then((m) => m.openAbout());
+            void chunks.about().then((m) => m.openAbout(), chunkFailed('About'));
             break;
           case 'restart':
             confirmDialog('Restart the battle?', 'Restart', () => shell.again());
@@ -1461,17 +1462,24 @@ export class HUD {
             });
             break;
           case 'quit':
-            confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
-              if (!online) return shell.toTitle();
-              // give the surrender a moment to reach the host before the link closes
-              g.issue({ k: 'surrender' });
-              setTimeout(() => shell.toTitle(), 400);
-            });
+            this.askQuit();
             break;
         }
       };
     });
     return el;
+  }
+
+  /** Leave the battle for the title, once the player says so (the menu's Quit, the browser's Back). */
+  askQuit() {
+    const g = this.game;
+    const online = g.opts.online;
+    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
+      if (!online) return shell.toTitle();
+      // give the surrender a moment to reach the host before the link closes
+      g.issue({ k: 'surrender' });
+      setTimeout(() => shell.toTitle(), 400);
+    });
   }
 
   private buildHelp() {

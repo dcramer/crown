@@ -162,3 +162,53 @@ What it shows:
 - **The first soldier is late.** It comes at minutes 4–5, after the works and farms.
 - **The Wellwrought bank.** They hold over 8,000 gold, because their units cost aether and gold had nothing to buy.
 - **Armies are small.** About 20 soldiers at minute 12–18 on a 200-supply cap.
+
+**The rebuild** (the full 15-pair table, 24 games a pair, seeds 100–123, so each people is averaged over 120 games):
+
+| | Idle workers | Idle soldiers | Idle > 20 s | Gold | Capped | First soldier (min) | Idle producers | Army at 6/12/18/24 min | Workers at 6/12/18/24 |
+|---|---|---|---|---|---|---|---|---|---|
+| Lionguard | 0.7 | 0.9 | 2% | 862 | 6% | 2.5 | 1.4 | 9/22/28/35 | 12/15/17/20 |
+| Tuskborn | 0.9 | 1.0 | 1% | 660 | 5% | 2.5 | 1.7 | 9/24/29/44 | 11/15/17/19 |
+| Thornwild | 1.1 | 0.3 | 0% | 702 | 5% | 2.0 | 1.1 | 8/27/32/35 | 11/15/17/20 |
+| Rimebound | 0.9 | 0.7 | 1% | 659 | 5% | 1.7 | 0.8 | 10/28/37/48 | 10/12/14/16 |
+| Wellwrought | 0.7 | 0.3 | 0% | 54,114 | 4% | 1.2 | 4.0 | 8/25/32/37 | 13/18/21/23 |
+| Free Companies | 0.9 | 0.7 | 1% | 581 | 4% | 3.0 | 1.0 | 7/17/23/32 | 10/15/17/18 |
+
+Against the targets:
+- **Idle workers:** about 0.7–1.1 (was 4.3–5.4). The Thornwild sit at 1.1, because their Seedtenders plant a grove and walk away.
+- **Idle soldiers:** 1–2% of soldier-samples have stood idle over 20 s outside a hold (was 12–16%). An idle soldier is one with no order; most "idle" soldiers now are the moment between one mission and the next.
+- **First soldier:** minutes 1.2–3.0 (was 2.2–5.2). The Free Companies' 3.0 is their Muster Post going up after the camp's first works.
+- **Gold banked after minute 8:** 580–860 (was 880–1,940). The Wellwrought are the exception: their gold has nothing aether-free to buy. More Drawers and Wellhouses are its only sinks, and the faction's aether economy is a design question for its owner, not an AI one.
+- **At the supply cap:** 4–6% (was 2–6%, though the old AI's armies were half the size).
+- **Armies:** 32–48 soldiers at minute 24 (was 28–48), and they grow all game instead of stalling.
+- **AI cost:** about 2 ms of wall clock per second of game per side (measured on a shared, heavily loaded box), under 0.05 ms per sim step on average.
+  - Most of it is the engine planning flow fields for the AI's group moves, the same cost a player's group order pays.
+  - So the army re-sends idle soldiers as a group at most every 6 s, and soldiers already at the target strike it directly.
+  - Intel answers each question once per sweep.
+  - Objectives are listed every 15 s, and reachability is remembered between refreshes.
+  - Single updates still spike to tens of milliseconds when several group moves land in one think. Spreading those over frames is the next perf step.
+
+**The 15-pair table** on the rebuild (wins for the row's people first, then timeouts):
+
+| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
+|---|---|---|---|---|---|
+| **Lionguard** | 13–11 | 9–14, 1 | 12–10, 2 | 17–7 | 17–7 |
+| **Tuskborn** | | 8–15, 1 | 8–12, 4 | 8–14, 2 | 12–11, 1 |
+| **Thornwild** | | | 9–11, 4 | 15–5, 4 | 10–13, 1 |
+| **Rimebound** | | | | 10–13, 1 | 16–7, 1 |
+| **Wellwrought** | | | | | 10–7, 7 |
+
+Totals over 120 games: Lionguard 68–49, Thornwild 63–46, Rimebound 59–49, Wellwrought 49–57, Tuskborn 47–65, Free Companies 45–65. Decided games average 35.5 minutes (33.6 on the old AI), and 29 of 384 games reached the 60-minute cap (none of 72 on the old AI).
+
+Still open:
+- Five pairings sit past 15–9:
+  - Lionguard over the Wellwrought (17–7);
+  - Lionguard over the Free Companies (17–7);
+  - Thornwild over the Wellwrought (15–5);
+  - Rimebound over the Free Companies (16–7);
+  - Thornwild over the Tuskborn (15–8).
+- Timeouts, mostly in Wellwrought and Thornwild pairs: a Wellwrought base with Spillgates and fast rebuilding isn't broken by a push, and the Wellwrought can't break out either.
+
+**What moved the balance:**
+- **The unit mix is the strongest lever.** The Tuskborn went from 4–19 to 9–11 against the Rimebound, and from 5–19 to 13–11 against the Lionguard, by weighting their spear-throwers 6 to the Marauders' 4. Push timing and push share moved nothing.
+- **The Wellwrought were supply-bound, not gold-bound.** Wells are their supply, and the stones run out. Once the stones are gone they now raise extra Wellhouses, and that took them from 30% of the time at the cap to 2%.

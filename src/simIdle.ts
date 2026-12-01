@@ -30,7 +30,7 @@ export interface IdleReport {
   /** AI cost (wall clock, this machine): ms per second of game, and the slowest single update. */
   aiMsPerSec: number;
   aiMaxMs: number;
-  /** Every 30 s (`trace=1`): minute, workers, idle workers, works and wells, gold, aether, supply used/cap, soldiers, idle producers, army job. */
+  /** Every 30 s (`trace`): minute, workers, idle workers, works and wells, gold, aether, supply, soldiers, idle producers, what the AI is doing. */
   trace?: string[];
 }
 
@@ -40,23 +40,31 @@ export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u
 
 export class IdleSampler {
   private idleSince = new Map<Unit, number>();
-  private n = [0, 0];
-  private sum = [this.acc(), this.acc()];
-  private first: (number | null)[] = [null, null];
+  private n: number[];
+  private sum: ReturnType<IdleSampler['acc']>[];
+  private first: (number | null)[];
   private nextSec = 1;
   private nextSample = 10;
-  private army: number[][] = [[], []];
-  private crew: number[][] = [[], []];
+  private army: number[][];
+  private crew: number[][];
 
-  private traces: string[][] = [[], []];
-
-  private aiMs = [0, 0];
-  private aiMax = [0, 0];
+  private traces: string[][];
+  private aiMs: number[];
+  private aiMax: number[];
 
   constructor(
     private game: Game,
     private trace = false,
   ) {
+    const sides = game.players.map(() => 0);
+    this.n = sides.map(() => 0);
+    this.sum = sides.map(() => this.acc());
+    this.first = sides.map(() => null);
+    this.army = sides.map(() => []);
+    this.crew = sides.map(() => []);
+    this.traces = sides.map(() => []);
+    this.aiMs = sides.map(() => 0);
+    this.aiMax = sides.map(() => 0);
     // time each AI's update (performance.now is the view's clock: it never reaches the sim)
     for (const ai of game.ais) {
       const run = ai.update.bind(ai),
@@ -86,14 +94,13 @@ export class IdleSampler {
         if (u.order.type === 'idle' && !u.hidden && !this.held(u)) {
           if (!this.idleSince.has(u)) this.idleSince.set(u, g.time);
         } else this.idleSince.delete(u);
-        if (this.first[p.team] === null && p.team < 2) this.first[p.team] = g.time / 60;
+        if (this.first[p.team] === null) this.first[p.team] = g.time / 60;
       }
     for (const u of this.idleSince.keys()) if (u.dead) this.idleSince.delete(u);
     if (g.time < this.nextSample) return;
     this.nextSample += 10;
     const minute = Math.round(g.time / 60);
     for (const p of g.players) {
-      if (p.team > 1) continue;
       const s = this.sum[p.team];
       this.n[p.team]++;
       let soldiers = 0;
@@ -120,12 +127,11 @@ export class IdleSampler {
       for (const b of p.buildings) if (!b.dead && b.built && !isSeat(b.key) && b.def.trains?.length && b.queue.length === 0) s.producers++;
       if (this.trace && g.time % 30 < 10) {
         const w = p.units.filter((u) => !u.dead && u.isWorker);
-        const works = p.buildings.filter((b) => !b.dead && b.key === 'mineworks').length,
-          wells = p.buildings.filter((b) => !b.dead && b.key === 'leywell').length;
-        const idleP = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && b.def.trains?.length && b.queue.length === 0).length;
+        const count = (k: string) => p.buildings.filter((b) => !b.dead && b.key === k).length;
+        const prods = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && b.def.trains?.length);
         const ai = g.ais.find((a) => a.player === p);
         this.traces[p.team].push(
-          `${(g.time / 60).toFixed(1)}m w${w.length} idle${w.filter((u) => !u.hidden && u.order.type === 'idle').length} works${works} wells${wells} g${Math.round(p.gold)} a${Math.round(p.oil)} f${p.foodUsed}/${p.foodCap} army${soldiers} idleP${idleP}/${p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && b.def.trains?.length).length} ${ai?.describe() ?? ''}`,
+          `${(g.time / 60).toFixed(1)}m w${w.length} idle${w.filter((u) => !u.hidden && u.order.type === 'idle').length} works${count('mineworks')} wells${count('leywell')} g${Math.round(p.gold)} a${Math.round(p.oil)} f${p.foodUsed}/${p.foodCap} army${soldiers} idleP${prods.filter((b) => !b.queue.length).length}/${prods.length} ${ai?.describe() ?? ''}`,
         );
       }
       if (g.time % 360 < 10 && minute > 0 && minute <= 24) {

@@ -480,9 +480,11 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   // buttress legs: stepped stone piers, wider at the foot; they step in turn
   const st = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
   for (const [lx, lift] of side ? [[cx - 4 + st * 2, st > 0 ? 1 : 0], [cx + 3 - st * 2, st < 0 ? 1 : 0]] : [[cx - 6, st > 0 ? 1 : 0], [cx + 6, st < 0 ? 1 : 0]]) {
-    g.rect(lx - 3, 30 + bob, 6, F - 30 - bob - lift, 's');
-    g.rect(lx - 4, F - 3 - lift, 8, 3, 's');
-    g.rect(lx - 3, 30 + bob, 1, F - 30 - bob - lift, 'S');
+    // (tapered piers splaying to a stepped foot, a joint course at the knee: square pillars made a toy)
+    g.line(lx, 30 + bob, lx, F - 6 - lift, 's', 5, 7);
+    g.rect(lx - 4, F - 3 - lift, 9, 3, 's');
+    g.rect(lx - 3, 35 + bob, 7, 1, 'S');
+    g.line(lx - 2, 30 + bob, lx - 3, F - 5 - lift, 'S', 1, 1);
   }
   // the tower body, coursed, with moss in the joints
   g.rect(cx - hw, 12 + bob, hw * 2, 19, 's');
@@ -493,7 +495,10 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       if ((x * 7 + y * 3) % 6) g.set(x, y + bob, 'S');
       if ((x + y * 2) % 5 === 0 && y + 1 < 31) g.set(x, y + 1 + bob, 'S');
     }
-  for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29]]) g.set(x, y + bob, 'm');
+  // moss in the joints and down the weather side, and two old cracks (clean, even blocks read as a fridge)
+  for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29], [cx - hw + 1, 18], [cx - hw + 2, 23], [cx + hw - 3, 28], [cx + 1, 21]]) g.set(x, y + bob, 'm');
+  g.line(cx + hw - 3, 13 + bob, cx + hw - 5, 19 + bob, 'S', 1, 1);
+  g.line(cx - hw + 3, 24 + bob, cx - hw + 5, 29 + bob, 'S', 1, 1);
   // the saint's window: a pointed lancet, faintly gold (from behind, shuttered dark stone)
   if (!back) {
     const wx = side ? cx + 1 : cx;
@@ -510,13 +515,19 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   g.rect(cx - 4, 5 + bob, 8, 7, 'k');
   g.set(cx - 4, 5 + bob, 's');
   g.set(cx + 3, 5 + bob, 's');
-  g.rect(cx - 3, 5 + bob, 6, 1, 'w');
-  const bx = cx + swing;
-  // (the bell in lit gilt bronze, not dark bronze: in brown it read as a figure standing in a window)
-  g.rect(bx - 1, 6 + bob, 2, 1, 'g');
-  g.rect(bx - 2, 7 + bob, 4, 3, 'g');
-  g.rect(bx - 3, 10 + bob, 6, 1, 'g');
-  g.set(bx - swing, 11 + bob, 'b');
+  if (back) {
+    // from behind, timber louvres close the arch and the bell is hidden (the same open belfry front and
+    // back, the tower never turned)
+    for (let y = 6; y < 12; y += 2) g.rect(cx - 3, y + bob, 6, 1, 'w');
+  } else {
+    g.rect(cx - 3, 5 + bob, 6, 1, 'w');
+    const bx = cx + swing;
+    // (the bell in lit gilt bronze, not dark bronze: in brown it read as a figure standing in a window)
+    g.rect(bx - 1, 6 + bob, 2, 1, 'g');
+    g.rect(bx - 2, 7 + bob, 4, 3, 'g');
+    g.rect(bx - 3, 10 + bob, 6, 1, 'g');
+    g.set(bx - swing, 11 + bob, 'b');
+  }
   for (let y = 0; y < 4; y++) g.rect(cx - 1 - y * 2, y + bob, 2 + y * 4, 1, 'S');
   g.set(cx, -1 + bob, 's');
   // shoulders (their banners go on after the arms, or the arms hid them)
@@ -616,9 +627,11 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.ellipse(hx, hy, 4.5, 5, 'h', 1, 5);
     g.ellipse(hx - 1, hy - 4, 3.5, 2.5, 'h', 1, 6);
     // a dark ear flap behind the eye parts the head from the barrel (all one shag, the head vanished)
-    g.ellipse(hx - 3, hy + 1, 2, 3.5, 'H', 1, 7);
+    g.ellipse(hx - 3, hy + 1, 2.4, 3.8, 'd', 1, 7);
+    // (a pale brow over a dark eye: an ink eye on dark hide was invisible)
     g.set(hx + 1, hy - 1, 'k');
-    g.set(hx + 1, hy - 2, 's');
+    g.set(hx, hy - 2, 'n');
+    g.set(hx + 1, hy - 2, 'n');
     // the tusk from the mouth, down and forward, curling up, an iron cap at the tip; swung up, level,
     // then low; the trunk hangs over it (drawn after it, the tusk read as a claw on the trunk's end)
     const tx = hx + 1,
@@ -630,8 +643,8 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.set(tip[0], tip[1], 'i');
     g.set(tip[0], tip[1] - 1, 'i');
     // (the trunk in the hide's own dark, not the bare-skin grey: grey, it read as another beast's head)
-    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 'H', 3, 2);
-    g.set(hx + 5 + sweep, hy + 11, 'H');
+    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 'd', 3, 2);
+    g.set(hx + 5 + sweep, hy + 11, 'd');
     howdah(10 + sway, 7 + bob, 12);
   } else {
     const cx = W / 2 + sway;
@@ -651,13 +664,16 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     } else {
       howdah(cx - 7, 5 + bob, 14);
       // ears like hides either side, the domed head, the trunk down the middle
-      g.ellipse(cx - 7, 17 + bob, 3, 4, 'h', 1, 7);
-      g.ellipse(cx + 7, 17 + bob, 3, 4, 'h', 1, 8);
+      // (dark ear flaps round a face and trunk in the lighter bare skin: all in one shag, head-on the beast
+      // was a brown wall with two white chevrons)
+      g.ellipse(cx - 7, 17 + bob, 3, 4, 'H', 1, 7);
+      g.ellipse(cx + 7, 17 + bob, 3, 4, 'H', 1, 8);
       g.ellipse(cx, 17 + bob, 5.5, 5.5, 'h', 1, 9);
       g.ellipse(cx, 13 + bob, 4, 2.5, 'h', 1, 10);
+      g.ellipse(cx, 18 + bob, 3, 3.5, 's', 0, 11);
       g.set(cx - 2, 16 + bob, 'k');
       g.set(cx + 2, 16 + bob, 'k');
-      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 'H', 3, 1.5);
+      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 's', 3, 1.5);
       // the tusks curve out and up either side of the trunk, swept across by the attack
       for (const sd of [-1, 1]) {
         const tx = cx + sd * 3,
@@ -679,7 +695,8 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 // Thornwild: the Mossback (siege), a walking stump that hurls stones, and the Woken Oak (treant)
 
 const WOOD_MATS: Mats = {
-  r: [0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], // bark
+  // (a step lighter: at the closer zoom the Stoneroot's bulk sat at black, a dark slab with no material)
+  r: [0x3a2e22, 0x564636, 0x74624c, 0x927e64], // bark
   m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
   l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
@@ -743,10 +760,10 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   // the ember eyes after shading: in profile they sit on the shaded right flank, and the volume ramp
   // put them out (the face showed only on the mirrored, west-facing frames)
   if (face)
-    // (two by two: single pixels fell out in the shrink to three-quarters on some facings)
+    // (narrow ember slits deep in the knots: round yellow eyes tipped into cartoon)
     for (const x of view === 'side' ? [fx - 2, fx + 2] : [fx - 3, fx + 2]) {
-      out.rect(x, 14 + bob, 2, 2, WOOD_MATS.e[2]);
-      out.set(x, 14 + bob, WOOD_MATS.e[3]);
+      out.rect(x, 15 + bob, 2, 1, WOOD_MATS.e[1]);
+      out.set(x, 15 + bob, WOOD_MATS.e[2]);
     }
   return out;
 }

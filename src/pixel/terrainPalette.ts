@@ -10,6 +10,7 @@
  */
 import { rgb } from './palette';
 import type { Pix } from './Pix';
+import type { Theme } from '../world/maps';
 
 /** Ground families, each a 4-step ramp dark→light. */
 export const GROUND = {
@@ -148,3 +149,219 @@ export function gradeStamp(p: Pix): Pix {
   }
   return q;
 }
+
+// ---------------------------------------------------------------------------
+// Themes (docs/MAPS.md): a map's land painted in another season or country. A theme is a colour transform the
+// terrain painter runs every pixel it writes through (after the grade, before light and shadow), so the painter
+// has no theme branches and the forest is drawn exactly as it always was.
+
+/** What a pixel is part of: 0 open ground (and props on it), 1 water, 2 a tree's crown. */
+export type ToneKind = 0 | 1 | 2;
+export type Tone = (r: number, g: number, b: number, kind: ToneKind) => [number, number, number];
+
+/** A frozen mere: the sheet dark→light, its fissures, and snow blown across it. */
+export const ICE = { sheet: [0x7e9098, 0x92a4aa, 0xa4b4b8, 0xb4c0c2], crack: 0x5a6c76, snow: 0xbcc0be };
+
+const lerp3 = (a: number, b: number, t: number): [number, number, number] => {
+  const [ar, ag, ab] = rgb(a),
+    [br, bg, bb] = rgb(b);
+  return [Math.round(ar + (br - ar) * t), Math.round(ag + (bg - ag) * t), Math.round(ab + (bb - ab) * t)];
+};
+/** A colour at `v` along stops of [value, colour]. */
+const along = (stops: [number, number][], v: number): [number, number, number] => {
+  if (v <= stops[0][0]) return rgb(stops[0][1]);
+  for (let k = 1; k < stops.length; k++) if (v <= stops[k][0]) return lerp3(stops[k - 1][1], stops[k][1], (v - stops[k - 1][0]) / (stops[k][0] - stops[k - 1][0]));
+  return rgb(stops[stops.length - 1][1]);
+};
+const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+/**
+ * Snow by the value of the green it replaces: blue-grey in the hollows, never white on top (ART-DIRECTION). Bluer
+ * than it reads: the screen grade warms the highlights and the plateau light lifts the reds, which made it cream.
+ */
+const SNOW: [number, number][] = [
+  [30, 0x343c4c],
+  [70, 0x5e6a7c],
+  [100, 0x7e8c9e],
+  [125, 0x95a2b2],
+  [150, 0xa6b2c0],
+  [190, 0xb4bece],
+];
+
+/**
+ * Winter: grass under snow, woods dark spruce with snow on the crowns, earth frozen to grey umber, rock a
+ * little colder, water slate. Value is kept, so the painter's dither, light and shadow still read.
+ */
+const winter: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return [clamp8(r * 0.9), clamp8(g * 0.97), clamp8(b * 1.06)];
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) {
+    // a crown: deep blue-green spruce, snow lying on its lit side
+    const spruce: [number, number, number] = [clamp8(lum * 0.6), clamp8(lum * 0.86), clamp8(lum * 0.84)];
+    const t = Math.max(0, Math.min(1, (lum - 94) / 30));
+    if (!t) return spruce;
+    const s = along(SNOW, lum + 18);
+    return [Math.round(spruce[0] + (s[0] - spruce[0]) * t), Math.round(spruce[1] + (s[1] - spruce[1]) * t), Math.round(spruce[2] + (s[2] - spruce[2]) * t)];
+  }
+  if (green) {
+    // sward under snow; a drier (warmer) green leaves a faintly warmer snow
+    const s = along(SNOW, lum + 6);
+    const warm = (r - b) * 0.08;
+    return [clamp8(s[0] + warm), s[1], clamp8(s[2] - warm)];
+  }
+  if (sat > 0.12) {
+    // earth, sand, timber: frozen, greyer and a touch cold
+    const k = 0.5;
+    return [clamp8(lum + (r - lum) * k - 2), clamp8(lum + (g - lum) * k), clamp8(lum + (b - lum) * k + 5)];
+  }
+  // stone and ink: a little colder
+  return [clamp8(r - 2), g, clamp8(b + 5)];
+};
+
+/** Blend two colours. */
+const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+  clamp8(a[0] + (b[0] - a[0]) * t),
+  clamp8(a[1] + (b[1] - a[1]) * t),
+  clamp8(a[2] + (b[2] - a[2]) * t),
+];
+
+/** Stubble by the value of the green it replaces: the fields after the harvest, straw over dun earth. */
+const STUBBLE: [number, number][] = [
+  [30, 0x2e2a1c],
+  [70, 0x5a5232],
+  [100, 0x7a6e40],
+  [125, 0x92844e],
+  [150, 0xa29258],
+  [190, 0xb0a066],
+];
+/** Turned leaves, dark to light: oxblood in the shade, rust, then old gold on the lit side. Muted, never orange. */
+const LEAF: [number, number][] = [
+  [30, 0x2c1a14],
+  [60, 0x4c2a1a],
+  [85, 0x6e3c20],
+  [105, 0x8a5426],
+  [125, 0x9c7032],
+  [160, 0xaa8a44],
+];
+
+/**
+ * Autumn: the Tithefields after the harvest. Grass to stubble and straw, woods turned to rust and oxblood, earth a wetter brown, water a little peatier. Value kept, as winter keeps it.
+ */
+const autumn: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return [clamp8(r * 1.02 + 4), clamp8(g * 0.98), clamp8(b * 0.9)];
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) return along(LEAF, lum + 4);
+  if (green) {
+    const s = along(STUBBLE, lum + 2);
+    // the greener the source, the more of a late green left in the stubble
+    return mix(s, [clamp8(lum * 0.8), clamp8(lum * 0.98), clamp8(lum * 0.62)], Math.max(0, Math.min(0.25, sat - 0.35)));
+  }
+  if (sat > 0.12) return [clamp8(r * 0.96 + 2), clamp8(g * 0.9), clamp8(b * 0.8)];
+  return [clamp8(r + 2), g, clamp8(b - 3)];
+};
+
+/** Ash by the value of the green it replaces: grey-brown, cold in the hollows. */
+const ASH: [number, number][] = [
+  [30, 0x22201e],
+  [70, 0x3e3a36],
+  [100, 0x56504a],
+  [125, 0x6a625a],
+  [150, 0x7a7068],
+  [190, 0x8a8076],
+];
+/** The Hearth's melt, dark crust to the glow at its hottest. Saturated: it is fire (ART-DIRECTION). */
+const MELT: [number, number][] = [
+  [20, 0x1e0c08],
+  [50, 0x4a160c],
+  [80, 0x7c2410],
+  [110, 0xa83c12],
+  [140, 0xd0661c],
+  [180, 0xe89838],
+];
+
+/**
+ * Volcanic: the Hearthmouth, where the Deep Hearth leaks up. Grass to ash, woods burnt to black snags with a
+ * little grey left on them, earth to red cinder, rock to near-black basalt, and its water the Hearth's own melt.
+ */
+const volcanic: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return along(MELT, lum * 1.15);
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) return [clamp8(lum * 0.42 + 6), clamp8(lum * 0.4 + 4), clamp8(lum * 0.4 + 2)];
+  if (green) return along(ASH, lum);
+  if (sat > 0.12) return [clamp8(lum * 0.9 + (r - lum) * 0.9 + 8), clamp8(lum * 0.78 + (g - lum) * 0.3), clamp8(lum * 0.7 + (b - lum) * 0.2)];
+  // basalt: dark, and the painter's snow on the peaks goes to grey ash
+  return [clamp8(lum * 0.5 + 8), clamp8(lum * 0.48 + 7), clamp8(lum * 0.5 + 8)];
+};
+
+/** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
+
+/** A colour's value, and whether it is a green (the sward and the crowns are greens; earth, stone and timber aren't). */
+const read = (r: number, g: number, b: number) => {
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  return { lum: r * 0.3 + g * 0.59 + b * 0.11, sat: mx ? (mx - mn) / mx : 0, green: g >= r && g >= b && mx > 0 && (mx - mn) / mx > 0.1 };
+};
+const mixGrey = (r: number, g: number, b: number, keep: number, k: number): [number, number, number] => {
+  const l = r * 0.3 + g * 0.59 + b * 0.11;
+  return [clamp8((l + (r - l) * keep) * k), clamp8((l + (g - l) * keep) * k), clamp8((l + (b - l) * keep) * k)];
+};
+
+/** Sallow moss over peat, by the value of the green it replaces. */
+const MOSS: [number, number][] = [
+  [30, 0x262c1c],
+  [70, 0x3e4428],
+  [100, 0x50542e],
+  [125, 0x5e6234],
+  [150, 0x6c6e3c],
+  [190, 0x7c7a48],
+];
+/**
+ * Swamp: the sward gone to sallow moss, woods black willow and alder with olive light in them, earth to peat,
+ * water a brown-green murk.
+ */
+const swamp: Tone = (r, g, b, kind) => {
+  const { lum, green } = read(r, g, b);
+  if (kind === 1) return [clamp8(r * 0.92 + 10), clamp8(g * 0.98 + 8), clamp8(b * 0.72)];
+  if (green && kind === 2) return [clamp8(lum * 0.74 + 4), clamp8(lum * 0.86 + 4), clamp8(lum * 0.56)];
+  if (green) return along(MOSS, lum);
+  // earth darkens to peat, stone keeps a little damp green
+  return lum > 40 ? mixGrey(r, g, b, 0.7, 0.86) : [r, g, b];
+};
+
+/** Baked red earth, by the value of the green it replaces. Muted: the grade, not the ground, carries the heat. */
+const BAKED: [number, number][] = [
+  [30, 0x38261c],
+  [70, 0x583e2c],
+  [100, 0x6e523a],
+  [125, 0x806244],
+  [150, 0x90704e],
+  [190, 0x9e7e5c],
+];
+/**
+ * Wasteland: the sward baked to cracked red earth, woods dead and scorched to grey-brown snags, roads and earth
+ * grey with ash (so they still read against the red), water dark as tar.
+ */
+const wasteland: Tone = (r, g, b, kind) => {
+  const { lum, green } = read(r, g, b);
+  if (kind === 1) return [clamp8(r * 0.78 + 12), clamp8(g * 0.72 + 8), clamp8(b * 0.62 + 4)];
+  if (green && kind === 2) return [clamp8(lum * 0.92), clamp8(lum * 0.8), clamp8(lum * 0.66)];
+  if (green) return along(BAKED, lum);
+  // no snow on these peaks: pale stone goes to ash
+  if (lum > 140) return [clamp8(lum * 0.8), clamp8(lum * 0.74), clamp8(lum * 0.68)];
+  return lum > 40 ? mixGrey(r, g, b, 0.4, 0.92) : [r, g, b];
+};
+
+/** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
+export const THEMES: Record<Theme, Tone | null> = { forest: null, winter, swamp, wasteland, autumn, volcanic };

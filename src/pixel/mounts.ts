@@ -52,8 +52,8 @@ const HORSE_SIDE_BODY = [
   '......................mmcchhh...', // 11 steel plate on the forehead
   '......................mcckchhh..', // 12 eye
   '.....................mmcccccchh.', // 13
-  '.....................mcccc.ccccc', // 14 cheek, muzzle
-  '....................mmccc....cck', // 15 nostril
+  '.....................mcccc.cccnn', // 14 cheek, a pale muzzle (dark on dark, the head was a wedge)
+  '....................mmccc....cnk', // 15 nostril
   '....................mcccc.......', // 16 throat
   '...................mmcccc.......', // 17 neck
   '.......ccccbbbbbbbbccccc........', // 18 rump, saddle, withers
@@ -104,17 +104,22 @@ const horseFront = frontGait(6, 10, 20).map((g) => onCanvas(18, ...HORSE_FRONT_B
 /** The head, drawn below the rider's lap: ears, forelock, a narrow pale blaze down the face (steel melted
  * into the rider's armour; a wide blaze read as a seat), dark muzzle. */
 const horseHeadFront = onCanvas(
-  19,
-  '............cc....cc............', // 19 ears
-  '............ccmmmmcc............', // 20 forelock
-  '............cccnnccc............', // 21 blaze
-  '...........kcccnnccck...........', // 22 eyes
-  '............cccnnccc............', // 23
-  '.............ccnncc.............', // 24
-  '.............cccccc.............', // 25
-  '.............cccccc.............', // 26
-  '.............ccCCcc.............', // 27 muzzle
-  '.............ckCCkc.............', // 28 nostrils
+  18,
+  // (longer and a pixel wider each side, the muzzle low between the forelegs: the narrow head hid under
+  // the rider's lap, and head-on he sat on a four-legged stool)
+  '...........cc......cc...........',
+  '...........ccmmmmmmcc...........',
+  '...........cccmmmmccc...........',
+  '..........kccccnncccck..........',
+  '...........ccccnncccc...........',
+  '............cccnnccc............',
+  '............cccnnccc............',
+  '............cccccccc............',
+  '.............cccccc.............',
+  '.............cccccc.............',
+  '.............ccCCcc.............',
+  '.............cCCCCc.............',
+  '.............ckCCkc.............',
 );
 
 /** From behind: the round rump, the tail down the middle, hind legs. */

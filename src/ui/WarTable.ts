@@ -256,9 +256,9 @@ export class WarTable {
     ctx.font = '600 15px "Cinzel", serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e8d8b0';
-    ctx.fillText('The Sundered Vale', v.ox + 4, Math.max(16, v.oy - 8));
+    ctx.fillText(this.game.map.name, v.ox + 4, Math.max(16, v.oy - 8));
     // the hint sits beside the title, clear of the resource bar on the right
-    const tw = ctx.measureText('The Sundered Vale').width;
+    const tw = ctx.measureText(this.game.map.name).width;
     ctx.font = '13px "Alegreya Sans", sans-serif';
     ctx.fillStyle = '#b8a888';
     ctx.fillText('·  wheel up to descend  ·  ` to return  ·  right-click to march', v.ox + 16 + tw, Math.max(16, v.oy - 8));
@@ -485,6 +485,7 @@ export function paintVellum(m: GameMap, size: number, px: number): ImageData {
         else if ((x + y * 3) % 11 === 0) c = 0x7c98a4; // a wash of ripples
       } else if (gr === Ground.Ford) c = (x + y) % 3 === 0 ? 0x7c98a4 : 0xb7c6c0;
       else if (gr === Ground.Bridge) c = lx === 0 || lx === px - 1 ? 0x4a3420 : 0x8a6440;
+      else if (gr === Ground.Ice) c = (x * 3 + y) % 13 === 0 ? 0x7c98a4 : 0xc4d0cc; // a frozen mere, its cracks inked
       else if (gr === Ground.Rock) {
         // mountains: hachured slopes
         c = 0xcdb98c;

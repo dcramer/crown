@@ -69,6 +69,8 @@ export class Army {
   private scoutT = 0;
   private escortAt: Building | null = null;
   private threatNow = false;
+  /** When idle soldiers of a push may next be sent on as a group. */
+  private lateT = 0;
   /** Times the army has pushed (plans scale siege and Wearers by it). */
   pushes = 0;
 
@@ -435,9 +437,19 @@ export class Army {
       this.g.issueMove(idle, at.x, at.z, 'attackMove');
       return;
     }
+    // soldiers standing at the target strike it; stragglers are sent on together, every few seconds at most
+    // (a group move plans a flow field, the dearest thing the AI asks of the engine)
     const at = gr.at!;
-    const late = gr.units.filter((u) => u.order.type === 'idle');
-    if (late.length) this.g.issueMove(late, at.x, at.z, 'attackMove');
+    let late: Unit[] | null = null;
+    for (const u of gr.units) {
+      if (u.order.type !== 'idle') continue;
+      if (gr.target.distTo(u.pos.x, u.pos.z) < 10 * TILE) u.command({ type: 'attack', target: gr.target });
+      else (late ??= []).push(u);
+    }
+    if (late && this.g.time >= this.lateT) {
+      this.lateT = this.g.time + 6;
+      this.g.issueMove(late, at.x, at.z, 'attackMove');
+    }
     // wounded soldiers step back (Hard): they're worth more alive
     if (this.ai.level.wounded) {
       const hall = this.ai.hall();
@@ -478,6 +490,22 @@ export class Army {
     return true;
   }
 
+  private objList: Building[] = [];
+  private objT = -1e9;
+  /** Places worth a squad that the army can walk to (villages, ruins, veins, stones, lairs), found every 15 s. */
+  private objectives(hall: Building) {
+    const g = this.g;
+    if (g.time - this.objT < 15) return this.objList;
+    this.objT = g.time;
+    this.objList = [];
+    for (const e of g.entities) {
+      if (!(e instanceof Building) || e.dead) continue;
+      if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair') continue;
+      if (g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), e.tx, e.tz, e.size)) this.objList.push(e);
+    }
+    return this.objList;
+  }
+
   /** The nearest objective the army can spare a squad for. */
   private pickTask(rally: Pt): { b: Building; need: number; kind: Task['kind'] } | null {
     const g = this.g,
@@ -496,8 +524,8 @@ export class Army {
       return n;
     };
     const lairBand = p.faction === 'coin' ? 6 : 12;
-    for (const e of g.entities) {
-      if (!(e instanceof Building) || e.dead || taken.has(e)) continue;
+    for (const e of this.objectives(hall)) {
+      if (e.dead || taken.has(e)) continue;
       let kind: Task['kind'] | null = null,
         need = 0;
       if (e.key === 'village' && !g.allied(e.team, p.team) && !(wild && e.team === NEUTRAL)) {
@@ -518,7 +546,6 @@ export class Army {
       if (!kind || need > spare) continue;
       const d = e.distTo(rally.x, rally.z) + (kind === 'lair' && p.faction === 'coin' ? -40 * TILE : 0);
       if (d > 110 * TILE || d >= bd) continue;
-      if (!g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), e.tx, e.tz, e.size)) continue;
       bd = d;
       best = { b: e, need, kind };
     }

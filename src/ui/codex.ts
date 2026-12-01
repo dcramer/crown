@@ -45,6 +45,7 @@ import {
 import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
+import { hashDialog } from '../shell';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
 import { controls, controlsHtml } from './controls';
 
@@ -70,8 +71,11 @@ interface Entry {
   body: () => string;
 }
 
+/** The peoples' count in words, for the blurb. */
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+
 const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: boolean }[] = [
-  { id: 'peoples', title: 'Peoples', blurb: 'Three peoples, one Vale, and nobody willing to share it.' },
+  { id: 'peoples', title: 'Peoples', blurb: `${COUNT[ALL_FACTIONS.length]} peoples, one Vale, and nobody willing to share it.` },
   { id: 'units', title: 'Units', blurb: 'Everyone who can be trained, woken or sworn.', perPeople: true },
   { id: 'buildings', title: 'Buildings', blurb: 'What a worker can raise, and what it becomes.', perPeople: true },
   { id: 'spells', title: 'Spells', blurb: 'Aether, spent.', perPeople: true },
@@ -361,6 +365,8 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
   let faction: Faction = target.faction ?? opts.faction ?? 'crown';
   let list: Entry[] = [];
   let active = 0;
+  /** The URL names this codex already (its hash entry is made). */
+  let linked = false;
 
   const el = document.createElement('div');
   el.className = 'modal shell-modal codex';
@@ -371,7 +377,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
       <div class="cx-cards well"><p class="cx-blurb"></p><div class="cx-grid"></div></div>
       <article class="cx-detail well"></article>
     </div>
-    <div class="cx-foot"><span class="cx-keys">Arrows browse · Q / E section · 1–3 people · Esc close</span><button class="close primary">Done</button></div>
+    <div class="cx-foot"><span class="cx-keys">Arrows browse · Q / E section · 1–${ALL_FACTIONS.length} people · Esc close</span><button class="close primary">Done</button></div>
   </div>`;
   document.body.appendChild(el);
   const grid = el.querySelector<HTMLElement>('.cx-grid')!;
@@ -396,7 +402,8 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     }
     detail.innerHTML = `<header>${art}<div><h3>${esc(e.title)}</h3>${e.sub ? `<p class="cx-sub">${esc(e.sub)}</p>` : ''}</div></header>${e.body()}`;
     detail.scrollTop = 0;
-    if (opts.permalink) history.replaceState(null, '', `#codex/${linkOf()}`);
+    if (opts.permalink) (linked ? hashDialog.set : hashDialog.open)(`#codex/${linkOf()}`);
+    linked = !!opts.permalink;
   };
 
   const render = (key?: string) => {
@@ -457,7 +464,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     el.remove();
     pop();
     current = null;
-    if (opts.permalink) history.replaceState(null, '', location.pathname + location.search);
+    if (opts.permalink) hashDialog.close('#codex');
     opts.onClose?.();
   };
   // the layer stack keeps every other key from the game behind (./layer.ts)
@@ -471,7 +478,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     else if (k === 'ArrowUp') show(active - perRow());
     else if (k === 'q' || k === 'Q' || k === 'PageUp') go({ section: SECTIONS[(idx + SECTIONS.length - 1) % SECTIONS.length].id });
     else if (k === 'e' || k === 'E' || k === 'PageDown') go({ section: SECTIONS[(idx + 1) % SECTIONS.length].id });
-    else if (k >= '1' && k <= '3' && perPeople()) go({ faction: ALL_FACTIONS[Number(k) - 1], key: list[active]?.key });
+    else if (k >= '1' && k <= String(ALL_FACTIONS.length) && perPeople()) go({ faction: ALL_FACTIONS[Number(k) - 1], key: list[active]?.key });
     else used = false;
     return used;
   };

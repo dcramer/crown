@@ -1,0 +1,194 @@
+/**
+ * The determinism check's staged games for the maps' twists.
+ *
+ * Ground that comes and goes (src/core/Shifts.ts): the Winterfold's mere and the Drowned March's tide. Just before the ground opens, a band of each side waits a little way off it toward
+ * its own hall; it opens, both bands cross and fight on it, and the clock is put on to just before it closes, so
+ * it goes with soldiers on it, who are hauled out at the shore. Played once as each side; anything the sim decides
+ * from this machine's view shows up as a mismatch.
+ *
+ * The Cinderwaste's vents (src/core/Vents.ts): a band of each side stands round the vents on its own half and
+ * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it.
+ *
+ * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
+ * both halves; lightning strikes beside them, and the fire burns through the wood round them.
+ *
+ * The Long Ice (src/core/Shifts.ts `thin`): a band of each side meets on the river's middle stretch, enough of
+ * them to crack it; it breaks under them and they are hauled out.
+ *
+ * The Mirefields' bog lights (src/core/Wisps.ts): once the lights are lit, a band of each side turns up under the
+ * first pair, and marches on through the marsh.
+ *
+ * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
+ * road a little way round from each den, and the packs run into them.
+ */
+import type { Game } from './core/Game';
+import { moveCmd } from './core/Commands';
+import { N, tc } from './world/GameMap';
+import type { Team } from './core/defs';
+import { DAY } from './core/Weather';
+import { TIDE, type ShiftKind } from './core/Shifts';
+import { dhypot } from './core/dmath';
+import { RUN } from './core/Wargs';
+
+/** Game times just before each kind's ground opens, and just before it closes again (the large maps' kinds are staged in determinismLarge.ts). */
+const TIMES: Partial<Record<ShiftKind, { open: number; close: number }>> = {
+  mere: { open: DAY.day + DAY.dusk - 5, close: DAY.day + DAY.dusk + DAY.night + DAY.dawn - 3 },
+  tide: { open: TIDE.cycle - 5, close: 2 * TIDE.cycle - TIDE.high - 3 },
+};
+
+/** The kind's shifting tile nearest the map's middle, and a waiting spot for each side toward its hall. */
+function spots(g: Game, kind: ShiftKind) {
+  const tiles = g.map.shifts.find((s) => s.kind === kind)?.tiles ?? [];
+  let best = tiles[0] ?? 0;
+  for (const i of tiles) if (dhypot((i % N) - 128, ((i / N) | 0) - 128) < dhypot((best % N) - 128, ((best / N) | 0) - 128)) best = i;
+  const c = { x: tc(best % N), z: tc((best / N) | 0) };
+  // a mere is wide, a ford narrow: wait past its far shore
+  const out = kind === 'mere' ? 44 : 18;
+  return ([0, 1] as Team[]).map((t) => {
+    const s = g.map.starts[t];
+    const dx = tc(s.tx) - c.x,
+      dz = tc(s.tz) - c.z,
+      d = dhypot(dx, dz);
+    return { x: c.x + (dx / d) * out, z: c.z + (dz / d) * out };
+  });
+}
+
+export function shiftStage(kind: ShiftKind) {
+  return {
+    setup(g: Game) {
+      g.time = TIMES[kind]!.open;
+      const side = spots(g, kind);
+      for (const t of [0, 1] as Team[])
+        for (let i = 0; i < 8; i++) {
+          const p = g.landNear(side[t].x + ((i % 4) - 1.5) * 2, side[t].z + Math.floor(i / 4) * 2, 4);
+          if (p) g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+        }
+    },
+    drive(g: Game) {
+      const f = g.frameNo;
+      // the ground holds: each band marches for the other's spot
+      if (f === 10 * 60) {
+        const side = spots(g, kind);
+        for (const t of [0, 1] as Team[]) {
+          const far = side[1 - t];
+          g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), far.x, far.z, 'attackMove'));
+        }
+      }
+      // the fight is on it: put the clock on to just before it goes
+      if (f === 16 * 60) g.time = TIMES[kind]!.close;
+    },
+  };
+}
+
+export const ventStage = {
+  setup(g: Game) {
+    const v = g.map.vents;
+    for (let k = 0; k < v.length; k++) {
+      const t = (k % 2) as Team;
+      for (let i = 0; i < 3; i++) {
+        const p = g.landNear(tc(v[k].tx) + (i - 1) * 2, tc(v[k].tz) + 2, 4);
+        if (p) g.spawnUnit(i ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+    }
+  },
+  drive(g: Game) {
+    if (g.frameNo !== 50 * 60) return;
+    // after the first minute: each band marches on the other half's vents
+    for (const t of [0, 1] as Team[]) {
+      const v = g.map.vents[1 - t];
+      g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(v.tx), tc(v.tz), 'attackMove'));
+    }
+  },
+};
+
+export const wargStage = {
+  setup(g: Game) {
+    g.time = RUN.first - 3;
+    const road = g.map.run;
+    for (const t of [0, 1] as Team[]) {
+      const w = road[(t * (road.length >> 1) + 2) % road.length];
+      for (let i = 0; i < 6; i++) {
+        const p = g.landNear(tc(w.tx) + ((i % 3) - 1) * 2, tc(w.tz) + Math.floor(i / 3) * 2, 4);
+        if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+    }
+  },
+  drive() {},
+};
+
+/** The wooded tile nearest the map's middle on the south-west half with wood all round it. */
+function deepWood(g: Game) {
+  const m = g.map;
+  let best = -1,
+    bd = 1e9;
+  for (let z = 8; z < N - 8; z++)
+    for (let x = 8; x < z; x++) {
+      let n = 0;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) n += m.trees[(z + dz) * N + x + dx];
+      const d = dhypot(x - 128, z - 128);
+      if (n === 25 && d < bd) (bd = d), (best = z * N + x);
+    }
+  return best;
+}
+
+export const fireStage = {
+  setup(g: Game) {
+    const w = deepWood(g);
+    if (w < 0) return;
+    for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) {
+      const x = tc(i % N),
+        z = tc((i / N) | 0);
+      for (let k = 0; k < 4; k++) g.spawnUnit('ranged', 1, 'wild', x + (k - 1.5) * 2, z + 2);
+      for (let k = 0; k < 4; k++) {
+        const p = g.landNear(x + (k - 1.5) * 2, z - 10, 6);
+        if (p) g.spawnUnit('melee', 0, 'crown', p.x, p.z);
+      }
+    }
+  },
+  drive(g: Game) {
+    if (g.frameNo !== 2 * 60) return;
+    const w = deepWood(g);
+    if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
+  },
+};
+
+export const thinStage = {
+  setup(g: Game) {
+    const g0 = g.map.shifts.filter((s) => s.kind === 'thin');
+    const mid = g0[g0.length >> 1]?.tiles ?? [];
+    if (!mid.length) return;
+    let sx = 0,
+      sz = 0;
+    for (const i of mid) (sx += i % N), (sz += (i / N) | 0);
+    const c = { x: tc(Math.round(sx / mid.length)), z: tc(Math.round(sz / mid.length)) };
+    // each band on its own bank, across the ice from the other (the crease runs x = z)
+    for (const t of [0, 1] as Team[])
+      for (let i = 0; i < 9; i++) {
+        const p = g.landNear(c.x + (t ? 16 : -16) + (i % 3) * 2, c.z + (t ? -16 : 16) + Math.floor(i / 3) * 2, 6);
+        if (p) g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+  },
+  drive(g: Game) {
+    if (g.frameNo !== 3 * 60) return;
+    // both bands march onto the ice at the middle
+    const mid = g.map.shifts.filter((s) => s.kind === 'thin');
+    const tiles = mid[mid.length >> 1]?.tiles ?? [];
+    const i = tiles[tiles.length >> 1] ?? 0;
+    for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(i % N), tc((i / N) | 0), 'attackMove'));
+  },
+};
+
+export const wispStage = {
+  setup() {},
+  drive(g: Game) {
+    const l = g.sites.wisps?.lights;
+    if (!l || l.length < 2) return;
+    if (g.frameNo === 2 * 60)
+      for (const t of [0, 1] as Team[])
+        for (let i = 0; i < 6; i++) {
+          const p = g.landNear(l[t].x + ((i % 3) - 1) * 1.5, l[t].z + (Math.floor(i / 3) - 0.5) * 1.5, 3);
+          if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+        }
+    if (g.frameNo === 4 * 60) for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), l[t].x + 12, l[t].z, 'move'));
+  },
+};

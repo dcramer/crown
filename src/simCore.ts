@@ -1,0 +1,157 @@
+/**
+ * One AI-vs-AI game, start to finish, with nothing drawn: the play loop shared by the balance page
+ * (`/?sim`, src/sim.ts) and the Node runner (tools/fastsim/), so both play the very same game from
+ * the same spec. DOM-free: it needs only a host element for the (headless) renderer.
+ */
+import { Game, type GameOptions } from './core/Game';
+import { isSeat, type Faction } from './core/defs';
+import type { MapId } from './world/maps';
+import { IdleSampler, type IdleReport } from './simIdle';
+
+export type Difficulty = GameOptions['difficulty'];
+
+export interface GameSpec {
+  index: number;
+  /** The game's seed (also its layout unless `layout` is set); absent, a fresh one. */
+  seed?: number;
+  /** Each seat's people, in seat (start) order. */
+  sides: Faction[];
+  difficulties: Difficulty[];
+  /** An alliance id per seat ([0, 0, 1, 1] is two against two); absent, every seat stands alone. */
+  alliances?: number[];
+  layout?: number;
+  map?: MapId;
+  maxMin: number;
+  idle?: boolean;
+  /** With `idle`: a line every 30 s per side on what it holds and what its AI is doing. */
+  trace?: boolean;
+}
+
+export interface SideResult {
+  faction: Faction;
+  difficulty: string;
+  /** Seat (start position) index; also the side's team. */
+  seat: number;
+  alliance: number;
+  won: boolean;
+  stats: Record<string, number>;
+  trained: Record<string, number>;
+  tier: number;
+  /** Game minutes when this side last stood without a seat of power (hall, keep, castle); null if it never fell. */
+  seatFell: number | null;
+  /** Game minutes when this side was defeated; null if it never was. */
+  defeated: number | null;
+  /** The idle report (`idle`): see src/simIdle.ts. */
+  idle?: IdleReport;
+  /** What this side has standing at the end: the cost of its living units and buildings, gold plus aether. */
+  worth: number;
+}
+
+export interface GameResult {
+  index: number;
+  seed: number;
+  minutes: number;
+  /** The first winning side's people; null at the time limit. */
+  winner: Faction | null;
+  /** The winning alliance; null at the time limit. */
+  winAlliance: number | null;
+  sides: SideResult[];
+  /**
+   * At the time limit, the alliance ahead on worth (the cost of everything it still has standing: units and
+   * buildings, gold plus aether) by at least a third over the next; null if decided, or nobody is that far ahead.
+   * Short games (the CI gate) count it as a win on points.
+   */
+  leader: number | null;
+  /** `Game.stateHash()` when the game ended: a Node run and a browser run of one spec must agree on it. */
+  hash: number;
+  frames: number;
+}
+
+/**
+ * The classic `/?sim` pairing for game i: two peoples alternating seats, and with `vs` two
+ * difficulties alternating every other game, so game i is the same game in every run.
+ */
+export function pairSpec(i: number, facs: [Faction, Faction], diff: Difficulty, vs: Difficulty | null, seed0: number | null, maxMin: number, rest: Partial<GameSpec> = {}): GameSpec {
+  const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
+  const d0 = vs ? (swap ? vs : diff) : diff,
+    d1 = vs ? (swap ? diff : vs) : diff;
+  return { index: i, seed: seed0 === null ? undefined : (seed0 + i) >>> 0, sides: [facs[i % 2], facs[(i + 1) % 2]], difficulties: [d0, d1], maxMin, ...rest };
+}
+
+/** Play one game. `onSlice` runs after every 30 s of game time (the page yields there to draw progress). */
+export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (game: Game) => void | Promise<void>): Promise<GameResult> {
+  const { sides, difficulties: ds } = spec;
+  // two lone sides take the original path (AI on side 1 made first), so results recorded before this
+  // module still replay; anything bigger seats an AI per side in side order
+  const duel = sides.length === 2 && !spec.alliances;
+  const opts: GameOptions = duel
+    ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map }
+    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map };
+  const game = new Game(host, opts);
+  const trained: Record<string, number>[] = game.players.map(() => ({}));
+  game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
+  const seatFell: (number | null)[] = game.players.map(() => null);
+  const defeated: (number | null)[] = game.players.map(() => null);
+  const frames = Math.round((spec.maxMin * 60) / Game.STEP);
+  const sampler = spec.idle ? new IdleSampler(game, !!spec.trace) : null;
+  // a duel ends when either side falls (as /?sim always did); a bigger match when one alliance stands
+  const over = duel ? () => game.players.some((p) => p.defeated) : () => new Set(game.players.filter((p) => !p.defeated).map((p) => game.alliance[p.team])).size <= 1;
+  while (game.frameNo < frames && !over()) {
+    // 30 s of game time per slice, watching for each side's fall every second
+    for (let k = 0; k < 30 / Game.STEP && game.frameNo < frames; k++) {
+      game.step();
+      sampler?.tick();
+      const done = over();
+      if (game.frameNo % 60 && !done) continue;
+      game.players.forEach((p, t) => {
+        if (seatFell[t] === null && !p.buildings.some((b) => !b.dead && isSeat(b.key))) seatFell[t] = game.time / 60;
+        if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
+      });
+      if (done) break;
+    }
+    await onSlice?.(game);
+  }
+  game.players.forEach((p, t) => {
+    if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
+  });
+  const standing = game.players.filter((p) => !p.defeated);
+  const decided = over();
+  const winAlliance = decided && standing.length ? game.alliance[standing[0].team] : null;
+  const won = (t: number) => winAlliance !== null && game.alliance[t] === winAlliance;
+  const worth = game.players.map((p) => {
+    let w = 0;
+    for (const u of p.units) if (!u.dead) w += u.def.cost.gold + u.def.cost.oil;
+    for (const b of p.buildings) if (!b.dead) w += b.def.cost.gold + b.def.cost.oil;
+    return w;
+  });
+  const byAlliance = new Map<number, number>();
+  game.players.forEach((p, t) => byAlliance.set(game.alliance[t], (byAlliance.get(game.alliance[t]) ?? 0) + worth[t]));
+  const ranked = [...byAlliance].sort((a, b) => b[1] - a[1]);
+  const leader = winAlliance === null && ranked.length > 1 && ranked[0][1] >= ranked[1][1] * (4 / 3) ? ranked[0][0] : null;
+  const result: GameResult = {
+    index: spec.index,
+    seed: game.seed,
+    minutes: game.time / 60,
+    winner: winAlliance === null ? null : game.players.find((p) => won(p.team))!.faction,
+    winAlliance,
+    leader,
+    sides: game.players.map((p, t) => ({
+      faction: p.faction,
+      difficulty: ds[t],
+      seat: t,
+      alliance: game.alliance[t],
+      won: won(t),
+      stats: { ...p.stats } as unknown as Record<string, number>,
+      trained: trained[t],
+      tier: p.tier(),
+      seatFell: seatFell[t],
+      defeated: defeated[t],
+      idle: sampler?.report(t),
+      worth: worth[t],
+    })),
+    hash: game.stateHash() >>> 0,
+    frames: game.frameNo,
+  };
+  game.dispose();
+  return result;
+}

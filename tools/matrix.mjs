@@ -1,0 +1,381 @@
+#!/usr/bin/env node
+/**
+ * The balance matrix: every pairing of peoples on every map (and seat setup), AI against AI on Normal, run in
+ * Node (tools/fastsim/), with:
+ *   - a sequential stop: games go in batches (both seat orders), and a pairing ends once it is clearly in
+ *     balance (80% Wilson interval inside the 62/38 line, after 24 games) or clearly not (95% interval past
+ *     it, after 16), else at 48;
+ *   - a cache by build hash, shared by every session and worktree (tools/fastsim/cache.mjs): a game already
+ *     played on these sources is never played again, and a pairing a change didn't touch carries over from
+ *     the last build once two of its games replay bit-identical;
+ *   - seat win rates per map, game length and timeouts, the idle report per people, and the static map
+ *     fairness check (tools/mapcheck.mjs) for each map;
+ *   - a terminal table, an HTML report (one page: the grid per map, confidence by colour, map fairness, trends
+ *     against the last run), the run in the history, and with --write-docs the table in docs/BALANCE.md.
+ *
+ *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
+ *                         [--seed0 100] [--max 60] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
+ *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
+ *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
+ *
+ * Maps: an id plays its seats one against one (pairs). `id:2v2`, `id:3v3`, `id:4v4` play teams of one people
+ * against teams of another (alliances 0,0,1,1 … in seat order); `id:0,1,0,1` gives alliances outright; `id:ffaN`
+ * plays N seats free for all, the peoples rotating round the seats (one cell per map: each people's share of
+ * wins against 1/N). Default: every one-against-one map. `all` adds 2v2 and ffa4 on every map that holds four.
+ *
+ * `--points`: a game at the time limit counts for the side clearly ahead on worth (a third more standing, by cost).
+ *
+ * Gate (`--gate`): on every one-against-one map, three pairings that cover the six peoples once (a different split
+ * on each map, so five maps cover all fifteen), 8 games of up to 30 minutes each, plus the map check. Short games
+ * keep it cheap on CI, so the gate judges on points (`--points`): a game still going at 30 minutes counts for
+ * the side a third ahead on worth, and for nobody when it's closer. It fails on a pairing past the line with 95% confidence, a map-fairness
+ * FAIL not accepted in tools/balance-baseline.json, or an idle regression against the baseline's idle report.
+ * `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers);
+ * `--maps-baseline` rewrites only the accepted map flags, from the map check alone (seconds).
+ */
+import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
+import { availableParallelism } from 'node:os';
+import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
+import { openCache, gameKey, appendRun, runs } from './fastsim/cache.mjs';
+import { verdict, offShare, mean, median, r2 } from './fastsim/stats.mjs';
+import { judge, mapCases, teamsOf } from './fastsim/fairness.mjs';
+import { root } from './fastsim/build.mjs';
+import { renderHtml, renderDocs, trendFor } from './fastsim/report.mjs';
+
+const args = process.argv.slice(2);
+const flag = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
+const has = (k) => args.includes(k);
+const gate = has('--gate');
+const quiet = has('--quiet');
+const log = (s) => !quiet && process.stderr.write(s + '\n');
+const say = (s) => process.stderr.write(s + '\n');
+
+const sim = await loadSim({ log });
+const FACTIONS = sim.ALL_FACTIONS;
+/**
+ * The gate's pairings on the k-th map: the k-th of the five ways to split the six peoples into three pairs
+ * (a round-robin's rounds), so every map sees every people once and successive maps see different pairings.
+ */
+const matching = (k, fs) => {
+  const r = k % 5;
+  const at = (i) => fs[((i % 5) + 5) % 5];
+  return [[at(r), fs[5]], [at(r + 1), at(r - 1)], [at(r + 2), at(r - 2)]];
+};
+
+// ------------------------------------------------------------------ settings
+const fixed = flag('--games', gate ? '8' : null);
+const S = {
+  seed0: Number(flag('--seed0', 100)),
+  max: Number(flag('--max', gate ? 30 : 60)),
+  line: Number(flag('--line', 0.62)),
+  batch: Number(flag('--batch', 8)),
+  minGames: Number(fixed ?? flag('--min-games', 16)),
+  minFine: Number(fixed ?? flag('--min-fine', 24)),
+  maxGames: Number(fixed ?? flag('--max-games', 48)),
+  // a game at the time limit counts for the side clearly ahead on worth (src/simCore.ts `leader`)
+  points: gate || has('--points'),
+};
+if (fixed) S.batch = Number(fixed);
+const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
+const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
+const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
+const useCache = !has('--no-cache');
+
+/**
+ * Map setups: `vale`, `ring:2v2`, `ring:0,1,0,1`, `ring:ffa4`. A bare id plays the map as it's made: one against
+ * one, its own teams (MapInfo.sides: two sides as pairings, more as peoples rotating round the sides), or free
+ * for all at its fewest seats.
+ */
+function setups() {
+  const want = flag('--maps', null);
+  const natural = (info) => {
+    if (info.min <= 2 && info.max >= 2) return { id: info.id, map: info.id, kind: 'pair', seats: 2, alliances: undefined, name: info.name };
+    const alliances = teamsOf(info, info.min);
+    if (info.sides === 2) return { id: info.id, map: info.id, kind: 'pair', seats: info.min, alliances, name: info.name };
+    return { id: info.id, map: info.id, kind: 'ffa', seats: info.min, alliances, name: info.name };
+  };
+  const duels = sim.MAPS.filter((m) => m.min <= 2 && m.max >= 2).map((m) => m.id);
+  const list = !want ? duels : want === 'all' ? sim.MAPS.map((m) => m.id) : want.split(/,(?![0-9])/);
+  return list.map((s) => {
+    const [map, how] = s.split(':');
+    const info = sim.MAPS.find((m) => m.id === map);
+    if (!info) throw new Error(`no map ${map} (maps: ${sim.MAPS.map((m) => m.id).join(', ')})`);
+    if (!how) return natural(info);
+    const ffa = how.match(/^ffa(\d)$/);
+    if (ffa) return { id: s, map, kind: 'ffa', seats: Number(ffa[1]), name: info.name };
+    const vs = how.match(/^(\d)v\1$/);
+    const alliances = vs ? Array.from({ length: 2 * Number(vs[1]) }, (_, k) => (k < Number(vs[1]) ? 0 : 1)) : how.split(',').map(Number);
+    return { id: s, map, kind: 'pair', seats: alliances.length, alliances, name: info.name };
+  });
+}
+const SETUPS = setups();
+for (const s of SETUPS) {
+  const info = sim.MAPS.find((m) => m.id === s.map);
+  if (s.seats < info.min || s.seats > info.max) throw new Error(`${info.name} holds ${info.min}–${info.max} players, not ${s.seats} (${s.id})`);
+}
+
+// ------------------------------------------------------------------ cells and their games
+/** The spec of game i of a cell. Pairs alternate which people holds which seats; free-for-all rotates them. */
+function specOf(cell, i) {
+  const base = { index: i, seed: (S.seed0 + i) >>> 0, maxMin: Math.max(5, S.max), map: cell.setup.map, idle: true };
+  if (cell.setup.kind === 'ffa') {
+    // each side (a seat, or a team's seats) a people, rotating with the game
+    const side = (k) => cell.setup.alliances?.[k] ?? k;
+    return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal'), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
+  }
+  if (!cell.setup.alliances) return sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true });
+  return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
+}
+
+const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k, FACTIONS) : pairs);
+const cells = SETUPS.flatMap((setup, k) => (setup.kind === 'ffa' ? [{ id: setup.id, setup, games: [] }] : pairsFor(setup, k).map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] }))));
+
+const commit = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim() + (execSync('git status --porcelain -- src', { cwd: root }).toString().trim() ? '+dirty' : '');
+  } catch {
+    return 'unknown';
+  }
+})();
+const pool = await createPool({ jobs, lock: !has('--no-lock'), label: gate ? 'matrix --gate' : 'matrix', log });
+const cache = openCache(pool.hash, { enabled: useCache });
+let played = 0,
+  cached = 0,
+  carried = 0;
+const t0 = Date.now();
+say(`matrix: ${cells.length} cells (${gate ? '3 pairings, a different matching per map' : `${pairs.length} pairings`} × ${SETUPS.filter((s) => s.kind === 'pair').length} map setups${SETUPS.some((s) => s.kind === 'ffa') ? ` + ${SETUPS.filter((s) => s.kind === 'ffa').length} free-for-all` : ''}) · ${fixed ? `${fixed} games each` : `${S.minGames}–${S.maxGames} games, sequential stop`} · max ${S.max} min · seeds from ${S.seed0} · build ${pool.hash} (${commit}) · ${jobs} workers on Node ${process.version}`);
+
+const same = (x, y) => x.hash === y.hash && x.frames === y.frames && x.winner === y.winner;
+/** Play game i of a cell, or take it from the cache. */
+async function game(cell, i) {
+  const spec = specOf(cell, i);
+  const key = gameKey(spec);
+  const hit = cache.get(key);
+  if (hit) {
+    cached++;
+    return hit;
+  }
+  const r = await pool.run(spec);
+  delete r.ms;
+  for (const s of r.sides) delete s.trained;
+  cache.put(key, r);
+  played++;
+  return r;
+}
+
+/** Carry a cell over from an older build if two of its games replay bit-identical. */
+async function carry(cell) {
+  if (cache.get(gameKey(specOf(cell, 0)))) return;
+  const prior = cache.prior((i) => gameKey(specOf(cell, i)), Math.min(S.minGames, S.maxGames), S.maxGames);
+  if (!prior) return;
+  // the two longest games: the most room for a change to show
+  const probe = prior.results
+    .map((r, i) => ({ r, i }))
+    .sort((x, y) => y.r.frames - x.r.frames)
+    .slice(0, 2);
+  const now = await Promise.all(probe.map((p) => game(cell, p.i)));
+  if (now.every((r, k) => same(r, probe[k].r))) {
+    prior.results.forEach((r, i) => cache.get(gameKey(specOf(cell, i))) || cache.put(gameKey(specOf(cell, i)), r));
+    cell.carried = prior.hash;
+    carried += prior.results.length - 2;
+  } else cell.carryFailed = prior.hash;
+}
+
+/** The alliance a game counts for: its winner, or with `--points` the side clearly ahead at the time limit; else null. */
+const winOf = (r) => r.winAlliance ?? (S.points ? (r.leader ?? null) : null);
+/** The faction of the alliance a game counts for. */
+const winFaction = (r) => (winOf(r) === null ? null : r.sides.find((s) => s.alliance === winOf(r)).faction);
+/** The seat a game counts for (the first of its alliance's). */
+const winSeat = (r) => r.sides.findIndex((s) => s.alliance === winOf(r));
+
+/** Wins for a pair cell: games that count for a's side, for b's, and time limits that count for neither. */
+function tally(cell) {
+  let a = 0,
+    b = 0,
+    t = 0;
+  for (const r of cell.games) {
+    const f = winFaction(r);
+    if (f === null) t++;
+    else if (f === cell.a) a++;
+    else b++;
+  }
+  return { a, b, t };
+}
+
+async function runCell(cell) {
+  await carry(cell);
+  for (let i = 0; i < S.maxGames; ) {
+    const n = Math.min(S.batch, S.maxGames - i);
+    const got = await Promise.all(Array.from({ length: n }, (_, k) => game(cell, i + k)));
+    cell.games.push(...got);
+    i += n;
+    if (cell.setup.kind === 'ffa') continue;
+    const { a, b } = tally(cell);
+    cell.v = verdict(a, a + b, { ...S, played: cell.games.length });
+    if (cell.v.done) break;
+  }
+  const { a, b, t } = cell.setup.kind === 'ffa' ? { a: 0, b: 0, t: 0 } : tally(cell);
+  if (cell.setup.kind !== 'ffa') log(`  ${cell.setup.id.padEnd(10)} ${`${cell.a}–${cell.b}`.padEnd(11)} ${String(a).padStart(2)}–${String(b).padEnd(2)} ${t ? `${t} to` : '    '} ${cell.v.verdict.padEnd(6)} after ${cell.games.length}${cell.carried ? ` · carried from ${cell.carried}` : ''} · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  else log(`  ${cell.setup.id} free for all: ${cell.games.length} games · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
+// the map check runs beside the games (seconds of work), once per map, seat count and alliances
+const fairKey = (s) => `${s.map}:${s.seats}${s.alliances ? `:${s.alliances.join('')}` : ''}`;
+const fairCases = gate ? mapCases(sim.MAPS) : [...new Map(SETUPS.map((s) => [fairKey(s), s])).values()].map((s) => ({ map: s.map, seats: s.seats, alliances: s.alliances }));
+const fairnessP = Promise.all(
+  fairCases.map(async (c) => {
+    const reports = await Promise.all(Array.from({ length: 10 }, (_, k) => pool.fairness({ ...c, layout: S.seed0 + k })));
+    return { key: fairKey(c), ...judge(reports) };
+  }),
+);
+if (has('--maps-baseline')) {
+  // just the map check, into the baseline's accepted flags (the idle numbers stay)
+  const basePath = join(root, 'tools/balance-baseline.json');
+  const base = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')) : { idle: {} };
+  base.mapFlags = Object.fromEntries((await fairnessP).map((f) => [f.key, f.fails]));
+  writeFileSync(basePath, JSON.stringify(base, null, 1) + '\n');
+  await pool.close();
+  say(`baseline map flags written for ${fairCases.length} map/seat cases: ${basePath}`);
+  process.exit(0);
+}
+await Promise.all(cells.map(runCell));
+const fairness = await fairnessP;
+await pool.close();
+
+// ------------------------------------------------------------------ the summary
+const lengthOf = (games) => {
+  const decided = games.filter((r) => r.winAlliance !== null && r.winAlliance !== undefined).map((r) => r.minutes);
+  return {
+    games: games.length,
+    mean: r2(mean(decided)),
+    median: r2(median(decided)),
+    in20to35: r2(games.length ? decided.filter((m) => m >= 20 && m <= 35).length / games.length : null),
+    over50: decided.filter((m) => m > 50).length,
+    timeouts: games.length - decided.length,
+  };
+};
+const IDLE_KEYS = ['workers', 'soldiers', 'idleLong', 'goldLate', 'capped', 'firstSoldier', 'producers'];
+const idleOf = (games) => {
+  const per = {};
+  for (const r of games) for (const s of r.sides) if (s.idle) (per[s.faction] ??= []).push(s.idle);
+  const out = {};
+  for (const [f, xs] of Object.entries(per)) {
+    out[f] = Object.fromEntries(IDLE_KEYS.map((k) => [k, r2(mean(xs.map((x) => x[k]).filter((v) => v !== null && v !== undefined)))]));
+    out[f].army = [0, 1, 2, 3].map((i) => r2(mean(xs.map((x) => x.army[i]).filter((v) => v !== undefined))));
+    out[f].crew = [0, 1, 2, 3].map((i) => r2(mean(xs.map((x) => x.crew[i]).filter((v) => v !== undefined))));
+  }
+  return out;
+};
+const summary = {
+  time: new Date().toISOString(),
+  commit,
+  hash: pool.hash,
+  gate,
+  settings: { ...S, fixed: fixed !== null },
+  setups: SETUPS.map((setup) => {
+    const mine = cells.filter((c) => c.setup === setup);
+    const games = mine.flatMap((c) => c.games);
+    // seats (one against one) or sides of the table (teams): who wins from where
+    const slots = setup.alliances ? new Set(setup.alliances).size : setup.seats;
+    const slotOf = (r) => (setup.alliances ? winOf(r) : winSeat(r));
+    const decided = games.filter((r) => winOf(r) !== null);
+    const seat = Array.from({ length: slots }, (_, k) => ({ seat: k, wins: decided.filter((r) => slotOf(r) === k).length, n: decided.length }));
+    for (const s of seat) Object.assign(s, offShare(s.wins, s.n, 1 / slots));
+    const out = { id: setup.id, map: setup.map, name: setup.name, kind: setup.kind, seats: setup.seats, alliances: setup.alliances ?? null, seat, length: lengthOf(games), idle: idleOf(games) };
+    if (setup.kind === 'ffa') {
+      const fs = [...new Set(games.flatMap((r) => r.sides.map((s) => s.faction)))];
+      out.factions = fs.map((f) => {
+        const n = decided.filter((r) => r.sides.some((s) => s.faction === f)).length;
+        const wins = decided.filter((r) => winFaction(r) === f).length;
+        return { faction: f, wins, n, ...offShare(wins, n, 1 / slots) };
+      });
+    } else
+      out.cells = mine.map((c) => {
+        const { a, b, t } = tally(c);
+        return { id: c.id, a: c.a, b: c.b, winsA: a, winsB: b, timeouts: t, played: c.games.length, verdict: c.v.verdict, p: r2(c.v.p), ci95: [r2(c.v.ci95.lo), r2(c.v.ci95.hi)], ci80: [r2(c.v.ci80.lo), r2(c.v.ci80.hi)], length: lengthOf(c.games), carried: c.carried ?? null };
+      });
+    out.fairness = fairness.find((f) => f.key === fairKey(setup)) ?? null;
+    return out;
+  }),
+  games: { played, cached, carried },
+  wallSeconds: Math.round((Date.now() - t0) / 1000),
+};
+const history = runs();
+appendRun(summary);
+
+// ------------------------------------------------------------------ the terminal table
+const tty = process.stderr.isTTY;
+const paint = (v, s) => (!tty ? s : `\x1b[${{ fine: 32, ok: 32, lean: 33, broken: 31 }[v] ?? 0}m${s}\x1b[0m`);
+const mark = { fine: '✓', ok: ' ', lean: '!', broken: '✗' };
+for (const st of summary.setups) {
+  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} min · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 · ${st.length.over50} past 50 · ${st.length.timeouts} timeouts`);
+  if (st.cells) {
+    const fs = [...new Set(st.cells.flatMap((c) => [c.a, c.b]))];
+    const prev = trendFor(history, st.id, summary);
+    say(`  ${''.padEnd(6)}${fs.slice(1).map((f) => f.padStart(13)).join('')}`);
+    for (const a of fs.slice(0, -1)) {
+      let row = `  ${a.padEnd(6)}`;
+      for (const b of fs.slice(1)) {
+        const c = st.cells.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+        if (!c || a === b || fs.indexOf(b) <= fs.indexOf(a)) {
+          row += ''.padStart(13);
+          continue;
+        }
+        const [wa, wb] = c.a === a ? [c.winsA, c.winsB] : [c.winsB, c.winsA];
+        const d = prev?.[c.id];
+        const arrow = d === undefined || d === null ? ' ' : Math.abs(d) < 0.08 ? ' ' : d > 0 ? '↑' : '↓';
+        row += paint(c.verdict, `${`${wa}–${wb}`.padStart(7)}${c.timeouts ? `+${c.timeouts}` : '  '}${mark[c.verdict]}${arrow}`.padStart(13));
+      }
+      say(row);
+    }
+    say(`  ✓ clearly inside the line · ! past it, not yet sure · ✗ past it with 95% confidence · +n timeouts · ↑↓ moved 8+ points since the last run (row people)`);
+  }
+  if (st.factions) say(`  wins by people: ${st.factions.map((f) => `${f.faction} ${f.wins}/${f.n}${f.off ? ' (off 1/' + st.seats + ')' : ''}`).join(' · ')}`);
+  say(`  seats: ${st.seat.map((s) => `${st.alliances ? 'team' : 'seat'} ${s.seat} ${s.wins}/${s.n} [${r2(s.lo)}–${r2(s.hi)}]${s.off ? ' OFF' : ''}`).join(' · ')}`);
+  if (st.fairness) say(`  map check (${st.fairness.seats} seats, 10 layouts): ${st.fairness.verdict}${st.fairness.fails.length ? ` · ${st.fairness.fails.join(', ')}` : ''}`);
+}
+say(`\n${played} games played, ${cached} from the cache (${carried} carried from an older build) in ${summary.wallSeconds} s · ${played ? r2((played * 60) / Math.max(1, summary.wallSeconds)) : 0} played/min`);
+
+// ------------------------------------------------------------------ the report, the docs, the gate
+const htmlPath = resolve(flag('--html', join(root, 'balance-report', gate ? 'gate.html' : 'index.html')));
+if (!has('--no-html')) {
+  mkdirSync(dirname(htmlPath), { recursive: true });
+  writeFileSync(htmlPath, renderHtml(summary, history));
+  say(`report: ${htmlPath}`);
+}
+if (flag('--json', null)) writeFileSync(flag('--json'), JSON.stringify(summary, null, 1));
+if (has('--write-docs')) {
+  const doc = join(root, 'docs/BALANCE.md');
+  const text = readFileSync(doc, 'utf8');
+  const [b, e] = ['<!-- matrix:begin -->', '<!-- matrix:end -->'];
+  if (!text.includes(b)) throw new Error(`docs/BALANCE.md has no ${b} … ${e} section`);
+  writeFileSync(doc, text.slice(0, text.indexOf(b) + b.length) + '\n' + renderDocs(summary) + '\n' + text.slice(text.indexOf(e)));
+  say('docs/BALANCE.md: the table is updated');
+}
+
+if (gate) {
+  const basePath = join(root, 'tools/balance-baseline.json');
+  const base = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')) : { mapFlags: {}, idle: {} };
+  const problems = [];
+  for (const st of summary.setups) for (const c of st.cells ?? []) if (c.verdict === 'broken') problems.push(`${st.id} ${c.a}–${c.b}: ${c.winsA}–${c.winsB} is past the ${S.line * 100}/${Math.round((1 - S.line) * 100)} line with 95% confidence`);
+  for (const f of fairness) for (const k of f.fails) if (!(base.mapFlags[f.key] ?? []).includes(k)) problems.push(`${f.name} (${f.key} seats): map check FAIL on ${k} (${f.metrics.find((m) => m.key === k).systematic}), not in the baseline`);
+  // idle: every game of the gate pooled, per people, against the baseline's
+  const idleNow = idleOf(cells.flatMap((c) => c.games));
+  const worse = { workers: (b) => b * 1.5 + 0.5, soldiers: (b) => b * 1.5 + 1, idleLong: (b) => b + 0.15, goldLate: (b) => b * 1.5 + 1000, producers: (b) => b * 1.5 + 0.5, firstSoldier: (b) => b + 1.5 };
+  for (const [f, x] of Object.entries(idleNow))
+    for (const [k, limit] of Object.entries(worse)) {
+      const b = base.idle?.[f]?.[k];
+      if (b !== undefined && b !== null && x[k] !== null && x[k] > limit(b)) problems.push(`${f} idle ${k}: ${x[k]} (baseline ${b}, limit ${r2(limit(b))})`);
+    }
+  if (has('--update-baseline')) {
+    const next = { note: 'Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.', commit, mapFlags: Object.fromEntries(fairness.map((f) => [f.key, f.fails])), idle: idleNow };
+    writeFileSync(basePath, JSON.stringify(next, null, 1) + '\n');
+    say(`baseline written: ${basePath}`);
+  } else if (problems.length) {
+    say(`\nGATE FAILED:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    process.exit(1);
+  } else say('\ngate passed');
+}

@@ -23,14 +23,14 @@ import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
 import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
 import { mapLayout } from '../world/GameMap';
-import { MAPS, type MapInfo } from '../world/maps';
+import { MAPS, mapById, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
+import { chunkFailed, chunks, noteStale } from './chunks';
 import { paintVellum } from './WarTable';
 import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
-import { titleBattle } from './titleBattle';
 
 type Diff = GameOptions['difficulty'];
 /** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
@@ -54,17 +54,19 @@ export interface RoomPreset {
   slots: SlotChange[];
   /** The layout this screen showed (its Reroll), which the room then plays. */
   layout?: number;
+  /** The map this screen showed. */
+  map?: MapInfo['id'];
 }
 
 export interface TitleHooks {
   play(opts: GameOptions): void;
   room(code: string, preset?: RoomPreset): void;
-  /** The backdrop's game is up (sound hooks). */
-  started(game: Game): void;
 }
 
 const SEATS = Math.max(...MAPS.map((m) => m.max));
 const TEAMS = 4;
+/** Alliance ids for a team map's default sides, clear of seat indices and chosen teams. */
+const MAP_SIDE = 1000;
 const AI: Diff[] = ['easy', 'normal', 'hard'];
 const WHO: Who[] = [...AI, 'open', 'closed'];
 const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
@@ -113,13 +115,13 @@ export function scales() {
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
 
-const mapById = (id: string) => MAPS.find((m) => m.id === id) ?? MAPS[0];
+const mapOf = (id: string) => mapById(id) ?? MAPS[0];
 function loadSetup(): Setup {
   const seat = (i: number): Seat => ({ who: i ? 'normal' : 'you', f: i ? 'any' : 'crown', team: 0 });
   const fresh: Setup = { map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)) };
   try {
     const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Setup;
-    const map = mapById(s.map);
+    const map = mapOf(s.map);
     if (!Array.isArray(s.seats) || s.seats.length !== SEATS) return fresh;
     const seats = s.seats.map((x, i) => ({
       who: i === 0 ? 'you' : WHO.includes(x.who) ? x.who : 'normal',
@@ -136,9 +138,8 @@ const isAI = (w: Who): w is Diff => (AI as string[]).includes(w);
 const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const cycle = <T>(a: readonly T[], v: T, d: number) => a[(a.indexOf(v) + d + a.length) % a.length];
 
-export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
-  const game = titleBattle(app);
-  hooks.started(game);
+/** The home screen over `game`, the live battle behind it (src/ui/titleBattle.ts, owned by main.ts). */
+export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () => void {
   const A = getArt();
   const setup = loadSetup();
   const seats = setup.seats;
@@ -206,8 +207,13 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   addEventListener('resize', rescale, on);
 
   // ---- the seats
-  const map = () => mapById(setup.map);
-  const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
+  const map = () => mapOf(setup.map);
+  // on a team map (MapInfo.sides), a seat with no team plays for its share of the halls, in seat order
+  const alliance = (i: number) => {
+    if (seats[i].team) return TEAM_BASE + seats[i].team;
+    const m = map();
+    return m.sides ? MAP_SIDE + Math.floor((sideOf(i) * m.sides) / Math.max(1, playing().length)) : i;
+  };
   /** The seats that play, with their seat index (closed seats sit out). */
   const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
   /** The side a seat plays: its place among the seats that play. */
@@ -240,7 +246,8 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       row.querySelector<HTMLElement>('.chip')!.style.background = side < 0 ? 'transparent' : TEAM_CSS[side];
       setCycler(row, 'who', WHO_NAME[s.who], i > 0);
       setCycler(row, 'f', side < 0 ? '' : s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, side >= 0 && s.who !== 'open');
-      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : 'No team', side >= 0);
+      const own = m.sides && side >= 0 ? `Side <span class="num">${alliance(i) - MAP_SIDE + 1}</span>` : 'No team';
+      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : own, side >= 0);
     });
     $('.fe-cap').textContent = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;
@@ -248,7 +255,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     const key = `${m.id}:${sides}:${layout}`;
     if (key !== mapKey) {
       mapKey = key;
-      const g = mapLayout(layout, sides);
+      const g = mapLayout(layout, sides, m.id);
       starts = g.starts;
       mapBase = valeBase(g);
     }
@@ -310,7 +317,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
-      return hooks.room(newRoomCode(), { me, slots, layout });
+      return hooks.room(newRoomCode(), { me, slots, layout, map: setup.map });
     }
     const sides = used.map(({ s }) => f(s.f));
     hooks.play({
@@ -322,6 +329,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       difficulty: used.map(({ s }) => s.who).find(isAI) ?? 'normal',
       spectate: false,
       layout,
+      map: setup.map,
     });
   };
   $<HTMLButtonElement>('.start').onclick = begin;
@@ -376,15 +384,23 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 
   // ---- the small entries
   const you = () => (seats[0].f === 'any' ? randomOf(ALL_FACTIONS) : seats[0].f);
-  const codex = (link = '') => void import('./codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you() }));
-  const about = () => void import('./about').then((m) => m.openAbout({ permalink: true }));
+  /** The codex or About open on this screen: Back and Forward open and close them (their URL hash, src/shell.ts). */
+  let open: { close(): void } | null = null;
+  const codex = (link = '') =>
+    void chunks.codex().then((m) => {
+      if (!life.signal.aborted) open = m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you(), onClose: () => (open = null) });
+    }, chunkFailed('The codex'));
+  const about = () =>
+    void chunks.about().then((m) => {
+      if (!life.signal.aborted) open = m.openAbout({ permalink: true, onClose: () => (open = null) }) ?? open;
+    }, chunkFailed('About'));
   const more: Record<string, () => void> = {
     watch: () => {
       const a = you();
       const b = seats[1].f === 'any' || seats[1].f === a ? randomOf(ALL_FACTIONS.filter((x) => x !== a)) : seats[1].f;
       hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
-    replays: () => void import('../replay/archive').then((m) => m.openArchive()),
+    replays: () => void chunks.archive().then((m) => m.openArchive(), chunkFailed('Replays')),
     codex: () => codex(),
     settings: () => openSettings(),
     about,
@@ -394,20 +410,24 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     if (b) more[b.dataset.m!]();
   });
   // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
-  if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
-  else if (location.hash === '#about') about();
+  const follow = () => {
+    if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
+    else if (location.hash === '#about') about();
+    else open?.close();
+  };
+  follow();
+  addEventListener('popstate', follow, on);
 
   // each people's motto, from its lore file
-  void import('./lore').then((m) => {
+  void chunks.lore().then((m) => {
     for (const f of ALL_FACTIONS) mottos[f] = /<i>(.*?)<\/i>/.exec(m.peopleLore(f).motto)?.[1];
     if (!life.signal.aborted) sync();
-  });
+  }, noteStale);
   sync();
   $<HTMLButtonElement>('.start').focus({ preventScroll: true });
 
   return () => {
     life.abort();
-    game.dispose();
     el.remove();
   };
 }

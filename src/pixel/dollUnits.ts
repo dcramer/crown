@@ -109,9 +109,16 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // seen from behind, the weapon is the front view's mirror image
   // a blow struck up-screen: the weapon heaved up over the head, then brought down (drawn at rest it
   // never moved; the swing frames' diagonals hid behind the back)
+  // a bow is never put under the body (the torso goes on after these and covered it: archers lost their
+  // bow from behind, walking away and while drawing); it goes on after the torso instead
+  const isBow = s.weapon === bow || s.weapon === shortbow;
+  const late: (() => void)[] = [];
   if (view === 'up' && s.weapon) {
     const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
-    d.put(w0, handB.x, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
+    const put = (dx = 0) => d.put(w0, handB.x + dx, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
+    // (a bow slung out past the shoulder: at the hand its stave lay inside the back's outline)
+    if (isBow) late.push(() => put(4));
+    else put();
   }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
@@ -123,20 +130,31 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   // walking away on a diagonal, the weapon rides on the far shoulder behind the body: the outline then
   // breaks the other side from the toward-camera diagonal (SE and NE were one silhouette)
-  const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0;
+  // (not an archer: walking away with the bow on the far shoulder, he drew it in the near hand, and the bow
+  // jumped hands every time he stopped to shoot)
+  // (no longer for anyone: the weapon rode the far shoulder at rest but struck from the near hand, and it
+  // jumped hands every time a unit walking away began to fight)
+  const farArm = false;
   if (farArm) {
     d.put(reach(arm), cx - 4, handY, m, 0.4, true);
-    if (weapon) d.put(weapon, cx - 4, handY, m, 0.4);
+    if (weapon) {
+      const put = (x: number) => d.put(weapon, x, handY, m, 0.4);
+      if (isBow) late.push(() => put(cx - 8));
+      else put(cx - 4);
+    }
   }
   // an archer's draw in profile goes behind the body, so the tabard stays in view (drawn over it, the arm
   // blanked the team colour on every shot); the bow still reaches out past the outline
   const bowDraw = view === 'side' && swing >= 0 && (s.weapon === bow || s.weapon === shortbow);
   if (bowDraw) {
     d.put(reach(arm), cx + 3, handY, m, 0.4);
-    if (weapon) d.put(weapon, cx + 3, handY, m, 0.4);
+    // (three pixels further forward than the hand: anchored at it, the drawn bow lay inside the body's
+    // outline and every archer shot empty-handed)
+    if (weapon) late.push(() => d.put(weapon, cx + 6, handY, m, 0.4));
   }
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
+  for (const f of late) f();
   const fore = s.mount?.fore?.[view];
   if (fore) d.put(fore, cx, size - 1, m, 2.5);
   // the weapon shares its arm's group: a 1px haft or blade crossing the arm would otherwise ink
@@ -160,7 +178,14 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const front = swing >= 0;
   if (view === 'side' && !farArm && !bowDraw) {
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
-    if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
+    // an archer at rest holds the bow out before him, its arc forward (laid mirrored along his body, the
+    // stave read as a stick and the archer as a spearman)
+    // (every weapon: a staff laid behind the head left a robed figure with no focus, a pick behind the cap a
+    // worker with no tool, and a club or pike behind the shoulder a soldier who passed for an archer)
+    const restBow = !front;
+    // (bows unmirrored, arc forward; anything else mirrored as before, blade forward clear of the head: laid
+    // unmirrored, the Marauder's axe blade lay over his dark helm and vanished)
+    if (weapon) d.put(weapon, handS.x + (restBow && isBow ? 1 : restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
   d.put(headP, cx, neck, m, 5);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -301,7 +326,8 @@ export const staff = (top: [string, string, string, string]): [Part, Part, Part]
   P(1, 12, ...top, ...shaft16),
 ];
 /** The hexer's staff: a horned skull with glowing eyes on a tall haft. */
-const SKULL = ['.nnn.', 'nenen', '.nnn.', '.ndn.'];
+// (a witch-light over the skull: a pale tip alone gave the Hexer no focus at 1:1)
+const SKULL = ['.nen.', 'nenen', '.nnn.', '.ndn.'];
 const skullStaff: [Part, Part, Part] = [
   P(2, 13, ...SKULL, ...Array(16).fill('..d..')),
   P(2, 16, ...SKULL, ...Array(16).fill('..d..')),
@@ -310,7 +336,8 @@ const skullStaff: [Part, Part, Part] = [
 /** A miner's pick held upright, its curved head at face height. */
 export const pick: [Part, Part, Part] = [
   // the head a solid T standing over the worker's own (a thin hooked head at face height never read at 1:1)
-  P(2, 10, 'wwwww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (two rows thick: one row of steel over the cap was taken for a feather)
+  P(2, 10, 'wwwww', 'wwdww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 4, '..www', '..dww', '..d.w', '.d...', '.d...', 'd....'),
   P(0, 1, '......w', 'ddddddw', '......w'),
 ];
@@ -355,8 +382,12 @@ export const MARAUDER: FigureSpec = {
     // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
     // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
     // (the tusks two pixels thick where they leave the jaw: at one they were lost at play scale)
-    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
-    up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
+    // (tusks three rows tall from the jaw corners up past the cheeks: shorter, under the helm and band, the
+    // Marauder read as a tanned Viking)
+    // (the tusks inside the jaw's corners, rising past the lip: on the outline they read as ears or hair)
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'oooooooooo', 'onoooooono', 'onOOOOOOno', '..oooooo..'),
+    // (a topknot over the helm from behind: with his head sunk in his shoulders, the back view was a barrel)
+    up: P(5, 7, '.n..ff..n.', '.nnhffhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
     side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin, a team mantle and a team-dyed kilt
@@ -365,8 +396,10 @@ export const MARAUDER: FigureSpec = {
     // a dark hide collar under the jaw, then a team mantle across the shoulders and a team kilt below a
     // leather belt (his head sank into an olive chest, a headless box; a sash slung corner to corner read
     // on the red side as sword cuts)
-    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
-    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    // (no team mantle: band, mantle, armband and kilt stacked four red stripes, and a crowd read as tyres)
+    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhaaaaaaaahhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    // (from behind, hide across the shoulders and only the kilt in team: three bands stacked, he was a barrel)
+    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhaaaaaaaahhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttta.', 'hhhhaaaaa.', '.aaaaaaaa.', '.abbbbbba.', '.tttttttt.'),
   },
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
@@ -419,9 +452,11 @@ export const LONGBOWMAN: FigureSpec = {
 export const MAGUS: FigureSpec = {
   mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
-    down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
-    up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '.h......', '.hh.....', '..hhh...', '.tttttt.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
+    // a deep cowl with a team band, the face in its shadow over a grey beard (a pointed wizard's hat was a
+    // storybook mage, too cartoon for a grim war-mage)
+    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hskssksh', 'hhsssshh', '.hnssnh.', '.hnnnnh.', '..nnnn..', '...nn...'),
+    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 5, '..hh....', '.hhhh...', 'hhhhhh..', 'hhtttth.', 'hhhssks.', 'hhhssss.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -441,11 +476,13 @@ export const MAGUS: FigureSpec = {
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
 // a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
-const KEG = ['..f.f..', '...f...', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
+// (a cord with a small spark off to one side: a three-pronged flare read as a gold crown)
+const KEG = ['....ff.', '....k..', '.vvvkv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
-  down: P(3, 10, ...KEG),
+  // (over one shoulder, not centred: a flare straight over the head read as a gold crown)
+  down: P(-1, 10, ...KEG),
   side: P(8, 10, ...KEG),
-  up: P(3, 10, ...KEG),
+  up: P(7, 10, ...KEG),
 };
 export const SAPPER: FigureSpec = {
   build: 'stout',
@@ -504,14 +541,19 @@ export const DRUDGE: FigureSpec = {
   carry,
   // a lumpy hide sack of ore slung high on the back, bone-tied: from behind he and the Serf were one figure
   pack: {
-    down: P(-3, 6, '.ff.', 'ffff', 'fnff', 'ffff', '.ff.'),
-    side: P(8, 6, '.ff...', 'fffff.', 'fnfff.', 'fffff.', '.fff..'),
-    up: P(3, 4, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'ffffff', '.ffff.'),
+    // (a great sack, wider than he is and up past his shoulders: a fist-sized one left him the Marauder's
+    // outline)
+    down: P(-2, 8, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'fnffff', 'ffffff', '.ffff.'),
+    side: P(9, 8, '..ff...', '.fffff.', 'ffnffff', 'fffffff', 'fnfffff', 'fffffff', '.fffff.'),
+    up: P(4, 6, '...ff...', '..ffff..', '.ffnfff.', 'ffffffff', 'fffnffff', 'ffffffff', '.ffffff.'),
   },
 };
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
-const JAVELINS = ['w.w.w', 'w.w.w', 'd.d.d', 'd.d.d', 'd.d.d', 'tdtdt', 'd.d.d', 'd.d.d', 'd.d.d', 'd.d.d', '.d.d.'];
+// a team-dyed quiver of javelins, the points standing out of it (a bare bundle of three read as a pitchfork)
+// (only the points over the rim: tall tips over a bare bundle read as a pitchfork, even in a quiver)
+// (a hide quiver with the team on its strap: all red with pale ticks, it read as a red box)
+const JAVELINS = ['w.w.w', 'w.w.w', 'd.d.d', 'bbbbb', 'bdbdb', 'ttttt', 'bdbdb', 'bbbbb', '.bbb.'];
 export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
@@ -531,13 +573,13 @@ export const SPEARHURLER: FigureSpec = {
   weapon: spear,
   // a bundle of javelins over the shoulder, points above his head, team-wrapped: the thrower's tell (with
   // one spear held upright he read as a Drudge with a tool)
-  pack: { down: P(-3, 10, ...JAVELINS), side: P(7, 10, ...JAVELINS), up: P(7, 10, ...JAVELINS) },
+  pack: { down: P(-3, 8, ...JAVELINS), side: P(7, 8, ...JAVELINS), up: P(7, 8, ...JAVELINS) },
 };
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
-  // hunched low under a hood with two bone horns: the three casters were one robed outline with a staff
-  squat: true,
+  // hooded with two bone horns, standing tall in a robe to the ground (hunched squat, he was the third
+  // stocky orc beside the Drudge and the Marauder)
   // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
   mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
@@ -553,10 +595,13 @@ export const HEXER: FigureSpec = {
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'hhhhhhhhhh'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.oo'),
   weapon: skullStaff,
+  // a skull fetish hung on his back, its sockets lit (from behind he was a dark cylinder, a bin)
+  pack: { down: P(0, 0, '.'), side: P(6, -1, 'nn', 'en', 'nn'), up: P(2, -1, '.nnn.', 'nenen', '.nnn.', '..n..') },
 };
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
-const BOMB = ['...ff..', '...fd..', '.wwwww.', 'wnnwwww', 'wnwwwww', 'uuuuuuu', 'wwwwwww', 'wwwwwww', '.wwwww.'];
+// (lit iron, not black, and a fuse burning three pixels high: black on his dark hide it was found by elimination)
+const BOMB = ['....ff.', '....k..', '...kd..', '.hhhhh.', 'hnnhhhh', 'hnhhhhh', 'uuuuuuu', 'hhhhhhh', 'hhhhhhh', '.hhhhh.'];
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -584,7 +629,7 @@ export const BLASTKIN: FigureSpec = {
   ],
   // a great iron bomb on his back over his head, team-banded, the fuse sputtering: his own outline (with
   // the Lionguard's keg he was their sapper in olive)
-  pack: { down: P(3, 10, ...BOMB), side: P(8, 10, ...BOMB), up: P(3, 10, ...BOMB) },
+  pack: { down: P(-1, 11, ...BOMB), side: P(8, 11, ...BOMB), up: P(7, 11, ...BOMB) },
 };
 
 // ---------------------------------------------------------------------------
@@ -611,7 +656,8 @@ export const TUSK_RIDER: FigureSpec = {
 // Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
 
 const lance: [Part, Part, Part] = [
-  P(1, 13, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d', '..d'),
+  // (at rest slanted forward, a pixel every four rows: dead upright, it cut the rider and his horse in two)
+  P(1, 13, '....w', '....w', '..ttd', '...td', '...d.', '...d.', '...d.', '...d.', '..d..', '..d..', '..d..', '..d..', '.d...', '.hd..', '.d...', '.d...', 'd....'),
   P(2, 5, '........w', '.......w.', '.....td..', '....ttd..', '...hd....', '..hh.....', '.d.......', 'd........'),
   P(3, 1, '....h.......', 'ddddhhddddww', '....h..ttt..', '........tt..'),
 ];
@@ -660,7 +706,9 @@ export const LION_KNIGHT: FigureSpec = {
   ...KNIGHT,
   mats: { ...KNIGHT.mats, h: [0x3e4046, 0x5c5f66, 0x7e8188, 0xa0a2a6], c: [0x4e4e4a, 0x6c6c66, 0x8a8a84, 0xa6a49c], v: ASH, u: R.steel },
   head: {
-    down: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghkkhg', 'ghhhhg', 'gghhgg', '.gggg.', '..gg..'),
+    // a lion's head for a helm: ear nubs and a ragged mane in two golds round the visor (a smooth gold ring
+    // read as a tan blob)
+    down: P(3, 7, 'g.tt.g', 'GgttgG', 'gghhgg', 'GhkkhG', 'ghhhhg', 'GghhgG', 'gGggGg', '.G..G.'),
     up: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghhhhg', 'ghhhhg', 'gthhtg', '.tttt.', '..tt..'),
     side: P(3, 7, '.tt....', 'gttg...', 'gghhhh.', 'ghhhkkh', 'ghhhhgh', 'gghhhh.', '.gggh..', '..gg...'),
   },
@@ -729,9 +777,10 @@ export const OLD_TUSK: FigureSpec = {
 /** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
 const clipboard: [Part, Part, Part] = [
   // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
-  P(2, 3, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
-  P(2, 5, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
-  P(0, 1, '..ii.', 'dnnnn', 'dnkkn', 'ddddd'),
+  // (plain paper under a dark clip: ruled with ink it read as letters, a B and an 8)
+  P(2, 3, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
+  P(2, 5, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
+  P(0, 1, '..ii.', 'dnnnn', 'dnnnn', 'ddddd'),
 ];
 
 export const HERALD: FigureSpec = {
@@ -835,7 +884,8 @@ export const FRIAR: FigureSpec = {
   weapon: handbell,
   // the open hymnal in the off hand
   shield: {
-    front: P(3, 0, 'nnnnnn', 'nknnkn', 'nnbbnn'),
-    side: P(1, 0, 'nn', 'nn', 'bn'),
+    // (a dark cover with pale page edges: an open white page with two inked lines read as a cassette)
+    front: P(3, 0, 'bbbbbb', 'bnnnnb', 'bbbbbb'),
+    side: P(1, 0, 'bb', 'bn', 'bb'),
   },
 };

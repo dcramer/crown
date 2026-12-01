@@ -11,7 +11,9 @@ npm run typecheck      # tsc --noEmit (must pass before every push)
 npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
 npm run ci             # what CI runs: typecheck, build, smoke
-node tools/balance.mjs --games 40 --max 60 --seed0 100   # AI-vs-AI games in parallel pages, fixed seeds; JSON per game + summary (--url to test another server)
+node tools/mapcheck.mjs [--map id]                     # static map fairness per seat, seconds, no games: run it before any sim on a map
+node tools/matrix.mjs [--pairs a-b] [--maps id] [--write-docs]   # the balance matrix: cached by build, stops early, HTML report (docs/BALANCE.md "How to measure")
+node tools/balance.mjs --games 40 --fa a,b --seed0 100   # one pairing's AI-vs-AI games, in Node from source; JSON per game + summary (--check N vs Chromium)
 ```
 
 Useful URLs on any server:
@@ -19,9 +21,10 @@ Useful URLs on any server:
 | URL | What |
 |---|---|
 | `/` | Home: the match setup (seats, map, Start; an open seat opens an online room), a live battle behind it |
-| `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
+| `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs; `&map=winter` for another map, ids in `src/world/maps.ts`) |
 | `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
+| `/?audio=1` | Audio lab: every sound, call, score layer, ambience bed and battle to play by ear, metered offline against its loudness target (`tools/audio-mix.mjs` prints the same table; see `docs/AUDIO.md`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
 
 Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.
@@ -50,7 +53,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
   - Measure before and after anything on a hot path, and say so in the commit.
 - **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
-- **Screens and dialogs.** The page never reloads between screens: `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
+- **Screens and dialogs.** The page never reloads between screens (only the "Something Broke" card's Reload does, and the stale-page note's Refresh, never in a battle): `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. The title and the room share one live backdrop; a change of world holds the old one's last frame as a curtain with real progress and dissolves it onto the new one (`src/ui/curtain.ts`), and the first screen does the same from the boot loader inline in `index.html` (`crownBoot`). Each screen is a history entry, so the browser's Back stays in the game: it closes the top dialog, asks before leaving a battle, and the codex's and About's hashes are entries of their own (`hashDialog` in `src/shell.ts`). Audio crossfades on its own (`Sound.dispose` fades out). Lazy chunks load through `chunks` in `src/ui/chunks.ts`, warmed after the first screen: a deploy renames them, and one that fails to load says Crown was updated rather than doing nothing. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
 - **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
 - **Before every push**, run:
   - `npm run typecheck`;
@@ -88,7 +91,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/core/Well.ts` | Wellwrought-only mechanics (the power grid, mending wrought, Overcharge, Ashlar) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
-| `src/world/` | `maps.ts` (the maps and the players each holds), `mapgen.ts` (the 256×256 Sundered Vale, two sides, with seeded layouts), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/world/` | `maps.ts` (the maps, the players each holds and its terrain theme), `duel.ts` (the two-sided generator: a 1v1 map is a `DuelSpec`), `mapgen.ts` (the Sundered Vale's spec), `winterfold.ts` (the Winterfold's), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
 | `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup) |
@@ -103,7 +106,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 - **Game design:** `docs/DESIGN-v2.md` is the current direction: Red Alert pace and asymmetry with Supreme Commander scale. It records the user's decisions: workers keep building; factions are asymmetric with no traditional superweapons; map twists; 20–35-minute games; a third faction (the Thornwild). `docs/DESIGN.md` records v1 and what was built from it.
 - **Art direction:** `docs/ART-DIRECTION.md` (grim, muted; saturation only for team colour, blood, fire and magic). Open issues are in `docs/ART-AUDIT.md`.
 - **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*, and openly an RTS parody (`docs/PARODY.md`: mock tropes with our own names, never another game's). Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.
-- **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`.
+- **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`, `docs/MAPS.md` (the maps, how one is built, and the plan for more).
 
 ## Don'ts
 

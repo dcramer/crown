@@ -41,6 +41,8 @@ import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
+import { fireStage, shiftStage, thinStage, ventStage, wargStage, wispStage } from './determinismMaps';
+import { largeCases } from './determinismLarge';
 
 interface Run {
   hashes: number[];
@@ -365,6 +367,43 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   };
   const nf0 = await play(host, online, fight, nightOrders, false, say('night fight: as side 0'), night);
   const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightOrders, false, say('night fight: as side 1'), night);
+  // 1d: the Winterfold's mere freezes, both sides fight on the ice, and it thaws under them
+  const winter: GameOptions = { ...online, enemyFaction: 'horn', map: 'winter' };
+  const mere = shiftStage('mere');
+  const mere0 = await play(host, winter, Math.min(frames, 40 * 60), mere.drive, false, say('frozen mere: as side 0'), mere.setup);
+  const mere1 = await play(host, { ...winter, localTeam: 1 }, Math.min(frames, 40 * 60), mere.drive, false, say('frozen mere: as side 1'), mere.setup);
+  // 1d: the Drowned March's tide drowns a ford under a fight
+  const march: GameOptions = { ...online, enemyFaction: 'rime', map: 'march' };
+  const tide = shiftStage('tide');
+  const tide0 = await play(host, march, Math.min(frames, 40 * 60), tide.drive, false, say('tide: as side 0'), tide.setup);
+  const tide1 = await play(host, { ...march, localTeam: 1 }, Math.min(frames, 40 * 60), tide.drive, false, say('tide: as side 1'), tide.setup);
+  // 1d: the Cinderwaste's vents burst among two bands
+  const waste: GameOptions = { ...online, enemyFaction: 'coin', map: 'waste' };
+  const vent0 = await play(host, waste, fight, ventStage.drive, false, say('vents: as side 0'), ventStage.setup);
+  const vent1 = await play(host, { ...waste, localTeam: 1 }, fight, ventStage.drive, false, say('vents: as side 1'), ventStage.setup);
+  // 1d: Hollowcrown's warg packs come out and run into a band of each side
+  const hill: GameOptions = { ...online, enemyFaction: 'well', map: 'crown' };
+  const warg0 = await play(host, hill, fight, wargStage.drive, false, say('wargs: as side 0'), wargStage.setup);
+  const warg1 = await play(host, { ...hill, localTeam: 1 }, fight, wargStage.drive, false, say('wargs: as side 1'), wargStage.setup);
+  // 1d: the Moot's woods burn round a fight (two sides of the four play; the others stand by)
+  const moot: GameOptions = { ...online, sides: ['crown', 'wild', 'horn', 'well'], alliances: [0, 1, 0, 1], map: 'moot' };
+  const fire0 = await play(host, moot, fight, fireStage.drive, false, say('wildfire: as side 0'), fireStage.setup);
+  const fire1 = await play(host, { ...moot, localTeam: 1 }, fight, fireStage.drive, false, say('wildfire: as side 1'), fireStage.setup);
+  // 1d: the Long Ice breaks under a fight on it
+  const ice: GameOptions = { ...online, sides: ['crown', 'rime', 'horn', 'wild'], alliances: [0, 1, 0, 1], map: 'longice' };
+  const thin0 = await play(host, ice, fight, thinStage.drive, false, say('thin ice: as side 0'), thinStage.setup);
+  const thin1 = await play(host, { ...ice, localTeam: 1 }, fight, thinStage.drive, false, say('thin ice: as side 1'), thinStage.setup);
+  // 1d: the Mirefields' bog lights lure a band of each side
+  const mire: GameOptions = { ...online, sides: ['crown', 'wild', 'horn', 'well', 'rime', 'coin'], alliances: [0, 1, 0, 1, 0, 1], map: 'mire' };
+  const wisp0 = await play(host, mire, fight, wispStage.drive, false, say('bog lights: as side 0'), wispStage.setup);
+  const wisp1 = await play(host, { ...mire, localTeam: 1 }, fight, wispStage.drive, false, say('bog lights: as side 1'), wispStage.setup);
+  // 1e: each map for many players, its twist staged under a fight, watched as the first side and the last
+  const large: ReturnType<typeof compare>[] = [];
+  for (const c of largeCases(seed)) {
+    const a = await play(host, c.opts, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side 0`), c.stage);
+    const b = await play(host, { ...c.opts, localTeam: c.last }, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side ${c.last}`), c.stage);
+    large.push(compare(`${c.name}, either side watching`, a, b));
+  }
   // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
   const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
   const grid = gridStage();
@@ -391,7 +430,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

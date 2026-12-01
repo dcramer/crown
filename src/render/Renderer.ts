@@ -52,8 +52,9 @@ export class GameRenderer {
   quality: Quality = 'high';
   /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
    *  Warcraft II-like field of view rather than a close-up. */
-  // default to a wide view (2x at 1080p); the player zooms in for detail
-  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 540)));
+  // (3x at 1080p again, the user's call after the unit-art bake-off: at 2x a soldier was about 16 screen
+  // pixels per world unit and the types could not be told apart; the player still zooms out with the wheel)
+  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -309,6 +310,17 @@ export class GameRenderer {
   /** 0 calm, 1 storm cast, above 1 a lightning flash. */
   setStorm(v: number) {
     (this.blitMat.uniforms.uStorm as { value: number }).value = v;
+  }
+
+  /** The view as a plain 2D canvas: drawn again and copied at once, while the frame is still in the buffer. */
+  still(): HTMLCanvasElement {
+    const src = this.renderer.domElement;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    this.render(0);
+    c.getContext('2d')!.drawImage(src, 0, 0);
+    return c;
   }
 
   render(_dt: number) {

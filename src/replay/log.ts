@@ -38,6 +38,7 @@ function simOpts(g: Game): GameOptions {
   if (o.online) out.online = true;
   if (o.sides) out.sides = [...o.sides];
   if (o.layout !== undefined) out.layout = o.layout;
+  if (o.map) out.map = o.map;
   if (o.alliances) out.alliances = [...o.alliances];
   if (o.ai) out.ai = [...o.ai];
   return out;

@@ -121,7 +121,7 @@ export function openSettings(onClose?: () => void) {
       show();
     };
     // a sample of the effect level as you let go
-    inp.onchange = () => current()?.play(inp.dataset.k === 'voices' ? 'ack' : 'uiSelect');
+    inp.onchange = () => (inp.dataset.k === 'voices' ? current()?.sampleCall() : current()?.play('uiSelect'));
   });
   el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((inp) => {
     inp.onchange = () => {
@@ -222,18 +222,4 @@ export function confirmDialog(text: string, yes: string, onYes: () => void) {
     onYes();
   };
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
-}
-
-/** The card shown while the realm is generated and painted. */
-export function showLoading(text = 'Raising the Vale…') {
-  const el = document.createElement('div');
-  el.className = 'loading-card';
-  el.innerHTML = `<div class="logo">Crown</div><div class="lbl">${text}</div><div class="bar"><i></i></div>`;
-  document.body.appendChild(el);
-  return {
-    done() {
-      el.classList.add('out');
-      setTimeout(() => el.remove(), 500);
-    },
-  };
 }

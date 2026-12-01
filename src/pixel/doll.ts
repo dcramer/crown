@@ -15,17 +15,19 @@ export const R = {
   steel: [0x3a3d42, 0x646a72, 0x98a0a6, 0xd8dcd8],
   iron: [0x222327, 0x3c3e44, 0x5e626a, 0x8a8e94],
   skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
-  // sickly yellow-brown: reads as orc hide, and its hue sits below the grade's foliage band (which
-  // darkens greens with the grass), so the Horn don't sink into the field
-  // (a step lighter than it was: dark olive, dark leather and ink sat within a few values of each other)
-  orc: [0x544a2c, 0x7a6c3e, 0x9e8e52, 0xc2b06a],
+  // a grey-green olive: orc hide (yellow-brown khaki read as tanned men, Vikings, not orcs), kept greyed
+  // and a step lighter than the grass so the Horn don't sink into the field
+  // (a step lighter again: in a crowd the darker hide read as near-black bodies with red stripes)
+  orc: [0x545a38, 0x767e50, 0x989e68, 0xb8be84],
   // dark hide trousers/boots: separates orc legs from skin by value
   // (a step lighter again: a Tuskborn crowd in hide near-black, outlined in ink over dark ring fills, was
   // one tar blob)
   hide: [0x32281e, 0x4a3c2e, 0x645242, 0x806c58],
   // the art pack's red: the placeholder the team swap keys on (never change these values)
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
-  wood: [0x3a2c1e, 0x5a4532, 0x75604a, 0x8e7a60],
+  // (a step lighter: hafts, staves and tool handles in the old wood were dark lines on dark bodies, and
+  // worker, soldier and thrower shared one outline at 1:1)
+  wood: [0x46362a, 0x6a5440, 0x8a7258, 0xa48c6e],
   leather: [0x2e2219, 0x4a3628, 0x634a36, 0x7c6048],
   cloth: [0x4a463e, 0x67625a, 0x85806f, 0xa29c88],
   green: [0x263424, 0x34462f, 0x46593c, 0x5a6e4a],

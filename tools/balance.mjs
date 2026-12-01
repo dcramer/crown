@@ -1,31 +1,41 @@
 #!/usr/bin/env node
 /**
- * Balance runner: AI-vs-AI games through `/?sim` (src/sim.ts), headless, on several pages at once.
- * Each page loads once (baking the art once) and is then handed game after game (`simPlay`). Seeds
- * are fixed, so a before/after of a pacing change plays the very same games. Prints one JSON line
- * per game as it finishes, then a summary line.
+ * Balance runner: AI-vs-AI games, headless, many at once. By default the games run in Node on worker
+ * threads (tools/fastsim/: no browser, the same sim code as `/?sim`); `--engine browser` plays them in
+ * headless Chromium pages instead. Seeds are fixed, so a before/after of a pacing change plays the very
+ * same games. Prints one JSON line per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--layout 0] [--jobs N] [--url http://localhost:5206] [--dist dir] [--idle] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle [--trace]] [--quiet]
+ *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
  * is the same game in every run with the same flags. The seed also draws the game's map layout
  * (since 0aa525d, so numbers recorded before it don't compare); `--layout n` plays every game on
- * layout n instead (0 is the classic map). `--url` points at any server (a dev server
- * running a baseline worktree, say); without it the runner serves dist/ (run `npm run build` first).
- * `--dist` serves another built copy (a frozen baseline). `--jobs` defaults to one less than the number of cores.
+ * layout n instead (0 is the classic map), and `--map id` on that map (src/world/maps.ts). `--seats` plays a
+ * team game instead of `--fa`: every seat's people in seat order, the first half one team and the second the
+ * other (a 2v2 map's seats run its south-west halls first); odd games swap the teams' seats.
+ * Browser engine: `--url` points at any server (a dev server running a baseline worktree, say);
+ * without it the runner serves dist/ (run `npm run build` first), or `--dist` another built copy.
+ * `--url` or `--dist` alone imply `--engine browser`.
+ * `--check N` plays the first N games in both engines and fails unless every end-state hash, winner
+ * and length agree (needs a fresh `npm run build`).
+ * Every game takes a machine-wide CPU slot first (tools/fastsim/slots.mjs), so runs from several
+ * sessions queue instead of oversubscribing the machine; `--no-lock` skips that. `--jobs` defaults to
+ * the slot count, capped at the cores less two.
  * `--idle` adds the idle report (src/simIdle.ts) to every side and a per-faction summary: idle workers and
  * soldiers, soldiers idle over 20 s, gold banked after minute 8, time at the supply cap, first soldier,
  * production buildings with nothing queued, and army and worker counts at minutes 6, 12, 18 and 24.
  *
- * Per game: index, seed, minutes, winner (faction, or null at the time limit) and, per side, when
- * its last seat of power fell and when it was defeated (game minutes). The summary has mean and
+ * Per game: index, seed, minutes, winner (faction, or null at the time limit), the end-state hash and,
+ * per side, when its last seat of power fell and when it was defeated (game minutes). The summary has mean and
  * median length (decided games), the share of all games decided within 20–35 minutes, wins per
- * faction and time-limit games. Progress goes to stderr, so `> out.jsonl` keeps only the JSON.
+ * faction, time-limit games and games per minute. Progress goes to stderr, so `> out.jsonl` keeps only the JSON.
  */
-import { chromium } from 'playwright-core';
+import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
-import { serveDist, browserPath, CHROME_ARGS } from './smoke/serve.mjs';
+import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
+import { createBrowserPool } from './fastsim/browser.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -39,65 +49,65 @@ const vs = flag('--vs', null);
 const max = Number(flag('--max', 60));
 const seed0 = Number(flag('--seed0', 100));
 const layout = flag('--layout', null);
-const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', Math.max(1, availableParallelism() - 1)))));
+const map = flag('--map', null);
+const url = flag('--url', null);
+const dist = flag('--dist', undefined);
+const engine = flag('--engine', url || dist ? 'browser' : 'node');
+const check = Number(flag('--check', 0));
+const lock = !args.includes('--no-lock');
+const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', defaultJobs(availableParallelism())))));
 const quiet = args.includes('--quiet');
 const idle = args.includes('--idle');
+const trace = args.includes('--trace');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
-const served = flag('--url', null) ? null : await serveDist(flag('--dist', undefined));
-const base = (flag('--url', null) ?? served.url).replace(/\/$/, '');
-const browser = await chromium.launch({ executablePath: browserPath(), args: CHROME_ARGS });
-log(`balance: ${games} games · ${fa} · ${diff}${vs ? ` vs ${vs}` : ''} · max ${max} min · seeds ${seed0}..${seed0 + games - 1} · ${jobs} pages · ${base}`);
+const sim = await loadSim({ log });
+const facs = fa.split(',');
+const seats = flag('--seats', null)?.split(',');
+const teamSpec = (i) => {
+  const h = seats.length / 2;
+  const order = i % 2 ? [...seats.slice(h), ...seats.slice(0, h)] : seats;
+  return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, trace, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
+};
+const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace });
+const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
+
+if (check) {
+  // the same games both ways: the Node sim must agree with the browser to the bit
+  const n = Math.min(check, games);
+  const node = await createPool({ jobs: Math.min(jobs, n), lock, label: 'balance --check', log });
+  const web = await createBrowserPool({ jobs: Math.min(jobs, n), url, dist, lock, label: 'balance --check' });
+  log(`check: ${n} games in Node and in Chromium (${web.base}) · ${fa} · max ${max} min`);
+  let bad = 0;
+  await Promise.all(
+    Array.from({ length: n }, async (_, i) => {
+      const [a, b] = await Promise.all([node.run(spec(i)), web.run(spec(i))]);
+      const same = a.hash === b.hash && a.winner === b.winner && a.frames === b.frames;
+      if (!same) bad++;
+      log(`  game ${i} (seed ${a.seed}): node ${a.hash.toString(16)} ${a.winner ?? 'time limit'} @${a.frames} · browser ${b.hash.toString(16)} ${b.winner ?? 'time limit'} @${b.frames} · ${same ? 'same' : 'DIFFERENT'} · ${(a.ms / 1000).toFixed(1)} s vs ${(b.ms / 1000).toFixed(1)} s`);
+    }),
+  );
+  await node.close();
+  await web.close();
+  log(bad ? `check FAILED: ${bad} of ${n} games differ` : `check passed: ${n} of ${n} games identical`);
+  process.exit(bad ? 1 : 0);
+}
+
+const pool = engine === 'browser' ? await createBrowserPool({ jobs, url, dist, lock, label: `balance ${fa}` }) : await createPool({ jobs, lock, label: `balance ${fa}`, log });
+log(`balance: ${games} games · ${fa} · ${diff}${vs ? ` vs ${vs}` : ''} · max ${max} min · seeds ${seed0}..${seed0 + games - 1} · ${jobs} ${engine === 'browser' ? `pages · ${pool.base}` : `Node ${process.version} workers`}`);
 
 const t0 = Date.now();
 const results = [];
-let next = 0;
 let failed = false;
-
-async function worker() {
-  // one context per worker: its own renderer process, so the pages really run in parallel
-  const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
-  let page = null;
-  let pageError = null;
-  const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
-  while (next < games) {
-    const i = next++;
-    const start = Date.now();
-    let r = null;
+await Promise.all(
+  Array.from({ length: games }, async (_, i) => {
+    let r;
     try {
-      if (!page) {
-        // first game: load the page (the art is baked once per page), which plays game i
-        page = await ctx.newPage();
-        pageError = null;
-        page.on('pageerror', (e) => (pageError = e.message));
-        const q = new URLSearchParams({ sim: '1', first: String(i), seed0: String(seed0), fa, d: diff, max: String(max) });
-        if (vs) q.set('vs', vs);
-        if (layout !== null) q.set('layout', layout);
-        if (idle) q.set('idle', '1');
-        if (args.includes('--trace')) q.set('trace', '1');
-        // a loaded machine can take a while to serve and parse the bundle
-        await page.goto(`${base}/?${q}`, { timeout: 180_000 });
-        // poll rather than waitForFunction, so a page error ends the wait at once
-        while (!pageError) {
-          const done = await page.evaluate(() => window.simResults?.length === 1);
-          if (done === true) break;
-          await new Promise((res) => setTimeout(res, 500));
-        }
-        if (!pageError) r = (await page.evaluate(() => window.simResults))[0];
-      } else {
-        // later games reuse the page: no reload, no re-baking
-        r = await page.evaluate((i) => window.simPlay(i), i);
-      }
+      r = await pool.run(spec(i));
     } catch (e) {
-      pageError ??= String(e.message ?? e).split('\n')[0];
-    }
-    if (pageError || !r) {
       failed = true;
-      log(`game ${i}: ${pageError ?? 'no result'}`);
-      // start the next game on a fresh page
-      await page?.close().catch(() => {});
-      page = null;
-      continue;
+      log(`game ${i}: ${String(e.message ?? e).split('\n')[0]}`);
+      return;
     }
     const line = {
       i: r.index,
@@ -105,18 +115,15 @@ async function worker() {
       minutes: round(r.minutes),
       winner: r.winner,
       timeout: r.winner === null,
+      hash: r.hash,
       sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle, trained: s.trained, kills: s.stats.kills, lost: s.stats.unitsLost, gold: Math.round(s.stats.gold) } : {}) })),
     };
     results.push(line);
     process.stdout.write(JSON.stringify(line) + '\n');
-    log(`  game ${i} (seed ${r.seed}): ${r.winner ?? 'time limit'} at ${r.minutes.toFixed(1)} min · ${((Date.now() - start) / 1000).toFixed(0)} s · ${results.length}/${games} done`);
-  }
-  await ctx.close();
-}
-
-await Promise.all(Array.from({ length: jobs }, worker));
-await browser.close();
-served?.server.close();
+    log(`  game ${i} (seed ${r.seed}): ${r.winner ?? 'time limit'} at ${r.minutes.toFixed(1)} min · ${(r.ms / 1000).toFixed(0)} s · ${results.length}/${games} done`);
+  }),
+);
+await pool.close();
 
 const decided = results.filter((r) => !r.timeout).map((r) => r.minutes).sort((a, b) => a - b);
 const mean = decided.length ? decided.reduce((a, b) => a + b, 0) / decided.length : null;
@@ -135,6 +142,7 @@ const summary = {
   max,
   seed0,
   layout: layout === null ? 'per seed' : Number(layout),
+  map: map ?? 'by players',
   meanMinutes: r2(mean),
   medianMinutes: r2(median),
   in20to35: inWindow,
@@ -142,6 +150,8 @@ const summary = {
   wins,
   timeouts: results.filter((r) => r.timeout).length,
   wallSeconds: Math.round((Date.now() - t0) / 1000),
+  gamesPerMinute: r2((results.length * 60000) / (Date.now() - t0)),
+  engine,
 };
 // the idle report, per faction: means over every game it played
 if (idle) {
@@ -158,6 +168,6 @@ if (idle) {
 }
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(
-  `\n${results.length} games in ${summary.wallSeconds} s · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} min (decided) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
+  `\n${results.length} games in ${summary.wallSeconds} s (${summary.gamesPerMinute}/min, ${engine}) · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} min (decided) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
 );
 process.exit(failed ? 1 : 0);

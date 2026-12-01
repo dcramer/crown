@@ -138,7 +138,7 @@ export class LionPlan extends Plan {
         worth = 0;
       for (const t of g.foes(f.team))
         for (const e of this.core.intel.armyOf(t)) {
-          if (!hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 5 * TILE) continue;
+          if (e.dead || !hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 5 * TILE) continue;
           const w = unitDef(e.faction, e.key).cost.gold;
           if (w > worth) {
             worth = w;

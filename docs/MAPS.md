@@ -1,0 +1,131 @@
+# Maps
+
+What each map is, how a map is built, and what comes next. The maps session owns this file and `src/world/` generation. The terrain-light session owns `PixelTerrain` and the palettes, including each theme's look.
+
+## The rules every map keeps
+
+- **Seeded.** The land comes from `TERRAIN_SEED` and is tuned by hand. The expansions (veins, villages, ley stones, lairs, ruins) come from the match's `layout`, and 0 is each map's classic layout. Every machine and every preview of a match draws the same map from its options.
+- **Fair by symmetry.**
+  - A 1v1 map is 180° rotationally symmetric, and every placement is mirrored.
+  - A team map is symmetric between the teams: each seat has a twin on the other team.
+  - The Ring is n-fold.
+  - Noise is read symmetrically (`sym`), so roughened edges stay fair too.
+- **Every people's AI plays it.** No map rule the AIs can't read. The AIs find their way by `map.starts`, `map.mines`, `landReachable` and the flow fields, never by coordinates. A map twist that changes passability bumps `map.version`, as a burning bridge does.
+- **Within the budgets** in AGENTS.md: 256×256 tiles, no new per-frame work in the hot paths, and terrain edits repainted in queued chunks instead of all at once.
+- **Words from `docs/lore/`.** Names are places in or near the Vale, in the house voice. Gags follow `docs/PARODY.md`: mock the map trope, never name the map it comes from.
+
+## How a map is built
+
+- `src/world/maps.ts` lists the maps: id, name, blurb, the players each holds, its terrain theme, and its generator.
+  - A match plays `GameOptions.map`, or, when that's absent, the first map that holds its player count.
+  - The War Council's map cycler, the online room, replays and the sim all carry the id.
+- `src/world/many.ts` is the many-sided generator: a map for six or eight with k-fold rotational symmetry (halves, thirds, quarters, eighths) is a `ManySpec`. The spec gives one sector's share in tiles (seats, water, rivers and their crossings, massifs, ridges and passes, plateaus and ramps, marsh, roads, woods and hedgerows, the classic sites, and how far a drawn layout may move them); the generator draws every turned copy of each feature, then copies sector 0's wedge to every other sector. Halves and quarters come out exact, because a quarter turn maps tiles onto tiles; thirds and eighths as near as the grid allows. `order` lists the sectors in seat order so a team's seats run together (`MapInfo.sides`), and `after` is where a map's twist marks its tiles. The Ring keeps its own older code (`realm.ts`), so its replays still replay.
+- `src/world/duel.ts` is the two-sided generator's machinery. A 1v1 map is data for it: the divide (a river with its crossings, or a mountain spine with passes), massifs, ridges, lakes, plateaus and ramps, roads, woods, and the zones a layout draws its expansions from. The Vale and the Winterfold are both specs for it.
+- **A theme** is a palette transform in `src/pixel/terrainPalette.ts`. `PixelTerrain.put` runs every pixel it writes through the theme, so the painter has no theme branches. Forest is the identity. The war table and minimap read the painted colours.
+- **A twist** that is a rule lives in its own module in `src/core/` (like `Wild.ts`), started from Game in a line when the map asks for it.
+
+## The maps today
+
+| Map | Players | Theme | Layout | Twist |
+|---|---|---|---|---|
+| **The Sundered Vale** (`vale`) | 2 | Forest | A river corner to corner. Three bridges and two fords cross it. Plateau bases, three lanes split by massifs. | Bridges burn and can be rebuilt. The eel takes crowds in the fords. |
+| **The Crowned Ring** (`ring`) | 3–8 | Forest | Halls on a ring round a lake, with a ridge and a pass between each pair of neighbours. | None of its own. |
+| **The Winterfold** (`winter`) | 2 | Winter | A mountain spine down the crease, crossed by two 12-tile gates. The Hoarmere sits at its heart. | The Hoarmere freezes at nightfall and thaws at full light. |
+| **The Drowned March** (`march`) | 2 | Swamp | Islands: a channel down the crease splits round the Moot Isle, each hall inside a moat, two islands a half. | The tide drowns the fords for 50 s in every four minutes; at high water the only way over is bridge to bridge across the isle. |
+| **The Cinderwaste** (`waste`) | 2 | Wasteland | An open plain round the Scar, a crater ringed by rock with four breaches and the rich veins inside. | Mirrored pairs of vents smoke, then burst, every 55–90 s. |
+| **Hollowcrown** (`crown`) | 2 | Forest | A great hill fills the middle, a cliff all round and four ramps up, the richest veins on top; a low road rings its foot. | A warg pack from each of two mirrored dens runs laps of the low road from 2:30, and comes back 3 minutes after it's wiped out. |
+| **The Moot** (`moot`) | 4: 2v2 | Forest | Each side's west and south halls share a back pocket; an open field round the Moot Hill, a ramp toward each hall. | Lightning sets a mirrored pair of woods alight every couple of minutes; the fire creeps and burns them away. |
+| **The Long Ice** (`longice`) | 4: 2v2 | Winter | A frozen river down the crease, each side's two halls on terraces, lanes of spruce and outcrops down to the ice. | The river holds anywhere, but a stretch with more than 12 soldiers on it cracks, breaks and refreezes 90 s later. |
+| **The Mirefields** (`mire`) | 6: 3v3 | Swamp | Three halls a side (a corner hall between a west and a south hall), a channel down the crease with fords and the Rush Bridge, marsh everywhere else. | Bog lights drift over the marsh in mirrored pairs; whoever walks into one stands lost for 5 s. |
+| **The Tithefields** (`tithe`) | 8: 4v4 | Autumn | North against south. Four halls along each back edge (two pockets, two flanks on plateaus), a team road behind a front ridge cut by three shared gates, harvest fields with hedgerows between, and the Tithe Barn hill at the middle. | The Harvest Peace: the Tithe Wall closes the middle for the first seven minutes, then comes down for good. |
+| **The Wheelfen** (`wheel`) | 8: 4v4 | Swamp | Two halls to each corner, allies in opposite corners. Four rivers from a mere at the heart quarter the fen, each crossed by a bridge and a ford. | The Wellwrights' Wheel: at each bell it drains one causeway across the mere and floods the other, joining one team's corners at a time. |
+| **The Hearthmouth** (`hearth`) | 8: free for all | Volcanic | Eight valleys walled apart like spokes, a narrow back pass between neighbours near the rim, every valley opening through the crater wall onto the rich Hearth floor. | The Spill: at each nightfall the pit spills a brood on whoever has the most supply in use. |
+| **The Sherds** (`sherds`) | 6: 2v2v2, 3v3 or free for all | Wasteland | Three mesas, two halls on each, canyons between them walled down the middle and crossed at a stair, the basin at the heart rich and guarded. | The Slides: from minute five each canyon's stair is shut by rockfall in turn, four minutes each. |
+
+## The two-sided maps, 1v1 to 3v3 (built)
+
+Each is a `DuelSpec` for `duel.ts`. A team map writes one hall's quarter and reflects it across the line from the south-west corner to the middle, so a side's halls are alike; `duel.ts` mirrors the half by a half turn, so every seat is. Warcraft II's four tilesets are the four themes (forest, winter, swamp, wasteland), and its classic layouts each have a map: river crossings (the Vale), chokepoint passes (the Winterfold), islands with fords (the Drowned March), an open plain (the Cinderwaste), high ground (Hollowcrown), and team maps from two to three a side.
+
+- **The Winterfold** (1v1, winter). *A second fold, under the Cold Stair, where the Vale's crease froze shut.*
+  - **Layout:** a mountain spine, the Rimewall, down the crease, cut by two gates, with the Hoarmere at its heart.
+  - **Twist:** the Hoarmere is open water by day. At nightfall it freezes into a road across the middle, groans at dawn, and goes at full light, hauling anyone on it out a third of their health lighter.
+  - **The gates are 12 tiles wide.** At seven, armies jammed in them and two pairings went 6–18 (BALANCE.md).
+- **The Drowned March** (1v1, swamp). *Low country the Sunder floods every spring and never quite gives back.*
+  - **Layout:** islands. Each hall is inside a moat, with a bridge north and a ford south; two islands a half join by a ford; the Moot Isle at the heart holds the rich veins.
+  - **Twist:** the tide (`Shifts` `tide`). At high water the fords drown, and the only way across is bridge to bridge over the isle. The eel lives in every ford.
+- **The Cinderwaste** (1v1, wasteland). *A scar the Sundering burnt open.*
+  - **Layout:** open ground broken by mesas and outcrops, and the Scar, a crater whose rim has four breaches, the rich veins and lairs inside.
+  - **Twist:** vents (`src/core/Vents.ts`). A mirrored pair smokes for 6 s, then bursts for 40% of full health on anyone near.
+- **Hollowcrown** (1v1, forest). *A hill with its top hollowed like a crown, and nobody wears it long.*
+  - **Layout:** the hill fills the middle, a cliff all round and four ramps up, the richest veins on top; a low road rings its foot.
+  - **Twist:** the warg run (`src/core/Wargs.ts`). Two packs from mirrored dens run laps of the low road, fighting whatever they meet.
+- **The Moot** (2v2, forest). *Where the Vale's councils met, before they found fighting quicker.*
+  - **Layout:** a side's west and south halls share a back pocket vein; an open field round the Moot Hill, a ramp toward each hall.
+  - **Twist:** dry woods (`src/core/Wildfire.ts`). Lightning lights a mirrored pair of woods; the fire creeps tree to tree (60 a blaze), and what burns is gone.
+- **The Long Ice** (2v2, winter). *The river froze the winter the Rimebound came down, and hasn't quite thawed since.*
+  - **Layout:** the river runs the crease, frozen; each side's two halls stand on terraces, with lanes down to the ice between spruce and outcrops.
+  - **Twist:** thin ice (`Shifts` `thin`). Each of the eight stretches breaks under more than 12 soldiers, 4 s after it cracks, and refreezes 90 s later.
+- **The Mirefields** (3v3, swamp). *Fen the Wellwrights never drained.*
+  - **Layout:** a corner hall between a west and a south hall; a channel down the crease, crossed by fords and the Rush Bridge; backwaters, and marsh everywhere else.
+  - **Twist:** bog lights (`src/core/Wisps.ts`). Mirrored pairs drift over the marsh; a side's soldiers who walk into one stand lost for 5 s.
+- **Checked:**
+  - A determinism case for each twist.
+  - `tools/mapai.mjs` AI runs: every people expands, sorties and uses the twist's ground.
+  - Hall-to-vein walks under 1.43× the straight line across 40 layouts (`tools/maphash.mjs`).
+  - 1920 captures (`tools/audit/map.mjs`).
+  - Balance rows in BALANCE.md.
+- **Not done:**
+  - The online room plays the map the home screen chose, but the host can't change it inside the room.
+  - The new terrain looks (ice, swamp, wasteland) are first passes for the terrain session to tune.
+
+## The maps for many players (built)
+
+Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the Ring is not, and each with a twist that's ground changing on a clock (`src/core/Shifts.ts`, kinds `truce`, `sluice`, `slide`) or a rule of its own (`src/core/Spill.ts`). All are 256×256, as every map is: the tile count stays the one the budgets were set on.
+
+- **The Tithefields** (4v4, autumn). *The fields the Vale's villages farm for whoever's protecting them this year. Both sides tax the harvest, so both sides wait for it.*
+  - **Layout:** north against south, mirrored by a half turn. Each team's four halls stand along its back edge: two pockets in the middle, a flank at each end on a plateau with two ramps. A team road joins them behind a front ridge the width of the map, cut by three gates the team shares. Past the gates are the fields: open ground split by hedgerows, villages, the flank veins under lairs. The Tithe Barn hill is at the very middle, with a rich vein and a lair on each team's face.
+  - **Twist: the Harvest Peace.** A rock wall, the Tithe Wall, runs right across the middle for the first seven minutes, so no army on foot can cross it. A minute's warning, then it comes down to rubble for good. Fliers were never party to it. It's the no-rush-for-N-minutes lobby rule, enforced by the map.
+  - **Theme: autumn.** Stubble and straw for grass, woods turned rust and oxblood, peatier water.
+- **The Wheelfen** (4v4, swamp). *The Wellwrights drained this fen with a wheel. The wheel still turns; nobody remembers how to stop it.*
+  - **Layout:** four corners turned a quarter at a time, two halls to a corner. Allies hold opposite corners (seats 1–4 are the south-west and north-east), so every team is split by the fen and its neighbours are the foe. Four rivers run from the mere at the heart to the middle of each edge, each crossed by a bridge near the edge and a ford halfway in (the bridges burn and the eel lives in the fords, as on the Vale). There's marsh along the rivers, a natural vein in each corner shared by its pair, and a rich vein under a lair on each corner's shore of the mere.
+  - **Twist: the Wellwrights' Wheel.** A pier in the mere carries the wheel, and two causeways cross the mere on the diagonals. From minute five, at each bell (three minutes) the wheel drains one causeway and floods the other. So one team's corners are joined straight through the middle while the other's are cut, then the other way round. Which team goes first is the layout's draw. Anyone on a causeway when it floods is hauled out at the shore, a third of their health lighter.
+- **The Hearthmouth** (8, free for all, volcanic). *Where the Deep Hearth's heat leaks up through a crack nobody draws off. It sours, and it spills.*
+  - **Layout:** eight valleys like a wheel's spokes, a hall on a shelf at the back of each, walled from its neighbours by long ridges with a narrow back pass near the rim. Every valley opens through a gap in the crater wall onto the Hearth floor, which holds the richest veins (one between every two mouths) and a contested ley stone each. The pit is at the very heart. The Ring keeps its halls on a ring round a lake and its fights between neighbours; this map pulls every fight into the middle.
+  - **Twist: the Spill.** At each nightfall the pit spills a brood of trolls and wargs that marches on whoever has the most supply in use: the free-for-all's gang-up on the leader, done by the map. Each night's brood is bigger (one troll and three wargs at first, up to three and six), with at most 18 abroad.
+  - **Theme: volcanic.** Ash for grass, black snags for woods, red cinder roads, basalt, and the pit's water is the Hearth's melt.
+- **The Sherds** (6, wasteland). *The world was fired like a pot; here it cracked like one. Three shards of the old crust, and the rubble between.*
+  - **Layout:** three-fold. Each shard is a broad mesa with two halls, a ramp to the basin and one toward each canyon. The canyons between the shards are walled down the middle, so neighbours meet at a stair or in the basin, where the rich veins lie under lairs. By default it's two against two against two, a pair to each shard (`sides: 3`). It also plays 3v3 or each for themselves.
+  - **Twist: the Slides.** From minute five, one of the three stairs is shut by rockfall at a time, four minutes each, with a warning before. Which shards border each other changes as the match goes on, and three teams keep having to pick a new neighbour to fight. Anyone on a stair when it comes down is thrown clear, a third of their health lighter.
+- **Seats.** Each map holds exactly its count (8, 8, 8, 6): seats are fair only when every one is filled. The Ring stays the map for any count from three to eight.
+- **Checked (2026-12-01):**
+  - **Fair by symmetry.** The Tithefields and the Wheelfen are exact (a half and a quarter turn map tiles onto tiles). On the others, walks agree to the grid's limit. On the Hearthmouth, both neighbours of a hall are the same walk away (151 or 145 tiles), and the opposite hall is 199–206. On the Sherds, every hall is 102–110 tiles from the basin. Trees block in these walks; twist ground counts as open.
+  - **Determinism.** Each map's twist is staged under a fight in `/?determinism` (`src/determinismLarge.ts`), every seat filled, watched as the first side and the last.
+  - **The AI.** Every side is an AI, every people on a seat across the runs (`node tools/manyai.mjs --map <id>`, with `--teams` and `--mirror` for team maps). There were no page errors. Idle workers and soldiers, and movers stuck for 20 s, were in the Crowned Ring's range on the same harness, once a ramp bug on the Sherds was fixed (its mesas' ramps missed their cliffs). Team games end by 29–31 minutes. An eight-way free-for-all on the Hearthmouth outlasts 35 minutes, as it does on the Ring.
+  - **Budgets.** `node tools/perf-maps.mjs` on a production build, the real GPU, about 500–600 soldiers from every side brought together in the middle. The new maps sit with the Ring and the Vale on the same harness:
+
+    | Map | Units | fps | Sim step, mean / p95 | Fog update | Flow-field build, p95 | Startup | Terrain painted |
+    |---|---|---|---|---|---|---|---|
+    | Vale (2) | 679 | 39 | 5.3 / 9.3 ms | 0.06 ms | 17 ms | 9.9 s | 24 s |
+    | Ring (8) | 621 | 49 | 7.8 / 15.7 ms | 0.17 ms | 28 ms | 7.4 s | 21 s |
+    | Tithefields | 549 | 41 | 7.3 / 15.8 ms | 0.16 ms | 31 ms | 7.7 s | 23 s |
+    | Wheelfen | 583 | 53 | 6.6 / 12.5 ms | 0.19 ms | 32 ms | 7.3 s | 22 s |
+    | Hearthmouth | 519 | 47 | 6.5 / 11.8 ms | 0.16 ms | 23 ms | 7.4 s | 22 s |
+    | Sherds (6) | 499 | 45 | 6.6 / 13.0 ms | 0.24 ms | 49 ms | 7.4 s | 22 s |
+
+    - **Frame rate and startup.** This harness (headless Chromium on a machine shared with other sessions' runs) misses the 60 fps and 3 s budgets on the Vale too, so read those columns map against map.
+    - **Sim step.** With eight AIs thinking, the Ring and the new maps all run 6.5–8 ms a step at 500–620 units. That's over the 4 ms-at-400 budget, and the Ring is too. It's the cost of eight AIs, not of any one map, and an open item for whoever owns the AI and the hot paths.
+    - **The twists.** They add no per-frame work: they tick once a second, and land connectivity is recomputed only when a wall, a stair or a causeway changes.
+
+## Later
+
+- **Themes for the Ring:** the Ring could take any theme by seed, so a free-for-all isn't always green.
+- **Themed variants:** a theme is independent of layout, so the Vale in winter is one line in `maps.ts` once it's worth offering.
+
+## Checks for a new map
+
+- `node tools/maphash.mjs`: every map's land hash for a few layouts. A refactor leaves the old hashes alone; a new map shows it's seeded.
+- `node tools/determinism.mjs`: the determinism check plays a case on every map (`map=` in `/?determinism`).
+- For a map for many players: `node tools/manyai.mjs --map <id>` (every seat an AI; idle, stuck and who fell when), and `node tools/perf-maps.mjs` for the budgets against the Vale and the Ring.
+- For a two-sided map: `node tools/mapai.mjs --map <id>` (AI-vs-AI: works, army, sorties, use of the twist's ground), and the `veins=` column of `tools/maphash.mjs` (worst hall-to-vein walk).
+- `node tools/balance.mjs --map <id>` for a few pairings, or `--seats a,b,c,d` for a team map. Per-map flags go in `docs/BALANCE.md`.
+- An overview capture at 1920 (`tools/audit/`), and an AI-vs-AI spectate run to watch the AIs path, expand and attack.
