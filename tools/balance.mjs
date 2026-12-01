@@ -6,7 +6,7 @@
  * same games. Prints one JSON line per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle [--trace]] [--quiet]
  *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
@@ -58,6 +58,7 @@ const lock = !args.includes('--no-lock');
 const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', defaultJobs(availableParallelism())))));
 const quiet = args.includes('--quiet');
 const idle = args.includes('--idle');
+const trace = args.includes('--trace');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
@@ -66,9 +67,9 @@ const seats = flag('--seats', null)?.split(',');
 const teamSpec = (i) => {
   const h = seats.length / 2;
   const order = i % 2 ? [...seats.slice(h), ...seats.slice(0, h)] : seats;
-  return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
+  return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, trace, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
 };
-const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle });
+const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace });
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
 
 if (check) {
@@ -115,7 +116,7 @@ await Promise.all(
       winner: r.winner,
       timeout: r.winner === null,
       hash: r.hash,
-      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle } : {}) })),
+      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle, trained: s.trained, kills: s.stats.kills, lost: s.stats.unitsLost, gold: Math.round(s.stats.gold) } : {}) })),
     };
     results.push(line);
     process.stdout.write(JSON.stringify(line) + '\n');
@@ -161,9 +162,9 @@ if (idle) {
   for (const [f, xs] of Object.entries(per)) {
     const col = (k) => mean(xs.map((x) => x[k]).filter((v) => v !== null));
     const at = (k, i) => mean(xs.map((x) => x[k][i]).filter((v) => v !== undefined));
-    summary.idle[f] = { workers: col('workers'), soldiers: col('soldiers'), idleLong: col('idleLong'), goldLate: col('goldLate'), capped: col('capped'), firstSoldier: col('firstSoldier'), producers: col('producers'), army: [0, 1, 2, 3].map((i) => at('army', i)), crew: [0, 1, 2, 3].map((i) => at('crew', i)) };
+    summary.idle[f] = { aiMsPerSec: col('aiMsPerSec'), aiMaxMs: Math.max(...xs.map((x) => x.aiMaxMs ?? 0)), workers: col('workers'), soldiers: col('soldiers'), idleLong: col('idleLong'), goldLate: col('goldLate'), capped: col('capped'), firstSoldier: col('firstSoldier'), producers: col('producers'), army: [0, 1, 2, 3].map((i) => at('army', i)), crew: [0, 1, 2, 3].map((i) => at('crew', i)) };
   }
-  for (const [f, x] of Object.entries(summary.idle)) log(`  ${f.padEnd(5)} idle workers ${x.workers} · idle soldiers ${x.soldiers} · idle >20s ${Math.round(x.idleLong * 100)}% · gold after 8 min ${x.goldLate} · capped ${Math.round(x.capped * 100)}% · first soldier ${x.firstSoldier} min · idle producers ${x.producers} · army@6/12/18/24 ${x.army.join('/')} · workers ${x.crew.join('/')}`);
+  for (const [f, x] of Object.entries(summary.idle)) log(`  ${f.padEnd(5)} idle workers ${x.workers} · idle soldiers ${x.soldiers} · idle >20s ${Math.round(x.idleLong * 100)}% · gold after 8 min ${x.goldLate} · capped ${Math.round(x.capped * 100)}% · first soldier ${x.firstSoldier} min · idle producers ${x.producers} · army@6/12/18/24 ${x.army.join('/')} · workers ${x.crew.join('/')} · AI ${x.aiMsPerSec} ms per game second, slowest update ${x.aiMaxMs} ms`);
 }
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(

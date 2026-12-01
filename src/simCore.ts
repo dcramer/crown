@@ -23,6 +23,8 @@ export interface GameSpec {
   map?: MapId;
   maxMin: number;
   idle?: boolean;
+  /** With `idle`: a line every 30 s per side on what it holds and what its AI is doing. */
+  trace?: boolean;
 }
 
 export interface SideResult {
@@ -91,7 +93,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const seatFell: (number | null)[] = game.players.map(() => null);
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
-  const sampler = spec.idle ? new IdleSampler(game) : null;
+  const sampler = spec.idle ? new IdleSampler(game, !!spec.trace) : null;
   // a duel ends when either side falls (as /?sim always did); a bigger match when one alliance stands
   const over = duel ? () => game.players.some((p) => p.defeated) : () => new Set(game.players.filter((p) => !p.defeated).map((p) => game.alliance[p.team])).size <= 1;
   while (game.frameNo < frames && !over()) {

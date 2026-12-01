@@ -158,11 +158,20 @@ export const BURST_CISTERN: FigureSpec = {
   head: wroughtHead,
 };
 
-/** Drawer: a stout wrought under a brass helm, a bronze tank of aether on its hip, its gauge glowing. */
+/**
+ * Drawer: a stout wrought under a brass helm, a tall glass tank of aether on its back rising over its head
+ * (with only the hip tank, under the Spout's helm, the two were one figure in a blind test).
+ */
+const DRAWER_TANK = ['..gggggg..', '.gggggggg.', '.gffffffg.', '.gfooffgg.', '.gffffffg.', '.gfffoffg.', '.gffffffg.', '.gggggggg.', '.gffffffg.', '.gffffffg.', '..gggggg..'];
 export const DRAWER: FigureSpec = {
   ...BURST_CISTERN,
   mats: { ...BURST_CISTERN.mats, g: BRONZE, v: BRONZE, w: VERDI, f: AETH },
   head: spoutHead,
+  pack: {
+    down: P(5, 13, ...DRAWER_TANK),
+    side: P(8, 12, ...DRAWER_TANK.map((r) => r.slice(2, 9))),
+    up: P(5, 13, ...DRAWER_TANK),
+  },
 };
 
 // ---------------------------------------------------------------------------

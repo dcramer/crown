@@ -89,13 +89,13 @@ function routeOf(q: URLSearchParams): Route | null {
     const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
     const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
     const map = mapById(q.get('map') ?? undefined);
-    // `&seed=7`: a fixed map and match (repeatable captures); `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating);
+    // `&seed=n` fixes the match (tools/perf-scene.mjs); `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating);
     // absent, as many as the map holds at least, and on a team map its sides are the teams
     const n = Math.min(8, Number(q.get('n')) || map?.min || 2);
     const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
     const teams = many && map?.sides ? { alliances: many.map((_, i) => Math.floor((i * map.sides!) / n)) } : {};
     const more = many ? { sides: many, ai: many.map((_, i) => (i || q.has('spectate') ? d : null)), ...teams } : {};
-    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map: map?.id, ...more, ...(q.has('seed') ? { seed: Number(q.get('seed')) >>> 0 } : {}) } } : { to: 'title' };
+    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map: map?.id, ...(q.has('seed') ? { seed: Number(q.get('seed')) } : {}), ...more } } : { to: 'title' };
   }
   return ['sim', 'determinism', 'gallery', 'audio', 'hd'].some((k) => q.has(k)) ? null : { to: 'title' };
 }
