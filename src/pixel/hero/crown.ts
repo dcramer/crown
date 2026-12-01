@@ -710,6 +710,19 @@ function tower(p: Pix, F: number) {
   flag(p, 26, F - 23, 10);
 }
 
+function wardstone(p: Pix, F: number) {
+  // Wardstone (a stand-in until the building art lands): a dressed standing stone on a battered footing,
+  // a gold cap, and a column of pale runes that hold the dome
+  footing(p, 6, F + 18, 20, 12);
+  stone(p, 11, F - 12, 10, 32, 'white');
+  cylinder(p, 11, F - 12, 10, 32);
+  layer(p, (q) => {
+    q.rect(10, F - 16, 12, 4, K.gold);
+    q.rect(12, F - 19, 8, 3, K.gold);
+  });
+  for (let y = F - 7; y < F + 14; y += 5) p.rect(15, y, 2, 3, 0xbfe4ff);
+}
+
 function guardtower(p: Pix, F: number) {
   // Guard Tower: a stone tower with a corbelled, crenellated fighting top under a tall roof.
   footing(p, 4, F + 20, 24, 10);
@@ -1377,6 +1390,7 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   tower: hero(2, 24, tower),
   guardtower: hero(2, 24, guardtower),
   cannontower: hero(2, 24, cannontower),
+  wardstone: hero(2, 22, wardstone),
   workshop: hero(3, 16, workshop, [{ x: 39, y: -16, kind: 'smoke' }]),
   chapel: hero(3, 24, chapel, [{ x: 8, y: -22, kind: 'magic' }]),
   refinery: hero(3, 16, refinery, [{ x: 16, y: -16, kind: 'smoke' }]),

@@ -277,7 +277,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
   // 1f: a night fight: Tuskborn wait unseen in the dark (Nightsight), Lionguard march in under lanterns that give
-  // them away. Per-side sight decides who can strike whom, so each side watching must agree.
+  // them away, from under a Wardstone's dome into a Storm Totem's lightning. Per-side sight decides who can strike whom, so each side watching must agree.
   const night = (g: Game) => {
     g.time = 410; // just after nightfall (Weather.DAY)
     const m = g.map;
@@ -295,6 +295,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const [tx, tz] = best;
     for (let i = 0; i < 10; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 1, 'horn', tc(tx + (i % 5) - 2), tc(tz + Math.floor(i / 5) - 1));
     for (let i = 0; i < 12; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'crown', tc(tx - 10 + (i % 4)), tc(tz + Math.floor(i / 4) - 1));
+    // stage 2: a Wardstone over the Lionguard's line, a Storm Totem behind the Tuskborn
+    g.spawnBuilding('wardstone', 0, 'crown', tx - 12, tz - 3, true);
+    g.spawnBuilding('cannontower', 1, 'horn', tx + 2, tz + 2, true);
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { GRID, powered } from '../core/Well';
+import { WARD } from '../core/Lionguard';
+import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
@@ -1749,12 +1751,15 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
+    // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
+    wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
     grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
     refinery: 'Coastal. Oil delivered here yields 25% more.',
     foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
+  if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
       hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,

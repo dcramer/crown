@@ -1117,7 +1117,8 @@ export class Unit extends Entity {
     if (this.workT >= 0.5) {
       this.workT = 0;
       const p = g.players[this.team as Team];
-      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012));
+      // Lionguard serfs are the Vale's best masons
+      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1));
       const k = (hp / b.maxHp) * 0.3;
       const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
       if (!p.canAfford(cost)) {

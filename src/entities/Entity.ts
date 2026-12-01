@@ -3,6 +3,7 @@ import { type Faction, type Team, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './model';
 import { dhypot } from '../core/dmath';
+import { wardstoned } from '../core/Lionguard';
 
 let nextId = 1;
 /** Ids are part of the lockstep state (commands name entities by id): every game numbers from 1. */
@@ -123,6 +124,7 @@ export abstract class Entity {
   damage(amount: number, from: Entity | null) {
     if (this.dead) return;
     amount = this.game.rime.hit(this, amount, from);
+    amount = wardstoned(this, amount, from);
     // Captain Nell's Last Contract: no one beside her falls
     if (this.hp - amount < 1 && this.game.companies.nell.unbreakable(this)) amount = Math.max(0, this.hp - 1);
     this.hp -= amount;
