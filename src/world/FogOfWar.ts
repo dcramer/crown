@@ -15,6 +15,13 @@ export class FogOfWar {
   /** The sim's half: what each tile shows now and what has ever been seen. Cheap enough for every sight tick. */
   update(sources: { x: number; z: number; r: number }[]) {
     const vis = this.visible;
+    // everything seen (spectating, the balance sim): the sources can't change the result
+    if (this.revealAll) {
+      vis.fill(1);
+      this.explored.fill(1);
+      this.version++;
+      return;
+    }
     vis.fill(0);
     for (const s of sources) {
       const cx = s.x / TILE,
@@ -24,18 +31,19 @@ export class FogOfWar {
         x1 = Math.min(N - 1, Math.ceil(cx + r + 1));
       const z0 = Math.max(0, Math.floor(cz - r - 1)),
         z1 = Math.min(N - 1, Math.ceil(cz + r + 1));
+      // past r + 1.32 a tile's value is 0, which changes nothing: skip the box's corners (with margin)
+      const far = (r + 1.5) * (r + 1.5);
       for (let z = z0; z <= z1; z++)
         for (let x = x0; x <= x1; x++) {
-          const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
+          const ex = x + 0.5 - cx,
+            ez = z + 0.5 - cz;
+          if (ex * ex + ez * ez > far) continue;
+          const d = Math.hypot(ex, ez);
           const v = Math.min(1, Math.max(0, (r - d) / 2.2 + 0.6));
           const i = z * N + x;
           if (v > vis[i]) vis[i] = v;
           if (v > 0.3) this.explored[i] = 1;
         }
-    }
-    if (this.revealAll) {
-      vis.fill(1);
-      this.explored.fill(1);
     }
     this.version++;
   }

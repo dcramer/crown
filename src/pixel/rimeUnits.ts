@@ -361,5 +361,3 @@ export const CROW = [
   ['k..............k', 'kwk...kkkk...kwk', 'kwwk.knnnnk.kwwk', '.kwwkknkknkkwwk.', '..kwwwkcckwwwk..', '...kkwwwwwwkk...', '.....kwwwwk.....', '.....kwnnwk.....', '.....kwwwwk.....', '....kwTTTTwk....', '.....kwwwwk.....', '.....kcwwck.....', '......kcck......', '.......kk.......', '................', '................'],
 ];
 
-/** The Rime Wraith (air): the drake in grey frost-violet scales. */
-export const DRAKE_RIME = [0x1c1a24, 0x2e2a3c, 0x464058, 0x625a78, 0x857d9a, 0xaaa4bc];

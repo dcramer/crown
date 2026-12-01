@@ -1209,7 +1209,8 @@ export class Unit extends Entity {
     // separation
     let sx = 0,
       sz = 0;
-    for (const o of g.spatial.query(this.pos.x, this.pos.z, this.radius + 2.2)) {
+    // near(): nothing in this loop queries again, so the shared array is safe
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, this.radius + 2.2)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== this.def.domain) continue;

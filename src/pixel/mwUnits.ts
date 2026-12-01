@@ -7,14 +7,15 @@ import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { TEAM_RAMPS } from './palette';
 import { R } from './doll';
-import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { flyerFrames } from './flyers';
+import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
-import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, DRAKE_RIME, rimeBeast } from './rimeUnits';
+import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -325,9 +326,6 @@ function neutralRags(p: Pix, team: number): Pix {
   return q;
 }
 
-const DRAKE_CROWN = [0x221f1c, 0x3a332c, 0x564a3c, 0x766450, 0x968064, 0xb29c7c];
-const DRAKE_WILD = [0x1c2018, 0x2c3426, 0x3e4834, 0x525e42, 0x68744e, 0x808a62];
-const DRAKE_HORN = [0x1e1212, 0x341a18, 0x4e2420, 0x6c322a, 0x8a4636, 0xa6604a];
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
 function small(m: MWFrames, phase = 1): MWFrames {
@@ -367,6 +365,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const s = shipFrames(f, k, team);
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
+  // flyers are drawn procedurally, wings spread and beating (flyers.ts)
+  if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true);
@@ -414,12 +414,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     frames.push(row);
   }
   const out = { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
-  // dragons are big beasts, but not three soldiers tall; their candy scales go dull (ash-bronze for
-  // the Lionguard's wyvern, old-blood for the Tuskborn's)
-  if (k === 'air') {
-    const ramp = f === 'crown' ? DRAKE_CROWN : f === 'wild' ? DRAKE_WILD : f === 'rime' ? DRAKE_RIME : DRAKE_HORN;
-    return outlined(small({ ...out, frames: out.frames.map((r) => r.map((p) => regrade(p, ramp))) }), team);
-  }
   return outlined(out, team);
 }
 
