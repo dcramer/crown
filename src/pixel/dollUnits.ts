@@ -36,6 +36,8 @@ export interface FigureSpec {
   mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
+  /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
+  pack?: Record<View, Part>;
 }
 
 /** Infantry cell. */
@@ -103,6 +105,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     /* legs hidden by the mount */
   } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
   else d.put(leg, cx, legY, m, 1);
+  // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
+  if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
   if (fore) d.put(fore, cx, size - 1, m, 2.5);
@@ -125,6 +129,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
   d.put(headP, cx, neck, m, 5);
+  if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
   return d.render({ volume: true });
@@ -219,8 +224,9 @@ export const spear: [Part, Part, Part] = [
  * behind. `pull` draws the string back to the chest; `arrow` nocks one. The rest pose is mirrored so
  * the wood faces outward in the front view (profile views mirror it back).
  */
+/** A longbow taller than the archer, its upper limb past his head: at 13 rows it hid in his outline. */
 function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
-  const n = 13;
+  const n = 17;
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
@@ -234,7 +240,7 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
     if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 8, ...rows);
+  return P(mirror ? 2 : 5, 11, ...rows);
 }
 /** Fuse fire, kept under the red→team swap's test (an orange past it turned a Lionguard fuse cyan). */
 export const FIRE = [0x96681c, 0xc8902c, 0xe8b040, 0xffd870];
@@ -317,16 +323,18 @@ export const MARAUDER: FigureSpec = {
 
 export const SERF: FigureSpec = {
   squat: true,
-  mats: { h: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  // a team-dyed hood over an undyed tunic and a leather apron: the worker's own read, not a soldier's
+  // tabard (in the team tunic he was the same grey-blue figure as the halberdier and the bowman)
+  mats: { h: R.team, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
   head: {
     down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
     side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    side: P(3, 0, '.cccc..', 'cctttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
+    down: P(5, 0, '..tttttt..', '.cccccccc.', 'cccbbbbccc', 'cccbbbbccc', 'cccbbbbccc', 'sscbbbbcss'),
+    up: P(5, 0, '..tttttt..', '.cccccccc.', 'cccccccccc', 'cccccccccc', 'cbbbbbbbbc', 'sscccccccs'),
+    side: P(3, 0, '.tttt..', 'cccccc.', 'cccbbb.', '.ccbbb.', '.cccbb.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
@@ -369,6 +377,12 @@ export const MAGUS: FigureSpec = {
   weapon: staff(['geg', 'eee', 'geg', '.g.']),
 };
 
+/** A keg on the back (v pale stave, w band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
+const KEG_PACK: Record<View, Part> = {
+  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
+  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'wvvvw..', 'vvvvv..', 'wvvvw..', 'vvvvv..'),
+  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
+};
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -393,6 +407,9 @@ export const SAPPER: FigureSpec = {
     P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
     P(1, 3, '.vvvvv...', 'vvvvvvv..', 'wvwvwvwff', 'vvvvvvv..', '.vvvvv...'),
   ],
+  // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
+  // (the keg at his hip hid his chest and read as a beard)
+  pack: KEG_PACK,
 };
 
 // ---------------------------------------------------------------------------
@@ -465,7 +482,7 @@ export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
   // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: FIRE },
+  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: FIRE, v: ASH },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
@@ -484,6 +501,7 @@ export const BLASTKIN: FigureSpec = {
     P(3, 9, '..f....', '..f....', '...d...', '.wwwww.', 'wwwwwww', 'wnwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '...o...'),
     P(0, 3, '.wwwww...', 'wwwwwww..', 'wnwwwwwdf', 'wwwwwww..', '.wwwww...'),
   ],
+  pack: KEG_PACK,
 };
 
 // ---------------------------------------------------------------------------
