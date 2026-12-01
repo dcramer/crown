@@ -846,6 +846,8 @@ export class HUD {
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
       <button data-a="help">Field Manual</button>
+      <button data-a="codex">Codex</button>
+      <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
       ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
@@ -876,6 +878,12 @@ export class HUD {
             break;
           case 'settings':
             openSettings();
+            break;
+          case 'codex':
+            void import('./codex').then((m) => m.openCodex({}, { faction: this.me.faction }));
+            break;
+          case 'about':
+            void import('./about').then((m) => m.openAbout());
             break;
           case 'restart':
             confirmDialog('Restart the battle?', 'Restart', () => location.reload());
@@ -1125,7 +1133,7 @@ function nameOf(f: Faction, k: string) {
   return BUILDING_NAMES[f][k as BuildingKey];
 }
 
-function researchGlyph(k: ResearchKey, f: Faction) {
+export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1137,7 +1145,7 @@ function researchGlyph(k: ResearchKey, f: Faction) {
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
-function researchDesc(k: ResearchKey) {
+export function researchDesc(k: ResearchKey) {
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
   if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
@@ -1149,7 +1157,7 @@ function researchDesc(k: ResearchKey) {
   return 'Teaches casters a new spell.';
 }
 
-function buildingDesc(k: BuildingKey, f: Faction) {
+export function buildingDesc(k: BuildingKey, f: Faction) {
   // numbers come from the data, so the text can't drift from the balance
   const mw = buildingDef(f, 'mineworks'),
     lw = buildingDef(f, 'leywell');

@@ -1,4 +1,3 @@
-import { isSeat } from './defs';
 /**
  * The help the guided first game gives the player, as simulation: topping up the treasury, a few
  * veterans for the lair, a crumbling lair, an early dusk. `src/ui/Tutorial.ts` asks for each through a
@@ -6,7 +5,7 @@ import { isSeat } from './defs';
  * tutorial game, so a forged command can't hand anyone gold in a real match.
  */
 import type { Game } from './Game';
-import type { Team } from './defs';
+import { isSeat, type Team } from './defs';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
 

@@ -254,19 +254,22 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   relic: { key: 'relic', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 2, requires: [], placement: 'land', buildable: false, pickup: 'relic' },
   bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
-  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(350), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
+  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
 for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
-for (const u of Object.values(UNITS)) {
-  u.speed *= 1.15;
+/** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
+function paceUnit<U extends Partial<UnitDef>>(u: U): U {
+  if (u.speed !== undefined) u.speed *= 1.15;
   // fights resolve faster: the side that wins a battle can finish the job before the next wave forms
-  u.basic = Math.round(u.basic * 1.3);
-  u.piercing = Math.round(u.piercing * 1.3);
+  if (u.basic !== undefined) u.basic = Math.round(u.basic * 1.3);
+  if (u.piercing !== undefined) u.piercing = Math.round(u.piercing * 1.3);
+  return u;
 }
+for (const u of Object.values(UNITS)) paceUnit(u);
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
 BUILDINGS.tower.trains = undefined;
@@ -274,7 +277,7 @@ BUILDINGS.tower.trains = undefined;
 // ---------------------------------------------------------------------------
 // Per-faction differences. Factions share unit and building keys (so the tech tree, HUD and AI
 // stay one system); a faction's own stats, costs and rosters are overrides merged on top.
-// Values are written before the pacing pass above (hp ×0.7 for buildings, speed ×1.15 for units),
+// Values are written before the pacing pass above (building hp ×0.7; unit speed ×1.15, damage ×1.3),
 // which is applied to overridden fields the same way.
 
 type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
@@ -308,7 +311,7 @@ export function unitDef(f: Faction, k: UnitKey): UnitDef {
   let d = unitCache.get(id);
   if (!d) {
     const o = FACTION_UNITS[f]?.[k];
-    d = o ? { ...UNITS[k], ...o, ...(o.speed !== undefined ? { speed: o.speed * 1.15 } : {}) } : UNITS[k];
+    d = o ? { ...UNITS[k], ...paceUnit({ ...o }) } : UNITS[k];
     unitCache.set(id, d);
   }
   return d;
@@ -339,7 +342,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-export const GROVE = { gold: 3.5, oil: 0.3, reach: 5, perSite: 3 };
+export const GROVE = { gold: 2, oil: 0.2, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },

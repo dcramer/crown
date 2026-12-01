@@ -312,6 +312,11 @@ export class Game {
     this.sites.tick(step);
   }
 
+  /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
+  sitePending(key: BuildingKey) {
+    return this.sites.pendingSites.some((s) => s.key === key);
+  }
+
   /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
   siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
     const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;

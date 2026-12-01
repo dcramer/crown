@@ -91,26 +91,36 @@ class Marker {
   }
 }
 
-/** The command button with this title (see HUD.renderCard's data-cmd), if the card shows it. */
-function cmdButton(title: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`.hud .card .cmd[data-cmd="${CSS.escape(title)}"]`);
-}
-function glow(els: (HTMLElement | null)[]) {
-  for (const el of document.querySelectorAll('.tut-glow')) if (!els.includes(el as HTMLElement)) el.classList.remove('tut-glow');
-  for (const el of els) el?.classList.add('tut-glow');
+/**
+ * Lights the command buttons with the given titles. The HUD's nine card buttons are fixed elements
+ * that it relabels (data-cmd, see HUD.renderCard), so they're looked up once and only compared after.
+ */
+class Glow {
+  private btns: HTMLElement[] = [];
+  set(titles: readonly string[]) {
+    if (!this.btns.length) this.btns = [...document.querySelectorAll<HTMLElement>('.hud .card .cmd')];
+    for (const b of this.btns) {
+      const on = !!b.dataset.cmd && titles.includes(b.dataset.cmd);
+      // the HUD rewrites a button's class when it relabels it, so this is re-checked each frame
+      if (b.classList.contains('tut-glow') !== on) b.classList.toggle('tut-glow', on);
+    }
+  }
 }
 
-/** A card in the shell-dialog look, docked at the right under the top bar. */
-/** Our own frame loop: `game.run` would start a second simulation loop. */
+/** Our own frame loop (`game.run` would start a second simulation loop). Returns a stop function. */
 function everyFrame(fn: (dt: number) => void) {
   let last = performance.now();
+  let id = 0;
   const loop = (now: number) => {
-    requestAnimationFrame(loop);
+    id = requestAnimationFrame(loop);
     fn(Math.min(0.1, (now - last) / 1000));
     last = now;
   };
-  requestAnimationFrame(loop);
+  id = requestAnimationFrame(loop);
+  return () => cancelAnimationFrame(id);
 }
+
+/** A card in the shell-dialog look, docked at the right under the top bar. */
 
 function makeCard(cls: string) {
   const el = document.createElement('div');
@@ -145,6 +155,8 @@ export class Tutorial {
   private marker: Marker;
   private shownKey = '';
   private finished = false;
+  private glow = new Glow();
+  private stopLoop: () => void;
   /** Bookkeeping the steps read. */
   private start = { x: 0, z: 0, zoom: 0 };
   private panned = false;
@@ -181,6 +193,10 @@ export class Tutorial {
     const f = me.faction;
     const B = (k: BuildingKey) => BUILDING_NAMES[f][k];
     const soldierName = unitName(f, 'melee');
+    // every worker can end up inside a works, building or staffing: then the next step needs another
+    const noHands = () => !me.units.some((u) => u.isWorker && !u.dead && !u.hidden);
+    const trainWorker = `Train ${unitName(f, 'worker')}`;
+    const handsHint = () => (noHands() ? `<span class="tut-hint">Every worker is busy inside a building. Select your hall and train another ${unitName(f, 'worker')}, or select a works and release its crew.</span>` : '');
 
     this.steps = [
       {
@@ -236,17 +252,19 @@ export class Tutorial {
       {
         id: 'ley',
         title: 'Aether from the Ley',
-        text: () => `<b>Aether</b> pays for magic, fliers and upgrades. It wells up at ley stones. <b>Right-click the marked ley stones</b> with a worker to raise a <b>${B('leywell')}</b>.`,
+        text: () => `<b>Aether</b> pays for magic, fliers and upgrades. It wells up at ley stones. <b>Right-click the marked ley stones</b> with a worker to raise a <b>${B('leywell')}</b>.${handsHint()}`,
         enter: () => this.purse(BUILDINGS.leywell.cost.gold),
-        target: () => (this.ley && !this.ley.dead ? { x: this.ley.cx, z: this.ley.cz, lift: 24 } : null),
+        target: () => (noHands() ? this.hallSpot() : this.ley && !this.ley.dead ? { x: this.ley.cx, z: this.ley.cz, lift: 24 } : null),
+        buttons: () => (noHands() ? [trainWorker] : []),
         done: () => me.buildings.some((b) => b.key === 'leywell' && !b.dead),
       },
       {
         id: 'base',
         title: 'Supply and Steel',
-        text: () => `Every soldier takes one <b>supply</b>, and a <b>${B('farm')}</b> gives four. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.`,
+        text: () => `Every soldier takes one <b>supply</b>, and a <b>${B('farm')}</b> gives four. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.${handsHint()}`,
         enter: () => this.purse(BUILDINGS.farm.cost.gold + BUILDINGS.barracks.cost.gold),
-        buttons: () => ['Build Basic Structure', `Build ${B('farm')}`, `Build ${B('barracks')}`],
+        target: () => (noHands() ? this.hallSpot() : null),
+        buttons: () => (noHands() ? [trainWorker] : ['Build Basic Structure', `Build ${B('farm')}`, `Build ${B('barracks')}`]),
         checks: () => [
           [`${B('farm')} placed`, me.buildings.some((b) => b.key === 'farm' && !b.dead)],
           [`${B('barracks')} placed`, me.buildings.some((b) => b.key === 'barracks' && !b.dead)],
@@ -327,6 +345,7 @@ export class Tutorial {
       if (this.step?.id === 'table' && game.selection.some((s) => s instanceof Unit && s.team === game.localTeam && !s.dead && !s.isWorker)) this.tableOrdered = true;
     };
     window.addEventListener('pointerdown', this.onTablePointer, true);
+    this.stopLoop = everyFrame(() => this.update());
     this.steps[0].enter?.();
     game.notify(game.localTeam, 'Tutorial: follow the card at the right', 'info');
   }
@@ -340,6 +359,10 @@ export class Tutorial {
   get step(): Step | null {
     return this.steps[this.index] ?? null;
   }
+  private hallSpot() {
+    const h = this.hall;
+    return h && !this.game.selection.includes(h) ? { x: h.cx, z: h.cz, lift: 50 } : null;
+  }
   soldiers() {
     return this.me.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'wagon');
   }
@@ -352,8 +375,7 @@ export class Tutorial {
   private relicTaken() {
     if (!this.lair || !this.lair.dead) return false;
     // the relic appears a moment after the lair falls, and a soldier standing there takes it at once
-    const pending = this.game.sites.pendingSites.some((s) => s.key === 'relic');
-    return !pending && !this.relic();
+    return !this.game.sitePending('relic') && !this.relic();
   }
 
   /** Mark the ground around a spot as explored (as though scouts had mapped it). */
@@ -392,20 +414,21 @@ export class Tutorial {
     this.render();
     const t = this.step?.target?.();
     this.marker.show(this.table.open ? null : (t ?? null), t?.lift ?? 0);
-    glow((this.step?.buttons?.() ?? []).map(cmdButton));
+    this.glow.set(this.step?.buttons?.() ?? []);
   }
 
   private render() {
     const s = this.step!;
     const checks = s.checks?.() ?? [];
-    const key = `${this.index}|${checks.map((c) => +c[1] + c[0]).join(',')}`;
+    const text = s.text();
+    const key = `${this.index}|${text}|${checks.map((c) => +c[1] + c[0]).join(',')}`;
     if (key === this.shownKey) return;
     this.shownKey = key;
     const n = this.steps.length;
     this.card.panel.innerHTML = `
       <div class="tut-head"><span class="tut-count">Step ${this.index + 1} of ${n}</span><button class="tut-skipstep" data-snd="none" title="Skip this step">Skip step ›</button></div>
       <h2>${s.title}</h2>
-      <p>${s.text()}</p>
+      <p>${text}</p>
       ${checks.length ? `<ul class="tut-checks">${checks.map(([label, ok]) => `<li class="${ok ? 'ok' : ''}">${label}</li>`).join('')}</ul>` : ''}
       <div class="tut-pips">${this.steps.map((_, i) => `<i class="${i < this.index ? 'done' : i === this.index ? 'now' : ''}"></i>`).join('')}</div>
       <div class="tut-actions">${s.target ? '<button class="tut-show">Show me</button>' : ''}<button class="tut-skip back">Skip tutorial</button></div>`;
@@ -437,9 +460,10 @@ export class Tutorial {
 
   private finish() {
     this.finished = true;
+    this.stopLoop();
     store(TUTORIAL_KEY, 'done');
     this.marker.show(null);
-    glow([]);
+    this.glow.set([]);
     this.card.panel.innerHTML = `
       <h2>The Realm Is Yours</h2>
       <p>You have raised works and wells, fed and trained an army, claimed a village, marched from the war table and cleared a lair. Control groups (<kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd>) keep an army a keypress away, <kbd>F10</kbd> opens the game menu and <kbd>F1</kbd> the field manual.</p>
@@ -452,9 +476,10 @@ export class Tutorial {
 
   private close() {
     this.finished = true;
+    this.stopLoop();
     this.card.el.remove();
     this.marker.dispose();
-    glow([]);
+    this.glow.set([]);
     window.removeEventListener('pointerdown', this.onTablePointer, true);
   }
 
@@ -465,7 +490,6 @@ export class Tutorial {
 
 export function startTutorial(game: Game, input: Input, table: WarTable) {
   const t = new Tutorial(game, input, table);
-  everyFrame(() => t.update());
   Object.assign(window, { tutorial: t });
   return t;
 }
@@ -486,6 +510,7 @@ export class Tips {
   private tips: Tip[];
   private card: ReturnType<typeof makeCard> | null = null;
   private t = 0;
+  private stopLoop: () => void = () => {};
   /** Tips that fired while another was up wait their turn. */
   private queue: { tip: Tip; at: { x: number; z: number } | null }[] = [];
 
@@ -538,7 +563,7 @@ export class Tips {
         },
       },
     ];
-    everyFrame((dt) => this.update(dt));
+    this.stopLoop = everyFrame((dt) => this.update(dt));
     Object.assign(window, { tips: this });
   }
 
@@ -561,6 +586,8 @@ export class Tips {
       this.queue.push({ tip, at: hit === true ? null : hit });
     }
     if (!this.card && this.queue.length) this.show(this.queue.shift()!);
+    // every tip has had its moment: nothing left to watch for
+    if (!this.queue.length && this.tips.every((t) => this.seen.has(t.id))) this.stopLoop();
   }
 
   private show({ tip, at }: { tip: Tip; at: { x: number; z: number } | null }) {
