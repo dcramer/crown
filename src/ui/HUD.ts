@@ -871,16 +871,23 @@ export class HUD {
         ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
       }
     }
+    // units: an ink square under every dot first (one fill colour for all), then each colour in one
+    // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
+    ctx.fillStyle = '#0c0a08';
+    for (const e of g.entities) {
+      if (e.dead || e instanceof Building || (e as Unit).hidden || !e.model.root.visible) continue;
+      const sz = e.team === NEUTRAL && !e.selected ? 3 : 5;
+      ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
+    }
     for (let team = 0; team <= NEUTRAL + 1; team++) {
-      // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map;
       // the selection last, in white, on top
       const sel = team === NEUTRAL + 1;
-      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : TEAM_CSS[team];
-      const sz = sel ? 5 : team === NEUTRAL ? 3 : 4;
+      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : (MINI_DOT[team] ??= liftCss(TEAM_CSS[team]));
+      const sz = !sel && team === NEUTRAL ? 3 : 5;
       for (const e of g.entities) {
         if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
         if ((e as Unit).hidden || !e.model.root.visible) continue;
-        ctx.fillRect(e.pos.x * k - sz / 2, e.pos.z * k - sz / 2, sz, sz);
+        ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
       }
     }
     if (!g.fog.revealAll) {
@@ -1513,6 +1520,14 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+}
+
+/** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
+const MINI_DOT: string[] = [];
+function liftCss(css: string) {
+  const n = parseInt(css.slice(1), 16);
+  const [r, g, b] = lift([n >> 16, (n >> 8) & 255, n & 255]);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 
 /** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
