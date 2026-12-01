@@ -625,7 +625,12 @@ export class Sound {
         break;
       case 'horn':
         // the alarm: a Lionguard trumpet call or a Tuskborn war horn
-        if (this.scene.faction === 'horn') {
+        if (this.scene.faction === 'wild') {
+          // a carved wooden horn: hollow, rising, answered by itself
+          T(0.2, 185, 220, 0.5, 'triangle', { rev: true, attack: 0.08 });
+          T(0.18, 196, 247, 0.8, 'triangle', { rev: true, attack: 0.08, at: 0.6 });
+          N(0.05, 900, 0.6, 'bandpass', 3, { attack: 0.1 });
+        } else if (this.scene.faction === 'horn') {
           T(0.22, 92, 98, 1.1, 'sawtooth', { rev: true, attack: 0.15 });
           T(0.16, 138, 147, 1.1, 'sawtooth', { rev: true, attack: 0.2 });
         } else {

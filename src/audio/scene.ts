@@ -1,3 +1,4 @@
+import type { Faction } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
@@ -5,7 +6,7 @@ import { Ground, N, TILE } from '../world/GameMap';
 
 /** What the mixer needs to know about the world around the camera, refreshed a few times a second. */
 export interface AudioScene {
-  faction: 'crown' | 'horn';
+  faction: Faction;
   /** 1 day … 0 deep night. */
   light: number;
   storm: 'calm' | 'gathering' | 'raging';

@@ -1,3 +1,4 @@
+import type { Faction } from '../core/defs';
 import type { AudioScene } from './scene';
 import { clamp01, pick, rand, type Synth, VOWELS, type Vowel } from './synth';
 
@@ -9,7 +10,7 @@ import { clamp01, pick, rand, type Synth, VOWELS, type Vowel } from './synth';
  * Night darkens the mode, slows the clock and closes a filter over the whole score.
  */
 
-type Fac = 'crown' | 'horn';
+type Fac = Faction;
 interface Theme {
   /** Semitone offsets of the mode by day and by night. */
   day: number[];
@@ -42,6 +43,15 @@ const THEMES: Record<Fac, Theme> = {
     bpm: 72,
     drums: [3, 0, 2, 0, 3, 1, 2, 1],
     pulse: [2, 0, 0, 1, 2, 0, 0, 0],
+  },
+  wild: {
+    day: [0, 2, 4, 6, 7, 9, 11], // D lydian: open, green, a little strange
+    night: [0, 2, 3, 5, 7, 9, 10], // D dorian
+    chords: [0, 0, 4, 4, 5, 5, 3, 4],
+    nightChords: [0, 3, 0, 5, 0, 3, 6, 4],
+    bpm: 80,
+    drums: [3, 1, 0, 1, 2, 1, 1, 1],
+    pulse: [1, 0, 1, 0, 1, 0, 0, 1],
   },
 };
 
@@ -168,6 +178,7 @@ export class Score {
     const spb = 60 / this.bpm;
     const L = this.level;
     const horn = this.faction === 'horn';
+    const wild = this.faction === 'wild';
     const dark = this.night > 0.5;
 
     // ---- explore layer ----
@@ -175,6 +186,9 @@ export class Score {
       if (horn) {
         this.lowHorn(this.explore, t, this.note(root), spb * 4, 0.05);
         if (bar % 2 === 0) this.lowHorn(this.explore, t, this.note(root + 4, -1), spb * 8, 0.03);
+      } else if (wild) {
+        this.choir(this.explore, t, [this.note(root, 1), this.note(root + 4, 1)], spb * 4, 0.018, 'oo', 0.5);
+        this.pad(this.explore, t, this.note(root), spb * 4, 0.025);
       } else {
         this.choir(this.explore, t, [this.note(root, 1), this.note(root + 2, 1), this.note(root + 4, 1)], spb * 4, 0.022, dark ? 'oo' : 'ah');
         this.pad(this.explore, t, this.note(root), spb * 4, 0.035);
@@ -187,6 +201,15 @@ export class Score {
       if (bar % 4 >= 2 && e % 2 === 0 && Math.random() < (dark ? 0.25 : 0.45)) {
         this.melody = Math.max(3, Math.min(11, this.melody + pick([-2, -1, -1, 1, 1, 2])));
         this.flute(this.explore, t, this.note(this.melody, 1), spb * (Math.random() < 0.4 ? 2 : 1), 0.045, 3);
+      }
+    } else if (wild) {
+      // a harp on the off-beats, seed-pod shakers, birdlike pipes
+      if (e % 2 === 1 || !dark) this.pluck(this.explore, t, this.note(root + [0, 4, 7, 9, 11, 9, 7, 4][e], 1), dark ? 0.04 : 0.055);
+      if (!dark && e % 2 === 1) this.shaker(this.explore, t, 0.012);
+      if (bar % 4 >= 1 && Math.random() < (dark ? 0.2 : 0.5)) {
+        this.melody = Math.max(5, Math.min(16, this.melody + pick([-3, -1, 1, 1, 2, 3])));
+        if (dark) this.choir(this.explore, t, [this.note(this.melody, 1)], spb * 2, 0.016, 'oo');
+        else this.flute(this.explore, t, this.note(this.melody, 2), spb * (Math.random() < 0.5 ? 0.5 : 1.5), 0.045, 6.5);
       }
     } else {
       // lute arpeggio by day; by night it thins to the downbeats
@@ -227,6 +250,14 @@ export class Score {
         if (e === 4 && bar % 2 === 1) this.lowHorn(this.combat, t, this.note(root + 3), spb * 1.5, 0.07, true);
         // growled war chant on the off-bars
         if (e === 0 && bar % 4 === 3) this.choir(this.combat, t, [this.note(root, 1)], spb * 2, 0.03, 'oh', 0.5);
+      } else if (wild) {
+        // hand drums and rattles, a darting pipe, a choir that rises like wind in leaves
+        if (d >= 2) this.taiko(this.combat, t, d === 3 ? 0.24 : 0.16, 85);
+        if (d === 1) this.taiko(this.combat, t, 0.08, 150);
+        this.shaker(this.combat, t, 0.03);
+        if (Math.random() < 0.35) this.shaker(this.combat, t + spb * 0.25, 0.02);
+        if (e % 2 === 0 && Math.random() < 0.7) this.flute(this.combat, t, this.note(root + pick([0, 2, 4, 7, 9]), 2), spb * 0.45, 0.04, 7);
+        if (e === 0 && bar % 2 === 0) this.choir(this.combat, t, [this.note(root, 1), this.note(root + 4, 1), this.note(root + 6, 1)], spb * 8, 0.022, 'oo', 0.4);
       } else {
         if (d >= 2) this.timpani(this.combat, t, this.note(root, -1) * 2, d === 3 ? 0.22 : 0.15);
         if (d === 1 || d === 3) this.snare(this.combat, t, d === 3 ? 0.07 : 0.045);
@@ -458,7 +489,18 @@ export class Score {
     this.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
     this.ended = true;
     const n = (semi: number) => D2 * 2 * Math.pow(2, semi / 12);
-    if (won) {
+    if (won && faction === 'wild') {
+      // pipes race up through the mode and the forest choir opens out
+      [0, 2, 4, 6, 7, 9, 11, 12, 14, 16].forEach((s, i) => this.flute(out, t + i * 0.08, n(s + 12), 0.14, 0.06, 7));
+      this.choir(out, t + 0.8, [n(0), n(4), n(7), n(11)], 2.8, 0.035, 'oo', 0.2);
+      for (let i = 0; i < 8; i++) this.taiko(out, t + 0.5 + i * 0.04, 0.05 + i * 0.02, 90);
+      this.pluck(out, t + 0.8, n(12), 0.12);
+      this.pluck(out, t + 0.86, n(19), 0.1);
+    } else if (!won && faction === 'wild') {
+      [9, 7, 5, 3, 2].forEach((s, i) => this.flute(out, t + i * 0.45, n(s + 12), 0.5, 0.05, 4));
+      this.choir(out, t + 0.3, [n(-12), n(-9)], 3.5, 0.035, 'oo', 0.4);
+      for (let i = 0; i < 3; i++) this.taiko(out, t + i * 1.1, 0.2 - i * 0.05, 70);
+    } else if (won) {
       if (faction === 'crown') {
         // fanfare: D–F♯–A, a turn, then the full chord with the choir
         const line: [number, number, number][] = [

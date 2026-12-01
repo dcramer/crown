@@ -47,6 +47,8 @@ Each faction has its own theme:
 | Explore | Formant choir, lute arpeggio and flute | Low war horns, a hide-drum heartbeat and a sparse bone flute |
 | Combat | Timpani and snare, a rising brass call, held brass fifths | Big war drums, horn blasts in fifths, a growled chant |
 
+The Thornwild (`wild`) got its own theme too. It uses D lydian by day and D dorian at night. Its explore layer is an "oo" choir, an off-beat harp, seed-pod shakers and birdlike pipes. Its combat layer is hand drums and rattles with darting pipe figures. It also has its own stingers and a wooden-horn alarm.
+
 At night (`game.light` → 0) the score changes:
 - The mode darkens to aeolian (Lionguard) or locrian (Tuskborn), and the chord progression changes.
 - The tempo drops by up to 8 bpm.
