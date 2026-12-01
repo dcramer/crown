@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The home screen (the match setup) at two sizes, 1920×1080 and 1280×720: as it first opens, and set
- * up for four online.
+ * up for four in two teams.
  *
  *   node tools/audit/menu-shots.mjs [--url http://localhost:5204] [--out dir] [--tag before]
  */
@@ -18,11 +18,11 @@ const tag = arg('--tag', 'menu');
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
-// a four-seat online setup: you, a computer, two friends' open seats, in two teams
+// four seats in two teams: you and a computer, against a computer and a friend's open seat
 const FOUR = JSON.stringify([
   { who: 'you', f: 'crown', team: 1 },
   { who: 'hard', f: 'horn', team: 2 },
-  { who: 'open', f: 'any', team: 1 },
+  { who: 'normal', f: 'wild', team: 1 },
   { who: 'open', f: 'any', team: 2 },
   ...Array.from({ length: 4 }, () => ({ who: 'closed', f: 'any', team: 0 })),
 ]);

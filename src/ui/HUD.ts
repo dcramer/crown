@@ -21,6 +21,7 @@ import { TEAM_CSS, grade } from '../pixel/palette';
 import { moveCmd, orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
+import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 
 export interface Cmd {
@@ -1203,7 +1204,8 @@ export class HUD {
       <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
-      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
+      ${this.game.opts.spectate ? '' : '<button data-a="surrender" class="danger">Surrender</button>'}
+      ${online ? '' : '<button data-a="restart" class="danger">Restart Battle</button>'}
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -1307,11 +1309,12 @@ export class HUD {
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
     el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
-      ${table}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
     this.closeHelp();
     this.root.appendChild(el);
+    mountEndTabs(el, g);
     const pop = pushLayer({ el, back: () => {} });
     el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => {
       el.remove();
