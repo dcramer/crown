@@ -36,6 +36,27 @@ The shell is **zsh**: quote globs (`--include='*.ts'`).
 - **When merging,** resolve conflicts by keeping both sides' intent. If a peer's change conflicts with yours, message that session rather than overwriting it.
 - **Commit messages** end with the attribution line the harness gives you, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
+## Quality bar
+
+The engine should stay small, clean, fast and easy to change. Developer velocity is the point.
+
+- **Don't overbuild.** Build what the design needs now. No speculative abstractions, plugin systems, config layers, or generic "frameworks" for one caller. Three similar lines beat a premature helper. Delete code that becomes dead: a parked feature (the navy) stays isolated, not half-wired.
+- **One owner per concept.** Data lives in `defs.ts`, match rules in `Game.ts` or a focused module beside it (`Wild.ts`), drawing in `src/pixel/`, and text from `docs/lore/`. Don't fork a second copy of a rule, a name or a palette.
+- **Performance budgets** (1080p, the Radeon 8060S dev box, the 256×256 map):
+  - 60 fps with 600 units fighting on screen;
+  - a sim step under about 4 ms with 400 units;
+  - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
+  - Measure before and after anything on a hot path, and say so in the commit.
+- **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
+- **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
+- **Before every push**, run:
+  - `npm run typecheck`;
+  - `npm run smoke` if you touched loading, menus or the build;
+  - `tools/determinism.mjs` if you touched sim code;
+  - a balance sim (`/?sim=…`) if you touched numbers or the AI;
+  - before/after captures (`tools/audit/`) if you touched visuals.
+- **The coordinating session reviews what lands on `main`** and routes fixes back to the session that owns the code. If you're asked to fix something in your area, fix it before starting new work.
+
 ## Rules the simulation depends on
 
 Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game must be a pure function of its seed and the players' commands.
