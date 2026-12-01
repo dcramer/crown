@@ -291,6 +291,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   // (the drake's trailing root sits far out and low, so the membrane has depth to scallop)
   const lea = k.style === 'leather';
   for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * (lea ? 8 : 5), cy + (lea ? 6 : 3)], k);
+  // the Ember Drake's wings glow along their leading edge like a banked fire (in hide colours alone, the three
+  // drakes were one winged blob in three colours)
+  if (f === 'horn') for (const s of [-1, 1]) p.line(cx + s * 4, cy - 2, cx + s * 12, cy - 4 + Math.round(t * 0.7), k.belly[1]);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
@@ -510,7 +513,8 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
       const ud = D === 'down' || D === 'up' || diag;
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
-      if (diag) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
+      // (not sheared into the turn: a slanted pixel sprite broke its outline into jags, and a blind test read
+      // every flyer as a noisy, broken blob)
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);

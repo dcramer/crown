@@ -1,6 +1,6 @@
 {
  "note": "Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.",
- "commit": "6c410da",
+ "commit": "cf9882c",
  "mapFlags": {
   "vale:2": [],
   "winter:2": [],
@@ -29,131 +29,645 @@
   ]
  },
  "idle": {
+  "vale": {
+   "crown": {
+    "workers": 0.58,
+    "soldiers": 1.39,
+    "idleLong": 0.02,
+    "goldLate": 744.13,
+    "capped": 0.06,
+    "firstSoldier": 2.79,
+    "producers": 0.99,
+    "army": [
+     8.25,
+     25.25,
+     34.63,
+     37.57
+    ],
+    "crew": [
+     10.5,
+     16,
+     17.13,
+     17.71
+    ]
+   },
+   "coin": {
+    "workers": 0.68,
+    "soldiers": 0.9,
+    "idleLong": 0.01,
+    "goldLate": 659.5,
+    "capped": 0.06,
+    "firstSoldier": 3.28,
+    "producers": 1,
+    "army": [
+     6.13,
+     17.88,
+     34.88,
+     28.57
+    ],
+    "crew": [
+     10,
+     14.5,
+     17.5,
+     16.71
+    ]
+   },
+   "horn": {
+    "workers": 0.56,
+    "soldiers": 1.71,
+    "idleLong": 0.02,
+    "goldLate": 685.88,
+    "capped": 0.07,
+    "firstSoldier": 2.6,
+    "producers": 1.23,
+    "army": [
+     8.75,
+     21.13,
+     24,
+     45
+    ],
+    "crew": [
+     9,
+     16.13,
+     18.57,
+     20.5
+    ]
+   },
+   "rime": {
+    "workers": 0.7,
+    "soldiers": 1.5,
+    "idleLong": 0.01,
+    "goldLate": 623.38,
+    "capped": 0.05,
+    "firstSoldier": 1.81,
+    "producers": 0.57,
+    "army": [
+     10.88,
+     32.75,
+     46,
+     58.67
+    ],
+    "crew": [
+     10.38,
+     13.5,
+     16.86,
+     18.67
+    ]
+   },
+   "wild": {
+    "workers": 1.01,
+    "soldiers": 1.1,
+    "idleLong": 0.01,
+    "goldLate": 615.13,
+    "capped": 0.05,
+    "firstSoldier": 2.34,
+    "producers": 0.81,
+    "army": [
+     6.75,
+     24.25,
+     35.75,
+     42.43
+    ],
+    "crew": [
+     11,
+     14.5,
+     17.63,
+     20.43
+    ]
+   },
+   "well": {
+    "workers": 0.71,
+    "soldiers": 0.69,
+    "idleLong": 0.01,
+    "goldLate": 31876.88,
+    "capped": 0.04,
+    "firstSoldier": 1.21,
+    "producers": 3.87,
+    "army": [
+     9,
+     22.63,
+     30.25,
+     31.29
+    ],
+    "crew": [
+     14.25,
+     18.5,
+     23.5,
+     25.43
+    ]
+   }
+  },
+  "winter": {
+   "horn": {
+    "workers": 0.75,
+    "soldiers": 1.16,
+    "idleLong": 0.01,
+    "goldLate": 549.38,
+    "capped": 0.05,
+    "firstSoldier": 2.48,
+    "producers": 1.25,
+    "army": [
+     8.88,
+     24.88,
+     19.75,
+     32
+    ],
+    "crew": [
+     9.5,
+     14.13,
+     15.38,
+     16.25
+    ]
+   },
+   "coin": {
+    "workers": 0.72,
+    "soldiers": 0.89,
+    "idleLong": 0,
+    "goldLate": 652.88,
+    "capped": 0.05,
+    "firstSoldier": 3.25,
+    "producers": 1,
+    "army": [
+     6.25,
+     19.75,
+     27.63,
+     48.75
+    ],
+    "crew": [
+     10,
+     16,
+     17.5,
+     19.5
+    ]
+   },
+   "wild": {
+    "workers": 1.13,
+    "soldiers": 0.58,
+    "idleLong": 0,
+    "goldLate": 573.88,
+    "capped": 0.06,
+    "firstSoldier": 2.67,
+    "producers": 0.96,
+    "army": [
+     7.13,
+     27.88,
+     28.75,
+     51.13
+    ],
+    "crew": [
+     10.63,
+     15,
+     18.13,
+     19.63
+    ]
+   },
+   "crown": {
+    "workers": 0.59,
+    "soldiers": 1.31,
+    "idleLong": 0.02,
+    "goldLate": 629.63,
+    "capped": 0.05,
+    "firstSoldier": 2.54,
+    "producers": 0.99,
+    "army": [
+     8.5,
+     22.25,
+     24.5,
+     43.13
+    ],
+    "crew": [
+     9.63,
+     14,
+     16,
+     19.63
+    ]
+   },
+   "well": {
+    "workers": 0.4,
+    "soldiers": 0.65,
+    "idleLong": 0.01,
+    "goldLate": 25357,
+    "capped": 0.05,
+    "firstSoldier": 1.41,
+    "producers": 3.52,
+    "army": [
+     9.63,
+     27.5,
+     29.75,
+     55.33
+    ],
+    "crew": [
+     13.5,
+     18.25,
+     20,
+     24.83
+    ]
+   },
+   "rime": {
+    "workers": 0.82,
+    "soldiers": 1.24,
+    "idleLong": 0.01,
+    "goldLate": 586.5,
+    "capped": 0.05,
+    "firstSoldier": 1.86,
+    "producers": 0.69,
+    "army": [
+     10.75,
+     32.5,
+     32.88,
+     59.83
+    ],
+    "crew": [
+     10,
+     11,
+     9.88,
+     13.33
+    ]
+   }
+  },
+  "march": {
+   "wild": {
+    "workers": 1.01,
+    "soldiers": 0.9,
+    "idleLong": 0,
+    "goldLate": 555.63,
+    "capped": 0.06,
+    "firstSoldier": 2.38,
+    "producers": 0.95,
+    "army": [
+     8.13,
+     31.5,
+     38.88,
+     46.5
+    ],
+    "crew": [
+     10.63,
+     15.25,
+     17.63,
+     19
+    ]
+   },
+   "coin": {
+    "workers": 0.76,
+    "soldiers": 0.94,
+    "idleLong": 0.01,
+    "goldLate": 506.88,
+    "capped": 0.05,
+    "firstSoldier": 3.09,
+    "producers": 0.69,
+    "army": [
+     6.63,
+     15.25,
+     24,
+     29.13
+    ],
+    "crew": [
+     11,
+     14,
+     15.63,
+     15.88
+    ]
+   },
+   "well": {
+    "workers": 0.51,
+    "soldiers": 1.21,
+    "idleLong": 0.01,
+    "goldLate": 12194.63,
+    "capped": 0.12,
+    "firstSoldier": 1.44,
+    "producers": 3.46,
+    "army": [
+     8,
+     37.5,
+     52,
+     72.43
+    ],
+    "crew": [
+     13.25,
+     21.38,
+     26.57,
+     29.43
+    ]
+   },
+   "horn": {
+    "workers": 0.8,
+    "soldiers": 1.77,
+    "idleLong": 0.03,
+    "goldLate": 514.5,
+    "capped": 0.06,
+    "firstSoldier": 2.52,
+    "producers": 1.05,
+    "army": [
+     8.38,
+     21.13,
+     25.14,
+     36
+    ],
+    "crew": [
+     9,
+     15.25,
+     18.29,
+     17.57
+    ]
+   },
+   "rime": {
+    "workers": 0.68,
+    "soldiers": 1.46,
+    "idleLong": 0.01,
+    "goldLate": 609.13,
+    "capped": 0.05,
+    "firstSoldier": 1.79,
+    "producers": 0.68,
+    "army": [
+     10.38,
+     28.5,
+     40.25,
+     47.88
+    ],
+    "crew": [
+     10,
+     10.5,
+     12.38,
+     14.38
+    ]
+   },
+   "crown": {
+    "workers": 0.57,
+    "soldiers": 1.45,
+    "idleLong": 0.03,
+    "goldLate": 579.63,
+    "capped": 0.05,
+    "firstSoldier": 2.74,
+    "producers": 0.65,
+    "army": [
+     7.88,
+     22.13,
+     33.25,
+     38.88
+    ],
+    "crew": [
+     11.5,
+     16,
+     15.5,
+     19.38
+    ]
+   }
+  },
+  "waste": {
+   "well": {
+    "workers": 0.75,
+    "soldiers": 0.56,
+    "idleLong": 0,
+    "goldLate": 22970.38,
+    "capped": 0.04,
+    "firstSoldier": 1.5,
+    "producers": 3.4,
+    "army": [
+     9,
+     26.25,
+     31.5,
+     23.57
+    ],
+    "crew": [
+     11.75,
+     18,
+     19.5,
+     19.71
+    ]
+   },
+   "coin": {
+    "workers": 0.84,
+    "soldiers": 1.2,
+    "idleLong": 0.01,
+    "goldLate": 576.5,
+    "capped": 0.05,
+    "firstSoldier": 3,
+    "producers": 0.89,
+    "army": [
+     5.75,
+     16.38,
+     15.88,
+     39.57
+    ],
+    "crew": [
+     9.13,
+     15.38,
+     17.88,
+     19.29
+    ]
+   },
+   "rime": {
+    "workers": 1.03,
+    "soldiers": 0.96,
+    "idleLong": 0.01,
+    "goldLate": 569,
+    "capped": 0.03,
+    "firstSoldier": 1.75,
+    "producers": 0.7,
+    "army": [
+     10.5,
+     29.38,
+     32.25,
+     29.63
+    ],
+    "crew": [
+     10.63,
+     12,
+     13,
+     13.13
+    ]
+   },
+   "wild": {
+    "workers": 0.97,
+    "soldiers": 0.7,
+    "idleLong": 0,
+    "goldLate": 580.38,
+    "capped": 0.06,
+    "firstSoldier": 1.82,
+    "producers": 0.9,
+    "army": [
+     8,
+     21.25,
+     41.5,
+     44.38
+    ],
+    "crew": [
+     10.13,
+     17.13,
+     18.75,
+     20.38
+    ]
+   },
+   "crown": {
+    "workers": 0.8,
+    "soldiers": 1.08,
+    "idleLong": 0.02,
+    "goldLate": 659,
+    "capped": 0.06,
+    "firstSoldier": 2.22,
+    "producers": 1.2,
+    "army": [
+     7.88,
+     21.25,
+     31.88,
+     32
+    ],
+    "crew": [
+     10,
+     15.88,
+     17.13,
+     18.5
+    ]
+   },
+   "horn": {
+    "workers": 0.76,
+    "soldiers": 1.38,
+    "idleLong": 0.01,
+    "goldLate": 653.38,
+    "capped": 0.06,
+    "firstSoldier": 1.91,
+    "producers": 1.42,
+    "army": [
+     8.75,
+     21.88,
+     33.25,
+     48.38
+    ],
+    "crew": [
+     10.5,
+     15.25,
+     17.38,
+     19.75
+    ]
+   }
+  },
   "crown": {
-   "workers": 4.79,
-   "soldiers": 6.33,
-   "idleLong": 0.15,
-   "goldLate": 1395,
-   "capped": 0.02,
-   "firstSoldier": 4.07,
-   "producers": 1.37,
-   "army": [
-    4.22,
-    16.47,
-    28.38,
-    39.48
-   ],
-   "crew": [
-    14.22,
-    17.72,
-    19.47,
-    20.87
-   ]
-  },
-  "coin": {
-   "workers": 5.43,
-   "soldiers": 4.47,
-   "idleLong": 0.19,
-   "goldLate": 1016.09,
-   "capped": 0.03,
-   "firstSoldier": 5.3,
-   "producers": 0.95,
-   "army": [
-    2.03,
-    9.66,
-    17.84,
-    27.39
-   ],
-   "crew": [
-    13.41,
-    17.19,
-    17.44,
-    17.97
-   ]
-  },
-  "horn": {
-   "workers": 4.8,
-   "soldiers": 6.32,
-   "idleLong": 0.16,
-   "goldLate": 1400.5,
-   "capped": 0.03,
-   "firstSoldier": 4.13,
-   "producers": 1.8,
-   "army": [
-    5.13,
-    15.75,
-    26.16,
-    37.97
-   ],
-   "crew": [
-    14.19,
-    17.97,
-    18.84,
-    20.07
-   ]
-  },
-  "rime": {
-   "workers": 4.9,
-   "soldiers": 7.19,
-   "idleLong": 0.12,
-   "goldLate": 1141.94,
-   "capped": 0.03,
-   "firstSoldier": 3.45,
-   "producers": 0.98,
-   "army": [
-    5.22,
-    19.41,
-    38.41,
-    56.91
-   ],
-   "crew": [
-    12.53,
-    16.03,
-    17.03,
-    18.47
-   ]
-  },
-  "wild": {
-   "workers": 4.82,
-   "soldiers": 5.44,
-   "idleLong": 0.15,
-   "goldLate": 870.25,
-   "capped": 0.02,
-   "firstSoldier": 5.07,
-   "producers": 0.99,
-   "army": [
-    2.88,
-    16.47,
-    29.06,
-    36.52
-   ],
-   "crew": [
-    12.66,
-    18,
-    19.06,
-    19.68
-   ]
-  },
-  "well": {
-   "workers": 5.54,
-   "soldiers": 4.22,
-   "idleLong": 0.16,
-   "goldLate": 13652.19,
-   "capped": 0.08,
-   "firstSoldier": 2.8,
-   "producers": 3.61,
-   "army": [
-    4.56,
-    12.88,
-    18.34,
-    29.87
-   ],
-   "crew": [
-    13.97,
-    18.81,
-    20.53,
-    19.74
-   ]
+   "rime": {
+    "workers": 1.02,
+    "soldiers": 0.88,
+    "idleLong": 0,
+    "goldLate": 585,
+    "capped": 0.04,
+    "firstSoldier": 1.61,
+    "producers": 0.69,
+    "army": [
+     9.88,
+     29.25,
+     36.25,
+     48.75
+    ],
+    "crew": [
+     10.13,
+     12.5,
+     13.63,
+     14.75
+    ]
+   },
+   "coin": {
+    "workers": 0.93,
+    "soldiers": 1.12,
+    "idleLong": 0.02,
+    "goldLate": 517.88,
+    "capped": 0.05,
+    "firstSoldier": 3.24,
+    "producers": 0.86,
+    "army": [
+     6.38,
+     16.88,
+     23.88,
+     36
+    ],
+    "crew": [
+     9,
+     15.5,
+     18.63,
+     20.25
+    ]
+   },
+   "crown": {
+    "workers": 0.69,
+    "soldiers": 0.64,
+    "idleLong": 0.03,
+    "goldLate": 688.63,
+    "capped": 0.05,
+    "firstSoldier": 2.54,
+    "producers": 0.57,
+    "army": [
+     8,
+     17.13,
+     8.83,
+     21.25
+    ],
+    "crew": [
+     9.5,
+     13.13,
+     12,
+     14.75
+    ]
+   },
+   "well": {
+    "workers": 0.66,
+    "soldiers": 0.32,
+    "idleLong": 0,
+    "goldLate": 14518,
+    "capped": 0.08,
+    "firstSoldier": 1.25,
+    "producers": 2.82,
+    "army": [
+     8.63,
+     29.13,
+     38.83,
+     45.25
+    ],
+    "crew": [
+     13.5,
+     18.25,
+     21.67,
+     22
+    ]
+   },
+   "horn": {
+    "workers": 0.87,
+    "soldiers": 1.07,
+    "idleLong": 0.02,
+    "goldLate": 618.63,
+    "capped": 0.05,
+    "firstSoldier": 2.4,
+    "producers": 1.34,
+    "army": [
+     8.38,
+     16.13,
+     16.63,
+     31.83
+    ],
+    "crew": [
+     8.5,
+     14.38,
+     15,
+     18.67
+    ]
+   },
+   "wild": {
+    "workers": 1.1,
+    "soldiers": 0.6,
+    "idleLong": 0,
+    "goldLate": 587.25,
+    "capped": 0.08,
+    "firstSoldier": 2.92,
+    "producers": 0.71,
+    "army": [
+     8.13,
+     27,
+     40.75,
+     43.83
+    ],
+    "crew": [
+     10.5,
+     16.25,
+     18.88,
+     20
+    ]
+   }
   }
  }
 }

@@ -149,7 +149,8 @@ export const ASHLAR: FigureSpec = {
     up: P(6, 0, 'vvvvvvvvvvvv', 'vvvvvvvvvvvv', 'v.vvvvvvvv.v', '..hktttkhh..', '..sktttkss..', '...hhhhhh...'),
     side: P(3, 0, 'vvvvv..', 'vvtttt.', 'vgtttt.', '.vgggvv', '.htttt.', '.hhhht.'),
   },
-  robe: P(5, 4, '.hvhhhhvh.', '.hvhhhhvh.', 'hhvhhhhvhh', 'hhvhhhhvhh', 'gggggggggg'),
+  // (the hem parted over the feet: a full-width hem stood her on a plinth)
+  robe: P(5, 4, '.hvhhhhvh.', '.hvhhhhvh.', 'hhvhhhhvhh', 'hhvhh.hvhh', '.gggg.ggg.'),
   arm: P(1, 4, 'vvv', 'hhh', 'hhh', '.hh', '.ss'),
   weapon: staff(['lll', 'lel', 'lll', '.v.']),
 };
