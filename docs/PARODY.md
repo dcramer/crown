@@ -1,0 +1,151 @@
+# Parody sheet
+
+Crown is an open parody of real-time strategy, played straight inside a grim world. The premise is
+in [lore/WORLD.md §0](lore/WORLD.md#0-the-premise-the-vale-is-a-board): the Vale is a board, the
+Many-Fingered plays it from above, and the people in it live by the genre's Rules and are tired of
+them. This sheet is the brief for art and text: what each thing mocks, the silhouette that has to
+read at play scale, and its gag. Candidates not built yet are ranked in
+[PARODY-BACKLOG.md](PARODY-BACKLOG.md).
+
+## Rules
+
+- **Ours only.** Mock the trope first. A nod at one game gets a sound-alike or spoof name, never its
+  real names, quotes, characters, art, music or maps. The "Mocks" column names sources for us; the
+  game never does.
+- **One credit by name.** The About screen credits **Warcraft II** as the homage Crown grew from,
+  outright. It names nothing else it parodies.
+- **Never explain the joke.** No tooltip, notice or codex line says what's being mocked. The
+  silhouette and the mechanic show the original; the gag gives the twist.
+- **Fair first.** A gag never hides a unit's role, its team colour, a hazard's edge or a tell.
+  Tooltips still lead with what the thing does (STYLE §3). The grim art direction holds: the joke
+  is in shape, mechanism and words, never in bright colours.
+- **People talk, buildings don't.** Units are people (and beasts) of the Vale and may grumble about
+  the Rules. Buildings, props and pickups have no faces or personas; their gag is in shape,
+  material and mechanism.
+- **The grim stays grim.** Parody sits on top of real stakes (WORLD §0): the dead stay dead this
+  war, blood is still red, and the jokes are told by people who'd rather not be here.
+
+Each table: **Thing** (the name in the game), **Mocks** (the trope, then sources), **Silhouette**
+(what has to read), **Gag** (in the art, the text, or the mechanic).
+
+## Every people's roster
+
+The shared slots. Every people fills them in its own make; the trope is the same, the gag is theirs.
+
+| Slot | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Worker** (Serf, Drudge, Seedtender, Tender, Pale Hand, Camp Hand) | The peasant who answers every order out loud and builds anything in a minute (the classic orc-and-human worker) | Small, a tool over the shoulder, no weapon | Clicked too often they crack: the Serf's "My lord has a great many fingers", the Drudge's "Still here. Still a drudge.", the Pale Hand's silence and then "We are patient. You are not." |
+| **Melee** (Halberdier, Marauder, Briarkin, Pier Guard, Frostbitten, Sellsword) | The cheap line infantry, footman and grunt, trained in dozens | Shield or polearm, squat | The codex counts them: "Comes in dozens. Leaves in dozens." |
+| **Ranged** (Longbowman, Spearhurler, Thorn Archer, Spout, Rime Archer, Arbalest) | The archer who out-ranges the thing chasing it | A drawn weapon pointing forward | The upgrade to a "ranger" changes the name and the hat, and nothing else you can see. |
+| **Cavalry → oath rider** (Knight → Paladin, Tusk Rider → Bloodsworn Rider, Elk Rider → Wild Hunter) | The knight who becomes a holy healer with one research | A mount, a lance or tusks | The research is one parchment; the riders come out of the chapel wet-haired and suddenly able to heal. |
+| **Siege** (Mangonel, Skullflinger, Stoneroot, Ley Lance, Cold Maw, Powder Cart) | The catapult that outranges every tower and can't hit a man next to it | The biggest ground silhouette in the army | Stand beside it and it can't touch you (its minimum range is real); its crew pretends not to notice. |
+| **Caster** (Magus, Hexer, Druid, Undrunk, Whitesinger, Tallyman) | The mage with a mana bar and a sheep spell | Robes, a staff or a ledger | The Magus's **Shepherding** turns anything into a sheep, because "a sheep is the cheapest shape aether can hold". |
+| **Flier** (Skyhawk Rider, Ember Drake, Moss Drake, Kite Engine, Rime Wraith, Hired Drake) | The dragon and gryphon tier: expensive, flies over walls | Wings over everything | The Hired Drake has flown for every side, and has a little tally of their banners on its saddle. |
+| **Scout** (Ornithopter, Skull Balloon, Night Owl, Sounding Kite, White Crow, Spyglass Balloon) | The unarmed flying machine whose only job is to see, and to spot hidden things | Small, high, harmless | The codex card for every one ends the same way: "Does not fight. Do not ask it to." |
+| **Sapper** (Powder Sapper, Blastkin, Rotbloom, Burst Cistern, Cold Seed, Petardier) | The demolition squad that runs at a wall and explodes | Small, carrying something round | The Powder Sapper was "paid in advance"; the Blastkin's name goes on the drum. Detonate's tooltip: "Burst right here, taking whatever is near with it." |
+| **Tribute Wagon / Cart** | The supply convoy you escort or raid | An ox-cart heaped with sacks | It always takes the road, past the enemy's front door. "Easy prey for raiders." |
+
+## Every people's base
+
+| Slot | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Seat** (Marshal's Hall, Drum Hall, Heart Oak, Wellhouse, Barrow, Company Camp) | The town hall: trains workers, takes the gold, and losing it loses you the war | The biggest building, mid-base | A slot by the door, worn smooth, where the gold goes in by the neat load. |
+| **Tier-ups** (Keep, Castle; Tusk Hold, Citadel; and kin) | Upgrading the hall to unlock the good stuff | Same footprint, taller | Scaffolding goes up around the old hall and nobody moves out while it does. |
+| **Farm** (Farm, Goat Pen, Berry Bower, Cairn, Cook Tent; the Wellwrought have none) | The supply depot: build one or be told you need more | A small 2×2 | Each one "feeds four", exactly four, and a certain kind of commander builds them in a line and calls it a wall. |
+| **Barracks** (Barracks, War Camp, Hunting Lodge, Wrighting Floor, Long Hall, Muster Post) | The unit factory | A hall with one big door | Soldiers come out of a door slightly too small for them, already armed and already bored. |
+| **Archery yard** (Fletchery, Spear Yard, Bowyer's Glade, Mason's Lodge, Shard Cutter, Bolt Yard) | The building you need so you can build archers, for reasons | A long shed with targets | Nobody has ever been seen to fletch anything there. |
+| **Forge** (Smithy, Bloodforge, Thornwright, Bronze Kiln, Cold Forge, Armourer's Wagon) | "+1 attack" upgrades in three tiers | An anvil under a roof | The research names promise a story (Tempered Blades, Masterwork Blades); the tooltip says "+2 damage". |
+| **Caster hall** (Arcanum, Hex Altar, Moonwell Circle, Undrunk Cloister, Choir Stair, Tallyhouse) | The mage tower, last in the tech tree | A tower or a ring | It asks for the Castle first. It always asks for the Castle first. |
+| **Workshop** (Tinker's Workshop, Alchemist Den, Rot Garden, Golem Pit, Maw Pit, Powder Store) | The gnome-and-goblin lab of bombs and flying machines | A cluttered yard | A small fire, permanently, somewhere on the roof. |
+| **Towers** (Watchtower → Bow Tower / Bombard Tower; Lookout → Spear Tower / Storm Totem; Briar Ward; Spillgate; Rime Spire; Watch Wagon) | Tower defence and the tower rush: towers cheaper than the walls around them | A tall, thin footprint | The Watchtower does nothing but watch until you pay for it to do something. |
+| **Walls** (Stone Wall, Palisade, Bramble Hedge, Coping Wall, Ice Wall; the Companies have none) | The one-tile wall you place in a line with Shift | A single block | Laid in a line they never quite join at the corners. The Companies refuse on principle: "Walls don't pack." |
+| **Mine works** (Mine Works, Gold Pit, Rootdelve, Sluice Works, Frost Pit, Claim) | The gold mine workers vanish into | A pithead over a vein | Workers walk in and the yield goes up; nobody has seen what they do inside. |
+| **Ley well** (Ley Well, Spirit Well, Moonwell, Cistern, Ley Tap; the Rimebound have none) | The second resource node, the one that powers the good stuff | A small well on standing stones | Part shrine, part pump, part bonfire. |
+
+## The Lionguard
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Herald** | The spy who looks like one of the enemy's workers (Red Alert's) | A worker in the *enemy's* team colour, to them | It walks past every tower carrying a clipboard. Nobody stops a man with a clipboard. |
+| **Chapel Friar** | The monk whose chant converts an enemy (Age of Empires') | A friar with a handbell | The chant is a hymn whose words the target slowly starts to know. |
+| **The Lion Knight** | The one-woman commando who deletes infantry and plants charges (Red Alert's) | A fast mounted knight, plumed | Her charge is a keg with a ribbon on it. Her codex card: "Does not need a plan." |
+| **The Colossus of Saint Oswy** | The experimental raised in the field by every builder you have (Supreme Commander's) | A walking cathedral tower, bell and all | The scaffold is announced to everyone with bells, which the Lionguard consider good manners. It won't fit on bridges. |
+| **Wardstone** | The shield generator dome | A standing stone under a glassy dome | It goes dark when the treasury is empty, like everything else the Lionguard own. |
+| **Sun's Watch, Lanterns** | Faction bonuses by time of day | Lanterns on poles at night | The lanterns let them see in the dark and let everyone see them. They have not solved this. |
+
+## The Tuskborn
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Storm Totem** | The tesla coil the army walks into (Red Alert's) | A tall hide-and-bone mast with a bronze crown | It costs aether per strike and falls silent when the coffers run dry, mid-arc. |
+| **The Great Tusker** | The mammoth tank: self-repairing, tramples infantry (Command & Conquer's) | A war mammoth under a fortified howdah | Fire panics it, and it tramples its own side. Its tooltip: "Mind the fire. It does." |
+| **Borrowed Dead** (Kesk's Loan) | Raise Dead from any corpse | Skeletons in whatever they died in | They come back in the enemy's armour and fight for you, briefly, looking embarrassed. |
+| **The Rout** | Morale and routing (Total War's) | A soldier running the wrong way | Units near their own champion never rout: they'd never hear the end of it. |
+| **The Old Tusk** | The hero who carries the whole army | An old warrior, half-blind by day | Sight 4 by day. At night, +50% damage. She calls it "the good hours". |
+| **Nightsight, blood given back** | Faction bonuses and lifesteal on kill | | "Good. Hungry." |
+
+## The Thornwild
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Living base** (Seedtenders plant and walk away) | The base that grows itself (the Zerg's) and the buildings that heal (the night elves') | Buildings that are trees, never scaffolds | A building under construction is a seed mound; the Seedtender is already gone. |
+| **Forest walkers** | Hidden in the trees (the night elves') | A faint shape in the woods | "The wood listens." It does. |
+| **Green Warden**, **Woken Oaks** | The hero who wakes the forest to fight | A cloaked druid with an alder staff | The oaks go back to sleep after thirty seconds, "a little annoyed". |
+| **Old Rowan Walks** *(planned)* | The mothership's cloak field and recall (StarCraft II's) | A glade on the move | He speaks once a season, so his voice lines are on a very long cooldown. |
+| **Eat a Tree** *(planned)* | Ancients eating trees to heal (Warcraft III's) | A Stoneroot chewing | Every tree it eats is a tree they can no longer hide in. The Thornwild know. They do it anyway. |
+| **Groves**, **no villages** | The economy you can't steal | A small grove by a vein | They free villages instead of claiming them, and feel very good about it. |
+
+## The Wellwrought
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **The grid** (Conduits, Coping Wall) | Pylon power fields (StarCraft's) | Bronze channels running between buildings | Cut one conduit and half the base sulks. "Breach in the line." |
+| **Councillor Ashlar** | The commander who starts on the field, builds everything and carries a doom gun (Total Annihilation's) | A Wellwright in a leather apron, sleeves rolled | Her death blast takes her killers with her, and she calls it "a reset". |
+| **The Drawer** *(planned)* | The harvester you raid (Command & Conquer's) | A slow walking cistern | It fills at the ley stones and walks home past your army, every time. |
+| **Ley Lance** | The charge-up beam that grows hotter on one target (the obelisk and prism towers) | A beam engine on legs | It switches targets and starts over, sighing. |
+| **Cistern Golem** | The walking power station | A blocky giant with a cistern in its chest | Wherever it stands, the grid stands, so it is always asked to stand very still. |
+| **Wrought, not born** | Mechanical armies with no healing, only repair | Square, a glowing slot for a face | Tenders repair them like walls, with mortar. |
+
+## The Rimebound
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Rime** | Creep you build on, that slows the enemy (the Zerg's) | A blue-white crust on the ground | It spreads one tile every 2 seconds, which the Rimebound consider fast. |
+| **The Mouth's Hand** | The god-hand and the myth unit paid in favour (the god games and Age of Mythology's) | A huge pale hand walking on its fingertips | It is a player's hand reaching down into the board: the Mouth wants to play too. The meter that pays for it is shown to everyone. |
+| **The Speaker's Slap** *(planned)* | Slapping your own minions to make them work faster (Dungeon Keeper's) | A hand-shaped flash on one unit | The only time a Rimebound hurries. |
+| **Wearer** | The unit that carries creep with it | An Unfired wearing a dead troll like a coat | The troll's head lolls. Nobody comments. |
+| **Cold Maw** | The siege unit that eats buildings | A crawling jaw | It heals by what it eats, and it eats walls. |
+| **The Thinning** | Income from the enemy's own actions | | "Your fire is very bright. Thank you." |
+
+## The Free Companies
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **Shares** (veterancy) | Veterancy chevrons (Red Alert 2's, Company of Heroes') | Pips over the unit | The pips are coin stamps. A sellsword who survives ten fights is a Silver-rank killer and asks for a raise. |
+| **Captain Nell Fourteen-Shares** | The levelling hero with skills and items (Warcraft III's) | A mounted captain with saddlebags | When she falls her saddlebags spill and anyone can pick them up, foes included. She comes back broke. |
+| **The Second Bridge Company** | The call-in from off the map (Company of Heroes') | Ten soldiers marching in under drums | They announce themselves 30 seconds early because it's in the contract. |
+| **Squads** *(planned)* | Squad reinforcement (Dawn of War's) | Three sellswords in one selection | A depleted squad refills for gold, no questions asked about who's new. |
+| **The camp moves** (Pack Up, Camp Wagon) | The base that packs into a vehicle and deploys elsewhere | A building folded onto wheels | A packed hall still counts as alive, which the other side finds unfair. |
+| **Bounty**, **Writ of Seizure**, **Caltrops** | Money per kill; engineer capture; area denial | A ledger; a sealed writ; scattered spikes | The Tallyman's Appraise makes the target pay double "on the books". |
+
+## Neutrals and the map
+
+| Thing | Mocks | Silhouette | Gag |
+|---|---|---|---|
+| **The Sundered Vale** | The mirrored 1v1 map with a river down the middle | Two halves, one crease | It is mirrored because it was folded, and the cartographers found this very upsetting. |
+| **Fog** | Fog of war and the black unexplored map | Dark, then remembered | Land you haven't looked at isn't there. Vale cartographers stopped bothering. |
+| **The war table** | The strategic zoom (Supreme Commander's) | Parchment, tokens and seals | The Many-Fingered's view of the board, carved in wood. |
+| **Gold veins, mine works** | Gold mines that give gold in neat loads | A seam of yellow in the rock | Veins never run dry under mine works. "A gold vein runs thin" only when worked by hand. |
+| **Villages** | Capturable neutral buildings | A small walled hamlet | Every cellar has two banners in it. "A village now pays the enemy." |
+| **Tribute wagons** | Convoy escort and harvester raiding | An ox-cart | "A tribute cart has three owners." |
+| **Monster lairs**, **hill trolls**, **wargs** | Neutral creep camps guarding good spots (Warcraft III's) | A cave and a brood | Hill trolls hit hard and heal nothing, unlike every troll anyone has heard of. |
+| **Relics** | Item drops from creep camps | A glowing object on the ground | "The brood bends the knee: two hill trolls join you." |
+| **Strongboxes** | Random crates with random boons (Red Alert's) | A small iron-banded chest | "Two lost veterans were guarding it: they join you." |
+| **Ley storms** | Weather events that change the rules for a minute | A green-violet sky | Announced a minute ahead, because even the storm god follows the Rules. |
+| **Day and night** | The day-night cycle (Warcraft III's) | A grade over everything | "Night falls: sight is short until dawn." |
+| **Bridges** | Destructible bridges that reroute the war | Timber on stone piers | The piers never burn, so any bridge can be rebuilt by anyone with a serf and patience. |
+| **The Pedlar's Wagon** | The neutral goblin merchant (Warcraft III's) | A painted wagon | "Nobody robs a pedlar twice." |
+| **Wellwright ruins** (Pumphouse, Old Watchfire, Mending House) | Capturable tech buildings (Red Alert 2's) | Old stone ruins | "Still pumping, mostly." "Somebody keeps it lit." "The beds are still made." |
+| **Something in the Sunder** | The sandworm that eats whoever stands in the open (Dune's) | Ripples in a ford | Never named. "Something in the Sunder took 3 of ours." |
+| **The sheep that had enough** | The easter egg where a pestered sheep explodes (Warcraft's) | A sheep | Ours leaves in a puff of wool. "That sheep had had enough." Nobody is harmed; one sheep is inconvenienced. |
+| **The Crown Well** *(planned)* | The wonder victory with a public countdown (Age of Empires') | A well over the river's heart | Raise it and hold it, and the Many-Fingered declares you the winner on a timer everyone can see. |

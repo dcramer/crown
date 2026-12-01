@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Diamond saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
 - **Dry humour in dark places:** clicked too often, a Serf says "My lord has a great many fingers."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
 - **Age of Empires:** walls, towers and the monk (the Chapel Friar).
