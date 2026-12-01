@@ -587,6 +587,8 @@ export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', hor
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
 /** Gold a tribute wagon carries from a village to its lord's hall. */
 export const TRIBUTE = 400;
+/** The share of shots fired up onto higher ground that miss (fliers aim true and are never uphill). */
+export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
