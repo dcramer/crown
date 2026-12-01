@@ -34,9 +34,17 @@ export class CompaniesPlan {
     return k === 'chapel';
   }
 
+  /**
+   * The share of the foe's army a wave must match before it goes. A company eats from bounty, so it
+   * fights outnumbered rather than sit at home behind a camp that packs up and runs.
+   */
+  matchShare() {
+    return 0.6;
+  }
+
   /** A company hunts lairs with a smaller band, and sooner: they pay. */
   lairBand(idle: number) {
-    return idle >= 8 ? 8 : 0;
+    return idle >= 6 ? 6 : 0;
   }
 
   /** What the Muster Post may hire beyond the usual line: Lairbreakers, and the brood once a lair has fallen. */
