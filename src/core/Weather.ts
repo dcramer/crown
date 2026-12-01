@@ -45,6 +45,8 @@ export class Weather {
   private flash = 0;
   private boltT = 0;
   private lightT = 0;
+  /** The light map holds something (cleared to nothing once, then left alone through the day). */
+  private lightsOn = true;
 
   /** Built right after the sim is seeded: the first storm's timing is the stream's first draw. */
   constructor(private g: Game) {
@@ -96,7 +98,8 @@ export class Weather {
     const n = 1 - this.light;
     GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);
     SHADE.value = 1 - n * 0.65;
-    if (this.light < 1 && (this.lightT -= dt) <= 0) {
+    // (by day too: fire lights the ground at any hour)
+    if ((this.lightT -= dt) <= 0) {
       this.lightT = 0.5;
       this.paintLights();
     }
@@ -123,10 +126,14 @@ export class Weather {
    * front of each lit window and forge (pixel/lighting.ts), and a big one where it burns.
    */
   private paintLights() {
+    // by day with nothing burning, an empty map stays empty: skip the clear and the upload
+    const fire = this.g.players.some((p) => p.buildings.some((b) => !b.dead && b.hp < b.def.hp * 0.5));
+    if (this.light >= 1 && !fire && !this.lightsOn) return;
+    this.lightsOn = this.light < 1 || fire;
     const map = this.g.renderer.lightMap;
     map.fill(0);
     const T = TILE / 2; // world units per light texel
-    const pool = (cx: number, cz: number, r: number, peak: number) => {
+    const pool = (cx: number, cz: number, r: number, peak: number, ch = 0) => {
       const x0 = Math.max(0, Math.floor(cx - r)),
         x1 = Math.min(LIGHT_N - 1, Math.ceil(cx + r));
       const z0 = Math.max(0, Math.floor(cz - r)),
@@ -136,7 +143,7 @@ export class Weather {
           const d = dhypot(x + 0.5 - cx, z + 0.5 - cz) / r;
           if (d >= 1) continue;
           // a smooth falloff, added so pools that overlap brighten the ground between them
-          const i = z * LIGHT_N + x;
+          const i = (z * LIGHT_N + x) * 2 + ch;
           map[i] = Math.min(255, map[i] + peak * (1 - d) * (1 - d));
         }
     };
@@ -146,7 +153,9 @@ export class Weather {
         const cx = b.cx / T,
           cz = b.cz / T;
         const burning = b.hp < b.def.hp * 0.5;
-        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 230);
+        // firelight, flickering from one paint to the next (presentation only)
+        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, 1);
+        if (this.light >= 1) continue;
         const lights = b.built ? (b.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);

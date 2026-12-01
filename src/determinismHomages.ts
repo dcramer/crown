@@ -36,6 +36,8 @@ export function driveHomages(g: Game) {
   if (f === 10 * 60) {
     g.apply(0, { k: 'buy', p: w.id, w: 'mending' });
     g.apply(1, { k: 'buy', p: w.id, w: 'stride' });
+    g.players[1].gold += 1000;
+    g.apply(1, { k: 'buy', p: w.id, w: 'lairbreaker' });
     const s = g.map.starts[1];
     g.apply(0, { k: 'buy', p: w.id, w: 'farsight', x: s.tx * 2, z: s.tz * 2 });
   }
