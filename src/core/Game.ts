@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { setCompactRings } from '../entities/Entity';
+import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
@@ -13,11 +13,13 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { AI } from '../ai/AI';
+import { seedSim, simRngState, srand, srange } from './rng';
+import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { rand } from './util';
 
@@ -28,6 +30,20 @@ export interface GameOptions {
   /** Spectating: difficulty of the first AI (defaults to `difficulty`); lets the balance sim pit levels against each other. */
   difficulty0?: 'easy' | 'normal' | 'hard';
   spectate: boolean;
+  /** Seed for the sim's random numbers (src/core/rng.ts); a fresh one when absent. */
+  seed?: number;
+  /** The side this machine plays (default 0). */
+  localTeam?: Team;
+  /** Both sides are people on two machines (a lockstep match): no AI, and each side's sight is simulated. */
+  online?: boolean;
+}
+
+/** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
+export interface Lockstep {
+  /** Called once per drawn frame with the real time elapsed; steps the game as the match allows. */
+  update(dt: number): void;
+  /** A command from this machine's player. */
+  send(c: Command): void;
 }
 
 export interface HudLike {
@@ -37,7 +53,16 @@ export interface HudLike {
 }
 
 export class Game {
+  /** Fixed sim step for lockstep play and the headless runs (single player steps by the frame). */
+  static readonly STEP = 1 / 60;
   time = 0;
+  /** Ticks simulated so far: the lockstep clock. */
+  frameNo = 0;
+  readonly seed: number;
+  /** Set for a networked match: it steps the game, and `issue` goes through it. */
+  lockstep: Lockstep | null = null;
+  /** Every command applied, with its frame and side, when recording (the determinism check). */
+  commandLog: { f: number; t: Team; c: Command }[] | null = null;
   state: 'playing' | 'won' | 'lost' | 'paused' = 'playing';
   speed = 1;
   readonly opts: GameOptions;
@@ -73,7 +98,7 @@ export class Game {
   readonly rig: CameraRig;
   readonly players: Player[];
   readonly ais: AI[] = [];
-  readonly localTeam: Team = 0;
+  readonly localTeam: Team;
   entities: Entity[] = [];
   selection: Entity[] = [];
   groups = new Map<number, Entity[]>();
@@ -89,6 +114,13 @@ export class Game {
 
   constructor(container: HTMLElement, opts: GameOptions) {
     this.opts = opts;
+    this.localTeam = opts.localTeam ?? 0;
+    // the whole sim is a function of this seed and the players' commands
+    this.seed = opts.seed ?? (Math.random() * 2 ** 32) >>> 0;
+    resetEntityIds();
+    seedSim(this.seed);
+    this.stormT = 420 + srand() * 120;
+    if (opts.online) this.vision = [new Uint8Array(N * N), new Uint8Array(N * N)];
     this.renderer = new GameRenderer(container);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
@@ -117,9 +149,11 @@ export class Game {
     this.players = [new Player(0, opts.faction, this), new Player(1, opts.enemyFaction, this)];
     this.setup();
     const diff = opts.difficulty;
-    this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
-    this.ais.push(new AI(this, this.players[1], diff));
-    if (opts.spectate) {
+    if (!opts.online) {
+      this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
+      this.ais.push(new AI(this, this.players[1], diff));
+    }
+    if (opts.spectate && !opts.online) {
       const d0 = opts.difficulty0 ?? diff;
       this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[0], d0));
@@ -170,7 +204,7 @@ export class Game {
       const ws: Unit[] = [];
       for (let k = 0; k < 4; k++) {
         const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
-        if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + rand(-0.3, 0.3), spot.z + rand(-0.3, 0.3)));
+        if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + srange(-0.3, 0.3), spot.z + srange(-0.3, 0.3)));
       }
       // a running start (Red Alert pace): works already raised on the home vein, two workers heading in
       const vein = this.entities
@@ -187,11 +221,11 @@ export class Game {
     // critters
     let placed = 0;
     for (let i = 0; i < 200 && placed < 14; i++) {
-      const tx = 5 + Math.floor(Math.random() * (N - 10)),
-        tz = 5 + Math.floor(Math.random() * (N - 10));
+      const tx = 5 + Math.floor(srand() * (N - 10)),
+        tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
       if (m.starts.some((s) => Math.hypot(s.tx - tx, s.tz - tz) < 12)) continue;
-      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), Math.random() * 6);
+      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
   }
@@ -202,6 +236,7 @@ export class Game {
   spawnUnit(key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0): Unit {
     const u = new Unit(this, key, team, faction, x, z, heading);
     this.entities.push(u);
+    this.byId.set(u.id, u);
     if (team !== 2) this.players[team].units.push(u);
     return u;
   }
@@ -211,6 +246,7 @@ export class Game {
     this.decor.clear(tx, tz, b.size);
     if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
+    this.byId.set(b.id, b);
     if (team !== 2) this.players[team].buildings.push(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
     return b;
@@ -237,7 +273,7 @@ export class Game {
   // double, spells cost half, towers' aim wavers; violet lightning walks the land.
 
   storm: 'calm' | 'gathering' | 'raging' = 'calm';
-  private stormT = 420 + Math.random() * 120;
+  private stormT: number;
   private stormVis = 0;
   private flash = 0;
   private boltT = 0;
@@ -250,16 +286,16 @@ export class Game {
     if (this.storm === 'calm') {
       this.storm = 'gathering';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute wells pay double and spells cost half', 'info');
+      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
     } else if (this.storm === 'gathering') {
       this.storm = 'raging';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks', 'warn');
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
       this.sound.play('thunder');
     } else {
       this.storm = 'calm';
-      this.stormT = 360 + Math.random() * 120;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The storm passes', 'info');
+      this.stormT = 360 + srand() * 120;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm passes', 'info');
     }
   }
   /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
@@ -296,7 +332,7 @@ export class Game {
     const night = this.light < 0.5;
     if (night !== this.nightSaid) {
       this.nightSaid = night;
-      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks', 'info');
+      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks: sight returns', 'info');
     }
   }
 
@@ -373,7 +409,7 @@ export class Game {
     }
     this.crateT -= step;
     if (this.crateT <= 0) {
-      this.crateT = 110 + Math.random() * 40;
+      this.crateT = 110 + srand() * 40;
       if (this.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
     }
   }
@@ -383,8 +419,8 @@ export class Game {
     const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')));
     const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
     for (let tries = 0; tries < 60; tries++) {
-      const tx = 4 + Math.floor(Math.random() * (N - 8)),
-        tz = 4 + Math.floor(Math.random() * (N - 8));
+      const tx = 4 + Math.floor(srand() * (N - 8)),
+        tz = 4 + Math.floor(srand() * (N - 8));
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
       if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
@@ -397,7 +433,7 @@ export class Game {
   private claimPickup(b: Building, u: Unit) {
     const team = u.team as Team;
     const p = this.players[team];
-    const r = Math.random();
+    const r = srand();
     let text: string;
     const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
       for (let i = 0; i < n; i++) {
@@ -408,34 +444,35 @@ export class Game {
     if (b.def.pickup === 'relic') {
       if (r < 0.3) {
         p.gold += 2000;
-        text = 'A dragon’s hoard: 2,000 gold';
+        text = "A drake's hoard: 2,000 gold";
       } else if (r < 0.6) {
         p.bannerUntil = this.time + 180;
         text = 'A war banner: your army strikes harder for three minutes';
       } else if (r < 0.8) {
         for (const x of p.units) if (!x.dead) x.hp = x.maxHp;
         for (const x of p.buildings) if (!x.dead && x.built) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * 0.5);
-        text = 'A healing spring: your army is made whole';
+        text = 'A mending stone: your army is made whole and your buildings half-mended';
       } else {
         near('troll', 2, team);
-        text = 'The lair’s beasts bend the knee: two trolls join you';
+        text = 'The brood bends the knee: two hill trolls join you';
       }
     } else {
       if (r < 0.4) {
         p.gold += 500;
-        text = 'A chest of gold: 500';
+        text = 'A strongbox of gold: 500';
       } else if (r < 0.6) {
         p.oil += 150;
         text = 'A cache of ley crystals: 150 aether';
       } else if (r < 0.85) {
-        near(Math.random() < 0.5 ? 'melee' : 'ranged', 2, team);
-        text = 'Two veterans answer the call';
+        near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
+        text = 'Two lost veterans were guarding it: they join you';
       } else {
-        text = 'A seer’s glass: the whole vale is revealed for 30 seconds';
+        text = "A seer's glass: the whole Vale is revealed for 30 seconds";
         if (team === this.localTeam && !this.opts.spectate) {
           this.fog.revealAll = true;
           this.revealUntil = this.time + 30;
         }
+        this.revealed[team] = this.time + 30;
       }
     }
     this.notify(team, text, 'good');
@@ -544,7 +581,7 @@ export class Game {
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
     if (team === 2) this.notify(by, 'A village is freed from the foe', 'good');
     else this.notify(team, 'A village swears fealty', 'good');
-    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village has slipped from our grasp' : 'A village has been taken', 'bad');
+    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
   }
 
   private sendTribute(v: Building) {
@@ -594,7 +631,7 @@ export class Game {
     this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
     this.sound.play('collapse', b.pos);
     for (let i = 0; i < 6; i++) this.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
-    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge has burned', 'warn');
+    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge burns: the crossing is cut', 'warn');
   }
 
   private mendBridges() {
@@ -608,7 +645,7 @@ export class Game {
       this.map.version++;
       const r = Math.ceil(c.len + 2);
       this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
-      this.notify(this.localTeam, 'A bridge stands again', 'info');
+      this.notify(this.localTeam, 'A bridge stands again: the crossing is open', 'info');
     }
   }
 
@@ -656,7 +693,7 @@ export class Game {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
       if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
-      else u.command({ type: 'move', x: r.x + rand(-1, 1), z: r.z + rand(-1, 1) });
+      else u.command({ type: 'move', x: r.x + srange(-1, 1), z: r.z + srange(-1, 1) });
     }
     if (p.team === this.localTeam) {
       this.notify(p.team, `${u.name} ready`, 'good');
@@ -792,7 +829,7 @@ export class Game {
     for (let dz = -r; dz <= r; dz++)
       for (let dx = -r; dx <= r; dx++) {
         if (!this.map.landFree(tx + dx, tz + dz)) continue;
-        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + Math.random() * 0.5;
+        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + srand() * 0.5;
         if (d < bd) {
           bd = d;
           best = { x: tc(tx + dx), z: tc(tz + dz) };
@@ -855,7 +892,8 @@ export class Game {
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
-      if (a.team === this.localTeam && !this.isVisible(e)) continue;
+      // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
+      if (this.vision ? a.team !== 2 && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.isVisible(e)) continue;
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit && !(e.def.basic + e.def.piercing)) s += 4;
@@ -908,7 +946,7 @@ export class Game {
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
       this.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
-      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair falls: claim its relic', 'good');
+      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
@@ -959,7 +997,7 @@ export class Game {
   depleteMine(b: Building) {
     if (b.dead) return;
     const near = this.players[this.localTeam].buildings.some((h) => (h.key === 'hall' || h.key === 'keep' || h.key === 'castle') && h.distTo(b.cx, b.cz) < 30);
-    if (near) this.notify(this.localTeam, 'Gold mine depleted', 'warn');
+    if (near) this.notify(this.localTeam, 'A gold vein runs thin', 'warn');
     b.damage(b.hp + 1, null);
   }
 
@@ -988,7 +1026,7 @@ export class Game {
     if (d < this.rig.currentZoom * 0.45) return;
     this.lastAlert = this.time;
     this.sound.play('horn');
-    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack!' : 'Our forces are under attack!', 'bad');
+    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack' : 'Our soldiers are under attack', 'bad');
     this.speak('attacked', true);
   }
 
@@ -996,7 +1034,7 @@ export class Game {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
     const f = this.players[team].faction;
-    this.notify(team, `Not enough food. ${f === 'wild' ? 'Plant' : 'Build'} more ${BUILDING_NAMES[f].farm}s.`, 'warn');
+    this.notify(team, `Not enough supply: ${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s or claim a village`, 'warn');
     this.speak('lowFood', true);
   }
 
@@ -1004,23 +1042,15 @@ export class Game {
     if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
   }
 
-  /** Speak a faction voice line (recorded clips, speech synthesis as a fallback). */
+  /** Speak a faction voice line (recorded clips, or wordless faction calls). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
     if (!this.voice || this.sound.muted) return;
     const now = performance.now();
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
-    if (this.sound.voice(f, kind)) return;
-    if (!('speechSynthesis' in window)) return;
-    const v = VOICE[f];
-    const pickLine = (l: string[]) => l[Math.floor(Math.random() * l.length)];
-    const text = kind === 'select' ? pickLine(v.select) : kind === 'ack' ? pickLine(v.ack) : v[kind];
-    const u = new SpeechSynthesisUtterance(text);
-    u.pitch = VOICE_PARAMS[f].pitch;
-    u.rate = VOICE_PARAMS[f].rate;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    // recorded clips, or the faction's wordless calls where it has none; never speech synthesis
+    this.sound.voice(f, kind);
   }
 
   say(u: Unit, kind: 'select' | 'ack' | 'workDone') {
@@ -1105,6 +1135,123 @@ export class Game {
 
   // ---------------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // Commands and lockstep
+
+  private byId = new Map<number, Entity>();
+  entityById(id: number): Entity | undefined {
+    return this.byId.get(id);
+  }
+
+  /**
+   * A command from this machine's player (src/core/Commands.ts). Single player applies it now; a lockstep
+   * match sends it on, to be applied on both machines at the frame the host gives it. Returns an error
+   * to show the player, when one is known at once.
+   */
+  issue(c: Command): string | null {
+    if ('u' in c && !c.u.length) return null;
+    if (this.lockstep) {
+      this.lockstep.send(c);
+      return null;
+    }
+    return this.apply(this.localTeam, c);
+  }
+
+  /** Apply a command for a side: at once in single player, at its frame in a lockstep match. */
+  apply(team: Team, c: Command): string | null {
+    this.commandLog?.push({ f: this.frameNo, t: team, c });
+    return applyCommand(this, team, c);
+  }
+
+  /** A side gives up: it is beaten at once, and the end plays out as for any defeat. */
+  surrender(team: Team) {
+    this.players[team].defeated = true;
+    this.players[team].surrendered = true;
+  }
+
+  /**
+   * FNV-1a over the state that matters, exact to the bit: the frame, the random stream, both treasuries
+   * and every entity's place, health and order. Two machines in step agree on it every frame.
+   */
+  stateHash(): number {
+    let h = 0x811c9dc5;
+    const f64 = new Float64Array(1);
+    const u32 = new Uint32Array(f64.buffer);
+    const int = (v: number) => {
+      h = Math.imul(h ^ (v | 0), 0x01000193);
+    };
+    const num = (v: number) => {
+      f64[0] = v;
+      int(u32[0]);
+      int(u32[1]);
+    };
+    int(this.frameNo);
+    int(simRngState());
+    for (const p of this.players) {
+      num(p.gold);
+      num(p.oil);
+      int(p.defeated ? 1 : 0);
+      int(p.researched.size);
+    }
+    int(this.entities.length);
+    for (const e of this.entities) {
+      int(e.id);
+      int(e.team);
+      int(e.dead ? 1 : 0);
+      num(e.hp);
+      num(e.pos.x);
+      num(e.pos.z);
+      if (e instanceof Unit) {
+        int(e.order.type.length * 31 + e.order.type.charCodeAt(0));
+        num(e.heading);
+      } else if (e instanceof Building) {
+        int(e.queue.length);
+        num(e.queue[0]?.progress ?? 0);
+      }
+    }
+    return h >>> 0;
+  }
+
+  /** What each side sees, by tile, in a lockstep match (null otherwise): soldiers only target what their side sees. */
+  private vision: [Uint8Array, Uint8Array] | null = null;
+  /** Until when each side's seer's glass shows it everything. */
+  private revealed = [-1, -1];
+
+  private updateVision(team: Team) {
+    const vis = this.vision![team];
+    if (this.time < this.revealed[team]) {
+      vis.fill(1);
+      return;
+    }
+    vis.fill(0);
+    for (const e of this.entities) {
+      if (e.team !== team || e.dead) continue;
+      if (e instanceof Unit && e.hidden) continue;
+      const r = e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5;
+      // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
+      const reach = r + 0.55;
+      const cx = e.pos.x / TILE,
+        cz = e.pos.z / TILE;
+      const x0 = Math.max(0, Math.floor(cx - reach)),
+        x1 = Math.min(N - 1, Math.ceil(cx + reach));
+      const z0 = Math.max(0, Math.floor(cz - reach)),
+        z1 = Math.min(N - 1, Math.ceil(cz + reach));
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const dx = x + 0.5 - cx,
+            dz = z + 0.5 - cz;
+          if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
+        }
+    }
+  }
+
+  private teamSees(team: Team, e: Entity): boolean {
+    const vis = this.vision![team];
+    const at = (tx: number, tz: number) => tx >= 0 && tz >= 0 && tx < N && tz < N && vis[tz * N + tx] === 1;
+    if (e instanceof Building) return at(e.tx + 1, e.tz + 1) || at(e.tx + e.size - 1, e.tz + e.size - 1) || at(toTile(e.cx), toTile(e.cz));
+    return at(toTile(e.pos.x), toTile(e.pos.z));
+  }
+
   private visionSources() {
     const out: { x: number; z: number; r: number }[] = [];
     for (const e of this.entities) {
@@ -1120,9 +1267,12 @@ export class Game {
     const loop = () => {
       requestAnimationFrame(loop);
       const now = performance.now();
-      const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      const real = (now - this.lastFrame) / 1000;
+      const dt = Math.min(0.05, real);
       this.lastFrame = now;
-      if (this.state === 'playing') this.tick(dt * this.speed);
+      // a lockstep match keeps to the real clock in fixed steps (and catches up after a stall)
+      if (this.lockstep) this.lockstep.update(Math.min(0.25, real));
+      else if (this.state === 'playing') this.tick(dt * this.speed);
       this.frame(dt);
       onFrame?.(dt);
     };
@@ -1171,6 +1321,7 @@ export class Game {
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
     this.sound.listener.zoom = this.rig.currentZoom;
+    this.sound.update(this, dt);
     this.hud?.update(dt);
     this.renderer.render(dt);
   }
@@ -1192,7 +1343,13 @@ export class Game {
     }
   }
 
+  /** One fixed step of the simulation (lockstep and headless runs). */
+  step() {
+    this.tick(Game.STEP);
+  }
+
   private tick(dt: number) {
+    this.frameNo++;
     this.time += dt;
     this.spatial.rebuild(this.entities.filter((e) => !(e instanceof Unit && e.hidden)));
     for (const p of this.players) p.update();
@@ -1206,6 +1363,7 @@ export class Game {
     if (this.fogT <= 0) {
       this.fogT = 0.12;
       this.fog.update(this.visionSources());
+      if (this.vision) for (const t of [0, 1] as Team[]) this.updateVision(t);
     }
     for (const e of this.entities) {
       if (e.team === this.localTeam || e.removed) continue;
@@ -1213,7 +1371,10 @@ export class Game {
         if (!e.hidden) e.model.root.visible = this.isVisible(e) || (e.dead && this.fog.isExplored(e.pos.x, e.pos.z) && this.isVisible(e));
       } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
     }
-    if (this.entities.some((e) => e.removed)) this.entities = this.entities.filter((e) => !e.removed);
+    if (this.entities.some((e) => e.removed)) {
+      for (const e of this.entities) if (e.removed) this.byId.delete(e.id);
+      this.entities = this.entities.filter((e) => !e.removed);
+    }
     this.alerts = this.alerts.filter((a) => this.time - a.t < 4);
     this.checkEnd(dt);
   }
@@ -1251,10 +1412,5 @@ export class Game {
   }
 }
 
-const VOICE_PARAMS: Record<Faction, { pitch: number; rate: number }> = {
-  crown: { pitch: 1.0, rate: 1.0 },
-  horn: { pitch: 0.2, rate: 0.82 },
-  wild: { pitch: 1.3, rate: 0.88 },
-};
 
 export type { SoundName };

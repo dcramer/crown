@@ -234,8 +234,9 @@ export class Building extends Entity {
     return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
   }
 
-  override aimPoint(out: THREE.Vector3) {
-    return out.set(this.cx + rand(-0.3, 0.3) * this.size * TILE, this.baseY + this.model.height * rand(0.2, 0.45), this.cz + rand(-0.3, 0.3) * this.size * TILE);
+  override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
+    const S = this.size * TILE;
+    return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
   }
 
   accepts(kind: 'gold' | 'lumber' | 'oil') {
@@ -354,7 +355,8 @@ export class Building extends Entity {
     return this.built && !this.dead && this.queue.length < 5;
   }
 
-  enqueue(kind: QueueItem['kind'], key: QueueItem['key']): string | null {
+  /** Why this can't be queued here now, or its price. Changes nothing. */
+  private queueCheck(kind: QueueItem['kind'], key: QueueItem['key']): string | { cost: Cost; time: number } {
     const p = this.game.players[this.team as Team];
     if (!p || !this.canQueue()) return 'Queue full';
     let cost: Cost, time: number;
@@ -379,8 +381,20 @@ export class Building extends Entity {
     }
     const lack = p.lacking(cost);
     if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
-    p.spend(cost);
-    this.queue.push({ kind, key, progress: 0, time, cost, started: false });
+    return { cost, time };
+  }
+
+  /** Why `enqueue` would refuse this now, or null. */
+  queueError(kind: QueueItem['kind'], key: QueueItem['key']): string | null {
+    const c = this.queueCheck(kind, key);
+    return typeof c === 'string' ? c : null;
+  }
+
+  enqueue(kind: QueueItem['kind'], key: QueueItem['key']): string | null {
+    const c = this.queueCheck(kind, key);
+    if (typeof c === 'string') return c;
+    this.game.players[this.team as Team].spend(c.cost);
+    this.queue.push({ kind, key, progress: 0, time: c.time, cost: c.cost, started: false });
     return null;
   }
 

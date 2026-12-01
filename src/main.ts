@@ -42,10 +42,15 @@ function menu() {
   const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
   game.rig.zoom = 70;
   let t = 0;
-  // drift slowly over the heart of the vale behind the title
+  // drift slowly over the land around the first seat of power: revealed (fog-of-war static made a
+  // black backdrop) and in the part of the map the terrain paints first
+  game.revealMap(true);
+  const seat = game.players[0].buildings[0];
+  const cx = seat ? seat.cx + 30 : 256,
+    cz = seat ? seat.cz - 10 : 256;
   game.run((dt) => {
     t += dt;
-    game.rig.lookAt(256 + Math.sin(t * 0.03) * 150, 256 + Math.cos(t * 0.021) * 130);
+    game.rig.lookAt(cx + Math.sin(t * 0.03) * 40, cz + Math.cos(t * 0.021) * 30);
   });
   installUiSounds(() => game.sound);
   const unlock = () => {
@@ -67,12 +72,12 @@ function menu() {
   el.innerHTML = `
     <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
     <div class="logo">Crown</div>
-    <div class="tagline">A War of Kingdoms</div>
+    <div class="tagline">The War for the Sundered Vale</div>
     <div class="menu-panel">
       <div class="factions">
-        ${card('crown', 'A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.')}
-        ${card('horn', 'Tusked clans of marauders, boar riders and hexers who answer only to the war drum.')}
-        ${card('wild', 'Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.')}
+        ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
+        ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
+        ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
       </div>
       <div class="opts">Against
         <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
@@ -147,6 +152,8 @@ function menu() {
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
+} else if (params.has('determinism')) {
+  ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('play')) {
