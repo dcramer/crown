@@ -5,8 +5,9 @@ manual. The world is in [WORLD.md](WORLD.md), the words are in [GLOSSARY.md](GLO
 each people's voice is in its own file.
 
 The rewrites in §6 and the manual in §7 have been applied to the game; [STORY.md](STORY.md) has the
-final copy and [NAMES.md](NAMES.md) every name. Voice lines still play their old recorded clips until
-they are re-recorded.
+final copy and [NAMES.md](NAMES.md) every name. Units no longer speak: they answer with wordless
+calls (`src/audio/calls.ts`), so the voice lines below are a guide to how each people talks in
+written text, not audio.
 
 ---
 
@@ -39,17 +40,17 @@ still coming. The text never winks at the player and never undercuts a real thre
 
 ## 3. Surfaces
 
-### Voice lines (`VOICE` in `src/core/defs.ts`)
+### Voice lines (written speech)
 
 - **Length:** select and acknowledge lines are **one to four words**. They repeat hundreds of
   times a game; short lines wear well, long ones grate.
 - **Select** answers "you called?". **Acknowledge** confirms an order. **Ready** is a new unit
   arriving. **Attacked** is an alarm and may use "!". **lowFood** and **built** are status.
 - **No two lines in a set should start with the same word.**
-- **Recorded clips:** every line in `VOICE` has a recorded clip in `public/voices/` (listed in
-  `public/voices/manifest.json`, matched by kind and index). Changing a line's text means
-  recording a new clip, or the old audio plays over the new text. Coordinate voice rewrites with
-  the audio session; if no new clip is made, leave the line alone.
+- **No audio.** Recorded voices were dropped (2026-11-30): units answer with wordless calls (a
+  bugle and bell for the Lionguard, grunts and drums for the Tuskborn, pipes for the Thornwild),
+  and the `VOICE` table is gone from the code. These rules apply to any line a character *says in
+  text*: tutorial cards, campaign dialogue, a future subtitle or bark.
 
 ### Notifications (`Game.notify`, `HUD.message`)
 
@@ -124,7 +125,7 @@ done." (both already in the game) are the model: blunt, complete and a little om
 ## 6. Before and after
 
 Twenty current strings, rewritten. Each gives where it lives, the current text, the proposed
-text and why. Notifications stay in the neutral narrator voice; voice lines need new clips (§3).
+text and why. Notifications stay in the neutral narrator voice.
 
 ### Notifications (`src/core/Game.ts`)
 
@@ -191,7 +192,7 @@ text and why. Notifications stay in the neutral narrator voice; voice lines need
 - After: `Two lost veterans were guarding it: they join you`
 - Why: explains why soldiers come out of a box (they were sitting on it), and says the mechanic.
 
-### Voice lines (`VOICE` in `src/core/defs.ts`; each needs a new clip)
+### Voice lines (the former `VOICE` table; now a reference for written speech)
 
 **12. Tuskborn select**
 - Before: `['Hrrm?', 'What you want?', 'Yes, chief?', 'Yes, warlord.']`

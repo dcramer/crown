@@ -475,36 +475,6 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
 };
 
-export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: string; workDone: string; attacked: string; lowFood: string; built: string }> = {
-  crown: {
-    select: ['My lord?', 'Your command?', 'At your service.', 'Speak, my lord.'],
-    ack: ['By your will.', 'At once.', 'For the Crown!', 'Moving.', 'As you say, my lord.'],
-    ready: 'Sworn and ready.',
-    workDone: "It's finished, my lord.",
-    attacked: 'The enemy is on us!',
-    lowFood: 'The men are hungry, my lord. More farms.',
-    built: 'The masons are done, my lord.',
-  },
-  horn: {
-    select: ['Hrrm.', 'Speak.', 'Chief?', 'Warlord.'],
-    ack: ['Hrrah!', 'It is done.', 'For the warband!', 'We go.', 'Good. Hungry.'],
-    ready: 'Point me at something.',
-    workDone: 'Done. What next?',
-    attacked: 'Blood on the walls!',
-    lowFood: 'The pens are empty. Dig more.',
-    built: 'It stands.',
-  },
-  wild: {
-    select: ['The wood listens.', 'Speak softly.', 'Yes, Warden?', 'Under the leaves.'],
-    ack: ['As the root grows.', 'Through the trees.', 'For the green!', 'Swift and quiet.', 'It shall be.'],
-    ready: 'The wood stirs.',
-    workDone: 'It has taken root.',
-    attacked: 'The wood bleeds!',
-    lowFood: 'Plant more berry bowers.',
-    built: 'It has grown.',
-  },
-};
-
 /** One line for the end screen, by the player's people. */
 export const ENDINGS: Record<Faction, { victory: string; defeat: string }> = {
   crown: { victory: "The Vale is the Crown's. The Chapel is already arguing over who gets the wells.", defeat: 'The Lion banner comes down over the Vale. Wendmere will hear of it by spring.' },
