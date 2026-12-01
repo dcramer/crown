@@ -380,7 +380,9 @@ export const MARAUDER: FigureSpec = {
     // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
     // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
     // (the tusks two pixels thick where they leave the jaw: at one they were lost at play scale)
-    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
+    // (tusks three rows tall from the jaw corners up past the cheeks: shorter, under the helm and band, the
+    // Marauder read as a tanned Viking)
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', 'nookookoon', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
     up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
     side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
   },

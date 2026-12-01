@@ -651,13 +651,16 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     } else {
       howdah(cx - 7, 5 + bob, 14);
       // ears like hides either side, the domed head, the trunk down the middle
-      g.ellipse(cx - 7, 17 + bob, 3, 4, 'h', 1, 7);
-      g.ellipse(cx + 7, 17 + bob, 3, 4, 'h', 1, 8);
+      // (dark ear flaps round a face and trunk in the lighter bare skin: all in one shag, head-on the beast
+      // was a brown wall with two white chevrons)
+      g.ellipse(cx - 7, 17 + bob, 3, 4, 'H', 1, 7);
+      g.ellipse(cx + 7, 17 + bob, 3, 4, 'H', 1, 8);
       g.ellipse(cx, 17 + bob, 5.5, 5.5, 'h', 1, 9);
       g.ellipse(cx, 13 + bob, 4, 2.5, 'h', 1, 10);
+      g.ellipse(cx, 18 + bob, 3, 3.5, 's', 0, 11);
       g.set(cx - 2, 16 + bob, 'k');
       g.set(cx + 2, 16 + bob, 'k');
-      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 'H', 3, 1.5);
+      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 's', 3, 1.5);
       // the tusks curve out and up either side of the trunk, swept across by the attack
       for (const sd of [-1, 1]) {
         const tx = cx + sd * 3,
