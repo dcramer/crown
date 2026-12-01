@@ -231,7 +231,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
-const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
+export const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 /**
