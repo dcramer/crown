@@ -39,7 +39,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 4 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
 2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 10% of its health.
-3. **Necromancy** (stage 4). Corpses lie for 40 s in a sim-side list with deterministic ids, despawned on game time. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
+3. **Necromancy** (built). Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`): a sim-side list in order of death with ids counting up, kept 40 s of game time; the summoned, the borrowed and the Wellwrought's wrought never enter it. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
 **Economy:** the shared flow economy, cheap to spend. **Night:** theirs. **Magic:** hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Bloodsworn Riders (Rune Trap). **Map twists:** they raid wagons and villages in the dark.
 
@@ -54,7 +54,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | `siege` | Skullflinger | Range 7, splash 1.6. |
 | `caster` | Hexer | Kesk's Loan (stage 4), Bloodrage, Kesk's Flies. |
 | `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
-| new | **Borrowed Dead** (stage 4) | Raised corpses: 50 hp, 40 s. |
+| `borrowed` | **Borrowed Dead** (built) | Raised corpses: 50 hp, 40 s, Light/Blade. |
 
 **Buildings and defences.** Drum Hall → Tusk Hold → Citadel.
 - **Storm Totem** (built; replaces the Brazier Tower as the Lookout's second upgrade, +50 aether). Every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last. Each strike costs 2 aether; with none it falls silent (`stormStrike` in `src/core/Tuskborn.ts`). It borrows the Brazier Tower's sprite until its own art lands; the arc effect is with fx-hud.

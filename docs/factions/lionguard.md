@@ -54,7 +54,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `siege` | Mangonel | Slower (shared range). |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
-| new | **Herald** (stage 4) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. |
+| `herald` | **Herald** (built; Barracks, needs the Keep, 600 gold) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. | It picks no fights of its own (`infiltrate` in `Lionguard.ts`; `findTarget` and the AI's focus-fire skip it). Not yet built: looking like the foe's own worker on their screen (a per-viewer model would have to keep the same height, or lockstep desyncs).
 | new | **Chapel Friar** (homage) | Converts a foe after a 6 s chant. Damage breaks it; champions, ultimates and monsters can't be turned. 40 hp. |
 
 **Buildings and defences.** Marshal's Hall → Keep → Castle, and the full tower line.
@@ -110,5 +110,6 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 
 | Stage 3a on main with the reach fix (c75870e), AI intel and the Thornwild buff (0470d01): Lion Knight and Old Tusk in; Knights shared hp, Halberdier 72, cleave 40%, Tuskborn blood 10%, Tusk Rider 100 hp | **27–20** | **23–25** | **30–17** |
 | Stage 3b: the Colossus of Saint Oswy and the Great Tusker in (AI lays the Colossus with four Serfs, raises a Tusker at the Citadel); AI reads only its side's intel | **21–26** | **27–19** | **29–19** |
+| Stage 4: Kesk's Loan (replacing Hex Bolt) and the Herald | **24–24** | **22–25** | **30–17** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).
