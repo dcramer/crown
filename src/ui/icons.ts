@@ -54,6 +54,64 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
   return url;
 }
 
+/**
+ * HUD art: the sprite cropped tight and enlarged by the largest whole number that fits the box
+ * (so every art pixel is the same size on screen), or shrunk smoothly when even 1:1 is too big
+ * (castles). `lg` (64×64) is for command buttons and chips, `xl` (112×104) for the portrait, `sm`
+ * (32×32) for lists.
+ * CSS may only show these at whole multiples of their size.
+ */
+const iconCache = new Map<string, string>();
+export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+  const id = `${kind}:${key}:${faction}:${team}:${size}`;
+  const hit = iconCache.get(id);
+  if (hit) return hit;
+  const src = portraitCanvas(kind, key, faction, team);
+  const d = src.getContext('2d')!.getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width,
+    y0 = src.height,
+    x1 = -1,
+    y1 = -1;
+  for (let y = 0; y < src.height; y++)
+    for (let x = 0; x < src.width; x++) {
+      const k = (y * src.width + x) * 4;
+      // skip buildings' dithered ground shadow (dark checkerboard pixels)
+      if (!d[k + 3] || (kind === 'building' && d[k] < 16 && d[k + 1] < 16 && (x + y) % 2 === 0)) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  const [W, H] = size === 'lg' ? [64, 64] : size === 'xl' ? [112, 104] : [32, 32];
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  if (x1 >= 0) {
+    const bw = x1 - x0 + 1,
+      bh = y1 - y0 + 1;
+    const o = out.getContext('2d')!;
+    const s = Math.floor(Math.min(W / bw, H / bh));
+    const k = s >= 1 ? s : Math.min(W / bw, H / bh);
+    o.imageSmoothingEnabled = s < 1;
+    const dw = Math.round(bw * k),
+      dh = Math.round(bh * k);
+    // units stand on the bottom edge; buildings are centred
+    o.drawImage(src, x0, y0, bw, bh, Math.round((W - dw) / 2), kind === 'unit' ? H - dh - 1 : Math.round((H - dh) / 2), dw, dh);
+    const od = o.getImageData(0, 0, W, H);
+    for (let i = 0; i < W * H; i++) {
+      if (!od.data[i * 4 + 3]) continue;
+      const [r, g, b] = grade(od.data[i * 4], od.data[i * 4 + 1], od.data[i * 4 + 2]);
+      od.data[i * 4] = r;
+      od.data[i * 4 + 1] = g;
+      od.data[i * 4 + 2] = b;
+    }
+    o.putImageData(od, 0, 0);
+  }
+  const url = out.toDataURL('image/png');
+  iconCache.set(id, url);
+  return url;
+}
+
 // ---------------------------------------------------------------------------
 // Command glyphs (SVG)
 

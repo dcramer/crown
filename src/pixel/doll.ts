@@ -10,24 +10,28 @@ export const INK = 0x171717;
 
 /** 4-step ramps, dark → light, all from (or built to match) the pack. */
 export const R = {
-  steel: [0x515151, 0x818181, 0xb1b1b1, 0xf4f4f4],
-  iron: [0x2e2e2e, 0x515151, 0x818181, 0xb1b1b1],
-  skin: [0x99703b, 0xbc8b4d, 0xd3a061, 0xe2ad6e],
-  // deeper, yellower than the grass so orcs stand out on the field
-  // olive-yellow: reads as orc skin but stays clear of the grass hues
-  orc: [0x5a501a, 0x847828, 0xac9e38, 0xd0c458],
+  // grim materials (docs/ART-DIRECTION.md): dull, dark, worn; no pure white. Warm ramps stay under
+  // toCyan's red-detection ratio (r < 1.45 g) so the team swap never catches them.
+  steel: [0x3a3d42, 0x646a72, 0x98a0a6, 0xd8dcd8],
+  iron: [0x222327, 0x3c3e44, 0x5e626a, 0x8a8e94],
+  skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
+  // sickly yellow-brown: reads as orc hide, and its hue sits below the grade's foliage band (which
+  // darkens greens with the grass), so the Horn don't sink into the field
+  orc: [0x463c22, 0x6c5e34, 0x948448, 0xbcaa62],
   // dark hide trousers/boots: separates orc legs from skin by value
-  hide: [0x2a221c, 0x423630, 0x5c4c40, 0x7a6656],
+  hide: [0x241c16, 0x3a2e24, 0x54443a, 0x70604e],
+  // the art pack's red: the placeholder the team swap keys on (never change these values)
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
-  wood: [0x50391c, 0x93674d, 0xbc8b4d, 0xd3a061],
-  leather: [0x50391c, 0x7a5434, 0x99703b, 0xbc8b4d],
-  cloth: [0x6e6a5e, 0x9a9484, 0xc8c0aa, 0xe8e0cc],
-  green: [0x2f5a2c, 0x3f7a3a, 0x5d9c56, 0x76ca6d],
-  purple: [0x4a2a5e, 0x6a3e86, 0x8c5aa8, 0xb07ccc],
-  bone: [0x9a9484, 0xc8c0aa, 0xe8e0cc, 0xf4f4f4],
-  gold: [0x99703b, 0xbc8b4d, 0xe8c560, 0xf4e4a0],
-  fur: [0x50391c, 0x6e4e30, 0x93674d, 0xbc8b4d],
-  dark: [0x171717, 0x2e2e2e, 0x515151, 0x818181],
+  wood: [0x3a2c1e, 0x5a4532, 0x75604a, 0x8e7a60],
+  leather: [0x2e2219, 0x4a3628, 0x634a36, 0x7c6048],
+  cloth: [0x4a463e, 0x67625a, 0x85806f, 0xa29c88],
+  green: [0x263424, 0x34462f, 0x46593c, 0x5a6e4a],
+  purple: [0x2e2236, 0x43324e, 0x5a4668, 0x735c82],
+  bone: [0x7a7466, 0xa09886, 0xc4baa0, 0xe0d6ba],
+  // tarnished brass, not candy gold
+  gold: [0x5a4422, 0x7e6030, 0xa08040, 0xbea060],
+  fur: [0x30261c, 0x4c3a2a, 0x68523c, 0x866c50],
+  dark: [0x141312, 0x2a2826, 0x46424a, 0x6a6470],
 };
 export type Ramp = number[];
 
@@ -191,9 +195,10 @@ function lift(rows: string[], left: boolean): string[] {
 
 /**
  * Legs for a walk cycle: frame 0 stand, 1 left foot lifted, 2 stand, 3 right foot lifted.
- * The last row is the foot line. `squat` drops the thigh row for short, stocky units.
+ * The last row is the foot line. `short` drops that many rows from the thigh down (1 for
+ * infantry, 2 for short, stocky units), keeping the hips, the stride and the feet.
  */
-export function legs(view: View, frame: number, build: Build = 'normal', squat = false): Part {
+export function legs(view: View, frame: number, build: Build = 'normal', short = 0): Part {
   const f = frame % 4;
   let rows: string[];
   if (view === 'side') {
@@ -203,6 +208,6 @@ export function legs(view: View, frame: number, build: Build = 'normal', squat =
     const stand = LEGS_FRONT[build];
     rows = f === 1 ? lift(stand, true) : f === 3 ? lift(stand, false) : stand;
   }
-  if (squat) rows = rows.filter((_, j) => j !== 1);
+  if (short) rows = rows.filter((_, j) => j < 1 || j > short);
   return part(Math.floor(rows[0].length / 2) - (view === 'side' ? 1 : 0), 0, ...rows);
 }

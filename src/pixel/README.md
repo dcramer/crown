@@ -2,9 +2,13 @@
 
 Every unit, building, tree and tile is **painted in code at native resolution**: one
 art pixel = one texel, rendered to a low-res frame and scaled up by whole numbers
-(3× on a 1080p screen). No texture filtering, no anti-aliasing, no gradients that
-aren't palette ramps. The target is the look of a mid-90s hand-pixelled RTS: chunky,
-saturated, readable at a glance, lit from the upper left.
+(2× on a 1080p screen, 1× at the widest zoom). No texture filtering, no anti-aliasing, no
+gradients that aren't palette ramps. Lit from the upper left.
+
+**The look is grim** (`docs/ART-DIRECTION.md`, which overrides anything below about
+brightness or saturation): dark values, colour only for team, blood, fire and magic, everything
+worn. New art should be drawn dark and dull to start with; the screen grade (`render/Renderer.ts`)
+and building weathering (`weather.ts`) finish the job but can't rescue candy colours.
 
 ## How sprites are painted
 

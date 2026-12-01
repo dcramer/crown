@@ -6,6 +6,7 @@
  */
 import type { BuildingKey, Faction } from '../core/defs';
 import { BUILDINGS } from '../core/defs';
+import { weather } from './weather';
 import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
@@ -117,7 +118,14 @@ function piece(p: Piece, team: number): Pix {
 }
 
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
+/** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
+  const r = paintRaw(f, k, stage, team, links);
+  if (stage === 'site' || k === 'oilpatch') return r;
+  return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
+}
+
+function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const size = BUILDINGS[k].size;
   const S = size * 16;
   if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: WALL_TOP };

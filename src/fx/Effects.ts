@@ -36,6 +36,35 @@ interface FloatText {
 const tmpV = new THREE.Vector3();
 
 
+/**
+ * A blood splat on the ground (docs/ART-DIRECTION.md: blood is one of the few things allowed
+ * colour): a dark pool with a few satellite drops, three dark-red steps, no outline.
+ */
+function bloodTexture(seed: number) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  let s = seed * 2654435761 >>> 0 || 1;
+  const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+  const blob = (x: number, y: number, r: number, col: string) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // pool: a few overlapping lobes, darker at the heart
+  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(70,14,12,0.95)');
+  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(48,8,8,0.95)');
+  // a wet highlight and spatter
+  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.6, 'rgba(120,32,26,0.9)');
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * Math.PI * 2,
+      d = 18 + rnd() * 10;
+    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, 'rgba(78,16,14,0.95)');
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 function bonesTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -108,6 +137,7 @@ export class Effects {
   private pi = 0;
   private scorchTex = makeScorchTexture();
   private bonesTex = bonesTexture();
+  private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
   onShake: (pos: THREE.Vector3, amount: number) => void = () => {};
   textLayer: HTMLElement | null = null;
@@ -117,7 +147,7 @@ export class Effects {
     private scene: THREE.Scene,
     private map: GameMap,
   ) {
-    for (const t of [this.scorchTex, this.bonesTex, this.rubbleTex]) t.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [this.scorchTex, this.bonesTex, this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
     this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
     this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
     this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
@@ -138,7 +168,7 @@ export class Effects {
       this.debris.push({ mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 });
     }
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 200; i++) {
       const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false }), undefined, 'decal');
       const mesh = new THREE.Mesh(pg, mat);
       mesh.visible = false;
@@ -238,7 +268,14 @@ export class Effects {
     for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: Math.cos(i) * 2, vy: 3, vz: Math.sin(i) * 2, life: 0.5, size: 0.35, r: 6, g: 1, b: 0.5 });
   }
   bones(pos: THREE.Vector3) {
+    // the body's blood soaks the ground under the bones
+    this.blood(pos, 2.2, 50);
     this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
+  }
+
+  /** A blood stain on the ground: from a fall (big, lasting) or a wound (small, brief). */
+  blood(pos: THREE.Vector3, size: number, life: number) {
+    this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
   rubble(pos: THREE.Vector3, size: number) {
     // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges
@@ -303,9 +340,15 @@ export class Effects {
       this.scene.add(m);
       this.sfx.push({ m, t: 0, life: 0.22, fps: 0, vy: 0, loop: false });
     }
-    for (let i = 0; i < (building ? 3 : 5); i++)
+    for (let i = 0; i < (building ? 3 : 2); i++)
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.1, 0.22), size: rand(0.07, 0.14), r: 2, g: 1.4, b: 0.7, gravity: 14 });
     if (building) this.dust(pos, 0.8);
+    else {
+      // a spray of dark blood that falls to the ground, and now and then a stain where it lands
+      for (let i = 0; i < 6; i++)
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.34, 0.46), g: 0.05, b: 0.04, a: 1, gravity: 16 });
+      if (Math.random() < 0.35) this.blood(new THREE.Vector3(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 14);
+    }
   }
 
   sparks(pos: THREE.Vector3, n = 4) {

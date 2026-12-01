@@ -5,7 +5,7 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
-import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
+import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -158,7 +158,7 @@ function sheepFrames(): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
-    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.4, 170), rot90(v[0]), tint(rot90(v[0]), 0.6)];
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
     frames.push(row);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
@@ -166,9 +166,11 @@ function sheepFrames(): MWFrames {
 
 // Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
 const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0xbc4e4e, T: 0xa43434, b: 0xd3a061, B: 0xbc8b4d, w: 0xf4f4f4, g: 0x818181, r: 0xbc4e4e, R: 0xa43434 };
+// A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
+// over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 const ORNITHOPTER = [
-  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '.kkkkkkbbkkkkkk.', 'kccccckbbkccccck', 'kTTTTTkbbkTTTTTk', '.kkkkkkbbkkkkkk.', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
-  ['................', '.......kk.......', '......kwwk......', '......kbbk......', '...kkkkbbkkkk...', '..kccckbbkccck..', '..kTTTkbbkTTTk..', '...kkkkbbkkkk...', '......kbbk......', '......kbbk......', '.....kkbbkk.....', '....kccbbcck....', '.....kkkkkk.....', '................', '................', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTcck..kccTk..', '...kkTckkcTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kcccckk..kkcccck', 'kTTTcckbbkccTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
 ];
 const BALLOON = [
   ['....kkkkkkkk....', '..kkrrrrrrrrkk..', '.krrrrwwwwrrrrk.', '.krrrwwwwwwrrrk.', 'krrrrwkwwkwrrrrk', 'krrrrwwwwwwrrrrk', '.krrrrwkkwrrrrk.', '.kRrrrwwwwrrrRk.', '..kRRrrrrrrRRk..', '...kkRRRRRRkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
@@ -183,7 +185,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
   const a = mk(rows[0]),
     b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
   const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.4, 170), tint(a, 0.7), tint(a, 0.5)]);
+  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.62, 64), tint(a, 0.7), tint(a, 0.5)]);
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
@@ -213,26 +215,30 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.4, 170) : i === 1 ? tint(rot90(body), 0.85) : tint(rot90(body), 0.6));
+          row.push(i === 0 ? tint(body, 0.62, 64) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
         }
       }
     frames.push(row);
   }
   const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
+  const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
+  // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size
+  return outlined(small(out), team);
 }
 
+/** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
+function small(m: MWFrames, phase = 1): MWFrames {
+  const frames = m.frames.map((r) => r.map((p) => shrink34(p, undefined, phase)));
+  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: shrunkIndex(m.ax, phase), ay: shrunkIndex(m.ay, phase) };
+}
+const outlined = (m: MWFrames, team: number): MWFrames => ({ ...m, frames: m.frames.map((r) => r.map((p) => teamOutline(p, team))) });
+
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
-  if (k === 'critter') return sheepFrames();
-  if (k === 'wagon') {
-    const s = wagonFrames(team);
-    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
-  }
+  // the sheep loses a back row, not a leg row
+  if (k === 'critter') return small(sheepFrames(), 3);
+  if (k === 'wagon') return outlined(wagonFrames(team), team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
-  if (engine) {
-    const s = siegeFrames(engine, team);
-    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
-  }
+  if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
     const s = shipFrames(f, k, team);
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
@@ -272,17 +278,19 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
         } else {
           // death: a white hit-flash, then the body keeled over, then darker
           const body = strip(d.walk[D], 0);
-          if (i === 0) row.push(tint(body, 0.4, 170));
+          if (i === 0) row.push(tint(body, 0.62, 64));
           else {
-            const lying = rot90(body);
-            row.push(i === 1 ? tint(lying, 0.85) : tint(lying, 0.6));
+            const foot = d.foot ?? C - 1;
+            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));
           }
         }
       }
     }
     frames.push(row);
   }
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+  const out = { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+  // dragons are big beasts, but not three soldiers tall
+  return outlined(k === 'air' ? small(out) : out, team);
 }
 
 /** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */

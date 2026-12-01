@@ -1,5 +1,6 @@
 /**
- * A 5×7 bitmap font so HUD text sits on the same pixel grid as the art. Text nodes
+ * A 5×7 bitmap font (capitals, digits, and lowercase with 2-row descenders) so HUD and dialog
+ * text sits on the same pixel grid as the art. Text nodes
  * inside marked HUD containers are swapped for crisp, cached <img> renderings.
  */
 const G: Record<string, string[]> = {
@@ -66,6 +67,32 @@ const G: Record<string, string[]> = {
   '>': ['#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...'],
   '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
   '*': ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
+  a: ['.....', '.....', '.###.', '....#', '.####', '#...#', '.####'],
+  b: ['#....', '#....', '####.', '#...#', '#...#', '#...#', '####.'],
+  c: ['....', '....', '.###', '#...', '#...', '#...', '.###'],
+  d: ['....#', '....#', '.####', '#...#', '#...#', '#...#', '.####'],
+  e: ['.....', '.....', '.###.', '#...#', '#####', '#....', '.###.'],
+  f: ['..##', '.#..', '####', '.#..', '.#..', '.#..', '.#..'],
+  g: ['.....', '.....', '.####', '#...#', '#...#', '#...#', '.####', '....#', '.###.'],
+  h: ['#....', '#....', '####.', '#...#', '#...#', '#...#', '#...#'],
+  i: ['#', '.', '#', '#', '#', '#', '#'],
+  j: ['..#', '...', '..#', '..#', '..#', '..#', '..#', '#.#', '.#.'],
+  k: ['#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#'],
+  l: ['##', '.#', '.#', '.#', '.#', '.#', '.#'],
+  m: ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
+  n: ['.....', '.....', '####.', '#...#', '#...#', '#...#', '#...#'],
+  o: ['.....', '.....', '.###.', '#...#', '#...#', '#...#', '.###.'],
+  p: ['.....', '.....', '####.', '#...#', '#...#', '#...#', '####.', '#....', '#....'],
+  q: ['.....', '.....', '.####', '#...#', '#...#', '#...#', '.####', '....#', '....#'],
+  r: ['....', '....', '#.##', '##..', '#...', '#...', '#...'],
+  s: ['....', '....', '.###', '#...', '.##.', '...#', '###.'],
+  t: ['.#..', '.#..', '####', '.#..', '.#..', '.#..', '..##'],
+  u: ['.....', '.....', '#...#', '#...#', '#...#', '#...#', '.####'],
+  v: ['.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  w: ['.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.'],
+  x: ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  y: ['.....', '.....', '#...#', '#...#', '#...#', '#...#', '.####', '....#', '.###.'],
+  z: ['.....', '.....', '#####', '...#.', '..#..', '.#...', '#####'],
   F1: [],
 };
 
@@ -116,11 +143,13 @@ export function pixelLogo(text: string, scale = 12): { url: string; w: number; h
 }
 
 export function pixelText(text: string, color: string, scale = 2): { url: string; w: number; h: number } {
-  const s = text.toUpperCase();
+  // mixed case: glyphs with no lowercase form fall back to their capital
+  const s = [...text].map((ch) => (G[ch] ? ch : ch.toUpperCase())).join('');
   const key = `${s}|${color}|${scale}`;
   const widths = [...s].map((ch) => (G[ch] ?? G['?'])[0].length);
   const w = widths.reduce((a, b) => a + b + 1, 0) + 1;
-  const h = 9;
+  // 7 rows above the baseline, 2 for descenders, a row of margin and the shadow
+  const h = 11;
   let url = cache.get(key);
   if (!url) {
     const c = document.createElement('canvas');
@@ -148,8 +177,8 @@ export function pixelText(text: string, color: string, scale = 2): { url: string
   return { url, w: w * scale, h: h * scale };
 }
 
-// menus and dialogs use real typefaces (Cinzel / Alegreya Sans); the pixel font is for the HUD
-const SEL = '.topbar, .console, .messages, .tip, .cmd, .status';
+// everything in game (HUD, game menu, manual, end screen) is pixel text; the title screen keeps Cinzel / Alegreya Sans
+const SEL = '.topbar, .console, .messages, .tip, .cmd, .status, .modal, .text-layer';
 
 /** Swap HUD text for pixel-font images, now and whenever the HUD rewrites itself. */
 export function pixelizeHud(root: HTMLElement) {

@@ -101,6 +101,85 @@ export function rot90(src: Pix): Pix {
   return p;
 }
 
+/**
+ * A body on the ground: the standing sprite turned on its side, flattened by the camera's tilt and
+ * lowered onto the foot line (a plain 90° turn left it standing sideways in mid-air). `pool`
+ * spreads a dark stain under it for the last death frame.
+ */
+export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
+  const r = rot90(src);
+  let y0 = r.h,
+    y1 = -1,
+    x0 = r.w,
+    x1 = -1;
+  for (let y = 0; y < r.h; y++)
+    for (let x = 0; x < r.w; x++)
+      if (r.px[y * r.w + x]) {
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+  const out = new Pix(src.w, src.h);
+  if (y1 < 0) return out;
+  const hh = y1 - y0 + 1;
+  const nh = Math.max(3, Math.round(hh * 0.62));
+  // centre the body on the cell, as the standing figure was
+  const dx = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0;
+  if (pool) {
+    const cx = (src.w - 1) / 2,
+      rx = (x1 - x0 + 1) / 2 + 1;
+    for (let y = foot - 1; y <= foot + 1; y++)
+      for (let x = 0; x < src.w; x++) if (((x - cx) / rx) ** 2 + ((y - foot) / 1.6) ** 2 <= 1) out.set(x, y, 0x40201a);
+  }
+  for (let ny = 0; ny < nh; ny++) {
+    const sy = y0 + Math.min(hh - 1, Math.round((ny * (hh - 1)) / (nh - 1)));
+    for (let x = x0; x <= x1; x++) {
+      const v = r.px[sy * r.w + x];
+      if (v) out.set(x + dx, foot - nh + 1 + ny, v & 0xffffff);
+    }
+  }
+  return out;
+}
+
+/**
+ * Pixel art at three-quarter size: every fourth row and column (index ≡ 1 mod 4) is dropped, after
+ * stripping the silhouette's ink so a dropped edge can't leave a gap, and the ink is drawn back on
+ * around the new silhouette. Internal ink lines and 2px details survive as 1–2px. Used to bring
+ * mounts, siege, dragons and critters into proportion with 12px infantry.
+ */
+export const shrinkKeep = (i: number, phase = 1) => i % 4 !== phase;
+/** Where row/column `i` of the source lands after `shrink34` (for anchors). */
+export const shrunkIndex = (i: number, phase = 1) => i - Math.floor((i + 3 - phase) / 4);
+/** `phase` picks which row of every four goes (move it to save a detail, e.g. a sheep's legs). */
+export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
+  const q = src.clone();
+  const has = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && !!src.px[y * q.w + x];
+  // strip the outline: ink pixels touching transparency
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const v = src.px[y * q.w + x];
+      if (v && (v & 0xffffff) === ink && (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1))) q.px[y * q.w + x] = 0;
+    }
+  // interior ink on a row or column about to go (eyes, visors, belts, seams) moves into the kept
+  // neighbour, so faces don't lose their eyes
+  const isInk = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && (q.px[y * q.w + x] & 0xffffff) === ink && !!q.px[y * q.w + x];
+  for (let y = 0; y < q.h; y++) {
+    if (shrinkKeep(y, phase) || y + 1 >= q.h) continue;
+    for (let x = 0; x < q.w; x++) if (isInk(x, y) && q.px[(y + 1) * q.w + x] && !isInk(x, y + 1)) q.px[(y + 1) * q.w + x] = q.px[y * q.w + x];
+  }
+  for (let x = 0; x < q.w; x++) {
+    if (shrinkKeep(x, phase) || x + 1 >= q.w) continue;
+    for (let y = 0; y < q.h; y++) if (isInk(x, y) && q.px[y * q.w + x + 1] && !isInk(x + 1, y)) q.px[y * q.w + x + 1] = q.px[y * q.w + x];
+  }
+  const xs = [...Array(q.w).keys()].filter((i) => shrinkKeep(i, phase)),
+    ys = [...Array(q.h).keys()].filter((i) => shrinkKeep(i, phase));
+  const out = new Pix(xs.length, ys.length);
+  ys.forEach((sy, y) => xs.forEach((sx, x) => (out.px[y * out.w + x] = q.px[sy * q.w + sx])));
+  out.outline(ink);
+  return out;
+}
+
 /** Swap the red team colours for cyan ones. */
 export function toCyan(src: Pix): Pix {
   const p = src.clone();

@@ -1,0 +1,363 @@
+# Crown art audit
+
+Written 2026-11-30, against `b58198d` (2× default at 1080p, 1× minimum zoom, unlimited selection).
+Every capture comes from `tools/audit/capture.mjs` (see `tools/audit/README.md`); the crops here
+are cut from those runs with `tools/audit/crop.py`. Items are ranked by how bad they look in
+normal play at 2× and 1×, worst first. **Status** says what this pass did about each; each
+section ends with the fix and an after capture taken at the same spot.
+
+| # | Problem | Where | Status |
+| --- | --- | --- | --- |
+| 1 | Horses and boars don't read as animals | `src/pixel/mounts.ts` (new) | Fixed |
+| 2 | Infantry too big for the tiles and buildings | `src/pixel/doll.ts`, `dollUnits.ts` | Fixed (superseded by #13) |
+| 3 | Command card: tiny icons, giant hotkeys, invisible disabled buttons | `HUD.ts`, `icons.ts`, `style.css` | Fixed |
+| 4 | Info panel: empty slab, mismatched group counts, clipped queue | `HUD.ts`, `style.css` | Fixed |
+| 5 | Two type systems; cheap mustard menu buttons; stale help text | `pixelFont.ts`, `style.css`, `HUD.ts` | Fixed |
+| 6 | Alerts and tooltips unreadable over the map | `style.css` | Fixed |
+| 7 | Death is a white flash and a sprite turned on its side | `mw.ts`, `mwUnits.ts` | Fixed |
+| 8 | Crown scout (ornithopter) reads as a "+" | `mwUnits.ts` | Fixed |
+| 9 | Terrain still cartoony (DESIGN §6) | `terrainPalette.ts` (new) | Palette ready; awaits wiring (see Handoff) |
+| 10 | Map letterboxed in black at 1× | `Renderer.ts`, map size | Open (256-map work on `main` fixes it) |
+| 11 | Only four views; diagonals reuse the side view | `mwUnits.ts` | Open |
+| 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Fixed |
+| 13 | Units out of scale with the map: soldiers as tall as trees | `dollUnits.ts`, `mwUnits.ts`, `mw.ts`, `trees.ts` | Fixed (trees await wiring) |
+| 14 | Cheerful, toy-like look overall; the user wants grim | everything; see `docs/ART-DIRECTION.md` | Fixed for units, buildings, effects, UI; terrain awaits wiring |
+| 15 | Sprites upside down after a partial terrain repaint | `PixelTerrain.ts` upload, `Renderer.ts` | Worked around; root cause reported |
+
+---
+
+## 1. Horses and boars don't read as animals (worst)
+
+The Knight's horse is a team-coloured box on four pegs: the caparison runs from withers to hocks,
+so the body has no barrel, chest or rump, and the legs are 3-pixel posts at the corners. The head
+is a stub tucked behind the rider's helmet; there's no neck. From the front it's a square. The walk
+cycle is two frames of the same posts shuffled one pixel. The boar is better (it has a snout and
+tusks) but is a brown capsule on the same posts, and its front view is a box. At 2× both read as
+furniture; at 1× the knight is a blue rectangle. The main menu blows the same sprite up as key
+art, so it's the first thing a player sees.
+
+![Knight, all facings, 6× of 1 art px](art-audit/01-knight-before.png)
+![Tusk Rider, all facings](art-audit/01-boar-before.png)
+![Main menu key art](art-audit/01-menu-knight-before.png)
+
+**Fix.** Both mounts moved to `src/pixel/mounts.ts` and were redrawn:
+
+- **Warhorse.** A bay destrier with an arched neck and a long head under a steel forehead plate. It has a deep chest, a tail and slender jointed legs (hocks bend back), and wears a team saddle-cloth instead of a full caparison.
+- **War-boar.** Humped and bristling, with a wedge head carried low, a pink snout and tusks.
+- **Legs.** Plotted per row from x positions, so the mounts walk in four poses (stand, stride, passing with a hoof lifted, opposite stride) in front, back and side views.
+- **Coat colour.** The coat stays below the red→team hue-swap threshold in `toCyan`, so it isn't recoloured.
+
+![Knight after](art-audit/01-knight-after.png)
+![Tusk Rider after](art-audit/01-boar-after.png)
+![Main menu after](art-audit/01-menu-knight-after.png)
+
+## 2. Infantry are too big
+
+A footman is 17–18 px tall on 16 px tiles, a head taller than a tile, and wider than a tile with
+its shield. In a crowd (the new unlimited selection) the army is a carpet of overlapping heads, and
+next to a 3×3 barracks (48 px) a soldier is a third of the building's height. Mounts, siege and
+ships are big on purpose and stay as they are.
+
+![Lineup at 2×](art-audit/02-lineup-2x-before.png)
+
+**Fix.** Infantry lose a leg row and a body row. `figure()` takes the row out of the torso, the
+weapon arm and robes, so a footman stands about 15 px instead of 17 (about 12% smaller). Heads keep their size, so units still read at
+1×. Squat workers and sappers drop one more leg row. Riders, mounts, siege and ships are unchanged.
+
+![Lineup at 2× after](art-audit/02-lineup-2x-after.png)
+
+## 3. Command card
+
+- Icons are drawn at 1:1 inside 80 px buttons, pushed to the left.
+- The hotkey letter is a 26 px glyph sitting on top of the icon's right side.
+- Disabled buttons (missing requirements) are near-black on near-black: you can't tell what they are.
+- "ESC" overflows the cancel button.
+- The 3×3 grid leaves a dead band under it.
+
+![Command card](art-audit/03-command-card-before.png)
+
+**Fix.**
+
+- The card is a raised 3×3 wing that mirrors the minimap, with square buttons.
+- Icons come from the new `cmdIcon()` in `icons.ts`: the sprite cropped tight and drawn at the largest whole-number scale that fits a 64 px box, shown 1:1.
+- The hotkey sits in a corner tab.
+- Unavailable commands are greyed but legible, and "Esc" fits.
+
+![Command card after](art-audit/03-command-card-after.png)
+
+## 4. Info panel
+
+- With nothing selected, the summary sits in a small box at the left of a 1,400 px slab, with the castle art floating at the right.
+- In the grouped panel (>12 units), the count digits jump from 26 px to 52 px depending on the number of digits ("12" small, "8" huge), and the portraits are tiny in big tiles.
+- In a building's training queue, the queue icons are clipped by the bottom of the screen.
+- With one unit selected, the portrait is small in a big frame and the full-width HP bar runs to the middle of the screen.
+
+![Grouped selection](art-audit/04-group-chips-before.png)
+![Training queue clipped](art-audit/04-queue-clipped-before.png)
+![Single unit](art-audit/04-single-before.png)
+
+**Fix.**
+
+- **Idle.** The crest, ledger and army roster sit in one row, and the production list (up to three jobs) sits on the right of the same panel.
+- **One unit or building.** A larger integer-scaled portrait; name, health, stats and description; and a side column for training progress, the queue (nothing clipped), mana and cargo.
+- **Chips and grouped chips.** All counts are the same size.
+
+![Grouped selection after](art-audit/04-group-chips-after.png)
+![Building with a queue after](art-audit/04-queue-after.png)
+![Single unit after](art-audit/04-single-after.png)
+
+## 5. Two type systems, cheap menu buttons
+
+The HUD uses the pixel font, but the game menu, field manual and end screens use Cinzel and
+Alegreya, which are smooth and anti-aliased. The menu buttons are flat saturated mustard with dark
+text, and they look like web form buttons. The field manual still says "Select (up to 9 units)".
+Its right column is half empty.
+
+![Game menu](art-audit/05-game-menu-before.png)
+![Field manual](art-audit/05-help-before.png)
+
+**Fix.**
+
+- **Font.** The pixel font gains lowercase letters with two-row descenders. Every word in the game uses it in mixed case: HUD, game menu, field manual, end screen, hover names and floating text. The title screen keeps Cinzel and Alegreya.
+- **Dialogs.** Text sits on dark wells inside the stone panel. Buttons are dark beveled slots: the primary one is gold-edged, the destructive ones are dark red.
+- **Field manual.** It no longer claims a nine-unit limit and explains grouped selections.
+- **Stylesheet.** One consolidated sheet (about 1,250 lines, by component) replaces about 2,600 lines of stacked override passes.
+
+![Game menu after](art-audit/05-game-menu-after.png)
+![Field manual after](art-audit/05-help-after.png)
+
+## 6. Alerts and tooltips over the map
+
+Alert lines ("Not enough food", "Our forces are under attack!") are pixel text with no backing:
+the red line is unreadable over grass. The command tooltip is fine but floats over the map without
+the HUD frame's edge.
+
+![Alerts](art-audit/06-messages-before.png)
+![Tooltip](art-audit/06-tooltip-before.png)
+
+**Fix.** Each alert sits on its own dark strip, and the tooltip is a framed board right above the
+command card that is sized to its text.
+
+![Alerts after](art-audit/06-messages-after.png)
+
+## 7. Death animation
+
+Death flashes the whole sprite white, then shows the standing sprite rotated 90°, first plain and
+then darkened. A rotated standing figure doesn't look like a body on the ground; at 2× it reads
+as a glitch, and in a big battle the field fills with sideways soldiers.
+
+![Death frames, every facing](art-audit/07-death-before.png)
+
+**Fix.** `fallen()` in `mw.ts` turns the body on its side, flattens it by the camera's tilt and
+lays it on the foot line, with a dark stain under it in the last frame. The hit flash is softer.
+
+![Death frames after](art-audit/07-death-after.png)
+
+## 8. Crown scout
+
+The ornithopter is drawn from straight above as a thin cross. Every other unit is drawn in the
+oblique view, so at 1× it reads as a "+" and at 3× as a weathervane.
+
+![Ornithopter](art-audit/08-ornithopter-before.png)
+
+**Fix.** Redrawn in the oblique view: a wooden hull with a glazed cockpit under canvas wings that
+beat between two frames.
+
+![Ornithopter after](art-audit/08-ornithopter-after.png)
+
+## 9. Terrain still cartoony
+
+`docs/DESIGN.md` §6 calls for a muted, naturalistic ground:
+
+- The grass is saturated mid-green.
+- The coast has a bright yellow-and-white outline.
+- Trees are one lollipop stamped in rows, each with a black outline.
+- The road is orange.
+
+Units and buildings compete with the ground instead of standing on it.
+
+![Terrain at 3×](art-audit/09-terrain-before.png)
+
+**Fix (partial, now a handoff).** `PixelTerrain.ts` belongs to the terrain rewrite on `main`, so this
+branch leaves it as it was and the grade lives in `src/pixel/terrainPalette.ts` (see Handoff below).
+The after capture was taken with the grade applied at the pixel write, `terrainGrade()`:
+
+- greens lean to olive and moss and lose a third of their saturation;
+- earth leans to umber;
+- the water loses some glare;
+- the black ink around trees, rocks and bushes becomes a deep shadow-green.
+
+The minimap's woods follow. The units now stand out from the ground.
+
+Still open, for after the elevation work on `main` lands:
+
+- ground-type blending (heath, scree, snow);
+- slope shading;
+- forest species and depth;
+- reeds and river banks.
+
+![Terrain at 3× after](art-audit/09-terrain-after.png)
+
+## 10. Black letterbox at 1×
+
+The 96×96 map is 1,536 px wide at 1×, narrower than a 1080p screen, so the view shows black bars.
+The 256×256 map on `main` removes it; nothing to do here.
+
+![Spectate at 1×](art-audit/10-1x-letterbox-before.png)
+
+## 11. Four views
+
+Units have front, back and side views; the eight headings snap to them, so the three east
+headings share one picture. Warcraft-like readability is fine with this, but turning is a hard
+cut. Drawing ¾ views for every unit is a large job; left open.
+
+## 12. Overlay text
+
+The hover name over a unit is drawn on the overlay canvas in Alegreya, at a fractional size that
+blurs, next to pixel-crisp HP bars.
+
+**Fix.** Hover names are pixel-font images drawn on whole pixels.
+
+## 13. Units out of scale with the map
+
+At 1× a soldier was about 15–17 px tall, the height of a tree (one 16 px tile) and half a farm. The
+knight's horse was 26 px long. People stood as tall as trees and nearly a third of a house.
+
+**Fix.** Targets: a soldier about 12 px, a mount 18–20 px long, and a tree about twice a man.
+
+- **Infantry.** `figure()` builds infantry from the full doll minus:
+  - a head row (the helmet or hat row);
+  - two body rows, plus matching rows from the arm, robe and shield;
+  - the thigh and shin rows;
+  - up to five rows of bare haft from long weapons (`trimShaft`).
+
+  The longbow is 13 rows. Heads stay big, so units still read at 1×.
+- **Mounts, siege, dragons and sheep.** `shrink34()` in `mw.ts` takes the full-size frame to three-quarter size:
+  - it strips the silhouette ink, drops every fourth row and column, then draws the ink back on;
+  - mounted units are drawn on the full doll and then shrunk, so the rider shrinks with the horse;
+  - the sheep drop a different row phase so their legs survive.
+
+  Ships and the scouts keep their size.
+- **Trees.** New stamps in `src/pixel/trees.ts` are 26–28 px tall with crowns 18–22 px wide. They are not in the game yet (see Handoff).
+- **Buildings.** Unchanged: next to a 12 px man, a 2×2 farm (32 px) and a 4×4 hall (64 px) now read as buildings people live in. No bump needed.
+- **Props.** Bushes are 6–7 px (half a man), boulders and stumps smaller. Run through `gradeStamp()` they sit in the land.
+
+Sizes at 1× (opaque bounding box with outline; `node tools/audit/measure.mjs`):
+
+| Unit | Before (front / side) | After |
+| --- | --- | --- |
+| Footman / marauder | about 17 tall (15 after #2) | 18×14 / 21×16 (helm crest and horns above a 12 px body) |
+| Archer, worker, sapper | 15–17 tall | 12×14, 13×13, 13×12 |
+| Magus, hexer | 21–23 tall with staff | 12×19 (staff tip above the head) |
+| Knight / Tusk Rider, side | 29×30 / 28×28 | 22×23 / 21×21 (horse body about 20 long) |
+| Mangonel, side | 30×30 | 23×22 |
+| Dragon, side | 31×17 | 24×14 |
+| Sheep, side | 14×11 | 10×9 |
+
+Proportions gallery (`/?gallery=pixel&proportions`). From left: footman, longbowman, serf, knight, marauder, Tusk Rider, mangonel; the old pack tree, then the new trees (three broadleaf, autumn, two conifers, dead) and a 5×3-tile wood; bush, bush, boulder, stump; farm, town hall, Horn farm, barracks. The tile grid is 16 px.
+
+![Proportions at 2×, before](art-audit/13-proportions-2x-before.png)
+![Proportions at 2×, after](art-audit/13-proportions-2x-after.png)
+![Proportions at 1× (shown 2×), before](art-audit/13-proportions-1x-before.png)
+![Proportions at 1× (shown 2×), after](art-audit/13-proportions-1x-after.png)
+
+The same scene in game (`scale-1x/2x/3x` in `capture.mjs`): a soldier and a knight by a farm and the town hall. The trees here are still the old pack trees, because the terrain renderer doesn't use `trees.ts` yet. For the old in-game sizes, see the lineup capture in #2.
+
+![In game at 3×](art-audit/13-scale-3x-after.png)
+![In game at 2×](art-audit/13-scale-2x-after.png)
+![In game at 1× (shown 3×)](art-audit/13-scale-1x-after.png)
+
+## 14. The grim pass
+
+The user: "Lots of stuff just looks dumb. You can do better pixel art than this. You can do a more
+grim visual art style." The rules are in `docs/ART-DIRECTION.md`: dark values, colour earned (team,
+blood, fire, magic), everything worn, no toy shapes. This is done on top of `main` at `386ae41`
+(256 map, mountains, flow economy), merged into this branch.
+
+- **Screen grade** (`Renderer.ts`, with `grade()` its CPU twin for HUD canvases):
+  - desaturates the world but spares team hues, fire and magic;
+  - lowers the midtones;
+  - cools the shadows and warms the light toward dull amber;
+  - darkens foliage a step below what stands on it;
+  - adds a vignette.
+
+  Bright foliage no longer counts as a "glow" to keep.
+- **Units:**
+  - **Proportions.** Every figure is drawn on the full doll (about three heads tall) and shrunk whole to three-quarter size, so soldiers are lean and armoured instead of big-headed toys. Interior ink (eyes, visors, belts) survives the shrink.
+  - **Materials** (`doll.ts`): dull steel with a bright edge, weathered skin, undyed wool, tarnished brass, darker leather and fur. Orc skin is a sickly yellow-brown that stays out of the grade's foliage band.
+  - **Lift.** Unit sprites are drawn 16% brighter before the grade, so armies read off the dark ground.
+- **Buildings** (`weather.ts`, applied to every building and neutral site):
+  - whole team-painted roofs become slate (Lionguard) or tar (Tuskborn) with a team ridge; banners keep their colour;
+  - pale stone becomes granite, yellow timber turns grey-brown, and no pure white is left;
+  - soot streaks run from the eaves, mud and grime climb the foot of the walls, with moss and stains.
+- **Effects:** hits on units throw a dark blood spray that sometimes stains the ground, and every fallen body leaves a pool under its bones.
+- **Props:** lichen-dark granite and dark olive scrub with berries and heather (no white blossoms), edged in shadow-green.
+- **UI:**
+  - the chrome is blackened, riveted iron plate (Lionguard) or charred planks bound in iron (Tuskborn);
+  - tarnished brass replaces bright gold, and text is bone-white;
+  - the title menu matches.
+
+![Base at 2×, before](art-audit/14-base-before.png)
+![Base at 2×, after](art-audit/14-base-after.png)
+![Units at 3×, before](art-audit/14-units-before.png)
+![Units at 3× (shown 2×), after](art-audit/14-units-after.png)
+![Battle, before](art-audit/14-battle-before.png)
+![Battle, after](art-audit/14-battle-after.png)
+![HUD, before](art-audit/14-hud-before.png)
+![HUD, after](art-audit/14-hud-after.png)
+![Title, before](art-audit/14-menu-before.png)
+![Title, after](art-audit/14-menu-after.png)
+
+**What still looks wrong, and why:** the trees are still the art pack's lime lollipops, and the
+coast still has its pale outline. Both are painted in `PixelTerrain.ts`, which the terrain session
+on `main` owns. The grim trees (`trees.ts`) and ground ramps (`terrainPalette.ts`, now darker)
+are ready for it (see Handoff).
+
+## 15. Upside-down sprites after a terrain repaint
+
+`PixelTerrain.upload()` sets `UNPACK_FLIP_Y_WEBGL` with a raw `gl.pixelStorei`, behind three.js's
+state cache. Every sprite sheet uploaded afterwards (any unit type seen for the first time after a
+building trampled the ground) came out upside down, floating above its shadow. `GameRenderer.render()`
+now re-syncs the flag each frame. The root cause (use `renderer.state.pixelStorei` in `upload()`)
+is reported to the terrain session.
+
+## Handoff to the terrain renderer
+
+Nothing below is wired in on this branch (`PixelTerrain.ts` is untouched relative to `b58198d`).
+
+**`src/pixel/trees.ts`**
+- `treeStamps(): Stamp[]`: standalone trees, each a `Pix` of 28×32 with anchor `(ax 14, ay 29)` on the centre of the tree's tile at the foot of the trunk.
+  - Order: broadleaf oak, ash and elm; autumn oak; two conifers; a dead tree.
+  - Art is about 22 px wide and 26–28 px tall, and includes a dithered cast shadow to the lower right.
+  - There is no black outline. Stamps overlap neighbouring tiles, so a repaint after felling a tree must redraw about a tile around it.
+- `crownStamps(): Stamp[]`: the three broadleaf crowns and a conifer, with no trunk or shadow, same size and anchor.
+  - Use them for tiles inside a wood: stamp one per forest tile in north→south order, so crowns overlap into a canopy.
+  - Use `treeStamps()` on the wood's south edge and for lone trees.
+  - Suggested mix: conifers on the heights, broadleaf in the vales, the odd dead tree and clearing.
+
+**`src/pixel/terrainPalette.ts`**
+- `GROUND` gives 4-step dark→light ramps: `meadow`, `moss`, `heath` (ochre dry grass), `litter` (leaf litter), `dirt` (umber roads), `mud`, `sand`, `wetSand`, `scree` and `snow`.
+- `WATER.depth`: shallow→deep bands. `WATER.foam`: a soft lip and clumps that replace the white outline. `WATER.reeds`: stem and head colours.
+- `CANOPY`: `broadleaf`, `conifer`, `autumn`, `dead`, `bark` (used by `trees.ts`).
+- `HIGH` covers the high ground and crossings on `main`'s painter:
+  - `mountain`: 7 steps, a drop-in for the height-field painter's `MT` ramp;
+  - `snow`: 3 steps, which replace the pure-white summit colours;
+  - `cliff` (4 steps) with `cliffCrack` and `cliffLip` (2 steps), for the south-facing rock faces and their rim;
+  - `timber` (4 steps) with `timberSeam`, for bridge decks and rails, replacing the orange planks;
+  - `marsh` (4 steps), `marshPool` (3 steps) and `reed` (stem, head), for the marsh.
+- `terrainGrade(c, isWater)`: pulls any existing colour (pack tiles, the old tree stamps) into the muted look.
+  - Greens lean to olive at about two-thirds saturation, and earth leans to umber.
+  - Water loses some glare.
+  - Neutral black ink becomes a deep shadow-green.
+  - The cheapest wiring is to call it inside `put()`. That is exactly what the #9 after capture shows: `const [r, g, b] = terrainGrade(c, water)` in place of `rgb(c)`.
+- `gradeStamp(p)`: the same grade for a whole stamp (bushes, boulders, stumps from `props.ts`).
+
+**HUD**: the minimap paints woods as `grade(70, 104, 56)` (`HUD.ts`, `renderTerrain`) to match the canopy olive.
+
+## Still open, next most severe
+
+1. **Terrain**: wire in `trees.ts` and `terrainPalette.ts` (Handoff), then the structural half of §9.
+2. **Four views** (#11): ¾ views for every unit.
+3. **Building portraits at 1×**: in the portrait and on the command card, buildings over 52 px tall fall to 1× in their box (barracks, castles), so they look small next to units drawn at 3–6×.
+4. **Building scale**: the hall and keep dwarf the 3×3 production buildings. Worth a pass once the 256-map spacing is in.
+5. **Group chips by role**: the grouped panel sorts by count. Sorting by role (melee, ranged, siege) would match how players think.

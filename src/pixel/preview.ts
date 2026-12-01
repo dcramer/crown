@@ -4,7 +4,12 @@ import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 import { crownTownHall } from './hero';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
-import { teamed } from './mw';
+import { cell, teamed } from './mw';
+import { boulderStamps, bushStamps, stumpStamps } from './props';
+import { crownStamps, treeStamps } from './trees';
+import { GROUND, gradeStamp } from './terrainPalette';
+import { Pix as PixC } from './Pix';
+import type { Pix } from './Pix';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch'];
@@ -44,6 +49,38 @@ export function pixelPreview(container: HTMLElement) {
     for (const n of ['cyan-sword', 'orc']) r.appendChild(unitFrames(n === 'orc' ? 'horn' : 'crown', 'melee', n === 'orc' ? 1 : 0).frames[0][0].toCanvas(0, scale));
     return;
   }
+  if (q.has('proportions')) {
+    proportions(container, row);
+    return;
+  }
+  if (q.has('sheet')) {
+    // contact sheet: every facing (rows) × every frame of every action (columns), per unit
+    const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+    for (const f of factions) {
+      const team = f === 'crown' ? 0 : 1;
+      for (const k of units.length ? units : ALL_UNITS) {
+        const e = unitFrames(f, k, team);
+        const sets = e.spec.frames ?? [];
+        const head = row(`${f} ${k}`);
+        head.style.fontWeight = 'bold';
+        const lbl = document.createElement('div');
+        lbl.textContent = sets.map((s) => `${s.action}${s.carry ? '/' + s.carry : ''}×${s.n}`).join('  ');
+        head.appendChild(lbl);
+        for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) {
+          const r = row(DIRS[dir]);
+          let col = 0;
+          for (const s of sets) {
+            const g = document.createElement('div');
+            g.style.cssText = 'display:flex;gap:1px;padding:2px;background:rgba(0,0,0,.12);margin-right:6px';
+            for (let i = 0; i < s.n; i++) g.appendChild(e.frames[dir][col + i].toCanvas(team, scale));
+            col += s.n;
+            r.appendChild(g);
+          }
+        }
+      }
+    }
+    return;
+  }
   if (q.has('hero')) {
     const r = row('hero vs compound');
     r.appendChild(crownTownHall().toCanvas(0, scale));
@@ -70,4 +107,99 @@ export function pixelPreview(container: HTMLElement) {
       }
     }
   }
+}
+
+/**
+ * Proportions check (?gallery=pixel&proportions): units, trees, props and buildings standing on one
+ * ground line over grass with a 16px tile grid, drawn at 1×, 2× and 3×, so their sizes can be
+ * compared the way they meet in game.
+ */
+function proportions(container: HTMLElement, row: (label: string) => HTMLDivElement) {
+  type Item = { c: HTMLCanvasElement; ay: number; ax?: number };
+  const unit = (f: Faction, k: UnitKey, dir = 2): Item => {
+    const team = f === 'crown' ? 0 : 1;
+    const e = unitFrames(f, k, team);
+    return { c: e.frames[dir][0].toCanvas(team), ay: e.spec.ay };
+  };
+  const bld = (f: Faction, k: BuildingKey): Item => {
+    const p = paintMW(f, k, 'built', f === 'crown' ? 0 : 1).pix;
+    return { c: p.toCanvas(f === 'crown' ? 0 : 1), ay: p.h - 1 };
+  };
+  const stamp = (p: Pix, ay: number, ax?: number): Item => ({ c: p.toCanvas(), ay, ax });
+  // a 5×3-tile wood: one crown per tile, stamped north→south so they overlap into a canopy
+  const wood = (): Item => {
+    const cs = crownStamps();
+    const ts = treeStamps();
+    const p = new PixC(5 * 16 + 12, 3 * 16 + 24);
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 5; c++) {
+        // the south row shows trunks; inside the wood only crowns
+        const st = r === 2 ? ts[(c * 7) % 3] : cs[(r * 5 + c * 3) % cs.length];
+        p.blit(st.pix, 6 + c * 16 + 8 - st.ax, 24 + r * 16 + 8 - st.ay);
+      }
+    return { c: p.toCanvas(), ay: p.h - 9 };
+  };
+  const items: (Item | number)[] = [
+    unit('crown', 'melee', 0),
+    unit('crown', 'ranged', 0),
+    unit('crown', 'worker', 0),
+    unit('crown', 'cavalry'),
+    unit('horn', 'melee', 0),
+    unit('horn', 'cavalry'),
+    unit('crown', 'siege'),
+    6,
+    stamp(cell('trees', 1, 0), 15),
+    ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
+    wood(),
+    4,
+    // props as they would be painted, through the terrain grade
+    ...bushStamps().slice(0, 2).map((p) => stamp(gradeStamp(p), 15)),
+    ...boulderStamps().slice(0, 1).map((p) => stamp(gradeStamp(p), 15)),
+    ...stumpStamps().slice(0, 1).map((p) => stamp(gradeStamp(p), 15)),
+    6,
+    bld('crown', 'farm'),
+    bld('crown', 'hall'),
+    bld('horn', 'farm'),
+    bld('crown', 'barracks'),
+  ];
+  const ground = 120;
+  let W = 8;
+  for (const it of items) W += typeof it === 'number' ? it : it.c.width + 2;
+  const H = ground + 12;
+  const scene = document.createElement('canvas');
+  scene.width = W;
+  scene.height = H;
+  const ctx = scene.getContext('2d')!;
+  // muted meadow from the terrain palette, lightly dithered
+  const m = GROUND.meadow.map((c) => '#' + c.toString(16).padStart(6, '0'));
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      ctx.fillStyle = m[h - Math.floor(h) < 0.12 ? 1 : h - Math.floor(h) > 0.94 ? 3 : 2];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  // tile grid
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, H);
+  for (let y = ground + 1 - 16 * 7; y < H; y += 16) ctx.fillRect(0, y, W, 1);
+  let x = 8;
+  for (const it of items) {
+    if (typeof it === 'number') {
+      x += it;
+      continue;
+    }
+    ctx.drawImage(it.c, x, ground - it.ay);
+    x += it.c.width + 2;
+  }
+  for (const s of [1, 2, 3]) {
+    const r = row(`${s}×`);
+    const c = document.createElement('canvas');
+    c.width = W * s;
+    c.height = H * s;
+    const cx = c.getContext('2d')!;
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(scene, 0, 0, W * s, H * s);
+    r.appendChild(c);
+  }
+  void container;
 }

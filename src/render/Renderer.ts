@@ -39,6 +39,9 @@ export class PixelCamera extends THREE.OrthographicCamera {
   }
 }
 
+/** The grim stage of the screen grade: how much saturation the world keeps, the midtone power, the vignette. */
+export const GRIM = { keep: 0.5, mid: 1.22, vignette: 0.42 };
+
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -72,7 +75,9 @@ export class GameRenderer {
     this.scene.add(sun);
 
     this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
-    // final grade: pull the pack's candy greens toward an earthier, Warcraft-like tone
+    // final grade (docs/ART-DIRECTION.md): the pack's candy hues pulled earthy, then the grim
+    // stage: desaturation that spares team colours, fire and magic, a lower midtone curve, cold
+    // shadows and warm light, a soft vignette. grade() in pixel/palette.ts is its CPU twin.
     this.blitMat = new THREE.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
@@ -85,13 +90,16 @@ export class GameRenderer {
         uBlueVal: { value: 0.86 },
         uTanSat: { value: 0.95 },
         uTanVal: { value: 0.95 },
-        uContrast: { value: 1.2 },
-        uSat: { value: 1.1 },
+        uContrast: { value: 1.12 },
+        uSat: { value: 1.0 },
         uGamma: { value: 1.12 },
+        uKeep: { value: GRIM.keep },
+        uMid: { value: GRIM.mid },
+        uVig: { value: GRIM.vignette },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig;
         vec3 rgb2hsv(vec3 c){
           vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
           vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -127,6 +135,27 @@ export class GameRenderer {
           // deeper shadows, brighter lights: an S-ish curve around mid-grey
           c = pow(c, vec3(uGamma));
           c = (c - 0.5) * uContrast + 0.5;
+          c = clamp(c, 0.0, 1.0);
+          // ---- grim stage ----
+          vec3 g2 = rgb2hsv(c);
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          // what keeps its colour: team blue and red, fire, magic glows
+          float vivid = smoothstep(0.38, 0.62, g2.y);
+          float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * vivid;
+          // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
+          float leafy = band(g2.x, 0.15, 0.45);
+          float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
+          float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
+          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep));
+          // foliage and grass sit lower still: the land is darker than what stands on it
+          c *= 1.0 - 0.16 * leafy * sat;
+          // a lower midtone curve: the world lives in the bottom half of the range
+          c = pow(c, vec3(uMid));
+          // cold shadows, dull-amber light
+          c *= mix(vec3(0.84, 0.93, 1.05), vec3(1.06, 1.0, 0.88), smoothstep(0.12, 0.7, lum));
+          // vignette
+          vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
+          c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
     });
@@ -182,6 +211,13 @@ export class GameRenderer {
 
   render(_dt: number) {
     const r = this.renderer;
+    // Keep three.js's cached UNPACK_FLIP_Y in step with the GL context. A raw gl.pixelStorei call
+    // (the terrain's partial texture upload) left the flag off while three still believed it on,
+    // so every sprite sheet uploaded afterwards came out upside down. Setting both to one known
+    // value each frame lets three set it correctly for the next upload.
+    const gl = r.getContext();
+    r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     r.info.autoReset = false;
     r.info.reset();
     r.setRenderTarget(this.rt);

@@ -6,6 +6,7 @@
  */
 import { Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
+import { BOAR, HORSE, MOUNT_CELL } from './mounts';
 
 export type Act = 'walk' | 'attack';
 
@@ -29,21 +30,20 @@ export interface FigureSpec {
   /** Long robe: legs hidden, hem drawn instead (anchored at the bottom centre, on the foot line). */
   robe?: Part;
   /**
-   * Ridden beast: per-view parts with two walk poses; the rider sits on its back, its waist `seat`
+   * Ridden beast (mounts.ts): per-view parts with a walk cycle (pose 0 is the stand); the rider sits on its back, its waist `seat`
    * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front).
    */
-  mount?: { down: [Part, Part]; up: [Part, Part]; side: [Part, Part]; fore?: Partial<Record<View, Part>>; seat: number };
+  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
 }
 
 /** Infantry cell. */
 export const CELL = 24;
-/** Mounted units get a bigger cell so the beast (and the rider on it) stands half a head over infantry. */
-export const MOUNT_CELL = 32;
+export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
@@ -51,19 +51,33 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   const cx = size / 2;
   const foot = size - 2;
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, s.squat);
+  // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
+  // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
+  // Riders keep the full doll; the whole mounted frame is shrunk afterwards (mwUnits.ts).
+  // `compact` is the old way to a 12px soldier (cutting head, body and leg rows), which made
+  // big-headed toys. Infantry now keep the full doll's proportions and are shrunk whole to three
+  // quarters afterwards (mwUnits.ts), like mounts; `compact` stays for any caller that wants it.
+  const small = !!opts?.compact && !mounted;
+  const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
-  const torso = s.torso[view];
+  const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
+  const arm = small ? shorter(s.arm, [2], 5) : s.arm;
+  const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
+  const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
   const neck = torsoY - 1;
-  if (mounted) d.put(s.mount![view][act === 'walk' ? frame % 2 : 0], cx, size - 1, m, 0);
+  if (mounted) {
+    const poses = s.mount![view];
+    d.put(poses[act === 'walk' ? frame % poses.length : 0], cx, size - 1, m, 0);
+  }
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const weapon = s.weapon?.[swing < 0 ? 0 : swing];
+  const weaponP = s.weapon?.[swing < 0 ? 0 : swing];
+  const weapon = weaponP && small ? trimShaft(weaponP, 5) : weaponP;
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
-  const handY = torsoY + s.arm.ay;
+  const handY = torsoY + arm.ay;
   const handF = { x: cx + hx, y: handY };
   const handB = { x: cx - 1 - hx, y: handY };
   const handS = { x: cx + 3, y: handY };
@@ -71,13 +85,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
 
   // back-most first
   // seen from behind, the weapon is the front view's mirror image
-  if (view === 'up' && s.weapon) d.put(s.weapon[0], handB.x, handB.y, m, 0, true);
+  if (view === 'up' && s.weapon) d.put(small ? trimShaft(s.weapon[0], 5) : s.weapon[0], handB.x, handB.y, m, 0, true);
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
-  if (view === 'side' && s.shield) d.put(s.shield.side, cx - 3, torsoY + 1, m, 0);
+  if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(s.robe, cx, foot, m, 1);
+  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
   else d.put(leg, cx, legY, m, 1);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
@@ -85,24 +99,62 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the weapon shares its arm's group: a 1px haft or blade crossing the arm would otherwise ink
   // over the whole limb at this size
   if (view === 'down') {
-    d.put(s.arm, handF.x, handF.y, m, 3);
+    d.put(arm, handF.x, handF.y, m, 3);
     if (weapon) d.put(weapon, handF.x, handF.y, m, 3);
-    if (s.shield) d.put(s.shield.front, cx - hx, torsoY + 1, m, 4);
+    if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
-    if (s.shield) d.put(s.shield.front, cx + hx - 1, torsoY + 1, m, 4);
+    if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the
   // front view, so it is mirrored here to face forward
   const front = swing >= 0;
   if (view === 'side') {
-    d.put(reach(s.arm), handS.x, handS.y, m, front ? 6 : 4.4);
+    d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
-  d.put(s.head[view], cx, neck, m, 5);
+  d.put(headP, cx, neck, m, 5);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
   return d.render({ volume: true });
+}
+
+/**
+ * A part with the `drop` rows removed, if it has at least `min` rows (the anchor row moves up by
+ * the rows cut above it). Used to take rows out of infantry heads, bodies, arms, robes and shields.
+ */
+const shortCache = new WeakMap<Part, Map<string, Part>>();
+function shorter(p: Part, drop: number[], min: number): Part {
+  if (p.rows.length < min) return p;
+  let m = shortCache.get(p);
+  if (!m) shortCache.set(p, (m = new Map()));
+  const k = drop.join(',');
+  let r = m.get(k);
+  if (!r) {
+    r = part(p.ax, p.ay - drop.filter((j) => j < p.ay).length, ...p.rows.filter((_, j) => !drop.includes(j)));
+    m.set(k, r);
+  }
+  return r;
+}
+
+/**
+ * A long weapon cut down by up to `n` rows of bare haft (rows that are a single pixel wide),
+ * taken from below the grip first, so spears, staves and bows suit a 12px soldier.
+ */
+const shaftCache = new WeakMap<Part, Part>();
+function trimShaft(p: Part, n: number): Part {
+  if (p.rows.length < 10) return p;
+  let r = shaftCache.get(p);
+  if (!r) {
+    const bare = (row: string) => row.replace(/\./g, '').length === 1;
+    const below = p.rows.map((row, j) => j).filter((j) => j > p.ay && bare(p.rows[j]));
+    const above = p.rows.map((row, j) => j).filter((j) => j < p.ay - 1 && bare(p.rows[j])).reverse();
+    // keep a pixel or two of haft below the hand, take the rest from the middle of the upper haft
+    const cut = [...below.slice(1), ...above.slice(Math.floor(above.length / 3))].slice(0, n);
+    r = part(p.ax, p.ay - cut.filter((j) => j < p.ay).length, ...p.rows.filter((_, j) => !cut.includes(j)));
+    shaftCache.set(p, r);
+  }
+  return r;
 }
 
 /** The weapon arm in profile: the hanging arm bent forward at the elbow, still anchored at the hand. */
@@ -143,24 +195,24 @@ const spear: [Part, Part, Part] = [
   P(5, 1, '...........w.', 'dddddddddttww', '...........w.'),
 ];
 /**
- * A longbow taller than its archer (18 rows), in profile facing right: wood bowed forward, string
+ * A longbow as tall as its archer (13 rows), in profile facing right: wood bowed forward, string
  * behind. `pull` draws the string back to the chest; `arrow` nocks one. The rest pose is mirrored so
  * the wood faces outward in the front view (profile views mirror it back).
  */
 function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
-  const n = 18;
+  const n = 13;
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
     const b = e === 0 ? 2 : e === 1 ? 3 : e <= 3 ? 4 : 5;
-    const st = pull ? Math.round((Math.abs(r - 9) / 9) * 2) : 2;
+    const st = pull ? Math.round((Math.abs(r - (n - 1) / 2) / ((n - 1) / 2)) * 2) : 2;
     const row = Array(8).fill('.');
     if (e > 0) row[st] = 'c';
     row[b] = 'd';
-    if (arrow && r === 9) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
+    if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 11, ...rows);
+  return P(mirror ? 2 : 5, 8, ...rows);
 }
 const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
@@ -404,165 +456,14 @@ export const BLASTKIN: FigureSpec = {
 // ---------------------------------------------------------------------------
 // Horn Tusk Rider: a marauder on a bristling war-boar
 
-/** Mount rows drawn in canvas columns (x = 0..MOUNT_CELL-1); `top` = canvas row of the first string. */
-const onCanvas = (top: number, ...rows: string[]): Part => part(MOUNT_CELL / 2, MOUNT_CELL - 1 - top, ...rows);
-/** Front/back mount rows, centred: each row is padded to `w` columns about the cell centre. */
-const centred = (top: number, ...rows: string[]): Part => onCanvas(top, ...rows.map((r) => '.'.repeat(MOUNT_CELL / 2 - r.length / 2) + r));
-
-const boarSide = (stride: number): Part =>
-  onCanvas(
-    16,
-    '.............F..F..F............',
-    '.........F.FFFFFFFFFF...........',
-    '......FFffffffffffffffff........',
-    '....Fffffffbbbbbbbbbfffff.......',
-    '....fffffffttttlltttffffff......',
-    '...ffffffffttttlltttfffffff.....',
-    '...ffffffffttttlltttfffffff.....',
-    '...ffffffffnnnnbbnnnfffffff.....',
-    '...ffffffffffffffffffffffff.....',
-    '....fffffffffffffffffffffff.....',
-    '.....fffffffffffffffffffff......',
-    ...(stride
-      ? ['......fff.FF.......FF..fff......', '.....fff...FF.....FF....fff.....', '....fff....FF.....FF.....fff....', '....hhh....HH.....HH.....hhh....']
-      : ['......fff.FF.......FF.fff.......', '......fff.FF.......FF.fff.......', '......fff.FF.......FF.fff.......', '......hhh.HH.......HH.hhh.......']),
-  );
-const boarFront = (stride: number): Part =>
-  centred(
-    17,
-    '..ffffffffffffffff..',
-    '.fttffffffffffffttf.',
-    'ftllfffffffffffflltf',
-    'ftllfffffffffffflltf',
-    'ftbbffffffffffffbbtf',
-    'ffffffffffffffffffff',
-    'ffffffffffffffffffff',
-    '.ffffffffffffffffff.',
-    '..ffffffffffffffff..',
-    ...(stride
-      ? ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.FF....FF.fff..', '......FF....FF.fff..', '......HH....HH.hhh..']
-      : ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.HH....HH.hhh..']),
-  );
-const boarBack = (stride: number): Part =>
-  centred(
-    17,
-    '..fffffffFFfffffff..',
-    '.fttfffffFFfffffttf.',
-    'ftllfffffffffffflltf',
-    'ftllfffffffffffflltf',
-    'ftbbffffffffffffbbtf',
-    'fffffffffFFfffffffff',
-    'ffffffffffFfffffffff',
-    '.ffffffffffffffffff.',
-    '..ffffffffffffffff..',
-    ...(stride
-      ? ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.hhh..', '..fff.FF....FF......', '..hhh.HH....HH......']
-      : ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.HH....HH.hhh..']),
-  );
-/** The boar's tusked head, drawn over the rider's lap in the front view. */
-const boarHead = centred(
-  16,
-  '.FF......FF.',
-  '.FFffffffFF.',
-  '.ffkffffkff.',
-  'nfffppppfffn',
-  'nffpkppkpffn',
-  '.nffppppffn.',
-  '..ffffffff..',
-  '...ffffff...',
-);
-/** The boar's head in profile, drawn over the body so an ink seam sets it apart. */
-const boarHeadSide = onCanvas(
-  17,
-  '.......................F........',
-  '......................FFf.......',
-  '.....................ffffff.....',
-  '.....................fffkfff....',
-  '.....................ffffffffpp.',
-  '.....................fffffffnpkp',
-  '......................ffffffnppp',
-  '......................fffffnn...',
-  '.......................ffff.....',
-);
-
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
-  mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], fore: { down: boarHead, side: boarHeadSide }, seat: 14 },
+  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  mount: BOAR,
 };
 
 // ---------------------------------------------------------------------------
 // Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
-
-const horseSide = (stride: number): Part =>
-  onCanvas(
-    9,
-    '.......................c.c......',
-    '......................mcccc.....',
-    '.....................mmcchhh....',
-    '.....................mcckchhh...',
-    '....................mmccccchhhc.',
-    '....................mcccccccckc.',
-    '....................mcccccc.ccc.',
-    '...................mmcccccc.....',
-    '...........bb......mcccccccc....',
-    '......mmtttttbbbtttbbgttttttt...',
-    '.....mmtttttttttttttttttttttt...',
-    '....mm.ttgttttttllttttttgtttt...',
-    '....mm.tgggtttttllttttttgggtt...',
-    '...mm..ttgtttttbbbtttttttgttt...',
-    '...mm..tttttttttttttttttttttt...',
-    '...m...gtgtgtgtgtgtgtgtgtgtgt...',
-    ...(stride
-      ? [
-          '........ccc.CC.......CC.ccc.....',
-          '.......ccc..CC.......CC..ccc....',
-          '.......ccc...CC.....CC...ccc....',
-          '......ccc....CC.....CC....ccc...',
-          '......ccc....CC.....CC....ccc...',
-          '......fff....FF.....FF....fff...',
-        ]
-      : [
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........fff.FF.......FF.fff.....',
-        ]),
-  );
-const horseFront = (stride: number): Part =>
-  centred(
-    17,
-    '.tttttttttttttttt.',
-    'tttttttttttttttttt',
-    'tlltgttttttttgtllt',
-    'tllgggttttttgggllt',
-    'tlltgttttttttgtllt',
-    'tbbttttttttttttbbt',
-    'tttttttttttttttttt',
-    'gtgtgtgtgtgtgtgtgt',
-    ...(stride
-      ? ['.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.CC....CC.ccc.', '.....CC....CC.ccc.', '.....FF....FF.fff.']
-      : ['.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.FF....FF.fff.']),
-  );
-const horseBack = (stride: number): Part =>
-  centred(
-    17,
-    '.tttttttttttttttt.',
-    'tttttttttttttttttt',
-    'tllttttgmmgttttllt',
-    'tllttttgmmgttttllt',
-    'tlltttttmmtttttllt',
-    'tbbttttmmmmttttbbt',
-    'tttttttmmmmttttttt',
-    'gtgtgtgmmmmtgtgtgt',
-    ...(stride
-      ? ['.ccc...mmmm...ccc.', '.ccc....mm....ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.fff.', '.ccc.CC....CC.....', '.fff.FF....FF.....']
-      : ['.ccc...mmmm...ccc.', '.ccc....mm....ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.FF....FF.fff.']),
-  );
-/** The horse's head, drawn over the rider's lap in the front view. */
-const horseHead = centred(15, 'cc..cc', 'cchhcc', 'chhhhc', 'chhhhc', 'khhhhk', 'cchhcc', '.chhc.', '.cccc.', '.cccc.', '.kcck.');
 
 const lance: [Part, Part, Part] = [
   P(1, 13, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d', '..d'),
@@ -571,7 +472,8 @@ const lance: [Part, Part, Part] = [
 ];
 
 export const KNIGHT: FigureSpec = {
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: R.wood, m: R.dark, f: R.dark },
+  // a bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold)
+  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x4a3424, 0x74523a, 0x9a7050, 0xbc9068], m: R.dark, f: R.dark },
   head: {
     down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
     up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
@@ -584,5 +486,5 @@ export const KNIGHT: FigureSpec = {
     front: P(2, 0, 'hhhhh', 'htgth', 'hgggh', 'htgth', '.hth.', '..h..'),
     side: P(1, 0, 'hh', 'tg', 'tt', '.t'),
   },
-  mount: { down: [horseFront(0), horseFront(1)], up: [horseBack(0), horseBack(1)], side: [horseSide(0), horseSide(1)], fore: { down: horseHead }, seat: 14 },
+  mount: HORSE,
 };
