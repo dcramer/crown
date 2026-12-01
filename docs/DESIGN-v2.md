@@ -80,7 +80,7 @@ Fewer, dearer, tougher soldiers behind stone.
 - **Wardstone** (new building, 2×2, needs a Barracks, 600 gold + 50 aether): a dome 5 tiles across in which allies take 40% less damage from missiles and spells. It drains 0.15 aether/s and goes dark when the treasury has none.
 - **Herald** (new unit, Barracks, needs the Keep): foes' units and towers never auto-target it, because it looks like one of their own workers. Sent into a foe's building it is spent: from a seat it steals 15% of the owner's gold (at most 500); from a tower, it blinds it for 30 s; from anything else, it reveals the area for 30 s.
 - **Hero: the Lion Knight** (Dame Isolde Varrow, from the hall once there's a Keep, one at a time): mounted, 420 hp, armour 6, speed 2.4; her blows cleave the units beside her target. **Breaching Charge**: plants powder on a building that bursts for 400 after 3 s.
-- **Roster.** Halberdier 70 hp, armour 3, speed 1.35, 500 gold. Longbowman range 5, 425 gold. Knight 100 hp, armour 5, 650 gold. Mangonel range 9. Magus unchanged.
+- **Roster.** Halberdier 70 hp, armour 3, speed 1.35, 500 gold. Longbowman range 5, 425 gold. Knight 100 hp, armour 5, 700 gold. Mangonel range 9. Magus unchanged.
 
 ### The Tuskborn: a landslide with a drum in it, out of the dark
 
@@ -92,7 +92,7 @@ Cheap bodies, blood, and the night.
 - **Storm Totem** (replaces the Brazier Tower as the Lookout's second upgrade): chain lightning that strikes and arcs to up to three more foes within 2 tiles. Each strike costs 2 aether; with none it falls silent.
 - **Palisade**: half the cost and build time of a Stone Wall, 0.6× hp.
 - **Hero: the Old Tusk** (Grandmother Ruk Ninewinters, from the hall once there's a Tusk Hold, one at a time): 460 hp, armour 3, hits hard; sight 4 by day, +50% damage at night. **Blood Drum**: every ally within 4 tiles is bloodraged for 6 s.
-- **Roster.** Marauder 65 hp, armour 1, 375 gold, trains 20% faster. Spearhurler 45 hp, range 3, hits harder, 325 gold. Tusk Rider 110 hp, armour 3, 575 gold. Skullflinger range 7, splash 1.6, 600 gold.
+- **Roster.** Marauder 65 hp, armour 1, 375 gold, trains 20% faster. Spearhurler 45 hp, range 3, hits harder, 325 gold. Tusk Rider 110 hp, armour 3, 575 gold. Skullflinger range 7, splash 1.6, 750 gold (850 elsewhere).
 
 ### Stages (each pushed, determinism-checked and balance-run)
 
@@ -221,7 +221,119 @@ The user: "no less than 6 factions". The three above split the clock (day, night
 
 Each builder: its module, overrides in `defs.ts`, its own AI plan file, its own sprite files, per-side vision for anything that hides or reveals, a determinism case, and 24-game balance runs against all five others.
 
-## The target
+### Ultimates (design, 2026-11-30)
+
+The user: "each faction should have one or two 'ultimate' units… they can work totally differently and use mechanics from diff games… almost like parodying different games." So each people's ultimate borrows, with affection, the signature trick of a different classic RTS, and **no two work alike**. They are units, or something a unit does: no superweapons. Each one has a counter you can see coming. One of each per side at a time. Every number here is a starting point for the sims.
+
+| People | Ultimate | Borrowed from | The trick | The counter |
+|---|---|---|---|---|
+| Lionguard | The Colossus of Saint Oswy | Supreme Commander (Experimental) | Raised in the field over minutes; serfs assist | The scaffold is announced and fragile; too heavy for bridges |
+| Lionguard | The Lion Knight | Red Alert (Tanya) | A commando who deletes infantry and plants charges | Fragile to arrows and towers; no healing |
+| Tuskborn | The Great Tusker | C&C (Mammoth Tank) | Self-repairs, tramples infantry | Fire panics it into a stampede that tramples its own side |
+| Thornwild | Old Rowan Walks | StarCraft II (Mothership) | A cloak field that makes a forest anywhere; recall | Detectors see through the field; Rowan himself never hides, and burns |
+| Wellwrought | Councillor Ashlar, the Commander | Total Annihilation (Commander) | Starts on the field, builds fast, carries a D-gun | Kill her and the grid goes dark, but her death blast takes the killers with her |
+| Rimebound | The Mouth's Hand | Age of Mythology (myth unit and favour) | Paid in a public meter fed by everyone's spells | It starves off rime, and ley storms burn it |
+| Free Companies | Captain Nell Fourteen-Shares | Warcraft III (hero) | Levels up, picks skills, carries items | She drops her items when she falls, and anyone can pick them up |
+| Free Companies | The Second Bridge Company | Company of Heroes (call-in) | A veteran company marches on from the map edge | Its entry point is announced to everyone 30 s ahead |
+
+#### Lionguard: the Colossus of Saint Oswy (Supreme Commander)
+
+A walking stone cathedral-tower with a Pyre saint's bones inside (LIONGUARD.md). Built **in the field**, not trained: a Serf lays its foundation stone (3×3, needs the Castle and the Chapel of Light, 3000 gold + 600 aether). It rises like a building at 180 s of one Serf's work; each extra Serf adds the same again (up to 8), so a big crew raises it in under a minute. Supreme Commander's assist-build is the whole point.
+- **When done** it becomes a unit: 3000 hp, armour 10, speed 0.55. It garrisons up to 6 Longbowmen, who shoot from it at +1 range. Allies within 5 tiles heal 4 hp/s, and walls it walks into fall.
+- **Counter.** The moment the stone is laid, every side hears the bells ("The Lionguard raise a Colossus") and sees the site on the minimap. The scaffold has 25% of its final hp until finished. Once walking it is **too heavy for bridges** (fords only), slow enough to kite, and its own fists can't hit fliers.
+
+#### Lionguard: the Lion Knight (Red Alert)
+
+As in "The Lionguard" above: Dame Isolde Varrow, a Tanya. She kills infantry in one or two blows (cleave), runs at 2.4, and plants a **Breaching Charge** (400 after 3 s) on any building. **Counter:** 420 hp, no regeneration and no healing but Sun's Mercy. Towers and massed arrows take her apart, and she's worth little against cavalry and siege.
+
+#### Tuskborn: the Great Tusker (C&C Mammoth Tank)
+
+Tarrag the Mammoth-Wife's war mammoth with a fortified howdah and a war drum (TUSKBORN.md). Trained at the Boar Pens with the Citadel; 2400 gold + 400 aether; 2 supply.
+- 1800 hp, armour 6, speed 1.0. Two attacks: a tusk sweep (40, splash 1) and the howdah's spears (range 4, hits air).
+- **Tramples**: it walks through infantry rather than around it. Each foot soldier it passes takes 30 and is shoved aside.
+- **Mammoth self-repair:** below half health, after 5 s without being hit, it regenerates 8 hp/s up to half.
+- **The drum:** allies within 5 tiles strike 15% harder.
+- **Counter:** fire panics it. A hit from fire (Ashby's Fire, Firepots, Brazier and Bombard shot, drake breath) makes it **stampede** for 3 s in a direction drawn from `srand()`, trampling friend and foe alike. Burn it near its own army.
+
+#### Thornwild: Old Rowan Walks (StarCraft II Mothership)
+
+Old Rowan of the Low Brake (THORNWILD.md), the heartwood druid who speaks once a season, uproots, and his glade walks with him. Called at the Mother Tree; 2000 gold + 500 aether.
+- 1600 hp, armour 5, speed 0.7. Root slams (30, splash 1.2).
+- **Cloak field:** every Thornwild unit within 4 tiles of him counts as standing in the woods: concealed anywhere, with the same rules as the forest (found by detectors, towers, or a foe within 1.6 tiles; revealed 3 s after striking).
+- **Recall** (once per 120 s): every Thornwild unit within 6 tiles of a target point sinks into the ground and rises around Rowan 3 s later.
+- **Counter:** Rowan is never hidden, is the biggest thing on the field, and fire does double damage to him. A single Ornithopter or Skull Balloon over the field shows everything under it.
+
+#### Wellwrought: Councillor Ashlar, the Commander (Total Annihilation)
+
+The last Undrunk councillor does not wait to be trained: **she starts the game on the field** beside the Wellhouse, like a TA Commander.
+- She builds anything a Tender can at 4× speed, repairs wrought at 3 hp/s, and fires a weak bolt (range 4).
+- **The Sluice Lance** (TA's D-gun): a 2-tile-wide blast in a 5-tile line that deals 400 to every ground unit in it. It costs 60 aether and recharges in 20 s.
+- 900 hp, armour 5, speed 1.2.
+- **When she falls** she goes Pyre (WORLD §3). She bursts for 600 to everything within 5 tiles, friend and foe, and **every Wellwrought building is unpowered for 90 s** while the council's grid resets. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
+- **Counter:** killing her is the counter, with ranged units, from more than 5 tiles away.
+
+#### Rimebound: the Mouth's Hand (Age of Mythology)
+
+The Rimebound pay for their myth unit in **favour**, and their favour is the **Thinning**: a meter of 0–100, **shown to every player**, that fills by 1 for every 10 aether anyone spends on spells, and by 1 for every unit that dies on rime. At 100 the Speaker can call the Hand down over any Rime Spire. The meter empties, and the sky splits for 5 s first, so everyone sees where.
+- A great pale hand reaching down through the sky-skin, which walks on its fingers. 1400 hp, armour 4, speed 0.9.
+- Every 5 s it **takes** one foe within 1.5 tiles: anything with 150 hp or less is gone, and the Hand heals by what it ate. Bigger prey takes 80.
+- **Counter:** it can only stand on rime. Off rime it loses 25 hp/s, so kill the spires and melt the rime under it. A ley storm (Thurl's fight with the Cold) burns it for 15 hp/s anywhere. And every spell you cast against it feeds the next one.
+
+#### Free Companies: Captain Nell Fourteen-Shares (Warcraft III)
+
+The only levelling champion in the game (the companies' soldiers rank; their captain levels). Hired at the Company Camp; 900 gold + 100 aether.
+- **Levels 1–10** from kills within 6 tiles of her: each kill gives experience equal to its supply × 25, monsters ×2, champions ×5.
+- **At each level she picks one of two skills** offered on the command card. Picked skills stack in rank, up to 3. Levels also add +8% hp and damage.
+  - **Double Pay:** for 15 s, allies within 5 tiles attack 30% faster and earn double bounty.
+  - **Dirty Fighting:** each of her blows makes its target miss its next attack.
+  - **Ledger Mind:** units trained within 8 tiles of her start at Spark (Ember at rank 3).
+  - **Mounted Charge:** she charges a target 6 tiles off and stuns it for 1.5 s.
+  - **Hire Watch:** two Arbalests answer her whistle for 45 s.
+  - **Last Contract** (level 10 only): for 10 s, nothing near her can drop below 1 hp.
+- **Items:** she carries up to 3. The companies don't take relic boons like the other peoples. A relic or strongbox her company claims becomes an item in her bags (it waits in the Camp's strongroom while she's down): the Hoard Purse (+50% bounty), the Old Colours (allies within 5 tiles +15% damage), the Mending Stone (she heals 4 hp/s), the Troll's Collar (a hill troll follows her).
+- **Counter:** when she falls her items drop on the ground, WC3 style, and **anyone can pick them up**, foes included. She comes back after 90 s at the Camp at her level, empty-handed.
+
+#### Free Companies: the Second Bridge Company (Company of Heroes)
+
+A **call-in**, not a building's queue. Once the Counting House stands, the Paymaster can call in the Second Bridge Company for 2400 gold, once every 6 minutes. Eight Brand-rank Sellswords and two Arbalests march on from the map edge nearest a point you choose.
+- **Counter:** **the entry point is shown to every side 30 s ahead** ("Drums on the north road: a company is coming"). An ambush at the map edge wipes 2400 gold off the ledger.
+
+**Who builds what.** This session builds the Lionguard's (the Colossus with stage 3, beside the Lion Knight) and the Tuskborn's (the Great Tusker). Each new people's builder builds its own after its base people lands. Shared needs land once, in the module that first needs them: a "seen by all" announcement (the Colossus, the Hand, the call-in), a fire tag on damage (the Tusker, Rowan), and items on a unit (Nell).
+
+## Homages (design, 2026-11-30)
+
+The user, after the ultimates: "we can do the parody for more than just these ultimate units". So affectionate parody of classic RTS games is a deliberate layer across the whole game.
+
+**The hard rule:** parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice (`docs/lore/STYLE.md`); the joke is in the design. The "Echoes" column below is for us, never for the UI.
+
+### What each people already echoes, and what to add
+
+| People | Echoes already | Add (owner) |
+|---|---|---|
+| Lionguard | Red Alert's Allies (spy, commando, gadgets), Age of Empires walls and towers | **Chapel Friar** (Age of Empires monk; asymmetry session): chants at one foe for 6 s and it changes sides. Damage breaks the chant; champions, ultimates and monsters can't be turned. Counter: anything fast; friars are 40 hp. |
+| Tuskborn | Warcraft II's horde, Red Alert's Soviets (cheap mass, Tesla coil), Brood War swarm | **The Rout** (Total War morale; asymmetry session): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout. |
+| Thornwild | Warcraft III's night elves (hidden in trees, buildings that heal) | **Eat a Tree** (Warcraft III ancients; asymmetry session, with Old Rowan): a Stoneroot eats an adjacent tree to heal 40%. The tree is gone for good, so feeding thins the woods they hide in. |
+| Wellwrought | StarCraft II's pylons, Total Annihilation's commander | **The Drawer** (Command & Conquer harvester; Wellwrought builder): a slow construct that fills at ley stones and at the aether puddles a ley storm leaves behind, and walks it home to a Cistern. Their aether rides on it, so it's the thing to raid. |
+| Rimebound | Zerg creep, They Are Billions attrition | **The Speaker's Slap** (Dungeon Keeper; Rimebound builder): the Speaker can slap one of their own units: +50% speed for 5 s at the cost of 5% of its hp. A command, with a cooldown per unit. |
+| Free Companies | Company of Heroes and Red Alert 2 veterancy, Warcraft III heroes | **Squads** (Dawn of War and Kohan; Free Companies builder): Sellswords train as a squad of three that fights as one selection. A depleted squad refills for gold at any of their buildings or beside Nell. |
+
+### The map and neutrals (owner: map, routed by the coordinator)
+
+- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands.
+- **Wellwright ruins** (Red Alert 2 tech buildings). Neutral ruins that change hands by presence, like villages:
+  - the **Pumphouse** (+0.4 aether/s);
+  - the **Old Watchfire** (sight 14);
+  - the **Mending House** (allies within 5 tiles heal 2 hp/s).
+- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly.
+- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one.
+- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see.
+
+### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
+
+- **Acknowledgements when clicked too often**, in each people's own voice (STYLE.md), never quoting another game. A Serf: "My lord has a great many fingers." A Drudge: "Still here. Still a drudge." A Pale Hand: "…" (then, on the tenth click, "We are patient. You are not.").
+- **Codex field notes** that wink at the trick without naming it. On the Colossus: "The engineers say a thing this size takes a season. The serfs say it takes as many serfs as you've got."
+- **Tooltips that underplay**, as the house style already does. On the Great Tusker: "Mind the fire. It does."
+
 
 > **Red Alert's pace and personality, Supreme Commander's scale, a dark medieval world where magic is industry.**
 

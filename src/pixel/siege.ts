@@ -345,8 +345,8 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 2][i])));
         else {
           const body = fx(draw(kind, view, 0, i === 0 ? 0 : 3));
-          // the hit: a dim ember wash (a near-white flash read as an unpainted sprite, the brightest thing in a fight)
-          row.push(i === 0 ? tint(body, 0.7, 40) : tint(body, i === 1 ? 0.85 : 0.6));
+          // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
+          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.85 : 0.6));
         }
       }
     frames.push(row);

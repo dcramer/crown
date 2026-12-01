@@ -182,7 +182,8 @@ export class GameRenderer {
           // (a touch above black: the grim grade already sits low, and armies must still read)
           // moonlight drains colour (eyes lose it in the dark) and lays a cold blue over what's left,
           // deepening shadows rather than lifting them into a flat teal wash
-          vec3 moon = pow(mix(vec3(lum), c, 0.25) * vec3(0.46, 0.53, 0.74), vec3(1.2));
+          // (half the colour stays: at a quarter, meadow, road and stone all went one frosty blue-grey)
+          vec3 moon = pow(mix(vec3(lum), c, 0.5) * vec3(0.5, 0.56, 0.72), vec3(1.15));
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
@@ -197,7 +198,9 @@ export class GameRenderer {
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
           float dusk = 4.0 * uNight * (1.0 - uNight);
-          vec3 duskC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.45) * vec3(1.08, 0.9, 0.9);
+          // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
+          float dl = dot(c, vec3(0.299, 0.587, 0.114));
+          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.9, 0.9, 1.02), vec3(1.14, 0.98, 0.8), smoothstep(0.08, 0.45, dl));
           c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)

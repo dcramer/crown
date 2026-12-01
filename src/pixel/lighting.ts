@@ -21,6 +21,8 @@ import { PPU } from '../render/Renderer';
 
 /** 0 by day … 1 at night: one uniform shared by every building's glow layer. */
 export const GLOW = { value: 0 };
+/** How strong cast shadows are: full by day, faint under the moon. */
+export const SHADE = { value: 1 };
 
 /** A light in front of a glowing window or forge: offset from the footprint centre in world units. */
 export interface BuildingLight {
@@ -326,7 +328,16 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
       id.data[o + 3] = Math.round(Math.min(0.62, q) * 255);
     }
   ctx.putImageData(id, 0, 0);
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: texOf(c), transparent: true, depthWrite: false, depthTest: false }));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: texOf(c) }, uShade: SHADE },
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uShade; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a <= 0.0) discard; gl_FragColor = vec4(c.rgb, c.a * uShade); }`,
+  });
+  const m = new THREE.Mesh(quad, mat);
   m.scale.set(W / PPU, H / PPU, 1);
   m.position.set(body.position.x + (ox - L) / 2 / PPU, body.position.y - B / 2 / PPU, body.position.z - 0.02);
   m.renderOrder = -3;

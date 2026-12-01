@@ -80,7 +80,7 @@ const HORSE_FRONT_BODY = [
   '.........tt..........tt.........', // 18 cloth flaps either side
   '........tttccccccccccttt........', // 19 a broad barded chest (narrower hid behind the rider)
   '........tgtcccccccccctgt........', // 20
-  '........tttccccccccccttt........', // 21
+  '........tttccccccccccttt........', // 23
   '........gggccccccccccggg........', // 22 trim
   '............cccccccc............', // 23
   '............cccccccc............', // 24 forearms
@@ -99,19 +99,20 @@ export const frontGait = (n: number, l: number, r: number): Gait[] => {
 export const frontLegs = (n: number, g: Gait, coat: string, hoof = 'f') =>
   legRows(n, { hn: g.fn, fn: g.ff, hf: g.hn, ff: g.hf }, coat, hoof, 2, false);
 const horseFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...HORSE_FRONT_BODY, ...frontLegs(6, g, 'c')));
-/** The head, drawn over the rider's lap: ears, forelock, a steel blaze down the face, dark muzzle. */
+/** The head, drawn below the rider's lap: ears, forelock, a pale blaze down the face (steel melted into the
+ * rider's armour), dark muzzle. */
 const horseHeadFront = onCanvas(
-  17,
-  '............cc....cc............', // 17 ears
-  '............ccmmmmcc............', // 18 forelock
-  '............cchhhhcc............', // 19 chanfron
-  '...........kcchhhhcck...........', // 20 eyes
-  '............cchhhhcc............', // 21
-  '.............cchhcc.............', // 22
-  '.............cccccc.............', // 23
-  '.............cccccc.............', // 24
-  '.............ccCCcc.............', // 25 muzzle
-  '.............ckCCkc.............', // 26 nostrils
+  19,
+  '............cc....cc............', // 19 ears
+  '............ccmmmmcc............', // 20 forelock
+  '............ccnnnncc............', // 21 blaze
+  '...........kccnnnncck...........', // 22 eyes
+  '............ccnnnncc............', // 23
+  '.............ccnncc.............', // 24
+  '.............cccccc.............', // 25
+  '.............cccccc.............', // 26
+  '.............ccCCcc.............', // 27 muzzle
+  '.............ckCCkc.............', // 28 nostrils
 );
 
 /** From behind: the round rump, the tail down the middle, hind legs. */

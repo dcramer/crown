@@ -43,7 +43,11 @@ export const CELL = 24;
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean }): Pix {
+/**
+ * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
+ * away from the viewer), which otherwise repeat the plain profile.
+ */
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
@@ -62,7 +66,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const legY = foot - (leg.rows.length - 1);
   const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
-  const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
+  const hv = view === 'side' && opts?.turn ? opts.turn : view;
+  const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
   const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
@@ -100,7 +105,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // over the whole limb at this size
   if (view === 'down') {
     d.put(arm, handF.x, handF.y, m, 3);
-    if (weapon) d.put(weapon, handF.x, handF.y, m, 3);
+    // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
+    if (weapon) d.put(weapon, handF.x - (s.weapon === bow && swing < 0 ? 2 : 0), handF.y, m, 3);
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
@@ -143,7 +149,8 @@ function shorter(p: Part, drop: number[], min: number): Part {
  */
 const shaftCache = new WeakMap<Part, Part>();
 function trimShaft(p: Part, n: number): Part {
-  if (p.rows.length < 10) return p;
+  // (never a bow: its stave rows are single pixels too, and trimmed to a stub it vanished at rest)
+  if (p.rows.length < 10 || p.rows.some((row) => row.includes('v'))) return p;
   let r = shaftCache.get(p);
   if (!r) {
     const bare = (row: string) => row.replace(/\./g, '').length === 1;
@@ -217,7 +224,7 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
   return P(mirror ? 2 : 5, 8, ...rows);
 }
 /** Pale ash for bow staves: light enough to read as an arc against a dark archer. */
-export const ASH = [0x5e503e, 0x7e6c54, 0x9e8a6c, 0xbaa686];
+export const ASH = [0x6a5a42, 0x8e7a5a, 0xb09a76, 0xccb892];
 export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
 export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
@@ -350,7 +357,9 @@ export const MAGUS: FigureSpec = {
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.iron, c: R.cloth, g: R.gold },
+  // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
+  // leather vanished, and he read as a serf
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -364,9 +373,9 @@ export const SAPPER: FigureSpec = {
   arm: P(1, 4, 'bbb', 'bbb', '.bb', '.bb', '.ss'),
   // a powder keg held at the hip, lit fuse
   weapon: [
-    P(2, 6, '..t..', '..g..', '.ddd.', 'wwwww', 'ddddd', '.ddd.', '..s..'),
-    P(2, 6, '...t.', '..g..', '.ddd.', 'wwwww', 'ddddd', '.ddd.', '..s..'),
-    P(1, 2, '.ddd...', 'ddddd..', 'wdwdwgt', 'ddddd..', '.ddd...'),
+    P(2, 7, '..f..', '..f..', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
+    P(2, 7, '...f.', '..ff.', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
+    P(1, 2, '.vvv....', 'vvvvv...', 'wvwvwgff', 'vvvvv...', '.vvv....'),
   ],
 };
 
@@ -479,7 +488,7 @@ const lance: [Part, Part, Part] = [
 export const KNIGHT: FigureSpec = {
   // a dull bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold;
   // a brighter tan horse outshone its rider and the team colour)
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark },
+  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark, n: R.bone },
   head: {
     down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
     up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
