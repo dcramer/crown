@@ -43,7 +43,7 @@ Each ultimate borrows the signature trick of a different classic RTS, and has a 
 | Rimebound | The Mouth's Hand (Age of Mythology) | The Speaker's Slap (Dungeon Keeper) |
 | Free Companies | Captain Nell (Warcraft III hero); the Second Bridge Company (Company of Heroes) | Squads (Dawn of War, Kohan) |
 
-**The hard rule on homages:** parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice ([lore/STYLE.md](../lore/STYLE.md)). The "borrowed from" columns are for us, never for the UI.
+**The rule on parody** (the user: Crown is openly an RTS parody, as slag is a platformer parody): parody openly, in mechanics *and* text, by trope and spoof: never another game's names, quotes, characters, art, music or maps. Never explain the joke; fair first. The only game named in the game is Warcraft II, once, in the About credits. Rules and the full sheet: [docs/PARODY.md](../PARODY.md). The "borrowed from" columns name sources for us, never for the UI.
 
 ## How a people is built
 
@@ -84,7 +84,7 @@ Play style.
 
 ## Inspiration
 ### Lore: from docs/lore/ and the He Who Fights with Monsters ideas it recasts (WORLD §10)
-### Systems: the RTS games whose mechanics it parodies (mechanics only, never text)
+### Systems: the RTS games and tropes it parodies, in mechanics and text (PARODY.md)
 
 ## Lore fit (where it sits in WORLD.md's history, what it wants, who it hates)
 ## Core mechanics (economy; night, magic and map twists)

@@ -11,6 +11,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
+import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
@@ -31,6 +32,8 @@ export type Order =
   | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
   | { type: 'staff'; target: Building }
+  /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
+  | { type: 'mend'; target: Unit }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit };
 
@@ -48,6 +51,7 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'repair':
     case 'staff':
     case 'follow':
+    case 'mend':
       return o.target.pos;
     case 'board':
       return o.transport.pos;
@@ -127,6 +131,9 @@ export class Unit extends Entity {
   frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Wellwrought Ward: damage soaked before health, until spent or this time passes. */
+  ward = 0;
+  wardUntil = -1;
   /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
   kills = 0;
   rank = 0;
@@ -198,6 +205,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
+    if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.isWorker && this.faction === 'coin') return ['caltrops'];
     if (this.def.spells) return this.def.spells;
@@ -262,6 +270,7 @@ export class Unit extends Entity {
         break;
       case 'build':
       case 'repair':
+      case 'mend':
       case 'cast':
       case 'board':
       case 'unload':
@@ -395,6 +404,10 @@ export class Unit extends Entity {
 
   // ---------------------------------------------------------------------------
 
+  override damage(amount: number, from: Entity | null) {
+    super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+  }
+
   protected override onDamaged(from: Entity | null) {
     if (this.dead || !from) return;
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
@@ -477,6 +490,7 @@ export class Unit extends Entity {
       return;
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
+    if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -529,6 +543,9 @@ export class Unit extends Entity {
         break;
       case 'repair':
         this.updateRepair(dt);
+        break;
+      case 'mend':
+        mend(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -713,8 +730,9 @@ export class Unit extends Entity {
     const s = this.stats;
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
     const t = this.attackFor;
+    // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
     // a foe Captain Nell fought dirty misses its next blow
@@ -735,6 +753,8 @@ export class Unit extends Entity {
       }
       return;
     }
+    // the Spout's jet scalds a whole line
+    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen)), this.def.splash ?? 0);
@@ -973,8 +993,8 @@ export class Unit extends Entity {
         this.sync(0);
       }
     } else if (this.order.type === 'build') {
-      // constructing: handled by building progress
-      b.construct(dt);
+      // constructing: handled by building progress (Ashlar raises it four times as fast)
+      b.construct(this.key === 'councillor' ? dt * ASHLAR.build : dt);
       if (b.built) {
         b.builder = null;
         this.ejectFrom(b);
@@ -1258,7 +1278,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
     if (this.moving) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];

@@ -9,6 +9,8 @@ These names are applied in the code (`src/core/defs.ts`, `src/core/Game.ts`, `sr
 `src/main.ts`). Where this file and the code disagree, the code wins and this file is fixed. The
 story copy (opening, endings, voice lines, field manual) is in [STORY.md](STORY.md).
 
+**Parody.** Names may now spoof RTS tropes (WORLD §0, [PARODY.md](../PARODY.md)): sound-alikes and our own twists, never another game's real names. A name still has to say what the thing is.
+
 **Why most names stay.** A name changes only when it was a stock Warcraft II name (Town Hall,
 Guard Tower, Holy Light), when it clashed with another name (Spirit Stones vs Ley Stones, Warden
 vs the Green Warden), or when it had no place in the world (Treasure Chest). Everything else
