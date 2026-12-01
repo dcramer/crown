@@ -38,8 +38,9 @@ const club: [Part, Part, Part] = [
 ];
 /** A short hooked sickle for the Seedtender's work. */
 const sickle: [Part, Part, Part] = [
-  // held up by its long handle, the crescent over his hat (a pick made him the Briarkin with a hat)
-  P(2, 9, '.www.', 'w...w', '....w', '...w.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // a planting spade held up by its long handle, its square blade over his hat (a pick made him the
+  // Briarkin with a hat, and a sickle's crescent read as a bow)
+  P(2, 9, '.www.', '.www.', '.www.', '..w..', '..d..', '..d..', '..d..', '..d..', '..d..', '.ddd.'),
   P(1, 4, '..www', '.w..w', '.d...', 'd....', 'd....'),
   P(0, 1, '.....ww', 'dddww.w', '......w'),
 ];

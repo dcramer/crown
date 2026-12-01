@@ -521,7 +521,8 @@ export const DRUDGE: FigureSpec = {
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
 // a team-dyed quiver of javelins, the points standing out of it (a bare bundle of three read as a pitchfork)
-const JAVELINS = ['w.w.w', 'www.w', 'd.d.d', 'd.d.d', 'ttttt', 'tbbbt', 'tbtbt', 'tbbbt', 'tbtbt', 'tbbbt', '.ttt.'];
+// (only the points over the rim: tall tips over a bare bundle read as a pitchfork, even in a quiver)
+const JAVELINS = ['w.w.w', 'd.d.d', 'ttttt', 'tbbbt', 'tbtbt', 'tbbbt', 'tbtbt', 'tbbbt', '.ttt.'];
 export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
@@ -541,7 +542,7 @@ export const SPEARHURLER: FigureSpec = {
   weapon: spear,
   // a bundle of javelins over the shoulder, points above his head, team-wrapped: the thrower's tell (with
   // one spear held upright he read as a Drudge with a tool)
-  pack: { down: P(-3, 10, ...JAVELINS), side: P(7, 10, ...JAVELINS), up: P(7, 10, ...JAVELINS) },
+  pack: { down: P(-3, 8, ...JAVELINS), side: P(7, 8, ...JAVELINS), up: P(7, 8, ...JAVELINS) },
 };
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
