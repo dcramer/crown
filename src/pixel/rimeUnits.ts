@@ -73,9 +73,11 @@ export const PALE_HAND: FigureSpec = {
     // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
     // archer, singer and soldier, the five were one figure in a blind test)
     // (the brim two pixels past the hood each side and in pale ice: narrow and in frost-violet, it was lost)
-    down: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hqqqqh..', '..heqqeh..', '...hqqh...'),
+    // a dead grey face under the brim, not the soldiers' black hollow: the labourer was the one thing the
+    // Mouth left a face
+    down: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hssssh..', '..hksskh..', '...hssh...'),
     up: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
-    side: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhqq..', '..hhhhqe..', '...hhqq...'),
+    side: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhss..', '..hhhhsk..', '...hhss...'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
@@ -89,6 +91,8 @@ export const PALE_HAND: FigureSpec = {
 
 /** Melee: a spiked frost-violet helm with a hollow visor, spiked pauldrons, rime on the rags, an ice blade. */
 export const FROSTBITTEN: FigureSpec = {
+  // (stout under broad ice pauldrons: at a hooded worker's build only the helm told him apart)
+  build: 'stout',
   mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: GLOW },
   head: {
     // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
@@ -97,8 +101,8 @@ export const FROSTBITTEN: FigureSpec = {
     side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
-    down: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),
-    up: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),
+    down: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
+    up: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
     side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
   },
   arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
