@@ -1,6 +1,6 @@
 import '@fontsource/cinzel/600.css';
 import { installUiSounds, showLoading } from './ui/dialogs';
-import { mountTitle } from './ui/title';
+import { mountTitle, type RoomPreset } from './ui/title';
 import { clearLayers, pushLayer } from './ui/layer';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -28,7 +28,7 @@ const params = new URLSearchParams(location.search);
 // The query string still names the screen (`?play=…`, `?room=…`), so a refresh or a shared link
 // lands in the same place, and the test tools enter through it.
 
-type Screen = { to: 'title' } | { to: 'play'; opts: GameOptions; session?: NetSession } | { to: 'room'; code: string };
+type Screen = { to: 'title' } | { to: 'play'; opts: GameOptions; session?: NetSession } | { to: 'room'; code: string; preset?: RoomPreset };
 type Unmount = () => void;
 
 let unmount: Unmount = () => {};
@@ -42,7 +42,7 @@ function urlFor(s: Screen) {
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${o.tutorial ? '&tutorial=1' : ''}${keep}`;
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
 async function show(next: Screen) {
@@ -56,7 +56,7 @@ async function show(next: Screen) {
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code) : await mountPlay(next.opts, next.session, my);
+    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next.opts, next.session, my);
   } catch (e) {
     console.error(e);
     return showBroken(e);
@@ -82,7 +82,7 @@ shell.toTitle = () => void show({ to: 'title' });
 const title = () =>
   mountTitle(app, {
     play: (opts) => void show({ to: 'play', opts }),
-    room: (code) => void show({ to: 'room', code }),
+    room: (code, preset) => void show({ to: 'room', code, preset }),
     started: (game) => {
       installUiSounds(() => game.sound);
       unlockSound(game);
@@ -117,18 +117,16 @@ async function mountPlay(opts: GameOptions, session: NetSession | undefined, my:
   setTimeout(() => card.done(), 300);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
-  // a guided first game, or one-time tips in an ordinary one
-  void import('./ui/Tutorial').then((m) => {
-    if (game.life.signal.aborted) return;
-    if (opts.tutorial) m.startTutorial(game, input, table);
-    else m.startTips(game);
+  // one-time tips: the game's onboarding
+  void import('./ui/Tips').then((m) => {
+    if (!game.life.signal.aborted) m.startTips(game);
   });
   return () => {
     card.done();
     banner?.remove();
     session?.close();
     game.dispose();
-    for (const k of ['game', 'input', 'hud', 'table', 'tutorial', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
+    for (const k of ['game', 'input', 'hud', 'table', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
   };
 }
 
@@ -171,11 +169,24 @@ function netBanner(session: NetSession) {
   return el;
 }
 
-/** `/?room=<CODE>`: the lobby, then the networked match. */
-function mountRoom(code: string): Unmount {
+/** `/?room=<CODE>`: the lobby, then the networked match. A `preset` (the home screen's seats) is laid out once this machine hosts. */
+function mountRoom(code: string, preset?: RoomPreset): Unmount {
   const t = params.get('net') === 'bc' ? new BroadcastTransport(code) : new WebRtcTransport(code);
   const session = new NetSession(t, code, { name: playerName(), faction: (localStorage.getItem('crown.faction') as Faction) ?? 'crown' });
   const lobby = new Lobby(session, () => shell.toTitle());
+  if (preset) {
+    const render = session.onLobby;
+    session.onLobby = (s) => {
+      if (preset && s.isHost && s.slots.length) {
+        const p = preset;
+        preset = undefined;
+        session.pick(p.me);
+        p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
+        return;
+      }
+      render(s);
+    };
+  }
   Object.assign(window, { net: session });
   /** Set when the session moves on to the battle, which then owns it. */
   let handedOff = false;
@@ -221,7 +232,7 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), tutorial: params.has('tutorial') } } : { to: 'title' });
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate') } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }

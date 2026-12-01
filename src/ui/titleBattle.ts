@@ -14,20 +14,10 @@ const WAVE: UnitKey[] = ['melee', 'melee', 'cavalry', 'ranged', 'ranged', 'melee
 /** Field size in tiles: about a screen wide at the title's zoom. */
 const FW = 26,
   FH = 10;
-/** How far left of centre the action sits, as a fraction of the view (the menu covers the left). */
-export const BIAS = 0.16;
+/** How far below the middle of the screen the fight sits, as a fraction of the view's height. */
+const LOW = 0.38;
 /** How far (world units) a staged soldier may chase before it is called back to the field. */
 const LEASH = 30;
-
-export interface TitleBattle {
-  game: Game;
-  /** Who is fighting, for the caption. */
-  sides: [Faction, Faction];
-  /** Pixel scale of the view (the menu's art shares it). */
-  setScale(px: number): void;
-  /** How far left of centre the action sits, as a fraction of the view (the menu covers the left). */
-  bias: number;
-}
 
 /** The most open stretch of land near the middle of the map, as a tile rectangle. */
 function field(map: GameMap) {
@@ -47,7 +37,7 @@ function field(map: GameMap) {
 /** The peoples drawn in their own art so far (the newer three still borrow theirs): the showcase fights with these. */
 const SHOWN: Faction[] = ['crown', 'horn', 'wild'];
 
-export function titleBattle(app: HTMLElement, px: number): TitleBattle {
+export function titleBattle(app: HTMLElement): Game {
   const a = SHOWN[Math.floor(Math.random() * SHOWN.length)];
   const others = SHOWN.filter((f) => f !== a);
   const b = others[Math.floor(Math.random() * others.length)];
@@ -60,11 +50,10 @@ export function titleBattle(app: HTMLElement, px: number): TitleBattle {
   const mid = { x: (F.tx + FW / 2) * TILE, z: z0 };
   const staged: Unit[][] = [[], []];
   // The terrain paints outward from the first seat over a minute. Paint what the first frame shows
-  // now (the view at this scale, shifted left as the menu shifts it), and the land round it in
-  // small pieces a frame.
-  const ct = { x: Math.round(F.tx + FW / 2 - (innerWidth / px / 8 / TILE) * BIAS), z: F.tz + FH / 2 };
-  const hw = Math.ceil(innerWidth / px / 8 / TILE / 2) + 4,
-    hh = Math.ceil(innerHeight / px / 8 / TILE / 2) + 3;
+  // now, and the land round it in small pieces a frame.
+  const ct = { x: F.tx + FW / 2, z: Math.round(F.tz + FH / 2 - (innerHeight / game.renderer.scale / 8 / TILE) * LOW) };
+  const hw = Math.ceil(innerWidth / game.renderer.scale / 8 / TILE / 2) + 4,
+    hh = Math.ceil(innerHeight / game.renderer.scale / 8 / TILE / 2) + 3;
   // (whole tiles inside the map: the painter indexes its pixel buffer by them)
   const paint = (x0: number, z0: number, x1: number, z1: number) => {
     x0 = Math.max(0, x0);
@@ -75,9 +64,9 @@ export function titleBattle(app: HTMLElement, px: number): TitleBattle {
   };
   paint(ct.x - hw, ct.z - hh, ct.x + hw, ct.z + hh);
   const later: [number, number][] = [];
-  // as far as the camera can wander: its rope, its drift, and the menu's shift coming off
+  // as far as the camera can wander: its rope and its drift
   for (let z = ct.z - hh - 8; z < ct.z + hh + 8; z += 4)
-    for (let x = ct.x - hw - 8; x < ct.x + hw + 16; x += 4) if (Math.abs(x + 2 - ct.x) > hw || Math.abs(z + 2 - ct.z) > hh) later.push([x, z]);
+    for (let x = ct.x - hw - 8; x < ct.x + hw + 8; x += 4) if (Math.abs(x + 2 - ct.x) > hw || Math.abs(z + 2 - ct.z) > hh) later.push([x, z]);
   later.sort((p, q) => Math.hypot(q[0] - ct.x, q[1] - ct.z) - Math.hypot(p[0] - ct.x, p[1] - ct.z));
 
   /** The nearest free land tile to a point (spawning in a wood or the river strands a unit). */
@@ -105,20 +94,11 @@ export function titleBattle(app: HTMLElement, px: number): TitleBattle {
   march(1, FIRST, mid.x + 14);
   game.simulate(3);
 
-  const out: TitleBattle = {
-    game,
-    sides: [a, b],
-    bias: BIAS,
-    setScale(px) {
-      game.rig.setZoom(px);
-    },
-  };
-
   let t = 0,
     nextCheck = 0;
   const focus = { x: mid.x, z: mid.z };
-  const cam = { x: mid.x, z: mid.z };
-  game.rig.jumpTo(mid.x, mid.z);
+  const cam = { x: mid.x, z: mid.z - game.renderer.viewSize.h * LOW };
+  game.rig.jumpTo(cam.x, cam.z);
   game.run((dt) => {
     t += dt;
     const piece = later.pop();
@@ -152,10 +132,10 @@ export function titleBattle(app: HTMLElement, px: number): TitleBattle {
       focus.z += (fz - focus.z) * Math.min(1, dt * 0.25);
     }
     const k = Math.min(1, dt * 0.6);
-    const w = game.renderer.viewSize.w;
-    cam.x += (focus.x - w * out.bias + Math.sin(t * 0.05) * 5 - cam.x) * k;
-    cam.z += (focus.z + Math.sin(t * 0.037 + 1) * 3 - cam.z) * k;
+    cam.x += (focus.x + Math.sin(t * 0.05) * 5 - cam.x) * k;
+    // the war council covers the top of the screen: hold the fight in the band beneath it
+    cam.z += (focus.z - game.renderer.viewSize.h * LOW + Math.sin(t * 0.037 + 1) * 3 - cam.z) * k;
     game.rig.lookAt(cam.x, cam.z);
   });
-  return out;
+  return game;
 }

@@ -27,6 +27,7 @@ import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { Rime } from './Rime';
+import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture } from '../pixel/sprites';
@@ -48,7 +49,7 @@ export interface GameOptions {
   sides?: Faction[];
   /**
    * Where the expansions lie (veins, villages, ley stones, lairs): a seed of its own, the match `seed` when absent,
-   * so every match draws a fresh layout. 0 is the classic hand-placed map (the tutorial's). See world/mapgen.ts.
+   * so every match draws a fresh layout. 0 is the classic hand-placed map. See world/mapgen.ts.
    */
   layout?: number;
   /**
@@ -62,8 +63,6 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
-  /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
-  tutorial?: boolean;
   /**
    * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
    * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
@@ -130,13 +129,15 @@ export class Game {
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** The match over time, for the end screen's graphs. */
+  readonly timeline = new Timeline(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
-   * renderer, tutorial) passes this signal to its window listeners, so a disposed game leaves nothing
+   * renderer, tips) passes this signal to its window listeners, so a disposed game leaves nothing
    * listening behind it.
    */
   readonly life = new AbortController();
@@ -170,7 +171,7 @@ export class Game {
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? (opts.tutorial ? 0 : this.seed));
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
@@ -210,7 +211,7 @@ export class Game {
         this.players[i].harvestBonus = bonus(d);
         this.ais.push(new AI(this, this.players[i], d));
       });
-    } else if (!opts.online && !opts.tutorial) {
+    } else if (!opts.online) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }
@@ -1128,6 +1129,7 @@ export class Game {
       this.entities = this.entities.filter((e) => !e.removed);
     }
     this.alerts = this.alerts.filter((a) => this.time - a.t < 4);
+    this.timeline.tick();
     this.checkEnd(dt);
   }
 

@@ -124,7 +124,7 @@ are listed here so nobody builds them twice.
 | Tabbed settings (Audio, Video, Touch, Keyboard, Mouse, Gamepad), the same menu in game and on the title screen | `src/ui/menus/settings.ts`, `src/ui/standalone.ts` | Crown's Settings (`src/ui/dialogs.ts`) is one page shared by both. Tabs would come with more settings. | later |
 | Key rebinding grid, per profile, with a "press a key" capture | `src/ui/menus/settings.ts`, `src/input/bindings.ts` | Crown's hotkeys are generated per command card (`hotkeyFor`). Rebinding would need a binding layer under `Input.ts`. | later |
 | Graphics quality tiers, pinned or automatic by device | `src/ui/touch/device.ts` (`savedQuality`) | Crown has no quality setting. A tier switching off the night, shadows and the water shader for weak GPUs would help laptops. | later |
-| Versioned local profile: `version` field, a cast version that discards stale saved looks, storage treated as untrusted input | `src/ui/profile.ts` | Crown's `src/core/settings.ts` keeps settings, and onboarding keeps `crown.tutorial`. Copy the rule that storage is untrusted (clamp on load) and the version field. | later |
+| Versioned local profile: `version` field, a cast version that discards stale saved looks, storage treated as untrusted input | `src/ui/profile.ts` | Crown's `src/core/settings.ts` keeps settings, and the tips keep `crown.tips`. Copy the rule that storage is untrusted (clamp on load) and the version field. | later |
 
 ### Debug, tooling and performance
 
@@ -133,7 +133,7 @@ are listed here so nobody builds them twice.
 | A debug API on `window` driven by URL params (`?seed`, `?theme`, `?players`, `?bots`…) for scripted screenshots and repros | `src/debug.ts` | Crown exposes `game`, `input`, `hud`, `table` on `window`, and has `?play`, `?sim`, `?determinism`, `?gallery`. A `?seed=` param to reproduce a map would be the next useful one. | later (`?seed`) |
 | A dev overlay (`?debug=1`): FPS, a frame-time breakdown by section, entity counts, heap, a frame-time graph; lazy-loaded | `src/devtools/overlay.ts`, `profiler.ts` | Crown has no overlay. Lazy-loading one behind `?debug=1` or F3, with sim, render and fog time per frame, would make performance work much easier. | later |
 | Field frame pacing: per-phase frame histograms sent as metrics | `src/frame-pacing.ts` | Needs telemetry first. | later |
-| Screenshot, perf and determinism scripts (`pnpm shot`, `pnpm perf`, `pnpm determinism`) | `tools/` | Crown has `tools/smoke`, `tools/audit`, `tools/determinism.mjs` and `tools/tutorial-test.mjs`. | skip (has them) |
+| Screenshot, perf and determinism scripts (`pnpm shot`, `pnpm perf`, `pnpm determinism`) | `tools/` | Crown has `tools/smoke`, `tools/audit`, `tools/determinism.mjs` and `tools/tips-test.mjs`. | skip (has them) |
 | Level generation in a worker | `src/level-worker.ts`, `src/level-ahead.ts` | Crown generates the map on the main thread behind the loading card. `src/world/mapgen.ts` imports no three.js, so it could move to a worker and let the card animate. Painting the terrain (`PixelTerrain.ts`) would stay on the main thread. | later |
 
 ### Telemetry and errors

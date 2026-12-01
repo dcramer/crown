@@ -7,6 +7,7 @@
  * The Lionguard bind theirs with brass fleurons, the Tuskborn with rusted bands and tusks, the
  * Thornwild with bark, moss and thorns.
  */
+import { scale2x } from './fine';
 import { Pix } from '../pixel/Pix';
 import type { Faction } from '../core/defs';
 
@@ -184,7 +185,7 @@ export function plateFrame(f: Faction): string {
         );
       }
     });
-    return p.toCanvas().toDataURL();
+    return scale2x(p.toCanvas()).toDataURL();
   });
 }
 
@@ -206,7 +207,7 @@ export function slotFrame(f: Faction, hot = false): string {
       set(2, 1, m.trim);
       set(1, 2, m.trim);
     });
-    return p.toCanvas().toDataURL();
+    return scale2x(p.toCanvas()).toDataURL();
   });
 }
 
@@ -249,7 +250,7 @@ export function statGlyph(name: string): string {
       }),
     );
     p.outline(0x0c0a08);
-    return p.toCanvas().toDataURL();
+    return scale2x(p.toCanvas()).toDataURL();
   });
 }
 
@@ -326,6 +327,6 @@ export function crest(f: Faction): string {
       }),
     );
     p.outline(0x0c0a08);
-    return p.toCanvas().toDataURL();
+    return scale2x(p.toCanvas()).toDataURL();
   });
 }
