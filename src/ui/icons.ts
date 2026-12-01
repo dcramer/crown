@@ -2,6 +2,7 @@ import type { BuildingKey, Faction, UnitKey, Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
+import { unitBust } from '../pixel/busts';
 
 const cache = new Map<string, string>();
 
@@ -84,6 +85,23 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
+  // a unit with a bust (src/pixel/busts.ts: every doll, flyer and siege engine) shows it, at 1×, 2× or 3×
+  // through Scale2x/3x: a head and shoulders reads where an enlarged field sprite was a blur of armour
+  const bust = kind === 'unit' ? unitBust(faction, key as UnitKey, team) : null;
+  if (bust) {
+    const box = ICON[size];
+    const k = size === 'sm' ? 1 : size === 'lg' ? 2 : 3;
+    const art = upscale(bust[0].toCanvas(team), k);
+    const out = document.createElement('canvas');
+    out.width = box.w;
+    out.height = box.h;
+    const o = out.getContext('2d')!;
+    o.drawImage(art, Math.round((box.w - art.width) / 2), box.h - art.height);
+    gradeCanvas(out);
+    const url = out.toDataURL('image/png');
+    iconCache.set(id, url);
+    return url;
+  }
   const src = portraitCanvas(kind, key, faction, team);
   const d = src.getContext('2d')!.getImageData(0, 0, src.width, src.height).data;
   let x0 = src.width,
@@ -286,4 +304,19 @@ function svgGlyph(name: string, level?: number): string {
   const body = G[name] ?? G.move;
   const pips = level ? [...Array(level)].map((_, i) => `<rect x="${4 + i * 9}" y="54" width="7" height="7" fill="#ffd86a" stroke="#5a3a10"/>`).join('') : '';
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}${pips}</svg>`)}`;
+}
+
+/** The world grade, applied to finished HUD art so it sits with the field it stands for. */
+export function gradeCanvas(c: HTMLCanvasElement) {
+  const ctx = c.getContext('2d')!;
+  const id = ctx.getImageData(0, 0, c.width, c.height);
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const [r, g, b] = grade(d[i], d[i + 1], d[i + 2]);
+    d[i] = r;
+    d[i + 1] = g;
+    d[i + 2] = b;
+  }
+  ctx.putImageData(id, 0, 0);
 }

@@ -37,6 +37,8 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
+/** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
+const QUAD = new THREE.PlaneGeometry(1, 1);
 const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
@@ -68,14 +70,16 @@ function bloodTexture(seed: number) {
   };
   // pool: a dark rim and a fresh red heart. The screen grade crushes darks, so a pool all in
   // (70,14,12) came out near (35,22,18) and read as ink; the heart is pushed red enough to survive it
-  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(70,16,14,0.95)');
-  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(115,22,18,0.95)');
+  // brown-maroon, not team red: a Tuskborn ring standing in a pool of (105,12,10)-ish blood vanished,
+  // so blood parts from team red by hue as well as value
+  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(62,26,18,0.95)');
+  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(92,32,22,0.95)');
   // a wet highlight and spatter
-  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.8, 'rgba(160,44,32,0.95)');
+  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.8, 'rgba(132,54,36,0.95)');
   for (let i = 0; i < 9; i++) {
     const a = rnd() * Math.PI * 2,
       d = 18 + rnd() * 10;
-    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, i & 1 ? 'rgba(100,20,16,0.95)' : 'rgba(70,16,14,0.95)');
+    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, i & 1 ? 'rgba(84,30,20,0.95)' : 'rgba(62,26,18,0.95)');
   }
   return new THREE.CanvasTexture(c);
 }
@@ -116,35 +120,24 @@ function scorchTexture() {
   return t;
 }
 
+/** What's left of a soldier, as a hand-placed 10×7 pixel stamp in a 16 px cell (shown 1:1): a skull, ribs, a thighbone. */
 function bonesTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = 'rgba(235,225,200,0.95)';
-  ctx.strokeStyle = 'rgba(235,225,200,0.95)';
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(32, 20, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(30,25,20,0.9)';
-  ctx.fillRect(28, 18, 3, 3);
-  ctx.fillRect(34, 18, 3, 3);
-  ctx.lineWidth = 3;
-  for (const [x1, y1, x2, y2] of [
-    [32, 28, 32, 46],
-    [24, 34, 40, 34],
-    [24, 38, 40, 38],
-    [32, 46, 22, 58],
-    [32, 46, 42, 58],
-    [20, 30, 12, 40],
-    [44, 30, 52, 42],
-  ]) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-  return new THREE.CanvasTexture(c);
+  const p = new Pix(16, 16);
+  const rows = [
+    '..oo......',
+    '.oBBo.oooo',
+    'oBkBko.BbB',
+    'oBBBo.oooo',
+    '.oo.oBoBoB',
+    '...oBoBoBo',
+    '....oo.oo.',
+  ];
+  const col: Record<string, number> = { B: 0xcfc4a6, b: 0xa89c80, k: 0x2a2018, o: 0x3a3226 };
+  rows.forEach((r, y) => [...r].forEach((ch, x) => col[ch] !== undefined && p.set(3 + x, 5 + y, col[ch])));
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  return t;
 }
 
 function rubbleTexture() {
@@ -213,7 +206,8 @@ export class Effects {
     private scene: THREE.Scene,
     private map: GameMap,
   ) {
-    for (const t of [this.scorchTex, this.bonesTex, this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
+    // the pixel stamps (scorch, bones) keep raw colours like every sprite; an sRGB decode drew them near black
+    for (const t of [this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
     this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
     this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
     this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
@@ -264,12 +258,15 @@ export class Effects {
   }
 
   /** Re-draw a soft decal as hard-edged, dithered pixel art at ~2px per world unit. */
-  private pixelized = new WeakMap<THREE.Texture, THREE.Texture>();
+  private pixelized = new WeakMap<THREE.Texture, Map<number, THREE.Texture>>();
+  /** `size` is the result's width in texels: a decal pixelized at its own size × PPU is shown 1:1. */
   private pixelize(tex: THREE.Texture, size: number) {
-    let t = this.pixelized.get(tex);
+    const n = Math.max(4, Math.round(size));
+    let bySize = this.pixelized.get(tex);
+    if (!bySize) this.pixelized.set(tex, (bySize = new Map()));
+    let t = bySize.get(n);
     if (t) return t;
     const src = tex.image as HTMLCanvasElement;
-    const n = Math.max(12, Math.round(size));
     const c = document.createElement('canvas');
     c.width = c.height = n;
     const ctx = c.getContext('2d')!;
@@ -282,29 +279,30 @@ export class Effects {
       const a = id.data[i * 4 + 3] / 255;
       const keep = a > (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
       id.data[i * 4 + 3] = keep ? 255 : 0;
-      for (let k = 0; k < 3; k++) id.data[i * 4 + k] = Math.round(id.data[i * 4 + k] / 24) * 24;
+      for (let k = 0; k < 3; k++) id.data[i * 4 + k] = Math.round(id.data[i * 4 + k] / 12) * 12;
     }
     ctx.putImageData(id, 0, 0);
     t = new THREE.CanvasTexture(c);
     t.magFilter = THREE.NearestFilter;
     t.minFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    this.pixelized.set(tex, t);
+    bySize.set(n, t);
     return t;
   }
 
   private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
-    // soft canvas decals are re-drawn as pixel art; the scorch is pixel art already, shown 1:1
-    if (tex !== this.scorchTex) tex = this.pixelize(tex, 24);
+    // every decal is shown 1:1 on the art grid, turned only by quarters (a rotated, non-integer resample
+    // shredded the bones into pale shards): soft canvas decals are re-drawn as pixel art at their own
+    // size × PPU, the stamps (scorch, bones) are pixel art already
+    const px = Math.max(4, Math.round(size * 8));
+    if (tex !== this.scorchTex && tex !== this.bonesTex) tex = this.pixelize(tex, px);
     const d = this.decals[this.dci++ % this.decals.length];
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
     d.mat.map = tex;
-    const pix = tex === this.scorchTex;
-    // pixel art only turns by quarters and sits on the art grid, or its pixels shear
-    d.mesh.position.set(pix ? Math.round(x * 8) / 8 : x, h + 0.05, pix ? Math.round(z * 8) / 8 : z);
-    d.mesh.rotation.set(0, pix ? Math.floor(Math.random() * 4) * (Math.PI / 2) : Math.random() * Math.PI * 2, 0);
-    d.mesh.scale.set(size, 1, size);
+    d.mesh.position.set(Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8);
+    d.mesh.rotation.set(0, Math.floor(Math.random() * 4) * (Math.PI / 2), 0);
+    d.mesh.scale.set(px / 8, 1, px / 8);
     d.mesh.visible = true;
     d.life = d.max = life;
     d.mat.opacity = opacity;
@@ -342,7 +340,7 @@ export class Effects {
   bones(pos: THREE.Vector3) {
     // the body's blood soaks the ground under the bones
     this.blood(pos, 2.2, 50);
-    this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
+    this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
   }
 
   /** A blood stain on the ground: from a fall (big, lasting) or a wound (small, brief). */
@@ -423,7 +421,7 @@ export class Effects {
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
       for (let i = 0; i < 6; i++)
-        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.45, 0.6), g: 0.07, b: 0.05, a: 1, gravity: 16 });
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.38, 0.48), g: 0.12, b: 0.08, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
     }
@@ -537,6 +535,7 @@ export class Effects {
   wake(pos: THREE.Vector3) {
     if (this.sfx.length > 260) return;
     const m = wakeSprite();
+    m.userData.sharedMap = true;
     m.position.set(Math.round((pos.x + rand(-0.3, 0.3)) * 8) / 8, 0.2, pos.z + rand(-0.3, 0.3));
     if (Math.random() < 0.5) m.scale.x *= -1;
     this.scene.add(m);
@@ -584,6 +583,7 @@ export class Effects {
   private glowFx(x: number, z: number, scale: number) {
     if (this.sfx.length > 260) return;
     const m = fireGlowSprite();
+    m.userData.sharedMap = true;
     m.scale.multiplyScalar(scale);
     m.position.set(Math.round(x * 8) / 8, Math.round(0.6 * 8) / 8, z + 0.02);
     (m.material as THREE.MeshBasicMaterial).opacity = rand(0.7, 1);
@@ -713,28 +713,34 @@ export class Effects {
     this.sfx.push({ m, t: 0, life, fps: 0, vy: dark ? rand(0.9, 1.5) : rand(1.4, 2.1), vx: 0.35 + wind() * 0.55 + rand(-0.1, 0.1), loop: false });
   }
   private debrisTex: THREE.Texture | null = null;
-  /** A small dark chunk (stone, timber) flung from a blast. */
+  /**
+   * A chunk of stone or timber flung from a blast: three irregular 4 px shapes (an L of stone, a
+   * splinter on the diagonal, a lump), lit on top with a dark underside and no closed frame (a framed
+   * 4×3 box read as a hollow UI square over the fight).
+   */
   private debrisChunk(x: number, y: number, z: number, scale: number) {
     if (this.sfx.length > 260) return;
     if (!this.debrisTex) {
-      const c = document.createElement('canvas');
-      c.width = 4;
-      c.height = 3;
-      const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#171717';
-      ctx.fillRect(0, 0, 4, 3);
-      ctx.fillStyle = '#5a4630';
-      ctx.fillRect(1, 1, 2, 1);
-      ctx.fillStyle = '#8a7050';
-      ctx.fillRect(1, 1, 1, 1);
-      const t = new THREE.CanvasTexture(c);
+      const p = new Pix(12, 4);
+      const shapes = [
+        ['.ss.', 'sSs.', 'ssd.', '.d..'],
+        ['..tT', '.tT.', 'tT..', 'd...'],
+        ['....', '.Ss.', 'sSsd', '.dd.'],
+      ];
+      const col: Record<string, number> = { s: 0x6e655a, S: 0x9a9080, d: 0x3a332c, t: 0x5a4630, T: 0x8a7050 };
+      shapes.forEach((rows, k) => rows.forEach((r, yy) => [...r].forEach((ch, xx) => col[ch] !== undefined && p.set(k * 4 + xx, yy, col[ch]))));
+      const t = new THREE.CanvasTexture(p.toCanvas());
       t.magFilter = THREE.NearestFilter;
       t.minFilter = THREE.NearestFilter;
       t.colorSpace = THREE.NoColorSpace;
       this.debrisTex = t;
     }
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.debrisTex, transparent: true, depthTest: false, depthWrite: false }));
-    m.scale.set(4 / 8, 3 / 8, 1);
+    // a clone per chunk (sharing the image) picks its shape; disposing the clone leaves the shared upload alone
+    const map = this.debrisTex.clone();
+    map.repeat.set(1 / 3, 1);
+    map.offset.set(Math.floor(Math.random() * 3) / 3, 0);
+    const m = new THREE.Mesh(QUAD, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
+    m.scale.set((Math.random() < 0.5 ? -4 : 4) / 8, 4 / 8, 1);
     m.position.set(x, y, z + 0.06);
     m.renderOrder = 13;
     this.scene.add(m);
@@ -781,7 +787,9 @@ export class Effects {
       f.t += dt;
       if (f.t >= f.life) {
         this.scene.remove(f.m);
-        (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
+        // a sprite drawn straight on a shared texture (firelight, wake) must not free it: that forced a
+        // re-upload each time one expired
+        if (!f.m.userData.sharedMap) (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
         (f.m.material as THREE.Material).dispose();
         this.sfx.splice(i, 1);
         continue;
