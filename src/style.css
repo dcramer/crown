@@ -450,13 +450,16 @@ canvas.cur-build {
   height: 64px;
   image-rendering: pixelated;
 }
-.army.compact {
+/* compact once it would overflow, and always beside the production list (where big chips ran under it) */
+.army.compact,
+.info.with-prod .army {
   gap: 4px 6px;
   flex-wrap: wrap;
   align-content: center;
   max-height: 100%;
 }
-.army.compact > span > img {
+.army.compact > span > img,
+.info.with-prod .army > span > img {
   /* the 32×32 icon at 1× */
   width: 32px;
   height: 32px;
