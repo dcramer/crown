@@ -8,6 +8,7 @@ import type { Player } from '../core/Player';
 import { PEDLAR_REACH, WARES } from '../core/defs';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
+import { Building } from '../entities/Building';
 
 export function useNeutrals(g: Game, p: Player) {
   pedlar(g, p);
@@ -42,4 +43,6 @@ function pedlar(g: Game, p: Player) {
     hurt += 1 - u.hp / u.maxHp;
   }
   if (n >= 4 && hurt / n > 0.35 && !pd.refusal(p.team, 'mending')) pd.buy(p.team, w.id, 'mending');
+  // a rich side takes on a lairbreaker while the Vale still has lairs to break
+  else if (p.gold > 2500 && g.entities.some((e) => e instanceof Building && e.key === 'lair' && !e.dead) && !pd.refusal(p.team, 'lairbreaker')) pd.buy(p.team, w.id, 'lairbreaker');
 }

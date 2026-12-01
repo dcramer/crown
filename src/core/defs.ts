@@ -121,7 +121,7 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -225,6 +225,8 @@ export interface SpellDef {
   target: 'unit' | 'enemy' | 'ally' | 'ground';
   requires?: ResearchKey;
   radius?: number;
+  /** Can be set to cast by itself (right-click its button). */
+  auto?: true;
 }
 
 // time scale knob: Red Alert pacing wants quick production (20-35 minute games)
@@ -460,10 +462,10 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
   blizzard: { key: 'blizzard', mana: 125, range: 9, target: 'ground', requires: 'spell2', radius: 2.2 },
   polymorph: { key: 'polymorph', mana: 200, range: 8, target: 'enemy', requires: 'spell3' },
-  hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy' },
-  bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2' },
+  hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy', auto: true },
+  bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2', auto: true },
   plague: { key: 'plague', mana: 150, range: 8, target: 'ground', requires: 'spell3', radius: 2.2 },
-  heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin' },
+  heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin', auto: true },
   runes: { key: 'runes', mana: 75, range: 6, target: 'ground', requires: 'paladin', radius: 1.5 },
   entangle: { key: 'entangle', mana: 70, range: 8, target: 'ground', radius: 1.8 },
   thicket: { key: 'thicket', mana: 80, range: 9, target: 'ground', requires: 'spell2', radius: 1.4 },
@@ -472,7 +474,10 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   appraise: { key: 'appraise', mana: 50, range: 8, target: 'enemy' },
   paywounded: { key: 'paywounded', mana: 30, range: 6, target: 'ground', requires: 'spell2', radius: 2 },
   writ: { key: 'writ', mana: 120, range: 6, target: 'enemy', requires: 'spell3' },
-  doublepay: { key: 'doublepay', mana: 100, range: 0, target: 'ground', radius: 5 },
+  doublepay: { key: 'doublepay', mana: 100, range: 99, target: 'ground', radius: 5 },
+  charge: { key: 'charge', mana: 60, range: 6, target: 'enemy' },
+  watch: { key: 'watch', mana: 120, range: 99, target: 'ground' },
+  last: { key: 'last', mana: 150, range: 99, target: 'ground', radius: 5 },
   caltrops: { key: 'caltrops', mana: 0, range: 5, target: 'ground', radius: 1.5 },
   stealwarmth: { key: 'stealwarmth', mana: 50, range: 6, target: 'enemy' },
   whiteout: { key: 'whiteout', mana: 90, range: 8, target: 'ground', requires: 'spell2', radius: 3 },
@@ -558,6 +563,9 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   writ: 'Writ of Seizure',
   doublepay: 'Double Pay',
   caltrops: 'Caltrops',
+  charge: 'Mounted Charge',
+  watch: 'Hire Watch',
+  last: 'Last Contract',
   stealwarmth: 'Steal Warmth',
   whiteout: 'Whiteout',
   opensky: 'Open the Sky',
@@ -580,7 +588,10 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   appraise: 'The tallyman puts a price on a foe: for 15 seconds it takes a quarter more damage and its bounty pays double.',
   paywounded: 'Spends 150 gold to mend every ally within two tiles by 50.',
   writ: 'Seizes an enemy building under 30% health, unless it is a seat of power. It is yours now; the paperwork says so.',
-  doublepay: 'For 15 seconds, allies within five tiles of the captain attack 30% faster and earn double bounty.',
+  doublepay: 'For a while (longer with each rank), allies within five tiles of the captain attack 30% faster and earn double bounty.',
+  charge: 'The captain rides down a foe up to six tiles off and stuns it.',
+  watch: "Arbalests answer the captain's whistle and fight for 45 seconds.",
+  last: 'For ten seconds, nothing that fights within five tiles of the captain can fall below 1 health.',
   caltrops: 'Scatters iron caltrops over a 3×3 patch for 100 gold: foes crossing it move at 60% speed for a minute.',
   stealwarmth: 'Draws the warmth out of a foe (30 damage) and gives it to the wounded beside the singer.',
   whiteout: 'A white cloud for twelve seconds: nobody inside sees out or is seen, and towers inside fall silent.',
@@ -610,18 +621,18 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
-  captain: 'Champion. Fourteen shares and every one of them earned. Troops trained near her start at Iron rank. Only one may walk the land.',
+  captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
   camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
-  pedlar: 'Sells scrolls to anyone with a soldier alongside. Nobody robs a pedlar twice.',
+  pedlar: 'Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice.',
 };
 
 // ---------------------------------------------------------------------------
 // The Pedlar's Wagon (src/core/Pedlar.ts): wares any side may buy while it trades at a village.
 
-export type WareKey = 'farsight' | 'mending' | 'stride';
+export type WareKey = 'farsight' | 'mending' | 'stride' | 'lairbreaker';
 
 export interface WareDef {
   key: WareKey;
@@ -631,12 +642,15 @@ export interface WareDef {
   restock: number;
   /** A ware read over a spot the buyer picks; the rest act around the wagon. */
   ground?: boolean;
+  /** A hireling rather than a scroll: this unit signs on beside the wagon, in its own people's make. */
+  hire?: { unit: UnitKey; faction: Faction };
 }
 
 export const WARES: Record<WareKey, WareDef> = {
   farsight: { key: 'farsight', cost: C(150), stock: 2, restock: 60, ground: true },
   mending: { key: 'mending', cost: C(300, 0, 25), stock: 1, restock: 90 },
   stride: { key: 'stride', cost: C(200), stock: 1, restock: 60 },
+  lairbreaker: { key: 'lairbreaker', cost: C(950), stock: 1, restock: 150, hire: { unit: 'lairbreaker', faction: 'coin' } },
 };
 
 /** Reach (tiles) of a ware read at the wagon, and of a soldier who can trade with it. */
@@ -646,12 +660,14 @@ export const WARE_NAMES: Record<WareKey, string> = {
   farsight: 'Scroll of Far Sight',
   mending: 'Scroll of Mending',
   stride: 'Scroll of the Long Road',
+  lairbreaker: 'Lairbreaker',
 };
 
 export const WARE_DESC: Record<WareKey, string> = {
   farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
   mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
   stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
+  lairbreaker: 'A lairbreaker signs on with you: double damage to monsters, champions and summoned things. Paid up front.',
 };
 
 /** One line for the end screen, by the player's people. */

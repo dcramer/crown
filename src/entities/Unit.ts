@@ -12,6 +12,7 @@ import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
+import { autocastTarget, knowsSpell } from '../core/Autocast';
 
 export type Order =
   | { type: 'idle' }
@@ -29,7 +30,37 @@ export type Order =
   | { type: 'board'; transport: Unit }
   | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
-  | { type: 'staff'; target: Building };
+  | { type: 'staff'; target: Building }
+  /** Keep close behind a friendly unit. */
+  | { type: 'follow'; target: Unit };
+
+/** Where an order sends its unit, for queued formation moves and the waypoint lines. */
+export function orderPoint(o: Order): { x: number; z: number } | null {
+  switch (o.type) {
+    case 'move':
+    case 'attackMove':
+    case 'attackGround':
+    case 'unload':
+      return o;
+    case 'patrol':
+      return { x: o.bx, z: o.bz };
+    case 'attack':
+    case 'repair':
+    case 'staff':
+    case 'follow':
+      return o.target.pos;
+    case 'board':
+      return o.transport.pos;
+    case 'build':
+      return { x: (o.tx + 1) * TILE, z: (o.tz + 1) * TILE };
+    case 'cast':
+      return o.target ? o.target.pos : o.x !== undefined && o.z !== undefined ? { x: o.x, z: o.z } : null;
+    case 'gather':
+      return o.source?.pos ?? null;
+    default:
+      return null;
+  }
+}
 
 type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
@@ -64,6 +95,9 @@ export class Unit extends Entity {
   readonly anim: Anim = newAnim();
   /** Orders queued with shift (e.g. a line of walls). */
   orderQueue: Order[] = [];
+  /** Spells this caster casts by itself (Autocast.ts). */
+  autocast = new Set<SpellKey>();
+  private autoT = 0;
   private cooldown = srand() * 0.3;
   private attackT = -1;
   private attackFor: Entity | null = null;
@@ -164,7 +198,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
-    if (this.key === 'captain') return ['doublepay'];
+    if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.isWorker && this.faction === 'coin') return ['caltrops'];
     if (this.def.spells) return this.def.spells;
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
@@ -191,8 +225,8 @@ export class Unit extends Entity {
     if (this.dead || this.hidden) return;
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
-    // a group move hands the field over just before commanding; any other order drops it
-    if (o.type !== 'move' && o.type !== 'attackMove') this.flow = null;
+    // a group move hands the field over just before commanding; any other order (or a queued one) drops it
+    if (fromQueue || (o.type !== 'move' && o.type !== 'attackMove')) this.flow = null;
     this.order = o;
     this.repathT = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
@@ -231,9 +265,19 @@ export class Unit extends Entity {
       case 'cast':
       case 'board':
       case 'unload':
+      case 'follow':
         this.path = [];
         break;
     }
+  }
+
+  /** Where this unit will be once its current and queued orders are done. */
+  lastWaypoint(): { x: number; z: number } {
+    for (let i = this.orderQueue.length - 1; i >= -1; i--) {
+      const p = orderPoint(i < 0 ? this.order : this.orderQueue[i]);
+      if (p) return p;
+    }
+    return this.pos;
   }
 
   stop() {
@@ -432,6 +476,7 @@ export class Unit extends Entity {
       return;
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
+    if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
       case 'idle':
@@ -495,6 +540,9 @@ export class Unit extends Entity {
         break;
       case 'unload':
         this.updateUnload(dt);
+        break;
+      case 'follow':
+        this.updateFollow(dt);
         break;
     }
     this.updateAttack(dt);
@@ -607,6 +655,14 @@ export class Unit extends Entity {
     return true;
   }
 
+  /** Stunned (Captain Nell's charge): no moving and no striking for a while. */
+  stun(seconds: number) {
+    this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
+    this.cooldown = Math.max(this.cooldown, seconds);
+    this.attackT = -1;
+    this.path = [];
+  }
+
   /** An Outrider shoots whatever is in reach without breaking stride. */
   private fireOnTheMove(dt: number) {
     this.acquire(dt, this.stats.range * TILE);
@@ -657,9 +713,11 @@ export class Unit extends Entity {
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
     const t = this.attackFor;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.strikeMul(this, t);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a foe Captain Nell fought dirty misses its next blow
+    if (g.companies.nell.misses(this)) return;
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
@@ -1074,6 +1132,38 @@ export class Unit extends Entity {
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);
+  }
+
+  /** Cast an autocast spell if one has a target, then carry on with what it was doing. */
+  private tryAutocast() {
+    this.autoT = 0.5;
+    const t = this.order.type;
+    if (t !== 'idle' && t !== 'attackMove' && t !== 'patrol' && t !== 'standGround' && t !== 'follow') return;
+    for (const sk of this.autocast) {
+      if (this.mana < this.game.manaCost(SPELLS[sk].mana) || !knowsSpell(this, sk)) continue;
+      const target = autocastTarget(this, sk);
+      if (!target) continue;
+      if (t !== 'idle') this.orderQueue.unshift(this.order);
+      this.command({ type: 'cast', spell: sk, target }, true);
+      return;
+    }
+  }
+
+  /** Stay a stride behind the unit being followed. */
+  private updateFollow(dt: number) {
+    const t = (this.order as Extract<Order, { type: 'follow' }>).target;
+    if (t.dead || t.hidden) return this.idle();
+    const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    if (d < this.radius + t.radius + TILE) {
+      this.path = [];
+      return;
+    }
+    this.repathT -= dt;
+    if (this.repathT <= 0 && (dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z) > 2 || !this.moving)) {
+      this.repathT = 0.7;
+      this.chaseGoal.copy(t.pos);
+      this.goTo(t.pos.x, t.pos.z);
+    }
   }
 
   // ---------------------------------------------------------------------------

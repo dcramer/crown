@@ -4,7 +4,7 @@ import { isSeat } from '../core/defs';
  * table. Armies are heraldic tokens (one shield per cluster, with its strength), buildings are seals,
  * villages little cottages, veins gold marks; unexplored land is blank vellum. Box-select and
  * right-click orders work here as on the field; roll the wheel forward to descend where you point.
- * Tab toggles it.
+ * The ` key (below Esc) toggles it.
  */
 import { TEAM_CSS } from '../pixel/palette';
 import { Building } from '../entities/Building';
@@ -68,7 +68,8 @@ export class WarTable {
       { passive: false },
     );
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
+      // Tab is the HUD's (unit types in a mixed selection)
+      if (e.code === 'Backquote' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();
       }
@@ -305,7 +306,7 @@ export class WarTable {
     const tw = ctx.measureText('The Sundered Vale').width;
     ctx.font = '13px "Alegreya Sans", sans-serif';
     ctx.fillStyle = '#b8a888';
-    ctx.fillText('·  wheel up to descend  ·  Tab to return  ·  right-click to march', v.ox + 16 + tw, Math.max(16, v.oy - 8));
+    ctx.fillText('·  wheel up to descend  ·  ` to return  ·  right-click to march', v.ox + 16 + tw, Math.max(16, v.oy - 8));
   }
 
   /** Units of each side gathered on an 8-tile grid, then merged with near neighbours. */

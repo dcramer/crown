@@ -3,7 +3,7 @@
  * Smoke test for the production build. Serves `dist/` (run `npm run build` first) the way a
  * static host does, then drives headless Chromium through every entry point:
  *
- *   menu `/` · a game · spectate · the gallery · the war table (Tab) · `game.simulate(600)` ·
+ *   menu `/` · a game · spectate · the gallery · the war table (`) · `game.simulate(600)` ·
  *   a two-game balance sim that must leave `window.simResults` · the determinism check
  *   (`/?determinism`, src/determinism.ts: a command-log replay and AI vs AI on one seed must hash
  *   the same every second).
@@ -114,14 +114,14 @@ await check('menu', '/', async (page) => {
 await check('game + war table + simulate(600)', '/?play=1&f=crown&e=horn&d=normal', async (page) => {
   await gameReady(page);
   await frames(page);
-  // the war table: Tab opens it, Tab closes it
-  await page.keyboard.press('Tab');
+  // the war table: the ` key (Backquote) opens it and closes it
+  await page.keyboard.press('Backquote');
   await frames(page);
   const open = await page.evaluate(() => window.table.open && getComputedStyle(window.table.canvas).display !== 'none');
-  if (!open) throw new Error('war table did not open on Tab');
-  await page.keyboard.press('Tab');
+  if (!open) throw new Error('war table did not open on Backquote');
+  await page.keyboard.press('Backquote');
   await frames(page);
-  if (await page.evaluate(() => window.table.open)) throw new Error('war table did not close on Tab');
+  if (await page.evaluate(() => window.table.open)) throw new Error('war table did not close on Backquote');
   // ten minutes of game time, then draw the result
   const before = await page.evaluate(() => window.game.time);
   const ms = await page.evaluate(() => {
