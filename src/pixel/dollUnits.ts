@@ -326,7 +326,7 @@ export const LONGBOWMAN: FigureSpec = {
 };
 
 export const MAGUS: FigureSpec = {
-  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xffffff], n: R.bone },
+  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
     down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
     up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
