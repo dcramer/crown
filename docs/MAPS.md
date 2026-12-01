@@ -106,7 +106,11 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
 - **Checked (2026-12-01):**
   - **Fair by symmetry.** The Tithefields and the Wheelfen are exact (a half and a quarter turn map tiles onto tiles). On the others, walks agree to the grid's limit. On the Hearthmouth, both neighbours of a hall are the same walk away (151 or 145 tiles), and the opposite hall is 199–206. On the Sherds, every hall is 102–110 tiles from the basin. Trees block in these walks; twist ground counts as open.
   - **Determinism.** Each map's twist is staged under a fight in `/?determinism` (`src/determinismLarge.ts`), every seat filled, watched as the first side and the last.
-  - **The AI.** Every side is an AI, every people on a seat across the runs (`node tools/manyai.mjs --map <id>`, with `--teams` and `--mirror` for team maps). There were no page errors. Idle workers and soldiers, and movers stuck for 20 s, were in the Crowned Ring's range on the same harness, once a ramp bug on the Sherds was fixed (its mesas' ramps missed their cliffs). Team games end by 29–31 minutes. An eight-way free-for-all on the Hearthmouth outlasts 35 minutes, as it does on the Ring.
+  - **Seat fairness:** `node tools/mapcheck.mjs --map <id> --teams …`, the static check. See docs/BALANCE.md for what it still flags and why.
+  - **The AI.**
+    - Runs: `node tools/manyai.mjs --map <id>` puts every side on an AI in a browser and reports idle and stuck units; `node tools/teamsim.mjs --map <id>` plays seed sets in Node for wins, who falls first and game lengths.
+    - Health: there were no page errors, and idle workers and soldiers, and movers stuck for 20 s, were in the Crowned Ring's range on the same harness.
+    - Game lengths: the team maps end in 23–39 minutes, the Sherds in 39.5–58.5, and an eight-way free-for-all on the Hearthmouth in 43.5–78 (median 56).
   - **Budgets.** `node tools/perf-maps.mjs` on a production build, the real GPU, about 500–600 soldiers from every side brought together in the middle. The new maps sit with the Ring and the Vale on the same harness:
 
     | Map | Units | fps | Sim step, mean / p95 | Fog update | Flow-field build, p95 | Startup | Terrain painted |
