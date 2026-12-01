@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
-import { confirmDialog, openSettings } from './dialogs';
+import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { GRID, powered } from '../core/Well';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
@@ -524,7 +524,7 @@ export class HUD {
     out[3] = {
       icon: glyph('ground'),
       title: 'Last alert',
-      key: 'Spc',
+      key: keyLabel(bound('alert')) === 'Space' ? 'Spc' : keyLabel(bound('alert')),
       desc: alert ? 'Look where you were last attacked. Again for the one before.' : 'No attacks lately.',
       enabled: !!alert,
       reason: 'No attacks lately',
@@ -854,7 +854,8 @@ export class HUD {
     const g = this.game;
     const ctx = this.mctx;
     // one canvas pixel per screen pixel, so pings and the view box land crisp
-    const want = Math.round(this.mini.clientWidth * Math.min(window.devicePixelRatio, 2)) || 256;
+    // (clientWidth is the unzoomed size: the interface size (Settings) zooms the console)
+    const want = Math.round(this.mini.clientWidth * uiScale() * Math.min(window.devicePixelRatio, 2)) || 256;
     if (this.mini.width !== want) this.mini.width = this.mini.height = want;
     const S = this.mini.width;
     const k = S / WORLD;
@@ -948,11 +949,12 @@ export class HUD {
       ctx.fillRect(x - px, y - px, px * 2, px * 2);
     }
     const pts: { x: number; z: number }[] = [];
+    const inset = 290 * uiScale();
     for (const [x, y] of [
-      [290, 40],
+      [inset, 40],
       [window.innerWidth, 40],
       [window.innerWidth, window.innerHeight],
-      [290, window.innerHeight],
+      [inset, window.innerHeight],
     ]) {
       const p = this.input.screenToGround(x, y, new THREE.Vector3());
       if (p) pts.push({ x: p.x, z: p.z });
@@ -984,15 +986,23 @@ export class HUD {
   // ---------------------------------------------------------------------------
   // Overlay
 
+  /** Whose health bars to draw this frame: one set, cleared each frame. */
+  private barSet = new Set<Entity>();
   private drawOverlay() {
     const g = this.game;
     const ctx = this.octx;
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    const show = new Set<Entity>(g.selection);
+    const show = this.barSet;
+    show.clear();
+    for (const e of g.selection) show.add(e);
     if (this.input.hovered) show.add(this.input.hovered);
-    // Settings: every wounded one too, or every one (the loop below skips what's hidden or off screen)
+    // Settings: every wounded one in view too, or every one (the loop below skips what's hidden or off screen)
     const bars = settings.healthBars;
-    if (bars !== 'selected') for (const e of g.entities) if (e.hp < e.maxHp || (bars === 'always' && e.team !== NEUTRAL)) show.add(e);
+    if (bars !== 'selected') {
+      const f = g.rig.focus,
+        v = g.renderer.viewSize;
+      for (const e of g.spatial.near(f.x, f.z, Math.hypot(v.w, v.h) * 0.6 + 2)) if (e.hp < e.maxHp || (bars === 'always' && e.team !== NEUTRAL)) show.add(e);
+    }
     const p = new THREE.Vector3();
     for (const e of show) {
       if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
@@ -1333,8 +1343,7 @@ export class HUD {
     this.closeMenu();
     this.closeHelp();
     this.root.appendChild(el);
-    mountEndTabs(el, g);
-    const pop = pushLayer({ el, back: () => {} });
+    const pop = pushLayer({ el, back: () => {}, key: mountEndTabs(el, g) });
     el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => {
       el.remove();
       pop();
