@@ -95,6 +95,11 @@ export function pushLayer(layer: Layer): () => void {
   };
 }
 
+/** The top layer's back, as Esc would (the browser's Back button). */
+export function backLayer() {
+  stack[stack.length - 1]?.back();
+}
+
 /** Close every layer, top first (a screen change). A layer that stays open after its dismiss is removed anyway. */
 export function clearLayers() {
   for (const l of [...stack].reverse()) if (stack.includes(l)) (l.dismiss ?? l.back)();

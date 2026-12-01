@@ -6,6 +6,7 @@
  */
 import { BUILD, buildReport, shortCommit } from '../build';
 import { pushLayer } from './layer';
+import { hashDialog } from '../shell';
 
 interface Credit {
   /** What it is to the game, since a font's own name says nothing. */
@@ -64,11 +65,11 @@ export function openAbout(opts: { permalink?: boolean; onClose?: () => void } = 
     el.remove();
     pop();
     isOpen = false;
-    if (opts.permalink) history.replaceState(null, '', location.pathname + location.search);
+    if (opts.permalink) hashDialog.close('#about');
     opts.onClose?.();
   };
   const pop = pushLayer({ el, back: close, pauses: true, initial: el.querySelector<HTMLElement>('.close') });
-  if (opts.permalink) history.replaceState(null, '', '#about');
+  if (opts.permalink) hashDialog.open('#about');
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
   const copy = el.querySelector<HTMLButtonElement>('.copy')!;
   copy.onclick = () => {

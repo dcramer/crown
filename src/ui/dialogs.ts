@@ -223,17 +223,3 @@ export function confirmDialog(text: string, yes: string, onYes: () => void) {
   };
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
 }
-
-/** The card shown while the realm is generated and painted. */
-export function showLoading(text = 'Raising the Vale…') {
-  const el = document.createElement('div');
-  el.className = 'loading-card';
-  el.innerHTML = `<div class="logo">Crown</div><div class="lbl">${text}</div><div class="bar"><i></i></div>`;
-  document.body.appendChild(el);
-  return {
-    done() {
-      el.classList.add('out');
-      setTimeout(() => el.remove(), 500);
-    },
-  };
-}

@@ -78,10 +78,15 @@ const VOICE_PRIORITY: Record<string, number> = { attacked: 5, lowFood: 4, ready:
 /** Minimum seconds between two calls of the same kind. */
 const VOICE_GAP: Record<string, number> = { select: 0.3, ack: 0.3, workDone: 2.5, built: 1.5, ready: 1.5 };
 
+/** Seconds a bank takes to fade in when it starts, and out when its game is disposed. */
+const FADE_IN = 1.2,
+  FADE_OUT = 0.9;
+
 /** Procedural WebAudio effects, a battle-aware score, place ambience and the factions' wordless calls. */
 export class Sound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  private fader!: GainNode;
   private limiter!: DynamicsCompressorNode;
   /** Taps the final mix (used for level meters / diagnostics). */
   analyser: AnalyserNode | null = null;
@@ -126,7 +131,11 @@ export class Sound {
     this.limiter.release.value = 0.18;
     this.master = ctx.createGain();
     this.master.gain.value = 0.6;
-    this.master.connect(this.limiter).connect(ctx.destination);
+    // a screen change crossfades: each bank fades in from silence, and out again when disposed
+    this.fader = ctx.createGain();
+    this.fader.gain.setValueAtTime(0, ctx.currentTime);
+    this.fader.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
+    this.master.connect(this.fader).connect(this.limiter).connect(ctx.destination);
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 2048;
     this.limiter.connect(this.analyser);
@@ -177,13 +186,18 @@ export class Sound {
     this.offSettings = onSettings(() => this.applySettings());
   }
 
-  /** Done with this bank (its game is disposed): stop the score and close the audio context. */
+  /** Done with this bank (its game is disposed): stop the score, fade out what is still ringing, and close the audio context. */
   dispose() {
     clearInterval(this.ticker);
     this.offSettings();
     const ctx = this.ctx;
     this.ctx = null;
-    if (ctx && ctx.state !== 'closed') void ctx.close();
+    if (!ctx || ctx.state === 'closed') return;
+    const g = this.fader.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(g.value, ctx.currentTime);
+    g.linearRampToValueAtTime(0, ctx.currentTime + FADE_OUT);
+    setTimeout(() => void ctx.close(), FADE_OUT * 1000 + 50);
   }
 
   /** Bus levels from the player's settings (and the mute / music toggles). */

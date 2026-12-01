@@ -30,7 +30,6 @@ import { layersOpen } from './layer';
 import { paintVellum } from './WarTable';
 import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
-import { titleBattle } from './titleBattle';
 
 type Diff = GameOptions['difficulty'];
 /** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
@@ -59,8 +58,6 @@ export interface RoomPreset {
 export interface TitleHooks {
   play(opts: GameOptions): void;
   room(code: string, preset?: RoomPreset): void;
-  /** The backdrop's game is up (sound hooks). */
-  started(game: Game): void;
 }
 
 const SEATS = Math.max(...MAPS.map((m) => m.max));
@@ -136,9 +133,8 @@ const isAI = (w: Who): w is Diff => (AI as string[]).includes(w);
 const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const cycle = <T>(a: readonly T[], v: T, d: number) => a[(a.indexOf(v) + d + a.length) % a.length];
 
-export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
-  const game = titleBattle(app);
-  hooks.started(game);
+/** The home screen over `game`, the live battle behind it (src/ui/titleBattle.ts, owned by main.ts). */
+export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () => void {
   const A = getArt();
   const setup = loadSetup();
   const seats = setup.seats;
@@ -376,8 +372,16 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 
   // ---- the small entries
   const you = () => (seats[0].f === 'any' ? randomOf(ALL_FACTIONS) : seats[0].f);
-  const codex = (link = '') => void import('./codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you() }));
-  const about = () => void import('./about').then((m) => m.openAbout({ permalink: true }));
+  /** The codex or About open on this screen: Back and Forward open and close them (their URL hash, src/shell.ts). */
+  let open: { close(): void } | null = null;
+  const codex = (link = '') =>
+    void import('./codex').then((m) => {
+      if (!life.signal.aborted) open = m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you(), onClose: () => (open = null) });
+    });
+  const about = () =>
+    void import('./about').then((m) => {
+      if (!life.signal.aborted) open = m.openAbout({ permalink: true, onClose: () => (open = null) }) ?? open;
+    });
   const more: Record<string, () => void> = {
     watch: () => {
       const a = you();
@@ -394,8 +398,13 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     if (b) more[b.dataset.m!]();
   });
   // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
-  if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
-  else if (location.hash === '#about') about();
+  const follow = () => {
+    if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
+    else if (location.hash === '#about') about();
+    else open?.close();
+  };
+  follow();
+  addEventListener('popstate', follow, on);
 
   // each people's motto, from its lore file
   void import('./lore').then((m) => {
@@ -407,7 +416,6 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 
   return () => {
     life.abort();
-    game.dispose();
     el.remove();
   };
 }
