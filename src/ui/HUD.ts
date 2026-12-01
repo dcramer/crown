@@ -59,8 +59,11 @@ export class HUD {
   private mctx: CanvasRenderingContext2D;
   private terrainImg!: HTMLCanvasElement;
   private terrainVer = -1;
+  private terrainAt = 0;
   private fogCanvas: HTMLCanvasElement;
   private fogImg: ImageData;
+  private fogCtx!: CanvasRenderingContext2D;
+  private fogTinted = false;
   private info: HTMLDivElement;
   private card: HTMLDivElement;
   private prodEl!: HTMLDivElement;
@@ -145,6 +148,8 @@ export class HUD {
     }
     // the production list shares the info panel's cell (shown only while nothing is selected)
     con.append(mmFrame, this.info, this.prodEl, this.card);
+    // stepped shoulders join the raised wings to the bar, so the console reads as one cast piece
+    con.append(h('i', 'shoulder l'), h('i', 'shoulder r'));
     this.root.appendChild(con);
 
     // top bar
@@ -174,7 +179,8 @@ export class HUD {
 
     this.fogCanvas = document.createElement('canvas');
     this.fogCanvas.width = this.fogCanvas.height = N;
-    this.fogImg = this.fogCanvas.getContext('2d')!.createImageData(N, N);
+    this.fogCtx = this.fogCanvas.getContext('2d')!;
+    this.fogImg = this.fogCtx.createImageData(N, N);
     this.bindMinimap();
     this.bindKeys();
     // dialogs pause a local game while they're open (./layer.ts)
@@ -352,7 +358,9 @@ export class HUD {
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
     if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
-    const caster = units.find((u) => u.spellList().length > 0);
+    // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
+    if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, lumber: 0, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
+    const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
@@ -728,21 +736,24 @@ export class HUD {
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(N, N);
     const m = this.game.map;
+    const wood = grade(70, 104, 56); // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts)
     for (let i = 0; i < N * N; i++) {
-      const g = m.ground[i];
-      // sample the painted map so the minimap matches the world's colours
-      let col = grade(...this.game.terrain.tileColor(i % N, Math.floor(i / N)));
-      // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts)
-      if (m.trees[i]) col = grade(70, 104, 56);
-      void g;
-      const v = 1;
-      img.data[i * 4] = col[0] * v;
-      img.data[i * 4 + 1] = col[1] * v;
-      img.data[i * 4 + 2] = col[2] * v;
+      // sample the painted map so the minimap matches the world's colours; the painter uses few
+      // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
+      let col = wood;
+      if (!m.trees[i]) {
+        const [r, g, b] = this.game.terrain.tileColor(i % N, Math.floor(i / N));
+        const key = (r << 16) | (g << 8) | b;
+        col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, grade(r, g, b)).get(key)!;
+      }
+      img.data[i * 4] = col[0];
+      img.data[i * 4 + 1] = col[1];
+      img.data[i * 4 + 2] = col[2];
       img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
   }
+  private gradeMemo = new Map<number, [number, number, number]>();
 
   private bindMinimap() {
     const toWorld = (e: PointerEvent) => {
@@ -785,43 +796,57 @@ export class HUD {
     const S = this.mini.width;
     const k = S / WORLD;
     const px = Math.max(1, Math.round(S / 214));
+    // re-sample the terrain when the map changes, but while the background painter is still working
+    // (the first minute) at most every two seconds: a full 256×256 pass each tick was 2 ms a frame
     const ver = g.map.version * 4096 + g.terrain.painted;
-    if (ver !== this.terrainVer) {
+    if (ver !== this.terrainVer && (Math.floor(ver / 4096) !== Math.floor(this.terrainVer / 4096) || performance.now() - this.terrainAt > 2000)) {
       this.terrainVer = ver;
+      this.terrainAt = performance.now();
       this.renderTerrain();
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.terrainImg, 0, 0, S, S);
+    // buildings first, then units in one pass per colour: a fillStyle change per dot was most of the cost
     for (const e of g.entities) {
-      if (e.dead || !e.model.root.visible) continue;
-      if (e instanceof Unit && e.hidden) continue;
-      if (e instanceof Building) {
-        ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
-        ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
-        // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
-        if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
-          ctx.strokeStyle = '#40d0e0';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
-        }
-      } else {
-        // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
-        ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];
-        const s = e.selected ? 5 : e.team === NEUTRAL ? 3 : 4;
-        ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
+      if (e.dead || !(e instanceof Building) || !e.model.root.visible) continue;
+      ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
+      ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
+      // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
+      if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
+        ctx.strokeStyle = '#40d0e0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
+      }
+    }
+    for (let team = 0; team <= NEUTRAL + 1; team++) {
+      // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map;
+      // the selection last, in white, on top
+      const sel = team === NEUTRAL + 1;
+      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : TEAM_CSS[team];
+      const sz = sel ? 5 : team === NEUTRAL ? 3 : 4;
+      for (const e of g.entities) {
+        if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
+        if ((e as Unit).hidden || !e.model.root.visible) continue;
+        ctx.fillRect(e.pos.x * k - sz / 2, e.pos.z * k - sz / 2, sz, sz);
       }
     }
     if (!g.fog.revealAll) {
+      // the fog's colour never changes: only its alpha is written each time
       const fd = this.fogImg.data;
-      for (let i = 0; i < N * N; i++) {
-        const nz = ((i * 2654435761) >>> 24) / 255;
-        // near-black like the fog on the field (brown read as open dirt)
-        fd[i * 4] = 10 + nz * 8;
-        fd[i * 4 + 1] = 9 + nz * 7;
-        fd[i * 4 + 2] = 8 + nz * 6;
-        fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 130 : 255;
+      if (!this.fogTinted) {
+        this.fogTinted = true;
+        for (let i = 0; i < N * N; i++) {
+          const nz = ((i * 2654435761) >>> 24) / 255;
+          // near-black like the fog on the field (brown read as open dirt)
+          fd[i * 4] = 10 + nz * 8;
+          fd[i * 4 + 1] = 9 + nz * 7;
+          fd[i * 4 + 2] = 8 + nz * 6;
+        }
       }
-      this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);
+      const vis = g.fog.visible,
+        exp = g.fog.explored;
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 130 : 255;
+      this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
     // attack pings: red corner brackets that pulse in, and a square ring that runs out from them

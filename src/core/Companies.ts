@@ -18,16 +18,16 @@ const tmp = new THREE.Vector3();
 /** Gold for a kill: a share of the victim's price, flat sums for the wilds and a foe's tribute. */
 export const BOUNTY = { share: 0.15, monster: 60, lair: 600, wagon: TRIBUTE };
 
-/** Shares: a soldier's rank by kills. Blaze is the captain's alone. */
+/** Shares: a soldier's rank by kills, on the metal ladder. Gold rank is the captain's alone. */
 export const RANKS = [
   { name: '', at: 0, mul: 1, armor: 0, regen: 0 },
-  { name: 'Spark', at: 2, mul: 1.15, armor: 0, regen: 0 },
-  { name: 'Ember', at: 5, mul: 1.3, armor: 1, regen: 0 },
-  { name: 'Brand', at: 10, mul: 1.5, armor: 1, regen: 0.012 },
-  { name: 'Blaze', at: 1e9, mul: 1.5, armor: 2, regen: 0.012 },
+  { name: 'Iron', at: 2, mul: 1.15, armor: 0, regen: 0 },
+  { name: 'Bronze', at: 5, mul: 1.3, armor: 1, regen: 0 },
+  { name: 'Silver', at: 10, mul: 1.5, armor: 1, regen: 0.012 },
+  { name: 'Gold', at: 1e9, mul: 1.5, armor: 2, regen: 0.012 },
 ];
-const SPARK = 1,
-  BLAZE = 4;
+const IRON = 1,
+  GOLD_RANK = 4;
 
 /** Packing a camp takes a few seconds; setting it up again takes ten. */
 export const PACK = { pack: 5, unpack: 10 };
@@ -53,7 +53,8 @@ interface Field {
   mesh: THREE.Object3D | null;
 }
 
-export const isCompany = (e: Entity | null | undefined) => !!e && e.team !== NEUTRAL && e.faction === 'coin';
+/** Does this belong to a Free Company? By its side, not its make: a lairbreaker another people hires earns no bounty or shares. */
+export const isCompany = (e: Entity | null | undefined) => !!e && e.team !== NEUTRAL && e.game.players[e.team].faction === 'coin';
 
 export class Companies {
   /** Camp wagons and what they carry. */
@@ -114,7 +115,7 @@ export class Companies {
 
   /** A kill earns a soldier a share; enough shares and it ranks up. */
   private share(u: Unit) {
-    if (u.isWorker || u.key === 'camp' || u.rank >= BLAZE) return;
+    if (u.isWorker || u.key === 'camp' || u.rank >= GOLD_RANK) return;
     u.kills++;
     while (u.rank < 3 && u.kills >= RANKS[u.rank + 1].at) this.setRank(u, u.rank + 1);
   }
@@ -130,18 +131,18 @@ export class Companies {
     const pips = rankPips(rank, u.model.height);
     pips.name = 'pips';
     u.model.root.add(pips);
-    if (u.team === this.g.localTeam && rank < BLAZE) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name}`, 'good');
+    if (u.team === this.g.localTeam && rank < GOLD_RANK) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name} rank`, 'good');
   }
 
-  /** A new soldier: the Lairbreaker and anyone trained near the captain start at Spark; she is Blaze. */
+  /** A new soldier: the Lairbreaker and anyone trained near the captain start at Iron rank; she is Gold rank. */
   trained(u: Unit, from: Building) {
     if (!isCompany(u)) return;
-    if (u.key === 'captain') return this.setRank(u, BLAZE);
+    if (u.key === 'captain') return this.setRank(u, GOLD_RANK);
     if (u.isWorker || u.key === 'camp') return;
     const nell = this.g.players[u.team as Team].units.find((c) => c.key === 'captain' && !c.dead && !c.hidden);
     if (u.def.hunter || (nell && from.distTo(nell.pos.x, nell.pos.z) < 8 * TILE)) {
-      u.kills = Math.max(u.kills, RANKS[SPARK].at);
-      this.setRank(u, SPARK);
+      u.kills = Math.max(u.kills, RANKS[IRON].at);
+      this.setRank(u, IRON);
     }
   }
 
@@ -359,7 +360,7 @@ export class Companies {
         c.at = null;
       }
     }
-    // Brand and Blaze mend as they go
+    // Silver and Gold rank mend as they go
     for (const p of g.players) {
       if (p.faction !== 'coin') continue;
       for (const u of p.units) {

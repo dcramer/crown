@@ -102,7 +102,67 @@ export function boulderStamps(): Pix[] {
   layer(c, (q) => stone(q, 5, 12.5, 3.6, 2.6), PROP_EDGE);
   layer(c, (q) => stone(q, 11.5, 13.8, 2.4, 1.4), PROP_EDGE);
   moss(c, 8, 8, 4);
-  return [a, b, c];
+  // a flat slab, half sunk in the turf
+  const d = new Pix(16, 16);
+  layer(d, (q) => stone(q, 8, 13, 6.5, 2.2), PROP_EDGE);
+  crack(d, [[5, 12], [8, 13], [10, 12]]);
+  // a standing stone, leaning
+  const e = new Pix(16, 16);
+  layer(e, (q) => q.poly([[6, 14], [5, 7], [7, 4], [10, 5], [10, 14]], G2), PROP_EDGE);
+  edges(e, G2, G1, G3);
+  moss(e, 6, 6, 3);
+  crack(e, [[8, 6], [7, 9], [8, 12]]);
+  // a boulder split in two by frost
+  const f2 = new Pix(16, 16);
+  layer(f2, (q) => stone(q, 5.5, 11.5, 4, 3.4), PROP_EDGE);
+  layer(f2, (q) => stone(q, 11, 12, 3.6, 3, true), PROP_EDGE);
+  moss(f2, 3, 8, 4);
+  return [a, b, c, d, e, f2].map(grounded);
+}
+
+/**
+ * Sit a prop in the turf: a contact shadow along the lower right of its foot (SHADOW darkens the
+ * ground under it, PixelTerrain.stamp) and a few blades of grass growing over its lowest row.
+ */
+function grounded(p: Pix): Pix {
+  const out = new Pix(p.w, p.h);
+  for (let x = 0; x < p.w; x++) {
+    let foot = -1;
+    for (let y = p.h - 1; y >= 0 && foot < 0; y--) if (p.has(x, y)) foot = y;
+    if (foot < 0) continue;
+    for (const [dx, dy] of [[1, 1], [2, 1], [1, 0]] as const) if (x + dx < p.w && foot + dy < p.h && !p.has(x + dx, foot + dy)) out.set(x + dx, foot + dy, SHADOW);
+  }
+  out.blit(p, 0, 0);
+  for (let x = 0; x < p.w; x++) {
+    let foot = -1;
+    for (let y = p.h - 1; y >= 0 && foot < 0; y--) if (p.has(x, y)) foot = y;
+    if (foot > 0 && hash2(x, foot, 17) < 0.35) {
+      out.set(x, foot, L3);
+      if (hash2(x, foot, 18) < 0.5) out.set(x, foot - 1, L2);
+    }
+  }
+  return out;
+}
+
+/** Fallen logs for the edges of woods: a mossy trunk on its side, its cut end showing the rings. */
+export function logStamps(): Pix[] {
+  const make = (len: number, seed: number) => {
+    const p = new Pix(16, 16);
+    const x0 = 8 - (len >> 1);
+    layer(p, (q) => {
+      q.rect(x0, 10, len, 4, W3);
+      q.rect(x0, 10, len, 1, W2);
+      q.rect(x0, 13, len, 1, BARK);
+      for (let x = x0 + 2; x < x0 + len - 1; x += 3) q.set(x, 11 + (x & 1), BARK);
+      // the cut end, with its rings
+      q.rect(x0 + len - 1, 10, 2, 4, W1);
+      q.set(x0 + len, 11, W2);
+      q.set(x0 + len, 12, W2);
+    }, PROP_EDGE);
+    for (let x = x0; x < x0 + len - 1; x++) if (hash2(x, seed, 19) < 0.4) p.set(x, 10, hash2(x, seed, 20) < 0.5 ? L2 : L3);
+    return grounded(p);
+  };
+  return [make(11, 1), make(8, 2)];
 }
 
 // ---------------------------------------------------------------------------
@@ -371,7 +431,8 @@ export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: P
 // (dull, half sunk in the grass: brighter bone outshone everything round the lair)
 const BONE = [0x3e3a30, 0x5c5748, 0x7a7461, 0x958d76];
 /** Weathered timber, grey-brown, shade → lit. */
-const TIM = [0x2e2620, 0x46392c, 0x5e4c3a, 0x76624a];
+// (a step lighter than the yard's earth, or a cart on the road read as a black cut-out)
+const TIM = [0x3a3028, 0x56473a, 0x6e5c48, 0x8a765c];
 /** Rag cloth, faded oxblood: old enough that it no longer counts as a team colour. */
 const RAG = [0x3a2624, 0x4e322c, 0x623e34];
 

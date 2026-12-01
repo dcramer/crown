@@ -7,7 +7,7 @@ import { Pix } from './Pix';
 import { PPU } from '../render/Renderer';
 
 const pipTex = new Map<number, THREE.Texture>();
-/** Ochre chevrons (one to three), and the captain's gold coin for Blaze. */
+/** Ochre chevrons (one to three), and the captain's gold coin for Gold rank. */
 const OCHRE = [0x3a2410, 0x8a5a22, 0xc8802a, 0xe8b45a];
 const GOLD = [0x3a2a08, 0x8a6a1a, 0xd8b040, 0xf6e08a];
 
