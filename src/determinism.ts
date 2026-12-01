@@ -25,6 +25,7 @@ import { moveCmd, type Stamped } from './core/Commands';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
+import { driveHomages, stageHomages } from './determinismHomages';
 
 interface Run {
   hashes: number[];
@@ -150,6 +151,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const fight = Math.min(frames, 2 * 3600);
   const amb0 = await play(host, online, fight, charge, false, say('ambush: as side 0'), ambush);
   const amb1 = await play(host, { ...online, localTeam: 1 }, fight, charge, false, say('ambush: as side 1'), ambush);
+  // 1d: the map's neutral homages (the Pedlar's Wagon), staged, watched from either side
+  const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
+  const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -161,7 +165,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

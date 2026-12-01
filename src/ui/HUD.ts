@@ -4,7 +4,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -13,8 +13,9 @@ import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
 import { moveCmd, orderCmd } from '../core/Commands';
+import { pedlarCmds, pedlarSide } from './pedlarCard';
 
-interface Cmd {
+export interface Cmd {
   icon: string;
   title: string;
   key: string;
@@ -197,6 +198,7 @@ export class HUD {
     const p = this.me;
     const sel = g.selection.filter((e) => !e.dead);
     const out: (Cmd | null)[] = Array(9).fill(null);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -567,6 +569,7 @@ export class HUD {
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
+      if (e.key === 'pedlar') side += pedlarSide(g);
     } else {
       const b = e as Building;
       img = cmdIcon('building', b.key, b.faction, b.team as Side, 'xl');
@@ -1310,6 +1313,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Attack ground';
     case 'rally':
       return 'Set rally point';
+    case 'scroll':
+      return `Read ${WARE_NAMES[m.ware]}`;
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }

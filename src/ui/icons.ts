@@ -146,6 +146,10 @@ const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y
 const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c07a"/><stop offset=".5" stop-color="#a87e3a"/><stop offset="1" stop-color="#5e4216"/></linearGradient>`;
 const woodG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3a1c"/><stop offset=".5" stop-color="#a5713e"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient>`;
 
+/** A rolled scroll with a wax seal in `seal`, and `mark` (its effect) drawn over the top right. */
+const scroll = (seal: string, mark: string) =>
+  `<path d="M10 30h34v22H10z" fill="#d8ccaa" stroke="#3a2a18" stroke-width="2"/><ellipse cx="10" cy="41" rx="5" ry="11" fill="#b8a880" stroke="#3a2a18" stroke-width="2"/><ellipse cx="44" cy="41" rx="5" ry="11" fill="#c8bc96" stroke="#3a2a18" stroke-width="2"/><path d="M16 36h22M16 42h18M16 48h20" stroke="#8a7a5a" stroke-width="2"/><circle cx="27" cy="54" r="6" fill="${seal}" stroke="#1a1410" stroke-width="2"/>${mark}`;
+
 const G: Record<string, string> = {
   move: `<defs>${metal('m')}</defs><path d="M22 10c6 0 10 4 10 10v14h6l4 8H18c-4 0-6-3-6-6v-4l8-4V16c0-3 0-6 2-6z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M14 46h30" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/>`,
   stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#3a5584" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
@@ -181,6 +185,10 @@ const G: Record<string, string> = {
   thicket: `<g stroke="#2a1c10" stroke-width="1.5"><path d="M6 58l6-26 6 26zM18 58l7-34 7 34zM32 58l7-30 7 30zM44 58l7-24 7 24z" fill="#4a5a2a"/></g><g stroke="#c8b080" stroke-width="2" stroke-linecap="round"><path d="M12 40l-4-3M25 34l4-3M25 46l-4-2M39 38l4-3M51 44l4-2M39 50l-4-2"/></g>`,
   wildgrowth: `<defs><radialGradient id="wg" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e8ffb0"/><stop offset=".55" stop-color="#7ab040"/><stop offset="1" stop-color="#2a4a18"/></radialGradient></defs><circle cx="32" cy="34" r="24" fill="url(#wg)" opacity=".4"/><path d="M32 58V30" stroke="#5a4028" stroke-width="4"/><path d="M32 34c-14 0-20-10-18-22 12 0 18 8 18 22zM32 30c12 0 18-8 16-18-10 0-16 6-16 18z" fill="url(#wg)" stroke="#1e3010" stroke-width="2"/>`,
   awaken: `<path d="M22 60V34c-8-2-14-10-12-20 6 6 10 6 12 2-4-6-2-12 4-14 0 6 4 8 6 8 2-4 6-6 10-4-4 4-2 8 2 10 4-2 8 0 10 4-6 2-8 8-12 12v32z" fill="#5a4630" stroke="#1e140a" stroke-width="2"/><circle cx="28" cy="30" r="3" fill="#c8f070"/><circle cx="38" cy="30" r="3" fill="#c8f070"/><path d="M27 40q6 4 12 0" stroke="#1e140a" stroke-width="2.5" fill="none"/>`,
+  // the Pedlar's wares: a rolled scroll on its wax seal, the mark of what it does beside it
+  ware_farsight: scroll('#4a6a9a', `<circle cx="46" cy="18" r="9" fill="#e8e0c8" stroke="#222" stroke-width="2"/><circle cx="46" cy="18" r="4" fill="#3a5a8a"/>`),
+  ware_mending: scroll('#4a7a3a', `<path d="M42 8h8v8h8v8h-8v8h-8v-8h-8v-8h8z" fill="#a8d070" stroke="#1e3010" stroke-width="2"/>`),
+  ware_stride: scroll('#8a6a2a', `<path d="M38 6h10v14l10 4v8H36z" fill="#7a5434" stroke="#2a1606" stroke-width="2"/><path d="M28 14h6M26 22h8M28 30h6" stroke="#e8c560" stroke-width="3" stroke-linecap="round"/>`),
   hull: `<defs>${woodG('w')}${metal('m')}</defs><path d="M6 30h52l-8 18H14z" fill="url(#w)" stroke="#3a2412" stroke-width="2"/><path d="M10 38h44" stroke="url(#m)" stroke-width="4"/><path d="M30 6v24M30 8l16 14H30" fill="#eee" stroke="#555"/>`,
 };
 

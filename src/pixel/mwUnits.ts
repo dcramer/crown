@@ -4,6 +4,7 @@
  */
 import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
+import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { TEAM_RAMPS } from './palette';
 import { R } from './doll';
@@ -345,6 +346,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
+  if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);

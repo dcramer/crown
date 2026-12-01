@@ -57,6 +57,8 @@ export class Unit extends Entity {
   inside: Building | Unit | null = null;
   passengers: Unit[] = [];
   bloodrageUntil = -1;
+  /** A Scroll of the Long Road (the Pedlar's Wagon): quicker march until then. */
+  strideUntil = -1;
   gatherState: GatherState = 'seek';
   lastGather: Extract<Order, { type: 'gather' }> | null = null;
   readonly anim: Anim = newAnim();
@@ -1132,7 +1134,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
