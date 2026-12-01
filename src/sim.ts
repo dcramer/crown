@@ -3,10 +3,15 @@
  * alternating which faction holds which start, then reports win rates, game length and what
  * each faction built. Options: `d=easy|normal|hard`, `max=<minutes>` (default 60),
  * `fa=<faction>,<faction>` for the matchup (default `crown,horn`; also `wild`).
+ * `seed0=<n>` gives game i the seed n + i, so a before/after runs the very same games (without it
+ * each game gets a fresh seed, still recorded); `first=<i>` starts at game i, so a script can hand
+ * one game to each of several pages (tools/balance.mjs). Games step at `Game.STEP` (1/60 s, as
+ * lockstep play does), and each side's result says when its last seat of power fell and when it
+ * was defeated.
  * The raw results are also left on `window.simResults` for scripting.
  */
 import { Game } from './core/Game';
-import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, type Faction } from './core/defs';
+import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, isSeat, type Faction } from './core/defs';
 import type { GameOptions } from './core/Game';
 
 interface SideResult {
@@ -16,9 +21,14 @@ interface SideResult {
   stats: Record<string, number>;
   trained: Record<string, number>;
   tier: number;
+  /** Game minutes when this side last stood without a seat of power (hall, keep, castle); null if it never fell. */
+  seatFell: number | null;
+  /** Game minutes when this side was defeated; null if it never was. */
+  defeated: number | null;
 }
 interface GameResult {
   index: number;
+  seed: number;
   minutes: number;
   winner: Faction | null;
   sides: [SideResult, SideResult];
@@ -32,6 +42,8 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const maxMin = Math.max(5, Number(params.get('max')) || 60);
   // optional: pit a second difficulty against the first (sides and factions both alternate)
   const vs = params.get('vs') as GameOptions['difficulty'] | null;
+  const seed0 = params.has('seed0') ? Number(params.get('seed0')) : null;
+  const first = Math.max(0, Number(params.get('first')) || 0);
   const fa = (params.get('fa') ?? 'crown,horn').split(',').filter((f): f is Faction => ALL_FACTIONS.includes(f as Faction));
   FACS = fa.length === 2 && fa[0] !== fa[1] ? fa : ['crown', 'horn'];
   document.title = `Crown — balance sim (${n} games)`;
@@ -45,27 +57,44 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
 
   const results: GameResult[] = [];
   (window as unknown as { simResults: GameResult[] }).simResults = results;
-  for (let i = 0; i < n; i++) {
+  for (let i = first; i < first + n; i++) {
     const f0 = FACS[i % 2],
       f1 = FACS[(i + 1) % 2];
     const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
     const d0 = vs ? (swap ? vs : diff) : diff,
       d1 = vs ? (swap ? diff : vs) : diff;
-    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true });
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true, seed: seed0 === null ? undefined : (seed0 + i) >>> 0 });
     const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
     game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
-    while (game.time < maxMin * 60 && !game.players.some((p) => p.defeated)) {
-      game.simulate(30);
-      progress.textContent = `Game ${i + 1}/${n}: ${FACTIONS[f0].short} vs ${FACTIONS[f1].short} · ${Math.floor(game.time / 60)}:${String(Math.floor(game.time % 60)).padStart(2, '0')}`;
+    const seatFell: (number | null)[] = game.players.map(() => null);
+    const defeated: (number | null)[] = game.players.map(() => null);
+    const frames = Math.round((maxMin * 60) / Game.STEP);
+    while (game.frameNo < frames && !game.players.some((p) => p.defeated)) {
+      // 30 s of game time per slice, watching for each side's fall every second
+      for (let k = 0; k < 30 / Game.STEP && game.frameNo < frames; k++) {
+        game.step();
+        const over = game.players.some((p) => p.defeated);
+        if (game.frameNo % 60 && !over) continue;
+        game.players.forEach((p, t) => {
+          if (seatFell[t] === null && !p.buildings.some((b) => !b.dead && isSeat(b.key))) seatFell[t] = game.time / 60;
+          if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
+        });
+        if (over) break;
+      }
+      progress.textContent = `Game ${i + 1}/${first + n}: ${FACTIONS[f0].short} vs ${FACTIONS[f1].short} · ${Math.floor(game.time / 60)}:${String(Math.floor(game.time % 60)).padStart(2, '0')}`;
       await new Promise((r) => setTimeout(r, 0));
     }
     const loser = game.players.find((p) => p.defeated);
     const winner = loser ? game.players.find((p) => p !== loser)! : null;
+    game.players.forEach((p, t) => {
+      if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
+    });
     results.push({
       index: i,
+      seed: game.seed,
       minutes: game.time / 60,
       winner: winner ? winner.faction : null,
-      sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team as 0 | 1], tier: p.tier() })) as [SideResult, SideResult],
+      sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team as 0 | 1], tier: p.tier(), seatFell: seatFell[t], defeated: defeated[t] })) as [SideResult, SideResult],
     });
     game.dispose();
     report.innerHTML = renderReport(results, n);
