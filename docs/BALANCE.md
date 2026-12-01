@@ -270,6 +270,8 @@ Every seat is an AI (Normal), in Node (tools/fastsim) on the machine-wide sim sl
 
 ## AI changes that shift every pairing
 
+- **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
+
 - **Intel** (`src/ai/Intel.ts`): every faction AI acts only on what its side has seen.
 - **Late all-in:** after minute 38, waves go at half the foe's army.
 - **Yielding:** a beaten AI yields.

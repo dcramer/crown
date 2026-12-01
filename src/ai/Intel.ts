@@ -16,6 +16,8 @@ import { TILE } from '../world/GameMap';
 
 /** How long a sighted soldier keeps counting toward a foe's army estimate (seconds). */
 const UNIT_MEMORY = 90;
+/** How long a soldier is remembered at all: a foe's army at home, out of sight, still counts when weighing a push. */
+const LONG_MEMORY = 300;
 
 export class Intel {
   /** Foe buildings seen, still believed standing. */
@@ -31,6 +33,7 @@ export class Intel {
   /** Look through every eye the side has (call about once a second). */
   sweep() {
     const g = this.game;
+    this.cache.clear();
     for (const e of g.entities) {
       if (e.dead || !g.allied(e.team, this.team)) continue;
       if (e instanceof Unit && e.hidden) continue;
@@ -39,7 +42,7 @@ export class Intel {
     }
     // what is remembered but has gone (razed, or slain) is forgotten once an eye falls on its spot
     for (const b of this.buildings) if (b.dead && this.inSight(b.cx, b.cz)) this.buildings.delete(b);
-    for (const [u, t] of this.units) if (u.dead || g.time - t > UNIT_MEMORY) this.units.delete(u);
+    for (const [u, t] of this.units) if (u.dead || g.time - t > LONG_MEMORY) this.units.delete(u);
     for (const t of g.foes(this.team)) {
       const st = g.map.starts[t];
       if (st && this.inSight((st.tx + 2) * TILE, (st.tz + 2) * TILE)) this.scouted.add(t);
@@ -87,18 +90,40 @@ export class Intel {
     return false;
   }
 
+  /** Answers worked out once per sweep (the AI asks the same questions many times a think). Read-only to callers. */
+  private cache = new Map<string, Building[] | Unit[]>();
+
   /** The buildings of `team` this side believes stand (a razed one lingers until seen gone). */
   buildingsOf(team: number): Building[] {
-    return [...this.buildings].filter((b) => b.team === team);
+    const k = `b${team}`;
+    let out = this.cache.get(k) as Building[] | undefined;
+    if (!out) this.cache.set(k, (out = [...this.buildings].filter((b) => b.team === team)));
+    return out;
   }
 
-  /** Soldiers of `team` seen in the last minute and a half. */
-  armyOf(team: number): Unit[] {
-    return [...this.units.keys()].filter((u) => u.team === team && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter');
+  /** Soldiers of `team` seen in the last minute and a half (`memory`: or longer). */
+  armyOf(team: number, memory = UNIT_MEMORY): Unit[] {
+    const k = `a${team}:${memory}`;
+    let out = this.cache.get(k) as Unit[] | undefined;
+    if (out) return out;
+    const t0 = this.game.time - memory;
+    out = [];
+    for (const [u, t] of this.units) if (t >= t0 && u.team === team && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter') out.push(u);
+    this.cache.set(k, out);
+    return out;
   }
 
-  /** Every foe unit seen recently (workers too), for hunting stragglers. */
+  /** Seen in the last sweep or two: where it stands now is known, not guessed. */
+  fresh(u: Unit) {
+    const t = this.units.get(u);
+    return t !== undefined && this.game.time - t < 4.5;
+  }
+
+  /** Every foe unit seen in the last minute and a half (workers too), for hunting stragglers. */
   unitsOf(team: number): Unit[] {
-    return [...this.units.keys()].filter((u) => u.team === team);
+    const t0 = this.game.time - UNIT_MEMORY;
+    const out: Unit[] = [];
+    for (const [u, t] of this.units) if (t >= t0 && u.team === team) out.push(u);
+    return out;
   }
 }

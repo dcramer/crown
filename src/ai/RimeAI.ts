@@ -1,69 +1,71 @@
 /**
- * How the computer plays the Rimebound, beside the shared AI (AI.ts calls in at a few points):
- * it builds only on its own rime and creeps it toward the foe with Rime Spires and Wearers, rallies on
- * the rime's edge, keeps its army home through ley storms, raises Hild, and has its Whitesingers drain,
- * blind and split the sky over the foe.
+ * How a good player plays the Rimebound (docs/AI.md, docs/factions/rimebound.md): the creeping winter.
+ * It builds only on its own rime and creeps it toward the foe with Rime Spires and Wearers, gathers and
+ * falls back on the rime's edge, keeps home through ley storms, raises Hild, calls the Mouth's Hand onto
+ * the front spire, and has its Whitesingers drain, blind and split the sky over the foe.
  */
-import type { Game } from '../core/Game';
-import type { Intel } from './Intel';
-import type { Player } from '../core/Player';
 import { RIME } from '../core/Rime';
-import { isSeat, NEUTRAL, SPELLS, type BuildingKey } from '../core/defs';
+import { isSeat, NEUTRAL, SPELLS, buildingDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
+import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
+import { Plan, type Pt } from './People';
 
-type Pt = { x: number; z: number };
-type FindSpot = (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => [number, number] | null;
-
-export class RimePlan {
+export class RimePlan extends Plan {
+  override opening: [BuildingKey, number][] = [['barracks', 1], ['tower', 1], ['mill', 1]];
+  override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['barracks', 2], ['tower', 2], ['arcane', 1], ['barracks', 3], ['tower', 3]];
+  override share = 0.7;
+  override raiders = 3;
   private hildFell = -1e9;
   private wasStorm = false;
 
-  constructor(
-    private game: Game,
-    private player: Player,
-    /** What the side has seen of its foes (AI.ts owns it): no map-hack. */
-    private intel: Intel,
-  ) {}
-
   /** Foe soldiers this side has seen lately (every standing foe, never an ally). */
   private seenFoes() {
-    return this.game.foes(this.player.team).flatMap((t) => this.intel.armyOf(t).filter((u) => !u.dead));
+    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.armyOf(t).filter((u) => !u.dead));
   }
 
   /** Our standing buildings, nearest the hall first (far mine works don't anchor the base). */
   private anchors(hall: Building) {
-    return this.player.buildings.filter((b) => !b.dead && b.key !== 'wall' && b.distTo(hall.cx, hall.cz) < 45).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
+    return this.p.buildings.filter((b) => !b.dead && b.key !== 'wall' && b.distTo(hall.cx, hall.cz) < 45).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
   }
 
-  /** Somewhere on our own rime for a new building: around the hall first, then around each building in turn. */
-  spot(key: BuildingKey, hall: Building, findSpot: FindSpot): [number, number] | null {
+  /**
+   * They build only on their rime: around the hall first, then around each building in turn. Spires go on
+   * the edge nearest the foe, so the rime creeps toward them; with no room left, a Spire spreads more.
+   */
+  override spot(key: BuildingKey): [number, number] | null {
+    const hall = this.core.hall();
+    if (!hall) return null;
+    if (key === 'tower') return this.towerSpot(hall);
     for (const b of this.anchors(hall)) {
-      const s = findSpot(key, b.cx, b.cz, 2, 11);
+      const s = this.core.findSpot(key, b.cx, b.cz, 2, 11);
       if (s) return s;
     }
+    const spire = buildingDef(this.p.faction, 'tower');
+    const t = this.core.canSpend(spire.cost) ? this.towerSpot(hall) : null;
+    if (t) this.core.assignBuilder('tower', t);
     return null;
   }
 
-  /** A Rime Spire on the edge of our rime nearest the foe, so the rime creeps toward them. */
-  towerSpot(hall: Building, enemy: Pt, findSpot: FindSpot): [number, number] | null {
+  private towerSpot(hall: Building): [number, number] | null {
+    const enemy = this.core.enemyBase();
     const front = this.anchors(hall).sort((a, b) => a.distTo(enemy.x, enemy.z) - b.distTo(enemy.x, enemy.z));
     for (const b of front.slice(0, 4)) {
       const dx = enemy.x - b.cx,
         dz = enemy.z - b.cz,
         d = dhypot(dx, dz) || 1;
-      const s = findSpot('tower', b.cx + (dx / d) * 8, b.cz + (dz / d) * 8, 0, 5);
+      const s = this.core.findSpot('tower', b.cx + (dx / d) * 8, b.cz + (dz / d) * 8, 0, 5);
       if (s) return s;
     }
     return null;
   }
 
-  /** New troops gather on the rime's edge toward the foe, where they mend and the foe is slowed. */
-  rally(hall: Building, enemy: Pt): Pt | null {
+  /** The army gathers on the rime's edge toward the foe, where it mends and the foe is slowed, and falls back there. */
+  override rally(hall: Building, enemy: Pt): Pt {
     const b = this.anchors(hall).sort((a, c) => a.distTo(enemy.x, enemy.z) - c.distTo(enemy.x, enemy.z))[0];
-    if (!b) return null;
+    if (!b) return super.rally(hall, enemy);
     const dx = enemy.x - b.cx,
       dz = enemy.z - b.cz,
       d = dhypot(dx, dz) || 1;
@@ -72,71 +74,65 @@ export class RimePlan {
     return { x: b.cx + (dx / d) * r, z: b.cz + (dz / d) * r };
   }
 
-  /** Spires to want: more as gold piles up, since they carry the rime forward. */
-  spires(): number {
-    return 2 + Math.min(2, Math.floor(this.player.gold / 4000));
+  /** A storm melts the rime and burns them off it: no push sets out, and one under way comes home. */
+  override pushShare() {
+    return this.g.storm === 'calm' ? this.share : Infinity;
+  }
+  override recall() {
+    return this.g.storm === 'raging';
+  }
+  override holding() {
+    return this.g.storm !== 'calm';
   }
 
   /**
-   * The share of the foe's army a wave must match before it goes. Gold for gold the Rimebound win in the
-   * open, and they never out-produce a foe, so they go outnumbered.
+   * Gold for gold the Rimebound win in the open. Their axes do little against heavy armour (the Wellwrought's
+   * Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of bowmen and spear-throwers,
+   * the hounds close the distance and chill them where they stand. The Maw Pit raises Cold Maws to eat what the
+   * rime reaches and a Wearer or two to carry it.
    */
-  matchShare(): number {
-    return 0.7;
-  }
-
-  /**
-   * Extra Long Hall picks, by what the foe fields. Their axes do little against heavy armour (the
-   * Wellwrought's Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of
-   * bowmen and spear-throwers, the hounds close the distance and chill them where they stand.
-   */
-  mix(): ('ranged' | 'cavalry')[] {
+  override mix(b: Building): [UnitKey, number][] {
+    if (b.key === 'workshop') {
+      const out: [UnitKey, number][] = [];
+      if (this.count('wearer') < Math.min(3, 1 + Math.floor(this.core.pushes / 2))) out.push(['wearer', 3]);
+      if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
+      if (this.count('scout') < 1) out.push(['scout', 1]);
+      return out;
+    }
+    if (b.key !== 'barracks') return super.mix(b);
+    const out: [UnitKey, number][] = [['melee', 4]];
+    if (!this.p.has('mill')) return out;
+    out.push(['ranged', 3]);
     const foes = this.seenFoes();
-    if (foes.length < 6) return ['ranged'];
-    const armor = foes.reduce((s, u) => s + u.armor, 0) / foes.length;
-    if (armor >= 4.5) return ['ranged', 'ranged', 'ranged', 'ranged', 'ranged'];
-    const shooters = foes.filter((u) => u.key === 'ranged').length / foes.length;
-    return shooters >= 0.45 ? ['ranged', 'cavalry', 'cavalry'] : ['ranged'];
+    const armor = foes.length >= 6 ? foes.reduce((s, u) => s + u.armor, 0) / foes.length : 0;
+    const shooters = foes.length >= 6 ? foes.filter((u) => u.key === 'ranged').length / foes.length : 0;
+    if (armor >= 4.5) out.push(['ranged', 5]);
+    else if (this.p.has('stables')) out.push(['cavalry', shooters >= 0.45 ? 4 : 1]);
+    return out;
   }
 
-  /** The Maw Pit raises Cold Maws for the waves and a Wearer or two to carry the rime. */
-  train(b: Building, spare: number, wave: number) {
-    const p = this.player;
-    const has = (k: string) => p.units.filter((u) => !u.dead && u.key === k).length + p.buildings.reduce((n, x) => n + x.queue.filter((q) => q.key === k).length, 0);
-    // Wearers carry the rime under a wave; Maws eat what it reaches
-    if (has('wearer') < Math.min(3, 1 + Math.floor(wave / 2)) && spare > 1000) b.enqueue('unit', 'wearer');
-    else if (has('siege') < Math.min(8, 3 + wave) && spare > 700) b.enqueue('unit', 'siege');
-    else if (has('scout') < 1 && spare > 500) b.enqueue('unit', 'scout');
-  }
-
-  onDeath(u: Unit) {
-    if (u.key === 'hild') this.hildFell = this.game.time;
+  override onDeath(e: Entity) {
+    if (e instanceof Unit && e.key === 'hild' && e.team === this.p.team) this.hildFell = this.g.time;
   }
   private hildDue() {
-    return !this.player.units.some((u) => !u.dead && u.key === 'hild') && this.game.time - this.hildFell > 240;
+    return this.p.has('keep') && !this.count('hild') && this.g.time - this.hildFell > 240;
   }
   /** Gold to hold back for Hild once the Deep Barrow stands. */
-  hildReserve() {
-    const p = this.player;
-    return p.has('keep') && this.hildDue() && !p.buildings.some((b) => b.queue.some((q) => q.key === 'hild')) ? 900 : 0;
-  }
-  hero() {
-    const p = this.player;
-    if (!p.has('keep') || !this.hildDue() || p.gold < 900 || p.oil < 60) return;
-    if (p.buildings.some((b) => b.queue.some((q) => q.key === 'hild'))) return;
-    const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && b.queue.length === 0);
-    seat?.enqueue('unit', 'hild');
+  override reserve() {
+    return this.hildDue() ? 900 : 0;
   }
 
-  /** A ley storm melts the rime and burns them off it: no wave sets out through one. */
-  holdWave() {
-    return this.game.storm !== 'calm';
-  }
-
-  /** Each think: storms, and the Mouth's Hand. */
-  think(hall: Building | undefined, enemy: Pt) {
-    this.storm(hall);
-    this.hand(enemy);
+  override think(spells: boolean) {
+    const p = this.p;
+    // more Spires as gold piles up: they carry the rime forward
+    this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
+    if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
+      const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && b.queue.length === 0);
+      seat?.enqueue('unit', 'hild');
+    }
+    this.storm(this.core.hall());
+    this.hand(this.core.enemyBase());
+    if (spells) this.spells();
   }
 
   /**
@@ -144,8 +140,8 @@ export class RimePlan {
    * grasping at whatever comes near, never far from the rime it needs.
    */
   private hand(enemy: Pt) {
-    const g = this.game,
-      p = this.player;
+    const g = this.g,
+      p = this.p;
     if (g.rime.favour[p.team] >= RIME.hand.favour) {
       const foes = this.seenFoes();
       const at = foes.length ? { x: foes.reduce((a, u) => a + u.pos.x, 0) / foes.length, z: foes.reduce((a, u) => a + u.pos.z, 0) / foes.length } : enemy;
@@ -163,12 +159,12 @@ export class RimePlan {
 
   /** When a storm breaks, everyone off the rime shelters beside the nearest of our buildings, where the rime holds. */
   private storm(hall: Building | undefined) {
-    const raging = this.game.storm === 'raging';
+    const raging = this.g.storm === 'raging';
     if (raging && !this.wasStorm && hall) {
-      const g = this.game,
-        mine = this.player.team + 1;
+      const g = this.g,
+        mine = this.p.team + 1;
       const homes = this.anchors(hall);
-      for (const u of this.player.units) {
+      for (const u of this.p.units) {
         if (u.dead || u.hidden || u.domain !== 'land' || u.key === 'hand') continue;
         if (g.rime.at(toTile(u.pos.x), toTile(u.pos.z)) === mine) continue;
         const b = homes.sort((a, c) => a.distTo(u.pos.x, u.pos.z) - c.distTo(u.pos.x, u.pos.z))[0] ?? hall;
@@ -180,9 +176,9 @@ export class RimePlan {
   }
 
   /** Whitesingers drain, blind towers and split the sky over crowds; Hild freezes whoever closes on her. */
-  spells() {
-    const g = this.game,
-      p = this.player;
+  private spells() {
+    const g = this.g,
+      p = this.p;
     const cost = (k: 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter') => g.manaCost(SPELLS[k].mana);
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
@@ -211,7 +207,7 @@ export class RimePlan {
 
   private foes(at: Pt, r: number, team: number) {
     let n = 0;
-    for (const e of this.game.spatial.query(at.x, at.z, r + 1)) if (e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r) n++;
+    for (const e of this.g.spatial.near(at.x, at.z, r + 1)) if (e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r) n++;
     return n;
   }
 }
