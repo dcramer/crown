@@ -73,9 +73,9 @@ export const PALE_HAND: FigureSpec = {
     // (the brim two pixels past the hood each side and in pale ice: narrow and in frost-violet, it was lost)
     // a dead grey face under the brim, not the soldiers' black hollow: the labourer was the one thing the
     // Mouth left a face
-    down: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hssssh..', '..hksskh..', '...hssh...'),
-    up: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
-    side: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhss..', '..hhhhsk..', '...hhss...'),
+    down: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hssssh..', '..hksskh..', '...hssh...'),
+    up: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
+    side: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hhhhss..', '..hhhhsk..', '...hhss...'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
@@ -99,8 +99,8 @@ export const FROSTBITTEN: FigureSpec = {
     side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
-    down: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
-    up: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
+    down: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
+    up: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
     side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
   },
   arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
@@ -359,6 +359,9 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       g.line(x, by + 2, x - 2 + s, 27, 'n', 1.6, 1);
       g.line(x + 2, by + 2, x + 3 - s, 28, 'n', 1.6, 1);
     }
+    // a short tail at the back end, so the open maw can only be the front (with nothing behind, a blind test
+    // took the maw for a tail)
+    g.line(4 + lunge, by + 1, 1 + lunge, by + 3, 'f', 2, 1);
     // the body: a hump of pale flesh, low and long, the mouth end swollen
     g.ellipse(12 + lunge, by, 9, 5, 'f', 0.8, 3);
     g.ellipse(21 + lunge, by + 1, 6, 5.5, 'f', 0.6, 5);
@@ -423,7 +426,8 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const rear = swing < 0 ? 0 : swing === 0 ? 3 : swing === 1 ? 5 : 1;
   const grab = swing === 2;
   const bob = act === 'walk' && frame % 2 ? 1 : 0;
-  const py = 19 - rear + bob;
+  // (low, crawling on bent fingers: carried high on them, the hand was a camel on stilts in a blind test)
+  const py = 25 - rear + bob;
   const foot = 37;
   /** A finger in three joints: up from the knuckle above the hand, out, then steeply down to a nail on the ground. */
   const finger = (bx: number, by: number, reach: number, lift: number, step: number, w: number, m = 'f') => {
@@ -449,16 +453,16 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   if (view === 'side') {
     // walking right: the far fingers first, darker, then the back of the hand, then the near fingers over it
     const stepOf = (i: number) => (act === 'walk' ? [0, 2, 0, -2][(frame + i) % 4] : 0);
-    finger(17, py, 7, 5, stepOf(1), 2.8, 'b');
-    finger(21, py - 1, 11, 7, stepOf(3), 2.8, 'b');
+    finger(17, py, 7, 4, stepOf(1), 2.8, 'b');
+    finger(21, py - 1, 11, 5, stepOf(3), 2.8, 'b');
     // the wrist: a short thick stump torn off at the back, the Mouth's band round it
     g.line(13, py + 1, 7, py - 2, 'f', 5, 4.4);
     for (let y = py - 5; y <= py + 1; y++) if (hash2(5, y, 13) < 0.7) g.set(5, y, 'q');
     g.rect(9, py - 3, 2, 4, 't');
     // the back of the hand: long, flat, the knuckles a ridge at its front
     g.ellipse(18, py + 1, 9, 4.5, 'f', 0.4, 5);
-    finger(19, py + 2, 9, 6, stepOf(0), 3.2);
-    finger(23, py + 1, 12, 8, stepOf(2), 3.2);
+    finger(19, py + 2, 9, 4, stepOf(0), 3.2);
+    finger(23, py + 1, 12, 5, stepOf(2), 3.2);
     // the thumb, tucked back under the palm
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
     g.line(14, py + 3, 12 + ts, foot - (grab ? 6 : 0), 'b', 3, 2.2);
@@ -474,7 +478,7 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     for (let i = 0; i < 4; i++) {
       const step = act === 'walk' ? [0, 1, 0, -1][(frame + i) % 4] : 0;
       const bx = 20 + spread[i] * 3.5;
-      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 9 : 7, step, 3.2, i === 1 || i === 2 ? 'f' : 'b');
+      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 6 : 5, step, 3.2, i === 1 || i === 2 ? 'f' : 'b');
     }
     // the thumb, low on the left
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;

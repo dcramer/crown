@@ -3,6 +3,7 @@ import { buildingDef, unitDef, RESEARCH, UNITS, type BuildingDef, type BuildingK
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
+import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
 import { patchFog } from '../render/FogView';
@@ -65,9 +66,9 @@ export class Building extends Entity {
   queue: QueueItem[] = [];
   rally: THREE.Vector3 | null = null;
   gold = 0;
+  /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
+  private shownVein: Stage = 'built';
   inside = 0;
-  /** The vein look last shown (thin, spent), so the sheet cell only changes when it does. */
-  private look = '';
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
@@ -529,11 +530,7 @@ export class Building extends Entity {
       }
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
-      // a vein (or its works, once built) shows how much is left, as last seen
-      if (this.key === 'goldmine' || (this.key === 'mineworks' && this.built)) {
-        const look = veinLook(this.gold);
-        if (look !== this.look) this.sprite.setStage((this.look = look));
-      }
+      if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
@@ -545,6 +542,19 @@ export class Building extends Entity {
       }
     }
     if (!this.game.opts.headless) this.model.animate(dt, this.anim);
+  }
+
+  /**
+   * A vein's look follows what is left in it, as last seen (view only: reads gold, changes nothing the sim sees):
+   * thin from the moment its owner is told it runs thin, spent when empty (Veins.ts `veinLook`). A works keeps
+   * its site and frame stages until it is built.
+   */
+  private updateVeinLook() {
+    if (this.key === 'mineworks' && !this.built) return;
+    const st = veinLook(this.gold);
+    if (st === this.shownVein) return;
+    this.shownVein = st;
+    this.sprite.setStage(st);
   }
 
   /** Broken timbers and stones pile up as the building takes damage. */
