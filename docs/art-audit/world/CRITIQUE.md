@@ -310,6 +310,42 @@ heap fills the footprint, so there is no flat ground left to stand it on.
 **Still open:** the building cast shadow (`lighting.ts`) treats the flat turf as a solid shape, so
 a dark disc lies under the circle.
 
+## Batch 5: the batch 4 review (`b5-wood-*`, `b5-sites-*`)
+
+### 15. Ground noise (`PixelTerrain.ts`, `hero/sites.ts`)
+
+1. **Wildflowers** were single pixels of ochre, heather and a blood red. At 3× they read as
+   random pixel errors. **Fixed:** about 60% fewer, each a two-pixel bloom lit on its left, in
+   ochre or faded heather, with no red.
+2. **Yards** were speckled per pixel with grit and scuffs, as was the village's yard. **Fixed:**
+   grit and scuffs lie in rarer 2px clumps.
+
+### 16. Cast shadows (`lighting.ts`)
+
+**A blurred gradient:** building shadows were quantised to eighths and dithered, which read as a
+soft blur, not pixel art. **Fixed:** two hard steps, a penumbra and a core, dithered only where
+they meet.
+
+### 17. Pines and the wood's rim (`trees.ts`, `PixelTerrain.ts`)
+
+1. **Blue-grey mush:** pinewoods lost contrast under the screen grade. **Fixed:** each pine's
+   shaded flank drops to the darkest step.
+2. **A checkerboard rim:** the wood floor's ordered-dither rim read as a diagonal checkerboard.
+   **Fixed:** it breaks up in 2px clumps.
+
+Frame brightness 58.4 to 57.8 (the pines are darker; the ground is unchanged).
+
+### 18. The ley well's shard and the gold seams (`hero/sites.ts`, `hero/neutral.ts`)
+
+1. **The shard was one pastel fill** and read as a feather. **Fixed:** it is cut in facets, a
+   bright upper-left face over a mid face, a deep right face and a dark core line.
+2. **Gold seams read as beads on a string.** **Fixed:** each seam is a crack that wanders a pixel
+   either way and swells now and then, with gold and the odd glint along it and the ore bunched
+   toward its lower end.
+
+**Left, needs a decision:** the Wellwrought hall and barracks are recoloured Lionguard silhouettes.
+A layout of their own is a design call for the coordinator.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded

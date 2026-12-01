@@ -159,23 +159,33 @@ export function ore(p: Pix, x: number, y: number, big = false) {
 }
 
 /**
- * A seam of gold through the rock: a dark-gold thread in a socket along the polyline, swelling
- * into lumps of ore at each joint (big at the first and the last).
+ * A seam of gold through the rock: a crack that wanders a pixel either way and swells now and
+ * then, gold showing along it with the odd glint, and the ore bunched in a cluster toward its lower
+ * end (lumps at every joint read as beads on a string).
  */
 function seam(p: Pix, pts: [number, number][]) {
+  let j = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, y0] = pts[i],
       [x1, y1] = pts[i + 1];
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let k = 0; k <= n; k++) {
-      const x = Math.round(x0 + ((x1 - x0) * k) / n),
+    for (let k = 0; k <= n; k++, j++) {
+      const wob = Math.round((hash2(j, x0, 61) - 0.5) * 1.6);
+      const x = Math.round(x0 + ((x1 - x0) * k) / n) + wob,
         y = Math.round(y0 + ((y1 - y0) * k) / n);
       if (!isRock(p, x, y)) continue;
       if (isRock(p, x, y + 1)) p.set(x, y + 1, ROCK[0]);
-      p.set(x, y, (k & 1) === 0 ? ORE[1] : ORE[0]);
+      const h = hash2(j, y0, 62);
+      p.set(x, y, h < 0.12 ? ORE[3] : h < 0.6 ? ORE[1] : ORE[0]);
+      // the crack swells
+      if (h > 0.75 && isRock(p, x + 1, y)) p.set(x + 1, y, ORE[1]);
     }
   }
-  pts.forEach(([x, y], i) => ore(p, x - 1, y - 1, i === 0 || i === pts.length - 1));
+  const [lx, ly] = pts[pts.length - 1];
+  ore(p, lx - 1, ly - 1, true);
+  ore(p, lx + 2, ly - 3);
+  const [mx, my] = pts[Math.floor(pts.length / 2)];
+  ore(p, mx - 1, my - 1);
 }
 
 /** Where a seam was cut out: a dark gouge along the polyline, chipped pale at its lip. */

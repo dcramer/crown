@@ -124,7 +124,8 @@ function village(p: Pix, F: number) {
     p,
     (q) =>
       q.ellipse(24, F + 30, 23, 15, (x, y) => {
-        const v = hash2(x, y, 9);
+        const v = hash2(x >> 1, y >> 1, 9);
+        // (in 2px clumps: per-pixel speckle read as noise)
         return v < 0.08 ? MUD : v < 0.4 ? 0x8a6a3c : DIRT;
       }),
     false,
@@ -227,7 +228,9 @@ function stones(p: Pix, F: number, well: boolean) {
           [15, F + 20],
           [12, F + 2],
         ],
-        (x, y) => (y < F - 6 ? LEY[4] : x < 16 ? LEY[3] : x < 18 ? LEY[2] : LEY[1]),
+        // a cut crystal: a bright upper-left facet, a mid face, a deep right face and a dark core
+        // line, so it has volume (one pastel fill read as a feather)
+        (x, y) => (x === 16 && y > F - 8 ? LEY[0] : x < 15 ? (y < F - 4 ? LEY[4] : LEY[3]) : x < 17 ? LEY[2] : LEY[1]),
       );
     });
     p.set(15, F - 8, LEY[4]);

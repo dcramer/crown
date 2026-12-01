@@ -318,7 +318,8 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
       a[i] = Math.max(a[i], [0, 0.74, 0.54, 0.32, 0.14][k] * side);
     }
   }
-  // quantised to eighths with an ordered dither between them: soft, but still pixel art
+  // two hard steps, a penumbra and a core, with a little dither only where they meet (in eighths
+  // the shadow read as a blurred gradient at 3×, not pixel art)
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -328,8 +329,9 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
     for (let x = 0; x < W; x++) {
       const v = a[y * W + x];
       if (!v) continue;
-      const q = Math.floor(v * 8 + bayer(x, y)) / 8;
-      if (q <= 0) continue;
+      const k = Math.floor(v * 4 + (bayer(x, y) - 0.5) * 0.5);
+      if (k <= 0) continue;
+      const q = k === 1 ? 0.3 : 0.52;
       const o = (y * W + x) * 4;
       id.data[o] = 0x08;
       id.data[o + 1] = 0x10;

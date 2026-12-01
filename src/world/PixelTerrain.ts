@@ -832,19 +832,20 @@ export class PixelTerrain {
           worn = wear > road;
           dirt = Math.max(road, wear) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         }
-        const hb = hash2(x, y, 77);
+        const hb = hash2(x, y, 77),
+          hc = hash2(x >> 1, y >> 1, 77);
         if (worn && dirt > 0.36 && dirt < 0.58) {
           // the yard's edge: grass trampled thin and yellow with earth showing through in 2px scuffs,
           // thicker toward the yard (no hard rim)
           const t = (dirt - 0.36) / 0.22;
           const scuff = hash2(x >> 1, y >> 1, 82) * 0.75 + bayer(x, y) * 0.25;
           if (scuff < t * t) {
-            this.put(x, y, hb < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
+            this.put(x, y, hc < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
             continue;
           }
           if (t > 0.25) {
             // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
-            this.put(x, y, hb < 0.5 ? 0x7c9a58 : 0x86a05e);
+            this.put(x, y, hc < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
@@ -865,9 +866,10 @@ export class PixelTerrain {
           }
           if (!worn && dirt < 0.53) c = DIRT[0];
           else if (!worn && dirt < 0.58) c = DIRT[1];
-          // (sparse: at one pixel in seven the earth read as a sandpaper speckle)
-          else if (hb < 0.03) c = DIRT[1];
-          else if (hb > 0.975) c = DIRT[3];
+          // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
+          // 3× read as errors, so grit lies in rare 2px clumps)
+          else if (hc < 0.012) c = DIRT[1];
+          else if (hc > 0.99) c = DIRT[3];
           // wheel ruts: a contour of the road field just inside each edge, darker and broken
           if (!worn && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
           // small pebbles: a light pixel with a dark one beneath, thicker along a road's verges
@@ -882,9 +884,9 @@ export class PixelTerrain {
         // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
         if (nf & F.trees) {
           const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
-          // (the floor's rim dithers into the sward and steps lighter toward it: a hard edge on the
+          // (the floor's rim breaks up into the sward in 2px clumps and steps lighter toward it: a hard edge on the
           // darkest litter read as a raised black slab under the outer crowns)
-          if (wood > 0.55 && (wood > 0.7 || bayer(x, y) < (wood - 0.55) / 0.15)) {
+          if (wood > 0.55 && (wood > 0.7 || hash2(x >> 1, y >> 1, 94) < (wood - 0.55) / 0.15)) {
             const L = GROUND.litter;
             const hl = hash2(x >> 1, y >> 1, 93);
             this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : wood > 0.68 ? 1 : 2]);
@@ -941,12 +943,13 @@ export class PixelTerrain {
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
         const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
-        const fdens = meadow > 0.62 ? 0.09 : meadow > 0.56 ? 0.025 : 0.002;
-        if (fl < fdens && (x & 3) === 1 && (y & 3) === 1) {
-          const hue = hash2(x >> 5, y >> 5, 92);
-          // dull heath flowers (no white pinpricks): ochre, faded heather, dried blood
-          const petal = hue < 0.4 ? 0xa88a3c : hue < 0.75 ? 0x7a5a78 : 0x8a3e34;
-          c = petal;
+        // (at the default 3× zoom, lone single-pixel flecks read as pixel errors and the red as
+        // blood: fewer of them, each a two-pixel bloom lit on its left, ochre or faded heather)
+        const fdens = meadow > 0.62 ? 0.04 : meadow > 0.56 ? 0.01 : 0;
+        if (fl < fdens && ((x & 3) === 1 || (x & 3) === 2) && (y & 3) === 1) {
+          const heath = hash2(x >> 5, y >> 5, 92) >= 0.45;
+          const lit = (x & 3) === 1;
+          c = heath ? (lit ? 0x8a6a88 : 0x6a4e68) : lit ? 0xb4964a : 0x8e7232;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
