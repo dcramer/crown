@@ -20,6 +20,9 @@ export function goldSlot(p: Pix, x: number, y: number) {
  */
 export const FLAME = [0xe0a030, 0xf0c838] as const;
 
+/** Pale aether, the Lionguard's warding light (the Wardstone's runes): lighting.ts lets it glow at night. */
+export const AETHER = 0xa8d8f0;
+
 /** The workshop's small fire that never goes out, on its roof: a flame over a scorched patch. About 5×7, standing on (cx, by). */
 export function roofFire(p: Pix, cx: number, by: number) {
   for (let i = -2; i <= 2; i++) p.set(cx + i, by, 0x2a1c14);
