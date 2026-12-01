@@ -47,7 +47,8 @@ async function measure(base) {
   page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));
   await page.goto(`${base}/?play=1&f=crown&e=horn&d=normal&spectate=1&map=${map}&seed=4242`);
   await page.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 50 });
-  await page.waitForFunction(() => window.game.terrain.queue.length === 0, null, { timeout: 120000, polling: 100 });
+  // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
+  await page.evaluate(() => window.game.terrain.paintAll());
   const r = await page.evaluate(
     async ([n, scale, secs, night]) => {
       const g = window.game;
