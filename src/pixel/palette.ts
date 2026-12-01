@@ -63,7 +63,8 @@ export const TEAM_HUES = [220, 2, 45, 120, 275, 26, 320, 230];
 /** Saturation and brightness scale per side (side 7 is a near-black). */
 export const TEAM_TONE: [number, number][] = [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
 export const TEAM_RAMPS: Ramp[] = [
-  ramp('#0a1240', '#13237a', '#1d39b0', '#2c55d6', '#4a7cee', '#7ea6fa'),
+  // steel blue, not royal: the brightest, most saturated thing on screen was a Lionguard banner
+  ramp('#101c3a', '#1e3262', '#2e4a8a', '#4064aa', '#5c80c4', '#88a2d6'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
   ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : hueRamp(h, 0.75))),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
@@ -152,9 +153,11 @@ function grim(r: number, g: number, b: number): [number, number, number] {
   const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s) * (1 - leafy);
   const keep = Math.min(1, Math.max(team * 0.85, glow));
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-  const k = (GRIM_KEEP + (1 - GRIM_KEEP) * keep) * (1 - 0.14 * leafy * (s >= 0.12 ? 1 : 0));
+  const k = (GRIM_KEEP + (1 - GRIM_KEEP) * keep) * (1 - 0.24 * leafy * (s >= 0.12 ? 1 : 0));
   const t = ss(0.12, 0.7, lum);
   const tint = [0.9 + (1.06 - 0.9) * t, 0.96 + (1.02 - 0.96) * t, 1.04 + (0.92 - 1.04) * t];
-  const dark = 1 - 0.05 * leafy * (s >= 0.12 ? 1 : 0);
-  return [r, g, b].map((c, i) => Math.round(Math.min(1, Math.max(0, Math.pow((lum + (c - lum) * k) * dark, GRIM_MID) * tint[i])) * 255)) as [number, number, number];
+  const leaf = leafy * (s >= 0.12 ? 1 : 0);
+  const dark = 1 - 0.05 * leaf;
+  const cool = [1 - 0.02 * leaf, 1 - 0.01 * leaf, 1 + 0.05 * leaf];
+  return [r, g, b].map((c, i) => Math.round(Math.min(1, Math.max(0, Math.pow((lum + (c - lum) * k) * dark * cool[i], GRIM_MID) * tint[i])) * 255)) as [number, number, number];
 }

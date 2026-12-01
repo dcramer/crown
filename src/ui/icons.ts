@@ -141,8 +141,8 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
 // ---------------------------------------------------------------------------
 // Command glyphs (SVG)
 
-const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset=".45" stop-color="#a9b0b8"/><stop offset="1" stop-color="#4d535b"/></linearGradient>`;
-const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5418"/></linearGradient>`;
+const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfcac0"/><stop offset=".45" stop-color="#8e949a"/><stop offset="1" stop-color="#44494f"/></linearGradient>`;
+const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c07a"/><stop offset=".5" stop-color="#a87e3a"/><stop offset="1" stop-color="#5e4216"/></linearGradient>`;
 const woodG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3a1c"/><stop offset=".5" stop-color="#a5713e"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient>`;
 
 const G: Record<string, string> = {
@@ -150,7 +150,7 @@ const G: Record<string, string> = {
   stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#2a4f9a" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
   attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
   patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
-  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#b8282a" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
+  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#8a2a22" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
   harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
   return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
@@ -208,6 +208,12 @@ export async function bakeGlyphs(): Promise<void> {
               }
               a[k * 4 + 3] = 255;
               for (let ch = 0; ch < 3; ch++) a[k * 4 + ch] = Math.min(255, Math.round(a[k * 4 + ch] / 40) * 40);
+              // through the same grade as the unit and building icons beside them (raw white steel and
+              // bright gold read as placeholders on the card)
+              const [r, g, bl] = grade(a[k * 4], a[k * 4 + 1], a[k * 4 + 2]);
+              a[k * 4] = r;
+              a[k * 4 + 1] = g;
+              a[k * 4 + 2] = bl;
             }
             // 1px ink outline around the silhouette
             const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && a[(y * N + x) * 4 + 3] === 255;
