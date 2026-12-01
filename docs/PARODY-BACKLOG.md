@@ -1,6 +1,8 @@
 # Parody backlog
 
-Ranked candidates: real-time strategy tropes Crown doesn't parody yet. What's already built or
+Ranked candidates: real-time strategy tropes Crown doesn't parody yet.
+
+**Status:** the first batch is built (7e871c7): #1, #2, #4, #6, #14 in `src/ui/notices.ts`, #15 and #17 in the lore files the codex reads. Everything else is still a proposal. What's already built or
 designed is in [PARODY.md](PARODY.md). Everything here is a proposal for the owner to pick from.
 
 Every row follows the PARODY.md rules: ours only (the source is named here, for us, never in the

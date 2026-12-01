@@ -1,3 +1,5 @@
+import { pressed } from './keybinds';
+import { settings } from '../core/settings';
 import { isSeat } from '../core/defs';
 /**
  * The war table: zoom out past 1× and the realm becomes an inked parchment map on the commander's
@@ -69,7 +71,7 @@ export class WarTable {
     );
     window.addEventListener('keydown', (e) => {
       // Tab is the HUD's (unit types in a mixed selection)
-      if (e.code === 'Backquote' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (pressed(e, 'warTable') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();
       }
@@ -129,7 +131,8 @@ export class WarTable {
 
   private layout() {
     const c = this.canvas;
-    const hudH = 156;
+    // the console's height (style.css --hud-h) at the player's interface size
+    const hudH = Math.round(156 * settings.uiScale);
     const W = window.innerWidth,
       H = window.innerHeight - hudH;
     if (c.width !== W || c.height !== H) {
@@ -497,6 +500,8 @@ export function paintVellum(m: GameMap, size: number, px: number): ImageData {
         c = 0xc8c79a;
         const t = hash2(tx, tz, 9);
         if (t < 0.55 && ((lx === 1 && ly === 1) || (lx === 2 && ly === 1) || (lx === 1 && ly === 2) || (lx === 2 && ly === 2))) c = ly === 1 ? 0x6e7a46 : 0x4e5a32;
+        // too small a sheet for crowns (a preview): ink the wood as a stipple instead
+        else if (px < 2) c = hash2(x, y, 9) < 0.45 ? 0x6e7a46 : (x + y) % 2 ? 0xa8ab78 : 0x8a9058;
       }
       put(x, y, c);
     }

@@ -71,6 +71,16 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
   packed infantry. **The Old Tusk**: their champion. **The Great Tusker**: a war mammoth carrying a
   fortified howdah, their experimental.
 
+### Field notes
+
+*Scratched on the inside of a drum skin.*
+
+- Drudges. More drudges.
+- Goat Pen. Goats. The goats will have opinions.
+- War Camp. Marauders until the pens are full. Then more pens.
+- Wait for dark.
+- Go.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |
