@@ -302,17 +302,20 @@ export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(tru
 /** A short bow (the Thornwild's): half the longbow's height, so the two archers aren't one silhouette. */
 export const shortbow: [Part, Part, Part] = [longbow(false, false, true, 11), longbow(true, true, false, 11), longbow(false, false, false, 11)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
+// the cast: the staff lifted high, then planted with a thump (swung level, its 1px haft fell between the
+// shrink's kept rows and the caster was left holding an orb in mid-air)
+const shaft16 = Array(16).fill('.d.');
 export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
-  P(1, 13, ...top, '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
-  P(1, 6, ...top.map((r) => '...' + r), '....d.', '...d..', '...d..', '..d...', '.d....', '.d....'),
-  P(3, 2, '.........' + top[0], '.........' + top[1], 'ddddddddd' + top[2], '.........' + top[3]),
+  P(1, 13, ...top, ...shaft16),
+  P(1, 16, ...top, ...shaft16),
+  P(1, 12, ...top, ...shaft16),
 ];
 /** The hexer's staff: a horned skull with glowing eyes on a tall haft. */
 const SKULL = ['.nnn.', 'nenen', '.nnn.', '.ndn.'];
 const skullStaff: [Part, Part, Part] = [
   P(2, 13, ...SKULL, ...Array(16).fill('..d..')),
-  P(1, 6, ...SKULL.map((r) => '..' + r), '....d..', '...d...', '...d...', '..d....', '.d.....', '.d.....'),
-  P(3, 2, ...SKULL.map((r, j) => (j === 2 ? 'ddddddddd' : '.........') + r)),
+  P(2, 16, ...SKULL, ...Array(16).fill('..d..')),
+  P(2, 12, ...SKULL, ...Array(16).fill('..d..')),
 ];
 /** A miner's pick held upright, its curved head at face height. */
 export const pick: [Part, Part, Part] = [

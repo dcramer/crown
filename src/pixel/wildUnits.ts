@@ -17,7 +17,10 @@ const P = part;
 const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
 const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale and cool as birch bark (grey-green, it sat in the Tuskborn's olive and they read as goblins). */
-const FEY = [0x56564f, 0x7c7b72, 0xa2a094, 0xc2c0b2];
+// (warmed toward cream: cold grey-white with pinhole eyes read as a skull, the Borrowed Dead's)
+const FEY = [0x5c584c, 0x847e6c, 0xaaa28a, 0xc8c0a4];
+/** Sunlit leaf: the leaf crown's highlight, so it reads as a clump above the head, not a fringe. */
+const LEAFHI = [0x3a4a28, 0x52663a, 0x6c824c, 0x88a060];
 /** Living bark a step lighter than the dead stuff, so a body reads as grained wood, not a black hood. */
 const LIVEBARK = [0x44382c, 0x5e5040, 0x7a6a56, 0x96846c];
 /** Amber eyes: the forest folk's own mark at the face (kept under the team swap's red threshold). */
@@ -81,13 +84,14 @@ export const BRIARKIN: FigureSpec = {
   // a bark helm crowned in leaf, amber eyes; a body of striated bark with moss on the shoulders; the team
   // colour on a hanging cloth and the shield's boss (a team tabard made him a Lionguard in a mask, and a
   // moss body and an olive face a Tuskborn goblin)
-  mats: { h: BARK, b: LIVEBARK, r: LIVEBARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: LIVEBARK, i: MOSSY, y: LEAF, a: AMBER },
+  mats: { h: BARK, b: LIVEBARK, r: LIVEBARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: LIVEBARK, i: MOSSY, y: LEAF, a: AMBER, e: LEAFHI },
   // leaves rising clear of the helm's outline, a birch-pale face plate with a dark lenticel mark under
   // the amber eyes (a 1px leaf band read as a headband, and a brown brow over a pale chin as a gag)
   head: {
-    down: P(3, 5, '.y.yy.', 'yyhhyy', 'hssssh', 'sassas', 'ssksss', '.ssss.'),
-    up: P(3, 5, '.y.yy.', 'yyhhyy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, '..y.y..', '.yyhy..', 'hhssss.', 'hhssas.', 'hhsksss', '.hhsss.'),
+    // a clump of leaves in two greens over the helm, the eyes amber in dark knots, bark marks on the cheek
+    down: P(3, 6, '.eeye.', 'yeyyey', 'yyhhyy', 'hssssh', 'kaskas', 'ssksss', '.ssss.'),
+    up: P(3, 6, '.eeye.', 'yeyyey', 'yyhhyy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 6, '..eey..', '.yeyye.', '.yyhy..', 'hhssss.', 'hhskas.', 'hhsksss', '.hhsss.'),
   },
   torso: {
     // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk

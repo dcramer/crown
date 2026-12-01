@@ -324,7 +324,7 @@ function unitShadow(w: number, team: number) {
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);
   }
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false });
   // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
   // (fully over, at 70%, it glowed neon while the graded bodies went grey)
   // (originally: the same as the rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's
@@ -413,7 +413,9 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     vec2 uvG = vGround / ${WORLD.toFixed(1)};
     if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
     // hit confirm: the whole silhouette in bone-white for a frame
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
+    // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
+    // panel for a frame, which read as a rendering fault at night)
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash * 0.5);
     // at night the living lift a step before the screen grade darkens them with the ground: graded
     // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
     // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
