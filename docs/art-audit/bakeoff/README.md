@@ -64,7 +64,8 @@ Credits are not the cost; the fix-up is. Each unit needs a concept picked, its c
 
 Route B's weaknesses, per its author and visible on the sheet:
 - Today's dolls still read bolder at a glance.
-- Team colour is weaker in the three-quarter views.
+- Team colour is weaker in the three-quarter views. The refresh widened the tabards and gave the Marauder a team shoulder cloth.
+- At rest on the diagonals the weapon rides the far side, so in the lineup neither the halberd nor the axe shows. The weapon is a unit's main tell.
 - At 16 px/unit it draws at 1.5× on a 24 px/unit screen, so its pixels are uneven in size.
 
 The renderer change above applies to it as much as to route A.
