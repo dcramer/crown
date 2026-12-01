@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
+import { shotSprite } from '../fx/factionFx';
 import { rollDamage, SPELLS, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
@@ -70,9 +71,9 @@ export class Combat {
       bolt: () => objectSprite('fireball', 32, 0),
       hex: () => objectSprite('fireball', 48, 0),
       fireball: () => objectSprite('fireball', 0, 0),
-      boulder: () => objectSprite('bullet', 0, 16),
+      boulder: () => shotSprite('boulder'),
       skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
-      cannon: () => objectSprite('bullet', 0, 0),
+      cannon: () => shotSprite('cannon'),
     };
   }
 
@@ -241,6 +242,7 @@ export class Combat {
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
+        else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.streak(p.pos, p.attacker.faction);
         else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
