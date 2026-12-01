@@ -621,14 +621,23 @@ export class PixelTerrain {
         if (mf > 0.5) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
-          const hb2 = hash2(x, y, 68);
+          // a calm olive sward (per-pixel noise made a dark carpet) with sparse 2×2 tussocks
           const MH = HIGH.marsh;
-          let c = hb2 < 0.18 ? MH[0] : hb2 > 0.9 ? MH[3] : MH[1 + (hash2(x >> 1, y, 67) < 0.5 ? 1 : 0)];
-          if (hash2(x, y - 1, 68) > 0.9) c = MH[0];
-          if (pool > 0.75) c = pool > 0.78 ? HIGH.marshPool[hash2(x >> 2, y, 69) < 0.1 ? 2 : 0] : HIGH.marshPool[1];
+          const tus = hash2(x >> 1, y >> 1, 68);
+          const tone = this.noise(this.noiseB, x * 1.4 + 70, y * 1.4) + (bayer(x, y) - 0.5) * 0.08;
+          let c = tus < 0.07 ? MH[3] : tus > 0.93 ? MH[0] : MH[tone < 0.5 ? 1 : 2];
+          // pools: grey sky in the water, a lit rim on their north edge, dark mud on the south
+          const poolUp = this.noise(this.noiseA, x * 1.6 + 300, (y - 2) * 1.6) + (mf - 0.5) * 0.25;
+          if (pool > 0.75) c = poolUp <= 0.75 ? HIGH.marshPool[2] : HIGH.marshPool[pool > 0.79 ? 0 : 1];
+          else if (poolUp > 0.75) c = MH[0];
           else {
-            const rc = hash2(x >> 1, y >> 2, 70);
-            if (rc < 0.1 && (x & 1) === 0) c = HIGH.reed[(y & 3) === 0 ? 1 : 0];
+            // reeds grow in clumps: stems only where a slow noise is high, at hashed (not gridded) spots
+            if (this.noise(this.noiseA, x * 2 + 510, y * 2) > 0.62) {
+              const cell = hash2(x >> 2, y >> 3, 70);
+              const sx = (x & 3) === Math.floor(cell * 4) && cell < 0.55;
+              const sy = (y & 7) - Math.floor(hash2(x >> 2, y >> 3, 71) * 3);
+              if (sx && sy >= 0 && sy < 4) c = HIGH.reed[sy === 0 ? 1 : 0];
+            }
           }
           this.putRaw(x, y, c);
           continue;
