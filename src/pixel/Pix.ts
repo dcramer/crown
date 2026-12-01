@@ -26,18 +26,26 @@ export class Pix {
   col(x: number, y: number) {
     return this.get(x, y) & 0xffffff;
   }
+  /**
+   * Drawing origin: set and clear (and every shape drawn through them) land this far in. A painter that
+   * draws on fixed coordinates pads its canvas this way, so a tail or blade past its old edge isn't cut.
+   */
+  ox = 0;
+  oy = 0;
   set(x: number, y: number, c: number) {
-    x |= 0;
-    y |= 0;
+    x = (x | 0) + this.ox;
+    y = (y | 0) + this.oy;
     if (this.inside(x, y)) this.px[y * this.w + x] = (c & 0xffffff) | 0x1000000;
   }
   clear(x: number, y: number) {
-    if (this.inside(x | 0, y | 0)) this.px[(y | 0) * this.w + (x | 0)] = 0;
+    x = (x | 0) + this.ox;
+    y = (y | 0) + this.oy;
+    if (this.inside(x, y)) this.px[y * this.w + x] = 0;
   }
 
   rect(x: number, y: number, w: number, h: number, c: number | ((x: number, y: number) => number | null)) {
-    for (let j = Math.max(0, y | 0); j < Math.min(this.h, (y + h) | 0); j++)
-      for (let i = Math.max(0, x | 0); i < Math.min(this.w, (x + w) | 0); i++) {
+    for (let j = Math.max(-this.oy, y | 0); j < Math.min(this.h - this.oy, (y + h) | 0); j++)
+      for (let i = Math.max(-this.ox, x | 0); i < Math.min(this.w - this.ox, (x + w) | 0); i++) {
         const v = typeof c === 'number' ? c : c(i, j);
         if (v !== null) this.set(i, j, v);
       }

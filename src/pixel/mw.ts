@@ -156,10 +156,12 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
     // swap's r > 90 test; the unit shader lifts it by value)
     const cx = (src.w - 1) / 2 + (x1 - x0 + 1) / 4,
       rx = (x1 - x0 + 1) / 3;
-    // (2.2 rows tall, not 1.5: at three-quarters a flatter pool baked to a hard 9×2 bar)
-    for (let y = foot - 2; y <= foot + 2; y++)
+    // (2 rows each way, centred a row above the foot so its rounded underside stays on the canvas:
+    // centred on the foot, its lower half fell off the frame and every corpse had a flat red bar under it)
+    const py = Math.min(foot, src.h - 4);
+    for (let y = py - 2; y <= py + 2; y++)
       for (let x = 0; x < src.w; x++) {
-        const d = ((x - cx) / rx) ** 2 + ((y - foot) / 2.2) ** 2;
+        const d = ((x - cx) / rx) ** 2 + ((y - py) / 2) ** 2;
         if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a1410 : (x + y) % 3 ? 0x3e1a12 : 0x4a1812);
       }
   }
@@ -325,4 +327,37 @@ export function paste(dst: Pix, src: Pix, x: number, y: number, flip = false) {
 
 export function isLoaded() {
   return sheets.size > 0;
+}
+
+/**
+ * Close every edge a sprite was cut on: the frame grows a pixel each way and, wherever art touched the old
+ * edge, the outline it lost is drawn just outside (a tail, blade or pool cut flat by its canvas read as a
+ * pixel error). The anchor moves with the padding, so nothing changes size or position on screen.
+ */
+export function sealed<T extends { frames: Pix[][]; w: number; h: number; ax: number; ay: number }>(m: T, ink = 0x2a2018): T {
+  const W = m.w + 2,
+    H = m.h + 2;
+  const frames = m.frames.map((row) =>
+    row.map((src) => {
+      const q = new Pix(W, H);
+      for (let y = 0; y < src.h; y++)
+        for (let x = 0; x < src.w; x++) {
+          const v = src.px[y * src.w + x];
+          if (v) q.px[(y + 1) * W + x + 1] = v;
+        }
+      const close = (x: number, y: number) => {
+        if (!q.px[y * W + x]) q.px[y * W + x] = 0x1000000 | ink;
+      };
+      for (let x = 0; x < src.w; x++) {
+        if (src.px[x]) close(x + 1, 0);
+        if (src.px[(src.h - 1) * src.w + x]) close(x + 1, H - 1);
+      }
+      for (let y = 0; y < src.h; y++) {
+        if (src.px[y * src.w]) close(0, y + 1);
+        if (src.px[y * src.w + src.w - 1]) close(W - 1, y + 1);
+      }
+      return q;
+    }),
+  );
+  return { ...m, frames, w: W, h: H, ax: m.ax + 1, ay: m.ay + 1 };
 }

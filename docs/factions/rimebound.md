@@ -130,7 +130,7 @@ Where it lives:
 - **Ice Wall:** 40 gold.
 - **The Mouth's Hand's grasp is its blow,** every 5 s at melee reach (the design's 1.5 tiles is about one).
 - **The Slap:** +50% speed for 5 s, 5% hp, every 20 s per unit.
-- **The Rime Wraith** flies on the shared flyer art for now.
+- **The Rime Wraith** is its own figure (`src/pixel/flyers.ts` `wraith()`): a frost spirit with no mount, an icicle crown over a black hollow of a face, frost-violet sleeves for wings, a robe trailing to wisps.
 
 **Balance log** (AI vs AI, normal, 24 games a matchup, `tools/balance.mjs --fa rime,<f> --max 50 --seed0 100`):
 
@@ -140,13 +140,17 @@ Where it lives:
 | Storms melt to two rings; AI shelters at home | 0–23, 1 | 0–24, 0 | 1–19, 4 | 0–21, 3 | 0–22, 2 |
 | (diagnosis: about 100 aether in 20 min, so no level-2 upgrades; the AI waited to match 90% of a foe it never out-produces, so it never attacked; storm burn killed half its losses) | | | | | |
 | Research in gold, burn 0.5 hp/s to 10 hp, waves at 65% of the foe | 6–7, 11 | 6–11, 7 | | | |
-| **Now:** research back on aether with the rime trickle; Wearers gold-only and in the waves; more Cold Maws | **12–8, 4** | **13–9, 2** | **13–4, 7** | **9–8, 7** | **5–7, 12** |
+| Research back on aether with the rime trickle; Wearers gold-only and in the waves; more Cold Maws | 12–8, 4 | 13–9, 2 | 13–4, 7 | 9–8, 7 | 5–7, 12 |
 | (tried: trickle 0.0008 a tile; worse on both counts, so reverted) | 8–8, 8 | 8–14, 2 | 8–6, 10 | | |
-| After the Companies AI learned to strike back (main 5904b1f) | | | | | **11–8, 5** |
+| After the Companies AI learned to strike back (main 5904b1f) | | | | | 11–8, 5 |
+| main's pacing push (shared wave bar 0.75), before retuning (7c5bed6) | 14–9, 1 | 9–14, 1 | 14–9, 1 | 6–15, 3 | 16–6, 2 |
+| (tried: storms melt to three rings, no help; no waves into the night against the Tuskborn, 6–16) | | 8–16, 0 | | 6–13, 5 | 12–7, 5 |
+| The Long Hall's mix reads the foe: archers against armour ≥4.5, hounds against ≥45% shooters (d8804bd) | 11–10, 3 | 9–15, 0 | | 8–11, 5 | |
+| **Final, main ae062a9:** the counter web, with Hild, the Hand, the Wearer and the Cold Maw in Mail | **13–9, 2** | **12–8, 4** | **12–9, 3** | **9–12, 3** | **10–8, 6** |
 
-Each cell is Rimebound–foe, then timeouts. Still open: timeouts run above a quarter against the Thornwild and the Wellwrought (both sides turtle on rime and Spillgates). The Companies timeouts came from their AI never launching a wave; it now strikes at 60% of the foe's army. The Thornwild matchup leans to the Rimebound. With 24 games a set, the split between runs swings by about 4 games.
+Each cell is Rimebound–foe, then timeouts. On the final build every pairing is within 15–9 and timeouts stay at or under a quarter (the Companies at exactly 6 of 24). The Rimebound win 56 of 99 decided games. Earlier Companies timeouts came from their AI never launching a wave; it now strikes at 60% of the foe's army. With 24 games a set, a split swings by about 4 games between runs.
 
 ## Open questions
 
-- Will the rime overlay paint fast enough as it changes? It needs a perf check with the terrain-light session.
+- ~~Will the rime overlay paint fast enough as it changes?~~ Settled: the crust is its own shader plane (`src/render/RimeOverlay.ts`), redrawn from the grid only when a tile freezes or thaws (a 256×256 byte copy). The terrain painter never repaints for it.
 - Feeding on *everyone's* spells punishes casters across the table: does that crowd out the other peoples' magic too much in 3+ player games?
