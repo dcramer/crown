@@ -121,8 +121,9 @@ export function fogOverlay(fog: FogTexture) {
         if (f < 0.18 + (b - 0.5) * 0.26) a = 1.0;
         else if (f < 0.62 + (b - 0.5) * 0.24) a = 0.5;
         if (a == 0.0) discard;
-        // the unknown is the direction's warm brown-black, never pure black
-        gl_FragColor = vec4(0.06, 0.048, 0.04, a);
+        // the unknown is the direction's warm brown-black, never pure black: about (17,15,10) once the
+        // screen grade's contrast curve is through with it (darker values were clamped to 0)
+        gl_FragColor = vec4(0.155, 0.135, 0.115, a);
       }`,
   });
   const g = new THREE.PlaneGeometry(WORLD + 40, WORLD + 40);

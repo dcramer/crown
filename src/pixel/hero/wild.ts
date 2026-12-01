@@ -557,32 +557,49 @@ function paddock(p: Pix, F: number, S: number) {
       }
     });
   fence(false);
-  // a heap of cut grass and a hollowed-log trough
+  // a heap of cut grass at the back, a hollowed-log trough at the front
   layer(p, (q) => {
-    q.ellipse(11, cy - 3, 6, 3.5, WEAVE[3]);
+    q.ellipse(10, cy - 4, 5, 3, WEAVE[3]);
     shade(q, WEAVE, 95, 0.3);
-    // straw: pale strands combed down the heap
-    for (let x = 6; x < 17; x++) for (let y = cy - 6; y < cy; y++) if (q.has(x, y) && (x * 3 + y) % 4 === 0) q.set(x, y, WEAVE[4]);
-    q.rect(S - 18, cy - 2, 10, 3, B[2]);
-    q.rect(S - 17, cy - 2, 8, 1, 0x3a4a50);
+    for (let x = 6; x < 15; x++) for (let y = cy - 7; y < cy - 1; y++) if (q.has(x, y) && (x * 3 + y) % 4 === 0) q.set(x, y, WEAVE[4]);
+    q.rect(9, cy + 7, 11, 3, B[2]);
+    q.rect(9, cy + 7, 11, 1, B[3]);
+    q.rect(10, cy + 8, 9, 1, 0x3a4a50);
   });
-  // an elk at rest, its harness in the owner's colour
+  // a bull elk in profile, a team-dyed saddle cloth on its back (a flat bar and a plank of a head read
+  // as nothing): A antler, H head, N neck and mane, M muzzle, B coat, T cloth, L leg, F hoof
+  const ELK = [
+    '..........A.A.A..',
+    '...........AAA.A.',
+    '............AAA..',
+    '.............HH..',
+    '............HHHH.',
+    '...........NHHHHM',
+    '..........NN...MM',
+    '.........NN......',
+    '.BBBBBBBBNN......',
+    'BBBBTTTTBBB......',
+    'BBBBTTTTBBB......',
+    '.BBBBBBBBB.......',
+    '.L.L....L.L......',
+    '.L.L....L.L......',
+    '.F.F....F.F......',
+  ];
   layer(p, (q) => {
-    const x = cx - 8,
-      y = cy;
-    q.ellipse(x + 7, y + 2, 7, 3.5, B[3]);
-    q.rect(x + 1, y, 4, 3, B[2]);
-    q.rect(x + 12, y - 5, 3, 6, B[3]);
-    q.rect(x + 13, y - 7, 5, 3, B[3]);
-    q.set(x + 17, y - 5, B[1]);
-    q.line(x + 13, y - 8, x + 10, y - 13, BONE[1]);
-    q.line(x + 11, y - 10, x + 8, y - 11, BONE[1]);
-    q.line(x + 16, y - 8, x + 18, y - 13, BONE[1]);
-    q.line(x + 17, y - 10, x + 20, y - 11, BONE[1]);
-    for (const lx of [2, 4, 10, 12]) q.rect(x + lx, y + 5, 1, 3, B[1]);
-    shade(q, B, 97, 0.15);
-    q.rect(x + 4, y, 7, 2, TK[2]);
-    q.rect(x + 4, y, 7, 1, TK[4]);
+    const x0 = cx - 9,
+      y0 = cy - 9;
+    ELK.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        const c = { A: BONE[1], H: B[3], N: B[2], M: B[1], B: B[3], T: TK[2], L: B[2], F: B[0] }[ch];
+        if (c !== undefined) q.set(x0 + x, y0 + y, c);
+      }),
+    );
+    // lit back and cloth hem, the mane down the neck
+    for (let x = 1; x < 9; x++) q.set(x0 + x, y0 + 8, B[4]);
+    for (let x = 4; x < 8; x++) q.set(x0 + x, y0 + 9, TK[4]);
+    q.set(x0 + 10, y0 + 7, B[1]);
+    q.set(x0 + 9, y0 + 8, B[1]);
+    q.set(x0 + 14, y0 + 4, INK);
   });
   fence(true);
 }
