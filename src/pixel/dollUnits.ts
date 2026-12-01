@@ -686,7 +686,8 @@ export const KNIGHT: FigureSpec = {
 
 /** A heavy two-handed blade, swung wide: raised, mid-cleave, struck level. */
 const greatsword: [Part, Part, Part] = [
-  P(1, 14, '.w.', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'gwg', 'ggg', '.d.', '.d.', '.g.'),
+  // (a guard wider than the blade: as wide, the sword was a pale bar)
+  P(2, 14, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
   P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
   P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
 ];
