@@ -305,6 +305,17 @@ const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
 export function setCanopyTexture(t: THREE.Texture | null) {
   canopyU.uCanopy.value = t;
 }
+/**
+ * Torch and fire light on units: the ground light map (r torchlight, seen only in the dark; g
+ * firelight, any hour; UV = world xz / WORLD) sampled at the feet warms the edge facing the lit
+ * top-left, in three steps so it reads as a pixel rim, not a gradient. Unset, nothing changes.
+ */
+let nightOf = () => 0;
+const lightU = { uLight: { value: null as THREE.Texture | null }, uNightW: { get value() { return nightOf(); } } };
+export function setUnitLight(t: THREE.Texture | null, night: () => number) {
+  lightU.uLight.value = t;
+  nightOf = night;
+}
 /** The unit body shader: canopy x-ray (land units, `xr` 1) and the hit-confirm flash (`flash.value` 0..1). */
 function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, flash: { value: number }, dead: { value: number }) {
   mat.onBeforeCompile = (sh) => {
@@ -313,6 +324,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     sh.uniforms.uXray = { value: xr };
     sh.uniforms.uFlash = flash;
     sh.uniforms.uDead = dead;
+    sh.uniforms.uLight = lightU.uLight;
+    sh.uniforms.uNightW = lightU.uNightW;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uFeet;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
@@ -327,7 +340,7 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
   vFoot = fw.xz;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nuniform sampler2D uLight;\nuniform float uNightW;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
@@ -340,6 +353,18 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // the fallen settle toward the warm ink, lifting the darkest pixels rather than multiplying to black
     // and from the moment they fall nothing on them goes below a warm brown: dark charred timber and
     // ink went through the grade's contrast curve to solid black (siege wrecks read as missing art)
+    // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
+    // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
+    vec2 lg = texture2D(uLight, uvF).rg;
+    float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
+    if (L > 0.0 && uDead == 0.0) {
+      vec2 ts = 1.0 / vec2(textureSize(map, 0));
+      vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
+      bool rim = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+      float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
+      diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
+    }
     if (uDead > 0.0) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.22, 0.18, 0.14));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.35);
   }`,

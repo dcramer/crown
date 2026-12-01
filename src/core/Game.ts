@@ -26,11 +26,12 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
-import { setCanopyTexture } from '../pixel/sprites';
+import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 
 export interface GameOptions {
   faction: Faction;
@@ -176,6 +177,7 @@ export class Game {
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
+    if (!opts.headless) setUnitLight(this.renderer.lightTex, () => 1 - this.weather.light);
     this.terrain.renderer = this.renderer.renderer;
     if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
@@ -192,6 +194,7 @@ export class Game {
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
+    this.fx.onLight = (x, z, r, k, s) => this.weather.addLight(x, z, r, k, s);
     this.fx.onShake = (pos, amt) => {
       const d = dhypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
@@ -282,6 +285,7 @@ export class Game {
         works.hp = works.maxHp;
         for (const w of ws.slice(0, 2)) w.command({ type: 'staff', target: works });
       }
+      if (p.faction === 'well') wakeAshlar(this, hall);
     });
     // critters
     let placed = 0;
@@ -316,6 +320,7 @@ export class Game {
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
     if (faction === 'rime' && team !== NEUTRAL) this.rime.add(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
+    powerChanged(this, b);
     return b;
   }
 
@@ -350,6 +355,8 @@ export class Game {
     for (const p of this.players) {
       let g = 0,
         a = 0;
+      // a raging ley storm floods the wells (and the Wellwrought draw more from them)
+      const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // a ley well under the Rimebound's rime is iced
@@ -360,15 +367,14 @@ export class Game {
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
           g += y.gold ?? 0;
-          // a raging ley storm floods the wells
-          a += (y.oil ?? 0) * (this.storm === 'raging' ? 2 : 1);
+          a += (y.oil ?? 0) * ley;
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
           g += (cy.gold ?? 0) * n;
-          a += (cy.oil ?? 0) * n * (this.storm === 'raging' ? 2 : 1);
+          a += (cy.oil ?? 0) * n * ley;
         }
       }
       g *= p.harvestBonus;
@@ -498,6 +504,7 @@ export class Game {
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
+    if (!canPower(this, team, key, tx, tz)) return false;
     if (!this.rime.canPlace(team, key, tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
     if (key === 'hall') {
@@ -713,11 +720,14 @@ export class Game {
     }
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
+    if (e instanceof Building) powerChanged(this, e);
+    if (e instanceof Unit && e.key === 'councillor') shatter(this, e);
     this.rime.onDeath(e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 
   onBuildingComplete(b: Building) {
+    powerChanged(this, b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
@@ -783,7 +793,8 @@ export class Game {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
     const f = this.players[team].faction;
-    this.notify(team, `Not enough supply: ${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s or claim a village`, 'warn');
+    const more = f === 'well' ? `raise another ${BUILDING_NAMES[f].leywell} or ${BUILDING_NAMES[f].hall}` : `${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s`;
+    this.notify(team, `Not enough supply: ${more} or claim a village`, 'warn');
     this.speak('lowFood', true);
   }
 
