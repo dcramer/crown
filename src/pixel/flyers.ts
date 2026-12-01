@@ -12,7 +12,7 @@
 import type { Faction } from '../core/defs';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint } from './mw';
 import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
@@ -430,7 +430,13 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
         if (s.action === 'idle') row.push(hover);
         else if (s.action === 'walk') row.push(draw(i % 4));
         else if (s.action === 'attack') row.push(draw([1, 0, 2, 2][i], [0, 0, 2, 1][i]));
-        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2, true));
+        // struck: it tips nose-down and drops, then crashes
+        else {
+          // (the frame is already mirrored for the left facings, so the nose dips the other way)
+          const b = buckle(hover, 0.8);
+          const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true));
+        }
       }
     frames.push(row);
   }

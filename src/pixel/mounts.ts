@@ -182,9 +182,9 @@ const boarFront = frontGait(4, 9, 20).map((g) => onCanvas(18, ...BOAR_FRONT_BODY
 const boarHeadFront = onCanvas(
   20,
   '...........ff......ff...........', // 19 ears
-  '.........n.ffffffffff.n.........', // 20 tusk tips, curling up and out past the face
-  '.........n.fkffffffkf.n.........', // 21 eyes
-  '..........nffffffffffn..........', // 22
+  '........nn.ffffffffff.nn........', // 20 tusk tips, two pixels thick, curling up and out past the face
+  '........nn.fkffffffkf.nn........', // 21 eyes
+  '.........nnffffffffffnn.........', // 22
   '..........nfppppppppfn..........', // 23 a broad pale snout
   '...........fpkppppkpf...........', // 24 nostrils
   '............fppppppf............', // 25

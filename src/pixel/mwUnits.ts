@@ -8,7 +8,7 @@ import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
-import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
@@ -416,8 +416,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
-          // struck: he drops to his knees (the seated pose, no seat), then falls (mounts just stagger)
-          const knees = spec.mount ? tint(body, 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
+          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
             const side = fx(figure(spec, 'side', 'walk', 0));
             row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2, spec.mount.riderDx), i === 1 ? 0.95 : 0.88));
@@ -452,7 +452,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) =>
     // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
     // nose-down like a dark post)
     const lie = (pool: boolean) => (kind === 'warg' ? downed(body, pool) : fallen(body, undefined, pool));
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
+    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -474,7 +474,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i, tilt < 0)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i, tilt < 0)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
+    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }

@@ -8,7 +8,7 @@ import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import { Pix } from './Pix';
 import { turned } from './flyers';
 import { ASH } from './dollUnits';
-import { flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
 export type SiegeKind = 'mangonel' | 'skullflinger';
@@ -410,7 +410,7 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
           const body = fx(i === 0 ? draw(kind, view, 0, 0) : draw(kind, 'side', 0, 3));
           // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
           // the wreck stays scorched timber, not a black hole (at 0.6, through the grade, it went solid black)
-          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
+          row.push(i === 0 ? tint(buckle(body, 0.85), 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
         }
       }
     frames.push(row);
