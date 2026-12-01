@@ -110,8 +110,8 @@ export function grade(r: number, g: number, b: number): [number, number, number]
 }
 
 /** The grim stage of the screen grade (Renderer.ts), without the vignette. 0..1 in, 0..255 out. */
-const GRIM_KEEP = 0.5,
-  GRIM_MID = 1.22;
+const GRIM_KEEP = 0.68,
+  GRIM_MID = 1.04;
 function grim(r: number, g: number, b: number): [number, number, number] {
   const mx = Math.max(r, g, b),
     mn = Math.min(r, g, b),
@@ -134,7 +134,7 @@ function grim(r: number, g: number, b: number): [number, number, number] {
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
   const k = GRIM_KEEP + (1 - GRIM_KEEP) * keep;
   const t = ss(0.12, 0.7, lum);
-  const tint = [0.84 + (1.06 - 0.84) * t, 0.93 + (1.0 - 0.93) * t, 1.05 + (0.88 - 1.05) * t];
-  const dark = 1 - 0.16 * leafy * (s >= 0.12 ? 1 : 0);
+  const tint = [0.9 + (1.06 - 0.9) * t, 0.96 + (1.02 - 0.96) * t, 1.04 + (0.92 - 1.04) * t];
+  const dark = 1 - 0.05 * leafy * (s >= 0.12 ? 1 : 0);
   return [r, g, b].map((c, i) => Math.round(Math.min(1, Math.max(0, Math.pow((lum + (c - lum) * k) * dark, GRIM_MID) * tint[i])) * 255)) as [number, number, number];
 }

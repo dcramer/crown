@@ -12,6 +12,7 @@ import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { Ground, N, TILE } from '../world/GameMap';
 import { hash2 } from '../pixel/Pix';
+import { moveCmd } from '../core/Commands';
 
 const PX = 4; // parchment pixels per tile
 const SIZE = N * PX;
@@ -479,8 +480,8 @@ export class WarTable {
     // from the table, soldiers march ready to fight; workers simply go
     const soldiers = units.filter((u) => !u.isWorker),
       workers = units.filter((u) => u.isWorker);
-    if (soldiers.length) g.issueMove(soldiers, w.x, w.z, 'attackMove');
-    if (workers.length) g.issueMove(workers, w.x, w.z, 'move');
+    if (soldiers.length) g.issue(moveCmd(soldiers, w.x, w.z, 'attackMove'));
+    if (workers.length) g.issue(moveCmd(workers, w.x, w.z, 'move'));
     this.pings.push({ x: w.x, z: w.z, t: g.time, c: soldiers.length ? '#ff8a6a' : '#9aff9a' });
     g.sound.play('click');
   }

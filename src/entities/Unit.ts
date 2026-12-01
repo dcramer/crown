@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, FACTION_SPELLS, RIDER_SPELL, SPELLS, UNITS, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
+import { FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
@@ -7,8 +7,10 @@ import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
-import { angleDiff, rotateTowards, rand, clamp } from '../core/util';
+import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
+import { srand, srange } from '../core/rng';
+import { twilight } from '../core/Wild';
 
 export type Order =
   | { type: 'idle' }
@@ -79,11 +81,11 @@ export class Unit extends Entity {
   readonly anim: Anim = newAnim();
   /** Orders queued with shift (e.g. a line of walls). */
   orderQueue: Order[] = [];
-  private cooldown = Math.random() * 0.3;
+  private cooldown = srand() * 0.3;
   private attackT = -1;
   private attackFor: Entity | null = null;
   private groundTarget: { x: number; z: number } | null = null;
-  private scanT = Math.random() * 0.4;
+  private scanT = srand() * 0.4;
   private repathT = 0;
   /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
   flow: FlowField | null = null;
@@ -93,17 +95,26 @@ export class Unit extends Entity {
   private workT = 0;
   private tick = 0;
   private corpseT = 0;
-  private wanderT = rand(2, 6);
+  private wanderT = srange(2, 6);
   private guard = new THREE.Vector3();
   private tilt = new THREE.Quaternion();
   private wakeT = 0;
   private dockTile = -1;
   private disc: THREE.Mesh;
+  /** Thornwild: walks through woods (slowed) and hides in them. */
+  readonly woods: boolean;
+  /** Held in place by roots (Briar Ward, Entangle) until this time. */
+  rootedUntil = -1;
+  /** A forest walker who strikes is seen for a few seconds, even under the trees. */
+  revealUntil = -1;
+  readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0) {
     super(game, team, faction, unitModel(key, faction, team === 2 ? 2 : team));
     this.key = key;
-    this.def = UNITS[key];
+    this.def = unitDef(faction, key);
+    this.woods = walksWoods(faction, key);
+    this.bornAt = game.time;
     this.hp = this.maxHp = this.def.hp;
     this.mana = this.def.mana ? 85 : 0;
     this.heading = heading;
@@ -131,7 +142,15 @@ export class Unit extends Entity {
     return this.stats.armor;
   }
   get sight() {
-    return this.stats.sight;
+    const s = this.stats.sight;
+    return this.faction === 'wild' && this.team !== 2 && twilight(this.game) ? s * 1.3 : s;
+  }
+  /** A forest walker standing in the woods, unseen until it attacks or a foe comes close. */
+  get concealed() {
+    return this.woods && !this.dead && !this.hidden && this.game.time > this.revealUntil && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
+  }
+  get rooted() {
+    return this.rootedUntil > this.game.time;
   }
   get domain() {
     return this.def.domain;
@@ -156,6 +175,7 @@ export class Unit extends Entity {
   /** Spells this unit can currently cast. */
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
+    if (this.key === 'warden') return ['awaken'];
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -242,6 +262,19 @@ export class Unit extends Entity {
     else this.orderQueue.push(o);
   }
 
+  /** A summoned unit fades out (no corpse). */
+  wither() {
+    if (this.dead) return;
+    const g = this.game;
+    this.aimPoint(tmp);
+    if (g.isVisible(this)) g.fx.magicBurst(tmp, [1.2, 4, 0.9], 12);
+    this.hp = 0;
+    this.dead = true;
+    this.setSelected(false);
+    g.onDeath(this, null);
+    this.dispose();
+  }
+
   /** Sapper: blow up here. */
   explode() {
     if (this.dead) return;
@@ -253,7 +286,7 @@ export class Unit extends Entity {
     for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
       if (e === this || e.dead || e.team === this.team) continue;
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
-      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + Math.random() * 0.25)), this);
+      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + srand() * 0.25)), this);
     }
     this.hp = 0;
     this.dead = true;
@@ -267,7 +300,7 @@ export class Unit extends Entity {
     if (d === 'air') {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
-      const pf = d === 'sea' ? this.game.seaPath : this.game.landPath;
+      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
       const f = this.flow;
       const shared = !goalTest && f && f.version === this.game.map.version && Math.hypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
@@ -280,7 +313,7 @@ export class Unit extends Entity {
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
     if (Math.hypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
-    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.game.landPath;
+    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
@@ -391,6 +424,8 @@ export class Unit extends Entity {
       if (this.inside instanceof Building) this.updateInside(dt);
       return;
     }
+    // a woken tree goes back to sleep
+    if (this.def.lifetime && this.game.time - this.bornAt > this.def.lifetime) return this.wither();
     this.tick++;
     this.cooldown -= dt;
     const mm = this.maxMana;
@@ -401,7 +436,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.stats.sight * TILE * this.game.sightMul);
+          this.acquire(dt, this.sight * TILE * this.game.sightMul);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -414,7 +449,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.stats.sight * TILE * this.game.sightMul);
+        this.acquire(dt, this.sight * TILE * this.game.sightMul);
         if (this.target) {
           if (!this.engage(dt, true)) {
             this.target = null;
@@ -489,9 +524,9 @@ export class Unit extends Entity {
   private wander(dt: number) {
     this.wanderT -= dt;
     if (this.wanderT <= 0 && !this.moving) {
-      this.wanderT = rand(3, 8);
-      const x = this.guard.x + rand(-6, 6),
-        z = this.guard.z + rand(-6, 6);
+      this.wanderT = srange(3, 8);
+      const x = this.guard.x + srange(-6, 6),
+        z = this.guard.z + srange(-6, 6);
       if (this.game.map.landFree(toTile(x), toTile(z))) this.goTo(x, z);
     }
   }
@@ -509,7 +544,7 @@ export class Unit extends Entity {
     if (this.target) return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
-    this.scanT = 0.3 + Math.random() * 0.15;
+    this.scanT = 0.3 + srand() * 0.15;
     this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
   }
 
@@ -607,6 +642,7 @@ export class Unit extends Entity {
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
     const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team < 2 && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
     this.cooldown = this.def.cooldown;
+    this.revealUntil = g.time + 3;
     const t = this.attackFor;
     if (this.def.explodes) {
       this.explode();
@@ -880,7 +916,7 @@ export class Unit extends Entity {
   private updateBuild(dt: number) {
     const o = this.order as Extract<Order, { type: 'build' }>;
     const g = this.game;
-    const def = BUILDINGS[o.key];
+    const def = buildingDef(this.faction, o.key);
     const cx = (o.tx + def.size / 2) * TILE,
       cz = (o.tz + def.size / 2) * TILE;
     // resuming an existing site?
@@ -918,6 +954,16 @@ export class Unit extends Entity {
       }
       p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
+    }
+    // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
+    if (this.faction === 'wild') {
+      this.anim.work = 0;
+      if (g.isVisible(b)) {
+        b.aimPoint(tmp);
+        g.fx.magicBurst(tmp.setY(0.4), [1.2, 4, 0.9], 10);
+      }
+      if (this.team === g.localTeam) g.say(this, 'workDone');
+      return this.idle();
     }
     if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
     b.builder = this;
@@ -1073,7 +1119,7 @@ export class Unit extends Entity {
         if (spot) p.pos.set(spot.x, m.heightAt(spot.x, spot.z), spot.z);
         p.model.root.visible = true;
         p.command({ type: 'idle' });
-        if (spot) p.goTo(spot.x + rand(-1, 1), spot.z + rand(-1, 1));
+        if (spot) p.goTo(spot.x + srange(-1, 1), spot.z + srange(-1, 1));
       }
       this.order = { type: 'idle' };
       return;
@@ -1101,7 +1147,8 @@ export class Unit extends Entity {
   private move(dt: number) {
     const g = this.game;
     let want = 0;
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * TILE;
+    // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== 2 && twilight(g) ? 1.2 : 1) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
@@ -1118,6 +1165,8 @@ export class Unit extends Entity {
         want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
         // roads hurry soldiers along; fords and bog slow them
         if (this.def.domain === 'land') want *= this.game.map.speedAt(toTile(this.pos.x), toTile(this.pos.z));
+        if (this.woods && g.map.hasTree(toTile(this.pos.x), toTile(this.pos.z))) want *= 0.7;
+        if (this.rootedUntil > g.time) want = 0;
         if (diff > 1.0 && this.def.domain !== 'land') want *= 0.3;
       }
       this.stuckT += dt;
@@ -1157,8 +1206,8 @@ export class Unit extends Entity {
         sx += (ox / d) * push;
         sz += (oz / d) * push;
       } else if (d <= 1e-4) {
-        sx += rand(-0.1, 0.1);
-        sz += rand(-0.1, 0.1);
+        sx += srange(-0.1, 0.1);
+        sz += srange(-0.1, 0.1);
       }
     }
     const maxPush = 3 * dt;
@@ -1172,7 +1221,7 @@ export class Unit extends Entity {
 
     if (this.def.domain !== 'air') {
       const m = g.map;
-      const free = this.def.domain === 'sea' ? (x: number, z: number) => m.seaFree(toTile(x), toTile(z)) : (x: number, z: number) => m.landFree(toTile(x), toTile(z));
+      const free = this.def.domain === 'sea' ? (x: number, z: number) => m.seaFree(toTile(x), toTile(z)) : this.woods ? (x: number, z: number) => m.woodFree(toTile(x), toTile(z)) : (x: number, z: number) => m.landFree(toTile(x), toTile(z));
       if (free(this.pos.x, this.pos.z) && !free(nx, nz)) {
         if (free(nx, this.pos.z)) nz = this.pos.z;
         else if (free(this.pos.x, nz)) nx = this.pos.x;
@@ -1232,6 +1281,11 @@ export class Unit extends Entity {
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
+    // your own hidden Thornwild show faintly so you can still find them
+    const veil = this.concealed && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.62 : 1;
+    const bm = (this.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    if (bm.opacity !== veil) bm.opacity = veil;
+    if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
     if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
       this.aimPoint(tmp2);
       this.game.fx.rageMote(tmp2);

@@ -5,7 +5,9 @@ import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
+import { awaken, entangle, growThicket } from './Wild';
 import { rand } from './util';
+import { srand } from './rng';
 
 type PKind = ProjectileKind | 'fireball' | 'hex';
 
@@ -28,7 +30,7 @@ interface Projectile {
 }
 
 interface Area {
-  kind: 'ice' | 'plague';
+  kind: 'ice' | 'plague' | 'growth';
   x: number;
   z: number;
   r: number;
@@ -86,7 +88,7 @@ export class Combat {
       target.damage(damage(), attacker);
       return;
     }
-    const end = target.aimPoint(new THREE.Vector3());
+    const end = target.aimPoint(new THREE.Vector3(), srand);
     const dist = from.distanceTo(end);
     const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
     const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
@@ -136,7 +138,7 @@ export class Combat {
       }
       case 'hexbolt': {
         if (!target) return;
-        const end = target.aimPoint(new THREE.Vector3());
+        const end = target.aimPoint(new THREE.Vector3(), srand);
         this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: from.distanceTo(end) / 15, arc: 0.5 });
         break;
       }
@@ -177,6 +179,24 @@ export class Combat {
           this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
         }
         break;
+      case 'entangle':
+        entangle(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'thicket':
+        if (!growThicket(g, caster, x, z, sp.radius! + 0.4)) {
+          caster.mana += g.manaCost(sp.mana);
+          g.notify(caster.team as 0 | 1, 'No open ground there for a thicket', 'warn');
+        }
+        break;
+      case 'wildgrowth':
+        this.areas.push({ kind: 'growth', x, z, r: sp.radius! * TILE, waves: 6, interval: 1, t: 0, dmg: 9, team: caster.team, source: caster });
+        break;
+      case 'awaken':
+        if (!awaken(g, caster, x, z, sp.radius!)) {
+          caster.mana += g.manaCost(sp.mana);
+          g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
+        }
+        break;
       case 'bloodrage':
         if (target instanceof Unit) {
           target.bloodrageUntil = g.time + 30;
@@ -201,7 +221,7 @@ export class Combat {
       const p = this.list[i];
       p.t += dt / p.dur;
       if (p.homing && p.target && !p.target.dead) {
-        p.target.aimPoint(tmp);
+        p.target.aimPoint(tmp, srand);
         p.end.lerp(tmp, Math.min(1, dt * 8));
       }
       prev.copy(p.pos);
@@ -255,12 +275,19 @@ export class Combat {
       if (g.fog.isVisible(a.x, a.z) || a.team === g.localTeam) {
         if (a.kind === 'ice' && Math.random() < dt * 30) g.fx.iceShard(a.x + rand(-a.r, a.r) * 0.8, a.z + rand(-a.r, a.r) * 0.8);
         if (a.kind === 'plague' && Math.random() < dt * 10) g.fx.plague(a.x, a.z, a.r);
+        if (a.kind === 'growth' && Math.random() < dt * 12) g.fx.magicMote(tmp.set(a.x + rand(-a.r, a.r) * 0.7, 0.3, a.z + rand(-a.r, a.r) * 0.7), 'wild');
       }
       if (a.t > 0) continue;
       a.t = a.interval;
       a.waves--;
       tmp.set(a.x, 0, a.z);
-      this.splashDamage(tmp, a.r, a.team, () => a.dmg, a.source, null);
+      if (a.kind === 'growth') {
+        // wild growth mends allies instead of hurting foes
+        for (const e of g.spatial.query(a.x, a.z, a.r + 2)) {
+          if (!(e instanceof Unit) || e.dead || e.hidden || e.team !== a.team || e.domain !== 'land' || e.hp >= e.maxHp) continue;
+          if (Math.hypot(e.pos.x - a.x, e.pos.z - a.z) <= a.r) e.hp = Math.min(e.maxHp, e.hp + a.dmg);
+        }
+      } else this.splashDamage(tmp, a.r, a.team, () => a.dmg, a.source, null);
       if (a.waves <= 0) this.areas.splice(i, 1);
     }
   }

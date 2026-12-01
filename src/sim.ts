@@ -1,11 +1,12 @@
 /**
  * Balance simulator: `/?sim=20` runs that many AI-vs-AI games back to back without drawing,
  * alternating which faction holds which start, then reports win rates, game length and what
- * each faction built. Options: `d=easy|normal|hard`, `max=<minutes>` (default 60).
+ * each faction built. Options: `d=easy|normal|hard`, `max=<minutes>` (default 60),
+ * `fa=<faction>,<faction>` for the matchup (default `crown,horn`; also `wild`).
  * The raw results are also left on `window.simResults` for scripting.
  */
 import { Game } from './core/Game';
-import { FACTIONS, UNIT_NAMES, type Faction } from './core/defs';
+import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, type Faction } from './core/defs';
 import type { GameOptions } from './core/Game';
 
 interface SideResult {
@@ -23,7 +24,7 @@ interface GameResult {
   sides: [SideResult, SideResult];
 }
 
-const FACS: Faction[] = ['crown', 'horn'];
+let FACS: Faction[] = ['crown', 'horn'];
 
 export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const n = Math.max(1, Math.min(200, Number(params.get('sim')) || 10));
@@ -31,6 +32,8 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const maxMin = Math.max(5, Number(params.get('max')) || 60);
   // optional: pit a second difficulty against the first (sides and factions both alternate)
   const vs = params.get('vs') as GameOptions['difficulty'] | null;
+  const fa = (params.get('fa') ?? 'crown,horn').split(',').filter((f): f is Faction => ALL_FACTIONS.includes(f as Faction));
+  FACS = fa.length === 2 && fa[0] !== fa[1] ? fa : ['crown', 'horn'];
   document.title = `Crown — balance sim (${n} games)`;
   app.innerHTML = `<div class="sim"><h1>Balance sim</h1><p class="sim-sub">${n} AI-vs-AI games · ${vs ? `${diff} vs ${vs}` : diff} · up to ${maxMin} min each · sides alternate</p><div class="sim-progress"></div><div class="sim-report"></div></div>`;
   const progress = app.querySelector<HTMLElement>('.sim-progress')!;
