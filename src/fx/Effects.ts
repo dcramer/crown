@@ -122,20 +122,24 @@ function scorchTexture() {
   return t;
 }
 
-/** What's left of a soldier, as a hand-placed 10×7 pixel stamp in a 16 px cell (shown 1:1): a skull, ribs, a thighbone. */
+/**
+ * What's left of a soldier, in a 16 px cell shown 1:1: a skull on its side and a few loose bones
+ * scattered round it, in dirty bone (a cream skull-and-crossbones read as an icon, not a body).
+ */
 function bonesTexture() {
   const p = new Pix(16, 16);
   const rows = [
-    '..oo......',
-    '.oBBo.oooo',
-    'oBkBko.BbB',
-    'oBBBo.oooo',
-    '.oo.oBoBoB',
-    '...oBoBoBo',
-    '....oo.oo.',
+    '..........b.',
+    '.oBo.....b..',
+    'oBkBb...b...',
+    '.Bbbo.......',
+    '..o......bb.',
+    '.....bBb..b.',
+    '..b.........',
+    '.b......o.Bb',
   ];
-  const col: Record<string, number> = { B: 0xcfc4a6, b: 0xa89c80, k: 0x2a2018, o: 0x3a3226 };
-  rows.forEach((r, y) => [...r].forEach((ch, x) => col[ch] !== undefined && p.set(3 + x, 5 + y, col[ch])));
+  const col: Record<string, number> = { B: 0x968c73, b: 0x7a705c, k: 0x2a241c, o: 0x3a3226 };
+  rows.forEach((r, y) => [...r].forEach((ch, x) => col[ch] !== undefined && p.set(2 + x, 4 + y, col[ch])));
   const t = new THREE.CanvasTexture(p.toCanvas());
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
