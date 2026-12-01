@@ -362,10 +362,10 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   // (src/core/Well.ts). Tenders are apprentices, not wrought: they take no supply.
   well: {
     worker: { food: 0 },
-    melee: { hp: 140, armor: 6, basic: 7, speed: 1.1, cost: C(350, 0, 40) },
-    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 4, cooldown: 2.0, cost: C(250, 0, 60) },
-    cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(350, 0, 80), requires: ['stables'] },
-    siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 150) },
+    melee: { hp: 125, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 60) },
+    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 4, cooldown: 2.0, cost: C(290, 0, 70) },
+    cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'] },
+    siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
     caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
   },
   // The Free Companies: quick, fragile and cheap; they get better by killing (Companies.ts)
