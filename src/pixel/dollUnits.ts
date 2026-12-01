@@ -385,6 +385,11 @@ export const MAGUS: FigureSpec = {
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'gggggggggg'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
   weapon: staff(['geg', 'eee', 'geg', '.g.']),
+  // a bound grimoire in the off hand, gold-clasped: his mark beside the tall hat (the casters shared an outline)
+  shield: {
+    front: P(2, 0, 'kkkk.', 'khhgk', 'khhhk', 'kgghk', 'kkkk.'),
+    side: P(1, 0, 'kk', 'hg', 'hh', 'kk'),
+  },
 };
 
 /** A keg on the back (v pale stave, w band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
@@ -471,12 +476,14 @@ export const SPEARHURLER: FigureSpec = {
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
+  // hunched low under a hood with two bone horns: the three casters were one robed outline with a staff
+  squat: true,
   // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
   mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
-    down: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hheooehh', 'hnoooonh', 'hnOOOOnh', '.hooooh.'),
-    up: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(3, 5, '.hhh.....', 'hhhhhh...', 'hhhhhhhh.', 'hhhhhoeo.', 'hhhhoooo.', 'hhhonOn..', '.hhooono.'),
+    down: P(4, 6, 'n......n', 'n.hhh..n', 'nhhhhhhn', 'hhhhhhhh', 'hheooehh', 'hnoooonh', 'hnOOOOnh', '.hooooh.'),
+    up: P(4, 6, 'n......n', 'n.hhh..n', 'nhhhhhhn', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(3, 6, 'n........', 'nhhh.....', 'nhhhhh...', 'hhhhhhhh.', 'hhhhhoeo.', 'hhhhoooo.', 'hhhonOn..', '.hhooono.'),
   },
   torso: {
     down: P(5, 0, '.hhnnnnhh.', 'hhtttttthh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..thhhht..'),

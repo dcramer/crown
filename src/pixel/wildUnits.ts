@@ -122,8 +122,9 @@ export const DRUID: FigureSpec = {
     side: P(4, 6, 'n.n.n.n.', '.nn.nn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
+    // a mantle of leaves jutting past the shoulders, points down: the Druid's own shoulder line
+    down: P(6, 0, 'h.hhhhhhhh.h', 'hhhkttttkhhh', '.hhkttttkhh.', '..hkttttkh..', '.sskttttkss.', '...thhhht...'),
+    up: P(6, 0, 'h.hhhhhhhh.h', 'hhhhhhhhhhhh', '.hhkttttkhh.', '..hkttttkh..', '.sskttttkss.', '...hhhhhh...'),
     side: P(3, 0, '.hhhh..', 'hhtttt.', '.htttt.', '.btttbb', '.htttt.', '.hhhht.'),
   },
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'bbbbbbbbbb'),
