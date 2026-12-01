@@ -139,6 +139,64 @@ Still open from the review:
 - autumn tufts all the same size;
 - a dark slab under the crowns at the south edge of woods.
 
+## Batch 2: trees again, then halls, barracks and towers per people
+
+### 6. Trees, second pass (`trees.ts`, `PixelTerrain.ts`)
+
+The coordinator found the first pass barely changed at 3×: dense woods still read as one
+repeated tile of tufts, in broadleaf and pine alike.
+
+1. **Three crown shapes for a whole wood.** Every tile drew from the same three broadleaf crowns
+   and one pine, so the rhythm showed whatever the jitter.
+2. **Crowns lit too evenly.** Nothing in a crown's own light set it apart from the next one.
+3. **No gaps between trees.** Overlapping crowns merged into one texture.
+4. **Pines dithered into mush.** A blended ramp made a pinewood one dark mass, its tier hems ruled
+   lines across it.
+5. **Lone trees** had a stub trunk under a ball.
+
+**Fixed:**
+
+- **Pools of generated crowns** (`woodStamps()`): eight broadleaf crowns from saplings (radius 8)
+  to two great oaks (radius 12) that break the rhythm, five pines of different heights and
+  spreads, and olive and rust odd ones. Each pinewood tile draws two different pines.
+- **Each crown lit as a form:** strongly from the upper left, with its lower-right rim two pixels
+  deep on the darkest step, so where the next crown overlaps you see a gap.
+- **Pines in crisp flanks:** lit, mid and shaded, with ragged tips. Only the shaded half of each
+  hem drops to the darkest step.
+- **Lone broadleafs** fork into their crowns.
+
+Brightness is unchanged (vale 58.0 to 57.8, winter 105.3 to 106.1, swamp 44.9 to 45.0). Pairs:
+`trees-*` (crops) and `trees-wide-*` (the full 3× frame).
+
+### 7. Halls, barracks and towers (`halls-sheet-before.png` and `-after.png`; in-game pairs below)
+
+Judged one by one in game at 3×:
+
+1. **Lionguard hall, barracks, tower:** they read at once (3.5). The stone is a flat, even brick
+   grid with little difference between the lit and shaded faces. The tall team-glass windows are
+   loud. The barracks' drill yard is a hard-edged slab. Left for a later pass.
+2. **Tuskborn hall, tower:** a strong silhouette (3.5).
+   - **Fixed:** every door had a one-pixel wedge of team colour down one side (its "flap"), which
+     read as a glitch. It is now a hide flap, on the farm huts too.
+   - The team eave line round the hide domes stays. It is ownership, and keeping a roof's team
+     ridge only where it meets the sky removed every ridge in the world, because every layer is
+     inked.
+3. **Tuskborn barracks:** two tents behind a gate (3). It reads as a gate more than a war camp.
+   Left.
+4. **Wellwrought:** the Lionguard silhouettes recast in limestone. The cream stood brighter than
+   anything else in the world (2.5). **Fixed:** limestone is a step darker throughout and sits with
+   the world. Pair: `limestone-*`.
+5. **Free Companies' tents** (hall, keep, castle, barracks, all tents): each gable was a flat
+   two-tone grey card with no light or sag (2.5). **Fixed:** the canvas sags between folds that
+   radiate from the pole tip, each fold a lit ridge over a shaded trough, with a shadow above the
+   hem. Pair: `tents-*`.
+6. **Free Companies' tower:** a platform on a wagon (3). It reads as a table on wheels. Left.
+7. **Thornwild briar ward:** five converging lines made a dark, shapeless spike, like a termite
+   mound (2). **Fixed:** great thorns jut up and out along the spire, and the hollow's cold eye is
+   bigger and lights the wood round it. Pair: `briar-ward-*`.
+8. **Thornwild heart oak and lodge, Rimebound barrow, long hall and spire:** distinctive and
+   readable (3.5). Left.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded

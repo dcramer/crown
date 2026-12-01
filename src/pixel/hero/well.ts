@@ -17,7 +17,8 @@ import { isTeam } from '../weather';
 
 const INK = 0x171717;
 /** Limestone, dark → light (kept warm and a little saturated, so the weathering pass leaves it pale). */
-const LIME = [0x4a4438, 0x686050, 0x8e8470, 0xaca088, 0xbeb296];
+// (a step under its first pass: cream walls stood brighter than anything else in the world)
+const LIME = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76, 0xa89c84];
 /** Verdigris copper and bronze gone green. */
 const VERD = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];

@@ -705,6 +705,17 @@ function briarWard(p: Pix, F: number, S: number) {
       q.line(Math.round(x0) + 1, F + S - 4, Math.round(S / 2 + (i - 2) * 0.8) + 1, F - 20 + Math.abs(i - 2) * 3, B[1]);
     }
     q.ellipse(S / 2, F + S - 5, 9, 3, B[2]);
+    // great thorns jutting from the spire, angled up and out, so it reads as a thorn-tower
+    // rather than a dark spike
+    for (let k = 0; k < 7; k++) {
+      const y = F - 14 + k * 5,
+        side = k & 1 ? 1 : -1;
+      const half = 2 + (y - (F - 20)) * 0.12;
+      const x0 = Math.round(S / 2 + side * half);
+      const len = 3 + (k % 3);
+      q.line(x0, y, x0 + side * len, y - Math.ceil(len / 2), B[2]);
+      q.line(x0, y + 1, x0 + side * len, y - Math.ceil(len / 2) + 1, B[1]);
+    }
     shade(q, B, 121, 0.3);
     for (let y = F - 22; y < F + S - 4; y++)
       for (let x = 0; x < S; x++) {
@@ -713,9 +724,12 @@ function briarWard(p: Pix, F: number, S: number) {
       }
   });
   layer(p, (q) => {
-    q.ellipse(S / 2, F - 12, 2.5, 3, INK);
-    q.rect(S / 2 - 1, F - 13, 2, 2, WISP[1]);
+    // the hollow and its cold eye, with a little of its light on the wood round it
+    q.ellipse(S / 2, F - 12, 3, 3.5, INK);
+    q.rect(S / 2 - 1, F - 14, 3, 3, WISP[1]);
     q.set(S / 2, F - 13, WISP[2]);
+    q.set(S / 2 - 3, F - 12, WISP[0]);
+    q.set(S / 2 + 3, F - 11, WISP[0]);
   }, false);
   bramble(p, 1, F + S - 14, S - 2, 10, 125);
   ribbon(p, S / 2 + 4, F - 4, 5);
