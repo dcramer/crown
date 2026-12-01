@@ -13,7 +13,7 @@
  *
  * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
- * menu can't pause); Tab with the codex open doesn't open the war table.
+ * menu can't pause); the war-table key (`) with the codex open doesn't open it.
  */
 import { chromium } from 'playwright-core';
 
@@ -163,12 +163,12 @@ check('control: a held D with no dialog moves the camera', Math.hypot(f2.x - f1.
 await page.keyboard.press('F10');
 await page.click('[data-a=codex]');
 await page.waitForSelector('.codex .cx-card');
-await page.keyboard.press('Tab');
-check('Tab with the codex open leaves the war table shut', !(await page.evaluate(() => table.open)));
+await page.keyboard.press('Backquote');
+check('` with the codex open leaves the war table shut', !(await page.evaluate(() => table.open)));
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
-await page.keyboard.press('Tab');
-check('control: Tab with no dialog opens the war table', await page.evaluate(() => table.open));
+await page.keyboard.press('Backquote');
+check('control: ` with no dialog opens the war table', await page.evaluate(() => table.open));
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

@@ -65,7 +65,7 @@ export function openSettings(onClose?: () => void) {
       ${slider('scrollSpeed', 'Scroll speed', 2, 0.1)}
       <label class="set-row check"><span>Scroll at the screen edge</span><input type="checkbox" data-k="edgeScroll" ${settings.edgeScroll ? 'checked' : ''}/></label>
     </div>
-    <p class="set-note">WASD or the arrow keys scroll · wheel to zoom · zoom out past the widest view (or press Tab) for the war table</p>
+    <p class="set-note">WASD or the arrow keys scroll · wheel to zoom · zoom out past the widest view (or press <kbd>\`</kbd>, below Esc) for the war table</p>
     <button class="close primary">Done</button>`,
     'settings',
   );

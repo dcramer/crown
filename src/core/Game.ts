@@ -13,6 +13,7 @@ import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Companies } from './Companies';
+import { Items } from './items';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
@@ -129,6 +130,8 @@ export class Game {
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** Items on champions, and on the ground where one fell (items.ts). */
+  readonly items: Items;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
@@ -184,6 +187,7 @@ export class Game {
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
+    this.items = new Items(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
@@ -679,6 +683,7 @@ export class Game {
 
   onDeath(e: Entity, killer: Entity | null) {
     this.companies.onDeath(e, killer);
+    if (e instanceof Unit) this.items.drop(e);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
@@ -825,10 +830,10 @@ export class Game {
     return f;
   }
 
-  issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol') {
+  issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol', queue = false) {
     if (!units.length) return;
-    // groups share one flow field per domain instead of one A* search per soldier
-    if (type !== 'patrol' && units.length >= 3) {
+    // groups share one flow field per domain instead of one A* search per soldier (a queued leg finds its own way)
+    if (!queue && type !== 'patrol' && units.length >= 3) {
       const fields: Record<string, FlowField | null> = {};
       for (const u of units) {
         if (u.domain === 'air') continue;
@@ -837,8 +842,10 @@ export class Game {
         u.flow = fields[d];
       }
     }
-    const cx = units.reduce((s, u) => s + u.pos.x, 0) / units.length;
-    const cz = units.reduce((s, u) => s + u.pos.z, 0) / units.length;
+    // a queued leg sets out from where each unit's earlier orders leave it
+    const from = units.map((u) => (queue ? u.lastWaypoint() : u.pos));
+    const cx = from.reduce((s, p) => s + p.x, 0) / units.length;
+    const cz = from.reduce((s, p) => s + p.z, 0) / units.length;
     const n = units.length;
     const cols = Math.ceil(Math.sqrt(n));
     const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.6;
@@ -853,22 +860,23 @@ export class Game {
         lz = -row * spacing;
       slots.push({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
     }
-    const rest = [...units];
+    const rest = units.map((u, i) => ({ u, p: from[i] }));
     for (const slot of slots) {
       let bi = 0,
         bd = 1e9;
-      rest.forEach((u, i) => {
-        const d = dhypot(u.pos.x - slot.x, u.pos.z - slot.z);
+      rest.forEach(({ p }, i) => {
+        const d = dhypot(p.x - slot.x, p.z - slot.z);
         if (d < bd) {
           bd = d;
           bi = i;
         }
       });
-      const u = rest.splice(bi, 1)[0];
+      const { u, p } = rest.splice(bi, 1)[0];
       const tx = n === 1 ? x : slot.x,
         tz = n === 1 ? z : slot.z;
-      if (type === 'patrol') u.command({ type: 'patrol', ax: u.pos.x, az: u.pos.z, bx: tx, bz: tz, leg: 0 });
-      else u.command({ type, x: tx, z: tz } as Order);
+      const o: Order = type === 'patrol' ? { type: 'patrol', ax: p.x, az: p.z, bx: tx, bz: tz, leg: 0 } : { type, x: tx, z: tz };
+      if (queue) u.enqueueOrder(o);
+      else u.command(o);
     }
   }
 
@@ -1098,6 +1106,7 @@ export class Game {
     this.combat.update(dt);
     this.rime.tick(dt);
     this.companies.tick(dt);
+    this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.weather.tick(dt);

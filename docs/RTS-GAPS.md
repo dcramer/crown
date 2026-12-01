@@ -21,7 +21,7 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 | 2 | **No counter web** | There are no armour or damage classes, only the basic/piercing split. There's one air unit, and upgrades are narrow (armour covers only melee and cavalry). Armies come out as a random mix. | M | balance |
 | 3 | **The AI cheats and doesn't think** | It reads `foe.buildings` directly (a map-hack). Normal gets income ×1.05. It never scouts, never adapts its army to yours and never retreats. | M | balance (it owns `AI.ts`) |
 | 4 | **Pacing and balance** | Games run 37–44 minutes against the 20–35 target, and the Tuskborn win 15–7 and 20–4. Nothing breaks a stalemate. | M | balance, with CI making sims faster |
-| 5 | **Core command shortcuts** | Missing or broken: shift-queue on right-click (the sim supports it; the input layer drops it), Space to jump to the last alert, an idle-worker key, a select-army key, Tab through the unit types in a mixed selection, ordering several buildings to produce at once, and spell autocast. | M | a new controls session |
+| 5 | ~~**Core command shortcuts**~~ | **Done:** shift-queue on right-click and targeted orders (with waypoint lines), Space through recent alerts, `.` idle worker, F2 army, Tab through a mixed selection (the war table moved to `` ` ``), several barracks training together, spell autocast, right-click follow. Controls are listed in `src/ui/controls.ts`, tested by `tools/controls-test.mjs`. | M | controls session |
 | 6 | **Map variety** | The map seed is hard-coded to 7 (`Game.ts`), so every 1v1 is the same layout, and there's no map picker. | M | multiplayer (seeded resource zones), main-menu (picker) |
 
 ## Ultimates
@@ -40,7 +40,7 @@ The user wants every faction to have one or two "ultimate" units, each working t
 | 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
 | 13 | **Heroes and veterancy** | Only the Thornwild Warden, with no progression. | M (ties to #1) |
 | 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
-| 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. There's no right-click follow. | M |
+| 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. | M |
 | 16 | **Single-player surrender** | Online only. | S |
 
 ## Tier 3: polish and longevity
