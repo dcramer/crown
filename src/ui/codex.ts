@@ -43,7 +43,7 @@ import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
-import { CONTROLS, controlsHtml } from './controls';
+import { controls, controlsHtml } from './controls';
 
 export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world' | 'controls';
 
@@ -322,7 +322,7 @@ function entries(section: CodexSection, f: Faction): Entry[] {
     case 'world':
       return worldSections().map((s, i) => ({ key: String(i), title: s.title, body: () => `<div class="cx-prose">${s.html}</div>` }));
     case 'controls':
-      return CONTROLS.map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
+      return controls().map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
   }
 }
 

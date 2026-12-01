@@ -2301,6 +2301,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-body {
   display: grid;
   grid-template-columns: 1fr auto;
+  align-items: start;
   gap: calc(12 * var(--u));
 }
 .fe-left {
@@ -2491,13 +2492,18 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     0 1px 0 rgba(255, 230, 180, 0.06);
 }
 
-/* the map: the war table's parchment by lamplight, what kind of map it is, its layout */
-.fe-mapcol {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: calc(160 * var(--px));
+/* a closed seat: its colour and its people and team stand empty */
+.fe-seat.closed .chip,
+.fe-seat.closed .fe-cycle[data-k='f'],
+.fe-seat.closed .fe-cycle[data-k='team'] {
+  visibility: hidden;
 }
+.fe-seat.closed .fe-cycle[data-k='who'] .val {
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* the map: the war table's parchment by lamplight; under the seats, what kind of map it is and its layout */
 .fe-map {
   margin: 0;
   box-shadow:
@@ -2511,15 +2517,21 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: calc(160 * var(--px));
   filter: brightness(0.74) sepia(0.2);
 }
+.fe-notes {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
 .fe-cap {
-  margin: calc(5 * var(--u)) 0;
+  flex: 1;
+  margin: 0;
   font-style: italic;
   line-height: 1.3;
   color: var(--dim);
-  text-align: center;
 }
 .fe-layout {
   display: flex;
+  flex: none;
   align-items: center;
   gap: calc(4 * var(--u));
   color: var(--text);
@@ -2822,6 +2834,83 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   background-size: auto, 128px 128px;
 }
 
+/* ==== settings: interface size, keys (src/ui/dialogs.ts, src/ui/keybinds.ts) ===== */
+/* the interface size scales the chrome, never the field: the bar, the top strip, messages, tooltips, the HUD's dialogs */
+.hud > .console,
+.hud > .topbar,
+.hud > .messages,
+.hud > .status,
+.hud > .modal > .panel {
+  zoom: var(--ui-scale, 1);
+}
+.shell-modal.settings .panel {
+  width: min(860px, 96vw);
+}
+.set-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  text-align: left;
+}
+.shell-modal .set-row.choice,
+.shell-modal .set-row.key-row {
+  grid-template-columns: 1fr auto;
+}
+.shell-modal .seg {
+  display: flex;
+  gap: 4px;
+}
+.shell-modal .seg button,
+.shell-modal button.key {
+  padding: 3px 10px;
+  font-size: 14px;
+  color: var(--dim, #9a8e76);
+}
+.shell-modal .seg button[aria-pressed='true'] {
+  background: #5a4218;
+  color: var(--gold-hi, #e0c890);
+  box-shadow:
+    0 0 0 2px var(--ink, #0c0906),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+.shell-modal button.key {
+  min-width: 64px;
+  font: 600 14px / 1.4 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi, #e0c890);
+}
+.shell-modal .key-row {
+  font-size: 14px;
+}
+/* the card's slots as the card lays them out */
+.key-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  justify-content: end;
+  margin: 2px 0 6px;
+}
+.shell-modal .set-note.warn {
+  color: #e0a050;
+  opacity: 1;
+}
+.shell-modal .key-reset {
+  align-self: flex-end;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.key-capture {
+  z-index: 45;
+}
+.key-capture .panel {
+  min-width: 340px;
+}
+@media (max-width: 760px) {
+  .set-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==== replays (src/replay/) ===================================================== */
 .replay-bar {
   position: fixed;
@@ -2921,4 +3010,10 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .archive .ar-empty {
   color: #a8987a;
   text-align: center;
+}
+
+/* ==== hud while replaying (fx-hud) ============================================== */
+/* the card wing is hidden in a replay: its shoulder would step down into nothing */
+.hud.replaying .shoulder.r {
+  display: none;
 }
