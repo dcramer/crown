@@ -75,7 +75,6 @@ export class HUD {
   private miniT = 0;
   private miniDrag = false;
   private hoverCmd: Cmd | null = null;
-  private idleBtn: HTMLButtonElement;
   textLayer: HTMLDivElement;
 
   constructor(
@@ -99,15 +98,7 @@ export class HUD {
     this.mini = h('canvas', 'minimap');
     this.mini.width = this.mini.height = 256;
     this.mctx = this.mini.getContext('2d')!;
-    // the idle-worker button sits on the minimap's frame; it shows only while someone is idle
-    this.idleBtn = h('button', 'idle-workers hidden');
-    this.idleBtn.title = 'Idle workers (.) · Ctrl+. or right-click for all';
-    this.idleBtn.onclick = () => this.input.selectIdleWorker(false);
-    this.idleBtn.oncontextmenu = (e) => {
-      e.preventDefault();
-      this.input.selectIdleWorker(true);
-    };
-    mmFrame.append(this.mini, this.idleBtn);
+    mmFrame.append(this.mini);
     this.info = h('div', 'info');
     this.card = h('div', 'card');
     this.prodEl = h('div', 'production');
@@ -478,15 +469,6 @@ export class HUD {
     this.status.classList.add('show');
   }
 
-  private renderIdle() {
-    const n = this.game.opts.spectate ? 0 : this.input.idleWorkers().length;
-    const key = String(n);
-    if (this.idleBtn.dataset.n === key) return;
-    this.idleBtn.dataset.n = key;
-    this.idleBtn.classList.toggle('hidden', !n);
-    if (n) this.idleBtn.innerHTML = `<img src="${cmdIcon('unit', 'worker', this.me.faction, this.game.localTeam, 'sm')}" draggable="false"/><b>${n}</b><kbd>.</kbd>`;
-  }
-
   // ---------------------------------------------------------------------------
   // Info panel
 
@@ -540,8 +522,7 @@ export class HUD {
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);
-    const active = this.input.activeKey();
-    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
+    const key = 'multi' + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
     const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
@@ -551,7 +532,7 @@ export class HUD {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip${e instanceof Unit && e.key === active ? ' active' : ''}" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -579,7 +560,7 @@ export class HUD {
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
-        return `<div class="chip group${u.key === this.input.activeKey() ? ' active' : ''}" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
@@ -1120,7 +1101,6 @@ export class HUD {
     this.slowT -= dt;
     if (this.slowT <= 0) {
       this.slowT = 0.12;
-      this.renderIdle();
       this.renderInfo();
       this.renderCard();
       this.fitRoster();

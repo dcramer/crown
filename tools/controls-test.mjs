@@ -113,8 +113,6 @@ check('. picks one idle worker', sel.length === 1 && sel[0].key === 'worker' && 
 const idle = await ev(() => window.input.idleWorkers().length);
 await page.keyboard.press('Control+Period');
 check('Ctrl + . picks every idle worker', (await ev(() => window.game.selection.length)) === idle, `${idle} idle`);
-await frames(10);
-check('the idle-worker button shows the count', (await ev(() => document.querySelector('.idle-workers:not(.hidden)')?.dataset.n)) === String(idle));
 await page.keyboard.press('F2');
 sel = await ev(() => window.game.selection.map((e) => e.key));
 check('F2 selects the army, no workers', sel.length >= 4 && !sel.includes('worker'), sel.join());
@@ -132,7 +130,6 @@ await frames(10);
 const active = await ev(() => window.input.activeKey());
 check('Tab moves the active type', active === types[2], `${types} → ${active}`);
 check('the card follows the worker', (await card()).includes('Build Basic Structure') && !before.includes('Build Basic Structure'), await card());
-check('the panel highlights the active type', (await ev(() => document.querySelectorAll('.info .chip.active').length)) === 1);
 check('Tab no longer opens the war table', !(await ev(() => window.table.open)));
 
 // 6. several barracks train together
