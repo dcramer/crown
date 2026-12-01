@@ -1265,6 +1265,8 @@ export class Unit extends Entity {
   sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
+    // headless: only the root matters (shots leave from its muzzle); the rest just shows the unit
+    if (this.game.opts.headless) return;
     root.rotation.set(0, this.heading, 0);
 
     const sea = this.def.domain === 'sea';
@@ -1307,7 +1309,7 @@ export class Unit extends Entity {
       }
       this.model.root.position.y = this.pos.y;
     }
-    this.model.animate(dt, a);
+    if (!this.game.opts.headless) this.model.animate(dt, a);
     if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
       if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);

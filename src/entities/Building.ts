@@ -478,7 +478,7 @@ export class Building extends Entity {
         }
         this.construct(dt * this.grow);
       }
-      this.model.animate(dt, this.anim);
+      if (!this.game.opts.headless) this.model.animate(dt, this.anim);
       return;
     }
     // and once grown they mend themselves when left alone
@@ -512,7 +512,7 @@ export class Building extends Entity {
         }
       }
     }
-    this.model.animate(dt, this.anim);
+    if (!this.game.opts.headless) this.model.animate(dt, this.anim);
   }
 
   /** Broken timbers and stones pile up as the building takes damage. */
