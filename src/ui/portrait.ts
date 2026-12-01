@@ -1,12 +1,13 @@
 /**
- * The selection portrait, alive: the unit's own sprite frames at a whole-number scale on a dim
- * backdrop. It idles and now and then glances aside, walks while it moves, swings while it fights
+ * The selection portrait, alive: a unit's bust (src/pixel/busts.ts) where it has one, else its own
+ * sprite frames, at a whole-number scale on a dim backdrop. It idles and now and then glances aside, walks while it moves, swings while it fights
  * and flashes red when struck. A building stands still with smoke (or, when badly hurt, embers)
  * rising off its roof. Everything is cut and graded once per unit type; a frame redraws only when
  * what it shows changes, and the per-frame path allocates nothing.
  */
 import { crop, upscale } from './fine';
 import { unitFrames } from '../pixel/sprites';
+import { unitBust } from '../pixel/busts';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import type { Faction, UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -217,6 +218,25 @@ function buildingArt(key: string, f: Faction, team: number) {
   return e;
 }
 
+/** A unit's bust (src/pixel/busts.ts) through Scale3x, graded, once per type; null where it has none. */
+const busts = new Map<string, HTMLCanvasElement[] | null>();
+function bustCells(f: Faction, key: UnitKey, team: number) {
+  const id = `${f}:${key}:${team}`;
+  let b = busts.get(id);
+  if (b === undefined) {
+    const frames = unitBust(f, key, team);
+    b = frames
+      ? frames.map((p) => {
+          const c = upscale(p.toCanvas(team), 3);
+          gradeCanvas(c);
+          return c;
+        })
+      : null;
+    busts.set(id, b);
+  }
+  return b;
+}
+
 export class LivePortrait {
   readonly canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -268,6 +288,8 @@ export class LivePortrait {
   }
 
   private drawUnit(u: Unit, dt: number, fl: number) {
+    const bust = bustCells(u.faction, u.key as UnitKey, u.team);
+    if (bust) return this.drawBust(u, bust, fl);
     const cut = cutUnit(u.faction, u.key as UnitKey, u.team);
     if (!cut) return this.drawStatic(u, fl);
     const a = u.anim;
@@ -293,6 +315,24 @@ export class LivePortrait {
     const ctx = this.ctx;
     ctx.drawImage(backdrop(u.faction, u.team), 0, 0);
     this.blit(cell, cut.dx, cut.dy, fl);
+  }
+
+  /**
+   * Head and shoulders, seated on the frame's floor: it breathes slowly at rest and quicker on the
+   * march, and jolts a pixel or two with each blow it strikes.
+   */
+  private drawBust(u: Unit, cells: HTMLCanvasElement[], fl: number) {
+    const a = u.anim;
+    const fighting = a.attack >= 0 && !u.dead;
+    const frame = Math.floor(this.t / (a.moving || fighting ? 0.32 : 1.1)) % cells.length;
+    const jolt = fighting ? (a.attack < 0.35 ? 3 : a.attack < 0.6 ? -3 : 0) : 0;
+    const key = frame * 64 + (jolt + 8) * 2 + fl;
+    if (this.drawn === u.id * 2 && key === this.stateKey) return;
+    this.drawn = u.id * 2;
+    this.stateKey = key;
+    const c = cells[frame];
+    this.ctx.drawImage(backdrop(u.faction, u.team), 0, 0);
+    this.blit(c, ((W - c.width) >> 1) + jolt, H - c.height, fl);
   }
 
   private drawStatic(e: Entity, fl: number) {
