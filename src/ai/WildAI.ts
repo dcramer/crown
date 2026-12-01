@@ -94,10 +94,10 @@ export class WildPlan {
     const have = p.buildings.filter((b) => !b.dead && b.key === 'grove').length;
     const works = p.buildings.filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell')).length;
     if (have >= Math.min(8, 2 + works)) return;
-    const foe = g.players[1 - p.team];
+    const foes = g.foes(p.team).map((t) => g.players[t]);
     const sites = g.entities
       .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL)))
-      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foe.buildings.some((b) => !b.dead && (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30))
+      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foes.some((f) => f.buildings.some((b) => !b.dead && (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30)))
       .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
     for (const s of sites) {
       if (grovesAt(g, p.team, s) >= GROVE.perSite) continue;
@@ -141,7 +141,7 @@ export class WildPlan {
   /** An enemy column closing on the hall: grow a thicket across its way. */
   private thicketHome(u: Unit, hall: Building) {
     const g = this.game;
-    const near = g.players[1 - this.player.team].units.filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 45);
+    const near = g.foes(this.player.team).flatMap((t) => g.players[t].units).filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 45);
     if (near.length < 5) return false;
     const cx = near.reduce((s, e) => s + e.pos.x, 0) / near.length,
       cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;
@@ -157,9 +157,9 @@ export class WildPlan {
   }
 
   private allies(at: Pt, r: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && this.game.allied(e.team, this.player.team) && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
   private foes(at: Pt, r: number, team: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && !this.game.allied(e.team, team) && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
 }

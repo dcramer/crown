@@ -5,7 +5,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -1588,6 +1588,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
     leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
+    pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
+    watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
+    mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
@@ -1621,7 +1624,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Mouth's Hand down over a spire.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
-      farm: 'The Mouth feeds four through it.',
+      farm: 'The Mouth keeps four more of them going through it.',
     };
     if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
     return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);

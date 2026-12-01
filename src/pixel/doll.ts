@@ -17,7 +17,8 @@ export const R = {
   skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
   // sickly yellow-brown: reads as orc hide, and its hue sits below the grade's foliage band (which
   // darkens greens with the grass), so the Horn don't sink into the field
-  orc: [0x463c22, 0x6c5e34, 0x948448, 0xbcaa62],
+  // (a step lighter than it was: dark olive, dark leather and ink sat within a few values of each other)
+  orc: [0x544a2c, 0x7a6c3e, 0x9e8e52, 0xc2b06a],
   // dark hide trousers/boots: separates orc legs from skin by value
   hide: [0x241c16, 0x3a2e24, 0x54443a, 0x70604e],
   // the art pack's red: the placeholder the team swap keys on (never change these values)

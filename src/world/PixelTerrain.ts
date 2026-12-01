@@ -391,7 +391,7 @@ export class PixelTerrain {
   /** High-ground brightening for the pixel being painted (0 lowland … 1 plateau). */
   private lift = 0;
   /** Darken the next painted pixel (cast shadow at a cliff's foot). */
-  private shadowNext = false;
+  private shadowNext = 0;
   /** Graded colours, memoised: the terrain uses a few thousand distinct colours at most. */
   private graded = new Map<number, [number, number, number]>();
   /** Write a colour from the dark terrain palette as is (it is already graded). */
@@ -410,10 +410,12 @@ export class PixelTerrain {
       [r, g, b] = v;
     }
     if (this.shadowNext) {
-      this.shadowNext = false;
-      r *= 0.62;
-      g *= 0.66;
-      b *= 0.74;
+      // (a strength, so a shadow can fade in a few solid tones instead of a 50% checker)
+      const k = this.shadowNext;
+      this.shadowNext = 0;
+      r *= 1 - 0.38 * k;
+      g *= 1 - 0.34 * k;
+      b *= 1 - 0.26 * k;
     }
     if (this.lift > 0 && !water) {
       // high ground catches more light: clearly brighter and warmer, so the two levels read apart
@@ -473,7 +475,7 @@ export class PixelTerrain {
               this.putRaw(x, y, br.c);
               continue;
             }
-            this.shadowNext = true; // the deck's shadow on the water beside it
+            this.shadowNext = 1; // the deck's shadow on the water beside it
           }
           // domain-warped so depth contours and currents meander instead of stepping on the tile grid
           const qx = Math.round(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.25 + 40, y * 0.25) - 0.5) * 26))),
@@ -594,10 +596,12 @@ export class PixelTerrain {
           // a face is wherever high ground stands just above: from the smooth contour alone, so a
           // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. Its
           // height wanders along the cliff (18-25px), and a talus of fallen stone lies at its foot.
-          const faceH = 18 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 8);
+          // the face fills the cliff band below the edge (one or two tiles deep), at least 16-21px
+          const inBand = cf > 0.4;
+          const faceH = inBand ? 36 : 16 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 6);
           let d = 0;
           if (h0 < 0.5)
-            for (let k = 2; k <= faceH + 11; k += 2)
+            for (let k = 2; k <= 48; k += 2)
               if (H(x, y - k) >= 0.5) {
                 d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
                 break;
@@ -609,14 +613,15 @@ export class PixelTerrain {
               this.put(x, y, GRASS[0][d === 1 ? 2 : 1]);
             } else {
               this.lift = 0;
-              this.putRaw(x, y, this.rockFacet(x, y, d, faceH, 0));
+              this.putRaw(x, y, this.rockFacet(x, y, d, inBand ? 30 : faceH, 0));
             }
             continue;
           }
-          if (d > faceH) {
+          if (d > faceH && cf > 0.02) {
             // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside,
             // over the low ground's shadow band
-            const t = Math.min(1, (d - faceH) / 11);
+            // (how far below the band: the cliff field fades to nothing over ~8px)
+            const t = 1 - Math.max(0, Math.min(1, (cf - 0.02) / 0.38));
             const sx = x >> 1,
               sy = (y + (sx & 1)) >> 1;
             const hs = hash2(sx, sy, 62);
@@ -626,9 +631,26 @@ export class PixelTerrain {
               this.putRaw(x, y, under ? HIGH.cliffCrack : HIGH.face[2 + Math.floor(hash2(sx, sy, 63) * 3)]);
               continue;
             }
-            // the drop's shadow on the low ground, densest at the foot
-            if (bayer(x, y) < 0.95 - t * 0.6) this.shadowNext = true;
-          } else if (h0 < 0.5 && cf > 0.45) {
+            // the drop's shadow on the low ground: three solid tones fading out from the foot
+            this.shadowNext = t < 0.4 ? 0.85 : t < 0.75 ? 0.5 : 0.22;
+          }
+          // a north-facing edge: the face is hidden from this camera, but the sun stands south, so the
+          // cliff throws its shadow north across the low ground (only the rim showed: a thin ribbon)
+          let north = 0;
+          if (h0 < 0.5 && !d)
+            for (let k = 1; k <= 13; k += k < 3 ? 1 : 2)
+              if (H(x, y + k) >= 0.5) {
+                north = k;
+                break;
+              }
+          if (north && north <= 2) {
+            this.lift = 0;
+            this.putRaw(x, y, HIGH.face[north === 1 ? 1 : 2]);
+            continue;
+          }
+          if (north) {
+            this.shadowNext = north <= 5 ? 0.85 : north <= 9 ? 0.5 : 0.22;
+          } else if (h0 < 0.5 && cf > 0.45 && !d) {
             // an east or west edge: the side of the plateau as a narrow rock face, lit when it faces
             // the sun (west), in shade when it faces away
             let side = 0,
@@ -654,14 +676,6 @@ export class PixelTerrain {
               else this.put(x, y, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.3 ? 1 : 2]);
             }
             continue;
-          }
-          // the lowland at the foot of a face lies in its shadow, fading out over ~10px
-          if (h0 < 0.5 && !m.level[tz * N + tx]) {
-            for (let k = 2; k <= 12; k += 2)
-              if (this.field(x, Math.max(0, y - k), (g) => (g === Ground.Cliff ? 1 : 0)) > 0.5) {
-                if (bayer(x, y) < 1 - k / 13) this.shadowNext = true;
-                break;
-              }
           }
         }
         // the massif's outline averaged over ±8px: a mountain's foot curves instead of stepping by tiles
@@ -791,7 +805,8 @@ export class PixelTerrain {
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
         // meadow-scale variation: broad, gentle regions of lighter and darker sward
-        const pn = this.noise(this.noiseB, x % (SIZE - 8), y % (SIZE - 8));
+        // (at half the frequency: smaller swards read as cloud shadows or spilt dirt)
+        const pn = this.noise(this.noiseB, x * 0.5 + 211, y * 0.5 + 97);
         // broad lighter and darker swards (dithered along their edges) so open fields have shape
         const pe = pn + (bayer(x, y) - 0.5) * 0.05;
         const patch = pe > 0.62 ? 1 : pe < 0.33 ? -1 : 0;
@@ -1049,7 +1064,7 @@ export class PixelTerrain {
             const cl = this.noise(this.noiseB, tx * 5 + 300, tz * 5 + 120);
             // ...and thicker along the edges of woods, where a fallen log lies now and then
             const edge = this.near[i] & F.trees;
-            ht /= (cl > 0.62 ? 3.5 : cl > 0.5 ? 1 : 0.15) * (edge ? 2.5 : 1);
+            ht /= (cl > 0.6 ? 3.5 : cl > 0.52 ? 0.6 : 0.06) * (edge ? 2.5 : 1);
             if (edge && ht < 0.012) {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
               continue;
@@ -1209,7 +1224,9 @@ export class PixelTerrain {
           ox = u - px;
         } else if (dd < d2) d2 = dd;
       }
-    if (Math.sqrt(d2) - Math.sqrt(d1) < 0.1) return HIGH.cliffCrack;
+    // seams between slabs: the darkest rock, near-black only where two slabs meet deep in the face
+    const gap = Math.sqrt(d2) - Math.sqrt(d1);
+    if (gap < 0.06) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
     const nx = hash2(id, 3, 43) * 2 - 1,
       ny = hash2(id, 5, 44);
     const t = Math.min(1, d / faceH);
