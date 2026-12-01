@@ -1586,6 +1586,16 @@ export class PixelTerrain {
     const d32 = new Uint32Array(this.data.buffer);
     // RGBA bytes on a little-endian Uint32: 0xAABBGGRR
     const abgr = (c: number) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
+    // a handful of colours in all, so each is toned once
+    const tones = new Map<number, number>();
+    const toned = (c: number, kind: ToneKind) => {
+      let v = tones.get(c * 4 + kind);
+      if (v === undefined) {
+        const [r, g, b] = this.tone!(...rgb(c), kind);
+        tones.set(c * 4 + kind, (v = abgr((r << 16) | (g << 8) | b)));
+      }
+      return v;
+    };
     for (let tz = 0; tz < N; tz++)
       for (let tx = 0; tx < N; tx++) {
         const i = tz * N + tx,
@@ -1609,8 +1619,7 @@ export class PixelTerrain {
                       : g === Ground.Bridge
                         ? HIGH.timber[2]
                         : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
-        const t = this.tone?.(...rgb(c), m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0);
-        const v = abgr(t ? (t[0] << 16) | (t[1] << 8) | t[2] : c);
+        const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
         for (let y = 0; y < TPX; y++) {
           const o = (tz * TPX + y) * SIZE + tx * TPX;
           d32.fill(v, o, o + TPX);
