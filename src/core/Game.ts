@@ -590,6 +590,7 @@ export class Game {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
     if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken))) return false;
+    if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
   }
@@ -964,22 +965,26 @@ export class Game {
     for (const e of this.entities) {
       if (e.team !== team || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      const r = e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      const reach = this.rime.sightCap(e, r + 0.55);
-      const cx = e.pos.x / TILE,
-        cz = e.pos.z / TILE;
-      const x0 = Math.max(0, Math.floor(cx - reach)),
-        x1 = Math.min(N - 1, Math.ceil(cx + reach));
-      const z0 = Math.max(0, Math.floor(cz - reach)),
-        z1 = Math.min(N - 1, Math.ceil(cz + reach));
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const dx = x + 0.5 - cx,
-            dz = z + 0.5 - cz;
-          if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
-        }
+      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, (e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5) + 0.55));
     }
+    for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55);
+  }
+
+  /** Mark the tiles within `reach` tiles of a world point as seen. */
+  private seeAround(vis: Uint8Array, wx: number, wz: number, reach: number) {
+    const cx = wx / TILE,
+      cz = wz / TILE;
+    const x0 = Math.max(0, Math.floor(cx - reach)),
+      x1 = Math.min(N - 1, Math.ceil(cx + reach));
+    const z0 = Math.max(0, Math.floor(cz - reach)),
+      z1 = Math.min(N - 1, Math.ceil(cz + reach));
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - cx,
+          dz = z + 0.5 - cz;
+        if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
+      }
   }
 
   private teamSees(team: Team, e: Entity): boolean {
@@ -999,6 +1004,7 @@ export class Game {
       // at night units see less; buildings keep their torches lit
       out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
     }
+    for (const s of this.sites.sights) if (this.allied(s.team, this.localTeam)) out.push(s);
     return out;
   }
 

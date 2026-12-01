@@ -60,7 +60,10 @@ export type UnitKey =
   /** The Rimebound hero, Hild Who Gave the Sun. */
   | 'hild'
   /** The Rimebound's ultimate: the Mouth's Hand, called down over a Rime Spire (Rime.ts). */
-  | 'hand';
+  | 'hand'
+
+  /** The neutral Pedlar's Wagon: sells scrolls and hirelings to any side (src/core/Pedlar.ts). */
+  | 'pedlar';
 
 export type BuildingKey =
   | 'hall'
@@ -257,6 +260,7 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   // its grasp is its blow: every 5 s it takes a foe whole (150 hp or less) or tears 80 from it (Rime.hit)
   hand: { key: 'hand', domain: 'land', hp: 1400, armor: 4, basic: 1, piercing: 0, range: 1, sight: 6, speed: 0.9, cooldown: 5, cost: C(0), time: 1, food: 0, producer: 'tower', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.1 },
   hild: { key: 'hild', domain: 'land', hp: 420, armor: 4, basic: 10, piercing: 6, range: 1, sight: 7, speed: 1.35, cooldown: 1.1, cost: C(900, 0, 60), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true, spells: ['longwinter'] },
+  pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -503,12 +507,12 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
-  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
-  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand" },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
@@ -605,12 +609,49 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
-  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Spark rank.',
-  captain: 'Champion. Fourteen shares and every one of them earned. Troops trained near her start at Spark. Only one may walk the land.',
+  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
+  captain: 'Champion. Fourteen shares and every one of them earned. Troops trained near her start at Iron rank. Only one may walk the land.',
   camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
+  pedlar: 'Sells scrolls to anyone with a soldier alongside. Nobody robs a pedlar twice.',
+};
+
+// ---------------------------------------------------------------------------
+// The Pedlar's Wagon (src/core/Pedlar.ts): wares any side may buy while it trades at a village.
+
+export type WareKey = 'farsight' | 'mending' | 'stride';
+
+export interface WareDef {
+  key: WareKey;
+  cost: Cost;
+  /** How many each side may buy before it sells out, and the seconds until one more comes in. */
+  stock: number;
+  restock: number;
+  /** A ware read over a spot the buyer picks; the rest act around the wagon. */
+  ground?: boolean;
+}
+
+export const WARES: Record<WareKey, WareDef> = {
+  farsight: { key: 'farsight', cost: C(150), stock: 2, restock: 60, ground: true },
+  mending: { key: 'mending', cost: C(300, 0, 25), stock: 1, restock: 90 },
+  stride: { key: 'stride', cost: C(200), stock: 1, restock: 60 },
+};
+
+/** Reach (tiles) of a ware read at the wagon, and of a soldier who can trade with it. */
+export const PEDLAR_REACH = { ware: 10, trade: 6 };
+
+export const WARE_NAMES: Record<WareKey, string> = {
+  farsight: 'Scroll of Far Sight',
+  mending: 'Scroll of Mending',
+  stride: 'Scroll of the Long Road',
+};
+
+export const WARE_DESC: Record<WareKey, string> = {
+  farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
+  mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
+  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
 };
 
 /** One line for the end screen, by the player's people. */

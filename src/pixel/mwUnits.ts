@@ -4,6 +4,7 @@
  */
 import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
+import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { TEAM_RAMPS } from './palette';
 import { R } from './doll';
@@ -14,6 +15,7 @@ import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } 
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
+import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -216,7 +218,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
-const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger', coin: 'mangonel' };
+const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 /**
@@ -229,16 +231,18 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
   const cx = q.w / 2 + (view === 'side' ? 1 : 0),
     cy = q.h * 0.6,
     r = q.w * 0.36;
-  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [0.35, 2.8];
+  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [2.0, 4.3];
   let k = 0;
-  for (let a = a0; a <= a1; a += 0.04) {
-    const x = Math.round(cx + Math.cos(a) * r),
-      y = Math.round(cy + Math.sin(a) * r * (view === 'side' ? 1 : 0.55));
-    if (q.has(x, y)) continue;
-    // brightest at the leading end, fading back along the arc; one team fleck mid-swing
-    const t = (a - a0) / (a1 - a0);
-    q.set(x, y, k++ === 9 ? R.team[2] : t > 0.6 ? R.steel[2] : R.steel[1]);
-  }
+  // two pixels thick (a 1px arc vanished in a crowd): a bone-white leading third fading back to steel
+  for (const rr of [r, r - 1])
+    for (let a = a0; a <= a1; a += 0.04) {
+      const x = Math.round(cx + Math.cos(a) * rr),
+        y = Math.round(cy + Math.sin(a) * rr);
+      if (q.has(x, y)) continue;
+      const t = (a - a0) / (a1 - a0);
+      q.set(x, y, rr === r && k++ === 9 ? R.team[2] : t > 0.66 ? R.bone[2] : t > 0.33 ? R.steel[2] : R.steel[1]);
+    }
   return q;
 }
 
@@ -346,7 +350,9 @@ const outlined = (m: MWFrames, team: number): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
-  if (k === 'wagon' || k === 'camp') return outlined(wagonFrames(team), team);
+  if (k === 'wagon') return outlined(wagonFrames(team), team);
+  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
+  if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);
@@ -355,6 +361,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
+  if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
   if (rb) return outlined(k === 'wearer' || k === 'hand' ? rb : small(rb), team);

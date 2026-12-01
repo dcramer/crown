@@ -10,6 +10,7 @@ import { WildPlan } from './WildAI';
 import { RimePlan } from './RimeAI';
 import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
+import { useNeutrals } from './neutralsAI';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -181,6 +182,7 @@ export class AI {
     }
     this.raid();
     if (this.waveT <= 0) this.attack();
+    useNeutrals(this.game, this.player); // map homages: pedlar, ruins, eel (src/ai/neutralsAI.ts)
   }
 
   // ---------------------------------------------------------------------------

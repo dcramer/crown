@@ -29,6 +29,7 @@ import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
+import { driveHomages, stageHomages } from './determinismHomages';
 
 interface Run {
   hashes: number[];
@@ -154,6 +155,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const fight = Math.min(frames, 2 * 3600);
   const amb0 = await play(host, online, fight, charge, false, say('ambush: as side 0'), ambush);
   const amb1 = await play(host, { ...online, localTeam: 1 }, fight, charge, false, say('ambush: as side 1'), ambush);
+  // 1d: the map's neutral homages (the Pedlar's Wagon), staged, watched from either side
+  const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
+  const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
   // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops and a tallyman
   // prices a foe
@@ -235,7 +239,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

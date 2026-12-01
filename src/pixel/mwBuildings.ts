@@ -149,7 +149,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     return { pix: stage === 'frame' ? halfRaised(full) : full, top: rimed.top };
   }
   // farms are drawn per plot: `links` picks one of three variants
-  const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  const hero = k === 'farm' && f !== 'coin' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
   if (hero && stage !== 'site') {
     let pix = teamed(hero.draw(), team);
     if (stage === 'frame') {
@@ -272,7 +272,7 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);

@@ -2218,3 +2218,315 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   line-height: 1.28;
   gap: 6px;
 }
+
+/* ==== hud frame (fx-hud) ===================================================== */
+/*
+ * One frame language for the in-game chrome (src/ui/hudArt.ts): a 32×32 plate (slice 10) for
+ * boards and wings, an 8×8 slot (slice 3) for buttons, cells and bars, both drawn at 2× through
+ * border-image. Frames are overlays (pseudo-elements), so the layout underneath never moves.
+ */
+.console::before,
+.mm-frame::after,
+.card::after,
+.topbar::after,
+.status::after,
+.portrait::after,
+.info::after,
+.cmd::after,
+.chip::after,
+.bar.hp::after,
+.sel-side .bar::after,
+.sel-side::after,
+.production::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+/* boards: the plate */
+.mm-frame::after,
+.card::after,
+.topbar::after,
+.status::after,
+.portrait::after {
+  inset: -4px;
+  z-index: 3;
+  border: 20px solid transparent;
+  border-image: var(--hf-plate) 10 / 20px repeat;
+}
+/* the console's top edge: the plate's band alone, running the width of the screen */
+.console {
+  box-shadow: 0 -2px 0 var(--ink);
+}
+.console::before {
+  left: 0;
+  right: 0;
+  top: -6px;
+  height: 20px;
+  z-index: 1;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 20px 0 0 0;
+  border-image-source: var(--hf-plate);
+  border-image-slice: 10;
+  border-image-width: 20px 0 0 0;
+  border-image-repeat: repeat;
+}
+.mm-frame,
+.card {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 10px rgba(0, 0, 0, 0.25);
+}
+.mm-frame.alert::after {
+  filter: sepia(1) saturate(6) hue-rotate(-45deg) brightness(1.15);
+}
+.minimap {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+/* the top bar: its top and right edges run off screen, leaving the lower-left ornament */
+.topbar {
+  height: 44px;
+  padding: 0 12px 8px 22px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.topbar::after {
+  inset: -20px -20px -4px -4px;
+}
+.status {
+  padding: 18px 22px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.status kbd,
+.cmd kbd {
+  background: #0c0a08;
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    inset 0 -2px 0 #1c1712;
+}
+
+/* the recessed centre panel: a slot rim */
+.info::after,
+.sel-side::after,
+.production::after {
+  inset: 0;
+  z-index: 2;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+}
+.sel-side,
+.production {
+  position: relative;
+  box-shadow: none;
+  padding: 10px 12px;
+}
+
+/* the portrait: a living scene in a plate */
+.portrait {
+  position: relative;
+  padding: 2px;
+  background: #0c0a08;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.portrait canvas {
+  display: block;
+  width: 112px;
+  height: 104px;
+  image-rendering: pixelated;
+}
+
+/* command buttons: a slot frame with corner pins; brass when hot */
+.cmd {
+  overflow: visible;
+  box-shadow:
+    inset 0 0 0 3px rgba(0, 0, 0, 0.35),
+    inset 4px 4px 0 rgba(255, 255, 255, 0.1);
+}
+.cmd::after {
+  inset: -3px;
+  z-index: 2;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+}
+.cmd kbd {
+  z-index: 4;
+  top: 3px;
+  right: 3px;
+}
+.cmd:hover {
+  box-shadow:
+    inset 0 0 0 3px rgba(0, 0, 0, 0.25),
+    inset 4px 4px 0 rgba(255, 240, 200, 0.16);
+}
+.cmd:hover::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.cmd:hover > img {
+  filter: brightness(1.18);
+}
+.cmd:active {
+  box-shadow: inset 4px 4px 0 rgba(0, 0, 0, 0.45);
+}
+.cmd:active > img {
+  transform: translate(2px, 2px);
+}
+.cmd.empty {
+  box-shadow: inset 2px 2px 0 var(--board-lo);
+}
+.cmd.empty::after {
+  opacity: 0.55;
+}
+.cmd.disabled::after {
+  opacity: 0.7;
+}
+
+/* chips (a mixed group): small slots */
+.chip {
+  position: relative;
+  box-shadow: none;
+}
+.chip::after {
+  inset: -3px;
+  z-index: 2;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+}
+.chip:hover {
+  box-shadow: none;
+}
+.chip:hover::after {
+  border-image-source: var(--hf-slot-hot);
+}
+
+/* bars: framed in the slot, the fill bevelled */
+.bar.hp,
+.sel-side .bar {
+  box-shadow: none;
+}
+.bar.hp::after,
+.sel-side .bar::after {
+  inset: -4px;
+  z-index: 1;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+}
+.sel-side .bar::after {
+  inset: -5px;
+}
+.bar.hp i,
+.sel-side .bar i {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+.bar.hp span {
+  z-index: 2;
+}
+.who {
+  gap: 6px;
+  padding: 4px 4px 0;
+}
+.who .bar.hp {
+  margin: 0 2px;
+}
+
+/* framed stats: glyph and value in a small slot each (the name shows on hover) */
+.stats {
+  gap: 4px 6px;
+}
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 0 2px;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+  image-rendering: pixelated;
+  background: rgba(10, 7, 4, 0.7);
+  background-clip: padding-box;
+}
+.st i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: no-repeat center / 22px 22px;
+  image-rendering: pixelated;
+}
+.st b {
+  font-weight: normal;
+  color: var(--text);
+}
+
+/* the faction crest, as pixel art */
+.emblem.crest {
+  background-image: var(--hf-crest);
+  background-size: 64px 72px;
+  image-rendering: pixelated;
+}
+/* one thing selected: portrait | name, health, blurb | framed stats in two columns | progress */
+.single {
+  grid-template-columns: 116px minmax(0, 600px) max-content minmax(0, 1fr);
+}
+.single > .sel-side {
+  justify-self: end;
+}
+.single > .stats {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 4px 6px;
+  align-content: center;
+}
+.single > .stats .st {
+  min-width: 92px;
+}
+/* the town-wide shortcuts on an empty card carry a count */
+.cmd .count {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 4;
+  padding: 1px 3px;
+  font-weight: normal;
+  line-height: 0;
+  background: #0c0a08;
+  box-shadow: 0 0 0 1px var(--gold-lo);
+}
+/* what the selected unit is doing, at the head of its side column */
+.doing {
+  color: var(--gold-hi);
+}
+.sel-side:has(> .doing:only-child) {
+  width: 260px;
+  align-self: center;
+}
+/* event messages, each on a small plate in the frame language */
+.msg {
+  padding: 2px 8px 1px;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 3 / 6px repeat;
+  image-rendering: pixelated;
+  background: rgba(12, 10, 8, 0.88);
+  background-clip: padding-box;
+  box-shadow: none;
+}
+.messages {
+  top: 14px;
+  left: 14px;
+}
+/* the docked tip card wears the same plate as the HUD */
+.shell-modal.tut-dock .panel {
+  position: relative;
+}
+.shell-modal.tut-dock .panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 20px solid transparent;
+  border-image: var(--hf-plate) 10 / 20px repeat;
+  image-rendering: pixelated;
+}
