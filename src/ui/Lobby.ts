@@ -7,6 +7,7 @@ import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
 import type { LobbyState, NetSession } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
 import { TEAM_CSS } from '../pixel/palette';
+import { mapFor } from '../world/maps';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 
@@ -67,7 +68,7 @@ export class Lobby {
       const facs = me
         ? `<span class="facs">${ALL_FACTIONS.map((f) => `<button data-f="${f}" class="${f === x.faction ? 'sel' : ''}">${FACTIONS[f].short}</button>`).join('')}</span>`
         : `<span class="fac">${FACTIONS[x.faction].short}</span>`;
-      return `<div class="seat${me ? ' me' : ''}"><i style="background:${TEAM_CSS[i]}"></i><span class="who">${esc(x.name)}${i === 0 ? ' <small>host</small>' : ''}${me ? ' <small>you</small>' : ''}</span>${facs}</div>`;
+      return `<div class="seat${me ? ' me' : ''}"><i style="background:${TEAM_CSS[i]}"></i><span class="who">${esc([x.name, i === 0 ? 'host' : '', me ? 'you' : ''].filter(Boolean).join(' · '))}</span>${facs}</div>`;
     }).join('');
     const ready = s.seats.length >= 2;
     const why = s.refused ?? (s.status === 'unavailable' ? `${STATUS.unavailable}${s.detail === 'unconfigured' ? ': this server has no signaling store set up' : s.detail ? ` (${s.detail})` : ''}` : '');
@@ -75,7 +76,11 @@ export class Lobby {
       <p class="sub">Room <b class="code">${s.room}</b> · ${why ? `<span class="bad">${esc(why)}</span>` : STATUS[s.status]}</p>
       <div class="invite"><input readonly value="${link}"/><button data-a="copy">Copy Link</button></div>
       <label class="name">Your name <input data-a="name" maxlength="24" value="${esc(mine?.name ?? playerName())}"/></label>
-      <div class="seats">${seats}</div>
+      <div class="seats${s.max > 4 ? ' two' : ''}">${seats}</div>
+      <p class="map-line">${(() => {
+        const m = mapFor(Math.max(2, s.seats.length));
+        return `${m.name} (${m.min === m.max ? `${m.min} players` : `${m.min} to ${m.max} players`}): ${m.blurb} Its veins, villages and lairs are drawn anew each battle.`;
+      })()}</p>
       <div class="row">${
         s.isHost
           ? `<button data-a="start" class="primary" ${ready ? '' : 'disabled'}>${ready ? 'Start the Battle' : 'Waiting for players…'}</button>`

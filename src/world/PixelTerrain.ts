@@ -25,6 +25,8 @@ const GRASS = [
 /** Trodden earth, dark→light. */
 const DIRT = [0x50391c, 0x7a5434, 0x93674d, 0xa87a58];
 const SIZE = N * TPX;
+/** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
+const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
 const NG = SIZE / 2 + 2;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
@@ -86,6 +88,38 @@ export class PixelTerrain {
   /** Bilinear sample of a soft map at a pixel (clamped to the map). */
   private sf(a: Float32Array, px: number, py: number) {
     return this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (_g, i) => a[i]);
+  }
+  /** Per-tile flags: which ground kinds lie close enough to matter (skips their sampling elsewhere). */
+  private near = new Uint16Array(N * N);
+  private buildNear(tx0 = 0, tz0 = 0, tx1 = N - 1, tz1 = N - 1) {
+    const m = this.map;
+    const bit = (i: number) => {
+      const g = m.ground[i];
+      return (
+        (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? F.water : 0) |
+        (g === Ground.Dirt || this.wear[i] > 0 ? F.dirt : 0) |
+        (m.level[i] ? F.level : 0) |
+        (g === Ground.Marsh ? F.marsh : 0)
+      );
+    };
+    const bit1 = (i: number) => {
+      const g = m.ground[i];
+      return (g === Ground.Cliff ? F.cliff : 0) | (g === Ground.Rock ? F.rock : 0) | (m.trees[i] ? F.trees : 0) | (g === Ground.Bridge ? F.bridge : 0) | (g === Ground.Ford ? F.ford : 0);
+    };
+    for (let tz = Math.max(0, tz0); tz <= Math.min(N - 1, tz1); tz++)
+      for (let tx = Math.max(0, tx0); tx <= Math.min(N - 1, tx1); tx++) {
+        let f = 0;
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const x = tx + dx,
+              z = tz + dz;
+            if (x < 0 || z < 0 || x >= N || z >= N) continue;
+            const i = z * N + x;
+            f |= bit(i);
+            if (dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1) f |= bit1(i);
+          }
+        this.near[tz * N + tx] = f;
+      }
   }
   private buildSoft() {
     const m = this.map;
@@ -214,6 +248,7 @@ export class PixelTerrain {
         }
     }
     this.buildSoft();
+    this.buildNear();
     this.underpaint();
     // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
     {
@@ -381,20 +416,22 @@ export class PixelTerrain {
         const tx = x >> 4,
           tz = y >> 4;
         const tg = m.ground[tz * N + tx];
+        const nf = this.near[tz * N + tx];
         this.lift = 0;
-        const nA = this.noise(this.noiseA, x * 2, y * 2),
-          nB = this.noise(this.noiseB, x * 2, y * 2);
         // wavy edges, stepped on a 2px grid like the pack's own coastlines
         // edges follow smooth, low-frequency curves (clean pixel lines, not ragged noise)
         const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
         // the shore is sampled through a gentle warp (about a third of a tile) so coastlines bend
         // instead of notching on the 16px grid
-        const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
-          sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
-        // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
-        const w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
+        let w = 0;
+        if (nf & F.water) {
+          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
+            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
+          // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
+          w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
+        }
         if (w > 0.5) {
-          const br = tg === Ground.Bridge || this.nearKind(tx, tz, Ground.Bridge) ? this.bridgeAt(x, y) : null;
+          const br = nf & F.bridge ? this.bridgeAt(x, y) : null;
           if (br) {
             if (br.solid) {
               this.putRaw(x, y, br.c);
@@ -420,7 +457,7 @@ export class PixelTerrain {
             else if (cv < 0.3 && band < 4) band += 1;
           }
           // a ford runs pale and shallow, its stepping stones breaking the surface
-          const ff = tg === Ground.Ford || this.nearKind(tx, tz, Ground.Ford) ? this.field(x, y, (g) => (g === Ground.Ford ? 1 : 0)) + jit * 0.6 : 0;
+          const ff = nf & F.ford ? this.field(x, y, (g) => (g === Ground.Ford ? 1 : 0)) + jit * 0.6 : 0;
           if (ff > 0.5) {
             band = Math.min(band, ff > 0.62 ? 1 : 2);
             // stepping stones: flat slabs, one per 7×6 cell, each its own size and place in the cell (one
@@ -476,16 +513,15 @@ export class PixelTerrain {
           continue;
         }
         // (blended across tile edges, so where high ground meets low ground by a ramp there's no seam)
-        if (m.level[tz * N + tx] || this.nearLevel(tx, tz, 2)) {
+        if (nf & F.level) {
           // averaged over ±12px, so where a ramp meets the lowland the light fades instead of
           // stopping on a straight tile edge
           this.lift = this.sf(this.soft.level, x, y);
         } else this.lift = 0;
         // cliffs: where high ground drops away, a rock face (south-facing) or a rocky rim
-        const cf = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff) ? this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.5 : 0;
         // cliffs, from a smoothed "plateau interior" field H so edges follow curves, not the grid:
         // under a south edge the band of cliff tiles is a rock face; elsewhere it is a scree slope
-        const nearCliff = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff);
+        const nearCliff = nf & F.cliff;
         if (nearCliff) {
           // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
           // a staircase of tiles (whose rounded steps read as tombstones)
@@ -549,7 +585,7 @@ export class PixelTerrain {
           }
         }
         // the massif's outline averaged over ±8px: a mountain's foot curves instead of stepping by tiles
-        const rock = tg === Ground.Rock || this.nearRock(tx, tz) ? this.sf(this.soft.rock, x, y) * 0.6 + this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) * 0.4 + jit : 0;
+        const rock = nf & F.rock ? this.sf(this.soft.rock, x, y) * 0.6 + this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) * 0.4 + jit : 0;
         if (rock > 0.5) {
           // where the massif proper begins: tile distance averaged over ±10px and roughened, so its
           // foot is a ragged, curving line instead of following the tile grid in square steps
@@ -571,7 +607,7 @@ export class PixelTerrain {
           continue;
         }
         const mf =
-          tg === Ground.Marsh || this.nearKind(tx, tz, Ground.Marsh)
+          nf & F.marsh
             ? (() => {
                 const mx = x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22,
                   my = y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22;
@@ -606,17 +642,20 @@ export class PixelTerrain {
         // 2px-cluster rag on the earth line
         // the earth field is sampled through a slow domain warp (up to ~half a tile) so its edge
         // bends into organic curves instead of following the 16px tile staircase
-        const dwx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)),
-          dwy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22));
-        // roads are warped; trodden pads under buildings are not, so they stay centred on the footprint
-        const dirt =
-          Math.max(
-            // averaged over ±6px so a diagonal road runs as a band, not a staircase
-            this.sf(this.soft.dirt, dwx, dwy) * 0.6 + this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)) * 0.4,
-            this.field(x, y, (_g, i) => this.wear[i]),
-          ) +
-          jit +
-          (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
+        let dirt = 0;
+        if (nf & F.dirt) {
+          const dwx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)),
+            dwy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22));
+          // roads are warped; trodden pads under buildings are not, so they stay centred on the footprint
+          dirt =
+            Math.max(
+              // averaged over ±6px so a diagonal road runs as a band, not a staircase
+              this.sf(this.soft.dirt, dwx, dwy) * 0.6 + this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)) * 0.4,
+              this.field(x, y, (_g, i) => this.wear[i]),
+            ) +
+            jit +
+            (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
+        }
         const hb = hash2(x, y, 77);
         // grass tufts overhang the earth: 1x2 blades poking over the rim
         if (dirt > 0.5 && dirt < 0.525 && hash2(x, y >> 1, 79) < 0.45) {
@@ -639,7 +678,7 @@ export class PixelTerrain {
         }
         // the floor of a wood: dark leaf litter in the shade of the canopy, so gaps between crowns
         // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
-        if (m.trees[tz * N + tx] || this.nearTreeTile(tx, tz)) {
+        if (nf & F.trees) {
           const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
           if (wood > 0.55) {
             const L = GROUND.litter;
@@ -811,8 +850,9 @@ export class PixelTerrain {
           const deep = this.rockDist[i] > 4.5 && hash2(tx, tz, 81) < 0.75;
           const set = deep ? C.snowy : C.crags;
           const st = set[Math.floor(hash2(tx, tz, 82) * set.length)];
-          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 8) + (tz & 1 ? 8 : 0),
-            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 5);
+          // (wide jitter: a tighter lattice lined the peaks up in rows, a field of identical cones)
+          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 14) + (tz & 1 ? 8 : 0),
+            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 10);
           this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 14 + jy, R, hash2(tx, tz, 85) < 0.5, true, big ? 1 : 0.85);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] <= 1.5) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
@@ -822,9 +862,11 @@ export class PixelTerrain {
           // (jittered well off the tile grid, so the range's edge is ragged, not a ruled line)
           if (!(sx & 1) && !(sz & 1) && this.rockDist[i] > 0.6 && hash2(tx, tz, 66) < 0.6) {
             const C = cragStamps().crags;
-            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 16), tz * TPX + 8 + Math.floor(hash2(tx, tz, 70) * 20), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
+            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 28), tz * TPX + 8 + Math.floor(hash2(tx, tz, 70) * 20), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
             continue;
           }
+          // no loose boulders where foothill crags may stand over them (they floated on the rock face)
+          if (this.rockDist[i] > 0.6) continue;
           // boulders gather in clusters with open scree between (an even ring of them read as a row)
           const cluster = this.noise(this.noiseB, sx * 9 + 400, sz * 9);
           if (hr < 0.08 + Math.max(0, cluster - 0.45) * 1.1) {
@@ -871,15 +913,6 @@ export class PixelTerrain {
           }
         }
       }
-  }
-
-  /** Is this ground pixel in the shade cast by forest just to its north-west? */
-  private nearTrees(x: number, y: number) {
-    const m = this.map;
-    const tx = (x - 5) >> 4,
-      tz = (y - 7) >> 4;
-    if (tx < 0 || tz < 0) return false;
-    return !!m.trees[tz * N + tx] && !m.trees[(y >> 4) * N + (x >> 4)];
   }
 
   /** A land tile with water on three sides or more: a point for shore rocks. */
@@ -965,24 +998,6 @@ export class PixelTerrain {
     return null;
   }
 
-  /** Any tile of this kind among the 3×3 around (tx,tz)? Skips field sampling far from it. */
-  private nearKind(tx: number, tz: number, k: Ground) {
-    const m = this.map;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.groundAt(tx + dx, tz + dz) === k) return true;
-    return false;
-  }
-  private nearLevel(tx: number, tz: number, r = 1) {
-    const m = this.map;
-    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
-    return false;
-  }
-
-  private nearTreeTile(tx: number, tz: number) {
-    const m = this.map;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.trees[(tz + dz) * N + tx + dx]) return true;
-    return false;
-  }
-
   private nearRock(tx: number, tz: number) {
     for (let dz = -1; dz <= 1; dz++)
       for (let dx = -1; dx <= 1; dx++) if (this.map.groundAt(tx + dx, tz + dz) === Ground.Rock) return true;
@@ -1025,6 +1040,7 @@ export class PixelTerrain {
         const inside = x >= tx && x < tx + size && z >= tz && z < tz + size;
         this.wear[z * N + x] = Math.max(this.wear[z * N + x], inside ? 0.62 : 0.2);
       }
+    this.buildNear(tx - 3, tz - 3, tx + size + 3, tz + size + 3);
     this.touch(tx - 1, tz - 1, tx + size, tz + size);
   }
 
@@ -1046,7 +1062,10 @@ export class PixelTerrain {
       c = Math.max(c, tx);
       d = Math.max(d, tz);
     }
-    if (c >= a) this.touch(a, b, c, d);
+    if (c >= a) {
+      this.buildNear(a - 2, b - 2, c + 2, d + 2);
+      this.touch(a, b, c, d);
+    }
   }
 
   clear(_tx: number, _tz: number, _size: number) {}
