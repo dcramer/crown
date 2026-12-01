@@ -115,8 +115,9 @@ Each people's own placements, set in its `FACTION_UNITS` overrides:
 of main, and games about 0.7 minutes longer on average (39.3 against 38.6 over 11 pairs). The
 **Rimebound gain about three games a pair** (Lionguard 8–16 → 5–19, Thornwild 11–13 → 4–16,
 Tuskborn 13–11 → 10–14): the AI's archer-, caster- and siege-heavy armies are Light, and the
-Rimebound field Mail. Neither moving the Wearer and Maw to Mail nor the Spire to Pierce changed it.
-The next things to try are a smaller Light edge (×1.075) and the AI training counters.
+Rimebound field Mail. Neither moving the Wearer and Maw to Mail, the Spire to Pierce, nor halving
+the Light edge (×1.075) changed it much; the AI training counters is the next lever, and the
+Thornwild–Rimebound swing (10–3 → 3–10 on the same seeds) wants a look of its own.
 
 ## For the AI
 
