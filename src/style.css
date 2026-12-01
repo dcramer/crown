@@ -2833,6 +2833,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   vertical-align: middle;
   background: var(--c);
   box-shadow: 0 0 0 1px var(--ink);
+}
 
 /* ==== hud panel material (fx-hud) =============================================== */
 /* the info well is the faction's own material (dressed stone, charred planks, bark) under a dark
