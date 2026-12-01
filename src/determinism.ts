@@ -35,7 +35,7 @@ const HASH_EVERY = 60;
 
 async function play(host: HTMLElement, opts: GameOptions, frames: number, drive: (g: Game) => void, record: boolean, status: (s: string) => void): Promise<Run & { log: Stamped[] }> {
   const t0 = performance.now();
-  const g = new Game(host, opts);
+  const g = new Game(host, { ...opts, headless: true });
   if (record) g.commandLog = [];
   const hashes: number[] = [];
   let dead = 0;

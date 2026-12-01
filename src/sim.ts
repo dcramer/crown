@@ -51,7 +51,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
     const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
     const d0 = vs ? (swap ? vs : diff) : diff,
       d1 = vs ? (swap ? diff : vs) : diff;
-    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true });
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true });
     const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
     game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
     while (game.time < maxMin * 60 && !game.players.some((p) => p.defeated)) {
