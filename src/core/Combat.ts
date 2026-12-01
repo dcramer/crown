@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
-import { shotSprite } from '../fx/factionFx';
-import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
+import { boltSprite, shotSprite } from '../fx/factionFx';
+import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, type Faction, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
@@ -69,14 +69,14 @@ export class Combat {
   private list: Projectile[] = [];
   private areas: Area[] = [];
   private runes: Rune[] = [];
-  private geos: Partial<Record<PKind, () => THREE.Object3D>>;
+  private geos: Partial<Record<PKind, (f: Faction) => THREE.Object3D>>;
 
   constructor(private game: Game) {
     const orient = (m: THREE.Mesh) => ((m.userData.orient = true), m);
     this.geos = {
       arrow: () => orient(objectSprite('arrow', 16, 16)),
       spear: () => orient(objectSprite('spear', 0, 0)),
-      bolt: () => objectSprite('fireball', 32, 0),
+      bolt: (f) => boltSprite(f),
       fireball: () => objectSprite('fireball', 0, 0),
       boulder: () => shotSprite('boulder'),
       skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
@@ -134,7 +134,7 @@ export class Combat {
 
   private add(o: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> & { basic?: number }) {
     const make = this.geos[o.kind];
-    const mesh = make ? make() : null;
+    const mesh = make ? make(o.attacker.faction) : null;
     if (mesh) {
       this.game.scene.add(mesh);
     }

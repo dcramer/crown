@@ -211,8 +211,10 @@ export class Effects {
   onLight: (x: number, z: number, r: number, k: number, seconds: number) => void = () => {};
   /** Lights left to cast this second: a big fight would otherwise flood the light map. */
   private lightBudget = 8;
+  /** 0 by day … 1 at night (Weather.light), refreshed in `view`. */
+  private dark = 0;
   private light(x: number, z: number, r: number, k: number, seconds: number) {
-    if (this.lightBudget < 1) return;
+    if (k <= 0.02 || this.lightBudget < 1) return;
     this.lightBudget--;
     this.onLight(x, z, r, k, seconds);
   }
@@ -503,6 +505,7 @@ export class Effects {
     const now = performance.now() / 1000;
     const dt = this.viewT ? Math.min(0.1, now - this.viewT) : 0;
     this.viewT = now;
+    this.dark = 1 - g.weather.light;
     this.lanterns.update(g);
     this.wards.update(g, dt);
   }
@@ -583,9 +586,10 @@ export class Effects {
 
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */
   boltHit(pos: THREE.Vector3, faction: Faction) {
-    const [heart] = SPARK[faction];
+    // the flare sprite is the hot heart; the burst only its people's colour, cooler (heart-hot motes
+    // all on one point summed to a flat cream disc for a frame)
     this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
-    this.magicBurst(pos, heart as [number, number, number], 10);
+    this.magicBurst(pos, SPARK[faction][1] as [number, number, number], 8);
   }
 
   /**
@@ -596,13 +600,12 @@ export class Effects {
     const [heart, ember] = SPARK[faction];
     const holy = faction === 'crown';
     this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
-    this.light(pos.x, pos.z, holy ? 7 : 5, holy ? 0.7 : 0.45, 1.2);
-    // the light under the pixels: a soft additive column (holy) or bloom (embers, spores) around the sprite
-    // (the holy column tapers: widest and brightest at the foot, fading as it rises)
-    for (let i = 0; i < 4; i++) {
-      const k = holy ? 0.12 * (1 - i * 0.22) : 0.12;
-      this.glow.spawn({ x: pos.x, y: pos.y + 0.4 + i * (holy ? 0.5 : 0.25), z: pos.z, vy: 0.6, life: holy ? 0.7 : 0.9, size: holy ? 0.9 - i * 0.17 : 0.7, sizeEnd: 0.15, r: heart[0] * k, g: heart[1] * k, b: heart[2] * k });
-    }
+    // a fall lights a night fight; by day the sun outshines it (the day grade's firelight multiplies
+    // pale pixels, and a light over bone and steel clipped to a flat cream patch)
+    this.light(pos.x, pos.z, holy ? 7 : 5, (holy ? 0.7 : 0.45) * this.dark, 1.2);
+    // the light under the pixels: one dim bloom at the foot. (A stacked column of them added up to a
+    // flat cream pillar, the brightest thing in a melee; the sprite's beam carries the rise.)
+    this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vy: 0.3, life: 0.5, size: holy ? 0.8 : 0.6, sizeEnd: 0.2, r: heart[0] * 0.07, g: heart[1] * 0.07, b: heart[2] * 0.07 });
     this.dust(pos, 0.9);
     for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
@@ -639,7 +642,7 @@ export class Effects {
     // the white-hot instant: a big additive bloom for a frame or two before the fireball
     this.glow.spawn({ x: pos.x, y: pos.y + 0.5, z: pos.z + 0.1, life: 0.09, size: 1.6 + scale * 1.2, sizeEnd: 0.6, r: 3.2, g: 2.6, b: 1.6 });
         this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
-    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 1.2);
+    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
@@ -772,8 +775,9 @@ export class Effects {
     }
     // caster missiles in their faction's light: a gilt mote with a white heart, a cinder that smokes, a drifting spore
     const f = faction ?? 'crown';
-    const [heart, ember] = SPARK[f];
-    this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.18, size: 0.3, sizeEnd: 0.08, r: heart[0] * 0.6, g: heart[1] * 0.6, b: heart[2] * 0.6, r2: ember[0], g2: ember[1], b2: ember[2] });
+    const ember = SPARK[f][1];
+    // only sparse sparks of its people's colour: the missile sprite carries the light. (A glow laid
+    // every frame summed, over a short slow flight, to a flat cream column over the melee.)
     if (Math.random() < 0.5)
       this.glow.spawn({ x: pos.x + rand(-0.1, 0.1), y: pos.y, z: pos.z, vx: rand(-0.5, 0.5), vy: f === 'horn' ? 0.6 : f === 'wild' ? rand(-0.3, 0.6) : -0.4, vz: 0, life: rand(0.3, 0.5), size: 0.09, r: ember[0], g: ember[1], b: ember[2], drag: 1.5 });
     if (f === 'horn' && Math.random() < 0.3) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 0.6, life: 0.6, size: 0.18, sizeEnd: 0.5, r: 0.16, g: 0.12, b: 0.1, a: 0.5 });
@@ -789,7 +793,8 @@ export class Effects {
 
   magicBurst(pos: THREE.Vector3, color: [number, number, number], n = 16) {
     const k = 0.4;
-    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.25, 0.5), size: rand(0.12, 0.28), r: color[0] * k, g: color[1] * k, b: color[2] * k, gravity: 4, drag: 1.5 });
+    // started a little apart: n additive motes on one point blow out to a flat disc on their first frame
+    for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x + rand(-0.2, 0.2), y: pos.y + rand(-0.15, 0.15), z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.25, 0.5), size: rand(0.12, 0.28), r: color[0] * k, g: color[1] * k, b: color[2] * k, gravity: 4, drag: 1.5 });
   }
 
   iceShard(x: number, z: number) {
