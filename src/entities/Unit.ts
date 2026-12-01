@@ -990,11 +990,12 @@ export class Unit extends Entity {
     }
     this.path = [];
     this.face(tx, tz, dt);
-    if (this.mana < sp.mana) {
+    const cost = this.game.manaCost(sp.mana);
+    if (this.mana < cost) {
       if (this.team === g.localTeam) g.notify(this.team as Team, 'Not enough mana', 'warn');
       return this.idle();
     }
-    this.mana -= sp.mana;
+    this.mana -= cost;
     this.anim.attack = 0;
     this.attackT = 0;
     this.attackFor = null;

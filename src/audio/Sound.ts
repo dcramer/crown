@@ -36,7 +36,8 @@ export type SoundName =
   | 'uiSelect'
   | 'uiBack'
   | 'parchment'
-  | 'bird';
+  | 'bird'
+  | 'thunder';
 
 /** Procedural WebAudio effects plus a generative medieval score. */
 export class Sound {
@@ -324,6 +325,12 @@ export class Sound {
         // a sheet unrolled across the table
         N(0.14, 2600, 0.4, 'bandpass', 1.2, false, 700);
         N(0.06, 500, 0.3, 'lowpass', 1);
+        break;
+      case 'thunder':
+        // a long rumble with a crack at its head
+        N(0.5, 1800, 0.12, 'bandpass', 1, true);
+        N(0.8, 220, 2.6, 'lowpass', 0.6, true);
+        T(0.25, 55, 30, 2.2, 'sine', true);
         break;
       case 'bird': {
         const f = 2600 + Math.random() * 1400;

@@ -214,6 +214,56 @@ export class Game {
     if (p < D.day + D.dusk + D.night) return 0;
     return (p - D.day - D.dusk - D.night) / D.dawn;
   }
+  // ---------------------------------------------------------------------------
+  // Ley storms: every 6-8 minutes, announced a minute ahead, a storm rages for a minute. Wells pay
+  // double, spells cost half, towers' aim wavers; violet lightning walks the land.
+
+  storm: 'calm' | 'gathering' | 'raging' = 'calm';
+  private stormT = 420 + Math.random() * 120;
+  private stormVis = 0;
+  private flash = 0;
+  private boltT = 0;
+  manaCost(base: number) {
+    return this.storm === 'raging' ? Math.ceil(base / 2) : base;
+  }
+  private tickStorm(dt: number) {
+    this.stormT -= dt;
+    if (this.stormT > 0) return;
+    if (this.storm === 'calm') {
+      this.storm = 'gathering';
+      this.stormT = 60;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute wells pay double and spells cost half', 'info');
+    } else if (this.storm === 'gathering') {
+      this.storm = 'raging';
+      this.stormT = 60;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks', 'warn');
+      this.sound.play('thunder');
+    } else {
+      this.storm = 'calm';
+      this.stormT = 360 + Math.random() * 120;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The storm passes', 'info');
+    }
+  }
+  /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
+  private stormFrame(dt: number) {
+    const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
+    this.stormVis += (want - this.stormVis) * Math.min(1, dt * 0.8);
+    this.flash = Math.max(0, this.flash - dt * 4);
+    if (this.storm === 'raging' && this.state === 'playing') {
+      this.boltT -= dt;
+      if (this.boltT <= 0) {
+        this.boltT = 1.5 + Math.random() * 3.5;
+        this.flash = 1;
+        const f = this.rig.focus;
+        const p = new THREE.Vector3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
+        this.fx.magicBurst(p.clone().setY(1.2), [1.2, 0.9, 2.2], 18);
+        this.fx.scorch(p, 1.2);
+        this.sound.play('thunder');
+      }
+    }
+    this.renderer.setStorm(this.stormVis + this.flash * 0.8);
+  }
+
   /** Where in the day we are, for the clock. */
   get phase(): 'day' | 'dusk' | 'night' | 'dawn' {
     const D = Game.DAY;
@@ -257,14 +307,15 @@ export class Game {
         const y = b.def.yields;
         if (y) {
           g += y.gold ?? 0;
-          a += y.oil ?? 0;
+          // a raging ley storm floods the wells
+          a += (y.oil ?? 0) * (this.storm === 'raging' ? 2 : 1);
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
           g += (cy.gold ?? 0) * n;
-          a += (cy.oil ?? 0) * n;
+          a += (cy.oil ?? 0) * n * (this.storm === 'raging' ? 2 : 1);
         }
       }
       g *= p.harvestBonus;
@@ -1003,6 +1054,7 @@ export class Game {
 
   private frame(dt: number) {
     this.renderer.setNight(1 - this.light);
+    this.stormFrame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
     // crowds and the 1× view get compact selection marks instead of bracket boxes
@@ -1052,6 +1104,7 @@ export class Game {
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.tickDay();
+    this.tickStorm(dt);
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;
