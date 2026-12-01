@@ -419,10 +419,11 @@ export function lanceFrames(team: number): MWFrames {
 }
 
 /**
- * The Sounding Kite: a box kite, team-dyed above and pale canvas below, flown on a sounding line with a
- * brass plumb at its end (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk.
+ * The Sounding Kite: a diamond kite on crossed spars, team-dyed above and pale canvas below, flown on a
+ * sounding line knotted with ribbons and a brass plumb at its end (a box kite of two stacked cells read
+ * as a red map pin) (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk.
  */
 export const SOUNDING_KITE = [
-  ['................', '....kkkkkkkk....', '....kTTTTTTk....', '....kTrrrrTk....', '....kkkkkkkk....', '.....kb..bk.....', '.....kb..bk.....', '....kkkkkkkk....', '....kwccccCk....', '....kwccccCk....', '....kkkkkkkk....', '.......kk.......', '........k.......', '.......k........', '......kyk.......', '.......k........'],
-  ['................', '....kkkkkkkk....', '....kTTTTTTk....', '....kTrrrrTk....', '....kkkkkkkk....', '.....kb..bk.....', '.....kb..bk.....', '....kkkkkkkk....', '....kwccccCk....', '....kwccccCk....', '....kkkkkkkk....', '.......kk.......', '.......k........', '........k.......', '.......kyk......', '........k.......'],
+  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
+  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
 ];
