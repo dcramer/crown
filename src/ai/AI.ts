@@ -403,7 +403,7 @@ export class AI {
       const rich = Math.floor(p.gold / 2500);
       if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
-        if (this.count(k) >= n || (k === 'farm' && this.well)) continue;
+        if (this.count(k) >= n || (this.well && (k === 'farm' || k === 'chapel'))) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
         const def = this.bdef(k);

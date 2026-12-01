@@ -10,6 +10,9 @@
  *    The same again with four sides on the ring map (src/world/realm.ts), replayed as side 2.
  *    And a staged fight where hiding matters (Thornwild in a wood, soldiers marching in), played once as
  *    each side: detection asked about by render code must never change what the sim decides.
+ *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
+ *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended),
+ *    played once as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
  * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
@@ -20,7 +23,10 @@
  */
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
-import { moveCmd, type Stamped } from './core/Commands';
+import { moveCmd, orderCmd, type Stamped } from './core/Commands';
+import { Building } from './entities/Building';
+import { chained } from './core/Well';
+import type { Unit } from './entities/Unit';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
@@ -142,6 +148,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const fight = Math.min(frames, 2 * 3600);
   const amb0 = await play(host, online, fight, charge, false, say('ambush: as side 0'), ambush);
   const amb1 = await play(host, { ...online, localTeam: 1 }, fight, charge, false, say('ambush: as side 1'), ambush);
+  // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
+  const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
+  const grid = gridStage();
+  const grid0 = await play(host, wellOpts, fight, grid.drive, false, say('grid: as side 0'), grid.setup);
+  const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, fight, grid.drive, false, say('grid: as side 1'), grid.setup);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -153,11 +164,80 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('Thornwild ambush, either side watching', amb0, amb1), compare('Wellwrought grid cut mid-production, either side watching', grid0, grid1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
   progress.textContent = result.ok ? 'PASS' : 'FAIL';
   report.textContent = JSON.stringify(result, null, 2);
   console.log('determinismResult', JSON.stringify(result));
+}
+
+/**
+ * The staged grid fight (check 1d): a conduit out from the Wellhouse powers a barracks the hall can't
+ * reach; it trains while Lionguard knights cut the conduit (production pauses), then a Tender raises
+ * the conduit again (it resumes). Ashlar calls the storm early, and a hurt Pier Guard is mended.
+ */
+function gridStage() {
+  let conduit: Building | null = null;
+  let spot: [number, number] = [0, 0];
+  let barracks: Building | null = null;
+  let knights: Unit[] = [];
+  const free = (g: Game, key: 'conduit' | 'barracks', tx: number, tz: number) => g.canPlace(0, key, tx, tz);
+  const setup = (g: Game) => {
+    conduit = barracks = null;
+    knights = [];
+    const p = g.players[0];
+    p.gold = p.oil = 20000;
+    const hall = p.buildings.find((b) => b.key === 'hall')!;
+    // a live conduit toward the middle, and a barracks in its reach that the hall can't reach
+    const gap2 = (a: Building, bx: number, bz: number, bs: number) => {
+      const gx = Math.max(bx - (a.tx + a.size), a.tx - (bx + bs), 0),
+        gz = Math.max(bz - (a.tz + a.size), a.tz - (bz + bs), 0);
+      return gx * gx + gz * gz;
+    };
+    const dx = Math.sign(128 - hall.tx),
+      dz = Math.sign(128 - hall.tz);
+    for (let r = 5; r < 12 && !barracks; r++) {
+      const tx = hall.tx + 2 + dx * r,
+        tz = hall.tz + 2 + dz * r;
+      if (!free(g, 'conduit', tx, tz) || !chained(g, 0, tx, tz)) continue;
+      conduit = g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      spot = [tx, tz];
+      for (let j = -7; j <= 7 && !barracks; j++)
+        for (let i = -7; i <= 7 && !barracks; i++) {
+          const bx = tx + i,
+            bz = tz + j;
+          if (gap2(hall, bx, bz, 3) > 49 && g.canPlace(0, 'barracks', bx, bz)) barracks = g.spawnBuilding('barracks', 0, 'well', bx, bz, true);
+        }
+      if (!barracks) {
+        conduit.damage(conduit.hp + 1, null);
+        conduit = null;
+      }
+    }
+    if (!conduit || !barracks) return;
+    knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
+    const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
+    guard.hp = 40;
+  };
+  const drive = (g: Game) => {
+    if (!conduit || !barracks) return;
+    const p = g.players[0];
+    const f = g.frameNo;
+    if (f === 10) for (let i = 0; i < 4; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    const ashlar = p.units.find((u) => u.key === 'councillor');
+    if (f === 20 && ashlar) g.apply(0, orderCmd([ashlar], { type: 'cast', spell: 'callstorm', x: ashlar.pos.x, z: ashlar.pos.z }));
+    const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
+    const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
+    if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // the knights ride in and cut the conduit while the barracks is training
+    if (f === 600) g.apply(1, orderCmd(knights.filter((k) => !k.dead), { type: 'attack', target: conduit }));
+    // and once they have moved on, a Tender raises it again
+    if (f === 2400) {
+      g.apply(1, moveCmd(knights.filter((k) => !k.dead), conduit.cx + 60, conduit.cz, 'move'));
+      const t = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle') ?? tender;
+      if (t) g.apply(0, orderCmd([t], { type: 'build', key: 'conduit', tx: spot[0], tz: spot[1] }));
+    }
+  };
+  return { setup, drive };
 }

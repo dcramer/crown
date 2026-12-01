@@ -19,7 +19,7 @@ const INK = 0x171717;
 /** Limestone, dark → light (kept warm and a little saturated, so the weathering pass leaves it pale). */
 const LIME = [0x4a4438, 0x686050, 0x8e8470, 0xaca088, 0xbeb296];
 /** Verdigris copper and bronze gone green. */
-const VERD = [0x1e3a30, 0x2e5a48, 0x4a7e64, 0x6a9e80];
+const VERD = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
 const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /** The pack's red team ramp (swapped for the owner's colour at bake time). */

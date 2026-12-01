@@ -4,7 +4,8 @@
  * leather aprons; the Undrunk and Councillor Ashlar in stone-grey robes. The Cistern Golem is the
  * hill troll's frame recut in dressed stone, and the engines are recast from the shared ones.
  *
- * Aether here is a sea-green cyan (hue under 0.47) and the verdigris greener still: the team swap
+ * Aether here is a sea-green cyan (hue under 0.47) and the verdigris greener still (hue 0.38–0.40, which the
+ * screen grade turns a clear verdigris rather than its teal-to-blue shift): the team swap
  * treats hue 0.47–0.62 as side 0's colour, and would repaint anything bluer in another side's hue.
  */
 import { R, part, type Part } from './doll';
@@ -17,7 +18,7 @@ const P = part;
 
 /** Ramps, dark → light. */
 export const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
-export const VERDI = [0x1e3a30, 0x2e5a48, 0x4a7e64, 0x6a9e80];
+export const VERDI = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 export const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
 export const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /** A wrought's face slot: lit through, so the form shading never dulls it. */
