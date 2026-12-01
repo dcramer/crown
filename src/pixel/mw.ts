@@ -64,6 +64,12 @@ export async function loadMW(): Promise<void> {
       if (a.px[i] && b.px[i] && x !== y && !grey && !redToCyan.has(x)) redToCyan.set(x, y);
     }
   }
+  // the figures' own team placeholder (doll R.team) gets a lighter cyan than the pack learned, so a
+  // Lionguard tabard holds its value after the grade turns it blue, at night above all, where it sank
+  // to the ground's value
+  const DOLL_TEAM = [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a];
+  const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
+  DOLL_TEAM.forEach((c, i) => redToCyan!.set(c, LIGHT_CYAN[i]));
 }
 
 export function sheet(name: string): Pix {

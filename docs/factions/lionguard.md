@@ -13,10 +13,10 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's 
 Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/LIONGUARD.md](../lore/LIONGUARD.md).
 
 - **Essences and awakening:** a *grace* swallowed at a dawn **kindling**. The houses match their children's essences like marriages, hoping for a **wedding**: the royal line's Lion and Oath wed into **Throne**.
-- **Ranks with a cost:** a Brand knight is "Ser" even if born a serf. Dame Isolde Varrow, the Lion Knight, is Blaze rank and chose to forget her mother's face.
+- **Ranks with a cost:** a Silver knight is "Ser" even if born a serf. Dame Isolde Varrow, the Lion Knight, is Gold rank and chose to forget her mother's face.
 - **Gods with churches and chosen:** paladins are Aurel's chosen, held to every word; the Chapel of Light is a rich, sincere, political church. Saint Wenna keeps the night watch.
 - **The coin of the awakened:** knights carry ley-crystal chips in a purse inside the mail, and the Chapel prices a healing in chips.
-- **Pyre saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
+- **Diamond saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
 - **Dry humour in dark places:** clicked too often, a Serf says "My lord has a great many fingers."
 
 ### Systems (parodied in mechanics only, never in text)
@@ -63,7 +63,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Champion and ultimates
 
-- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Blaze rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
+- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
 - **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
   - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
   - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.

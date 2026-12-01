@@ -62,7 +62,7 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
 - **Boars and bone.** Tusk Riders charge on war-boars from the Boar Pens. Skullflingers lob
   skulls (spiked, then burning, as the Bloodforge learns) over walls. Blastkin carry their own
   explosion to the enemy and are celebrated by name afterwards.
-- **Hexers** are the elders of Kesk's craft: Ember-rank, wrinkled, and terrifying. Hex Bolt
+- **Hexers** are the elders of Kesk's craft: Bronze-rank, wrinkled, and terrifying. Hex Bolt
   withers, Bloodrage feeds a warrior the Mother's fury, and Kesk's Flies is exactly what it sounds like.
 - **Night raids.** They hit villages, wagons and wells in the dark, and are gone by dawn.
 - **Palisades, not walls.** Their bases are timber, hide, bone and earth: quick to raise, quick to
@@ -76,9 +76,9 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
 | Key | Name | Who they are |
 |---|---|---|
 | `worker` | **Drudge** | The young, the tuskless and the old. Build, repair, staff the gold pits and wells. Drudges are kin, and get the first bowl at the feast. |
-| `melee` | **Marauder** | Unlit warriors with an axe and a grudge. The ones who survive long enough get blooded (Spark rank). |
+| `melee` | **Marauder** | Unlit warriors with an axe and a grudge. The ones who survive long enough get blooded (Iron rank). |
 | `ranged` | **Spearhurler** | Throws heavy barbed spears. With Trapper Training they become **Trappers**, who set snares and know the Vale's game-paths. |
-| `cavalry` | **Tusk Rider** | Blooded warriors on war-boars. After the Blood Oath, **Bloodsworn Riders**: Brand rank, sworn at the Altar of Blood, and able to lay Rune Traps. |
+| `cavalry` | **Tusk Rider** | Blooded warriors on war-boars. After the Blood Oath, **Bloodsworn Riders**: Silver rank, sworn at the Altar of Blood, and able to lay Rune Traps. |
 | `siege` | **Skullflinger** | A throwing engine that hurls skulls. The skulls are enemy skulls; the Tuskborn would never waste their own. |
 | `caster` | **Hexer** | Kesk's elders. Never call them shamans or witches. |
 | `air` | **Ember Drake** | A small fire-breathing drake raised in the Drake Roost and ridden by somebody brave or unlucky. |
@@ -107,18 +107,18 @@ The Tuskborn know the same five ranks as everyone, and name them for the blood:
 | Common | Tuskborn | Notes |
 |---|---|---|
 | Unlit | **pale** | Not an insult. Most Tuskborn are pale. |
-| Spark | **blooded** | The first rank. A blooded warrior gets a red mark on the tusk. |
-| Ember | **redhand** | Most hexers and veteran riders. |
-| Brand | **bloodsworn** | Sworn at the Altar of Blood. The Bloodsworn Riders. |
-| Blaze | **old tusk** | Also the title of the clans' greatest champion. |
-| Pyre | **drumheart** | Their heart beats so loud you hear them coming. None living. |
+| Iron | **blooded** | The first rank. A blooded warrior gets a red mark on the tusk. |
+| Bronze | **redhand** | Most hexers and veteran riders. |
+| Silver | **bloodsworn** | Sworn at the Altar of Blood. The Bloodsworn Riders. |
+| Gold | **old tusk** | Also the title of the clans' greatest champion. |
+| Diamond | **drumheart** | Their heart beats so loud you hear them coming. None living. |
 
 - Their word for an essence is a **tooth**, because the best ones are found in monster jaws.
 - Awakening is **biting**: the tooth is cut into the chest over the heart. It scars red.
 
 ## Heroes and notable people
 
-- **The Old Tusk** *(planned hero; proposed name)*: the oldest living Blaze-rank champion of the
+- **The Old Tusk** *(planned hero; proposed name)*: the oldest living Gold-rank champion of the
   clans. The title passes when its holder dies, which hasn't happened in a while. The current Old
   Tusk is **Grandmother Ruk Ninewinters**: half-blind by day, unstoppable by night, and has
   outlived three warlords. She chose to forget which side of the Gnash she was born on, so that
