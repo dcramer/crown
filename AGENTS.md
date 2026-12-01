@@ -11,7 +11,9 @@ npm run typecheck      # tsc --noEmit (must pass before every push)
 npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
 npm run ci             # what CI runs: typecheck, build, smoke
-node tools/balance.mjs --games 40 --max 60 --seed0 100   # AI-vs-AI games in parallel pages, fixed seeds; JSON per game + summary (--url to test another server)
+node tools/mapcheck.mjs [--map id]                     # static map fairness per seat, seconds, no games: run it before any sim on a map
+node tools/matrix.mjs [--pairs a-b] [--maps id] [--write-docs]   # the balance matrix: cached by build, stops early, HTML report (docs/BALANCE.md "How to measure")
+node tools/balance.mjs --games 40 --fa a,b --seed0 100   # one pairing's AI-vs-AI games, in Node from source; JSON per game + summary (--check N vs Chromium)
 ```
 
 Useful URLs on any server:

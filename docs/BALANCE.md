@@ -2,26 +2,53 @@
 
 One place for the AI-vs-AI balance picture across all six peoples: the Lionguard (`crown`), the Tuskborn (`horn`), the Thornwild (`wild`), the Rimebound (`rime`), the Wellwrought (`well`) and the Free Companies (`coin`). Each people's own doc in `docs/factions/` keeps its tuning history; this page is the current table.
 
-## How it's measured
+## How to measure
 
-    node tools/balance.mjs --games 24 --fa <a>,<b> --url <a frozen build> --jobs 6 --quiet
+Every tool below runs the sim in Node from the current source (`tools/fastsim/`): no browser, no `npm run build`, and the same play loop as `/?sim` (`src/simCore.ts`). Games queue for machine-wide CPU slots (three quarters of the cores, first come first served across every session), so runs from several sessions share the machine instead of piling onto it; `node tools/sim-slots.mjs` shows who holds them.
 
-- **Settings:** normal against normal, seeds 100–123, a different map layout per seed, sides alternating, 60-minute cap (a game still going then counts as a timeout).
-- **Frozen builds:** measure against a `vite build` served with `vite preview`, never the dev server, which hot-reloads mid-run.
-- **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. A change worth a game or two needs 48 games, or two seed sets (`--seed0 100` and `--seed0 200`), before it means anything.
+**Before a sim, check the map** (seconds, no games): `node tools/mapcheck.mjs --map <id>` (all maps and seat counts without `--map`; `--teams 0,0,1,1` for alliances, `--verbose`, `--json`). For each seat, over 10 layouts, it measures on the real pathing grid:
+
+- the walk to veins, ley stones, villages, ruins, lairs, monster packs, the centre, each foe and the nearest ally, and the walk to the nearest foe once a mere or tide has turned;
+- gold and sites within 40/80/140 tiles;
+- the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`);
+- buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime).
+
+**FAIL** means the seats' averages differ by more than 10% and more than a floor (6 tiles, 5000 gold, one site, one gap step). **warn** means only some layouts differ. The tool exits 1 on a FAIL.
+
+**The balance matrix** (the table below): `node tools/matrix.mjs`, then `--write-docs` to regenerate the table here.
+
+- **What it plays:** every pairing on every one-against-one map. `--pairs crown-horn,wild-rime` and `--maps vale,winter,ring:2v2,ring:ffa4` narrow or widen it; `--maps all` adds teams and free-for-all.
+- **Games:** batches of 8, both seat orders. A pairing stops once its 80% Wilson interval is inside the 62/38 line (from 24 games), or once its 95% interval is past it (from 16), and otherwise at 48. `--games N` fixes the count instead.
+- **Cache:**
+  - Results are cached by build hash, shared by every session and worktree (`~/.cache/crown-balance`), so a game already played on these sources isn't played again.
+  - After a change, each pairing replays its two longest cached games. If both end bit-identical, the pairing's results carry over and nothing else is replayed.
+- **Output:**
+  - a terminal grid;
+  - an HTML report (`balance-report/index.html`): the grid per map with confidence by colour, seat win rates, map check, idle report and trends against the last run;
+  - a line in `~/.cache/crown-balance/runs.jsonl`.
+
+**One pairing, by hand:** `node tools/balance.mjs --fa <a>,<b> --games 24 [--map id] [--idle]` prints one JSON line per game.
+- `--check N` replays N games in Chromium as well and fails unless every end-state hash matches.
+- `--engine browser` (or `--url`, `--dist`) plays in Chromium pages, as before.
+
+**The CI gate:** `node tools/matrix.mjs --gate` runs six pairings that cover every people twice, on every one-against-one map, 8 games of up to 45 minutes. It fails on any of:
+- a pairing past the line with 95% confidence;
+- a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
+- an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
+
+After an intended change, `--gate --update-baseline` rewrites the baseline.
+
+**Reading the numbers:**
+- **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
 - **Target:** every pairing within about 15–9 of 24 (62/38), and games of 20–35 minutes.
+- **Seats:** seat win rates are pooled over every pairing on a map; OFF means a seat's 95% interval excludes its fair share.
 
 ## Current table
 
-On main at 22c027d: the reach fix, Intel, and the Free Companies and Rimebound trims, before Old Rowan. Wins for the row's people first.
+<!-- matrix:begin -->
+<!-- matrix:end -->
 
-| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
-|---|---|---|---|---|---|
-| **Lionguard** | 12–12 | 12–11, 1 timeout | 13–11 | 14–8, 2 | 11–13 |
-| **Tuskborn** | | 13–10, 1 | 11–13 | 13–10, 1 | 9–15 |
-| **Thornwild** | | | 9–15 | 13–10, 1 | 11–11, 2 |
-| **Rimebound** | | | | 10–13, 1 | 11–13 |
-| **Wellwrought** | | | | | 10–14 |
+## Earlier runs, by hand
 
 **With Old Rowan** (c7497cd, the Thornwild's ultimate), 48 games, seeds 100–123 and 200–223.
 
