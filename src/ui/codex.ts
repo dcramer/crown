@@ -45,6 +45,7 @@ import {
 import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
+import { hashDialog } from '../shell';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
 import { controls, controlsHtml } from './controls';
 
@@ -361,6 +362,8 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
   let faction: Faction = target.faction ?? opts.faction ?? 'crown';
   let list: Entry[] = [];
   let active = 0;
+  /** The URL names this codex already (its hash entry is made). */
+  let linked = false;
 
   const el = document.createElement('div');
   el.className = 'modal shell-modal codex';
@@ -396,7 +399,8 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     }
     detail.innerHTML = `<header>${art}<div><h3>${esc(e.title)}</h3>${e.sub ? `<p class="cx-sub">${esc(e.sub)}</p>` : ''}</div></header>${e.body()}`;
     detail.scrollTop = 0;
-    if (opts.permalink) history.replaceState(null, '', `#codex/${linkOf()}`);
+    if (opts.permalink) (linked ? hashDialog.set : hashDialog.open)(`#codex/${linkOf()}`);
+    linked = !!opts.permalink;
   };
 
   const render = (key?: string) => {
@@ -457,7 +461,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     el.remove();
     pop();
     current = null;
-    if (opts.permalink) history.replaceState(null, '', location.pathname + location.search);
+    if (opts.permalink) hashDialog.close('#codex');
     opts.onClose?.();
   };
   // the layer stack keeps every other key from the game behind (./layer.ts)

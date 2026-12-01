@@ -311,6 +311,17 @@ export class GameRenderer {
     (this.blitMat.uniforms.uStorm as { value: number }).value = v;
   }
 
+  /** The view as a plain 2D canvas: drawn again and copied at once, while the frame is still in the buffer. */
+  still(): HTMLCanvasElement {
+    const src = this.renderer.domElement;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    this.render(0);
+    c.getContext('2d')!.drawImage(src, 0, 0);
+    return c;
+  }
+
   render(_dt: number) {
     const r = this.renderer;
     r.info.autoReset = false;
