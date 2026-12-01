@@ -68,7 +68,8 @@ export class AI {
   }
 
   onTrained(u: Unit) {
-    if (u.isWorker) return;
+    // (workers, and the Wellwrought's Drawers, which go straight to their round)
+    if (u.isWorker || u.key === 'drawer') return;
     const hall = this.hall();
     if (hall && !u.def.tanker && u.domain === 'land') {
       const toward = this.enemyBase();
@@ -431,6 +432,8 @@ export class AI {
         ['foundry', 1],
         ['workshop', 1],
         ['tower', 2],
+        // asymmetry (docs/factions): the Lionguard raise Wardstones over the approach (only they can)
+        ['wardstone', 2],
         ['refinery', 1],
         ['arcane', 1],
         ['chapel', 1],
@@ -476,12 +479,12 @@ export class AI {
     this.blocked = { gold: 0, lumber: 0, oil: 0 };
     let spot: [number, number] | null;
     if (want === 'shipyard' || want === 'refinery' || want === 'foundry') spot = this.coastSpot(hall, want);
-    else if (want === 'tower') {
+    else if (want === 'tower' || want === 'wardstone') {
       const e = this.enemyBase();
       const dx = e.x - hall.cx,
         dz = e.z - hall.cz,
         d = dhypot(dx, dz);
-      spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
+      spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot(want, hall.cx + (dx / d) * (want === 'wardstone' ? 12 : 18), hall.cz + (dz / d) * (want === 'wardstone' ? 12 : 18), 0, 8);
     } else spot = (want === 'farm' && this.diff === 'easy' ? this.farmWallSpot(hall) : null) ?? this.findSpot(want, hall.cx, hall.cz, 5, 16);
     // the Rimebound build only on their rime: any rime near any of their buildings
     if (!spot && this.rime) spot = this.rime.spot(want, hall, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
@@ -762,7 +765,7 @@ export class AI {
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? 0.75)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? this.coin?.matchShare() ?? 0.75)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;

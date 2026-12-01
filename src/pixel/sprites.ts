@@ -166,7 +166,8 @@ const quad = new THREE.PlaneGeometry(1, 1);
 // effect sprites (flames, smoke, blasts, projectiles) are alpha-tested but marked transparent so they
 // share the transparent pass with shadows: renderOrder only orders within a pass, and an opaque
 // flame would otherwise always be dimmed by a 50% building shadow drawn after it.
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, depthTest: false });
+// a flyer's shadow: a soft darkening of the ground, not a black disc (with a ring round it, it read as a pit)
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
   g.rotateX(-Math.PI / 2);
@@ -347,7 +348,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     const hsl = { h: 0, s: 0, l: 0 };
     tc = new THREE.Color().setHex(TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
     tc.getHSL(hsl, THREE.LinearSRGBColorSpace);
-    tc.setHSL(hsl.h, Math.min(hsl.s, 0.62), 0.5, THREE.LinearSRGBColorSpace);
+    // (light enough to hold through the night grade on either side: a darker red rim sank to maroon)
+    tc.setHSL(hsl.h, Math.min(hsl.s, 0.62), 0.62, THREE.LinearSRGBColorSpace);
   }
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCanopy = canopyU.uCanopy;
@@ -396,8 +398,10 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       vec3 cc = diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333));
       vec3 tcc = uTeam - dot(uTeam, vec3(0.333));
       float sat = length(cc);
-      if (sat > 0.08 && dot(normalize(cc), normalize(tcc)) > 0.85)
-        diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, uTeam * 1.25), uNightW * smoothstep(0.08, 0.2, sat));
+      // (keyed tight, saturated cloth only, and drawn toward the capped team colour, never past it: a loose
+      // key caught brown boar hide and a max() lift flooded whole Tuskborn bodies to clipped orange)
+      if (sat > 0.14 && dot(normalize(cc), normalize(tcc)) > 0.96)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.55 * uNightW * smoothstep(0.14, 0.24, sat));
       // (the top and lit-left edges only: round the whole figure, weapons included, it was a sticker)
       bool edge = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
       if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, smoothstep(0.0, 0.5, uNightW));
@@ -505,9 +509,6 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     shadow.scale.set(2.2, 1, 1.1);
     shadow.renderOrder = 2;
     root.add(shadow);
-    // the team ring on the ground under it, like a soldier's (flyers carried no side on the ground)
-    base = unitShadow(16, team);
-    root.add(base);
   }
   const muzzle = new THREE.Object3D();
   muzzle.position.set(0, (spec.ay * 0.55) / PPU, 0);
@@ -571,7 +572,6 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
       const L = lay.map[action] ?? lay.map.idle;
       setCell(body, sheet, L.start + f, row);
       if (shadow) shadow.position.y = -root.position.y + 0.01;
-      if (shadow && base) base.position.set(0.1, -root.position.y - 0.05, -0.01);
     },
   };
 }

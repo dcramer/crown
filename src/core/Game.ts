@@ -35,6 +35,7 @@ import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
+import { tickCorpses } from '../pixel/corpses';
 
 export interface GameOptions {
   faction: Faction;
@@ -681,6 +682,8 @@ export class Game {
   findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
+    // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
+    const shooter = !(a instanceof Unit) || a.def.range > 1;
     const x = a.pos.x,
       z = a.pos.z;
     for (const e of this.spatial.query(x, z, Math.max(range, lit) + 6)) {
@@ -694,13 +697,13 @@ export class Game {
       if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
-      // threats first: whoever is fighting this side, then archers and casters, before the nearest body
+      // threats first: whoever is fighting this side, before the nearest body
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit) {
         const armed = e.def.basic + e.def.piercing > 0;
         if (e.target && !e.target.dead && this.allied(e.target.team, a.team)) s -= 2 * TILE;
-        if ((armed && e.def.range > 1) || e.maxMana) s -= 1.5 * TILE;
+        if (shooter && ((armed && e.def.range > 1) || e.maxMana)) s -= 1.5 * TILE;
         else if (!armed) s += 4;
       }
       if (s < bs) {
@@ -1162,6 +1165,8 @@ export class Game {
   frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
+    tickCorpses(this.scene, this.state === 'paused' ? 0 : dt * this.speed);
+    this.fx.view(this);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
     this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes

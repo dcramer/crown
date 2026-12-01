@@ -103,7 +103,6 @@ function front(turn: number, recoil: number, fire: number): Pix {
   p.ellipse(cx, ay - 8, 4, 4, BRONZE[1]);
   p.ellipse(cx - 1, ay - 9, 3, 3, BRONZE[3]);
   p.ellipse(cx, ay - 8, 2, 2, INK);
-  keg(p, 14, ay + 5);
   p.outline(INK);
   if (fire === 1) p.ellipse(cx, ay - 7, 2, 2, FLASH[2]);
   else if (fire === 2) p.ellipse(cx, ay - 11, 3, 2, SMOKE[1]);
@@ -197,8 +196,11 @@ export function campWagonFrames(m: MWFrames): MWFrames {
     if (x1 < 0 || y0 < 4) return q;
     // the folded roof: a flat slab of canvas over the load, lit along its top, its ridge seam showing
     const l = Math.max(1, x0 - 1),
-      r = Math.min(q.w - 2, x1 + 1),
-      top = y0 - 3;
+      r = Math.min(q.w - 2, x1 + 1);
+    // above whatever already stands over the load (the team cloth must still show)
+    let sy = y0;
+    for (let y = 0; y < y0 && sy === y0; y++) for (let x = l; x <= r; x++) if (q.has(x, y)) sy = Math.min(sy, y);
+    const top = Math.max(9, sy - 3);
     for (let x = l; x <= r; x++) {
       q.set(x, top, ROOF[3]);
       q.set(x, top + 1, (x - l) % 4 === 1 ? ROOF[0] : ROOF[2]);

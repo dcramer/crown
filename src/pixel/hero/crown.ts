@@ -5,7 +5,7 @@
  * Every draw function works in canvas pixels; `F` is the y of the footprint's top
  * row (= the hero's `top`), so `F + n` is n pixels into the footprint.
  */
-import { goldSlot, roofFire } from './gags';
+import { AETHER, goldSlot, roofFire } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { box, roof, windowPx } from '../hero';
@@ -710,6 +710,82 @@ function tower(p: Pix, F: number) {
   flag(p, 26, F - 23, 10);
 }
 
+/**
+ * Wardstone: a chapel-dressed limestone obelisk as tall as a watchtower's cabin, a gold Sun disc near
+ * its top, a channel of pale aether runes down its face (they glow at night, pixel/lighting.ts), a
+ * band of team cloth round the shaft, on a stepped plinth inside a low ring of stones that anchors
+ * the dome.
+ */
+function wardstone(p: Pix, F: number) {
+  const LS = [0x5e5a50, 0x868070, 0xaaa290, 0xcbc4ae]; // limestone, shade → lit
+  const cx = 16,
+    base = F + 18;
+  // the ring of anchor stones: the back half, then (after the obelisk) the front half
+  const ring = (front: boolean) =>
+    layer(p, (q) => {
+      for (let a = 0; a < 12; a++) {
+        const t = (a / 12) * Math.PI * 2;
+        const sy = Math.sin(t);
+        if (front !== sy > 0) continue;
+        const x = Math.round(cx + Math.cos(t) * 13) - 1,
+          y = Math.round(base + 6 + sy * 5) - 2;
+        q.rect(x, y, 3, 3, LS[1]);
+        q.rect(x, y, 3, 1, LS[3]);
+        q.set(x + 2, y + 2, LS[0]);
+      }
+    });
+  ring(false);
+  // stepped plinth
+  layer(p, (q) => {
+    q.rect(cx - 9, base + 3, 18, 4, LS[1]);
+    q.rect(cx - 9, base + 3, 18, 1, LS[3]);
+    q.rect(cx - 7, base, 14, 3, LS[2]);
+    q.rect(cx - 7, base, 14, 1, LS[3]);
+    q.rect(cx + 4, base + 1, 3, 2, LS[1]);
+    q.rect(cx + 6, base + 4, 3, 3, LS[0]);
+  });
+  // the shaft, tapering, lit on the left and shaded on the right, courses every six rows
+  const top = 10;
+  layer(p, (q) => {
+    for (let y = top; y < base; y++) {
+      const t = (y - top) / (base - top);
+      const hw = 3 + t * 2;
+      for (let x = Math.round(cx - hw); x < Math.round(cx + hw); x++) {
+        const u = (x - (cx - hw)) / (hw * 2);
+        let c = u < 0.3 ? LS[3] : u > 0.7 ? LS[1] : LS[2];
+        if ((y - top) % 7 === 6) c = u > 0.7 ? LS[0] : LS[1];
+        q.set(x, y, c);
+      }
+    }
+    // the pyramidion
+    for (let y = top - 6; y < top; y++) {
+      const hw = ((y - (top - 6)) / 6) * 3;
+      for (let x = Math.round(cx - hw); x <= Math.round(cx + hw) - 1; x++) q.set(x, y, x < cx ? LS[3] : LS[1]);
+    }
+  });
+  // the Sun disc, near the top
+  layer(p, (q) => {
+    q.ellipse(cx - 0.5, top + 5, 4, 4, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.6 ? 0xa07820 : nx + ny < -0.4 ? 0xf0c838 : 0xe0b030));
+    q.set(cx - 1, top + 5, 0xa07820);
+  });
+  // a band of team cloth round the shaft, its tail lifting on the wind
+  layer(p, (q) => {
+    q.rect(cx - 4, top + 9, 8, 2, C.roof);
+    q.rect(cx - 4, top + 10, 8, 1, C.roofDk);
+    q.line(cx + 4, top + 9, cx + 8, top + 11, C.roof);
+    q.line(cx + 4, top + 10, cx + 7, top + 12, C.roofDk);
+  }, false);
+  // the aether channel: a recessed groove with runes stacked down it
+  p.rect(cx - 1, top + 13, 2, base - top - 15, LS[0]);
+  for (let y = top + 14, k = 0; y < base - 3; y += 4, k++) {
+    p.set(cx - 1 + (k & 1), y, AETHER);
+    p.set(cx - 1, y + 1, AETHER);
+    p.set(cx, y + 1, AETHER);
+    if (k % 3 === 1) p.set(cx - 1, y + 2, AETHER);
+  }
+  ring(true);
+}
+
 function guardtower(p: Pix, F: number) {
   // Guard Tower: a stone tower with a corbelled, crenellated fighting top under a tall roof.
   footing(p, 4, F + 20, 24, 10);
@@ -1377,6 +1453,7 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   tower: hero(2, 24, tower),
   guardtower: hero(2, 24, guardtower),
   cannontower: hero(2, 24, cannontower),
+  wardstone: hero(2, 22, wardstone),
   workshop: hero(3, 16, workshop, [{ x: 39, y: -16, kind: 'smoke' }]),
   chapel: hero(3, 24, chapel, [{ x: 8, y: -22, kind: 'magic' }]),
   refinery: hero(3, 16, refinery, [{ x: 16, y: -16, kind: 'smoke' }]),

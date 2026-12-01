@@ -20,7 +20,8 @@ const INK = 0x171717;
 type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
+  // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
   // the Moss Drake: a drake's neck and tail on wings shaped like two great leaves, a pale midrib down
   // each (as a moth it read as a bat or a hedgehog, and its name said drake); the leaves a dark moss
@@ -223,8 +224,13 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
-  // the sellsword's string of old sides' pennants, streaming back from the saddle over the wing
+  // the sellsword's kit: a bedroll strapped behind the saddle and a crossbow slung across him (the same
+  // drake as the Tuskborn's otherwise), then his string of old sides' pennants over the wing
   if (f === 'coin') {
+    p.rect(10, cy - 5, 3, 2, R.cloth[2]);
+    p.set(10, cy - 5, R.cloth[3]);
+    p.line(13, cy - 9, 18, cy - 5, R.wood[2]);
+    p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
     const sway = [0, 1, 0, -1][beat];
     p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
     PATCHES.forEach((c, i) => {
@@ -251,7 +257,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
   if (back) {
-    if (k.style === 'feather') p.poly([[cx - 4, cy + 10], [cx + 5, cy + 10], [cx, cy + 4]], k.wing[2]); // a fanned tail
+    // a fanned tail of five split feathers (a solid wedge read as a goblet's stem)
+    if (k.style === 'feather') for (let i = -2; i <= 2; i++) p.line(cx, cy + 4, cx + i * 2, cy + 9 - Math.abs(i), k.wing[2 + (i & 1)]);
     else if (k.style === 'moth') p.ellipse(cx, cy + 6, 1.5, 2.5, k.body[1]); // the short abdomen
     else {
       p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb
@@ -325,7 +332,13 @@ function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix
   p.line(Math.round((T[0] + L[0]) / 2), Math.round((T[1] + L[1]) / 2), Math.round((T[0] + Rt[0]) / 2), Math.round((T[1] + Rt[1]) / 2), R.team[2]);
   // the spars in bronze, and a bronze rim along the leading edges
   p.line(T[0], T[1], B[0], B[1], k.body[2]);
-  p.line(L[0], L[1], Rt[0], Rt[1], k.body[1]);
+  // the crosspiece bowed back like a real kite's, its middle a couple of pixels above the tips (straight,
+  // the kite read as a plain diamond at 1×)
+  const bow: [number, number] = [X[0], X[1] - 2];
+  p.line(L[0], L[1], bow[0], bow[1], k.body[1]);
+  p.line(bow[0], bow[1], Rt[0], Rt[1], k.body[1]);
+  p.line(L[0], L[1] + 1, bow[0], bow[1] + 1, k.body[0]);
+  p.line(bow[0], bow[1] + 1, Rt[0], Rt[1] + 1, k.body[0]);
   p.line(T[0], T[1], L[0], L[1], k.body[3]);
   p.line(T[0], T[1], Rt[0], Rt[1], k.body[2]);
   // the pilot slung under the crossing on a short line: a bronze cap over a team chest
@@ -364,15 +377,20 @@ export function turned(src: Pix, tilt: number): Pix {
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
-export function downed(src: Pix, pool: boolean): Pix {
+export function downed(src: Pix, pool: boolean, bellyUp = false): Pix {
   const out = new Pix(src.w, src.h);
   const foot = src.h - 4;
-  if (pool) out.ellipse(src.w / 2, foot, 9, 1.6, 0x40201a);
+  // (the splats' brown-maroon, so a team ring parts from it by hue)
+  if (pool) out.ellipse(src.w / 2, foot, 9, 2.2, 0x4a1c14);
+  // `bellyUp`: a beast crashed onto its back, pale belly up and rider under it (squashed upright, a dead
+  // drake looked like a live one landed)
+  let y0 = src.h;
+  for (let i = 0; i < src.px.length && y0 === src.h; i++) if (src.px[i]) y0 = Math.floor(i / src.w);
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (!v) continue;
-      const ny = foot - Math.round((src.h - 1 - y) * 0.35);
+      const ny = bellyUp ? foot - 1 - Math.round((y - y0) * 0.35) : foot - Math.round((src.h - 1 - y) * 0.35);
       out.set(x, ny, v & 0xffffff);
     }
   return tint(out, pool ? 0.76 : 0.85);
@@ -398,7 +416,7 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
         if (s.action === 'idle') row.push(hover);
         else if (s.action === 'walk') row.push(draw(i % 4));
         else if (s.action === 'attack') row.push(draw([1, 0, 2, 2][i], [0, 0, 2, 1][i]));
-        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2));
+        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2, true));
       }
     frames.push(row);
   }
