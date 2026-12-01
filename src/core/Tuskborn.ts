@@ -10,7 +10,7 @@ import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 
 /** How close a foe must come to see a Tuskborn in the dark (tiles). */
-export const NIGHT_SPOTTED = 2.5;
+export const NIGHT_SPOTTED = 4;
 
 /** Nightsight: after dark a Tuskborn on the ground is unseen until a foe comes close or it strikes. */
 export function nightCloaked(u: Unit) {
@@ -26,7 +26,7 @@ export function dayBlind(u: Unit) {
 export function bloodBack(victim: Entity, killer: Entity | null) {
   if (!(killer instanceof Unit) || killer.faction !== 'horn' || killer.dead || killer.team === NEUTRAL) return;
   if (!(victim instanceof Unit) || victim.team === killer.team || victim.key === 'critter' || victim.def.lifetime) return;
-  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.12);
+  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.08);
 }
 
 // ---------------------------------------------------------------------------
