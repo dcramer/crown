@@ -50,8 +50,8 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
   than anyone else, and by building first.
 - **The line and the bow.** Halberdiers hold, longbowmen kill. A Lionguard army looks like a
   hedge of steel with a cloud of arrows over it.
-- **Knights are the hammer.** Mounted Spark- and Ember-rank nobles who decide fights by arriving
-  in them. With the **Paladin Order** researched, they become paladins: Brand-rank, oath-sworn,
+- **Knights are the hammer.** Mounted Iron- and Bronze-rank nobles who decide fights by arriving
+  in them. With the **Paladin Order** researched, they become paladins: Silver-rank, oath-sworn,
   and able to heal (Sun's Mercy).
 - **The Arcanum** trains **magi**: scholars who learned to spend aether by formula. Magi are
   the kingdom's artillery: Ashby's Fire, Frostfall and Shepherding. They are expensive, fragile and
@@ -67,11 +67,11 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
 | Key | Name | Who they are |
 |---|---|---|
 | `worker` | **Serf** | Unlit labourers bound to the land. They build, repair, and staff mine works and wells. They grumble beautifully. |
-| `melee` | **Halberdier** | Unlit levy with a polearm and a breastplate. The sergeants are Spark rank. |
+| `melee` | **Halberdier** | Unlit levy with a polearm and a breastplate. The sergeants are Iron rank. |
 | `ranged` | **Longbowman** | Yeomen archers, trained from boyhood. With The Wick's Watch they become **Wick Rangers**: Saint Wenna's watchmen, who see further and shoot further than the line. |
-| `cavalry` | **Knight** | The houses' sons and daughters, mostly Spark and Ember rank. Become **Paladins** after the Paladin Order. |
+| `cavalry` | **Knight** | The houses' sons and daughters, mostly Iron and Bronze rank. Become **Paladins** after the Paladin Order. |
 | `siege` | **Mangonel** | A throwing engine with a crew of grumbling serfs and one engineer who swears at it. |
-| `caster` | **Magus** (plural **magi**) | Ember-rank scholars of the Arcanum. Never call them mages. |
+| `caster` | **Magus** (plural **magi**) | Bronze-rank scholars of the Arcanum. Never call them mages. |
 | `air` | **Skyhawk Rider** | A knight on a great quickened hawk, raised in the Eyrie. |
 | `sapper` | **Powder Sapper** | A volunteer with a keg. Paid in advance. |
 | `scout` | **Ornithopter** | A tinker's flying machine. Sees hidden things. Flies; does not fight. |
@@ -85,7 +85,8 @@ Workshop, Chapel of Light, Mine Works, Ley Well.
 
 - **To seal it.** The Chapel wants every ley well in the Vale under a priest's hand, so no one can
   repeat the Sundering. (That the Chapel would then control the richest aether in the world is,
-  they say, a coincidence.)
+  they say, a coincidence.) The Wellwrought want exactly the same thing, and say they built the
+  wells in the first place, which is why the Chapel hates them more than it hates the Tuskborn.
 - **The essences.** The Swell is filling the Vale's pools. The houses want the essences that form
   there, to awaken more knights. The king wants them so he doesn't have to depend on the houses.
 - **The gold.** Wendmere is broke. The Vale's veins could pay for a generation.
@@ -93,18 +94,18 @@ Workshop, Chapel of Light, Mine Works, Ley Well.
 
 ## Ranks, in their words
 
-The Lionguard use the common rank names (Unlit, Spark, Ember, Brand, Blaze, Pyre) and dress them
+The Lionguard use the common rank names (Unlit, Iron, Bronze, Silver, Gold, Diamond) and dress them
 in chivalric terms:
 
 - A newly awakened noble is *kindled*; the rite is a **kindling** at dawn.
 - Their word for an essence is a **grace** ("she was given a Frost grace").
-- A Brand-rank knight is entitled to be called **Ser** even if born a serf, which happens about
+- A Silver-rank knight is entitled to be called **Ser** even if born a serf, which happens about
   once a generation and causes a scandal every time.
-- Pyre-rank saints are **the Burning**; the Chapel keeps their bones.
+- Diamond-rank saints are **the Burning**; the Chapel keeps their bones.
 
 ## Heroes and notable people
 
-- **The Lion Knight** *(planned hero)*: the throne's champion, a Blaze-rank Lion-bearer. Fast,
+- **The Lion Knight** *(planned hero)*: the throne's champion, a Gold-rank Lion-bearer. Fast,
   lethal to infantry, and able to bring down a building single-handed. The current holder of the
   title is **Dame Isolde Varrow**, who took it at nineteen, has held it for thirty-one years, and
   no longer remembers her mother's face. She chose to forget that one.
@@ -112,8 +113,8 @@ in chivalric terms:
 - **Master Corvin Ashby**, Provost of the Arcanum: the man who standardised the fireball, which is why the
   Arcanum calls it Ashby's Fire. Thinks Shepherding is beneath him and casts it more than anyone.
 - **Mother Abelard**, Lantern-Abbess of Saint Wenna: runs the chapel that lights every Lionguard
-  lantern. Seventy, Ember rank, and has outlived four Marshals.
-- **Saint Oswy the Builder**: a Pyre-rank saint whose bones are said to lie in the first
+  lantern. Seventy, Bronze rank, and has outlived four Marshals.
+- **Saint Oswy the Builder**: a Diamond-rank saint whose bones are said to lie in the first
   **Colossus** *(planned experimental)*: a walking stone cathedral-tower that garrisons archers and
   heals everything around it. The Lionguard believe Oswy is still in there. He might be.
 

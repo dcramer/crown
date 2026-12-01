@@ -4,7 +4,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { Building } from '../entities/Building';
-import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
+import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
@@ -12,7 +12,9 @@ import { N, TILE, toTile } from '../world/GameMap';
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' }
   | { kind: 'cast'; spell: SpellKey }
-  | { kind: 'build'; key: BuildingKey };
+  | { kind: 'build'; key: BuildingKey }
+  /** Reading a ware bought from the Pedlar's Wagon over a spot. */
+  | { kind: 'scroll'; pedlar: number; ware: WareKey };
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
@@ -298,7 +300,7 @@ export class Input {
     };
     for (const u of units) {
       if (target && target !== u) {
-        if (target.team !== this.local && (target.team !== NEUTRAL || g.isMonster(target)) && g.canHit(u, target)) {
+        if (!g.allied(target.team, this.local) && (target.team !== NEUTRAL || g.isMonster(target)) && g.canHit(u, target)) {
           order(u, { type: 'attack', target });
           continue;
         }
@@ -353,7 +355,7 @@ export class Input {
       if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }));
       g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move'));
     }
-    const attacked = target && target.team !== this.local && target.team !== NEUTRAL;
+    const attacked = target && !g.allied(target.team, this.local) && target.team !== NEUTRAL;
     this.ack(units, attacked ? target.pos : p, attacked ? 0xff4433 : 0x55ff88);
   }
 
@@ -383,7 +385,7 @@ export class Input {
         this.ack(units, p, 0x55ff88);
         break;
       case 'attack':
-        if (target && target.team !== this.local) {
+        if (target && !g.allied(target.team, this.local)) {
           g.issue(orderCmd(units.filter((u) => g.canHit(u, target)), { type: 'attack', target }));
           this.ack(units, target.pos, 0xff4433);
         } else {
@@ -417,13 +419,21 @@ export class Input {
         g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }));
         this.ack(units, p, 0x55aaff);
         break;
+      case 'scroll': {
+        const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
+        if (err) {
+          g.hud?.message(err, 'warn');
+          g.sound.play('error');
+        } else g.fx.ping(p, 0x88aaff);
+        break;
+      }
       case 'cast': {
         const sp = SPELLS[m.spell];
         const casters = units.filter((u) => u.spellList().includes(m.spell));
         const c = casters.sort((a, b) => b.mana - a.mana)[0];
         if (!c) break;
         if (sp.target === 'ground') g.issue(orderCmd([c], { type: 'cast', spell: m.spell, x: p.x, z: p.z }));
-        else if (target instanceof Unit && ((sp.target === 'enemy' && target.team !== this.local) || (sp.target === 'ally' && target.team === this.local))) g.issue(orderCmd([c], { type: 'cast', spell: m.spell, target }));
+        else if (target instanceof Unit && ((sp.target === 'enemy' && !g.allied(target.team, this.local)) || (sp.target === 'ally' && g.allied(target.team, this.local)))) g.issue(orderCmd([c], { type: 'cast', spell: m.spell, target }));
         else {
           g.sound.play('error');
           return;
@@ -501,6 +511,14 @@ export class Input {
     if (m?.kind !== 'build') return;
     const p = g.players[this.local];
     const def = buildingDef(p.faction, m.key);
+    // a Free Company's camp wagon sets up where it is sent (Companies.ts)
+    const wagon = this.ownUnits().find((u) => u.key === 'camp');
+    if (wagon) {
+      const err = g.issue({ k: 'unpack', u: [wagon.id], tx: this.placeTx, tz: this.placeTz });
+      if (err) g.notify(this.local, err, 'warn');
+      this.setMode(null);
+      return;
+    }
     if (!this.placeOk) {
       g.sound.play('error');
       g.notify(this.local, 'Cannot build there', 'warn');
@@ -560,7 +578,7 @@ export class Input {
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
-    else if (this.hovered && this.hovered.team !== this.local && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
+    else if (this.hovered && !this.game.allied(this.hovered.team, this.local) && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
     else if (units.some((u) => u.isWorker) && ((this.hovered instanceof Building && this.hovered.key === 'goldmine') || this.hoverTree >= 0)) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';
     const c = this.canvas;

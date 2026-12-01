@@ -11,6 +11,7 @@ import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
+import { Pedlar } from './Pedlar';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -18,7 +19,14 @@ export class Sites {
   /** Capture progress and tribute timers per village. */
   private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
 
-  constructor(private g: Game) {}
+  /** The Pedlar's Wagon and its round (Pedlar.ts). */
+  readonly pedlar: Pedlar;
+  /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
+  sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
+
+  constructor(private g: Game) {
+    this.pedlar = new Pedlar(g);
+  }
 
   /** Every tick: bring back razed sites whose footprint is clear. */
   respawn() {
@@ -39,6 +47,8 @@ export class Sites {
     this.tendVillages(step);
     this.tendPickups(step);
     this.mendBridges();
+    this.pedlar.tick();
+    if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 
   // ---------------------------------------------------------------------------
@@ -113,11 +123,14 @@ export class Sites {
       }
     } else {
       if (r < 0.4) {
-        p.gold += 500;
-        text = 'A strongbox of gold: 500';
+        // the Free Companies know where to look: a strongbox pays them half again
+        const loot = p.faction === 'coin' ? 750 : 500;
+        p.gold += loot;
+        text = `A strongbox of gold: ${loot}`;
       } else if (r < 0.6) {
-        p.oil += 150;
-        text = 'A cache of ley crystals: 150 aether';
+        const ley = p.faction === 'coin' ? 225 : 150;
+        p.oil += ley;
+        text = `A cache of ley crystals: ${ley} aether`;
       } else if (r < 0.85) {
         near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
         text = 'Two lost veterans were guarding it: they join you';
@@ -131,7 +144,7 @@ export class Sites {
       }
     }
     this.g.notify(team, text, 'good');
-    if (b.def.pickup === 'relic') for (const t of this.g.teams()) if (t !== team) this.g.notify(t, 'The enemy has claimed a relic', 'warn');
+    if (b.def.pickup === 'relic') for (const t of this.g.teams()) if (t !== team) this.g.notify(t, this.g.allied(t, team) ? 'An ally has claimed a relic' : 'The enemy has claimed a relic', 'warn');
     this.g.sound.play('coin', b.pos);
     this.g.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
     b.dead = true;
@@ -177,18 +190,29 @@ export class Sites {
         if (e.faction === 'wild') wild[e.team]++;
         else near[e.team]++;
       }
-      // one side alone takes it; two or more contest it
+      // one alliance alone takes it (allies stand together without contesting); two or more contest it
+      const g = this.g;
       const here = near.map((n, t) => n + wild[t]);
-      const present = here.flatMap((n, t) => (n ? [t] : []));
-      const holder = guarded || present.length !== 1 ? -1 : present[0];
-      const frees = holder >= 0 && !near[holder];
-      if (holder >= 0 && holder !== v.team && !(frees && v.team === NEUTRAL)) {
+      const alliances = new Set(here.flatMap((n, t) => (n ? [g.alliance[t]] : [])));
+      let holder = -1;
+      let frees = false;
+      let force = 0;
+      if (!guarded && alliances.size === 1) {
+        const side = here.flatMap((n, t) => (n ? [t] : []));
+        force = side.reduce((a, t) => a + here[t], 0);
+        // the ally with the most soldiers there takes it (the lower side on a tie); only forest walkers, it's freed
+        const takers = side.filter((t) => near[t]);
+        frees = !takers.length;
+        const pool = frees ? side : takers;
+        holder = pool.reduce((best, t) => ((frees ? wild[t] > wild[best] : near[t] > near[best]) ? t : best), pool[0]);
+      }
+      if (holder >= 0 && !g.allied(holder, v.team) && !(frees && v.team === NEUTRAL)) {
         if (st.who !== holder) {
           st.who = holder;
           st.prog = 0;
         }
         // a few soldiers take it faster than one; ten seconds for one alone
-        st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
+        st.prog += step * Math.min(3, 0.6 + force * 0.4);
         if (st.prog >= 10) {
           this.claimVillage(v, frees ? NEUTRAL : (holder as Team), holder as Team);
           continue;

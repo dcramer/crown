@@ -4,7 +4,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -15,8 +15,9 @@ import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
 import { moveCmd, orderCmd } from '../core/Commands';
+import { pedlarCmds, pedlarSide } from './pedlarCard';
 
-interface Cmd {
+export interface Cmd {
   icon: string;
   title: string;
   key: string;
@@ -215,6 +216,7 @@ export class HUD {
     const sel = g.selection.filter((e) => !e.dead);
     const out: (Cmd | null)[] = Array(9).fill(null);
     if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -271,6 +273,8 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
+      // a Free Company's camp packs into a wagon and moves on
+      if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
       if (b.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: b.id, i: b.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
       if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
@@ -327,6 +331,8 @@ export class HUD {
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
+    const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
+    if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -643,6 +649,7 @@ export class HUD {
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
+      if (e.key === 'pedlar') side += pedlarSide(g);
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
@@ -675,7 +682,7 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
+    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].name}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
     this.portrait.show(e);
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
@@ -766,6 +773,12 @@ export class HUD {
       if (e instanceof Building) {
         ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
         ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
+        // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
+        if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
+          ctx.strokeStyle = '#40d0e0';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
+        }
       } else {
         // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
         ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];
@@ -1489,6 +1502,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Attack ground';
     case 'rally':
       return 'Set rally point';
+    case 'scroll':
+      return `Read ${WARE_NAMES[m.ware]}`;
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }

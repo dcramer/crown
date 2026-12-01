@@ -61,6 +61,8 @@ export class Building extends Entity {
   gold = 0;
   inside = 0;
   facing = 0;
+  /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
+  packAt = -1;
   private anim = newAnim();
   private scaffold: THREE.Group | null = null;
   private firePts: THREE.Vector3[] = [];
@@ -486,7 +488,7 @@ export class Building extends Entity {
     if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     if (this.key === 'oilrig') this.anim.work = 0;
-    this.updateQueue(dt);
+    if (this.packAt < 0) this.updateQueue(dt);
     if (this.def.weapon) this.updateTower(dt);
     const vis = g.isVisible(this);
     if (vis) {
@@ -561,6 +563,8 @@ export class Building extends Entity {
     const w = this.def.weapon!;
     const g = this.game;
     this.cooldown -= dt;
+    // inside a whiteout a tower falls silent
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {

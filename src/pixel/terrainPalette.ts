@@ -53,11 +53,13 @@ export const HIGH = {
   // a step above the ground's darks: the screen grade crushes anything darker to a black slab
   cliff: [0x3c3934, 0x4e4a43, 0x625d54, 0x787166],
   cliffCrack: 0x2a2724,
+  /** Rock facets on a cliff face, shade → sunlit: cold in the dark, warm where the light falls. */
+  face: [0x2c2a27, 0x3c3934, 0x4e4a43, 0x625d54, 0x787166, 0x8e8676],
   cliffLip: [0x8a8274, 0xa49c8a],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
-  marsh: [0x4a5438, 0x586444, 0x66724e, 0x76805a],
+  marsh: [0x525c3e, 0x606c4a, 0x6e7a54, 0x7e8860],
   marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
   reed: [0x3e4628, 0x6a6438],
 };
@@ -66,7 +68,8 @@ export const HIGH = {
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
   // slate river water: saturation kept under the grade's 'vivid' threshold so it stays grim, not navy
-  depth: [0x627476, 0x506066, 0x415058, 0x34424c],
+  // (a step lighter than it was: open water measured near black beside the meadow and read as a slab)
+  depth: [0x6a7c7c, 0x58696e, 0x485a62, 0x3a4b56],
   /** Soft foam (no white outline): lip and broken clumps. */
   foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */
@@ -75,8 +78,9 @@ export const WATER = {
 
 /** Tree canopy ramps (dark→light) used by trees.ts; exported so the renderer can tint forests. */
 export const CANOPY = {
-  broadleaf: [0x22301c, 0x34462a, 0x4a5e36, 0x627646],
-  conifer: [0x1a2a1e, 0x26382a, 0x344a34, 0x445c40],
+  // (a fifth, sunlit step: with four, a wood measured a quarter of the meadow's value and read as a hole)
+  broadleaf: [0x24341e, 0x384c2d, 0x4e6439, 0x667c48, 0x82965c],
+  conifer: [0x1c2e20, 0x2a3e2d, 0x3a5238, 0x4e6846, 0x667e56],
   autumn: [0x3a2e1a, 0x5a4422, 0x7a5c2c, 0x98763a],
   dead: [0x2e2820, 0x463c30, 0x5c5040, 0x726452],
   bark: [0x241c14, 0x3a2e22, 0x52422e, 0x66543a],

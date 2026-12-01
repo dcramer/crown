@@ -36,13 +36,13 @@ already fit the lore and keeps the player's muscle memory.
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Serf | Serf | Bound to the land, unlit, and grumbling beautifully. Builds, repairs and staffs the works. |
-| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Spark rank; nobody else is. |
+| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Iron rank; nobody else is. |
 | `ranged` | Longbowman | Longbowman | Yeoman archers, trained from boyhood. Can hit fliers. |
 | `ranged` + ranger | Warden | ✱ **Wick Ranger** | Saint Wenna's watchmen: they see further and shoot further than the line. |
-| `cavalry` | Knight | Knight | The houses' sons and daughters, Spark and Ember rank. They decide fights by arriving in them. |
-| `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Brand rank. Heals with Sun's Mercy, and never forgets a promise. |
+| `cavalry` | Knight | Knight | The houses' sons and daughters, Iron and Bronze rank. They decide fights by arriving in them. |
+| `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Silver rank. Heals with Sun's Mercy, and never forgets a promise. |
 | `siege` | Mangonel | Mangonel | A throwing engine, six grumbling serfs, and one engineer who swears at it. |
-| `caster` | Magus | Magus | An Ember-rank scholar of the Arcanum. Never call them mages. |
+| `caster` | Magus | Magus | A Bronze-rank scholar of the Arcanum. Never call them mages. |
 | `air` | Skyhawk Rider | Skyhawk Rider | A knight on a great quickened hawk, raised in the Eyrie. |
 | `sapper` | Powder Sapper | Powder Sapper | A volunteer with a keg. Paid in advance. |
 | `scout` | Ornithopter | Ornithopter | A tinker's flying machine. Sees what hides. Fights nothing. |
@@ -57,9 +57,9 @@ already fit the lore and keeps the player's muscle memory.
 | `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
 | `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
-| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Brand rank. Lays Rune Traps. |
+| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Silver rank. Lays Rune Traps. |
 | `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
-| `caster` | Hexer | Hexer | An elder of Kesk's craft: Ember rank, wrinkled, terrifying. |
+| `caster` | Hexer | Hexer | An elder of Kesk's craft: Bronze rank, wrinkled, terrifying. |
 | `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
 | `sapper` | Blastkin | Blastkin | A pot of alchemist's fire and a short fuse. Their names go on the drum. |
 | `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
@@ -88,7 +88,7 @@ The Thornwild session named these; they stay.
 
 ### The three new peoples *(planned)*
 
-Designed in `docs/DESIGN-v2.md` ("Six peoples"); names here are the source for `defs.ts` when they're built.
+Designed in `docs/factions/` (one file per people); names here are the source for `defs.ts` when they're built.
 
 **Voices and naming.**
 - **Wellwrought** (the player is the **Keeper**). The wrought speak in tones; the Tenders and the Undrunk speak like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk names are mason's words worn as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin.
