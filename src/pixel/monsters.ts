@@ -639,10 +639,12 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     // then low; the trunk hangs over it (drawn after it, the tusk read as a claw on the trunk's end)
     const tx = hx + 1,
       ty = hy + 4;
-    const mid: [number, number] = [tx + 3, ty + 5 + sweep],
-      tip: [number, number] = [tx + 6, ty + 2 + sweep * 2];
-    g.line(tx, ty, mid[0], mid[1], 'n', 2, 2);
-    g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2, 1.5);
+    // (long and thick enough to curl out past the trunk: at six pixels it hid behind it and the war
+    // mammoth read as a brown block with no tusks)
+    const mid: [number, number] = [tx + 4, ty + 6 + sweep],
+      tip: [number, number] = [tx + 8, ty + 1 + sweep * 2];
+    g.line(tx, ty, mid[0], mid[1], 'n', 3, 2.5);
+    g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2.5, 1.5);
     g.set(tip[0], tip[1], 'i');
     g.set(tip[0], tip[1] - 1, 'i');
     // (the trunk in the hide's own dark, not the bare-skin grey: grey, it read as another beast's head)
