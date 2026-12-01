@@ -8,16 +8,22 @@ Owner: the asymmetry session until another session takes it (the balance session
 
 ## Inspiration
 
-- **World lore.** The forest covenant of the Hush ([lore/THORNWILD.md](../lore/THORNWILD.md)), with the Gloaming Hart (dusk and dawn) ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)). Their magic is *grown*: aether coaxed along roots and sap. They hold that the world was never fired: it grew.
-  - From the *He Who Fights with Monsters*-inspired layer: essences planted in the palm by **rooting** (a *seed*), their own rank names (unrooted, sapling, greenwood, oakheart, old growth, heartwood), fey who bargain, and a Warden who traded her name to the Hush.
-- **RTS games it borrows from:**
-  - **Warcraft III's night elves:** hidden in the trees, buildings that heal, ancients (Eat a Tree).
-  - **StarCraft II's Protoss Mothership:** a cloak field and recall (Old Rowan).
-  - **The Zerg:** a base that grows rather than gets built.
-- **Touchstones:**
-  - The Green Man, and British fae folklore: be polite and never say thank you.
-  - Birnam Wood coming to Dunsinane (Old Rowan), Robert Holdstock's *Mythago Wood*, and Tolkien's walking trees as the old literary ancestor.
-  - Hedge-witches and coppice woods.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/THORNWILD.md](../lore/THORNWILD.md).
+
+- **Essences and awakening:** a *seed* pressed into the palm and left to take (**rooting**). Their bearers don't burn, they grow: the same cost, paid slowly.
+- **Ranks with a cost:** unrooted, sapling, greenwood, oakheart, old growth, heartwood. A heartwood druid hasn't left his glade in a century; the Green Warden gave her name to the Hush for the title.
+- **Pocket realms:** the Hush is the oldest **fold** in the world, a forest bigger inside than out, where sound dies.
+- **Powers that bargain:** the fey keep every promise exactly as worded, and never quite as you heard it. The Gloaming Hart is "not a god, just older".
+- **A world that grew, not fired:** they reject the Kiln story, and the Wellwrights were their kin who chose stone over root.
+- **Dry humour in dark places:** "They have cut down a tree. It will be remembered. For a very long time."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **Warcraft III's night elves:** hidden in the trees, buildings that heal, ancients that eat trees (Eat a Tree).
+- **StarCraft II's Protoss Mothership:** a cloak field and recall (Old Rowan).
+- **The Zerg:** a base that grows rather than gets built.
 
 ## Lore fit
 
@@ -25,7 +31,8 @@ They were here first, in every wood, through the Sundering: they don't tell that
 
 - They **never claim villages**; they free them.
 - **They hate** anyone who cuts trees: everyone, but the Lionguard most (stone and engineering).
-- **They feel kin to nothing**, though the Rimebound's frost on their roots comes close to fear.
+- **They are kin to the Wellwrought**, and both sides know it: the Wellwrights were wildfolk who chose stone over root ([lore/THORNWILD.md](../lore/THORNWILD.md#their-secret-about-the-sundering)). Neither brings it up.
+- **They fear** the Rimebound: frost on the roots is the one thing a wood can't wait out.
 
 ## Core mechanics (built)
 

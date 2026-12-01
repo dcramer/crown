@@ -8,26 +8,38 @@ Owner: the Wellwrought builder session. Status: designed, not built. Numbers her
 
 ## Inspiration
 
-- **World lore:** the Wellwrights, who raised the ley stones and drank the Crown ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)), and the ley and aether as plumbing ([WORLD §2](../lore/WORLD.md#2-aether-the-ley-and-how-magic-works)).
-  - From the *He Who Fights with Monsters*-inspired layer: the ranks (the Undrunk are Blaze-old), the cost of power (six hundred years asleep in a stone), and the Sundering as the great "people who tried to become the power" story. The Wellwrought are the ones who refused.
-- **RTS games it borrows from:**
-  - **StarCraft II's pylons** (the grid).
-  - **Total Annihilation's Commander** (Ashlar).
-  - **Command & Conquer's harvester** (the Drawer).
-  - **Protoss-style** few-but-elite armies.
-- **Touchstones:**
-  - Roman aqueducts and the engineers who kept them.
-  - Hero of Alexandria's automata, Talos the bronze giant, and the Golem of Prague.
-  - Byzantine throne-room machines.
-  - Atlantis as hubris, told from the side of the apprentices who said no.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
+
+- **Reaching for godhood, and refusing:** the Wellwright council drank the Crown to become gods and broke the world. The Undrunk are the apprentices who said no; their whole ethic is "draw, don't drink".
+- **Magic as infrastructure:** the ley as a utility grid, wells as plumbing, conduits as hand-laid ley lines.
+- **Essences and weddings:** an essence is a *set*, **laid** into the breastbone like a foundation stone. The council were all **wedded** bearers; it didn't help.
+- **Ranks with a cost:** rubble, coursed, dressed, keyed, capstone, crowned (said with distaste). Ashlar is capstone (Gold), six hundred years old and awake for barely two; when she falls she shatters and her stone takes her back.
+- **The coin of the awakened:** the Undrunk keep their accounts in ley crystal, by the slab, and think gold is for people who can't measure.
+- **Dry humour in dark places:** "Someone has built a well wrong. Again."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **StarCraft II's pylons** (the grid).
+- **Total Annihilation's Commander** (Ashlar).
+- **Command & Conquer's harvester** (the Drawer).
+- **Protoss-style** few-but-elite armies.
 
 ## Lore fit
 
-When the last council drank the Crown, a few apprentices refused. They are the **Undrunk**. They bound themselves into the ley stones to wait, and their **wrought** (stone-and-bronze constructs built to tend the wells) kept walking the empty Vale for six centuries, mending stones nobody used. The Swell woke the Undrunk.
+When the last council drank the Crown, a few hundred apprentices refused, one sworn to each ley stone by custom. They are the **Undrunk**. They bound themselves into their stones to wait, and their **wrought** (stone-and-bronze constructs built to tend the wells) kept walking the empty Vale for six centuries, mending stones nobody used. That is why the stones still stand; but a stone only gathers aether, and only a living hand can draw it, so the Vale soured anyway. The Swell warmed the stones and woke the Undrunk.
 
-- **They want** every well in the Vale sealed and drawn properly.
+- **They want** every well in the Vale sealed and drawn properly, by them.
 - **Their rival is** the Chapel of Light, which wants the same thing, so the Lionguard hate them most.
+- **They hate** the Rimebound, who want the Vale's magic burned and whose Mouth waited at the crack the council made.
+- **They pity** the Thornwild, their oldest kin.
 - **They think** everyone else is a plumbing disaster.
+
+How the mechanics read in lore:
+- The **Undrunk Cloister** is built over a stone and wakes its sleeper: each caster trained is one fewer asleep.
+- **Call the Storm:** Ashlar can't summon Thurl. She vents every sluice on the nearest stones at once; the plume draws the Cold, the Cold presses, and Thurl comes to fight it. It's the most dangerous thing an Undrunk does.
+- **Shattering:** when Ashlar falls she burns everything she holds at once, and her stone takes her back to rebuild her. While it does, her grid is dark.
 
 ## Core mechanics (`src/core/Well.ts`)
 
@@ -68,7 +80,7 @@ The last Undrunk councillor **starts the game on the field** beside the Wellhous
 - She builds anything a Tender can at 4× speed, repairs wrought at 3 hp/s, and fires a weak bolt (range 4). 900 hp, armour 5, speed 1.2.
 - **Sluice Lance** (the D-gun): a 2-tile-wide blast in a 5-tile line that deals 400 to every ground unit in it. 60 aether, recharges in 20 s.
 - **Call the Storm:** the next ley storm begins in 20 s, announced to all as usual. Once per 8 minutes.
-- **When she falls** she goes Pyre: 600 to everything within 5 tiles, friend and foe, and every Wellwrought building is **unpowered for 90 s**. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
+- **When she falls** she shatters: 600 to everything within 5 tiles, friend and foe, and every Wellwrought building is **unpowered for 90 s**. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
 
 ## Homage: the Drawer (C&C harvester)
 

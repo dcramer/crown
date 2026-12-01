@@ -117,6 +117,19 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
     homeVillageA: range(-0.32, -0.4, -0.25),
     leyR: range(12, 10, 18),
     leyA: range(0, -0.12, 0.12),
+    // Wellwright ruins: one of each kind per sector, halfway between the hall and the lake
+    ruinR: [range(52, 47, 58), range(52, 47, 58), range(52, 47, 58)],
+    ruinA: [range(-0.25, -0.3, -0.2), range(0.1, 0.05, 0.15), range(0.28, 0.22, 0.32)],
+    ruinKinds: ((): (0 | 1 | 2)[] => {
+      const k: (0 | 1 | 2)[] = [0, 1, 2];
+      // a drawn layout shuffles which kind goes where (Fisher–Yates on the layout's stream)
+      if (layout)
+        for (let i = 2; i > 0; i--) {
+          const j = Math.floor(pick() * (i + 1));
+          [k[i], k[j]] = [k[j], k[i]];
+        }
+      return k;
+    })(),
   };
   const clearings: { x: number; z: number; r: number }[] = [];
   /** Force a disc to open grass: the halls' and veins' ground is never left to chance. */
@@ -225,6 +238,23 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
   place(polar(startR - 14, a + 0.22), 2, map.leys); // home ley stone: every layout
   place(polar(lakeR + L.leyR, a + sector * L.leyA), 2, map.leys); // contested, down by the shore
   place(polar(lakeR + L.lairR, a + sector * L.lairA), 3, map.lairs); // beside the rich vein
+  // Wellwright ruins: one of each kind per sector, clear of every other site
+  for (let k = 0; k < 3; k++) {
+    const want = polar(L.ruinR[k], a + sector * L.ruinA[k]);
+    for (const w of copies(want))
+      search: for (let r = 0; r < 14; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+            const tx = Math.round(w[0] - 1) + dx,
+              tz = Math.round(w[1] - 1) + dz;
+            if (!okSite(tx, tz, 2)) continue;
+            if ([...map.villages, ...map.leys, ...map.lairs, ...map.ruins].some((o) => Math.abs(o.tx - tx) < 9 && Math.abs(o.tz - tz) < 9)) continue;
+            map.ruins.push({ tx, tz, kind: L.ruinKinds[k] });
+            for (let z = tz - 3; z < tz + 5; z++) for (let x = tx - 3; x < tx + 5; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
+            break search;
+          }
+  }
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

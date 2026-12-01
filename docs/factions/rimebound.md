@@ -1,6 +1,6 @@
 # The Rimebound (`rime`)
 
-Owner: the Rimebound builder session. Status: designed, not built. Numbers here are starting points, written before the pacing pass as the other overrides are; once built, `src/core/defs.ts` holds them.
+Owner: the Rimebound builder session. Status: **built** (first pass, balance in progress; see *As built* below). `src/core/defs.ts` holds the numbers; the design below is the intent.
 
 > **They freeze the map, bleed you slowly, and eat the magic you spend.**
 
@@ -8,25 +8,32 @@ Owner: the Rimebound builder session. Status: designed, not built. Numbers here 
 
 ## Inspiration
 
-- **World lore:** the Cold, the Unfired and the Mouths, and the sky-skin that thins over high places and wherever much magic is spent ([WORLD §6](../lore/WORLD.md#6-the-cold-outer-threats)). Ley storms as Thurl fighting the Cold.
-  - From the *He Who Fights with Monsters*-inspired layer: things from outside the world that want in (our Cold, never "astral"), power taken at a terrible price, and the dry joke told while the building burns. They named themselves after what they gave away.
-- **RTS games it borrows from:**
-  - **StarCraft's Zerg creep** (rime).
-  - **They Are Billions** attrition.
-  - **Age of Mythology's** myth units paid in favour (the Mouth's Hand).
-  - **Dungeon Keeper's** slap (the Speaker's Slap).
-- **Touchstones:**
-  - The wendigo: a hunger born of famine winters.
-  - Fimbulwinter, Dante's frozen ninth circle, and Andersen's *Snow Queen* (a heart turned to ice).
-  - Lovecraft's high cold places, where something older waits.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
+
+- **Outer powers pressing on the world:** the Cold, the Unfired and the Mouths behind the sky-skin (never "astral"). The Rimebound are what happens when a people opens the door from the inside.
+- **Power through a bargain with something greater:** they take no essences. Each rank is something more **given** to the Mouth: warm, frosted, rimed, hollowed, sunless, the Mouth's own. They are named for what they gave.
+- **Things from outside wearing the world:** the Unfired put on what they find: a dead troll (the Wearer), a jaw (the Cold Maw).
+- **Magic spent thins the world:** the Thinning is our version of power use having a cost to reality itself, and the Rimebound feed on it.
+- **Gods at war with outer things:** Thurl's ley storms are his fight with the Cold, which is why storms burn them.
+- **Dry humour in dark places:** "Your fire is very bright. Thank you."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **StarCraft's Zerg creep** (rime).
+- **They Are Billions** attrition.
+- **Age of Mythology's** myth units paid in favour (the Mouth's Hand).
+- **Dungeon Keeper's** slap (the Speaker's Slap).
 
 ## Lore fit
 
-Above the Gnash's Cold Stair the sky-skin is thinnest. In the third winter of a famine, the clans of the **White Stair** let a Mouth in. It kept them alive by taking the warmth they would have died of losing. They don't eat, sleep or hurry.
+Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the third winter of a famine, the **White Stair** (the Gnash's seventh clan) climbed to the top and let a Mouth in. It kept them alive by taking the warmth they would have died of losing. They don't eat, sleep or hurry; they are alive, not undead. Warmth hurts them now, which is why they build no ley wells: a well is a bonfire.
 
-- **The Tuskborn** knew them as cousins, and now leave a coin for Kesk when they pass the Stair.
-- **They want** the Vale's aether *spent*: every spell thins the sky, and their Mouth is waiting.
-- **They hate** Thurl, the storm god who keeps the sky closed, and so they hate ley storms.
+- **The Tuskborn** knew them as kin, and now leave a coin for Kesk at the foot of the Stair.
+- **They want** the Vale's aether *spent*: every spell thins the sky, and their Mouth is waiting. The Mouth has promised that when it comes through it will give back everything they gave. They know it might be lying. They are waiting to see.
+- **They hate** Thurl, the storm god who keeps the sky closed, and so they hate ley storms; and the Wellwrought, who would seal the wells and starve the Thinning.
+- **The Cairn** is a stone the Mouth keeps its hold through, not a larder: they don't eat. Tooltips say it "keeps" four more, never "feeds".
 
 ## Core mechanics (`src/core/Rime.ts`)
 
@@ -54,13 +61,13 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. In the third winter of a 
 | `wearer` (new) | Wearer | An Unfired wearing a dead troll: 500 hp, armour 4, slow. Rime forms under it (radius 2), so they can build forward. |
 | `air`, `scout`, `sapper` | Rime Wraith, White Crow, Cold Seed | Shared stats. |
 
-**Buildings and defences.** Barrow → Deep Barrow → Throne of Rime; Cairn (`farm`: the Mouth feeds them through it); Frost Pit (`mineworks`); Long Hall (`barracks`); Shard Cutter (`mill`); Cold Forge (`smith`); Hound Barrow (`stables`); Choir Stair (`arcane`); Wraith Roost (`aviary`); Maw Pit (`workshop`). No `leywell`, no `chapel`.
+**Buildings and defences.** Barrow → Deep Barrow → Throne of Rime; Cairn (`farm`: the Mouth keeps them through it); Frost Pit (`mineworks`); Long Hall (`barracks`); Shard Cutter (`mill`); Cold Forge (`smith`); Hound Barrow (`stables`); Choir Stair (`arcane`); Wraith Roost (`aviary`); Maw Pit (`workshop`). No `leywell`, no `chapel`.
 - **Rime Spire** (`tower`): spreads rime and fires a chilling bolt at range 6.
 - **Ice Wall** (`wall`): cheap and only buildable on rime; it loses hp in a storm.
 
 ## Champion: Hild Who Gave the Sun
 
-Blaze rank, a walking rime source (radius 3). **Long Winter:** every foe within 3 tiles is Frozen for 3 s.
+Gold rank, a walking rime source (radius 3). **Long Winter:** every foe within 3 tiles is Frozen for 3 s.
 
 ## Ultimate: the Mouth's Hand (Age of Mythology)
 
@@ -95,6 +102,37 @@ Its own plan file beside `src/ai/WildAI.ts`:
 - **Palette:** bone-white and frost-violet, with black hollows where faces should be. Faction colour pale violet `0x8f8ac8`, accent ice `0xe6f0f5`.
 - **Silhouettes:** tall, thin and spiked; hooded figures with icicle crowns. Rime is a blue-white crust on the terrain.
 - **Voice:** quiet and slow, never cruel on purpose ("We are patient." "It is warmer there."). Clicked too often, a Pale Hand says "…" and then, on the tenth click, "We are patient. You are not." Names keep what they had and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names. The player is **the Speaker**.
+
+## As built
+
+Where it lives:
+- **Mechanics:** `src/core/Rime.ts` (the grid, chill and Frozen, the Thinning and favour, storms, Whiteout, the spells, the Hand, the Slap). Tunables are in its `RIME` table.
+- **Hooks:** `Game` (spawn, tick, state hash, deaths, placement, targeting, per-side vision, iced wells, hounds in pairs); `Unit` (chill and Frozen fields, speed, attack rate, `def.spells`); `Entity.damage`; `Building.updateTower`; `Combat.cast`; two commands (`callHand`, `slap`).
+- **AI:** `src/ai/RimeAI.ts`, hooked into `AI.ts` the way `WildAI` is.
+- **Art:** `src/pixel/rimeUnits.ts` and `src/pixel/hero/rime.ts`. The crust on the ground is `src/render/RimeOverlay.ts`, a plane over the terrain fed one texel per tile from the grid, so the terrain painter never repaints for rime.
+- **Shared:** `src/core/announce.ts` (the "seen by all" announcement).
+
+**The grid.** It's a per-tile cover count plus an owner. Each source grows or shrinks one ring of tiles per step, and a walker lays its disc down and leaves a 20 s thaw trail. Nothing scans the whole grid. Perf with 400 units fighting and two Rimebound bases of eight spires each spreading (headless, the dev box under heavy load): **1.2–1.7 ms a step on average**, against 1.7–2.0 ms for Lionguard vs Tuskborn with the same armies. `Rime.tick` itself costs **0.004–0.011 ms a step**.
+
+**Whiteout in the sim.** Nobody picks a target across a cloud's edge, and towers inside fall silent. In lockstep, per-side vision from inside a cloud is clipped to it, and nobody outside sees in unless they have someone inside.
+
+**Where it differs from the design above (balance, 2026-11-30):**
+- **Tiers cost gold only:** Deep Barrow 2700 gold, Throne of Rime 4000 gold. With no ley wells their aether is the Thinning's, and the AI's 200-aether keep reserve froze its whole economy.
+- **Whitesinger:** 900 gold + 60 aether.
+- **A ley storm melts rime back to two rings around each standing source, not to nothing.** At one tile every 4 s, a raging storm melted a whole base in under half a minute, then burned everything at home, workers and 45-hp hounds included.
+- **The Cold Maw comes from the Maw Pit** (`workshop`), with the Wearer, so the Long Hall trains only Frostbitten, Rime Archers and Barrow Hounds. The Maw bites the living for a quarter of what it takes from walls.
+- **Barrow Hounds:** 500 gold a pair, 1 supply each.
+- **Rime Spire:** 650 gold + 100 aether, range 6, a 6/8 chilling bolt every 1.6 s.
+- **Ice Wall:** 40 gold.
+- **The Mouth's Hand's grasp is its blow,** every 5 s at melee reach (the design's 1.5 tiles is about one).
+- **The Slap:** +50% speed for 5 s, 5% hp, every 20 s per unit.
+- **The Rime Wraith** flies on the shared flyer art for now.
+
+**Balance log** (AI vs AI, normal, 24 games a matchup, `tools/balance.mjs --fa rime,<f> --max 50 --seed0 100`):
+
+| Step | vs Lionguard | vs Tuskborn | vs Thornwild | vs Wellwrought | vs Companies |
+|---|---|---|---|---|---|
+| First pass (storms melt to nothing) | 0–23, 1 timeout | | | | |
 
 ## Open questions
 

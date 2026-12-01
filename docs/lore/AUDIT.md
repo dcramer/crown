@@ -24,7 +24,7 @@ The words the whole game rests on. Each was weighed against alternatives.
 |---|---|---|
 | **Ley storm** | **Keep** | "Ley" is the lore's own word for the cracks aether rises through (WORLD §2). It ties the storm to the ley stones, ley wells and ley crystals, so the player learns one word for one system and a storm that doubles the wells' pay makes sense on sight. The alternatives tried (Skyfire, Kilnstorm, Thurl's Wrath, the Sky-War) are more colourful but hide the link, or depend on lore nobody reads mid-game. The flavour goes in the text instead: the storm is the storm god fighting the Cold, which is why towers shoot wild. |
 | **Ley stones, ley well, the ley** | **Keep** | Same family. "Ley" reads as old-world folklore, which suits the Wellwrights' stones. |
-| **Aether** | **Keep** | The lore's raw magic, and now also the caster's pool (mana is gone). A Kiln-flavoured word ("heat", "firing") would collide with fire spells and "Ember" rank. |
+| **Aether** | **Keep** | The lore's raw magic, and now also the caster's pool (mana is gone). A Kiln-flavoured word ("heat", "firing") would collide with the fire spells. |
 | **Gold** | **Keep** | |
 | **Supply** | **Keep**, and finish the switch | Food is gone from the HUD; the info panel and the tutorial still said "food" (fixed below). |
 | **The Sundered Vale** | **Keep** | The lore was built around it. |

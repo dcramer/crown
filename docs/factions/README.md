@@ -60,9 +60,9 @@ The rules that matter most:
 - **Balance:** 24-game balance runs (`tools/balance.mjs`) against every other people.
 
 **Shared pieces** land once, in small shared helpers rather than a faction module. The session that first needs one writes it and notes its home here:
-- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in);
+- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in): **`src/core/announce.ts`** (`announce(g, { x, z, text, textFor?, reveal?, r? })`: every side's line, a minimap ping, and a per-side reveal kept in `Sites.sights`);
 - a fire tag on damage (the Great Tusker, Old Rowan);
-- items on a unit (Nell).
+- items on a unit (Nell): **`src/core/items.ts`** (`g.items`: `give`, `has`, `of`, `keep`/`collect` for a strongroom; a carrier's items drop where it falls and the first unit over one takes it).
 
 **Build order:**
 1. Plumbing: the three new ids in every `Record<Faction, …>` table, the menu, and the shared AI as fallback.
@@ -83,9 +83,8 @@ Owner, status.
 Play style.
 
 ## Inspiration
-- World lore (links into docs/lore/, and the He Who Fights with Monsters-inspired ideas it uses)
-- RTS games it borrows from
-- Touchstones (historical, mythic, literary)
+### Lore: from docs/lore/ and the He Who Fights with Monsters ideas it recasts (WORLD §10)
+### Systems: the RTS games whose mechanics it parodies (mechanics only, never text)
 
 ## Lore fit (where it sits in WORLD.md's history, what it wants, who it hates)
 ## Core mechanics (economy; night, magic and map twists)

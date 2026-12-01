@@ -37,7 +37,7 @@ class Grid {
   live: Building[] = [];
   /** Whether each building sits inside the live nodes' reach (cleared with `live`). */
   readonly covered = new Map<Building, boolean>();
-  /** Ashlar's pyre puts the whole grid out until this time. */
+  /** Ashlar's shattering puts the whole grid out until this time. */
   darkUntil = -1;
   /** When Ashlar last fell (she can be re-woken four minutes later). */
   ashlarFell = -1e9;
@@ -283,7 +283,7 @@ export function soak(u: Unit, amount: number) {
 // ---------------------------------------------------------------------------
 // Councillor Ashlar, the Commander
 
-export const ASHLAR = { reach: 5, mend: 3, build: 4, pyre: 600, pyreReach: 5, dark: 90, rewake: 240, sluiceEvery: 20, sluiceLen: 5, sluiceWide: 2, sluiceHit: 400 };
+export const ASHLAR = { reach: 5, mend: 3, build: 4, burst: 600, burstReach: 5, dark: 90, rewake: 240, sluiceEvery: 20, sluiceLen: 5, sluiceWide: 2, sluiceHit: 400 };
 
 /** The last councillor starts the game on the field beside the Wellhouse. */
 export function wakeAshlar(g: Game, hall: Building) {
@@ -296,18 +296,18 @@ export function ashlarReady(g: Game, team: Team) {
   return g.time - gridOf(g, team).ashlarFell >= ASHLAR.rewake;
 }
 
-/** Ashlar falls and goes up as a pyre: everything near her burns, and her people's grid goes dark. */
-export function pyre(g: Game, u: Unit) {
+/** Ashlar falls and shatters: everything near her is caught in the burst, and her people's grid goes dark while her stone takes her back. */
+export function shatter(g: Game, u: Unit) {
   if (u.faction !== 'well' || u.team === NEUTRAL) return;
   const gr = gridOf(g, u.team as Team);
   gr.ashlarFell = g.time;
   gr.darkUntil = g.time + ASHLAR.dark;
-  const r = ASHLAR.pyreReach * TILE;
+  const r = ASHLAR.burstReach * TILE;
   for (const e of g.spatial.query(u.pos.x, u.pos.z, r + 6)) {
     if (e === u || e.dead || (e instanceof Unit && (e.hidden || e.domain === 'air'))) continue;
-    if (e.distTo(u.pos.x, u.pos.z) <= r) e.damage(ASHLAR.pyre, u);
+    if (e.distTo(u.pos.x, u.pos.z) <= r) e.damage(ASHLAR.burst, u);
   }
-  for (const t of g.teams()) g.notify(t, t === u.team ? 'Ashlar has fallen: the grid is dark' : 'Councillor Ashlar burns', t === u.team ? 'bad' : 'good');
+  for (const t of g.teams()) g.notify(t, t === u.team ? 'Ashlar has shattered: the grid is dark' : 'Councillor Ashlar shatters', t === u.team ? 'bad' : 'good');
   u.aimPoint(tmp);
   if (g.fog.isVisible(u.pos.x, u.pos.z) || u.team === g.localTeam) {
     g.fx.explosion(tmp, 3);

@@ -11,8 +11,8 @@ import { GROUND, gradeStamp } from './terrainPalette';
 import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
 
-const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter', 'wagon', 'troll', 'warg'];
-const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'grove', 'thicket'];
+const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter', 'wagon', 'pedlar', 'troll', 'warg'];
+const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'grove', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
 
 /**
  * Debug sheet of painted sprites on grass.
@@ -25,7 +25,7 @@ export function pixelPreview(container: HTMLElement) {
   const q = new URLSearchParams(location.search);
   const scale = Number(q.get('scale') ?? 3);
   const fq = q.get('f') ?? 'both';
-  const factions: Faction[] = fq === 'both' ? ['crown', 'horn'] : [fq as Faction];
+  const factions: Faction[] = fq === 'both' ? ['crown', 'horn'] : (fq.split(',') as Faction[]);
   const list = <T extends string>(v: string | null, all: T[]): T[] => (!v ? [] : v === 'all' ? all : (v.split(',') as T[]));
   const units = list(q.get('u'), ALL_UNITS);
   const blds = list(q.get('b'), ALL_BUILDINGS);
@@ -150,6 +150,12 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('horn', 'melee', 0),
     unit('horn', 'cavalry'),
     unit('crown', 'siege'),
+    unit('rime', 'melee', 0),
+    unit('rime', 'worker', 0),
+    unit('rime', 'cavalry'),
+    unit('rime', 'siege'),
+    unit('rime', 'wearer'),
+    unit('rime', 'hild', 0),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -163,6 +169,9 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('crown', 'hall'),
     bld('horn', 'farm'),
     bld('crown', 'barracks'),
+    bld('rime', 'farm'),
+    bld('rime', 'hall'),
+    bld('rime', 'tower'),
   ];
   const ground = 120;
   let W = 8;

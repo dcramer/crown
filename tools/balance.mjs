@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * Balance runner: AI-vs-AI games through `/?sim` (src/sim.ts), headless, one game per page with
- * several pages at once, on fixed seeds, so a before/after of a pacing change plays the very same
- * games. Prints one JSON line per game as it finishes, then a summary line.
+ * Balance runner: AI-vs-AI games through `/?sim` (src/sim.ts), headless, on several pages at once.
+ * Each page loads once (baking the art once) and is then handed game after game (`simPlay`). Seeds
+ * are fixed, so a before/after of a pacing change plays the very same games. Prints one JSON line
+ * per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--jobs N] [--url http://localhost:5206] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--jobs N] [--url http://localhost:5206] [--quiet]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
- * is the same game in every run with the same flags. `--url` points at any server (a dev server
+ * is the same game in every run with the same flags. The seed also draws the game's map layout
+ * (since 0aa525d, so numbers recorded before it don't compare); `--layout n` plays every game on
+ * layout n instead (0 is the classic map). `--url` points at any server (a dev server
  * running a baseline worktree, say); without it the runner serves dist/ (run `npm run build` first).
  * `--jobs` defaults to one less than the number of cores.
  *
@@ -32,6 +35,7 @@ const diff = flag('--d', 'normal');
 const vs = flag('--vs', null);
 const max = Number(flag('--max', 60));
 const seed0 = Number(flag('--seed0', 100));
+const layout = flag('--layout', null);
 const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', Math.max(1, availableParallelism() - 1)))));
 const quiet = args.includes('--quiet');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
@@ -49,29 +53,46 @@ let failed = false;
 async function worker() {
   // one context per worker: its own renderer process, so the pages really run in parallel
   const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
-  const page = await ctx.newPage();
+  let page = null;
   let pageError = null;
-  page.on('pageerror', (e) => (pageError = e.message));
+  const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
   while (next < games) {
     const i = next++;
-    pageError = null;
-    const q = new URLSearchParams({ sim: '1', first: String(i), seed0: String(seed0), fa, d: diff, max: String(max) });
-    if (vs) q.set('vs', vs);
     const start = Date.now();
-    await page.goto(`${base}/?${q}`);
-    // poll rather than waitForFunction, so a page error ends the wait at once
-    while (!pageError) {
-      const done = await page.evaluate(() => window.simResults?.length === 1).catch((e) => (pageError = String(e.message ?? e)));
-      if (done === true) break;
-      await new Promise((r) => setTimeout(r, 500));
+    let r = null;
+    try {
+      if (!page) {
+        // first game: load the page (the art is baked once per page), which plays game i
+        page = await ctx.newPage();
+        pageError = null;
+        page.on('pageerror', (e) => (pageError = e.message));
+        const q = new URLSearchParams({ sim: '1', first: String(i), seed0: String(seed0), fa, d: diff, max: String(max) });
+        if (vs) q.set('vs', vs);
+        if (layout !== null) q.set('layout', layout);
+        // a loaded machine can take a while to serve and parse the bundle
+        await page.goto(`${base}/?${q}`, { timeout: 180_000 });
+        // poll rather than waitForFunction, so a page error ends the wait at once
+        while (!pageError) {
+          const done = await page.evaluate(() => window.simResults?.length === 1);
+          if (done === true) break;
+          await new Promise((res) => setTimeout(res, 500));
+        }
+        if (!pageError) r = (await page.evaluate(() => window.simResults))[0];
+      } else {
+        // later games reuse the page: no reload, no re-baking
+        r = await page.evaluate((i) => window.simPlay(i), i);
+      }
+    } catch (e) {
+      pageError ??= String(e.message ?? e).split('\n')[0];
     }
-    if (pageError) {
+    if (pageError || !r) {
       failed = true;
-      log(`game ${i}: page error: ${pageError}`);
+      log(`game ${i}: ${pageError ?? 'no result'}`);
+      // start the next game on a fresh page
+      await page?.close().catch(() => {});
+      page = null;
       continue;
     }
-    const r = (await page.evaluate(() => window.simResults))[0];
-    const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
     const line = {
       i: r.index,
       seed: r.seed,
@@ -107,6 +128,7 @@ const summary = {
   vs,
   max,
   seed0,
+  layout: layout === null ? 'per seed' : Number(layout),
   meanMinutes: r2(mean),
   medianMinutes: r2(median),
   in20to35: inWindow,

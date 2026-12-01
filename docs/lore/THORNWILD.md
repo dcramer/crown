@@ -25,6 +25,8 @@ bound together by old promises:
 - **The wood itself**: old trees that wake when called, and stumps that walk.
 
 Their heartland is **the Hush**, a forest south of the Vale so old and deep that sound dies in it.
+It is the oldest **fold** in the world (WORLD §4): bigger inside than out, and nobody who walks in
+comes out where they expected.
 But the Thornwild are not *from* somewhere the way the other two peoples are. Every wood is
 theirs, and the Vale's woods (which belt its edges and fill its gaps) were Thornwild long before
 the Lionguard or the Tuskborn arrived.
@@ -54,7 +56,9 @@ The Thornwild don't tell the story of the Sundering. They were there. Their drui
 **Wellwrights** were their own kin: wildfolk who chose stone over root, built the ley stones, and
 tried in the end to drink the Vale dry. To the Thornwild the Swell is the world healing, and the
 two kingdoms fighting over the wells look exactly like the Wellwrights did. *(A good reveal for a
-campaign. Don't spend it in a tooltip.)*
+campaign. Don't spend it in a tooltip.)* The Undrunk, the Wellwrights who refused to drink, are
+awake again as the **Wellwrought** ([WELLWROUGHT.md](WELLWROUGHT.md)). Both peoples know they are
+kin. Neither brings it up.
 
 ## How they wage war
 
@@ -79,9 +83,9 @@ The Lionguard own the day and the Tuskborn own the night. The Thornwild own **th
 | `worker` | **Seedtender** | Wildfolk who plant and tend. They sow buildings and work the rootdelves and moonwells. |
 | `melee` | **Briarkin** | Wildfolk in bark armour with thorned clubs. Patient; never the first to swing. |
 | `ranged` | **Thorn Archer** | Shoots thorn-headed arrows from living yew bows. Becomes a **Glade Stalker** with Stalker Training. |
-| `cavalry` | **Elk Rider** | Antlered wildfolk on great elk. After **The Wild Hunt** they ride as **Wild Hunters**: Brand rank, sworn at the Standing Stones, and able to call Entangle. |
+| `cavalry` | **Elk Rider** | Antlered wildfolk on great elk. After **The Wild Hunt** they ride as **Wild Hunters**: Silver rank, sworn at the Standing Stones, and able to call Entangle. |
 | `siege` | **Stoneroot** | An ancient walking stump that throws stones it pulls out of the ground. Slow, unbothered. |
-| `caster` | **Druid** | Greenwood (Ember-rank) keepers of the grown magic: **Entangle** (roots hold every foe in the area), **Thicket** (a wall of thorns across a path or bridge for half a minute), **Wild Growth** (green light that mends allies). |
+| `caster` | **Druid** | Greenwood (Bronze-rank) keepers of the grown magic: **Entangle** (roots hold every foe in the area), **Thicket** (a wall of thorns across a path or bridge for half a minute), **Wild Growth** (green light that mends allies). |
 | `air` | **Moss Drake** | A drake that sleeps half the year under moss and fights the other half. |
 | `sapper` | **Rotbloom** | A walking fungus that bursts in a cloud of spores. Nobody volunteers; it volunteers itself. |
 | `scout` | **Night Owl** | A lantern-eyed owl that sees hidden things. |
@@ -128,11 +132,11 @@ The Thornwild count ranks the way you count a tree's age:
 | Common | Thornwild |
 |---|---|
 | Unlit | **unrooted** |
-| Spark | **sapling** |
-| Ember | **greenwood** |
-| Brand | **oakheart** |
-| Blaze | **old growth** |
-| Pyre | **heartwood** |
+| Iron | **sapling** |
+| Bronze | **greenwood** |
+| Silver | **oakheart** |
+| Gold | **old growth** |
+| Diamond | **heartwood** |
 
 - An essence is a **seed**. Awakening is **rooting**: the seed is pressed into the palm and the
   bearer waits, sometimes for days, until it takes.
@@ -141,7 +145,7 @@ The Thornwild count ranks the way you count a tree's age:
 
 ## Heroes and notable people
 
-- **The Green Warden** (hero, `warden`): an old-growth (Blaze-rank) druid who can call the
+- **The Green Warden** (hero, `warden`): an old-growth (Gold-rank) druid who can call the
   forest awake (Wake the Wood). The current Warden is a dryad wed to an alder, who gave her name to the Hush in exchange
   for the title and answers only to "Warden". When asked what she was called before, she says it
   was something short.

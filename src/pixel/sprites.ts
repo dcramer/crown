@@ -3,6 +3,7 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
+import { WORLD } from '../world/GameMap';
 import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
@@ -278,7 +279,8 @@ function unitShadow(w: number, team: number) {
   let tex = unitShadowTexs.get(team);
   if (!tex) {
     const p = new Pix(14, 6);
-    if (team !== NEUTRAL) p.ellipse(7, 3, 7, 3, (TEAM_RAMPS[team] ?? TEAM_RAMPS[0])[3]);
+    // (the rim a step brighter than the ramp's middle, so it still reads once the night grade darkens it)
+    if (team !== NEUTRAL) p.ellipse(7, 3, 7, 3, (TEAM_RAMPS[team] ?? TEAM_RAMPS[0])[4]);
     p.ellipse(7, 3, team !== NEUTRAL ? 6 : 7, team !== NEUTRAL ? 2.2 : 3, 0x0c2410);
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);
@@ -290,6 +292,59 @@ function unitShadow(w: number, team: number) {
 }
 
 const UNIT_LIFT = 1.08;
+
+/**
+ * Canopy x-ray. The trees are baked into the terrain, so a unit among them is always drawn over the
+ * crowns and reads as standing on the treetops. When a unit's feet are under canopy, the pixels whose
+ * view ray lands on canopy are drawn as a 50% art-pixel checker, so it reads as walking under the
+ * trees; a unit in front of a wood (feet in the open) draws whole. The mask comes from the terrain
+ * painter (`terrain.canopyTex`: R8, 1 under a crown or trunk, UV = world xz / WORLD); until it is set,
+ * nothing changes.
+ */
+const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
+export function setCanopyTexture(t: THREE.Texture | null) {
+  canopyU.uCanopy.value = t;
+}
+/** The unit body shader: canopy x-ray (land units, `xr` 1) and the hit-confirm flash (`flash.value` 0..1). */
+function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, flash: { value: number }, dead: { value: number }) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCanopy = canopyU.uCanopy;
+    sh.uniforms.uFeet = { value: feet };
+    sh.uniforms.uXray = { value: xr };
+    sh.uniforms.uFlash = flash;
+    sh.uniforms.uDead = dead;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uFeet;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+  vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  vec3 fw = (modelMatrix * vec4(uFeet, 0.0, 1.0)).xyz;
+  // the camera's forward ray, followed from this pixel down to the ground at the unit's feet
+  vec3 cd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  vec3 g = wp - cd * ((wp.y - fw.y) / min(cd.y, -0.05));
+  vGround = g.xz;
+  vFoot = fw.xz;`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace(
+        '#include <alphatest_fragment>',
+        `#include <alphatest_fragment>
+  {
+    vec2 uvF = vFoot / ${WORLD.toFixed(1)};
+    vec2 uvG = vGround / ${WORLD.toFixed(1)};
+    if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+    // hit confirm: the whole silhouette in bone-white for a frame
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
+    // the fallen settle toward the warm ink, lifting the darkest pixels rather than multiplying to black
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.55);
+  }`,
+      );
+  };
+  // one program for every unit, whether or not the mask is set yet (an unset sampler reads 0)
+  mat.customProgramCacheKey = () => 'unit-xray';
+}
 
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
@@ -330,6 +385,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(body);
   let shadow: THREE.Mesh | null = null;
   let base: THREE.Mesh | null = null;
+  const flashU = { value: 0 },
+    deadU = { value: 0 };
+  let flashLeft = 0,
+    flashAt = -1e9;
+  xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y), domain === 'land' ? 1 : 0, flashU, deadU);
   if (domain === 'land') {
     base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
     base.position.set(0.1, -0.05, -0.01);
@@ -373,6 +433,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(muzzle);
   let heading = 0;
   let walkT = 0;
+  let deadT = 0;
   const height = Math.max(1.2, (spec.ay - 2) / PPU);
   return {
     root,
@@ -381,7 +442,16 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     muzzle,
     emitters: [],
     flying: domain === 'air',
+    // presentation only: one frame of bone-white on a hit, at most every 150 ms so massed fire can't strobe
+    flash() {
+      const now = performance.now();
+      if (now - flashAt < 150) return;
+      flashAt = now;
+      flashLeft = 1;
+    },
     animate(dt: number, a: Anim) {
+      flashU.value = flashLeft > 0 ? 1 : 0;
+      if (flashLeft > 0) flashLeft--;
       heading = root.rotation.y;
       root.rotation.set(0, 0, 0);
       const row = dirOf(heading);
@@ -389,8 +459,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         f = 0;
       if (a.dead > 0 && lay.map.die) {
         action = 'die';
-        // the fallen lose their team base (a ring under a corpse read as a living man)
+        // the fallen lose their team base (a ring under a corpse read as a living man), and sink
+        // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
+        deadT += dt;
+        deadU.value = Math.min(1, Math.max(0, deadT - 0.6) / 2.5);
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';

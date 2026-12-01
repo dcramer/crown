@@ -1,5 +1,6 @@
 import '@fontsource/cinzel/600.css';
-import { installUiSounds, openSettings, showLoading } from './ui/dialogs';
+import { installUiSounds, showLoading } from './ui/dialogs';
+import { mountTitle } from './ui/title';
 import { clearLayers, pushLayer } from './ui/layer';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -10,13 +11,12 @@ import './style.css';
 import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
-import { portrait } from './ui/icons';
 import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
 import { buildTag } from './build';
 import { NetSession } from './net/session';
 import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
-import { Lobby, newRoomCode, playerName } from './ui/Lobby';
+import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
 
 const app = document.getElementById('app')!;
@@ -56,7 +56,7 @@ async function show(next: Screen) {
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? mountTitle() : next.to === 'room' ? mountRoom(next.code) : await mountPlay(next.opts, next.session, my);
+    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code) : await mountPlay(next.opts, next.session, my);
   } catch (e) {
     console.error(e);
     return showBroken(e);
@@ -78,6 +78,16 @@ function showBroken(e: unknown) {
 }
 
 shell.toTitle = () => void show({ to: 'title' });
+
+const title = () =>
+  mountTitle(app, {
+    play: (opts) => void show({ to: 'play', opts }),
+    room: (code) => void show({ to: 'room', code }),
+    started: (game) => {
+      installUiSounds(() => game.sound);
+      unlockSound(game);
+    },
+  });
 // the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
 shell.again = () => void show(last.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' });
 
@@ -172,7 +182,21 @@ function mountRoom(code: string): Unmount {
   session.onStart = (s) => {
     handedOff = true;
     const sides = s.seats.map((x) => x.faction);
-    void show({ to: 'play', opts: { faction: sides[0], enemyFaction: sides[1], sides: sides.length > 2 ? sides : undefined, difficulty: 'normal', spectate: false, online: true, seed: s.seed, layout: s.layout, localTeam: session.team }, session });
+    const opts: GameOptions = {
+      faction: sides[0],
+      enemyFaction: sides[1],
+      sides,
+      alliances: s.seats.map((x) => x.alliance),
+      // computer seats run on every machine alike (lockstep)
+      ai: s.seats.map((x) => x.ai ?? null),
+      difficulty: 'normal',
+      spectate: false,
+      online: true,
+      seed: s.seed,
+      layout: s.layout,
+      localTeam: session.team,
+    };
+    void show({ to: 'play', opts, session });
   };
   return () => {
     lobby.close();
@@ -180,158 +204,6 @@ function mountRoom(code: string): Unmount {
       session.close();
       delete (window as unknown as Record<string, unknown>).net;
     }
-  };
-}
-
-function mountTitle(): Unmount {
-  // living backdrop: the AIs fight it out behind the title
-  const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
-  game.rig.zoom = 70;
-  let t = 0;
-  // drift slowly over the land around the first seat of power: revealed (fog-of-war static made a
-  // black backdrop) and in the part of the map the terrain paints first
-  game.revealMap(true);
-  const seat = game.players[0].buildings[0];
-  const cx = seat ? seat.cx + 30 : 256,
-    cz = seat ? seat.cz - 10 : 256;
-  game.run((dt) => {
-    t += dt;
-    game.rig.lookAt(cx + Math.sin(t * 0.03) * 40, cz + Math.cos(t * 0.021) * 30);
-  });
-  installUiSounds(() => game.sound);
-  unlockSound(game);
-  game.simulate(60);
-  const el = document.createElement('div');
-  el.className = 'title';
-  let faction: Faction = 'crown';
-  let diff: GameOptions['difficulty'] = 'normal';
-  /** The opponent: a named people, or any of the others. */
-  let foe: Faction | 'any' = 'any';
-  const card = (f: Faction, blurb: string) =>
-    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'horn' ? 1 : 0)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
-  el.innerHTML = `
-    <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
-    <div class="logo">Crown</div>
-    <div class="tagline">The War for the Sundered Vale</div>
-    <div class="menu-panel">
-      <div class="factions">
-        ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
-        ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
-        ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
-        ${card('well', "The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink.")}
-        ${card('rime', 'The White Stair clans, who gave their warmth to the Cold: patient, quiet, and the ground freezes where they stand.')}
-        ${card('coin', "Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset.")}
-      </div>
-      <div class="skirmish">
-        <div class="sk-opts">
-          <div class="opts"><span class="lbl">Against</span>
-            <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
-          </div>
-          <div class="opts"><span class="lbl">Difficulty</span>
-            <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
-          </div>
-        </div>
-        <button class="go">Begin<br/>Skirmish</button>
-      </div>
-      <div class="menu-actions">
-        <button class="mp">Multiplayer</button>
-        <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
-        <button class="watch" title="Two AIs fight it out, with these peoples and this difficulty">Watch a Battle</button>
-        <button class="codex-btn" title="Every people, unit, building and spell, and the lore of the Vale">Codex</button>
-        <button class="settings-btn">Settings</button>
-        <button class="about-btn" title="Credits and build">About</button>
-      </div>
-      <div class="mp-panel hidden">
-        <button class="mp-new">Create a Game</button>
-        <span>or join</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false"/><button class="mp-join">Join</button>
-      </div>
-    </div>
-    <div class="build-tag">${buildTag}</div>
-    <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
-  document.body.appendChild(el);
-  // key art: each faction's seat of power with its champion, drawn from the game's own sprites
-  void Promise.all([import('./pixel/sprites'), import('./pixel/palette')]).then(([sp, pal]) => {
-    // same colour grade as the game view, so team cyan reads as Crown blue
-    const graded = (c: HTMLCanvasElement) => {
-      const ctx = c.getContext('2d')!;
-      const d = ctx.getImageData(0, 0, c.width, c.height);
-      for (let i = 0; i < d.data.length; i += 4) {
-        if (!d.data[i + 3]) continue;
-        const [r, g, b] = pal.grade(d.data[i], d.data[i + 1], d.data[i + 2]);
-        d.data[i] = r;
-        d.data[i + 1] = g;
-        d.data[i + 2] = b;
-      }
-      ctx.putImageData(d, 0, 0);
-      return c;
-    };
-    const put = (side: string, f: Faction, team: number, hall: string, champ: string) => {
-      const host = el.querySelector(`.keyart .${side}`)!;
-      const b = graded(sp.portraitCanvas('building', hall, f, team));
-      const u = graded(sp.portraitCanvas('unit', champ, f, team));
-      b.className = 'ka-hall';
-      u.className = 'ka-champ';
-      host.append(b, u);
-    };
-    put('crown', 'crown', 0, 'castle', 'cavalry');
-    put('horn', 'horn', 1, 'castle', 'cavalry');
-  });
-
-  el.querySelectorAll<HTMLElement>('.fcard').forEach((c) => {
-    c.onclick = () => {
-      faction = c.dataset.f as Faction;
-      el.querySelectorAll('.fcard').forEach((x) => x.classList.toggle('on', x === c));
-    };
-  });
-  el.querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => {
-    b.onclick = () => {
-      foe = b.dataset.e as Faction | 'any';
-      el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  });
-  el.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
-    b.onclick = () => {
-      diff = b.dataset.d as GameOptions['difficulty'];
-      el.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  });
-  const go = (spectate: boolean) => {
-    const others = ALL_FACTIONS.filter((f) => f !== faction);
-    const enemy: Faction = foe !== 'any' ? foe : others[Math.floor(Math.random() * others.length)];
-    void show({ to: 'play', opts: { faction, enemyFaction: enemy, difficulty: diff, spectate } });
-  };
-  el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
-  el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
-  el.querySelector<HTMLButtonElement>('.mp')!.onclick = () => el.querySelector('.mp-panel')!.classList.toggle('hidden');
-  const toRoom = (code: string) => {
-    localStorage.setItem('crown.faction', faction);
-    void show({ to: 'room', code });
-  };
-  el.querySelector<HTMLButtonElement>('.mp-new')!.onclick = () => toRoom(newRoomCode());
-  const codeIn = el.querySelector<HTMLInputElement>('.mp-code')!;
-  const join = () => {
-    const c = codeIn.value.trim().toUpperCase();
-    if (ROOM_RE.test(c)) toRoom(c);
-    else codeIn.classList.add('bad');
-  };
-  el.querySelector<HTMLButtonElement>('.mp-join')!.onclick = join;
-  codeIn.onkeydown = (e) => e.key === 'Enter' && join();
-  el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
-  // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
-  const codex = (link = '') => void import('./ui/codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction }));
-  const about = () => void import('./ui/about').then((m) => m.openAbout({ permalink: true }));
-  el.querySelector<HTMLButtonElement>('.codex-btn')!.onclick = () => codex();
-  el.querySelector<HTMLButtonElement>('.about-btn')!.onclick = about;
-  if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
-  else if (location.hash === '#about') about();
-  el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
-    // the guide is written for the Lionguard and the Tuskborn: the other peoples learn it as the Lionguard
-    const f: Faction = faction === 'horn' ? 'horn' : 'crown';
-    void show({ to: 'play', opts: { faction: f, enemyFaction: f === 'crown' ? 'horn' : 'crown', difficulty: 'easy', spectate: false, tutorial: true } });
-  };
-  return () => {
-    game.dispose();
-    el.remove();
   };
 }
 

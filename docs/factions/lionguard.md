@@ -8,26 +8,32 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's 
 
 ## Inspiration
 
-- **World lore.** The sworn army of Wendmere ([lore/LIONGUARD.md](../lore/LIONGUARD.md)). Aurel the Sworn Sun and Saint Wenna of the Wick ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)). Their magic is *learned* (magi) and *given* (paladins' oaths).
-  - From the *He Who Fights with Monsters*-inspired layer: essences taken by **kindling** at dawn (a *grace*), the five ranks (a Brand knight is "Ser"), gods who act through churches and their chosen, and power held "in trust" with a price (the Lion Knight chose to forget her mother's face).
-- **RTS games it borrows from:**
-  - **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
-  - **Age of Empires:** walls, towers and the monk (the Chapel Friar).
-  - **Supreme Commander:** the experimental raised in the field (the Colossus).
-  - **Warcraft II's humans:** the tower line and the paladin upgrade.
-- **Touchstones:**
-  - Anglo-Norman England: parish registers and "Ser"; Hundred Years' War longbowmen behind a hedge of bills.
-  - Cathedral-building guilds and saints' relics carried to war.
-  - Arthurian oath-knights, with the shine worn off.
-  - Lantern guilds and night watches.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/LIONGUARD.md](../lore/LIONGUARD.md).
+
+- **Essences and awakening:** a *grace* swallowed at a dawn **kindling**. The houses match their children's essences like marriages, hoping for a **wedding**: the royal line's Lion and Oath wed into **Throne**.
+- **Ranks with a cost:** a Silver knight is "Ser" even if born a serf. Dame Isolde Varrow, the Lion Knight, is Gold rank and chose to forget her mother's face.
+- **Gods with churches and chosen:** paladins are Aurel's chosen, held to every word; the Chapel of Light is a rich, sincere, political church. Saint Wenna keeps the night watch.
+- **The coin of the awakened:** knights carry ley-crystal chips in a purse inside the mail, and the Chapel prices a healing in chips.
+- **Diamond saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
+- **Dry humour in dark places:** clicked too often, a Serf says "My lord has a great many fingers."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
+- **Age of Empires:** walls, towers and the monk (the Chapel Friar).
+- **Supreme Commander:** the experimental raised in the field by many builders (the Colossus).
+- **Warcraft II's humans:** the tower line and the paladin upgrade.
 
 ## Lore fit
 
 They came from the west to claim the Vale for the Crown, and to seal its wells under the Chapel so no one can repeat the Sundering ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)). They also want the Vale's essences and its gold, because Wendmere is broke.
 
-- **They hate** the Tuskborn: the night, borrowed dead, and drinking the Chapel's wells for "the dead's warmth".
-- **They distrust** the Wellwrought: the Chapel wants the same wells.
+- **The army hates** the Tuskborn: the night, borrowed dead, and drinking the Chapel's wells for "the dead's warmth".
+- **The Chapel hates** the Wellwrought more: they want the same wells, say they cut them in the first place, and call the Sworn Sun's wells "plumbing" ([lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md)).
 - **They despise** the Free Companies, and hire them anyway.
+- **They fear** the Rimebound, who have no use for the sun.
 
 ## Core mechanics
 
@@ -57,7 +63,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Champion and ultimates
 
-- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Blaze rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
+- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
 - **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
   - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
   - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.

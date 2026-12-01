@@ -43,8 +43,9 @@ import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
+import { CONTROLS, controlsHtml } from './controls';
 
-export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world';
+export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world' | 'controls';
 
 /** Where to open: a section, a people for the per-people sections, and an entry's key. */
 export interface CodexTarget {
@@ -76,6 +77,7 @@ const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: bo
   { id: 'sites', title: 'Sites', blurb: 'Places on the map worth fighting over.' },
   { id: 'vale', title: 'The Vale', blurb: 'The Sundered Vale, by name.' },
   { id: 'world', title: 'The World', blurb: 'The Kiln, the ley, the gods and the Cold.' },
+  { id: 'controls', title: 'Controls', blurb: 'Every key and click a commander needs.' },
 ];
 
 /** The parked navy stays out of the codex until it sails again. */
@@ -255,6 +257,7 @@ function spellEntry(f: Faction, s: SpellKey): Entry {
         ['Area', d.radius ? `${d.radius} tiles` : undefined],
         ['Target', { unit: 'a unit', enemy: 'an enemy', ally: 'an ally', ground: 'the ground' }[d.target]],
         ['Learned by', d.requires ? link('research', f, d.requires, RESEARCH_NAMES[f][d.requires]) : 'known from the start'],
+        ['Autocast', d.auto ? 'right-click its button to let it cast itself' : undefined],
       ]),
   };
 }
@@ -318,6 +321,8 @@ function entries(section: CodexSection, f: Faction): Entry[] {
       return places().map((p, i) => ({ key: String(i), title: p.name, sub: p.place, body: () => flav(p.flavour) }));
     case 'world':
       return worldSections().map((s, i) => ({ key: String(i), title: s.title, body: () => `<div class="cx-prose">${s.html}</div>` }));
+    case 'controls':
+      return CONTROLS.map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
   }
 }
 
@@ -389,7 +394,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     el.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => b.classList.toggle('sel', b.dataset.s === section));
     el.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.classList.toggle('sel', b.dataset.f === faction));
     el.querySelector<HTMLElement>('.cx-peoples')!.classList.toggle('off', !meta.perPeople);
-    el.classList.toggle('prose', section === 'world' || section === 'vale');
+    el.classList.toggle('prose', section === 'world' || section === 'vale' || section === 'controls');
     blurb.textContent = meta.blurb;
     list = entries(section, faction);
     grid.innerHTML = list

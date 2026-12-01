@@ -1,21 +1,30 @@
 import * as THREE from 'three';
+import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings } from './dialogs';
 import { GRID, powered } from '../core/Well';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
+import { CALLIN, RANKS } from '../core/Companies';
+import { ITEMS } from '../core/items';
+import { SKILLS } from '../core/Nell';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
-import { cmdIcon, glyph, portrait } from './icons';
+import { cmdIcon, glyph } from './icons';
+import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
+import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
 import { moveCmd, orderCmd } from '../core/Commands';
+import { drawWaypoints } from './Waypoints';
+import { controlsHtml } from './controls';
+import { pedlarCmds, pedlarSide } from './pedlarCard';
 
-interface Cmd {
+export interface Cmd {
   icon: string;
   title: string;
   key: string;
@@ -25,6 +34,11 @@ interface Cmd {
   reason?: string;
   run: () => void;
   level?: number;
+  /** Right-click: toggle the spell's autocast. */
+  alt?: () => void;
+  auto?: boolean;
+  /** A count badge (idle workers, army size). */
+  count?: number;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
@@ -34,6 +48,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: s
   return el;
 };
 
+/** The Thinning: a split in a pale sky. */
+const THIN_ICON = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#c8ccdc" stroke="#2a2838" stroke-width="2"/><path d="M14 5l4 7-3 4 4 6-3 6" fill="none" stroke="#5a3a9a" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const RES_ICON = {
   gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
   lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
@@ -50,8 +66,11 @@ export class HUD {
   private mctx: CanvasRenderingContext2D;
   private terrainImg!: HTMLCanvasElement;
   private terrainVer = -1;
+  private terrainAt = 0;
   private fogCanvas: HTMLCanvasElement;
   private fogImg: ImageData;
+  private fogCtx!: CanvasRenderingContext2D;
+  private fogTinted = false;
   private info: HTMLDivElement;
   private card: HTMLDivElement;
   private prodEl!: HTMLDivElement;
@@ -59,6 +78,8 @@ export class HUD {
   private cardBtns: HTMLButtonElement[] = [];
   private tbClock!: HTMLElement;
   private res: Record<'gold' | 'lumber' | 'oil' | 'food', HTMLSpanElement> = {} as never;
+  /** The Thinning (the Rimebound's favour), shown to every player while a Rimebound side plays. */
+  private thin: HTMLSpanElement | null = null;
   private status: HTMLDivElement;
   private msgs: HTMLDivElement;
   private menuEl: HTMLDivElement;
@@ -71,6 +92,11 @@ export class HUD {
   private miniT = 0;
   private miniDrag = false;
   private hoverCmd: Cmd | null = null;
+  private portrait = new LivePortrait();
+  /** When the last attack alert landed, for the minimap frame's red flash. */
+  private alertSeen = 0;
+  private alertFlash = 0;
+  private mmFrame!: HTMLDivElement;
   textLayer: HTMLDivElement;
 
   constructor(
@@ -80,6 +106,14 @@ export class HUD {
     const faction = game.players[game.localTeam].faction;
     document.body.classList.add(`theme-${faction}`);
     document.body.style.setProperty('--panel-tex', `url(${panelTexture(faction)})`);
+    // the one frame language (./hudArt.ts): a plate for boards, a slot for buttons and cells
+    for (const [k, v] of [
+      ['--hf-plate', plateFrame(faction)],
+      ['--hf-slot', slotFrame(faction)],
+      ['--hf-slot-hot', slotFrame(faction, true)],
+      ['--hf-crest', crest(faction)],
+    ])
+      document.body.style.setProperty(k, `url(${v})`);
     this.root = h('div', 'hud');
     document.body.appendChild(this.root);
     pixelizeHud(this.root);
@@ -90,7 +124,7 @@ export class HUD {
 
     // left console
     const con = h('div', 'console');
-    const mmFrame = h('div', 'mm-frame');
+    const mmFrame = (this.mmFrame = h('div', 'mm-frame'));
     this.mini = h('canvas', 'minimap');
     this.mini.width = this.mini.height = 256;
     this.mctx = this.mini.getContext('2d')!;
@@ -109,12 +143,22 @@ export class HUD {
         this.hoverCmd = null;
         this.renderStatus();
       };
-      b.oncontextmenu = (e) => e.preventDefault();
+      b.oncontextmenu = (e) => {
+        e.preventDefault();
+        const c = this.cmds[i];
+        if (c?.alt) {
+          this.game.sound.play('click');
+          c.alt();
+          this.cardKey = '';
+        }
+      };
       this.cardBtns.push(b);
       this.card.appendChild(b);
     }
     // the production list shares the info panel's cell (shown only while nothing is selected)
     con.append(mmFrame, this.info, this.prodEl, this.card);
+    // stepped shoulders join the raised wings to the bar, so the console reads as one cast piece
+    con.append(h('i', 'shoulder l'), h('i', 'shoulder r'));
     this.root.appendChild(con);
 
     // top bar
@@ -125,6 +169,13 @@ export class HUD {
       cell.appendChild(v);
       cell.title = k === 'gold' ? 'Gold, from mine works, hall tolls and village tribute (per second)' : k === 'oil' ? 'Aether, raw magic drawn from ley wells (per second)' : 'Supply: soldiers fed, out of soldiers you can feed';
       this.res[k] = v;
+      top.appendChild(cell);
+    }
+    if (this.game.rime.active) {
+      const cell = h('div', 'res res-thin', `<i>${THIN_ICON}</i>`);
+      this.thin = h('span', 'v', '0');
+      cell.appendChild(this.thin);
+      cell.title = "The Thinning: the Rimebound's favour, fed by every spell cast and every death on their rime. At 100 they can call the Mouth's Hand.";
       top.appendChild(cell);
     }
     // game clock at the left of the bar (WC2 leaves this strip bare; a clock earns the space)
@@ -144,7 +195,8 @@ export class HUD {
 
     this.fogCanvas = document.createElement('canvas');
     this.fogCanvas.width = this.fogCanvas.height = N;
-    this.fogImg = this.fogCanvas.getContext('2d')!.createImageData(N, N);
+    this.fogCtx = this.fogCanvas.getContext('2d')!;
+    this.fogImg = this.fogCtx.createImageData(N, N);
     this.bindMinimap();
     this.bindKeys();
     // dialogs pause a local game while they're open (./layer.ts)
@@ -198,12 +250,17 @@ export class HUD {
     const p = this.me;
     const sel = g.selection.filter((e) => !e.dead);
     const out: (Cmd | null)[] = Array(9).fill(null);
+    if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
 
     if (sel[0] instanceof Building) {
       const b = sel[0];
+      // several of a kind selected train as one: a button works while any of them has room
+      const bs = this.input.ownBuildings().filter((x) => x.built);
+      const room = Math.min(...bs.map((x) => x.queue.length), b.queue.length);
       if (!b.built) {
         out[8] = cancel(() => g.issue({ k: 'cancelBuild', b: b.id }), 'Cancel construction');
         return out;
@@ -218,7 +275,7 @@ export class HUD {
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
           desc: UNIT_DESC[uk],
-          enabled: missing.length === 0 && b.queue.length < 5,
+          enabled: missing.length === 0 && room < 5,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
           run: () => this.queue(b, 'unit', uk),
         };
@@ -235,8 +292,8 @@ export class HUD {
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
           cost: r.cost,
           desc: researchDesc(rk),
-          enabled: missing.length === 0 && b.queue.length === 0,
-          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : b.queue.length ? 'Busy' : undefined,
+          enabled: missing.length === 0 && room === 0,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
           run: () => this.queue(b, 'research', rk),
         };
       }
@@ -254,13 +311,28 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
-      if (b.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: b.id, i: b.queue.length - 1 }), 'Cancel last order');
+      // a Free Company's Counting House calls in the Second Bridge Company
+      if (b.key === 'castle' && b.faction === 'coin') {
+        const err = g.companies.callinError(p.team);
+        out[6] = { icon: glyph('callin'), title: 'Call in the Second Bridge Company', key: 'C', cost: { gold: CALLIN.cost, lumber: 0, oil: 0 }, desc: 'Eight Silver-rank sellswords and two arbalests march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums. Once every six minutes.', enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
+      }
+      // a Free Company's camp packs into a wagon and moves on
+      if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
+      // a Rime Spire is where the Speaker calls the Mouth's Hand down
+      if (!out[7] && b.faction === 'rime' && b.key === 'tower') {
+        const fav = Math.floor(g.rime.favour[p.team]);
+        out[7] = { icon: glyph('hand'), title: "Call the Mouth's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
+      }
+      const last = bs.reduce((a, x) => (x.queue.length > a.queue.length ? x : a), b);
+      if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
       if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
 
-    const units = sel.filter((e): e is Unit => e instanceof Unit);
+    // Stop goes to everyone; the rest of the card is the active type's in a mixed selection (Tab)
+    const all = sel.filter((e): e is Unit => e instanceof Unit);
+    const units = this.input.activeUnits();
     const workers = units.filter((u) => u.isWorker);
     if (this.submenu && workers.length) {
       const list: BuildingKey[] = BUILD_MENU[f][this.submenu];
@@ -287,7 +359,7 @@ export class HUD {
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
     const allSea = units.every((u) => u.domain === 'sea');
     out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: units.map((u) => u.id) }) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
     if (fighters.length) {
       out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
       out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
@@ -310,11 +382,19 @@ export class HUD {
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
-    const caster = units.find((u) => u.spellList().length > 0);
+    // the Speaker's Slap: the Rimebound hurry, for a little blood
+    if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
+    const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
+    if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+    // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
+    if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, lumber: 0, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
+    const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
         const learned = !sp.requires || p.researched.has(sp.requires);
+        const casters = units.filter((u) => u.spellList().includes(sk));
+        const auto = casters.every((u) => u.autocast.has(sk));
         // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
         out[(caster.isWorker ? 4 : 6) + i] = {
           icon: glyph(sk),
@@ -324,7 +404,22 @@ export class HUD {
           enabled: learned && caster.mana >= g.manaCost(sp.mana),
           reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < g.manaCost(sp.mana) ? 'Too drained' : undefined,
           run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
+          ...(sp.auto && { auto, alt: () => g.issue({ k: 'autocast', u: casters.map((u) => u.id), s: sk, on: auto ? 0 : 1 }) }),
         };
+      });
+    }
+    // Captain Nell: her skills from slot 5 on, and a pick between two skills when she levels
+    const nell = units.length === 1 && units[0].key === 'captain' && units[0].faction === 'coin' ? units[0] : null;
+    if (nell) {
+      for (let i = 5; i < 9; i++) out[i] = null;
+      nell.spellList().forEach((sk, i) => {
+        const sp = SPELLS[sk];
+        out[5 + i] = { icon: glyph(sk), title: SPELL_NAMES[sk], key: hotkeyFor(SPELL_NAMES[sk], out), desc: `${SPELL_DESC[sk]} (${g.manaCost(sp.mana)} aether)`, enabled: nell.mana >= g.manaCost(sp.mana), reason: nell.mana < g.manaCost(sp.mana) ? 'Too drained' : undefined, run: () => this.input.setMode({ kind: 'cast', spell: sk }) };
+      });
+      const offer = g.companies.nell.offer(p.team);
+      offer?.forEach((s, i) => {
+        const r = g.companies.nell.rank(p.team, s);
+        out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
     }
     if (allSea && !units.some((u) => u.def.basic)) {
@@ -341,7 +436,9 @@ export class HUD {
   }
 
   private queue(b: Building, kind: 'unit' | 'research' | 'upgrade', key: UnitKey | ResearchKey | BuildingKey) {
-    const err = b.queueError(kind, key) ?? this.game.issue({ k: 'queue', b: b.id, kind, key });
+    const alt = this.input.ownBuildings().filter((x) => x !== b && x.built).map((x) => x.id);
+    const free = [b, ...this.input.ownBuildings()].some((x) => x.built && !x.queueError(kind, key));
+    const err = (free ? null : b.queueError(kind, key)) ?? this.game.issue(alt.length ? { k: 'queue', b: b.id, kind, key, alt } : { k: 'queue', b: b.id, kind, key });
     if (err) {
       this.message(err, 'warn');
       this.game.sound.play('error');
@@ -369,6 +466,65 @@ export class HUD {
     c.run();
     this.cardKey = '';
     this.renderCard();
+  }
+
+  private idleWorkerAt = 0;
+  /**
+   * Nothing selected: the card holds the town-wide shortcuts (WC3's idle-worker button, SC2's select
+   * army). Each only selects and looks, which is this player's own view, not a command to the sim.
+   */
+  private idleCmds(out: (Cmd | null)[]): (Cmd | null)[] {
+    const g = this.game,
+      p = this.me,
+      f = p.faction;
+    const idle = p.units.filter((u) => !u.dead && !u.hidden && u.isWorker && u.order.type === 'idle');
+    const army = p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && !u.def.tanker && u.key !== 'critter');
+    const seat = p.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall'));
+    const look = (list: Entity[]) => {
+      this.input.setSelection(list);
+      this.input.centerOn(list);
+    };
+    const workerName = unitName(f, 'worker', p.researched);
+    out[0] = {
+      icon: cmdIcon('unit', 'worker', f, g.localTeam),
+      title: `Idle ${workerName}`,
+      key: 'I',
+      desc: idle.length ? `${idle.length} idle. Selects the next one and looks at it.` : `Every ${workerName.toLowerCase()} is at work.`,
+      enabled: idle.length > 0,
+      reason: 'No idle workers',
+      count: idle.length,
+      run: () => look([idle[this.idleWorkerAt++ % idle.length]]),
+    };
+    out[1] = {
+      icon: cmdIcon('unit', 'melee', f, g.localTeam),
+      title: 'Select army',
+      key: 'R',
+      desc: army.length ? `All ${army.length} of your fighting units.` : 'You have no army yet.',
+      enabled: army.length > 0,
+      reason: 'No army yet',
+      count: army.length,
+      run: () => look(army),
+    };
+    if (seat)
+      out[2] = {
+        icon: cmdIcon('building', seat.key, f, g.localTeam),
+        title: `Select ${seat.name}`,
+        key: 'H',
+        desc: 'Your seat: train workers and raise its tier here.',
+        enabled: true,
+        run: () => look([seat]),
+      };
+    const alert = g.alerts[g.alerts.length - 1];
+    out[3] = {
+      icon: glyph('ground'),
+      title: 'Last alert',
+      key: 'X',
+      desc: alert ? 'Look where you were last attacked.' : 'No attacks lately.',
+      enabled: !!alert,
+      reason: 'No attacks lately',
+      run: () => alert && g.rig.lookAt(alert.x, alert.z),
+    };
+    return out;
   }
 
   /** Idle command card: everything your town is producing right now. */
@@ -408,7 +564,7 @@ export class HUD {
   private renderCard() {
     this.renderProduction();
     this.cmds = this.buildCmds();
-    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
+    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
     this.card.classList.toggle('idle', this.cmds.every((c) => !c));
@@ -423,8 +579,8 @@ export class HUD {
       // the tutorial finds buttons by title
       b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
-      b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
-      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;
+      b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}${c.auto ? ' auto' : ''}`;
+      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}`;
     });
     if (this.hoverCmd) {
       const idx = this.cardBtns.findIndex((b) => b.matches(':hover'));
@@ -442,7 +598,8 @@ export class HUD {
       return;
     }
     const cost = c.cost ? costHtml(c.cost, this.me) : '';
-    this.status.innerHTML = `<b>${c.title}</b> <kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${cost}${c.desc ? `<span class="desc">${c.desc}</span>` : ''}${!c.enabled && c.reason ? `<span class="why">${c.reason}</span>` : ''}`;
+    const auto = c.alt ? `<span class="desc">Right-click to ${c.auto ? 'stop casting it by itself' : 'cast it by itself'}.</span>` : '';
+    this.status.innerHTML = `<b>${c.title}</b> <kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${cost}${c.desc ? `<span class="desc">${c.desc}</span>` : ''}${auto}${!c.enabled && c.reason ? `<span class="why">${c.reason}</span>` : ''}`;
     this.status.classList.add('show');
   }
 
@@ -477,7 +634,7 @@ export class HUD {
         return;
       }
       this.infoKey = key;
-      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction} crest"></div>
         <div class="ledger">${(
           [
             ['Seat', tierName],
@@ -554,25 +711,29 @@ export class HUD {
     const own = e.team === g.localTeam;
     const hpF = e.hp / e.maxHp;
     // `extra` goes under the name (stats, blurb); `side` is the right-hand column (progress, queue, mana, cargo)
-    let img: string,
-      extra = '',
+    let extra = '',
+      stats = '',
       side = '';
     if (e instanceof Unit) {
-      img = cmdIcon('unit', e.key, e.faction, e.team as Side, 'xl');
       const s = e.stats;
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
-        extra += `<div class="stats"><span>Armour <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
+        stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', 'Armour', s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
+      if (e.key === 'pedlar') extra += pedlarSide(g);
+      // a Free Company soldier's rank; the captain's level and what she carries
+      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
+      const held = g.items.of(e);
+      if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
+      if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
-      img = cmdIcon('building', b.key, b.faction, b.team as Side, 'xl');
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff">Unpowered: raise a ${BUILDING_NAMES[b.faction].conduit} within ${GRID.cover} tiles</div>`;
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
@@ -593,16 +754,20 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
-      if (b.team !== NEUTRAL && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
-      if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
+      if (b.team !== NEUTRAL && b.built) {
+        const w = b.def.weapon;
+        stats = `<div class="stats">${w ? stat('damage', 'Damage', `${Math.round((w.basic + w.piercing) / 2)}-${w.basic + w.piercing}`) : ''}${stat('armour', 'Armour', b.def.armor)}${w ? stat('range', 'Range', w.range) : ''}${stat('sight', 'Sight', b.def.sight)}${stat('size', 'Size', `${b.size}×${b.size}`)}${b.def.food ? stat('supply', 'Supply', `+${b.def.food}`) : ''}</div>`;
+      }
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
-    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
+    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].name}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
+    this.portrait.show(e);
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
         this.game.issue({ k: 'unqueue', b: e.id, i: Number(im.dataset.i) });
@@ -620,21 +785,26 @@ export class HUD {
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(N, N);
     const m = this.game.map;
+    // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts); the whole map a step
+    // brighter than the field, or at 214 px it read as dark green noise
+    const wood = lift(grade(70, 104, 56));
     for (let i = 0; i < N * N; i++) {
-      const g = m.ground[i];
-      // sample the painted map so the minimap matches the world's colours
-      let col = grade(...this.game.terrain.tileColor(i % N, Math.floor(i / N)));
-      // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts)
-      if (m.trees[i]) col = grade(70, 104, 56);
-      void g;
-      const v = 1;
-      img.data[i * 4] = col[0] * v;
-      img.data[i * 4 + 1] = col[1] * v;
-      img.data[i * 4 + 2] = col[2] * v;
+      // sample the painted map so the minimap matches the world's colours; the painter uses few
+      // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
+      let col = wood;
+      if (!m.trees[i]) {
+        const [r, g, b] = this.game.terrain.tileColor(i % N, Math.floor(i / N));
+        const key = (r << 16) | (g << 8) | b;
+        col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, lift(grade(r, g, b))).get(key)!;
+      }
+      img.data[i * 4] = col[0];
+      img.data[i * 4 + 1] = col[1];
+      img.data[i * 4 + 2] = col[2];
       img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
   }
+  private gradeMemo = new Map<number, [number, number, number]>();
 
   private bindMinimap() {
     const toWorld = (e: PointerEvent) => {
@@ -671,48 +841,99 @@ export class HUD {
   private drawMinimap() {
     const g = this.game;
     const ctx = this.mctx;
+    // one canvas pixel per screen pixel, so pings and the view box land crisp
+    const want = Math.round(this.mini.clientWidth * Math.min(window.devicePixelRatio, 2)) || 256;
+    if (this.mini.width !== want) this.mini.width = this.mini.height = want;
     const S = this.mini.width;
     const k = S / WORLD;
+    const px = Math.max(1, Math.round(S / 214));
+    // re-sample the terrain when the map changes, but while the background painter is still working
+    // (the first minute) at most every two seconds: a full 256×256 pass each tick was 2 ms a frame
     const ver = g.map.version * 4096 + g.terrain.painted;
-    if (ver !== this.terrainVer) {
+    if (ver !== this.terrainVer && (Math.floor(ver / 4096) !== Math.floor(this.terrainVer / 4096) || performance.now() - this.terrainAt > 2000)) {
       this.terrainVer = ver;
+      this.terrainAt = performance.now();
       this.renderTerrain();
     }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.terrainImg, 0, 0, S, S);
+    // buildings first, then units in one pass per colour: a fillStyle change per dot was most of the cost
     for (const e of g.entities) {
-      if (e.dead || !e.model.root.visible) continue;
-      if (e instanceof Unit && e.hidden) continue;
-      if (e instanceof Building) {
-        ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
-        ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
-      } else {
-        // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
-        ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];
-        const s = e.selected ? 5 : e.team === NEUTRAL ? 3 : 4;
-        ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
+      if (e.dead || !(e instanceof Building) || !e.model.root.visible) continue;
+      // an ink edge round every block, so a base reads as buildings and not a smear of team colour
+      const bx = Math.round(e.tx * TILE * k),
+        bz = Math.round(e.tz * TILE * k),
+        bs = Math.max(3, Math.round(e.size * TILE * k));
+      ctx.fillStyle = '#0c0a08';
+      ctx.fillRect(bx - 1, bz - 1, bs + 2, bs + 2);
+      ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
+      ctx.fillRect(bx, bz, bs, bs);
+      // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
+      if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
+        ctx.strokeStyle = '#40d0e0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
+      }
+    }
+    // units: an ink square under every dot first (one fill colour for all), then each colour in one
+    // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
+    ctx.fillStyle = '#0c0a08';
+    for (const e of g.entities) {
+      if (e.dead || e instanceof Building || (e as Unit).hidden || !e.model.root.visible) continue;
+      const sz = e.team === NEUTRAL && !e.selected ? 3 : 5;
+      ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
+    }
+    for (let team = 0; team <= NEUTRAL + 1; team++) {
+      // the selection last, in white, on top
+      const sel = team === NEUTRAL + 1;
+      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : (MINI_DOT[team] ??= liftCss(TEAM_CSS[team]));
+      const sz = !sel && team === NEUTRAL ? 3 : 5;
+      for (const e of g.entities) {
+        if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
+        if ((e as Unit).hidden || !e.model.root.visible) continue;
+        ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
       }
     }
     if (!g.fog.revealAll) {
+      // the fog's colour never changes: only its alpha is written each time
       const fd = this.fogImg.data;
-      for (let i = 0; i < N * N; i++) {
-        const nz = ((i * 2654435761) >>> 24) / 255;
-        // near-black like the fog on the field (brown read as open dirt)
-        fd[i * 4] = 10 + nz * 8;
-        fd[i * 4 + 1] = 9 + nz * 7;
-        fd[i * 4 + 2] = 8 + nz * 6;
-        fd[i * 4 + 3] = g.fog.visible[i] > 0.35 ? 0 : g.fog.explored[i] ? 130 : 255;
+      if (!this.fogTinted) {
+        this.fogTinted = true;
+        for (let i = 0; i < N * N; i++) {
+          const nz = ((i * 2654435761) >>> 24) / 255;
+          // near-black like the fog on the field (brown read as open dirt)
+          fd[i * 4] = 10 + nz * 8;
+          fd[i * 4 + 1] = 9 + nz * 7;
+          fd[i * 4 + 2] = 8 + nz * 6;
+        }
       }
-      this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);
+      const vis = g.fog.visible,
+        exp = g.fog.explored;
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 130 : 255;
+      this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
+    // attack pings: red corner brackets that pulse in, and a square ring that runs out from them
     for (const a of g.alerts) {
-      const t = (g.time - a.t) % 1;
-      ctx.strokeStyle = `rgba(255,70,50,${1 - t})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(a.x * k, a.z * k, 4 + t * 14, 0, Math.PI * 2);
-      ctx.stroke();
+      if (a.t > this.alertSeen) {
+        this.alertSeen = a.t;
+        this.alertFlash = 1.4;
+      }
+      const age = g.time - a.t;
+      const t = (age % 0.8) / 0.8;
+      const x = Math.round(a.x * k),
+        y = Math.round(a.z * k);
+      const r = (age < 0.3 ? 22 - age * 40 : 10 + (t < 0.5 ? 1 : 0)) * px;
+      brackets(ctx, x, y, Math.round(r), px, '#0c0a08', 2);
+      brackets(ctx, x, y, Math.round(r), px, age % 0.4 < 0.2 ? '#ff5a3a' : '#c02a1a', 0);
+      if (age < 2.4) {
+        const rr = Math.round((10 + t * 18) * px);
+        ctx.globalAlpha = 1 - t;
+        squareRing(ctx, x, y, rr, px, '#ff6a4a');
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#ffd0a0';
+      ctx.fillRect(x - px, y - px, px * 2, px * 2);
     }
     const pts: { x: number; z: number }[] = [];
     for (const [x, y] of [
@@ -725,13 +946,27 @@ export class HUD {
       if (p) pts.push({ x: p.x, z: p.z });
     }
     if (pts.length === 4) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      pts.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.z * k) : ctx.moveTo(p.x * k, p.z * k)));
-      ctx.closePath();
-      ctx.stroke();
+      // the view box: a crisp white line with an ink rim, on whole pixels
+      let x0 = S,
+        y0 = S,
+        x1 = 0,
+        y1 = 0;
+      for (const p of pts) {
+        x0 = Math.min(x0, p.x * k);
+        x1 = Math.max(x1, p.x * k);
+        y0 = Math.min(y0, p.z * k);
+        y1 = Math.max(y1, p.z * k);
+      }
+      const rx = Math.round(x0),
+        ry = Math.round(y0),
+        rw = Math.round(x1) - rx,
+        rh = Math.round(y1) - ry;
+      ctx.fillStyle = 'rgba(12,10,8,0.85)';
+      box(ctx, rx - px, ry - px, rw + px * 2, rh + px * 2, px * 3);
+      ctx.fillStyle = '#e8e0cc';
+      box(ctx, rx, ry, rw, rh, px);
     }
+    this.mmFrame.classList.toggle('alert', this.alertFlash > 0 && this.alertFlash % 0.35 > 0.12);
   }
 
   // ---------------------------------------------------------------------------
@@ -757,10 +992,24 @@ export class HUD {
       if (crowd && f >= 0.999 && e !== this.input.hovered) continue;
       const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       const bh = crowd ? 2 : 4;
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(s.x - w / 2 - 1, s.y - bh / 2 - 1, w + 2, bh + 2);
+      // whole pixels, an ink rim, the lost part in dark blood so a wound reads at a glance
+      const bx = Math.round(s.x - w / 2),
+        by = Math.round(s.y - bh / 2),
+        bw = Math.round(w),
+        fw = Math.max(1, Math.round(bw * f));
+      ctx.fillStyle = '#0c0a08';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = '#3a120c';
+      ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = hpColor(f);
-      ctx.fillRect(s.x - w / 2, s.y - bh / 2, w * f, bh);
+      ctx.fillRect(bx, by, fw, bh);
+      if (!crowd) {
+        ctx.fillStyle = 'rgba(255,240,210,0.28)';
+        ctx.fillRect(bx, by, fw, 1);
+        // quarter ticks, so a big building's bar still says how much is left
+        ctx.fillStyle = 'rgba(12,10,8,0.7)';
+        for (let q = 1; q < 4; q++) ctx.fillRect(bx + Math.round((bw * q) / 4), by, 1, bh);
+      }
       if (e instanceof Unit && e.maxMana && e.team === g.localTeam) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);
@@ -772,6 +1021,7 @@ export class HUD {
         if (label.complete) ctx.drawImage(label, Math.round(s.x - label.width / 2), Math.round(s.y - label.height - 4));
       }
     }
+    drawWaypoints(ctx, g, this.input);
     const b = this.input.ownBuilding();
     if (b?.rally) {
       const a = this.input.toScreen(new THREE.Vector3(b.cx, b.baseY + 1, b.cz));
@@ -839,10 +1089,25 @@ export class HUD {
         this.input.recallGroup(Number(k), e.ctrlKey || e.metaKey);
         return;
       }
+      if (k === 'Tab') {
+        e.preventDefault();
+        this.input.cycleType(e.shiftKey ? -1 : 1);
+        return;
+      }
+      if (e.code === 'Period' && !g.opts.spectate) {
+        e.preventDefault();
+        this.input.selectIdleWorker(e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (k === 'F2' && !g.opts.spectate) {
+        e.preventDefault();
+        this.input.selectArmy();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === ' ') {
         e.preventDefault();
-        this.input.centerOn(g.selection);
+        this.input.jumpToAlert();
         return;
       }
       if (k === '+' || k === '=') return this.setSpeed(Math.min(2, g.speed + 0.5));
@@ -986,14 +1251,7 @@ export class HUD {
   private buildHelp() {
     const el = h('div', 'modal help hidden');
     el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
-      <div><h3>Command</h3><dl>
-      <dt>Left click / drag</dt><dd>Select units</dd>
-      <dt>Double click</dt><dd>Select all of a type on screen</dd>
-      <dt>Right click</dt><dd>Move, attack, raise works on a vein or ley stones, staff works and wells, repair</dd>
-      <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
-      <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
-      <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
-      <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl>
+      <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div>
       <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and every hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides. Right-click a works or a well with workers to staff it: each one inside raises the yield.</p>
@@ -1062,6 +1320,10 @@ export class HUD {
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
       [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}${this.game.storm === 'raging' ? ' Storm' : ''}`],
     ];
+    if (this.thin) {
+      const g = this.game;
+      vals.push([this.thin, g.players.filter((q) => q.faction === 'rime').map((q) => `${Math.floor(g.rime.favour[q.team])}/100`).join(' · ')]);
+    }
     for (const [el, v] of vals)
       if (el.dataset.v !== v) {
         el.dataset.v = v;
@@ -1077,11 +1339,13 @@ export class HUD {
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
       else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
     }
+    this.alertFlash -= dt;
     this.miniT -= dt;
     if (this.miniT <= 0) {
       this.miniT = 1 / 12;
       this.drawMinimap();
     }
+    this.portrait.update(dt);
     this.drawOverlay();
   }
 }
@@ -1108,31 +1372,23 @@ function panelTexture(f: Faction) {
     return v - Math.floor(v);
   };
   if (f === 'crown') {
-    ctx.fillStyle = '#1c1d21';
+    // dressed stone: courses of blocks, offset by row, a lit top edge, dark mortar, chips and stains
+    ctx.fillStyle = '#141311';
     ctx.fillRect(0, 0, S, S);
-    // iron plates, 32×16, offset by row; a lit top and left edge, a dark seam
     for (let r = 0; r < 4; r++) {
-      const off = (r & 1) * 16;
-      for (let x = -off; x < S; x += 32) {
-        const base = h(x, r) < 0.5 ? '#26272c' : '#2a2b30';
-        ctx.fillStyle = base;
-        ctx.fillRect(x + 1, r * 16 + 1, 31, 15);
-        ctx.fillStyle = '#35363c';
-        ctx.fillRect(x + 1, r * 16 + 1, 31, 1);
-        ctx.fillRect(x + 1, r * 16 + 1, 1, 15);
-        ctx.fillStyle = '#121316';
-        ctx.fillRect(x, r * 16, 32, 1);
-        ctx.fillRect(x, r * 16, 1, 16);
-        // rivets in the corners
-        for (const [rx, ry] of [[3, 3], [29, 3], [3, 13], [29, 13]]) {
-          px(x + rx, r * 16 + ry, '#4a4b52');
-          px(x + rx + 1, r * 16 + ry + 1, '#101114');
-        }
-        // pitting and rust
-        for (let k = 0; k < 6; k++) {
-          const xx = x + 4 + Math.floor(h(x + k, r * 5) * 24),
-            yy = r * 16 + 4 + Math.floor(h(r + k, x) * 9);
-          px(xx, yy, h(xx, yy) < 0.3 ? '#3a2a20' : '#222327');
+      const off = (r & 1) * 12;
+      for (let x = -off; x < S; x += 24) {
+        const v = h(x, r);
+        ctx.fillStyle = v < 0.33 ? '#24231f' : v < 0.66 ? '#282622' : '#2c2a25';
+        ctx.fillRect(x + 1, r * 16 + 1, 23, 15);
+        ctx.fillStyle = '#36342e';
+        ctx.fillRect(x + 1, r * 16 + 1, 23, 1);
+        ctx.fillStyle = '#1b1a17';
+        ctx.fillRect(x + 1, r * 16 + 15, 23, 1);
+        for (let k = 0; k < 7; k++) {
+          const xx = x + 3 + Math.floor(h(x + k, r * 5) * 19),
+            yy = r * 16 + 3 + Math.floor(h(r + k, x) * 10);
+          px(xx, yy, h(xx, yy) < 0.4 ? '#1e1d1a' : '#33312b');
         }
       }
     }
@@ -1205,6 +1461,84 @@ function pixelImage(text: string, color: string) {
   return im;
 }
 
+/** What a unit is doing, for the selection panel. */
+function doing(u: Unit): string {
+  const o = u.order;
+  const t = u.target && !u.target.dead ? u.target.name : '';
+  switch (o.type) {
+    case 'idle':
+      return t ? `Fighting ${t}` : 'Idle';
+    case 'move':
+      return 'Moving';
+    case 'attackMove':
+      return t ? `Fighting ${t}` : 'Advancing';
+    case 'patrol':
+      return t ? `Fighting ${t}` : 'Patrolling';
+    case 'standGround':
+      return t ? `Holding against ${t}` : 'Holding ground';
+    case 'attack':
+      return `Attacking ${o.target.name}`;
+    case 'attackGround':
+      return 'Bombarding';
+    case 'gather':
+      return o.res === 'gold' ? 'Mining gold' : o.res === 'oil' ? 'Drawing aether' : 'Gathering';
+    case 'return':
+      return 'Carrying back';
+    case 'build':
+      return `Building ${BUILDING_NAMES[u.faction][o.key]}`;
+    case 'repair':
+      return `Repairing ${o.target.name}`;
+    case 'cast':
+      return `Casting ${SPELL_NAMES[o.spell]}`;
+    default:
+      return o.type === 'staff' ? 'Working' : 'Busy';
+  }
+}
+
+/** An outline of whole-pixel rects (no antialiasing): x, y, w, h and the line width. */
+function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lw: number) {
+  ctx.fillRect(x, y, w, lw);
+  ctx.fillRect(x, y + h - lw, w, lw);
+  ctx.fillRect(x, y, lw, h);
+  ctx.fillRect(x + w - lw, y, lw, h);
+}
+function squareRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, px: number, col: string) {
+  ctx.fillStyle = col;
+  box(ctx, x - r, y - r, r * 2, r * 2, px * 2);
+}
+/** Four corner brackets around a point; `grow` thickens them (for an ink rim drawn first). */
+function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, px: number, col: string, grow: number) {
+  const lw = px * 2 + grow * px,
+    len = Math.max(3 * px, Math.round(r * 0.55)) + grow * px,
+    o = r + (grow * px) / 2;
+  ctx.fillStyle = col;
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const cx = sx < 0 ? x - o : x + o - lw,
+        cy = sy < 0 ? y - o : y + o - lw;
+      ctx.fillRect(sx < 0 ? cx : cx - len + lw, cy, len, lw);
+      ctx.fillRect(cx, sy < 0 ? cy : cy - len + lw, lw, len);
+    }
+}
+
+/** A framed stat cell: glyph and value, the name on hover. */
+function stat(glyphName: string, label: string, v: string | number) {
+  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+}
+
+/** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
+const MINI_DOT: string[] = [];
+function liftCss(css: string) {
+  const n = parseInt(css.slice(1), 16);
+  const [r, g, b] = lift([n >> 16, (n >> 8) & 255, n & 255]);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+/** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
+function lift(c: [number, number, number]): [number, number, number] {
+  return [Math.min(255, c[0] * 1.3 + 8), Math.min(255, c[1] * 1.3 + 8), Math.min(255, c[2] * 1.3 + 8)];
+}
+
 function hpColor(f: number) {
   return f > 0.6 ? '#3f8a3e' : f > 0.3 ? '#a8822a' : '#a8302a';
 }
@@ -1262,6 +1596,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
     leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
+    pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
+    watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
+    mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
@@ -1290,6 +1627,16 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
     return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
   }
+  if (f === 'rime') {
+    const reach = RIME.reach[k] ?? RIME.reachOther;
+    const r: Partial<Record<BuildingKey, string>> = {
+      tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Mouth's Hand down over a spire.`,
+      wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
+      farm: 'The Mouth keeps four more of them going through it.',
+    };
+    if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
+  }
   return d[k] ?? '';
 }
 
@@ -1306,8 +1653,12 @@ function modeText(m: NonNullable<Input['mode']>) {
       return `Cast ${SPELL_NAMES[m.spell]}`;
     case 'ground':
       return 'Attack ground';
+    case 'callin':
+      return 'Where should the company march?';
     case 'rally':
       return 'Set rally point';
+    case 'scroll':
+      return `Read ${WARE_NAMES[m.ware]}`;
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }

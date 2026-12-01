@@ -14,6 +14,8 @@ import { BUILDINGS } from '../core/defs';
 import { Pix, hash2, isTeam } from './Pix';
 import { heroFor } from './hero';
 import { WILD_HERO } from './hero/wild';
+import { RIME_HERO } from './hero/rime';
+import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { HEARTH_DARK } from './hero/horn';
 import { bayer } from './palette';
@@ -72,7 +74,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 /** The building's art before weathering, where its lamplight is still lamplight. */
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall' || k === 'oilpatch') return null;
-  const wild = f === 'wild' ? WILD_HERO[k] : undefined;
+  const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   if (k === 'farm') return farmSprite(f, links);
   return heroFor(f, k)?.draw() ?? null;

@@ -125,6 +125,8 @@ export class Combat {
   cast(caster: Unit, spell: SpellKey, from: THREE.Vector3, target: Entity | null, x: number, z: number) {
     const g = this.game;
     const sp = SPELLS[spell];
+    // the Rimebound feed on every spell anyone casts
+    g.rime.onCast(sp);
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {
@@ -157,7 +159,7 @@ export class Combat {
         if (target instanceof Unit && !target.dead) {
           const near = g.spatial
             .query(target.pos.x, target.pos.z, 2 * TILE)
-            .filter((e): e is Unit => e instanceof Unit && e !== target && !e.dead && e.team === caster.team && e.domain === 'land' && e.hp < e.maxHp)
+            .filter((e): e is Unit => e instanceof Unit && e !== target && !e.dead && g.allied(e.team, caster.team) && e.domain === 'land' && e.hp < e.maxHp)
             .slice(0, 4);
           for (const u of [target, ...near]) {
             const amt = u === target ? 40 : 25;
@@ -215,6 +217,25 @@ export class Combat {
       case 'sluice':
         if (!sluice(g, caster, x, z)) caster.mana += g.manaCost(sp.mana);
         break;
+      case 'stealwarmth':
+        if (target instanceof Unit) g.rime.stealWarmth(caster, target);
+        break;
+      case 'whiteout':
+        g.rime.whiteout(x, z, sp.radius! * TILE);
+        break;
+      case 'opensky':
+        g.rime.openSky(caster, x, z, sp.radius! * TILE);
+        break;
+      case 'longwinter':
+        g.rime.longWinter(caster, sp.radius! * TILE);
+        break;
+      case 'appraise':
+      case 'paywounded':
+      case 'writ':
+      case 'doublepay':
+      case 'caltrops':
+        if (!g.companies.cast(caster, spell, target, x, z)) caster.mana += g.manaCost(sp.mana);
+        break;
       case 'bloodrage':
         if (target instanceof Unit) {
           target.bloodrageUntil = g.time + 30;
@@ -227,7 +248,7 @@ export class Combat {
 
   private splashDamage(pt: THREE.Vector3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
     for (const e of this.game.spatial.query(pt.x, pt.z, r + 4)) {
-      if (e === skip || e.dead || e.team === team) continue;
+      if (e === skip || e.dead || this.game.allied(e.team, team)) continue;
       if (e instanceof Unit && e.domain === 'air') continue;
       if (e.distTo(pt.x, pt.z) <= r) e.damage(dmg(e), attacker);
     }
@@ -302,7 +323,7 @@ export class Combat {
       if (a.kind === 'growth') {
         // wild growth mends allies instead of hurting foes
         for (const e of g.spatial.query(a.x, a.z, a.r + 2)) {
-          if (!(e instanceof Unit) || e.dead || e.hidden || e.team !== a.team || e.domain !== 'land' || e.hp >= e.maxHp) continue;
+          if (!(e instanceof Unit) || e.dead || e.hidden || !g.allied(e.team, a.team) || e.domain !== 'land' || e.hp >= e.maxHp) continue;
           if (dhypot(e.pos.x - a.x, e.pos.z - a.z) <= a.r) e.hp = Math.min(e.maxHp, e.hp + a.dmg);
         }
       } else this.splashDamage(tmp, a.r, a.team, () => a.dmg, a.source, null);

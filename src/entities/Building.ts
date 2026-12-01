@@ -62,6 +62,8 @@ export class Building extends Entity {
   gold = 0;
   inside = 0;
   facing = 0;
+  /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
+  packAt = -1;
   private anim = newAnim();
   private scaffold: THREE.Group | null = null;
   private firePts: THREE.Vector3[] = [];
@@ -110,7 +112,7 @@ export class Building extends Entity {
     if (key !== 'bridge') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
-    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 3);
+    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 6);
     // selection box around the whole drawn building: an upright frame on the south edge, as
     // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
     const body = this.model.root.children[0];
@@ -490,7 +492,7 @@ export class Building extends Entity {
     if (this.key === 'oilrig') this.anim.work = 0;
     // a Wellwrought building off the grid pauses its work and its weapon falls silent
     const live = this.faction !== 'well' || powered(this);
-    if (live) this.updateQueue(dt);
+    if (this.packAt < 0 && live) this.updateQueue(dt);
     if (this.def.weapon && live) this.updateTower(dt);
     const vis = g.isVisible(this);
     if (vis) {
@@ -565,6 +567,8 @@ export class Building extends Entity {
     const w = this.def.weapon!;
     const g = this.game;
     this.cooldown -= dt;
+    // inside a whiteout a tower falls silent
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {
