@@ -15,6 +15,8 @@
  * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
  * menu can't pause); the war-table key (`) with the codex open doesn't open it.
+ *
+ * Part 4 sets up four seats (you and three computers, two teams) and starts a two-against-two.
  */
 import { chromium } from 'playwright-core';
 
@@ -217,6 +219,32 @@ const clash = await page.evaluate(() => {
 });
 check('1280×720, a barracks with a full queue: no panel column overlaps another', clash.parts === 4 && !clash.bad.length && clash.queued >= 5, JSON.stringify(clash));
 
+console.log('Part 4: a two-against-two with computer seats');
+if (await page.evaluate(() => table.open)) await page.keyboard.press('Backquote');
+await page.keyboard.press('F10');
+await page.click('[data-a=quit]');
+await page.click('.shell-modal.confirm .yes');
+await atTitle();
+await page.evaluate(() =>
+  localStorage.setItem(
+    'crown.match',
+    JSON.stringify([
+      { who: 'you', f: 'crown', team: 1 },
+      { who: 'easy', f: 'horn', team: 2 },
+      { who: 'normal', f: 'wild', team: 1 },
+      { who: 'hard', f: 'any', team: 2 },
+      ...Array.from({ length: 4 }, () => ({ who: 'closed', f: 'any', team: 0 })),
+    ]),
+  ),
+);
+await page.reload();
+await atTitle();
+const label = await page.textContent('.title .start');
+await begin();
+await inGame();
+await page.evaluate(() => game.simulate(20));
+const m = await page.evaluate(() => ({ sides: game.players.length, ais: game.ais.length, allies: game.alliance.join(',') }));
+check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,102,101,102', JSON.stringify(m));
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');

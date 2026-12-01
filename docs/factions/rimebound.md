@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Gods at war with outer things:** Thurl's ley storms are his fight with the Cold, which is why storms burn them.
 - **Dry humour in dark places:** "Your fire is very bright. Thank you."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **StarCraft's Zerg creep** (rime).
 - **They Are Billions** attrition.

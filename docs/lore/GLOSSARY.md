@@ -163,6 +163,8 @@ Tar Pits): ships should run on aether or on nothing.
 
 ## 8. Words to keep out of the UI
 
+These hold for **labels and mechanics text** (buttons, stats, tooltips' first sentence). Parody flavour (WORLD §0, PARODY.md) may play with genre words in a people's own voice (a Serf grumbling about "supply" is fine), but never names another game.
+
 | Don't write | Write instead | Why |
 |---|---|---|
 | oil | aether | Legacy id. |

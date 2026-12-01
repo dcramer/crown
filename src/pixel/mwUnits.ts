@@ -17,6 +17,7 @@ import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
+import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, golemFrom, stonify } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
@@ -180,14 +181,16 @@ function sheepFrames(): MWFrames {
 const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, o: 0x2a1e10, y: 0xd8b448 };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
+// (the wing canvas in team colour, the scout's largest area: with team only on two struts it carried none)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTcck..kccTk..', '...kkTckkcTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kcccckk..kkcccck', 'kTTTcckbbkccTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '.k............k.', 'kTk..........kTk', 'kTTk........kTTk', '.kTTk......kTTk.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kTTTTTkbbkTTTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
+// (team-dyed panels between the seams and a bone skull on the front: a brown bag with a thin band carried no side)
 const BALLOON = [
-  ['....kkkkkkkk....', '..kkhHhhhhHhkk..', '.khhHhhHhhhHhhk.', '.khHhhhHhhhhHhk.', 'khhHhhhHhhhhHhhk', 'khhHhhhHhhhhHhhk', 'nkrrrrrrrrrrrrkn', '.nHhHhhHhhhHhHn.', '..kHHhHhhHhHHk..', '...kkHHHHHHkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+  ['....kkkkkkkk....', '..kkhThhhhThkk..', '.khhThnnnnhThhk.', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.nThThhThhhThTn.', '..kTThThhThTTk..', '...kkTTTTTTkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: a lantern-eyed owl seen head-on, a team band across its
@@ -205,7 +208,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
   const a = mk(rows[0]),
     b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
   const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.62, 64), tint(a, 0.7), tint(a, 0.5)]);
+  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
@@ -213,6 +216,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
+  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
   rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
 };
@@ -269,7 +273,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
         }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
-          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
+          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
         }
       }
     frames.push(row);
@@ -281,7 +285,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
+function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
   const sz = kind === 'troll' ? TROLL_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
@@ -289,10 +293,10 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
     const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
-    const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
-    const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
+    const walk = [0, 1, 2, 3].map((i) => fx(recast(monsterFrame(kind, view, 'walk', i))));
+    const atk = [0, 1, 2, 2].map((i) => fx(recast(monsterFrame(kind, view, 'attack', i))));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -309,7 +313,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -361,6 +365,12 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  // the Wellwrought (wellUnits.ts): the golem recut from the troll; their engines and fliers recast in stone and bronze
+  if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
+  if (f === 'well' && (k === 'siege' || k === 'air' || k === 'scout')) {
+    const m = mwUnitFrames('crown', k, team)!;
+    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team))) };
+  }
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
@@ -414,7 +424,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
           if (i === 0) row.push(tint(body, 0.92, 14));
           else {
             const foot = d.foot ?? C - 1;
-            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.76));
+            row.push(i === 1 ? tint(fallen(body, foot), 0.95) : tint(fallen(body, foot, true), 0.88));
           }
         }
       }

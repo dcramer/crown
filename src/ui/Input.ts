@@ -3,6 +3,8 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
+import { canMend } from '../core/Well';
+import { PowerOverlay } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -33,6 +35,8 @@ export class Input {
   private ghost: THREE.Group | null = null;
   private ghostModel: SpriteBuildingModel | null = null;
   private marks: THREE.InstancedMesh;
+  /** The Wellwrought's grid, drawn while placing a building. */
+  private power: PowerOverlay;
   private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
   private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
   placeTx = 0;
@@ -66,6 +70,7 @@ export class Input {
     this.marks.frustumCulled = false;
     this.marks.renderOrder = 40;
     game.scene.add(this.marks);
+    this.power = new PowerOverlay(game);
     this.bind();
   }
 
@@ -394,6 +399,11 @@ export class Input {
             }
           }
         }
+        // a Tender mends a hurt wrought
+        if (target instanceof Unit && canMend(u, target)) {
+          order(u, { type: 'mend', target });
+          continue;
+        }
         if (target instanceof Unit && target.team === this.local && target.key === 'transport' && u.domain === 'land') {
           order(u, { type: 'board', transport: target });
           continue;
@@ -407,7 +417,7 @@ export class Input {
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff' || o.type === 'follow')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
     });
     if (p && movers.length) {
       const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
@@ -469,6 +479,7 @@ export class Input {
       }
       case 'repair':
         if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }, shift));
+        else if (target instanceof Unit) g.issue(orderCmd(units.filter((u) => canMend(u, target)), { type: 'mend', target }, shift));
         this.ack(units, p, 0xffcc44);
         break;
       case 'harvest': {
@@ -527,16 +538,19 @@ export class Input {
     this.ghost = m.root;
     this.game.scene.add(this.ghost);
     this.marks.visible = true;
+    this.power.show(key);
   }
 
   private cancelGhost() {
     if (this.ghost) this.game.scene.remove(this.ghost);
     this.ghost = null;
     this.marks.visible = false;
+    this.power.hide();
   }
 
   private updateGhost(key: BuildingKey) {
     if (!this.ghost || !this.hasGround) return;
+    this.power.update(1 / 60);
     const g = this.game;
     const def = buildingDef(g.players[this.local].faction, key);
     let tx = Math.round(this.ground.x / TILE - def.size / 2),

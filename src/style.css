@@ -1702,6 +1702,15 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
 }
+.lobby .watchers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0;
+  font-size: 0.9em;
+  text-align: left;
+}
 .lobby .map-line {
   margin: 4px 0 10px;
   font-size: 0.9em;
@@ -2213,7 +2222,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: calc(var(--h) * var(--px));
 }
 .fe-army figcaption {
-  font-size: calc(4.6 * var(--u));
+  font-size: max(11px, calc(4.6 * var(--u)));
   color: var(--dim);
   white-space: nowrap;
 }
@@ -2221,7 +2230,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-top: auto;
+  margin-top: calc(22 * var(--u));
 }
 .fe-more button {
   position: relative;
@@ -2274,10 +2283,10 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-board::before {
   content: '';
   position: absolute;
-  inset: calc(-4 * var(--px));
+  inset: -4px;
   pointer-events: none;
-  border: calc(10 * var(--px)) solid transparent;
-  border-image: var(--fe-plate) 10 / calc(10 * var(--px)) repeat;
+  border: 20px solid transparent;
+  border-image: var(--fe-plate) 20 / 20px repeat;
   image-rendering: pixelated;
 }
 .fe-head {
@@ -2307,8 +2316,8 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 /* a pixel button: the HUD's slot frame round a flat fill, lit (the hot slot) under the hand */
 .fe-board button {
-  border: calc(3 * var(--px)) solid transparent;
-  border-image: var(--fe-slot) 3 / calc(3 * var(--px)) repeat;
+  border: 6px solid transparent;
+  border-image: var(--fe-slot) 6 / 6px repeat;
   border-radius: 0;
   cursor: pointer;
   outline: none;
@@ -2365,7 +2374,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-cols {
   height: auto;
-  font: 800 calc(4.6 * var(--u)) 'Cinzel', serif;
+  font: 800 max(11px, calc(4.6 * var(--u))) 'Cinzel', serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
@@ -2381,7 +2390,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .fe-seat.closed .chip {
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
+  visibility: hidden;
 }
 .fe-spin {
   display: flex;
@@ -2406,10 +2415,40 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-board .fe-spin .prev,
 .fe-board .fe-spin .next {
   flex: none;
-  width: calc(11 * var(--u));
+  width: max(24px, calc(12 * var(--u)));
   padding: 0;
-  font-size: calc(8 * var(--u));
-  color: var(--gold);
+  font-size: calc(9 * var(--u));
+  color: var(--gold-hi);
+}
+/* your own seat: you are you, so a plain gilt name, no frame */
+.fe-seat[data-i='0'] .fe-spin[data-k='who'] {
+  opacity: 1;
+}
+.fe-seat[data-i='0'] .fe-spin[data-k='who'] .val {
+  border-image: none;
+  border-color: transparent;
+  background: none;
+  justify-content: flex-start;
+  color: var(--gold-hi);
+  font-size: calc(7 * var(--u));
+}
+/* the add-a-seat row is one ghost button across the row, not a seat */
+.fe-seat.closed .fe-spin[data-k='f'],
+.fe-seat.closed .fe-spin[data-k='team'],
+.fe-seat.closed .fe-spin[data-k='who'] .prev {
+  display: none;
+}
+.fe-seat.closed .fe-spin[data-k='who'] {
+  grid-column: 2 / -1;
+}
+.fe-board .fe-seat.closed .fe-spin[data-k='who'] .val,
+.fe-board .fe-seat.closed .fe-spin[data-k='who'] .next {
+  border: 1px dashed var(--gold-lo);
+  border-image: none;
+  background: rgba(0, 0, 0, 0.25);
+}
+.fe-seat.closed .fe-spin[data-k='who'] .next {
+  display: none;
 }
 .fe-spin.off {
   opacity: 0.45;
@@ -2422,11 +2461,12 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   font-style: italic;
   color: var(--dim);
 }
-.fe-note {
-  margin: calc(2 * var(--u)) 0 0;
-  font-size: calc(5.5 * var(--u));
-  font-style: italic;
-  color: var(--dim);
+/* digits in the text face: Cinzel's 1 and 0 read as I and O */
+.fe .num,
+.fe-layout b {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* the map: the war table's parchment by lamplight, its name, its layout */
@@ -2458,7 +2498,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-cap {
   margin: calc(4 * var(--u)) 0;
-  font-size: calc(5.5 * var(--u));
+  font-size: max(12px, calc(5.5 * var(--u)));
   line-height: 1.3;
   color: var(--dim);
   text-align: center;
@@ -2467,7 +2507,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   display: flex;
   align-items: center;
   gap: calc(5 * var(--u));
-  font-size: calc(5.5 * var(--u));
+  font-size: max(12px, calc(5.5 * var(--u)));
   color: var(--dim);
 }
 .fe-layout b {
@@ -2538,7 +2578,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 
 /* ---- the foot of the screen */
 .fe-keys,
-.fe-live,
 .fe > .build-tag {
   position: absolute;
   font-size: calc(5.5 * var(--u));
@@ -2548,22 +2587,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-keys {
   right: calc(16 * var(--u));
   bottom: calc(10 * var(--u));
-}
-.fe-live {
-  left: calc(214 * var(--u));
-  bottom: calc(10 * var(--u));
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--u));
-}
-.fe-live i {
-  width: calc(4 * var(--u));
-  height: calc(4 * var(--u));
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.fe-live span {
-  color: var(--dim);
-  font-style: italic;
 }
 .fe > .build-tag {
   right: calc(4 * var(--u));
@@ -2753,4 +2776,80 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   border-image: var(--hf-slot) 6 / 3px repeat;
   background-clip: padding-box;
   box-shadow: none;
+}
+
+/* ==== end screen tabs and graphs (src/ui/endGraphs.ts) ========================= */
+.end-tabs {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.modal .end-tabs button {
+  padding: 5px 14px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.modal .end-tabs button[aria-selected='true'] {
+  background: #5a4218;
+  color: var(--gold-hi);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+/* the graph sits in the same dark well as the tally, at the tally's height so tabs don't jump */
+.end-graph {
+  padding: 10px 12px 8px;
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow:
+    inset 2px 2px 0 var(--board-lo),
+    inset -2px -2px 0 var(--board-hi),
+    0 0 0 2px var(--ink);
+  text-align: left;
+}
+.end-graph canvas {
+  display: block;
+  width: 100%;
+  height: 250px;
+  cursor: crosshair;
+}
+.eg-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.eg-head b {
+  color: var(--gold-hi);
+  font-weight: 600;
+}
+.eg-head span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.eg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: center;
+  font-size: 14px;
+}
+.eg-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* ==== hud panel material (fx-hud) =============================================== */
+/* the info well is the faction's own material (dressed stone, charred planks, bark) under a dark
+   wash that deepens to the edges: a recessed panel of the same stuff as the frame, not a black slab */
+.info {
+  background:
+    radial-gradient(ellipse 70% 90% at 45% 40%, rgba(10, 7, 4, 0.18), rgba(10, 7, 4, 0.62)),
+    var(--panel-tex, none) var(--board);
+  background-size: auto, 128px 128px;
 }

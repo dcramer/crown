@@ -155,7 +155,8 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
       bw = x1 - x0 + 1,
       bh = y1 - y0 + 1;
     // gold trim is the same colour as lamplight: a window is a filled block, a forge or flame has a white core
-    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5)) continue;
+    // (and window-sized: ripe wheat and haystacks share the colour, and glowed like lamps at night)
+    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5 || n > 14 || bw > 5 || bh > 6)) continue;
     if (kind === PANE && (n < 4 || hash2(x0, y0, k.length) > 0.6)) continue;
     if (kind === MAGIC && n < 2) continue;
     if (kind === WISP && n > 9) continue;
