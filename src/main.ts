@@ -72,12 +72,12 @@ function menu() {
   el.innerHTML = `
     <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
     <div class="logo">Crown</div>
-    <div class="tagline">A War of Kingdoms</div>
+    <div class="tagline">The War for the Sundered Vale</div>
     <div class="menu-panel">
       <div class="factions">
-        ${card('crown', 'A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.')}
-        ${card('horn', 'Tusked clans of marauders, boar riders and hexers who answer only to the war drum.')}
-        ${card('wild', 'Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.')}
+        ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
+        ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
+        ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
       </div>
       <div class="opts">Against
         <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}

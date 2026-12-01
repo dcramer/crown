@@ -60,7 +60,7 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
   skulls (spiked, then burning, as the Bloodforge learns) over walls. Blastkin carry their own
   explosion to the enemy and are celebrated by name afterwards.
 - **Hexers** are the elders of Kesk's craft: Ember-rank, wrinkled, and terrifying. Hex Bolt
-  withers, Bloodrage feeds a warrior the Mother's fury, and Plague Swarm calls Kesk's flies.
+  withers, Bloodrage feeds a warrior the Mother's fury, and Kesk's Flies is exactly what it sounds like.
 - **Night raids.** They hit villages, wagons and wells in the dark, and are gone by dawn.
 - **Palisades, not walls.** Their bases are timber, hide, bone and earth: quick to raise, quick to
   burn, quick to raise again.
@@ -83,10 +83,9 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
 | `scout` | **Skull Balloon** | A hide balloon with a skull lantern, crewed by a drudge with good eyes. Sees hidden things. |
 | `wagon` | **Tribute Cart** | Goat-drawn, overloaded, and squeaking. |
 
-Buildings: Great Hall, Stronghold, Citadel, Goat Pen, War Camp, Spear Yard, Bloodforge, Boar
+Buildings: Drum Hall, Tusk Hold, Citadel, Goat Pen, War Camp, Spear Yard, Bloodforge, Boar
 Pens, Hex Altar, Drake Roost, Lookout, Spear Tower, Brazier Tower, Palisade, Alchemist Den, Altar
-of Blood, Gold Pit. Their ley well is currently "Spirit Stones"; GLOSSARY proposes **Spirit Well**
-so it isn't confused with the Ley Stones it is built on.
+of Blood, Gold Pit, and the **Spirit Well**, a ley well whose aether keeps the clans' dead warm.
 
 ## What they want from the Vale
 
