@@ -1115,15 +1115,16 @@ export class HUD {
       <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
       <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
       <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
-      <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
+      <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl>
+      <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
+      <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div>
       <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and every hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides. Right-click a works or a well with workers to staff it: each one inside raises the yield.</p>
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
       <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. Sight shrinks to just over half until dawn; buildings keep their torches lit. A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
-      <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
-      <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div></div>
+</div></div>
       <button class="close">Close</button></div>`;
     el.querySelector<HTMLButtonElement>('.close')!.onclick = () => this.closeHelp();
     return el;

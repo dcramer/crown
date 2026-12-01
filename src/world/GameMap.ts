@@ -1,7 +1,6 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
-import { generateVale } from './mapgen';
-import { generateRealm } from './realm';
+import { mapFor } from './maps';
 import { dhypot } from '../core/dmath';
 
 export const N = 256;
@@ -39,6 +38,18 @@ export interface MineSpot {
 }
 
 /** Tile data for the 1v1 map: ground type, trees, heights, resource spots. */
+/** The terrain's seed: the Vale's and the Ring's ground are tuned to it. Layouts vary; the land doesn't. */
+export const TERRAIN_SEED = 7;
+
+/**
+ * A match's map without the rest of the game (no renderer, no units): for previews such as the menu's. `layout`
+ * is the match's (its seed, unless chosen apart); every machine and every preview of it draws the same map.
+ * Read `starts`, `mines` (with `gold`), `leys`, `villages`, `lairs`, and `ground`/`trees` for the land.
+ */
+export function mapLayout(layout: number, sides = 2): GameMap {
+  return new GameMap(TERRAIN_SEED, sides, layout);
+}
+
 export class GameMap {
   readonly ground = new Uint8Array(N * N);
   /** Trees per tile (0 = none, 1 = standing tree). */
@@ -69,9 +80,12 @@ export class GameMap {
   /** Distance-to-water field (tiles) used for shading. */
   readonly shore = new Float32Array(N * N);
 
-  /** `sides`: two play the Vale; three to eight the Crowned Ring (realm.ts). */
-  constructor(seed = 7, sides = 2) {
-    this.generate(seed, sides);
+  /**
+   * `seed` shapes the terrain; `sides` picks the map (maps.ts: two play the Vale, three to eight the Ring); `layout`
+   * places the expansions (veins, villages, ley stones, lairs) from a seed of their own, 0 being the classic map.
+   */
+  constructor(seed = 7, sides = 2, layout = 0) {
+    this.generate(seed, sides, layout);
   }
 
   idx(tx: number, tz: number) {
@@ -125,9 +139,8 @@ export class GameMap {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;
   }
 
-  private generate(seed: number, sides: number) {
-    if (sides > 2) generateRealm(this, seed, sides);
-    else generateVale(this, seed);
+  private generate(seed: number, sides: number, layout: number) {
+    mapFor(sides).generate(this, seed, sides, layout);
     const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
       nB = createNoise2D(rng),

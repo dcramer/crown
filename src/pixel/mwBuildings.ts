@@ -156,15 +156,19 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   }
   // hero-only buildings (no pack recipe) still need a staked-out plot at the site stage
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: hero?.top ?? 0, pieces: [] });
-  const pix = new Pix(S, S + r.top);
   if (stage === 'site') {
-    // staked-out plot: plank floor and a few crates
+    // staked-out plot: plank floor and a few crates. As tall as the finished art: the sheet's cell is
+    // sized from this frame, and a shorter site (the old pack recipe's top) clipped every hero
+    // building's foot and shifted its anchor.
+    const top = hero?.top ?? r.top;
+    const pix = new Pix(S, S + top);
     for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) if (hash2(x, y, 3) < 0.55) pix.blit(crop(sheet('red-docks'), 16, 0, 16, 16), x * 16, r.top + y * 16);
-    pix.blit(crop(sheet('chests'), 0, 0, 16, 16), S - 16, r.top + S - 16);
-    pix.blit(crop(sheet('signs'), 0, 0, 16, 16), 0, r.top + S - 16);
-    return { pix, top: r.top };
+      for (let x = 0; x < size; x++) if (hash2(x, y, 3) < 0.55) pix.blit(crop(sheet('red-docks'), 16, 0, 16, 16), x * 16, top + y * 16);
+    pix.blit(crop(sheet('chests'), 0, 0, 16, 16), S - 16, top + S - 16);
+    pix.blit(crop(sheet('signs'), 0, 0, 16, 16), 0, top + S - 16);
+    return { pix, top };
   }
+  const pix = new Pix(S, S + r.top);
   if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
   r.pieces.forEach((p, i) => {
     // back-row pieces step up and down a few pixels so a row of roofs isn't a flat repeat

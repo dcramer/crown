@@ -1,0 +1,62 @@
+# What Crown still needs to be a proper RTS
+
+A gap list, measured against Warcraft II, Warcraft III, StarCraft II, Red Alert 2 and Age of Empires II. Two read-only code audits (1 December 2026) checked every item against the source, not the docs, and this list merges them. Each row says what's there and what's missing. Sizes: **S** is about a day, **M** a few days, **L** a week or more.
+
+The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (target: Warcraft III / StarCraft II fidelity as procedural pixel art).
+
+## What's already solid
+
+- **Flow economy:** hall tax, mine works staffed by workers, ley wells and village tribute. Expansions are claimed by building on a vein, and monsters guard the rich ones.
+- **Map twists:** villages, lairs, relics, crates, ley storms, day and night, and bridges that burn.
+- **Thornwild asymmetry:** they walk the woods, buildings grow and heal, groves, freed villages, twilight, roots and the Warden.
+- **Pathing at scale:** shared flow fields, separation and stuck recovery. Stutter-step, focus fire, attack-move, patrol and hold all work.
+- **Online play:** deterministic lockstep for 2–8 players, identical in Chromium, Firefox and WebKit, with reconnect inside 60 seconds.
+- **UX basics:** box and double-click select, control groups, rally points, placement ghosts, tooltips with costs and requirements, under-attack alerts with minimap pings, a pause menu, game speed, the codex and in-game tips.
+
+## Tier 1: without these it isn't a proper RTS
+
+| # | Gap | Today | Size | Owner |
+|---|---|---|---|---|
+| 1 | **Six asymmetric factions** (the user: "no less than 6 factions"; three exist). Today the Lionguard and Tuskborn are mirrors | They share every unit and building stat; only their spells and names differ. The asymmetry in `DESIGN-v2.md` (Lanterns versus Nightsight, signature units and defences, a hero each) was never built. | L | asymmetry session (the user: "asymmetry is required") |
+| 2 | **No counter web** | There are no armour or damage classes, only the basic/piercing split. There's one air unit, and upgrades are narrow (armour covers only melee and cavalry). Armies come out as a random mix. | M | balance |
+| 3 | **The AI cheats and doesn't think** | It reads `foe.buildings` directly (a map-hack). Normal gets income ×1.05. It never scouts, never adapts its army to yours and never retreats. | M | balance (it owns `AI.ts`) |
+| 4 | **Pacing and balance** | Games run 37–44 minutes against the 20–35 target, and the Tuskborn win 15–7 and 20–4. Nothing breaks a stalemate. | M | balance, with CI making sims faster |
+| 5 | **Core command shortcuts** | Missing or broken: shift-queue on right-click (the sim supports it; the input layer drops it), Space to jump to the last alert, an idle-worker key, a select-army key, Tab through the unit types in a mixed selection, ordering several buildings to produce at once, and spell autocast. | M | a new controls session |
+| 6 | **Map variety** | The map seed is hard-coded to 7 (`Game.ts`), so every 1v1 is the same layout, and there's no map picker. | M | multiplayer (seeded resource zones), main-menu (picker) |
+
+## Ultimates
+
+The user wants every faction to have one or two "ultimate" units, each working totally differently and borrowing the signature mechanic of a different classic RTS: a levelling hero, an experimental, a commander, myth units, call-ins and so on. They are designed together in `DESIGN-v2.md` ("Ultimates"), and each faction's builder implements its own.
+
+## Tier 2: expected by players today
+
+| # | Gap | Today | Size |
+|---|---|---|---|
+| 7 | **Replays** | None. The deterministic command log already exists in `determinism.ts`, so this is cheap. | M |
+| 8 | **Teams and alliances**, and AI for 3–8 sides | Free-for-all only. The AI is 1v1 only (`1 - p.team`), so the ring map has no AI opponents. | M |
+| 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
+| 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |
+| 11 | **End-game graphs** | A stats table only; no army, income or tech over time. | S |
+| 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
+| 13 | **Heroes and veterancy** | Only the Thornwild Warden, with no progression. | M (ties to #1) |
+| 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
+| 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. There's no right-click follow. | M |
+| 16 | **Single-player surrender** | Online only. | S |
+
+## Tier 3: polish and longevity
+
+Campaign or scenarios · map editor · matchmaking and ranked play · an observer seat online · host migration · achievements · end-of-game APM.
+
+## Decisions only the user can make
+
+- **#14 economy pressure:** should mines run out, should units have upkeep, should big units cost more supply?
+- **Tier 3:** is a campaign or scenario set wanted?
+
+## Already in flight
+
+- **Asymmetry (#1):** asymmetry session; it plans from `DESIGN-v2.md` first.
+- **Balance and pacing (#3, #4):** balance session.
+- **Faster sims:** CI session.
+- **Seeded resource zones (#6):** multiplayer session.
+- **Create-match screen, map choice and tutorial removal (the in-game tips stay):** main-menu session.
+- **Art:** units, terrain and lighting, effects and HUD sessions.

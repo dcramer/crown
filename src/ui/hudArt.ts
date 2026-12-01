@@ -32,6 +32,13 @@ const METAL: Record<Faction, Metal> = {
   horn: { ink: 0x0c0806, hi: 0x6a5a50, mid: 0x443a34, lo: 0x2c2420, deep: 0x1a1410, trimHi: 0xb87a4a, trim: 0x84522e, trimLo: 0x4a2a16, acc: 0xd8ccac, accLo: 0x8a7c62 },
   // bark, moss, bone thorns
   wild: { ink: 0x0a0806, hi: 0x6a5440, mid: 0x463628, lo: 0x2e241a, deep: 0x1c1610, trimHi: 0x9aa860, trim: 0x667438, trimLo: 0x36401e, acc: 0xd4c8a4, accLo: 0x86785a },
+  // the three peoples still to come borrow a kin's ornaments in their own metals until they get their own
+  // verdigris bronze
+  well: { ink: 0x0a0c0c, hi: 0x6a7a72, mid: 0x46524c, lo: 0x2c3632, deep: 0x1a2220, trimHi: 0x8ad0b8, trim: 0x4a9a88, trimLo: 0x24504a, acc: 0xd8d0b8, accLo: 0x8a8270 },
+  // frosted iron
+  rime: { ink: 0x0a0a0e, hi: 0x7a7a8a, mid: 0x50505e, lo: 0x34343e, deep: 0x1e1e26, trimHi: 0xe6f0f5, trim: 0x9a9ac0, trimLo: 0x4a4a6a, acc: 0xd8e4ea, accLo: 0x8a96a0 },
+  // oiled leather and brass
+  coin: { ink: 0x0c0806, hi: 0x7a6248, mid: 0x54402e, lo: 0x382a1e, deep: 0x221812, trimHi: 0xe8b860, trim: 0xb07a2e, trimLo: 0x5a3a14, acc: 0xc8a878, accLo: 0x7a6040 },
 };
 
 const cache = new Map<string, string>();
@@ -271,7 +278,7 @@ export function crest(f: Faction): string {
         p.set(x, y, edge ? (lit ? rim.trimHi : rim.trim) : y < 14 && lit ? field[0] : field[1]);
       }
     // charge
-    const charge: Record<Faction, string[]> = {
+    const charge: Record<'crown' | 'horn' | 'wild', string[]> = {
       crown: [
         '..H....H....H..',
         '..H...HTH...H..',
@@ -309,7 +316,7 @@ export function crest(f: Faction): string {
       ],
     };
     const ck: Record<string, number> = { H: rim.trimHi, T: rim.trim, L: rim.trimLo, A: 0xd8ccac, a: 0x8a7c62, W: 0xd8ccac, o: 0x2a0c0a, M: 0x7a9040 };
-    const rows = charge[f];
+    const rows = charge[f === 'well' ? 'crown' : f === 'coin' ? 'horn' : f === 'rime' ? 'wild' : f];
     const ox = Math.round((W - rows[0].length) / 2),
       oy = f === 'crown' ? 10 : 9;
     rows.forEach((row, y) =>

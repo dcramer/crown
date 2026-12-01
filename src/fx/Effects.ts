@@ -37,13 +37,16 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
-const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040 };
+const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
   wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
+  rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
+  coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
 };
 
 
@@ -528,7 +531,8 @@ export class Effects {
   }
 
   shotTrail(pos: THREE.Vector3) {
-    if (Math.random() < 0.45) this.puff(pos.x, pos.y, pos.z, true, 0.45);
+    // small, half see-through wisps (full-size opaque puffs laid a dark band across the ground)
+    if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
   trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull', faction?: Faction) {
@@ -594,13 +598,13 @@ export class Effects {
 
   // ---- pixel sprite effects (flames, blasts) -------------------------------
   private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; vx?: number; loop: boolean; g?: number; debris?: boolean }[] = [];
-  private puff(x: number, y: number, z: number, dark: boolean, life = 1.6) {
+  private puff(x: number, y: number, z: number, dark: boolean, life = 1.6, size = 1, op = 1) {
     if (this.sfx.length > 260) return;
     const m = puffSprite(dark);
     // chimney smoke: small see-through wisps that climb fast (a solid grey blob read as a rock);
     // fire smoke: full-size billows, still slightly see-through so a burning building shows
-    if (!dark) m.scale.multiplyScalar(0.62);
-    m.userData.op = 1; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
+    m.scale.multiplyScalar((dark ? 1 : 0.62) * size);
+    m.userData.op = op; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
     (m.material as THREE.MeshBasicMaterial).opacity = m.userData.op;
     m.position.set(x, y, z);
     this.scene.add(m);

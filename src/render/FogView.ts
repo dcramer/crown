@@ -116,7 +116,8 @@ export function fogOverlay(fog: FogTexture) {
         float b = bayer(px);
         // explored memory is per tile: a slow wobble plus wider dither bands turn its square
         // edges into ragged, dithered ones like the round sight edges
-        f += (sin(px.x * 0.13 + px.y * 0.05) + sin(px.y * 0.11 - px.x * 0.07) + sin((px.x + px.y) * 0.031)) * 0.045;
+        // (only where something has been seen: the wobble on never-seen ground punched dotted holes in the shroud)
+        f += (sin(px.x * 0.13 + px.y * 0.05) + sin(px.y * 0.11 - px.x * 0.07) + sin((px.x + px.y) * 0.031)) * 0.045 * smoothstep(0.02, 0.15, f);
         float a = 0.0;
         if (f < 0.18 + (b - 0.5) * 0.26) a = 1.0;
         else if (f < 0.62 + (b - 0.5) * 0.24) a = 0.5;

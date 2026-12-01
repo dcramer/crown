@@ -14,7 +14,9 @@ import type { Faction } from '../core/defs';
 const C = 24,
   COLS = 6,
   ROWS = 6;
-export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2 };
+/** Atlas row per people; the newer peoples share a drawn row until they get their own. */
+export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 0, rime: 2, coin: 1 };
+type Drawn = 'crown' | 'horn' | 'wild';
 export const DEATH_ROW = 3;
 export const IMPACT_FRAMES = 5;
 export const DEATH_FRAMES = 6;
@@ -74,7 +76,7 @@ function burst(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u
 
 // Drawn to be shown at 1:1 (never scaled, so every art pixel is a screen pixel): a melee hit is
 // about 9–11 art px across, a third of a soldier's height; a death rises at most 18 px.
-const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
+const impacts: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
       cross(p, ox + 12, oy + 12, 2, [HOLY.white, HOLY.hi]);
@@ -203,7 +205,7 @@ function halo(p: Pix, ox: number, oy: number) {
 }
 
 // deaths: the body sits at the cell's lower middle (12, 18); everything rises from there
-const deaths: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
+const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
       halo(p, ox, oy);
@@ -299,7 +301,7 @@ let atlasTex: THREE.Texture | null = null;
 function atlas() {
   if (atlasTex) return atlasTex;
   const out = new Pix(C * COLS, C * ROWS);
-  for (const f of ['crown', 'horn', 'wild'] as Faction[]) {
+  for (const f of ['crown', 'horn', 'wild'] as Drawn[]) {
     const r = FACTION_ROW[f];
     impacts[f].forEach((draw, i) => draw(out, i * C, r * C));
     deaths[f].forEach((draw, i) => draw(out, i * C, (DEATH_ROW + r) * C));

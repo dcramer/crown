@@ -8,6 +8,8 @@ export type Quality = 'high' | 'medium' | 'low';
 
 /** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
 export const PPU = 8;
+/** The night light map's side: one texel per world unit, so a window's pool is a few texels wide. */
+export const LIGHT_N = N * 2;
 
 /**
  * The map's oblique projection: ground maps 1:1 to the screen, height lifts things
@@ -58,9 +60,9 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
-  /** Night light: one byte per tile, 0 dark … 255 torchlit. Painted by Weather while it's dark. */
-  readonly lightMap = new Uint8Array(N * N);
-  private lightTex = new THREE.DataTexture(this.lightMap, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  /** Night light: one byte per world unit (LIGHT_N²), 0 dark … 255 torchlit. Painted by Weather while it's dark. */
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N);
+  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RedFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -180,12 +182,13 @@ export class GameRenderer {
           // (a touch above black: the grim grade already sits low, and armies must still read)
           // moonlight drains colour (eyes lose it in the dark) and lays a cold blue over what's left,
           // deepening shadows rather than lifting them into a flat teal wash
-          vec3 moon = pow(mix(vec3(lum), c, 0.25) * vec3(0.46, 0.53, 0.74), vec3(1.2));
+          // (half the colour stays: at a quarter, meadow, road and stone all went one frosty blue-grey)
+          vec3 moon = pow(mix(vec3(lum), c, 0.5) * vec3(0.5, 0.56, 0.72), vec3(1.15));
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
-          // (six steps, so the dither between them is fine: three left a visible screen-door of warm and cold dots)
-          lit = clamp(floor(lit * 6.0 + bayer(gl_FragCoord.xy / uPx)) / 6.0, 0.0, 1.0);
+          // (twelve steps, so the dither between them is fine: fewer left a visible screen-door of warm and cold dots)
+          lit = clamp(floor(lit * 12.0 + bayer(gl_FragCoord.xy / uPx)) / 12.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);
@@ -195,7 +198,9 @@ export class GameRenderer {
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
           float dusk = 4.0 * uNight * (1.0 - uNight);
-          vec3 duskC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.45) * vec3(1.08, 0.9, 0.9);
+          // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
+          float dl = dot(c, vec3(0.299, 0.587, 0.114));
+          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.9, 0.9, 1.02), vec3(1.14, 0.98, 0.8), smoothstep(0.08, 0.45, dl));
           c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
