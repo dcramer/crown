@@ -2,7 +2,7 @@
  * Unit sprites cut from MiniWorld sheets. Sheets have 4 facings (down, up, right,
  * left); our 8 headings snap to the nearest, preferring side views on diagonals.
  */
-import type { Faction, UnitKey } from '../core/defs';
+import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
@@ -276,7 +276,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
 
 /** Unclaimed monsters wear undyed rags: the team placeholder (pack red) becomes dull brown cloth. */
 function neutralRags(p: Pix, team: number): Pix {
-  if (team !== 2) return p;
+  if (team !== NEUTRAL) return p;
   const q = p.clone();
   for (let i = 0; i < q.px.length; i++) {
     const v = q.px[i];
@@ -377,7 +377,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
 
 /** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */
 function teamOutline(p: Pix, team: number): Pix {
-  if (team === 2) return p;
+  if (team === NEUTRAL) return p;
   const ink = team === 0 ? 0x0e2350 : 0x4a0c0c;
   const q = p.clone();
   for (let y = 0; y < q.h; y++)

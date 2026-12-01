@@ -6,7 +6,7 @@
  * report their state hash every second of game time; the host compares them as it would in any match,
  * and this script compares every hash the two pages have in common at the end.
  *
- *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--url http://localhost:5206] [--net bc]
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--shots dir] [--url http://localhost:5206] [--net bc]
  *
  * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on.
  * Needs a dev server (`npx vite --port 5206 --strictPort`) or `vite preview` (same API).
@@ -22,6 +22,7 @@ const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5206');
 const minutes = Number(flag('--minutes', '5'));
 const players = Number(flag('--players', '2'));
 const drop = args.includes('--drop');
+const shots = flag('--shots', '');
 const net = flag('--net', '') === 'bc' ? '&net=bc' : '';
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const room = 'T' + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -102,6 +103,19 @@ for (let f = 60; f <= end && !failed; f += 60) {
   if (hs.some((h) => h === undefined)) continue;
   compared++;
   if (new Set(hs).size !== 1) failed = `hash mismatch at frame ${f}: ${hs.join(' ')}`;
+}
+if (shots) {
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(shots, { recursive: true });
+  for (const [i, p] of live.entries()) {
+    // each side's own base, as its player sees it
+    await p.evaluate(() => {
+      const h = game.players[game.localTeam].buildings[0];
+      if (h) game.rig.jumpTo(h.cx, h.cz + 4);
+    });
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: `${shots}/side${i}.png` });
+  }
 }
 await browser.close();
 log(failed ? `FAIL ${failed}` : `PASS ${players} players, ${(end / 3600).toFixed(1)} min of game time in ${Math.round((Date.now() - t0) / 1000)} s, ${compared} hashes compared, no desync`);

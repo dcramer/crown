@@ -1,4 +1,5 @@
 import { P, TEAM_KEY, TEAM_RAMPS, rgb, type Ramp } from './palette';
+import { NEUTRAL } from '../core/defs';
 
 /** A tiny indexed-free pixel canvas: 0 = transparent, otherwise 0x1rrggbb. */
 export class Pix {
@@ -145,7 +146,7 @@ export class Pix {
 
   /** Write into an RGBA buffer, swapping the team placeholder ramp for a real one. */
   writeRGBA(out: Uint8ClampedArray, ow: number, ox: number, oy: number, team = 0, alpha = 255) {
-    const tr = TEAM_RAMPS[team] ?? TEAM_RAMPS[2];
+    const tr = TEAM_RAMPS[team] ?? TEAM_RAMPS[NEUTRAL];
     for (let y = 0; y < this.h; y++)
       for (let x = 0; x < this.w; x++) {
         const v = this.px[y * this.w + x];

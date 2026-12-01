@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Game } from './Game';
-import { BUILDINGS, TRIBUTE, isSeat, type BuildingKey, type Team } from './defs';
+import { BUILDINGS, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
@@ -28,7 +28,7 @@ export class Sites {
       for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.g.map.occupied[z * N + x]) clear = false;
       if (!clear) continue;
       this.pendingSites.splice(i, 1);
-      const b = this.g.spawnBuilding(ps.key, 2, 'crown', ps.tx, ps.tz, true);
+      const b = this.g.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
       if (ps.key === 'goldmine') b.gold = 1e9;
     }
   }
@@ -56,7 +56,7 @@ export class Sites {
       // the first soldier or worker to reach it claims it
       let who: Unit | null = null;
       for (const e of this.g.spatial.query(b.cx, b.cz, 3)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon') continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain === 'air' || e.key === 'wagon') continue;
         if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
       }
       if (who) this.claimPickup(b, who);
@@ -78,8 +78,8 @@ export class Sites {
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
       if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
-      this.g.spawnBuilding('crate', 2, 'crown', tx, tz, true);
-      this.g.spawnBuilding('crate', 2, 'crown', mx, mz, true);
+      this.g.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
+      this.g.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
       return;
     }
   }
@@ -130,7 +130,7 @@ export class Sites {
       }
     }
     this.g.notify(team, text, 'good');
-    if (b.def.pickup === 'relic') this.g.notify((1 - team) as Team, 'The enemy has claimed a relic', 'warn');
+    if (b.def.pickup === 'relic') for (const t of this.g.teams()) if (t !== team) this.g.notify(t, 'The enemy has claimed a relic', 'warn');
     this.g.sound.play('coin', b.pos);
     this.g.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
     b.dead = true;
@@ -161,9 +161,9 @@ export class Sites {
         st = { who: -1, prog: 0, tribute: 25 };
         this.villageState.set(v, st);
       }
-      const near = [0, 0];
+      const near = this.g.players.map(() => 0);
       // the Thornwild never take a village; their presence only contests it, or frees one held by a foe
-      const wild = [0, 0];
+      const wild = this.g.players.map(() => 0);
       let guarded = false;
       for (const e of this.g.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
         if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
@@ -172,14 +172,16 @@ export class Sites {
           if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
           continue;
         }
-        if (e.team === 2 || v.distTo(e.pos.x, e.pos.z) > R) continue;
+        if (e.team === NEUTRAL || v.distTo(e.pos.x, e.pos.z) > R) continue;
         if (e.faction === 'wild') wild[e.team]++;
         else near[e.team]++;
       }
-      const here = [near[0] + wild[0], near[1] + wild[1]];
-      const holder = guarded ? -1 : here[0] && !here[1] ? 0 : here[1] && !here[0] ? 1 : -1;
+      // one side alone takes it; two or more contest it
+      const here = near.map((n, t) => n + wild[t]);
+      const present = here.flatMap((n, t) => (n ? [t] : []));
+      const holder = guarded || present.length !== 1 ? -1 : present[0];
       const frees = holder >= 0 && !near[holder];
-      if (holder >= 0 && holder !== v.team && !(frees && v.team === 2)) {
+      if (holder >= 0 && holder !== v.team && !(frees && v.team === NEUTRAL)) {
         if (st.who !== holder) {
           st.who = holder;
           st.prog = 0;
@@ -187,11 +189,11 @@ export class Sites {
         // a few soldiers take it faster than one; ten seconds for one alone
         st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
         if (st.prog >= 10) {
-          this.claimVillage(v, frees ? 2 : (holder as Team), holder as Team);
+          this.claimVillage(v, frees ? NEUTRAL : (holder as Team), holder as Team);
           continue;
         }
       } else st.prog = Math.max(0, st.prog - step * 2);
-      if (v.team !== 2) {
+      if (v.team !== NEUTRAL) {
         st.tribute -= step;
         if (st.tribute <= 0) {
           st.tribute = 45;
@@ -217,10 +219,10 @@ export class Sites {
       }
   }
 
-  private claimVillage(v: Building, team: Team | 2, by: Team = team as Team) {
+  private claimVillage(v: Building, team: Side, by: Team = team as Team) {
     const { tx, tz } = v;
     const was = v.team;
-    if (was !== 2) {
+    if (was !== NEUTRAL) {
       const list = this.g.players[was].buildings;
       const i = list.indexOf(v);
       if (i >= 0) list.splice(i, 1);
@@ -230,11 +232,11 @@ export class Sites {
     v.setSelected(false);
     v.dispose();
     this.villageState.delete(v);
-    const nv = this.g.spawnBuilding('village', team, team === 2 ? 'crown' : this.g.players[team].faction, tx, tz, true);
+    const nv = this.g.spawnBuilding('village', team, team === NEUTRAL ? 'crown' : this.g.players[team].faction, tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
-    if (team === 2) this.g.notify(by, 'A village is freed from the foe', 'good');
+    if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');
     else this.g.notify(team, 'A village swears fealty', 'good');
-    if (was !== 2) this.g.notify(was as Team, team === 2 ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
+    if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
   }
 
   private sendTribute(v: Building) {
@@ -283,7 +285,7 @@ export class Sites {
     this.g.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
     this.g.sound.play('collapse', b.pos);
     for (let i = 0; i < 6; i++) this.g.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
-    for (const t of [0, 1] as Team[]) if (this.g.fog.isExplored(b.cx, b.cz) || t !== this.g.localTeam) this.g.notify(t, 'A bridge burns: the crossing is cut', 'warn');
+    for (const t of this.g.teams()) if (this.g.fog.isExplored(b.cx, b.cz) || t !== this.g.localTeam) this.g.notify(t, 'A bridge burns: the crossing is cut', 'warn');
   }
 
   private mendBridges() {

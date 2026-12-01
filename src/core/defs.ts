@@ -3,7 +3,14 @@ import { srand } from './rng';
 // Three peoples: the Lionguard and the Tuskborn share most of a roster (distinct names, art and spells);
 // the Thornwild (`wild`) differ in kind: per-faction overrides below (FACTION_UNITS, FACTION_BUILDINGS).
 
-export type Team = 0 | 1;
+/** A player's side: up to eight in a match. */
+export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** The side of everything nobody plays: monsters, critters, mines, villages, crates, bridges. */
+export const NEUTRAL = 8 as const;
+/** Who owns an entity: a player's side, or nobody. */
+export type Side = Team | typeof NEUTRAL;
+/** The most sides a match can hold. */
+export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild'];
 export type Domain = 'land' | 'air' | 'sea';

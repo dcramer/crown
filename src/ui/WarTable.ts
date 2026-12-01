@@ -6,6 +6,7 @@ import { isSeat } from '../core/defs';
  * right-click orders work here as on the field; roll the wheel forward to descend where you point.
  * Tab toggles it.
  */
+import { TEAM_CSS } from '../pixel/palette';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
@@ -14,10 +15,12 @@ import type { Input } from './Input';
 import { Ground, N, TILE } from '../world/GameMap';
 import { hash2 } from '../pixel/Pix';
 import { moveCmd } from '../core/Commands';
+import { NEUTRAL } from '../core/defs';
 
 const PX = 4; // parchment pixels per tile
 const SIZE = N * PX;
-const TEAM = ['#2f6cc0', '#b8352a', '#7a7466'];
+/** Side colours on the war table's parchment: its own deeper blue and red for the first two, the palette's for the rest. */
+const TEAM = (t: number) => (t === 0 ? '#2f6cc0' : t === 1 ? '#b8352a' : t === NEUTRAL ? '#7a7466' : TEAM_CSS[t]);
 const TEAM_DK = ['#173a6e', '#5c1610', '#3a3630'];
 const INK = '#3a2c1e';
 
@@ -217,7 +220,7 @@ export class WarTable {
     ctx.drawImage(this.fogged, v.ox, v.oy, v.k * N, v.k * N);
 
     const me = g.localTeam;
-    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (e.team === 2 || g.fog.isExplored(e.cx, e.cz)));
+    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (e.team === NEUTRAL || g.fog.isExplored(e.cx, e.cz)));
     // seals: buildings and sites
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || e.removed || !seen(e)) continue;
@@ -228,7 +231,7 @@ export class WarTable {
       else if (e.key === 'oilpatch') continue;
       else if (e.key === 'village') this.cottage(s.x, s.y, r, e.team);
       else {
-        ctx.fillStyle = TEAM[e.team];
+        ctx.fillStyle = TEAM(e.team);
         ctx.strokeStyle = TEAM_DK[e.team];
         ctx.lineWidth = 1;
         ctx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
@@ -258,7 +261,7 @@ export class WarTable {
       if (n <= 2) {
         for (const u of cl.units) {
           const p = this.toScreen(u.pos.x, u.pos.z);
-          ctx.fillStyle = TEAM[cl.team];
+          ctx.fillStyle = TEAM(cl.team);
           ctx.strokeStyle = picked ? '#ffffff' : TEAM_DK[cl.team];
           ctx.lineWidth = picked ? 2 : 1;
           ctx.beginPath();
@@ -350,7 +353,7 @@ export class WarTable {
     ctx.translate(2, 3);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = TEAM[team];
+    ctx.fillStyle = TEAM(team);
     ctx.fill();
     ctx.lineWidth = picked ? 2.5 : 1.5;
     ctx.strokeStyle = picked ? '#fff6d8' : TEAM_DK[team];
@@ -383,7 +386,7 @@ export class WarTable {
 
   private cottage(x: number, y: number, r: number, team: number) {
     const ctx = this.ctx;
-    ctx.fillStyle = team === 2 ? '#d8c8a0' : TEAM[team];
+    ctx.fillStyle = team === NEUTRAL ? '#d8c8a0' : TEAM(team);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
     ctx.fillRect(x - r * 0.7, y - r * 0.2, r * 1.4, r * 0.9);

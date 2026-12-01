@@ -7,7 +7,7 @@
 import { Game } from '../core/Game';
 import { DAY, dayPos } from '../core/Weather';
 import type { Player } from '../core/Player';
-import { isSeat, GROVE, buildingDef, type BuildingKey } from '../core/defs';
+import { isSeat, GROVE, buildingDef, type BuildingKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { N, TILE, tc, toTile } from '../world/GameMap';
@@ -95,7 +95,7 @@ export class WildPlan {
     if (have >= Math.min(8, 2 + works)) return;
     const foe = g.players[1 - p.team];
     const sites = g.entities
-      .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === 2)))
+      .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL)))
       .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foe.buildings.some((b) => !b.dead && (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30))
       .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
     for (const s of sites) {
@@ -159,6 +159,6 @@ export class WildPlan {
     return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
   private foes(at: Pt, r: number, team: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== team && e.team !== 2 && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
 }

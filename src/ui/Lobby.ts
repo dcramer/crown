@@ -6,8 +6,8 @@
 import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
 import type { LobbyState, NetSession } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
+import { TEAM_CSS } from '../pixel/palette';
 
-const TEAM_CSS = ['#3d74f0', '#d83030', '#e0b020', '#2fb0a0', '#a050d0', '#e07020', '#e070b0', '#90a0b0'];
 
 /** A fresh room code: five characters players can read out to each other. */
 export function newRoomCode(): string {
