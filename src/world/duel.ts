@@ -20,6 +20,11 @@ export type Crossing = { c: P; a: P; b: P };
 export interface DuelSpec {
   /** A river corner to corner along the crease, crossed at these points along it (0..1); null for none. */
   river: { bridges: number[]; fords: number[] } | null;
+  /**
+   * The channels frozen over (src/core/Shifts.ts `thin`), in this many stretches along the crease, each breaking
+   * under a crowd on its own.
+   */
+  frozen?: number;
   /** Channels of water along polylines, `w` tiles either side (the swamp's: islands instead of one river). */
   channels?: { pts: P[]; w: number }[];
   /**
@@ -151,6 +156,8 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
   };
   const lines = (spec.channels ?? []).flatMap((c) => [c, { pts: c.pts.map(rot), w: c.w }]);
+  /** The channels' own tiles (a frozen map freezes these, not its lakes). */
+  const chan = new Uint8Array(N * N);
   if (lines.length) {
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
@@ -161,6 +168,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         const e = d + sym(nB, x, z, 0.3) * 0.35;
         if (e < 0) ground[i] = Ground.Water;
         else if (e < 1.3) ground[i] = Ground.Shallow;
+        if (e < 1.3) chan[i] = 1;
       }
   }
   /** The way across the channel nearest a point: a unit vector across its nearest segment, and its half-width. */
@@ -591,4 +599,17 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         ground[at(x, z)] = Ground.Grass;
         trees[at(x, z)] = 1;
       }
+
+  // ---------------------------------------------------------------- the channels frozen over, stretch by stretch
+  // (last, after the border has taken its edge tiles, so every stretch starts whole)
+  if (spec.frozen) {
+    const n = spec.frozen;
+    const stretches: number[][] = Array.from({ length: n }, () => []);
+    for (let i = 0; i < N * N; i++) {
+      if (!chan[i] || (ground[i] !== Ground.Water && ground[i] !== Ground.Shallow)) continue;
+      ground[i] = Ground.Ice;
+      stretches[Math.min(n - 1, Math.floor((((i % N) + ((i / N) | 0)) / (2 * M)) * n))].push(i);
+    }
+    for (const tiles of stretches) if (tiles.length) map.shifts.push({ kind: 'thin', tiles });
+  }
 }

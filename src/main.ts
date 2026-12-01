@@ -50,7 +50,9 @@ function urlFor(s: Screen) {
   if (s.session) return `?room=${s.session.room}${keep}`;
   if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
+  // (the map and how many sides, so a reload plays the same map)
+  const where = `${o.map ? `&map=${o.map}` : ''}${o.sides && o.sides.length > 2 ? `&n=${o.sides.length}` : ''}`;
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${where}${keep}`;
 }
 
 async function show(next: Screen) {
@@ -271,12 +273,14 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  const map = mapById(params.get('map') ?? undefined)?.id;
-  // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating)
-  const n = Math.min(8, Number(params.get('n')) || 2);
+  const map = mapById(params.get('map') ?? undefined);
+  // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating);
+  // absent, as many as the map holds at least
+  const n = Math.min(8, Number(params.get('n')) || map?.min || 2);
   const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
-  const more = many ? { sides: many, ai: many.map((_, i) => (i || params.has('spectate') ? d : null)) } : {};
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map, ...more } } : { to: 'title' });
+  const teams = many && map?.sides ? { alliances: many.map((_, i) => Math.floor((i * map.sides!) / n)) } : {};
+  const more = many ? { sides: many, ai: many.map((_, i) => (i || params.has('spectate') ? d : null)), ...teams } : {};
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map: map?.id, ...more } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }
