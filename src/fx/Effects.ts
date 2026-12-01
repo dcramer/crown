@@ -160,6 +160,15 @@ export class Effects {
   /** Birds, leaves and critters; made on the first update, once the camera is known. */
   private ambience: Ambience | null = null;
   onShake: (pos: THREE.Vector3, amount: number) => void = () => {};
+  /** Light cast on the ground (Weather.addLight): blasts, fires, deaths and spells light a night fight. */
+  onLight: (x: number, z: number, r: number, k: number, seconds: number) => void = () => {};
+  /** Lights left to cast this second: a big fight would otherwise flood the light map. */
+  private lightBudget = 8;
+  private light(x: number, z: number, r: number, k: number, seconds: number) {
+    if (this.lightBudget < 1) return;
+    this.lightBudget--;
+    this.onLight(x, z, r, k, seconds);
+  }
   textLayer: HTMLElement | null = null;
   camera: THREE.Camera | null = null;
 
@@ -403,6 +412,8 @@ export class Effects {
       if ((w[o + 4] -= dt) <= 0) {
         w[o + 4] = 0.45;
         this.puff(x + rand(-0.2, 0.2), y + 1.2, z, true, rand(1.8, 2.4));
+        // the wreck's firelight, flickering as it dies down
+        this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
     }
   }
@@ -421,6 +432,7 @@ export class Effects {
   death(pos: THREE.Vector3, faction: Faction) {
     const [heart, ember] = SPARK[faction];
     this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.5);
+    this.light(pos.x, pos.z, faction === 'crown' ? 7 : 5, faction === 'crown' ? 0.7 : 0.45, 1.2);
     // the light under the pixels: a soft additive column (holy) or bloom (embers, spores) around the sprite
     for (let i = 0; i < 4; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.4 + i * (faction === 'crown' ? 0.55 : 0.25), z: pos.z, vy: 0.6, life: 0.9, size: faction === 'crown' ? 0.9 : 0.7, sizeEnd: 0.2, r: heart[0] * 0.12, g: heart[1] * 0.12, b: heart[2] * 0.12 });
     this.dust(pos, 0.9);
@@ -457,6 +469,7 @@ export class Effects {
     const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
     for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(0.7, 1.1));
     this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
+    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 0.7);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
@@ -538,6 +551,7 @@ export class Effects {
     if (performance.now() - this.fireLightT > 120) {
       this.fireLightT = performance.now();
       this.flash(pos, 0xff7a2a, 7 * intensity, 0.35);
+      if (Math.random() < 0.3) this.light(pos.x, pos.z, 9 + intensity * 4, Math.min(0.85, 0.4 + intensity * 0.25), 0.5);
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
     // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
@@ -711,6 +725,7 @@ export class Effects {
   }
 
   update(dt: number) {
+    this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);
     this.ambience?.update(dt);

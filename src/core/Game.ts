@@ -192,6 +192,7 @@ export class Game {
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
+    this.fx.onLight = (x, z, r, k, s) => this.weather.addLight(x, z, r, k, s);
     this.fx.onShake = (pos, amt) => {
       const d = dhypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
