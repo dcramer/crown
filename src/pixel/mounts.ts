@@ -186,3 +186,4 @@ const BOAR_BACK_BODY = BOAR_FRONT_BODY.map((r, j) => (j === 6 || j === 7 ? r.sli
 const boarBack = frontGait(5, 11, 19).map((g) => onCanvas(17, ...BOAR_BACK_BODY, ...frontLegs(5, g, 'f', 'q')));
 
 export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 13 };
+

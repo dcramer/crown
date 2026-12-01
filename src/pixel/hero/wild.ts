@@ -9,7 +9,7 @@
  */
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { Pix, hash2 } from '../Pix';
+import { Pix, hash2, vnoise } from '../Pix';
 
 const INK = 0x171717;
 // bark, dark → light
@@ -101,7 +101,8 @@ function canopy(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: nu
       for (let x = 0; x < q.w; x++) {
         if (!mask.has(x, y)) continue;
         const ny = (y - (cy - ry)) / (2 * ry);
-        const lump = hash2(x >> 2, y >> 2, seed + 9);
+        // leaf clumps by smooth noise (4px hash blocks showed as square tiles in the crown)
+        const lump = vnoise(x * 0.45, y * 0.45, seed + 9) * 0.6;
         let i = ny < 0.3 ? 3 : ny < 0.6 ? 2 : ny < 0.85 ? 1 : 0;
         if (!mask.has(x, y - 1) || !mask.has(x - 1, y)) i = Math.min(4, i + 1);
         if (!mask.has(x, y + 1)) i = 0;
@@ -160,8 +161,12 @@ function wisp(p: Pix, x: number, y: number, team = false) {
   });
 }
 
-/** Ground: a dark mossy mat under the footprint so the grown thing sits in the earth. */
-function mat(p: Pix, F: number, S: number, seed: number) {
+/**
+ * Ground: a mossy mat under the footprint. Not drawn: the terrain already tramples the earth round
+ * every building, and a painted disc read as a dark hole in the grass.
+ */
+function mat(p: Pix, F: number, S: number, seed: number, draw = false) {
+  if (!draw) return;
   for (let y = F + 3; y < F + S - 1; y++)
     for (let x = 1; x < S - 1; x++) {
       const dx = (x - S / 2) / (S / 2 - 1),
