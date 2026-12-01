@@ -25,7 +25,7 @@ The Lionguard own the day and the Tuskborn own the night. The Thornwild own **th
 | cavalry | **Elk Rider** | 85 hp, fast (2.3). After **The Wild Hunt** they become **Wild Hunters** and can cast Entangle. |
 | siege | **Stoneroot** | A walking stone-tree: 150 hp, armour 2, range 7, hits for 70. |
 | caster | **Druid** | Spells: **Entangle**, then **Thicket** (spell2) and **Wild Growth** (spell3). |
-| `warden` (new) | **Green Warden** | Hero, trained at the Heart Oak once a Hunting Lodge stands. Only one at a time. Casts **Wake the Wood**. |
+| `warden` (new) | **Green Warden** | Hero, trained at the Elder Oak (tier 2). Only one at a time. Casts **Wake the Wood**. |
 | `treant` (new) | **Woken Oak** | Summoned by the Warden: 190 hp, fights for 30 seconds, then sleeps again. |
 | tower | **Briar Ward** | Built with its weapon (no upgrades). Its roots strike and hold a foe in place for 2.2 seconds. |
 | `grove` (new) | **Grove** | Economy (see below). |

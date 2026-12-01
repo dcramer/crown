@@ -220,8 +220,8 @@ export class AI {
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
     if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
-    // the Thornwild save for the Green Warden as soon as the lodge stands
-    if (this.wild && p.has('barracks') && !this.units('warden').length && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
+    // the Thornwild save for the Green Warden once the Elder Oak has grown
+    if (this.wild && p.has('keep') && !this.units('warden').length && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
   }
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
@@ -558,8 +558,8 @@ export class AI {
         else if (this.wave >= 2 && this.units('sapper').length < 2 && p.gold - reserve > 700) b.enqueue('unit', 'sapper');
       }
     }
-    // the Thornwild: the Green Warden is raised once the lodge stands
-    if (this.wild && p.has('barracks') && !this.units('warden').length && p.gold >= 900 && p.oil >= 100) {
+    // the Thornwild: the Green Warden is raised once the Elder Oak has grown
+    if (this.wild && p.has('keep') && !this.units('warden').length && p.gold >= 900 && p.oil >= 100) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
