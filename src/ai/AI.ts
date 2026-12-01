@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, BUILD_MENU, researchCost, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -563,7 +563,7 @@ export class AI {
     for (const r of wants) {
       if (p.researched.has(r) || this.game.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
-      if (!at || !this.canSpend(RESEARCH[r].cost, true)) continue;
+      if (!at || !this.canSpend(researchCost(p.faction, r), true)) continue;
       if (at.enqueue('research', r) === null) return;
     }
   }
@@ -583,6 +583,7 @@ export class AI {
       if (b.key === 'barracks') {
         const opts: UnitKey[] = ['melee', 'melee'];
         if (p.has('mill')) opts.push('ranged', 'ranged');
+        if (this.rime && p.has('mill')) opts.push('ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         if (this.coin) opts.push(...this.coin.troops());
@@ -718,7 +719,7 @@ export class AI {
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? 0.9)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
