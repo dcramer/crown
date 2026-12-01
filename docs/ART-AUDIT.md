@@ -339,6 +339,12 @@ Nothing below is wired in on this branch (`PixelTerrain.ts` is untouched relativ
 - `GROUND` gives 4-step dark→light ramps: `meadow`, `moss`, `heath` (ochre dry grass), `litter` (leaf litter), `dirt` (umber roads), `mud`, `sand`, `wetSand`, `scree` and `snow`.
 - `WATER.depth`: shallow→deep bands. `WATER.foam`: a soft lip and clumps that replace the white outline. `WATER.reeds`: stem and head colours.
 - `CANOPY`: `broadleaf`, `conifer`, `autumn`, `dead`, `bark` (used by `trees.ts`).
+- `HIGH` covers the high ground and crossings on `main`'s painter:
+  - `mountain`: 7 steps, a drop-in for the height-field painter's `MT` ramp;
+  - `snow`: 3 steps, which replace the pure-white summit colours;
+  - `cliff` (4 steps) with `cliffCrack` and `cliffLip` (2 steps), for the south-facing rock faces and their rim;
+  - `timber` (4 steps) with `timberSeam`, for bridge decks and rails, replacing the orange planks;
+  - `marsh` (4 steps), `marshPool` (3 steps) and `reed` (stem, head), for the marsh.
 - `terrainGrade(c, isWater)`: pulls any existing colour (pack tiles, the old tree stamps) into the muted look.
   - Greens lean to olive at about two-thirds saturation, and earth leans to umber.
   - Water loses some glare.

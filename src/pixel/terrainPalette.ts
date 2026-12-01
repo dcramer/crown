@@ -35,6 +35,31 @@ export const GROUND = {
   snow: [0x80868b, 0x969b9e, 0xabaeac, 0xbcbcb7],
 };
 
+/**
+ * The high ground and its crossings, in the step counts the painter on main uses.
+ *
+ * - `mountain`: 7 steps dark→light, a drop-in for the height-field painter's MT ramp. Cold
+ *   blue-grey granite, darker than the old neutral grey so peaks don't glare.
+ * - `snow`: summit snow, 3 steps shade→lit (the old pure white is gone: no white in the world).
+ * - `cliff`: a south-facing rock face, 4 steps dark→light (deep faces dark, the lip lit), plus
+ *   `cliffCrack` for fissures and `cliffLip` for the pale rim stones.
+ * - `timber`: bridge decks, palisades and docks, 4 steps dark→light (wet grey-brown, not orange),
+ *   plus `timberSeam` for the gaps between planks.
+ * - `marsh`: boggy grass (dark→light), `marshPool` for standing water, `reed` for stems and heads.
+ */
+export const HIGH = {
+  mountain: [0x1c1e22, 0x272a2f, 0x34373c, 0x44464a, 0x56575a, 0x6a6a6a, 0x807e78],
+  snow: [0x7e8890, 0xa2aab0, 0xc4c8c8],
+  cliff: [0x2a2826, 0x36332f, 0x44403a, 0x534e46],
+  cliffCrack: 0x1e1c1a,
+  cliffLip: [0x6a6458, 0x857e70],
+  timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
+  timberSeam: 0x1a140e,
+  marsh: [0x2c3426, 0x38422e, 0x465038, 0x566044],
+  marshPool: [0x1e2a28, 0x2e3e3a, 0x4e6460],
+  reed: [0x3e4628, 0x6a6438],
+};
+
 /** Water by depth, shallow→deep, and the surf. */
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
