@@ -118,7 +118,7 @@ Its right column is half empty.
 - **Font.** The pixel font gains lowercase letters with two-row descenders. Every word in the game uses it in mixed case: HUD, game menu, field manual, end screen, hover names and floating text. The title screen keeps Cinzel and Alegreya.
 - **Dialogs.** Text sits on dark wells inside the stone panel. Buttons are dark beveled slots: the primary one is gold-edged, the destructive ones are dark red.
 - **Field manual.** It no longer claims a nine-unit limit and explains grouped selections.
-- **Stylesheet.** One consolidated sheet (about 1,300 lines, by component) replaces about 2,600 lines of stacked override passes.
+- **Stylesheet.** One consolidated sheet (about 1,250 lines, by component) replaces about 2,600 lines of stacked override passes.
 
 ![Game menu after](art-audit/05-game-menu-after.png)
 ![Field manual after](art-audit/05-help-after.png)
