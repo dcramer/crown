@@ -38,6 +38,8 @@ const VALE_ZONES = {
   villages: [[86, 232], [36, 166], [90, 184], [80, 106], [122, 206], [58, 132]] as P[],
   /** Contested ley stones: two of these (the home stone on the plateau is always there). */
   leys: [[50, 124], [130, 172], [70, 162], [104, 108], [30, 96]] as P[],
+  /** Wellwright ruins, one of each kind: three of these, kinds shuffled (classic: the first three, in kind order). */
+  ruins: [[70, 190], [100, 204], [56, 150], [110, 172], [40, 130], [132, 226]] as P[],
 };
 
 /**
@@ -475,6 +477,43 @@ export function generateVale(map: GameMap, seed: number, layout = 0) {
     ] as P[])
       place(l, 3, map.lairs);
   }
+
+  // ---------------------------------------------------------------- Wellwright ruins
+  // one of each kind on each half, off the home plateau and clear of every other site, mirrored
+  const ruinOk = (tx: number, tz: number) => {
+    if (!okSite(tx, tz, 2) || level[at(tx, tz)] !== 0) return false;
+    // both copies, since a 2×2 mirrors a tile off from a 3×3
+    for (const [qx, qz] of [
+      [tx, tz],
+      [M - tx - 1, M - tz - 1],
+    ])
+      for (const o of [...map.villages, ...map.leys, ...map.lairs, ...map.ruins]) if (Math.abs(o.tx - qx) < 9 && Math.abs(o.tz - qz) < 9) return false;
+    for (const st of map.starts) if (dhypot(st.tx + 2 - (tx + 1), st.tz + 2 - (tz + 1)) < 30) return false;
+    return dhypot(tx - (M - tx - 1), tz - (M - tz - 1)) >= 20;
+  };
+  const ruin = (want: P, kind: 0 | 1 | 2) => {
+    for (let r = 0; r < 14; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const tx = Math.round(want[0] - 1) + dx,
+            tz = Math.round(want[1] - 1) + dz;
+          if (!ruinOk(tx, tz)) continue;
+          map.ruins.push({ tx, tz, kind }, { tx: M - tx - 1, tz: M - tz - 1, kind });
+          for (const [qx, qz] of [
+            [tx, tz],
+            [M - tx - 1, M - tz - 1],
+          ])
+            for (let z = qz - 3; z < qz + 5; z++) for (let x = qx - 3; x < qx + 5; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
+          return true;
+        }
+    return false;
+  };
+  if (layout) {
+    const kinds = shuffled([0, 1, 2] as const);
+    let n = 0;
+    for (const z of shuffled(VALE_ZONES.ruins)) if (n < 3 && ruin(jitter(z, 5), kinds[n])) n++;
+  } else VALE_ZONES.ruins.slice(0, 3).forEach((z, k) => ruin(z, k as 0 | 1 | 2));
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

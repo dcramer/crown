@@ -59,7 +59,7 @@ export const HIGH = {
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
-  marsh: [0x4a5438, 0x586444, 0x66724e, 0x76805a],
+  marsh: [0x525c3e, 0x606c4a, 0x6e7a54, 0x7e8860],
   marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
   reed: [0x3e4628, 0x6a6438],
 };
@@ -68,7 +68,8 @@ export const HIGH = {
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
   // slate river water: saturation kept under the grade's 'vivid' threshold so it stays grim, not navy
-  depth: [0x627476, 0x506066, 0x415058, 0x34424c],
+  // (a step lighter than it was: open water measured near black beside the meadow and read as a slab)
+  depth: [0x6a7c7c, 0x58696e, 0x485a62, 0x3a4b56],
   /** Soft foam (no white outline): lip and broken clumps. */
   foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */
@@ -78,8 +79,13 @@ export const WATER = {
 /** Tree canopy ramps (dark→light) used by trees.ts; exported so the renderer can tint forests. */
 export const CANOPY = {
   // (a fifth, sunlit step: with four, a wood measured a quarter of the meadow's value and read as a hole)
-  broadleaf: [0x24341e, 0x384c2d, 0x4e6439, 0x667c48, 0x82965c],
-  conifer: [0x1c2e20, 0x2a3e2d, 0x3a5238, 0x4e6846, 0x667e56],
+  // (lifted twice: the grade takes a third off every green's value, and woods still measured a
+  // third of the meadow and swallowed the units walking past them)
+  broadleaf: [0x2a3c22, 0x405632, 0x587040, 0x728a50, 0x90a464],
+  conifer: [0x22362a, 0x324a3a, 0x446248, 0x5a7a56, 0x74946a],
+  /** A few crowns of another green in every wood: olive broadleaf, an olive-grey pine. */
+  olive: [0x34401f, 0x4a582c, 0x627238, 0x7a8a48, 0x96a45c],
+  olivePine: [0x2a3226, 0x3c4834, 0x525e42, 0x687650, 0x828e62],
   autumn: [0x3a2e1a, 0x5a4422, 0x7a5c2c, 0x98763a],
   dead: [0x2e2820, 0x463c30, 0x5c5040, 0x726452],
   bark: [0x241c14, 0x3a2e22, 0x52422e, 0x66543a],

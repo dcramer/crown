@@ -304,7 +304,7 @@ export class Tutorial {
       {
         id: 'table',
         title: 'The War Table',
-        text: () => `Veterans have ridden out to join you. Press <kbd>Tab</kbd> for the <b>war table</b>, the commander's map. <b>Drag a box</b> around your army's tokens, then <b>right-click beside the monster lair</b> to march them on it. Press <kbd>Tab</kbd> again to return.`,
+        text: () => `Veterans have ridden out to join you. Press <kbd>\`</kbd> (below Esc) for the <b>war table</b>, the commander's map. <b>Drag a box</b> around your army's tokens, then <b>right-click beside the monster lair</b> to march them on it. Press <kbd>\`</kbd> again to return.`,
         enter: () => {
           // veterans for the lair (a first army is rarely big enough), and a lair that falls in a minute
           game.issue({ k: 'tutorial', a: 'veterans', b: this.lair?.id });

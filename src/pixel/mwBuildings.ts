@@ -12,6 +12,8 @@ import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
+import { COIN_HERO } from './hero/coin';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -123,7 +125,7 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const r = paintRaw(f, k, stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
-  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k])) return r;
+  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 
@@ -139,8 +141,15 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     const full = teamed(grown.draw(), team);
     return { pix: stage === 'frame' ? halfGrown(full) : full, top: grown.top };
   }
+  // Rimebound: a ring of stones on the rime, then the lower half under forming ice
+  const rimed = f === 'rime' ? RIME_HERO[k] : undefined;
+  if (rimed) {
+    if (stage === 'site') return { pix: rimeSite(size, rimed.top), top: rimed.top };
+    const full = teamed(rimed.draw(), team);
+    return { pix: stage === 'frame' ? halfRaised(full) : full, top: rimed.top };
+  }
   // farms are drawn per plot: `links` picks one of three variants
-  const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  const hero = k === 'farm' && f !== 'coin' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
   if (hero && stage !== 'site') {
     let pix = teamed(hero.draw(), team);
     if (stage === 'frame') {
@@ -263,7 +272,7 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);

@@ -4,15 +4,18 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { Building } from '../entities/Building';
-import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
+import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
+import { pesterClick } from './pester';
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' }
   | { kind: 'cast'; spell: SpellKey }
-  | { kind: 'build'; key: BuildingKey };
+  | { kind: 'build'; key: BuildingKey }
+  /** Reading a ware bought from the Pedlar's Wagon over a spot. */
+  | { kind: 'scroll'; pedlar: number; ware: WareKey };
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
@@ -42,6 +45,16 @@ export class Input {
   private lastClick = { t: 0, e: null as Entity | null };
   private lastGroup = { k: -1, t: 0 };
   private panDrag: { x: number; y: number; tx: number; tz: number } | null = null;
+  /** Held Shift: queued waypoints show for the whole selection. */
+  shift = false;
+  /** The unit type the command card follows in a mixed selection (Tab moves it on). */
+  private activeType: string | null = null;
+  /** Where the local side was attacked lately, newest last (Space walks back through them). */
+  private alertLog: { x: number; z: number; t: number }[] = [];
+  private alertSeen = new WeakSet<object>();
+  private alertJump = { i: 0, t: 0 };
+  private lastIdle = -1;
+  private lastArmy = 0;
   private canvas: HTMLCanvasElement;
   private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3);
 
@@ -78,6 +91,10 @@ export class Input {
     document.addEventListener('pointerleave', () => (this.game.rig.mouse.inside = false), life);
     window.addEventListener('blur', () => this.game.rig.keys.clear(), life);
     window.addEventListener('keyup', (e) => this.game.rig.keys.delete(e.key.toLowerCase()), life);
+    const shift = (e: KeyboardEvent) => (this.shift = e.shiftKey);
+    window.addEventListener('keydown', shift, life);
+    window.addEventListener('keyup', shift, life);
+    window.addEventListener('blur', () => (this.shift = false), life);
   }
 
   // ---------------------------------------------------------------------------
@@ -140,11 +157,48 @@ export class Input {
     const s = this.game.selection;
     return s.length === 1 && s[0] instanceof Building && s[0].team === this.local ? s[0] : null;
   }
+  /** Several of our buildings of one kind, selected together (they train and rally as one). */
+  ownBuildings(): Building[] {
+    const s = this.game.selection;
+    const b = s[0];
+    if (!(b instanceof Building) || b.team !== this.local) return [];
+    return s.every((e) => e instanceof Building && e.key === b.key && e.team === this.local) ? (s as Building[]).filter((e) => !e.dead) : [];
+  }
+
+  /** The unit types in the selection, biggest group first (the order the panel draws them). */
+  selectionTypes(): string[] {
+    const n = new Map<string, number>();
+    for (const u of this.ownUnits()) n.set(u.key, (n.get(u.key) ?? 0) + 1);
+    return [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)!);
+  }
+  /** The type the command card follows, when the selection mixes types. */
+  activeKey(): string | null {
+    const types = this.selectionTypes();
+    if (types.length < 2) return null;
+    return this.activeType && types.includes(this.activeType) ? this.activeType : types[0];
+  }
+  /** The units the command card's own abilities are for: the active type's, or all of them. */
+  activeUnits(): Unit[] {
+    const k = this.activeKey();
+    const units = this.ownUnits();
+    return k ? units.filter((u) => u.key === k) : units;
+  }
+  /** Tab: the command card moves to the next unit type in the selection. */
+  cycleType(dir: 1 | -1) {
+    const types = this.selectionTypes();
+    if (types.length < 2) return;
+    const i = types.indexOf(this.activeKey()!);
+    this.activeType = types[(i + dir + types.length) % types.length];
+    this.mode = null;
+    this.cancelGhost();
+    this.onSelectionChange();
+  }
 
   setSelection(list: Entity[]) {
     for (const e of this.game.selection) e.setSelected(false);
     this.game.selection = list.slice(0, MAX_SEL);
     for (const e of this.game.selection) e.setSelected(true);
+    this.activeType = null;
     this.mode = null;
     this.cancelGhost();
     this.onSelectionChange();
@@ -162,7 +216,7 @@ export class Input {
     if (this.game.state === 'paused') return;
     if (e.button === 2) {
       if (this.mode) this.setMode(null);
-      else if (this.active) this.smartOrder(e.clientX, e.clientY);
+      else if (this.active) this.smartOrder(e.clientX, e.clientY, e.shiftKey);
       return;
     }
     if (e.button !== 0) return;
@@ -208,17 +262,20 @@ export class Input {
     const now = performance.now();
     if (hit.team !== this.local) {
       this.setSelection([hit]);
+      pesterClick(g, hit);
       if (hit instanceof Unit) g.say(hit, 'select');
       return;
     }
-    if (hit === this.lastClick.e && now - this.lastClick.t < 350 && hit instanceof Unit) {
-      const same = g.entities.filter((e) => e instanceof Unit && e.team === this.local && !e.dead && !e.hidden && e.key === hit.key && this.onScreen(e.pos));
+    if (hit === this.lastClick.e && now - this.lastClick.t < 350) {
+      // every one of its kind on screen: soldiers, or buildings to train from together
+      const same = g.entities.filter((e) => e.kind === hit.kind && e.team === this.local && !e.dead && !(e instanceof Unit && e.hidden) && (e as Unit | Building).key === (hit as Unit | Building).key && (!(e instanceof Building) || e.built) && this.onScreen(e.pos));
       this.setSelection(same);
       this.lastClick.e = null;
       return;
     }
     this.lastClick = { t: now, e: hit };
-    if (shift && hit instanceof Unit && g.selection.every((s) => s instanceof Unit && s.team === this.local)) {
+    const sameBuildings = hit instanceof Building && hit.built && this.ownBuildings().length > 0 && this.ownBuildings()[0].key === hit.key;
+    if (shift && ((hit instanceof Unit && g.selection.every((s) => s instanceof Unit && s.team === this.local)) || sameBuildings)) {
       if (g.selection.includes(hit)) this.setSelection(g.selection.filter((s) => s !== hit));
       else this.setSelection([...g.selection, hit]);
     } else this.setSelection([hit]);
@@ -269,16 +326,16 @@ export class Input {
     this.game.sound.play('ack');
   }
 
-  /** Classic smart right-click. */
-  smartOrder(x: number, y: number) {
+  /** Classic smart right-click; `queue` (Shift) adds it after the orders already given. */
+  smartOrder(x: number, y: number, queue = false) {
     const g = this.game;
     const units = this.ownUnits();
     const target = this.pick(x, y);
     const p = this.screenToGround(x, y);
-    const b = this.ownBuilding();
     if (!units.length) {
-      if (b && b.def.trains && p) {
-        g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
+      const bs = this.ownBuildings().filter((b) => b.def.trains);
+      if (bs.length && p) {
+        for (const b of bs) g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
         g.fx.ping(p, 0x66ff99);
         g.sound.play('ack');
       }
@@ -341,20 +398,25 @@ export class Input {
           order(u, { type: 'board', transport: target });
           continue;
         }
+        if (target instanceof Unit && target.team === this.local) {
+          order(u, { type: 'follow', target });
+          continue;
+        }
       }
     }
-    for (const b of batches.values()) g.issue(orderCmd(b.units, b.o));
+    for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff' || o.type === 'follow')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
     });
     if (p && movers.length) {
       const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
-      if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }));
-      g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move'));
+      if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }, queue));
+      g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move', queue));
     }
     const attacked = target && !g.allied(target.team, this.local) && target.team !== NEUTRAL;
-    this.ack(units, attacked ? target.pos : p, attacked ? 0xff4433 : 0x55ff88);
+    const followed = !attacked && target instanceof Unit && target.team === this.local && units.some((u) => given.get(u)?.type === 'follow');
+    this.ack(units, attacked || followed ? target.pos : p, attacked ? 0xff4433 : followed ? 0x55aaff : 0x55ff88);
   }
 
   private executeMode(x: number, y: number, shift: boolean) {
@@ -368,9 +430,9 @@ export class Input {
       return;
     }
     if (m.kind === 'rally') {
-      const b = this.ownBuilding();
-      if (b && p) {
-        g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
+      const bs = this.ownBuildings();
+      if (bs.length && p) {
+        for (const b of bs) g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
         g.fx.ping(p, 0x66ff99);
       }
       this.setMode(null);
@@ -379,51 +441,65 @@ export class Input {
     if (!p) return;
     switch (m.kind) {
       case 'move':
-        g.issue(moveCmd(units, p.x, p.z, 'move'));
+        g.issue(moveCmd(units, p.x, p.z, 'move', shift));
         this.ack(units, p, 0x55ff88);
         break;
       case 'attack':
         if (target && !g.allied(target.team, this.local)) {
-          g.issue(orderCmd(units.filter((u) => g.canHit(u, target)), { type: 'attack', target }));
+          g.issue(orderCmd(units.filter((u) => g.canHit(u, target)), { type: 'attack', target }, shift));
           this.ack(units, target.pos, 0xff4433);
         } else {
-          g.issue(moveCmd(units, p.x, p.z, 'attackMove'));
+          g.issue(moveCmd(units, p.x, p.z, 'attackMove', shift));
           this.ack(units, p, 0xff5544);
         }
         break;
       case 'patrol':
-        g.issue(moveCmd(units, p.x, p.z, 'patrol'));
+        g.issue(moveCmd(units, p.x, p.z, 'patrol', shift));
         this.ack(units, p, 0x55aaff);
         break;
       case 'ground':
-        g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }));
+        g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0xff4433);
         break;
+      case 'callin': {
+        const err = g.issue({ k: 'callin', x: p.x, z: p.z });
+        if (err) g.notify(this.local, err, 'warn');
+        else g.fx.ping(p, 0xffcc44);
+        break;
+      }
       case 'repair':
-        if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }));
+        if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }, shift));
         this.ack(units, p, 0xffcc44);
         break;
       case 'harvest': {
         const tile = toTile(p.z) * N + toTile(p.x);
         for (const u of units) {
           void tile;
-          if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) g.issue(orderCmd([u], { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz }));
-          else if (u.def.tanker) g.issue(orderCmd([u], { type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined }));
+          if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) g.issue(orderCmd([u], { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz }, shift));
+          else if (u.def.tanker) g.issue(orderCmd([u], { type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined }, shift));
         }
         this.ack(units, p, 0xffcc44);
         break;
       }
       case 'unload':
-        g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }));
+        g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0x55aaff);
         break;
+      case 'scroll': {
+        const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
+        if (err) {
+          g.hud?.message(err, 'warn');
+          g.sound.play('error');
+        } else g.fx.ping(p, 0x88aaff);
+        break;
+      }
       case 'cast': {
         const sp = SPELLS[m.spell];
         const casters = units.filter((u) => u.spellList().includes(m.spell));
         const c = casters.sort((a, b) => b.mana - a.mana)[0];
         if (!c) break;
-        if (sp.target === 'ground') g.issue(orderCmd([c], { type: 'cast', spell: m.spell, x: p.x, z: p.z }));
-        else if (target instanceof Unit && ((sp.target === 'enemy' && !g.allied(target.team, this.local)) || (sp.target === 'ally' && g.allied(target.team, this.local)))) g.issue(orderCmd([c], { type: 'cast', spell: m.spell, target }));
+        if (sp.target === 'ground') g.issue(orderCmd([c], { type: 'cast', spell: m.spell, x: p.x, z: p.z }, shift));
+        else if (target instanceof Unit && ((sp.target === 'enemy' && !g.allied(target.team, this.local)) || (sp.target === 'ally' && g.allied(target.team, this.local)))) g.issue(orderCmd([c], { type: 'cast', spell: m.spell, target }, shift));
         else {
           g.sound.play('error');
           return;
@@ -560,7 +636,63 @@ export class Input {
     this.lastGroup = { k: n, t: now };
   }
 
+  /** Space: the latest place we were attacked; again (within a few seconds) for the one before. */
+  jumpToAlert() {
+    const log = this.alertLog;
+    if (!log.length) return this.centerOn(this.game.selection);
+    const now = performance.now();
+    this.alertJump.i = now - this.alertJump.t < 3000 ? (this.alertJump.i + 1) % log.length : 0;
+    this.alertJump.t = now;
+    const a = log[log.length - 1 - this.alertJump.i];
+    this.game.rig.lookAt(a.x, a.z + 6);
+  }
+
+  /** Fold the game's fresh attack alerts into the log, one spot per fight. */
+  private logAlerts() {
+    const g = this.game;
+    for (const a of g.alerts) {
+      if (this.alertSeen.has(a)) continue;
+      this.alertSeen.add(a);
+      const i = this.alertLog.findIndex((s) => Math.hypot(s.x - a.x, s.z - a.z) < 16);
+      if (i >= 0) this.alertLog.splice(i, 1);
+      this.alertLog.push({ x: a.x, z: a.z, t: a.t });
+    }
+    while (this.alertLog.length > 8 || (this.alertLog.length && g.time - this.alertLog[0].t > 120)) this.alertLog.shift();
+  }
+
+  /** Our workers with nothing to do. */
+  idleWorkers(): Unit[] {
+    const g = this.game;
+    return (g.players[this.local]?.units ?? []).filter((u) => u.isWorker && !u.dead && !u.hidden && u.order.type === 'idle' && !u.orderQueue.length);
+  }
+
+  /** The idle-worker key: the next idle worker in turn (camera follows), or all of them. */
+  selectIdleWorker(all: boolean) {
+    const idle = this.idleWorkers();
+    if (!idle.length) {
+      this.game.sound.play('error');
+      return;
+    }
+    if (all) return this.setSelection(idle);
+    const next = idle.find((u) => u.id > this.lastIdle) ?? idle[0];
+    this.lastIdle = next.id;
+    this.setSelection([next]);
+    this.centerOn([next]);
+    this.game.say(next, 'select');
+  }
+
+  /** The select-army key: every soldier we have (tap twice to jump to them). */
+  selectArmy() {
+    const army = (this.game.players[this.local]?.units ?? []).filter((u) => !u.dead && !u.hidden && !u.isWorker && !u.def.tanker && u.key !== 'wagon' && u.def.basic + u.def.piercing + (u.def.mana ?? 0) > 0);
+    if (!army.length) return;
+    this.setSelection(army);
+    const now = performance.now();
+    if (now - this.lastArmy < 400) this.centerOn(army);
+    this.lastArmy = now;
+  }
+
   update() {
+    this.logAlerts();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
     this.hoverTree = this.hasGround && this.game.map.trees[toTile(this.ground.z) * N + toTile(this.ground.x)] ? toTile(this.ground.z) * N + toTile(this.ground.x) : -1;

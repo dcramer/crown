@@ -8,6 +8,7 @@
  * shadowed face's darkest step is the edge, so crags sit in the land (docs/ART-DIRECTION.md).
  */
 import { Pix, hash2, vnoise } from './Pix';
+import { SHADOW } from './trees';
 import { HIGH } from './terrainPalette';
 import type { Stamp } from './trees';
 
@@ -74,8 +75,50 @@ export function cragStamps(): { crags: Stamp[]; snowy: Stamp[] } {
       low = r(11) < 0.25;
     if (!lone) peak(p, AX + side * (10 + r(2) * 8), 12 + Math.floor(r(3) * 12), AY - 1, 9 + r(4) * 8, side * (2 + r(12) * 4), seed + 7, snowy && r(5) < 0.6);
     peak(p, AX + (r(6) - 0.5) * 8, (low ? 16 : 1) + Math.floor(r(7) * 14), AY, (low ? 22 : 13) + r(8) * 10, (r(9) - 0.5) * 16, seed, snowy && !low);
+    castOnGround(p, AY, 16);
     return { pix: p, ax: AX, ay: AY };
   };
   cache = { crags: [1, 2, 3, 4, 8, 9, 11, 12, 15, 16, 17, 18].map((s) => make(s, false)), snowy: [5, 6, 7, 10, 13, 14, 19, 20].map((s) => make(s, true)) };
   return cache;
+}
+
+/** The peak's shadow on the ground to its lower right (SHADOW darkens what lies under it): rows just above the foot, reaching `len` px east. */
+function castOnGround(p: Pix, foot: number, len: number) {
+  for (let y = foot - 4; y <= Math.min(p.h - 1, foot + 1); y++) {
+    let east = -1;
+    for (let x = p.w - 1; x >= 0 && east < 0; x--) if (p.has(x, y)) east = x;
+    if (east < 0) continue;
+    const reach = Math.round(len * (1 - Math.abs(y - (foot - 1)) / 4));
+    for (let x = east + 1; x <= Math.min(p.w - 1, east + reach); x++) if ((x - east) < reach * 0.7 || (x + y) % 2 === 0) p.set(x, y, SHADOW);
+  }
+}
+
+let massifCache: Stamp[] | null = null;
+
+/**
+ * Great massifs for the heart of a range (96×84, anchor at the foot of the main peak): a tall
+ * snow-crowned peak with two or three lower shoulders stepping down either side along a ridge,
+ * so a range rises from small crags at its edge to big peaks inside instead of one size on a grid.
+ */
+export function massifStamps(): Stamp[] {
+  if (massifCache) return massifCache;
+  const MW = 96,
+    MH = 84,
+    MX = 48,
+    MY = 81;
+  massifCache = [3, 7, 11, 23].map((seed) => {
+    const p = new Pix(MW, MH);
+    const r = (k: number) => hash2(seed, k, 37);
+    const lean = (r(1) - 0.5) * 14;
+    // shoulders behind, then the main peak over them
+    for (let i = 0; i < 3; i++) {
+      const side = i === 1 ? -1 : 1;
+      const off = side * (16 + r(10 + i) * 14) + (i === 2 ? side * 14 : 0);
+      peak(p, MX + off, 22 + Math.floor(r(20 + i) * 18), MY - 2 + i, 14 + r(30 + i) * 8, side * (3 + r(40 + i) * 5), seed * 5 + i, r(50 + i) < 0.5);
+    }
+    peak(p, MX + (r(2) - 0.5) * 6, 1 + Math.floor(r(3) * 5), MY, 24 + r(4) * 6, lean, seed, true);
+    castOnGround(p, MY, 26);
+    return { pix: p, ax: MX, ay: MY };
+  });
+  return massifCache;
 }

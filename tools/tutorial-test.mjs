@@ -57,7 +57,11 @@ async function expectStep(id) {
     throw new Error(`expected step ${id}, at ${s}`);
   }
   log(`  step: ${id} (game time ${Math.round(await ev(() => window.game.time))}s, gold ${Math.round(await ev(() => window.game.players[0].gold))})`);
-  const card = await ev(() => document.querySelector('.tut-card h2')?.textContent ?? null);
+  const card = await ev(() => {
+    const h = document.querySelector('.tut-card h2');
+    // pixel-font words are images: their alt text is the word
+    return h ? h.textContent.trim() || [...h.querySelectorAll('img')].map((i) => i.alt).join(' ') : null;
+  });
   if (!card) fail(`no card for ${id}`);
 }
 /** Screen position of a world spot after centring the camera on it. */
@@ -240,11 +244,11 @@ await page.mouse.click(p.x, p.y, { button: 'right' });
 await shot('08-village');
 if (!(await until('village', 200))) fail('village step did not advance');
 
-// 9. the war table: Tab, drag a box around the army, right-click by the lair
+// 9. the war table: ` (Backquote), drag a box around the army, right-click by the lair
 await expectStep('table');
-await page.keyboard.press('Tab');
+await page.keyboard.press('Backquote');
 await page.waitForTimeout(300);
-if (!(await ev(() => window.table.open))) fail('Tab did not open the war table');
+if (!(await ev(() => window.table.open))) fail('Backquote did not open the war table');
 await ev(() => window.table.update(0.016));
 const box = await ev(() => {
   const t = window.table;
@@ -264,7 +268,7 @@ if (!picked) fail('box select on the war table picked nothing');
 await shot('09-table');
 await page.mouse.click(box.lx, box.ly, { button: 'right' });
 await frames(3);
-await page.keyboard.press('Tab');
+await page.keyboard.press('Backquote');
 if (!(await until('table', 4))) fail('table step did not advance');
 
 // 10. the lair: march on, fight, then step onto the relic
@@ -298,7 +302,10 @@ await expectStep('night');
 await shot('11-night');
 if (!(await until('night', 60, 1))) fail('night step did not advance');
 await frames(3);
-const final = await ev(() => ({ card: document.querySelector('.tut-final h2')?.textContent, stored: localStorage.getItem('crown.tutorial') }));
+const final = await ev(() => {
+  const h = document.querySelector('.tut-final h2');
+  return { card: h ? h.textContent.trim() || [...h.querySelectorAll('img')].map((i) => i.alt).join(' ') : undefined, stored: localStorage.getItem('crown.tutorial') };
+});
 if (final.card !== 'The Realm Is Yours') fail(`final card missing: ${final.card}`);
 if (final.stored !== 'done') fail(`localStorage crown.tutorial = ${final.stored}`);
 log(`  finished at game time ${Math.round(await ev(() => window.game.time))}s; stored "${final.stored}"`);
@@ -321,8 +328,14 @@ const watchTips = () =>
   ev(() => {
     window.__tips = [];
     new MutationObserver((ms) => {
-      for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains('tut-tip')) window.__tips.push(n.querySelector('h2').textContent);
-    }).observe(document.body, { childList: true });
+      // tips live inside .hud and their words may already be pixel-font images (read the alt text then)
+      for (const m of ms)
+        for (const n of m.addedNodes)
+          if (n.classList?.contains('tut-tip')) {
+            const h = n.querySelector('h2');
+            window.__tips.push(h.textContent.trim() || [...h.querySelectorAll('img')].map((i) => i.alt).join(' '));
+          }
+    }).observe(document.body, { childList: true, subtree: true });
   });
 /** Bring on each tip's moment. With `expect`, wait for each tip to show; without, give it time not to. */
 const provoke = (expect) =>

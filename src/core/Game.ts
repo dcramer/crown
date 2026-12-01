@@ -13,6 +13,7 @@ import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Companies } from './Companies';
+import { Items } from './items';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
@@ -25,8 +26,10 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { Rime } from './Rime';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
+import { setCanopyTexture } from '../pixel/sprites';
 
 export interface GameOptions {
   faction: Faction;
@@ -120,11 +123,15 @@ export class Game {
   private compactSel = false;
   /** Villages, tribute, treasure, lairs' relics, bridges and razed sites coming back: see Sites.ts. */
   readonly sites = new Sites(this);
+  /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
+  readonly rime: Rime;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** Items on champions, and on the ground where one fell (items.ts). */
+  readonly items: Items;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
@@ -167,6 +174,7 @@ export class Game {
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
+    if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
     this.terrain.renderer = this.renderer.renderer;
     if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
@@ -179,6 +187,7 @@ export class Game {
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
+    this.items = new Items(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
@@ -188,6 +197,7 @@ export class Game {
       if (k > 0) this.rig.shake(amt * k);
     };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
+    this.rime = new Rime(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -289,6 +299,7 @@ export class Game {
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
+    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(u);
     return u;
   }
 
@@ -299,6 +310,7 @@ export class Game {
     this.entities.push(b);
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
+    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
     return b;
   }
@@ -336,6 +348,8 @@ export class Game {
         a = 0;
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
+        // a ley well under the Rimebound's rime is iced
+        if (b.key === 'leywell' && this.rime.iced(b)) continue;
         // every seat of power levies a small tax
         g += b.def.tax ?? 0;
         // a Thornwild grove draws a little from the vein or stones beside it
@@ -401,7 +415,7 @@ export class Game {
     return b;
   }
 
-  spawnTrained(b: Building, key: UnitKey) {
+  spawnTrained(b: Building, key: UnitKey, twin = true) {
     const p = this.players[b.team as Team];
     const domain = key === 'air' || key === 'scout' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'].includes(key) ? 'sea' : 'land';
     const spot = this.freeTileNear(b, domain, b.rally ?? new THREE.Vector3(N, 0, N));
@@ -422,6 +436,8 @@ export class Game {
       this.speak('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
+    // Barrow Hounds come two to a training
+    if (twin && p.faction === 'rime' && key === 'cavalry') this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
@@ -478,6 +494,7 @@ export class Game {
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
+    if (!this.rime.canPlace(team, key, tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
     if (key === 'hall') {
       for (const e of this.entities) if (e instanceof Building && e.key === 'goldmine' && !e.dead && Math.max(Math.abs(e.tx + 1.5 - (tx + 2)), Math.abs(e.tz + 1.5 - (tz + 2))) < 6.4) return false;
@@ -495,14 +512,14 @@ export class Game {
   }
 
   /** Tile-by-tile validity for placement previews. */
-  placementTiles(key: BuildingKey, tx: number, tz: number): boolean[] {
+  placementTiles(key: BuildingKey, tx: number, tz: number, team: Team = this.localTeam): boolean[] {
     const def = BUILDINGS[key];
     const out: boolean[] = [];
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
         if (def.placement === 'oil') out.push(this.map.groundAt(x, z) === Ground.Water);
         else if (def.placement === 'mine' || def.placement === 'ley') out.push(!!this.siteFor(key, tx, tz));
-        else out.push(this.map.buildable(x, z));
+        else out.push(this.map.buildable(x, z) && this.rime.tileOk(team, key, x, z));
       }
     return out;
   }
@@ -566,6 +583,8 @@ export class Game {
 
   isVisible(e: Entity): boolean {
     if (this.veiled(e) && !this.allied(e.team, this.localTeam) && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
+    // inside a whiteout, seen only by those inside with it
+    if (!this.opts.spectate && !this.fog.revealAll && !this.rime.seenBy(e, this.localTeam)) return false;
     if (this.fog.revealAll || this.allied(e.team, this.localTeam)) return true;
     // a side whose last building has fallen is revealed, so its stragglers can be hunted down
     if (e instanceof Unit && e.team !== NEUTRAL && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
@@ -577,6 +596,7 @@ export class Game {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
     if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken))) return false;
+    if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
   }
@@ -584,6 +604,7 @@ export class Game {
   canHit(a: Unit | Building, t: Entity): boolean {
     if (!this.targetable(t)) return false;
     if (this.veiled(t) && !this.detected(t, a.team)) return false;
+    if (this.rime.veiled(a, t)) return false;
     const air = t instanceof Unit && t.domain === 'air';
     if (a instanceof Unit) return air ? a.def.hitsAir : a.def.hitsGround;
     return air ? !!a.def.weapon?.hitsAir : true;
@@ -608,6 +629,7 @@ export class Game {
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
+      if (this.rime.veiled(a, e)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
@@ -661,6 +683,7 @@ export class Game {
 
   onDeath(e: Entity, killer: Entity | null) {
     this.companies.onDeath(e, killer);
+    if (e instanceof Unit) this.items.drop(e);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
@@ -686,6 +709,7 @@ export class Game {
     }
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
+    this.rime.onDeath(e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 
@@ -806,10 +830,10 @@ export class Game {
     return f;
   }
 
-  issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol') {
+  issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol', queue = false) {
     if (!units.length) return;
-    // groups share one flow field per domain instead of one A* search per soldier
-    if (type !== 'patrol' && units.length >= 3) {
+    // groups share one flow field per domain instead of one A* search per soldier (a queued leg finds its own way)
+    if (!queue && type !== 'patrol' && units.length >= 3) {
       const fields: Record<string, FlowField | null> = {};
       for (const u of units) {
         if (u.domain === 'air') continue;
@@ -818,8 +842,10 @@ export class Game {
         u.flow = fields[d];
       }
     }
-    const cx = units.reduce((s, u) => s + u.pos.x, 0) / units.length;
-    const cz = units.reduce((s, u) => s + u.pos.z, 0) / units.length;
+    // a queued leg sets out from where each unit's earlier orders leave it
+    const from = units.map((u) => (queue ? u.lastWaypoint() : u.pos));
+    const cx = from.reduce((s, p) => s + p.x, 0) / units.length;
+    const cz = from.reduce((s, p) => s + p.z, 0) / units.length;
     const n = units.length;
     const cols = Math.ceil(Math.sqrt(n));
     const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.6;
@@ -834,22 +860,23 @@ export class Game {
         lz = -row * spacing;
       slots.push({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
     }
-    const rest = [...units];
+    const rest = units.map((u, i) => ({ u, p: from[i] }));
     for (const slot of slots) {
       let bi = 0,
         bd = 1e9;
-      rest.forEach((u, i) => {
-        const d = dhypot(u.pos.x - slot.x, u.pos.z - slot.z);
+      rest.forEach(({ p }, i) => {
+        const d = dhypot(p.x - slot.x, p.z - slot.z);
         if (d < bd) {
           bd = d;
           bi = i;
         }
       });
-      const u = rest.splice(bi, 1)[0];
+      const { u, p } = rest.splice(bi, 1)[0];
       const tx = n === 1 ? x : slot.x,
         tz = n === 1 ? z : slot.z;
-      if (type === 'patrol') u.command({ type: 'patrol', ax: u.pos.x, az: u.pos.z, bx: tx, bz: tz, leg: 0 });
-      else u.command({ type, x: tx, z: tz } as Order);
+      const o: Order = type === 'patrol' ? { type: 'patrol', ax: p.x, az: p.z, bx: tx, bz: tz, leg: 0 } : { type, x: tx, z: tz };
+      if (queue) u.enqueueOrder(o);
+      else u.command(o);
     }
   }
 
@@ -907,6 +934,7 @@ export class Game {
     };
     int(this.frameNo);
     int(simRngState());
+    int(this.rime.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -947,25 +975,30 @@ export class Game {
     for (const e of this.entities) {
       if (e.team !== team || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      const r = e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      const reach = r + 0.55;
-      const cx = e.pos.x / TILE,
-        cz = e.pos.z / TILE;
-      const x0 = Math.max(0, Math.floor(cx - reach)),
-        x1 = Math.min(N - 1, Math.ceil(cx + reach));
-      const z0 = Math.max(0, Math.floor(cz - reach)),
-        z1 = Math.min(N - 1, Math.ceil(cz + reach));
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const dx = x + 0.5 - cx,
-            dz = z + 0.5 - cz;
-          if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
-        }
+      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, (e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5) + 0.55));
     }
+    for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55);
+  }
+
+  /** Mark the tiles within `reach` tiles of a world point as seen. */
+  private seeAround(vis: Uint8Array, wx: number, wz: number, reach: number) {
+    const cx = wx / TILE,
+      cz = wz / TILE;
+    const x0 = Math.max(0, Math.floor(cx - reach)),
+      x1 = Math.min(N - 1, Math.ceil(cx + reach));
+    const z0 = Math.max(0, Math.floor(cz - reach)),
+      z1 = Math.min(N - 1, Math.ceil(cz + reach));
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - cx,
+          dz = z + 0.5 - cz;
+        if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
+      }
   }
 
   private teamSees(team: Team, e: Entity): boolean {
+    if (!this.rime.seenBy(e, team)) return false;
     // allies share sight
     const views = this.alliesOf(team).map((t) => this.vision![t]);
     const at = (tx: number, tz: number) => tx >= 0 && tz >= 0 && tx < N && tz < N && views.some((v) => v[tz * N + tx] === 1);
@@ -981,6 +1014,7 @@ export class Game {
       // at night units see less; buildings keep their torches lit
       out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
     }
+    for (const s of this.sites.sights) if (this.allied(s.team, this.localTeam)) out.push(s);
     return out;
   }
 
@@ -1070,7 +1104,9 @@ export class Game {
     for (const p of this.players) p.update();
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
+    this.rime.tick(dt);
     this.companies.tick(dt);
+    this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.weather.tick(dt);

@@ -14,7 +14,7 @@ import { legRows, frontGait, frontLegs, type Gait } from './mounts';
 import type { Pix } from './Pix';
 
 /** A character grid the size of the canvas, painted with simple shapes, then turned into a Part. */
-class Grid {
+export class Grid {
   readonly c: string[][];
   constructor(
     readonly w: number,
