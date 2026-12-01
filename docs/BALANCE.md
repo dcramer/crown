@@ -108,6 +108,8 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 
 ### The Winterfold (`--map winter`)
 
+Recorded before the mirror fix (d2dee9a); the balance-tools matrix reruns the Winterfold on exact land.
+
 24 games per run, frozen builds. Wins for the first-named people first:
 
 | Pairing | Vale, same build | Winterfold, 7-tile gates | No freezing | 13-tile gates | 12-tile gates (shipped) | + spruce at the gates (shipped) |
