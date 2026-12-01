@@ -136,7 +136,7 @@ The levels differ in how well the AI decides, not only in what it earns. Income:
 | Workers | 60% of the target | the target | the target |
 | Scouts | at minute 4 | at minute 1.5 | at minute 1 |
 | Expands every | 8 min | 5 min | 4 min |
-| Raids | no | yes | yes, two groups |
+| Raids | no | yes | yes, with bands twice the size |
 | Casts spells | 60% of the time | always | always |
 
 Measured on Lionguard–Tuskborn (12 games each, sides and peoples alternating): Hard beat Normal 11–1, and Normal beat Easy 12–0.
