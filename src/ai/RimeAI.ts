@@ -5,6 +5,7 @@
  * blind and split the sky over the foe.
  */
 import type { Game } from '../core/Game';
+import type { Intel } from './Intel';
 import type { Player } from '../core/Player';
 import { RIME } from '../core/Rime';
 import { isSeat, NEUTRAL, SPELLS, type BuildingKey } from '../core/defs';
@@ -23,7 +24,14 @@ export class RimePlan {
   constructor(
     private game: Game,
     private player: Player,
+    /** What the side has seen of its foes (AI.ts owns it): no map-hack. */
+    private intel: Intel,
   ) {}
+
+  /** Foe soldiers this side has seen lately (every standing foe, never an ally). */
+  private seenFoes() {
+    return this.game.foes(this.player.team).flatMap((t) => this.intel.armyOf(t).filter((u) => !u.dead));
+  }
 
   /** Our standing buildings, nearest the hall first (far mine works don't anchor the base). */
   private anchors(hall: Building) {
@@ -83,7 +91,7 @@ export class RimePlan {
    * bowmen and spear-throwers, the hounds close the distance and chill them where they stand.
    */
   mix(): ('ranged' | 'cavalry')[] {
-    const foes = this.game.players.filter((q) => q.team !== this.player.team).flatMap((q) => q.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
+    const foes = this.seenFoes();
     if (foes.length < 6) return ['ranged'];
     const armor = foes.reduce((s, u) => s + u.armor, 0) / foes.length;
     if (armor >= 4.5) return ['ranged', 'ranged', 'ranged', 'ranged', 'ranged'];
@@ -139,7 +147,7 @@ export class RimePlan {
     const g = this.game,
       p = this.player;
     if (g.rime.favour[p.team] >= RIME.hand.favour) {
-      const foes = g.players.filter((q) => q.team !== p.team).flatMap((q) => q.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
+      const foes = this.seenFoes();
       const at = foes.length ? { x: foes.reduce((a, u) => a + u.pos.x, 0) / foes.length, z: foes.reduce((a, u) => a + u.pos.z, 0) / foes.length } : enemy;
       const spire = p.buildings.filter((b) => b.key === 'tower' && b.built && !b.dead).sort((a, b) => a.distTo(at.x, at.z) - b.distTo(at.x, at.z))[0];
       if (spire) g.rime.callHand(p.team, spire);

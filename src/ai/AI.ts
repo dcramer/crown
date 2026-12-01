@@ -65,7 +65,7 @@ export class AI {
     this.intel = new Intel(game, player.team);
     this.wild = player.faction === 'wild' ? new WildPlan(game, player, this.intel) : null;
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
-    this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
+    this.rime = player.faction === 'rime' ? new RimePlan(game, player, this.intel) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
   }
 
