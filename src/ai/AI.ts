@@ -14,7 +14,7 @@ import { CompaniesPlan } from './CompaniesAI';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
-import { ChampionPlan } from './ChampionAI';
+import { ChampionPlan, RowanPlan } from './ChampionAI';
 import { heraldHidden } from '../core/Lionguard';
 
 type Diff = 'easy' | 'normal' | 'hard';
@@ -70,6 +70,7 @@ export class AI {
     this.rime = player.faction === 'rime' ? new RimePlan(game, player, this.intel) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
     this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player, this.intel) : null;
+    this.rowan = player.faction === 'wild' ? new RowanPlan(game, player, this.intel) : null;
   }
 
   onTrained(u: Unit) {
@@ -106,6 +107,8 @@ export class AI {
   private wardenFell = -1e9;
   /** asymmetry (docs/factions): the Lion Knight or the Old Tusk; null for the other peoples. */
   private champion: ChampionPlan | null;
+  /** asymmetry: the Thornwild's Old Rowan; null for the other peoples. */
+  private rowan: RowanPlan | null;
   private wardenDue() {
     return !this.units('warden').length && this.game.time - this.wardenFell > 240;
   }
@@ -664,7 +667,8 @@ export class AI {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
-    // asymmetry: the Lionguard's and the Tuskborn's champions
+    // asymmetry: the Lionguard's and the Tuskborn's champions, the Thornwild's Old Rowan
+    this.rowan?.act();
     if (this.champion) {
       this.champion.raise();
       this.champion.herald();

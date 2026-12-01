@@ -14,6 +14,7 @@ import { twilight } from '../core/Wild';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
+import { rowanTick } from '../core/Rowan';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -133,6 +134,8 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Under Old Rowan's walking glade until this time: as hidden as under the trees (Rowan.ts). */
+  gladeUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -204,7 +207,7 @@ export class Unit extends Entity {
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
-    return this.woods && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
+    return this.woods && (this.gladeUntil > this.game.time || this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z)));
   }
   /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Tuskborn in the dark. */
   get concealed() {
@@ -441,6 +444,8 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
 
   override damage(amount: number, from: Entity | null) {
+    // Old Rowan is a walking wood: fire takes him twice as fast
+    if (this.key === 'rowan' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
     if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
@@ -532,6 +537,7 @@ export class Unit extends Entity {
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
     else if (this.key === 'friar') hymnTick(this);
+    else if (this.key === 'rowan') rowanTick(this, dt);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
