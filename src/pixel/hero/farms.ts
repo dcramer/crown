@@ -36,9 +36,12 @@ const T3 = 0x93674d;
 const T4 = 0x99703b; // dirt
 const T5 = 0x50391c; // mud / shadow
 const GL = 0xe8c560; // gold, ripe wheat, lit straw
-const G1 = 0x96e06d;
-const G2 = 0x76ca6d;
-const G3 = 0x5d9c56;
+// crop greens, muted (the pack's were candy bright)
+const G1 = 0x7c9050;
+const G2 = 0x5e7040;
+const G3 = 0x44522e;
+// ripe straw, kept under weather.ts's timber saturation band so it stays straw, not mud
+const STRAW = [0x50462e, 0x6a6048, 0x948a6c, 0xc4b68e];
 // team reds (swapped for the other team)
 const R = 0xbc4e4e;
 const RD = 0xa43434;
@@ -178,10 +181,11 @@ function chimney(p: Pix, x: number, y: number, h: number) {
 
 function window(p: Pix, x: number, y: number, lit: boolean, shutters = false) {
   if (shutters) {
-    box(p, x - 2, y, 3, 5, R);
-    p.set(x - 1, y + 1, RL);
-    box(p, x + 3, y, 3, 5, R);
-    p.set(x + 4, y + 3, RD);
+    // (plain timber: team shutters and a team door on every cottage was a toy town)
+    box(p, x - 2, y, 3, 5, T3);
+    p.set(x - 1, y + 1, T2);
+    box(p, x + 3, y, 3, 5, T3);
+    p.set(x + 4, y + 3, T5);
   }
   box(p, x, y, 4, 5, lit ? GL : S0);
   p.set(x + 1, y + 1, lit ? W : S1);
@@ -231,8 +235,8 @@ function field(p: Pix, x: number, y: number, w: number, h: number, crop: 'wheat'
     return;
   }
   // standing crop: staggered tufts of stalks, each an ear over a stem, drawn back to front
-  const [lit, mid, dk] = crop === 'wheat' ? [GL, T1, T2] : [G1, G2, G3];
-  const stem = crop === 'wheat' ? T4 : G3;
+  const [lit, mid, dk] = crop === 'wheat' ? [STRAW[3], STRAW[2], STRAW[1]] : [G1, G2, G3];
+  const stem = crop === 'wheat' ? STRAW[0] : G3;
   for (let yy = y - 1, row = 0; yy < y + h - 3; yy += 3, row++)
     for (let xx = x + (row & 1 ? 1 : -1); xx < x + w; xx += 3) {
       const j = hash2(xx, row, seed) < 0.3 ? 1 : 0;
@@ -257,18 +261,14 @@ function cabbage(p: Pix, x: number, y: number) {
 /** Split-rail fence along a row: posts every 5px with ink caps. */
 function fenceH(p: Pix, x: number, y: number, w: number) {
   layer(p, (l) => {
-    l.rect(x, y + 1, w, 1, T1);
-    l.rect(x, y + 2, w, 1, T3);
-    l.rect(x, y + 4, w, 1, T1);
-    l.rect(x, y + 5, w, 1, T3);
-    for (let xx = x; xx < x + w; xx += 5) {
-      l.rect(xx, y, 2, 7, T2);
-      l.set(xx, y, GL);
-      l.rect(xx + 1, y + 1, 1, 6, T3);
+    // (a heavy double-rail fence read as a bench across the front)
+    l.rect(x, y + 2, w, 1, T1);
+    l.rect(x, y + 4, w, 1, T3);
+    for (let xx = x; xx < x + w; xx += 4) {
+      l.rect(xx, y + 1, 1, 5, T2);
+      l.set(xx, y + 1, T1);
     }
-    l.rect(x + w - 2, y, 2, 7, T2);
-    l.set(x + w - 2, y, GL);
-    l.rect(x + w - 1, y + 1, 1, 6, T3);
+    l.rect(x + w - 1, y + 1, 1, 5, T2);
   });
 }
 
@@ -285,17 +285,28 @@ function fenceV(p: Pix, x: number, y: number, h: number) {
   });
 }
 
+/** A hay rick: a straw cone with a rounded cap, combed and bound with twine, lit on its upper left. */
 function haystack(p: Pix, cx: number, by: number, w = 11, h = 8) {
+  h += 2;
   layer(p, (l) => {
-    l.ellipse(cx, by - h / 2, w / 2, h / 2, (xx, yy, nx, ny) => {
-      if (ny > 0.55) return T2;
-      if (ny < -0.6 || (nx < -0.3 && ny < 0)) return GL;
-      return hash2(xx, yy >> 1, 5) < 0.2 ? T2 : T1;
-    });
-    l.rect(Math.round(cx - w / 2) + 1, by - 1, w - 2, 1, T4);
+    for (let yy = by - h; yy < by; yy++) {
+      const t = (yy - (by - h)) / h;
+      // a rounded cap, then flanks that flare to the foot
+      const hw = (w / 2) * (t < 0.3 ? Math.sqrt(t / 0.3) * 0.72 : 0.72 + (t - 0.3) * 0.4);
+      for (let xx = Math.round(cx - hw); xx <= Math.round(cx + hw); xx++) {
+        const u = (xx - cx) / Math.max(1, hw);
+        let c = u < -0.35 || t < 0.18 ? STRAW[3] : u > 0.45 ? STRAW[1] : STRAW[2];
+        if (hash2(xx, yy >> 1, 5) < 0.18) c = STRAW[1];
+        if (yy === by - 1) c = STRAW[0];
+        l.set(xx, yy, c);
+      }
+    }
   });
-  // binding twine
-  p.rect(Math.round(cx - w / 2) + 2, Math.round(by - h * 0.45), w - 4, 1, T3);
+  // twine bands round the rick
+  for (const t of [0.45, 0.75]) {
+    const yy = Math.round(by - h + h * t);
+    for (let xx = Math.round(cx - w / 2); xx <= Math.round(cx + w / 2); xx++) if (p.has(xx, yy) && p.col(xx, yy) !== K && p.col(xx - 1, yy) !== 0) p.set(xx, yy, STRAW[0]);
+  }
 }
 
 /** Scarecrow: straw hat, sack face, a team-coloured coat on a crossbar. */
@@ -403,13 +414,19 @@ function handcart(p: Pix, x: number, y: number) {
 }
 
 /** A lean-to barn: a sloping plank roof on posts against the plot's back fence, open in front. */
+/** An open-fronted hay barn: a planked shed roof over posts, the inside in deep shade. */
 function leanTo(p: Pix, x: number, y: number, w: number) {
   layer(p, (l) => {
-    l.poly([[x, y + 2], [x + w, y], [x + w, y + 4], [x, y + 6]], T3);
-    l.line(x, y + 2, x + w, y, T2);
+    // the dark bay, then the posts
     l.rect(x + 1, y + 6, w - 2, 10, T5);
     l.rect(x, y + 5, 2, 12, T3);
-    l.rect(x + w - 2, y + 3, 2, 14, T3);
+    l.rect(x + w - 2, y + 5, 2, 12, T3);
+    l.rect(x, y + 5, 1, 12, T2);
+  });
+  layer(p, (l) => {
+    // the roof: boards running down the slope, lit along the top, a shadowed eave
+    for (let yy = y - 2; yy < y + 6; yy++)
+      for (let xx = x - 1; xx < x + w + 1; xx++) l.set(xx, yy, yy === y - 2 ? T1 : yy === y + 5 ? T5 : (xx - x) % 3 === 0 ? T3 : T2);
   });
 }
 
@@ -610,19 +627,9 @@ function bone(p: Pix, x: number, y: number, flip = false) {
 }
 
 /** A golden haystack: a rounded mound with a lit crown and straw streaks. */
+/** The Tuskborn's hay: the same rick, its top-left corner at x,y. */
 function hornHay(p: Pix, x: number, y: number, w = 12, h = 10) {
-  layer(p, (l) => {
-    l.ellipse(x + w / 2, y + h * 0.62, w / 2, h * 0.62, T1);
-    for (let yy = y; yy < y + h; yy++)
-      for (let xx = x; xx < x + w; xx++) {
-        if (!l.has(xx, yy)) continue;
-        const ty = (yy - y) / h;
-        if (ty < 0.3 && !l.has(xx, yy - 1)) l.set(xx, yy, GL);
-        else if (ty > 0.8) l.set(xx, yy, T3);
-        else if ((xx * 3 + yy * 5) % 7 === 0) l.set(xx, yy, T2);
-        else if ((xx + yy * 2) % 9 === 0) l.set(xx, yy, GL);
-      }
-  });
+  haystack(p, x + w / 2, y + h, w, h - 2);
 }
 
 /** Tilled furrows of root crops: dark soil lines between rows of leafy green sprouts. */

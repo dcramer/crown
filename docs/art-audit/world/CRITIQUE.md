@@ -1,0 +1,137 @@
+# World art critique
+
+Every item is judged at the default battle view (scale 3 at 1080p) in a real game scene, against
+the user's bar: thematic art with no random pixel errors, enough fidelity to tell what each object
+is, good scale and contrast, and neither too real nor too cartoon. Captures come from
+`tools/audit/world.mjs` (seeded with `&seed=7`); sprite sheets come from `tools/audit/sprites.mjs`.
+Pairs are in this folder as `<item>-before.png` and `<item>-after.png`.
+
+The language every fix keeps:
+
+- **One light,** from the upper left and a little toward the viewer. Lit faces are warm and
+  shadows cool.
+- **Ink outlines** on buildings and sites. Terrain props get the deep green prop edge instead.
+- **Grim, muted values.** Gold, fire, lamplight and magic may glow.
+- **No darker ground overall.** Mean luminance is measured before and after each terrain change.
+
+## Batch 1 (fixed)
+
+### 1. The gold mine and the mine works (`hero/neutral.ts`, `hero/sites.ts`)
+
+The mine should read as a rocky mound round a dark cave mouth glowing with gold. It didn't:
+
+1. **A cardboard-cutout rock.** It was a flat pale-grey slab inside a heavy outline. Random
+   diagonal facets ignored the light, so it read as no solid form.
+2. **Gold that didn't read as gold.** The veins were 1px tan scribbles. They also lost their colour
+   in two places: weathering greys any warm colour under 0.7 saturation into timber, and the team
+   swap (`mw.ts toCyan`) took the darker golds for red paint and turned them blue on side 0.
+3. **A floating headframe** on the mine works: stick legs pasted in front with no footing, and a
+   wheel that read as a barrel.
+4. **A flat black mouth** with receding props that read as a ladder or fence, and no sense of a
+   lit shaft.
+5. **A box for an ore cart,** with a dull tan load.
+6. **No grounding:** the outline sat on a speckled dirt ellipse, with no scree or worn track.
+
+**Fixed:**
+
+- `rockHeap()` lights a heap of broken many-sided boulders three ways: as the heap's own dome, per
+  stone, and per facet. Stones in front cast a crevice up and to the right onto the stones behind
+  them. The foot sinks into shade.
+- The ore pockets are chunky lumps in dark sockets, coloured in a saturated gold ramp that both
+  weathering and the team swap leave alone.
+- The mouth is a timber portal: posts with shaded inner faces, a log lintel with sawn ends and a
+  lantern. Inside it fades from black to a warm glow over heaped gold, past receding props.
+- The mine works has an open trestle headframe on a timber collar over a shaft, a spoked wheel,
+  a cable, rails bending away along the foot, an iron-banded cart heaped with ore, and the owner's
+  banner.
+- Scree and a trodden apron ground the heap. At night the lantern and the mouth glow.
+
+### 2. Building sites and frames, every raised building (`hero/construction.ts`)
+
+1. **The site was pack plank tiles** (orange 16×16 squares) scattered at random, plus a pack chest
+   and a sign. It read as a crate yard, not a plot being built.
+2. **The frame was the built art sliced flat** at half height under a row of identical pack
+   scaffold tiles, then tinted. The cut edge had no outline.
+3. **Neither said who owned it.**
+
+**Fixed:**
+
+- The site is staked out with corner pegs and a string line. Two courses of foundation run along
+  the front and up the left side: grey stone, limestone for the Wellwrought, sharpened stakes for
+  the Tuskborn and the Free Companies. Logs and a stone or hide pile wait at the back, with a
+  sawhorse on large plots and the owner's pennant on a peg.
+- The frame is the built art cut to a ragged, re-inked top course, wrapped in open scaffolding:
+  poles, ledgers, a brace, planks with a hod of stone, and a ladder.
+
+### 3. Trees (`trees.ts`)
+
+1. **Woods read as fish scales.** Every leaf clump got its own lit crescent and a dark lower
+   third, so a stand of broadleaf crowns tiled into diagonal rows of identical lit caps.
+2. **Crowns didn't read as trees.** Inside a wood, nothing told one tree from the next except that
+   repeated cap.
+
+**Fixed:** each crown is lit as one rounded mass (65%) plus small leaf tufts (35%), with a gap
+shaded under each tuft and the underside in shade. Woods now read as rounded trees in every
+theme. Brightness is unchanged: vale 58.0 to 58.2 and autumn 96.6 to 97.2 (mean luminance).
+
+### 4. Rocks and scrub (`props.ts`)
+
+1. **Boulders were flat ellipses** with a hard two-tone split and arbitrary cracks: grey lumps
+   with no facets, unlike the mines' rock.
+2. **Scrub was near-black lumps** the same value as the turf. The thorn bush's dark red berries
+   read as blood spatter.
+
+**Fixed:**
+
+- Boulders are drawn with `rockHeap` in the prop edge, so the field stones and the mines share
+  one rock language.
+- Bush lobes are lit on the upper left over a shaded underside.
+- The berries are now dried heather.
+
+### 5. Farms, Lionguard and Tuskborn (`hero/farms.ts`)
+
+1. **Candy crops.** Crop greens were the pack's bright `#96e06d`, in spotty rows.
+2. **Wheat turned to mud.** Weathering greys mid-saturation warm tones, so ripe wheat became an
+   orange-brown mush.
+3. **Haystacks read as bread loaves:** a tan oval with a twine line.
+4. **The front fence read as a bench:** a double rail with posts and gold caps, heavier than the
+   crops behind it.
+5. **A toy town.** Every thatched cottage had bright team-blue shutters and a team door.
+6. **The lean-to barn read as a framed picture:** a thin slanted strip above a dark box.
+
+**Fixed:**
+
+- Crop greens are muted.
+- Wheat uses a straw ramp held below weathering's band, so it stays straw.
+- Hay is a rick: a rounded cap and flaring flanks, lit on the left and bound in twine. The
+  Tuskborn's hay is the same rick.
+- The fence is a single rail on posts.
+- Shutters are timber. Ownership now shows in the team roof ridge and the door.
+- The barn has a planked shed roof over posts and a shaded bay.
+
+## Ranked: what's left
+
+Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
+when its batch is fixed.
+
+1. **Village cottages** (`hero/sites.ts` `cottage`, on most maps): the farms' old flaws, with bright
+   tan thatch, a toy palette and flat walls.
+2. **Ley stones and the ley well** (every base): flat pale pillars with no light direction on a
+   dark disc. The ring of dots reads as a UI selection circle, not carved stone.
+3. **Wellwrought limestone** (`hero/well.ts` recasts): its cream values sit above the rest of the
+   world, close to the "no plaster stays pure white" line. It reads too bright and clean next to
+   the grim Lionguard grey.
+4. **Tuskborn hide huts and team trim** (farms, hall): a saturated team-blue rim runs round every
+   hide dome, which makes the trim the loudest thing on the building.
+5. **The damaged stage:** only a tint, scorch decals and fire. Walls and roofs never break, so a
+   building at 20% looks like a clean building on fire.
+6. **Cliffs** (`PixelTerrain.ts`): a grey cobble band under a flat pale top line, with no light
+   direction or strata.
+7. **The Free Companies' frame stage:** pure black pixels (pixelcheck: 10 to 20 per hall, keep,
+   castle and tower). Its art is not weathered, so the ink stays pure black.
+8. **The lair:** a dark cone round a black mouth with two red eyes. The skull stakes are very small.
+9. **Crate and relic:** 16px objects that are hard to read at 3×.
+10. **Walls,** per people: not yet judged in a scene.
+11. **Map-twist objects** (vents, tide fords, the mere, bog lights, the Tithe Wall, the wheel,
+    canyon walls): not yet captured.
+12. **Projectiles and effects:** not yet captured.
