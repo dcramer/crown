@@ -149,9 +149,10 @@ export const PETARDIER: FigureSpec = {
   squat: true,
   mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
-    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
-    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
-    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..sssss.', '..ssskss', '...ssss.'),
+    // an iron morion, crested, its brim turned up (in the felt hat he was the Camp Hand's twin)
+    down: P(4, 5, '...ii...', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '.skssks.', '..ssss..'),
+    up: P(4, 5, '...ii...', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..ii....', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '..ssskss', '...ssss.'),
   },
   torso: {
     down: P(5, 0, '.cccccccc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..bbbbbb..'),
