@@ -92,6 +92,11 @@ export class AI {
     }
   }
 
+  /** Is this soldier standing still on purpose (a defensive hold)? The idle report doesn't count it. */
+  holds(_u: Unit) {
+    return false;
+  }
+
   onDeath(e: Entity) {
     if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
     if (e instanceof Unit && e.team === this.player.team) this.rime?.onDeath(e);
