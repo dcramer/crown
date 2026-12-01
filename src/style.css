@@ -1054,15 +1054,16 @@ canvas.cur-build {
 }
 .factions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 .fcard {
   display: flex;
-  gap: 14px;
+  flex-direction: column;
+  gap: 10px;
   align-items: center;
-  padding: 14px;
-  text-align: left;
+  padding: 12px;
+  text-align: center;
   cursor: pointer;
   background: #241a10;
   border: 3px solid #4a3622;
@@ -1095,7 +1096,7 @@ canvas.cur-build {
 }
 .fcard p {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: #d8c9a8;
 }
 .opts {

@@ -1,0 +1,107 @@
+/**
+ * A scripted player for tests: it plays one side only through commands (src/core/Commands.ts), the
+ * way a person at the keyboard does, never by touching units directly. The determinism check records
+ * what it sends and replays the log; the online test runs one in each browser of a networked match.
+ *
+ * It is no strategist: workers, the mine crew, farms, a barracks and a mill, soldiers, and every so
+ * often a march on the enemy's hall, with a few stops, patrols, rallies and cancels to cover the
+ * other commands.
+ */
+import type { Game } from './Game';
+import { BUILDINGS, type BuildingKey, type Team } from './defs';
+import type { Command } from './Commands';
+import { moveCmd, orderCmd } from './Commands';
+import { Unit } from '../entities/Unit';
+import { Building } from '../entities/Building';
+import { tc } from '../world/GameMap';
+import { mulberry32 } from './util';
+
+export class ScriptBot {
+  private next = 0;
+  private wave = 0;
+  /** The bot's own choices: a stream apart from the sim's, so replaying its log draws nothing extra. */
+  private rnd: () => number;
+
+  constructor(
+    readonly team: Team,
+    seed = 1,
+  ) {
+    this.rnd = mulberry32(seed * 7919 + team);
+  }
+
+  /** Look at the game and send whatever this side should do now. Acts about once a second. */
+  update(g: Game, send: (c: Command) => void) {
+    if (g.frameNo < this.next) return;
+    this.next = g.frameNo + 60;
+    const p = g.players[this.team];
+    if (p.defeated) return;
+    const mine = (e: unknown): e is Unit => e instanceof Unit && e.team === this.team && !e.dead && !e.hidden;
+    const units = p.units.filter(mine);
+    const blds = p.buildings.filter((b) => !b.dead);
+    const hall = blds.find((b) => b.key === 'hall' || b.key === 'keep' || b.key === 'castle');
+    const workers = units.filter((u) => u.isWorker);
+    const soldiers = units.filter((u) => !u.isWorker && u.def.basic + u.def.piercing > 0);
+    const has = (k: BuildingKey) => blds.some((b) => b.key === k);
+    const queue = (b: Building, kind: 'unit' | 'research' | 'upgrade', key: string) => {
+      if (!b.built || b.queue.length >= 2) return;
+      if (b.queueError(kind, key as never)) return;
+      send({ k: 'queue', b: b.id, kind, key: key as never });
+    };
+    if (!hall) return;
+
+    // workers: enough to crew the mine works and build; the rest of the gold goes on soldiers
+    if (workers.length < 7 && p.foodUsed < p.foodCap) queue(hall, 'unit', 'worker');
+    const works = blds.find((b) => b.key === 'mineworks' && b.built && b.def.crew && b.inside < b.def.crew);
+    const idle = workers.filter((w) => w.order.type === 'idle');
+    if (works && idle.length) send(orderCmd(idle.slice(0, works.def.crew! - works.inside), { type: 'staff', target: works }));
+
+    const builder = idle[1] ?? workers.find((w) => w.order.type !== 'build' && !w.hidden);
+    const building = workers.some((w) => w.order.type === 'build');
+    const want: BuildingKey | null =
+      p.foodCap - p.foodUsed < (has('barracks') ? 3 : 1) && p.foodCap < 200 ? 'farm' : !has('barracks') ? 'barracks' : !has('mill') && soldiers.length > 4 ? 'mill' : p.gold > 2500 ? 'farm' : null;
+    if (want && builder && !building && !p.lacking(BUILDINGS[want].cost)) {
+      const spot = this.spotNear(g, want, hall, builder);
+      if (spot) send(orderCmd([builder], { type: 'build', key: want, tx: spot[0], tz: spot[1] }));
+    }
+
+    // soldiers from every barracks; the odd cancel
+    for (const b of blds.filter((b) => b.key === 'barracks' && b.built)) {
+      queue(b, 'unit', p.has('mill') && this.rnd() < 0.4 ? 'ranged' : 'melee');
+      if (b.queue.length >= 2 && this.rnd() < 0.05) send({ k: 'unqueue', b: b.id, i: b.queue.length - 1 });
+      if (!b.rally) send({ k: 'rally', b: b.id, x: b.cx + 6, z: b.cz + 6 });
+    }
+
+    // the army: gather, sometimes patrol or stop, and march once it's big enough
+    // the first waves clear the nearest monsters; later ones go for the enemy's hall
+    const enemy = g.map.starts[1 - this.team];
+    let ex = tc(enemy.tx) + 2,
+      ez = tc(enemy.tz) + 2;
+    if (this.wave < 2) {
+      const prey = g.entities
+        .filter((e) => e.team === 2 && !e.dead && g.isMonster(e))
+        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+      if (prey) [ex, ez] = [prey.pos.x, prey.pos.z];
+    }
+    if (soldiers.length >= 4 + this.wave * 2) {
+      this.wave++;
+      send(moveCmd(soldiers, ex, ez, 'attackMove'));
+    } else if (soldiers.length && this.rnd() < 0.08) {
+      const s = soldiers[(this.rnd() * soldiers.length) | 0];
+      if (this.rnd() < 0.5) send({ k: 'stop', u: [s.id] });
+      else send(moveCmd([s], s.pos.x + (this.rnd() - 0.5) * 12, s.pos.z + (this.rnd() - 0.5) * 12, 'patrol'));
+    }
+  }
+
+  /** A free spot for a building near the hall, spiralling out. */
+  private spotNear(g: Game, key: BuildingKey, hall: Building, builder: Unit): [number, number] | null {
+    const off = (this.rnd() * 8) | 0;
+    for (let r = 4; r < 22; r += 2)
+      for (let i = 0; i < 16; i++) {
+        const a = ((i + off) / 16) * Math.PI * 2;
+        const tx = Math.round(hall.tx + 2 + Math.cos(a) * r),
+          tz = Math.round(hall.tz + 2 + Math.sin(a) * r);
+        if (g.canPlace(this.team, key, tx, tz, builder)) return [tx, tz];
+      }
+    return null;
+  }
+}

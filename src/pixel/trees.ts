@@ -21,7 +21,11 @@ export interface Stamp {
 }
 
 type Ramp = number[];
-const SHADOW = 0x1a2416;
+/**
+ * The shadow key: a painter that knows it (PixelTerrain.stamp) darkens the ground under it instead
+ * of drawing this colour, so shadows are solid and soft-edged rather than a checkerboard.
+ */
+export const SHADOW = 0x1a2416;
 
 /** Pick a ramp step for a lighting value 0..1 with a 4×4 ordered dither between steps. */
 function step(r: Ramp, v: number, x: number, y: number) {
@@ -35,7 +39,8 @@ function castShadow(p: Pix, cx: number, cy: number, rx: number, ry: number) {
   for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
     for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
       const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (d <= 1 && (x + y) % 2 === 0 && !p.has(x, y)) p.set(x, y, SHADOW);
+      // solid core, dithered only at the rim
+      if (d <= 1 && (d < 0.7 || (x + y) % 2 === 0) && !p.has(x, y)) p.set(x, y, SHADOW);
     }
 }
 

@@ -307,7 +307,7 @@ function unitShadow(w: number) {
   return m;
 }
 
-const UNIT_LIFT = 1.16;
+const UNIT_LIFT = 1.08;
 
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();

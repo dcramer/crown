@@ -48,7 +48,7 @@ export const GROUND = {
  * - `marsh`: boggy grass (dark→light), `marshPool` for standing water, `reed` for stems and heads.
  */
 export const HIGH = {
-  mountain: [0x1c1e22, 0x272a2f, 0x34373c, 0x44464a, 0x56575a, 0x6a6a6a, 0x807e78],
+  mountain: [0x2a2c30, 0x3a3c40, 0x4c4e52, 0x606262, 0x777870, 0x908e84, 0xa8a598],
   snow: [0x7e8890, 0xa2aab0, 0xc4c8c8],
   // a step above the ground's darks: the screen grade crushes anything darker to a black slab
   cliff: [0x3c3934, 0x4e4a43, 0x625d54, 0x787166],
@@ -56,15 +56,17 @@ export const HIGH = {
   cliffLip: [0x8a8274, 0xa49c8a],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
-  marsh: [0x2c3426, 0x38422e, 0x465038, 0x566044],
-  marshPool: [0x1e2a28, 0x2e3e3a, 0x4e6460],
+  // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
+  marsh: [0x4a5438, 0x586444, 0x66724e, 0x76805a],
+  marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
   reed: [0x3e4628, 0x6a6438],
 };
 
 /** Water by depth, shallow→deep, and the surf. */
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
-  depth: [0x53727a, 0x40626e, 0x315260, 0x254251],
+  // slate river water: saturation kept under the grade's 'vivid' threshold so it stays grim, not navy
+  depth: [0x627476, 0x506066, 0x415058, 0x34424c],
   /** Soft foam (no white outline): lip and broken clumps. */
   foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */

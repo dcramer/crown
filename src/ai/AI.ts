@@ -1,11 +1,11 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type ResearchKey, type UnitKey } from '../core/defs';
+import { BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
-import { pick } from '../core/util';
+import { srand, spick } from '../core/rng';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -52,7 +52,7 @@ export class AI {
       const dx = toward.x - hall.cx,
         dz = toward.z - hall.cz;
       const d = Math.hypot(dx, dz) || 1;
-      u.command({ type: 'move', x: hall.cx + (dx / d) * 16 + (Math.random() - 0.5) * 8, z: hall.cz + (dz / d) * 16 + (Math.random() - 0.5) * 8 });
+      u.command({ type: 'move', x: hall.cx + (dx / d) * 16 + (srand() - 0.5) * 8, z: hall.cz + (dz / d) * 16 + (srand() - 0.5) * 8 });
     }
   }
 
@@ -61,6 +61,10 @@ export class AI {
       this.attackers.delete(e);
       this.rigTanker.delete(e);
     }
+  }
+
+  private bdef(k: BuildingKey) {
+    return buildingDef(this.player.faction, k);
   }
 
   private hall(): Building | undefined {
@@ -173,7 +177,7 @@ export class AI {
     }
 
     // idle workers left at a far site walk home, out of raiders' way
-    for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (Math.random() - 0.5) * 8, z: hall.cz + hall.size + 2 });
+    for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 8, z: hall.cz + hall.size + 2 });
 
     // claim sites: mine works on the safest veins first, then a ley well or three for aether
     const claiming = (key: BuildingKey, b: Building) => p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === key && u.order.tx === b.tx && u.order.tz === b.tz);
@@ -196,7 +200,7 @@ export class AI {
     const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && this.game.time > 560 ? 'castle' : null;
     // save for the next tier only once an army stands (or the clock says it's high time)
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
-    if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...BUILDINGS[tierUp].cost };
+    if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
   }
 
@@ -241,7 +245,7 @@ export class AI {
       for (const u of alive)
         if (u.order.type === 'idle') {
           if (b.key === 'lair') u.command({ type: 'attack', target: b });
-          else if (b.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: b.cx + (Math.random() - 0.5) * 6, z: b.cz + b.size + 2 });
+          else if (b.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: b.cx + (srand() - 0.5) * 6, z: b.cz + b.size + 2 });
         }
     }
     // treasure: the nearest idle soldier fetches a chest close to home
@@ -361,7 +365,7 @@ export class AI {
         if (this.count(k) >= n) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
-        const def = BUILDINGS[k];
+        const def = this.bdef(k);
         if (!p.meets(def.requires)) continue;
         want = k;
         break;
@@ -372,13 +376,13 @@ export class AI {
       // tower upgrades
       for (const t of p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
-          const to: BuildingKey = p.has('smith') && Math.random() < 0.4 ? 'cannontower' : 'guardtower';
-          if (p.meets(BUILDINGS[to].requires) && this.canSpend(BUILDINGS[to].cost)) t.enqueue('upgrade', to);
+          const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
+          if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
         }
       }
       return;
     }
-    const def = BUILDINGS[want];
+    const def = this.bdef(want);
     if (want === 'farm' ? !p.canAfford(def.cost) : !this.canSpend(def.cost)) {
       this.blocked = { ...def.cost };
       return;
@@ -412,7 +416,7 @@ export class AI {
   /** Spiral search for a valid footprint that keeps mines & halls accessible. */
   private findSpot(key: BuildingKey, x: number, z: number, minR: number, maxR: number): [number, number] | null {
     const g = this.game;
-    const size = BUILDINGS[key].size;
+    const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
     const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || e.key === 'hall' || e.key === 'keep' || e.key === 'castle') && Math.hypot(e.cx - x, e.cz - z) < 50);
@@ -423,7 +427,7 @@ export class AI {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
           const tx = cx + dx - Math.floor(size / 2),
             tz = cz + dz - Math.floor(size / 2);
-          cands.push([tx, tz, r + Math.random() * 1.5]);
+          cands.push([tx, tz, r + srand() * 1.5]);
         }
     cands.sort((a, b) => a[2] - b[2]);
     for (const [tx, tz] of cands) {
@@ -516,8 +520,8 @@ export class AI {
         if (p.has('mill')) opts.push('ranged', 'ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
-        const k = pick(opts);
-        if (p.gold - UNITS[k].cost.gold > reserve && p.lumber - this.reserve.lumber - this.blocked.lumber >= UNITS[k].cost.lumber) b.enqueue('unit', k);
+        const k = spick(opts);
+        if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
       } else if (b.key === 'aviary' && this.units('air').length < 4 + Math.floor(this.wave / 3)) {
@@ -541,7 +545,7 @@ export class AI {
     // hard: the army focus-fires, ganging up on the weakest enemy within reach
     if (this.diff === 'hard') this.focusFire();
     // easy: spellcasters only sometimes remember to cast
-    if (this.diff === 'easy' && Math.random() < 0.6) return;
+    if (this.diff === 'easy' && srand() < 0.6) return;
     // casters: use spells opportunistically
     for (const c of this.units('caster')) {
       if (c.order.type === 'cast' || c.mana < 100) continue;
@@ -567,7 +571,7 @@ export class AI {
     if (yard.queue.length === 0) {
       if (tankers.length < 1 && p.gold >= 600) yard.enqueue('unit', 'tanker');
       else if (ships < (this.diff === 'hard' ? 5 : 3) && p.oil >= 700 && this.canSpend({ gold: 1000, lumber: 350, oil: 700 })) {
-        const r = Math.random();
+        const r = srand();
         const k: UnitKey = p.has('foundry') && p.has('keep') && r < 0.35 && p.oil >= 1000 ? 'battleship' : p.has('workshop') && r > 0.7 ? 'submarine' : 'destroyer';
         yard.enqueue('unit', k);
       }
@@ -590,10 +594,10 @@ export class AI {
     for (const s of [...this.units('destroyer'), ...this.units('battleship'), ...this.units('submarine')]) {
       if (s.order.type !== 'idle') continue;
       const rig = p.buildings.find((b) => b.key === 'oilrig' && !b.dead) ?? yard;
-      if (this.wave >= 3 && Math.random() < 0.3) {
+      if (this.wave >= 3 && srand() < 0.3) {
         const e = this.enemyBase();
         s.command({ type: 'attackMove', x: e.x, z: e.z });
-      } else if (Math.hypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (Math.random() - 0.5) * 10, z: rig.cz + (Math.random() - 0.5) * 10 });
+      } else if (Math.hypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (srand() - 0.5) * 10, z: rig.cz + (srand() - 0.5) * 10 });
     }
   }
 
@@ -630,7 +634,7 @@ export class AI {
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
     const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
     const econ = targets.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.key === 'hall');
-    const tgt = (econ.length && Math.random() < 0.6 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
+    const tgt = (econ.length && srand() < 0.6 ? spick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
     for (const u of group) {
       this.attackers.add(u);

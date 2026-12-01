@@ -121,7 +121,7 @@ function piece(p: Piece, team: number): Pix {
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const r = paintRaw(f, k, stage, team, links);
-  if (stage === 'site' || k === 'oilpatch') return r;
+  if (k === 'oilpatch') return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 

@@ -104,6 +104,13 @@ export class GameMap {
     const g = this.ground[i];
     return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh) && this.trees[i] === 0 && this.occupied[i] === 0;
   }
+  /** Forest walkers (the Thornwild) can stand here: open land or woods, but no buildings or water. */
+  woodFree(tx: number, tz: number) {
+    if (!this.inBounds(tx, tz)) return false;
+    const i = tz * N + tx;
+    const g = this.ground[i];
+    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh) && this.occupied[i] === 0;
+  }
   /** Ships can sail here. */
   seaFree(tx: number, tz: number) {
     if (!this.inBounds(tx, tz)) return false;

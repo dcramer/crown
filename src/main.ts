@@ -9,7 +9,7 @@ import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
 import { portrait } from './ui/icons';
-import { FACTIONS, type Faction } from './core/defs';
+import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -45,10 +45,15 @@ function menu() {
   const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
   game.rig.zoom = 70;
   let t = 0;
-  // drift slowly over the heart of the vale behind the title
+  // drift slowly over the land around the first seat of power: revealed (fog-of-war static made a
+  // black backdrop) and in the part of the map the terrain paints first
+  game.revealMap(true);
+  const seat = game.players[0].buildings[0];
+  const cx = seat ? seat.cx + 30 : 256,
+    cz = seat ? seat.cz - 10 : 256;
   game.run((dt) => {
     t += dt;
-    game.rig.lookAt(256 + Math.sin(t * 0.03) * 150, 256 + Math.cos(t * 0.021) * 130);
+    game.rig.lookAt(cx + Math.sin(t * 0.03) * 40, cz + Math.cos(t * 0.021) * 30);
   });
   installUiSounds(() => game.sound);
   const unlock = () => {
@@ -63,8 +68,10 @@ function menu() {
   el.className = 'title';
   let faction: Faction = 'crown';
   let diff: GameOptions['difficulty'] = 'normal';
+  /** The opponent: a named people, or any of the other two. */
+  let foe: Faction | 'any' = 'any';
   const card = (f: Faction, blurb: string) =>
-    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'crown' ? 0 : 1)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
+    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'horn' ? 1 : 0)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
   el.innerHTML = `
     <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
     <div class="logo">Crown</div>
@@ -73,6 +80,10 @@ function menu() {
       <div class="factions">
         ${card('crown', 'A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.')}
         ${card('horn', 'Tusked clans of marauders, boar riders and hexers who answer only to the war drum.')}
+        ${card('wild', 'Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.')}
+      </div>
+      <div class="opts">Against
+        <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
       </div>
       <div class="opts">Difficulty
         <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
@@ -120,6 +131,12 @@ function menu() {
       el.querySelectorAll('.fcard').forEach((x) => x.classList.toggle('on', x === c));
     };
   });
+  el.querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => {
+    b.onclick = () => {
+      foe = b.dataset.e as Faction | 'any';
+      el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('sel', x === b));
+    };
+  });
   el.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
     b.onclick = () => {
       diff = b.dataset.d as GameOptions['difficulty'];
@@ -127,25 +144,31 @@ function menu() {
     };
   });
   const go = (spectate: boolean) => {
-    const enemy: Faction = faction === 'crown' ? 'horn' : 'crown';
-    location.search = `?play=1&f=${faction}&e=${spectate ? 'horn' : enemy}&d=${diff}${spectate ? '&spectate=1' : ''}`;
+    const others = ALL_FACTIONS.filter((f) => f !== faction);
+    const enemy: Faction = foe !== 'any' ? foe : others[Math.floor(Math.random() * others.length)];
+    location.search = `?play=1&f=${faction}&e=${enemy}&d=${diff}${spectate ? '&spectate=1' : ''}`;
   };
   el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
   el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
   el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
-    location.search = `?play=1&f=${faction}&e=${faction === 'crown' ? 'horn' : 'crown'}&d=easy&tutorial=1`;
+    // the guide teaches the village game, which the Thornwild don't play: they learn it as the Lionguard
+    const f: Faction = faction === 'wild' ? 'crown' : faction;
+    location.search = `?play=1&f=${f}&e=${f === 'crown' ? 'horn' : 'crown'}&d=easy&tutorial=1`;
   };
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
+} else if (params.has('determinism')) {
+  ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('play')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
+  if (!ALL_FACTIONS.includes(f) || !ALL_FACTIONS.includes(e)) location.search = '';
   ready.then(() => startGame({ faction: f, enemyFaction: e, difficulty: (params.get('d') as GameOptions['difficulty']) ?? 'normal', spectate: params.has('spectate') }));
 } else {
   ready.then(menu);

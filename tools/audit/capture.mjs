@@ -339,7 +339,15 @@ if (gameScenes.some(want)) {
 if (want('spectate')) {
   const p = await page('/?play=1&f=crown&e=horn&d=normal&spectate=1');
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });
-  await p.evaluate(() => game.simulate(420));
+  await p.evaluate(() => {
+    game.simulate(420);
+    // audits compare like with like: pin daylight and calm weather
+    game.renderer.setNight(0);
+    game.renderer.setStorm(0);
+    game.renderer.setNight = () => {};
+    game.renderer.setStorm = () => {};
+    game.terrain.paintAll?.();
+  });
   // a selection while spectating: the panels must stay solid (an opacity fade once washed them out)
   if (want('spectate-select')) {
     await p.evaluate(() => {

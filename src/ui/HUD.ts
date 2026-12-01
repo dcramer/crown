@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type ResearchKey, type Team, type UnitKey, type SpellKey } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, BUILD_MENU, buildingDef, unitDef } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -10,6 +10,7 @@ import { cmdIcon, glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
+import { moveCmd, orderCmd } from '../core/Commands';
 
 interface Cmd {
   icon: string;
@@ -190,12 +191,12 @@ export class HUD {
     if (sel[0] instanceof Building) {
       const b = sel[0];
       if (!b.built) {
-        out[8] = cancel(() => b.cancelConstruction(), 'Cancel construction');
+        out[8] = cancel(() => g.issue({ k: 'cancelBuild', b: b.id }), 'Cancel construction');
         return out;
       }
       let i = 0;
       for (const uk of b.def.trains ?? []) {
-        const d = UNITS[uk];
+        const d = unitDef(f, uk);
         const missing = p.missing(d.requires);
         out[i++] = {
           icon: cmdIcon('unit', uk, f, g.localTeam),
@@ -226,7 +227,7 @@ export class HUD {
         };
       }
       for (const uk of b.def.upgradesTo ?? []) {
-        const d = BUILDINGS[uk];
+        const d = buildingDef(f, uk);
         const missing = p.missing(d.requires);
         out[i++] = {
           icon: cmdIcon('building', uk, f, g.localTeam),
@@ -239,18 +240,18 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
-      if (b.queue.length) out[8] = cancel(() => b.cancelQueue(b.queue.length - 1), 'Cancel last order');
+      if (b.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: b.id, i: b.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
-      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => b.releaseCrew(), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
+      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
 
     const units = sel.filter((e): e is Unit => e instanceof Unit);
     const workers = units.filter((u) => u.isWorker);
     if (this.submenu && workers.length) {
-      const list: BuildingKey[] = this.submenu === 'basic' ? ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'] : ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'];
+      const list: BuildingKey[] = BUILD_MENU[f][this.submenu];
       list.forEach((k, i) => {
-        const d = BUILDINGS[k];
+        const d = buildingDef(f, k);
         const missing = p.missing(d.requires);
         out[i] = {
           icon: k === 'wall' ? glyph('wall') : cmdIcon('building', k, f, g.localTeam),
@@ -272,29 +273,29 @@ export class HUD {
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
     const allSea = units.every((u) => u.domain === 'sea');
     out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => units.forEach((u) => u.stop()) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: units.map((u) => u.id) }) };
     if (fighters.length) {
       out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
       out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
-      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => fighters.forEach((u) => u.command({ type: 'standGround' })) };
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(fighters, { type: 'standGround' })) };
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
       out[4] = { icon: glyph('harvest'), title: 'Harvest Lumber / Mine Gold', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => workers.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => g.issue(orderCmd(workers.filter((w) => w.carry), { type: 'return' })) };
       out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
       out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
     }
     if (units.some((u) => u.def.tanker) && units.every((u) => u.def.tanker)) {
       out[4] = { icon: glyph('harvest'), title: 'Haul Oil', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => units.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => g.issue(orderCmd(units.filter((w) => w.carry), { type: 'return' })) };
       const d = BUILDINGS.oilrig;
       const missing = p.missing(d.requires);
       out[6] = { icon: cmdIcon('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => units.forEach((u) => u.def.explodes && u.explode()) };
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -325,7 +326,7 @@ export class HUD {
   }
 
   private queue(b: Building, kind: 'unit' | 'research' | 'upgrade', key: UnitKey | ResearchKey | BuildingKey) {
-    const err = b.enqueue(kind, key);
+    const err = b.queueError(kind, key) ?? this.game.issue({ k: 'queue', b: b.id, kind, key });
     if (err) {
       this.message(err, 'warn');
       this.game.sound.play('error');
@@ -573,7 +574,7 @@ export class HUD {
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
-        (e as Building).cancelQueue(Number(im.dataset.i));
+        this.game.issue({ k: 'unqueue', b: e.id, i: Number(im.dataset.i) });
         this.cardKey = '';
       };
     });
@@ -618,7 +619,7 @@ export class HUD {
       } else if (e.button === 2) {
         const units = this.input.ownUnits();
         if (units.length) {
-          this.game.issueMove(units, w.x, w.z, 'move');
+          this.game.issue(moveCmd(units, w.x, w.z, 'move'));
           this.game.sound.play('ack');
         }
       }
@@ -969,7 +970,7 @@ export class HUD {
  * Console texture in the art pack's own palette and pixel scale: flagstones for
  * the Crown, rough planks for the Horn. Drawn at 1:1 and scaled up crisply.
  */
-function panelTexture(f: 'crown' | 'horn') {
+function panelTexture(f: Faction) {
   // docs/ART-DIRECTION.md: the chrome is part of the world. The Lionguard's is blackened iron
   // plate with rivets and rust; the Tuskborn's is charred planking bound with iron bands.
   const S = 64;
@@ -1012,6 +1013,32 @@ function panelTexture(f: 'crown' | 'horn') {
           px(xx, yy, h(xx, yy) < 0.3 ? '#3a2a20' : '#222327');
         }
       }
+    }
+  } else if (f === 'wild') {
+    // the Thornwild's chrome is living bark: deep furrows, lichen and a creeping root
+    ctx.fillStyle = '#1a1712';
+    ctx.fillRect(0, 0, S, S);
+    for (let x = 0; x < S; x++) {
+      const ridge = Math.sin(x * 0.55 + Math.sin(x * 0.13) * 2) > 0.2;
+      for (let y = 0; y < S; y++) {
+        const w = Math.sin(y * 0.09 + x * 0.7) * 0.5 + h(x, y >> 2) * 0.5;
+        if (ridge) px(x, y, w > 0.62 ? '#38302a' : w > 0.3 ? '#2c261f' : '#241f19');
+        else if (h(x, y) > 0.9) px(x, y, '#120f0c');
+      }
+    }
+    // lichen in dull grey-green flecks
+    for (let k = 0; k < 60; k++) {
+      const xx = Math.floor(h(k, 3) * S),
+        yy = Math.floor(h(7, k) * S);
+      px(xx, yy, h(xx, yy) < 0.5 ? '#3a4232' : '#465038');
+      px(xx + 1, yy, '#323a2c');
+    }
+    // a root winding across
+    for (let x = 0; x < S; x++) {
+      const y = Math.round(40 + Math.sin(x * 0.12) * 6);
+      px(x, y, '#3e3226');
+      px(x, y + 1, '#2e251c');
+      px(x, y + 2, '#110e0b');
     }
   } else {
     ctx.fillStyle = '#1e1610';
@@ -1072,12 +1099,12 @@ function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   return 'Q';
 }
 
-function nameOf(f: 'crown' | 'horn', k: string) {
+function nameOf(f: Faction, k: string) {
   if (k in RESEARCH && !(k in BUILDINGS)) return RESEARCH_NAMES[f][k as ResearchKey];
   return BUILDING_NAMES[f][k as BuildingKey];
 }
 
-function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
+function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1085,7 +1112,7 @@ function researchGlyph(k: ResearchKey, f: 'crown' | 'horn') {
   if (k.startsWith('siege')) return 'siege';
   if (k.startsWith('ship')) return 'ship';
   if (k.startsWith('hull')) return 'hull';
-  if (k === 'paladin') return f === 'crown' ? 'heal' : 'runes';
+  if (k === 'paladin') return RIDER_SPELL[f];
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
@@ -1101,7 +1128,7 @@ function researchDesc(k: ResearchKey) {
   return 'Teaches casters a new spell.';
 }
 
-function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
+function buildingDesc(k: BuildingKey, f: Faction) {
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four units.',
     barracks: 'Trains infantry, archers, cavalry and siege.',
@@ -1118,10 +1145,20 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
-    chapel: `Researches the cavalry upgrade (${f === 'crown' ? 'Paladins' : 'Bloodsworn Riders'}).`,
+    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
+    grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
     refinery: 'Coastal. Oil delivered here yields 25% more.',
     foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
+  if (f === 'wild') {
+    const w: Partial<Record<BuildingKey, string>> = {
+      hall: 'Seat of the wood: levies 6 gold a second. Trains Seedtenders and the Green Warden.',
+      tower: 'Strikes with roots that hold a foe in place for a moment.',
+      farm: 'Feeds four.',
+    };
+    if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
+    return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
+  }
   return d[k] ?? '';
 }
 

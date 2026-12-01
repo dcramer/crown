@@ -11,7 +11,8 @@ import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
 import { GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
-import { crownStamps, treeStamps } from '../pixel/trees';
+import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
+import { cragStamps } from '../pixel/crags';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -61,6 +62,51 @@ export class PixelTerrain {
   private felled = new Uint8Array(N * N);
   /** Tiles from each rock tile to the edge of its massif: mountain height. */
   private rockDist = new Float32Array(N * N);
+  /**
+   * Tile maps blurred once with a [1 2 1]² kernel: sampled bilinearly, a threshold on them gives a
+   * curved outline in one lookup (sampling the raw tile field four times per pixel made painting
+   * the whole map take ~24s).
+   */
+  private soft!: { water: Float32Array; dirt: Float32Array; rock: Float32Array; marsh: Float32Array; level: Float32Array; plateau: Float32Array; rockDist: Float32Array; wood: Float32Array };
+  private softMap(f: (g: Ground, i: number) => number, passes = 1): Float32Array {
+    let a = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) a[i] = f(this.map.ground[i] as Ground, i);
+    for (let pass = 0; pass < passes; pass++) {
+      const b = new Float32Array(N * N);
+      for (let z = 0; z < N; z++)
+        for (let x = 0; x < N; x++) {
+          const at = (xx: number, zz: number) => a[Math.max(0, Math.min(N - 1, zz)) * N + Math.max(0, Math.min(N - 1, xx))];
+          b[z * N + x] = (at(x - 1, z) + 2 * at(x, z) + at(x + 1, z)) * 0.25;
+        }
+      const c = new Float32Array(N * N);
+      for (let z = 0; z < N; z++)
+        for (let x = 0; x < N; x++) {
+          const at = (xx: number, zz: number) => b[Math.max(0, Math.min(N - 1, zz)) * N + Math.max(0, Math.min(N - 1, xx))];
+          c[z * N + x] = (at(x, z - 1) + 2 * at(x, z) + at(x, z + 1)) * 0.25;
+        }
+      a = c;
+    }
+    return a;
+  }
+  /** Bilinear sample of a soft map at a pixel (clamped to the map). */
+  private sf(a: Float32Array, px: number, py: number) {
+    return this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (_g, i) => a[i]);
+  }
+  private buildSoft() {
+    const m = this.map;
+    const W = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? 1 : 0);
+    this.soft = {
+      water: this.softMap((g) => W(g)),
+      dirt: this.softMap((g) => (g === Ground.Dirt ? 1 : 0)),
+      rock: this.softMap((g) => (g === Ground.Rock ? 1 : 0)),
+      marsh: this.softMap((g) => (g === Ground.Marsh ? 1 : 0)),
+      level: this.softMap((_g, i) => m.level[i], 2),
+      plateau: this.softMap((g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0)),
+      rockDist: this.softMap((_g, i) => this.rockDist[i]),
+      wood: this.softMap((_g, i) => (m.trees[i] && !this.felled[i] ? 1 : 0)),
+    };
+  }
+
   /** Tiles of open water between each water tile and the nearest land. */
   private depth = new Float32Array(N * N);
   private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
@@ -250,6 +296,7 @@ export class PixelTerrain {
           this.depth[i] = Math.max(0.5, s / c);
         }
     }
+    this.buildSoft();
     // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
     {
       const CH = 8;
@@ -339,8 +386,11 @@ export class PixelTerrain {
   }
 
   private noise(arr: Float32Array, px: number, py: number) {
-    const u = px / 4,
-      v = py / 4;
+    // wrap: callers sample at scaled or offset coordinates that run past the table on a big map
+    // (an out-of-range read was NaN, and painted whole mountain ranges black)
+    const L = (NG - 2) * 4;
+    const u = (((px % L) + L) % L) / 4,
+      v = (((py % L) + L) % L) / 4;
     const x = Math.floor(u),
       y = Math.floor(v);
     const fx = u - x,
@@ -377,11 +427,11 @@ export class PixelTerrain {
       b *= 0.74;
     }
     if (this.lift > 0 && !water) {
-      // high ground catches more light: a touch brighter and warmer
-      const k = 1 + this.lift * 0.13;
-      r = Math.min(255, r * k + this.lift * 6);
-      g = Math.min(255, g * k);
-      b = Math.min(255, b * (1 + this.lift * 0.02));
+      // high ground catches more light: clearly brighter and warmer, so the two levels read apart
+      const k = 1 + this.lift * 0.24;
+      r = Math.min(255, r * k + this.lift * 4);
+      g = Math.min(255, g * k + this.lift * 3);
+      b = Math.min(255, b * (1 + this.lift * 0.16) + this.lift * 3);
     }
     this.data[o] = r;
     this.data[o + 1] = g;
@@ -423,7 +473,8 @@ export class PixelTerrain {
         // instead of notching on the 16px grid
         const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
           sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
-        const w = this.field(sx2, sy2, isW) + jit;
+        // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
+        const w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
         if (w > 0.5) {
           const br = tg === Ground.Bridge || this.nearKind(tx, tz, Ground.Bridge) ? this.bridgeAt(x, y) : null;
           if (br) {
@@ -454,12 +505,15 @@ export class PixelTerrain {
           const ff = tg === Ground.Ford || this.nearKind(tx, tz, Ground.Ford) ? this.field(x, y, (g) => (g === Ground.Ford ? 1 : 0)) + jit * 0.6 : 0;
           if (ff > 0.5) {
             band = Math.min(band, ff > 0.62 ? 1 : 2);
-            const st = hash2(x >> 2, y >> 2, 63);
-            if (st < 0.22) {
-              const lx = x & 3,
-                ly = y & 3;
-              if (ly < 2 && lx > 0) {
-                this.put(x, y, ly === 0 ? 0xa8a090 : 0x6a6458);
+            // stepping stones: flat 5×3 slabs on a 7px grid, a pale wet top, a dark waterline below,
+            // only where the ford is shallowest (scattered dashes read as glitter)
+            const sx = Math.floor(x / 7),
+              sy = Math.floor(y / 6);
+            if (ff > 0.66 && hash2(sx, sy, 63) < 0.5) {
+              const lx = x - sx * 7 - 1,
+                ly = y - sy * 6 - 1;
+              if (lx >= 0 && lx < 5 && ly >= 0 && ly < 3 && !((lx === 0 || lx === 4) && ly === 0)) {
+                this.putRaw(x, y, ly === 0 ? HIGH.cliffLip[1] : ly === 1 ? HIGH.cliffLip[0] : HIGH.cliff[0]);
                 continue;
               }
             }
@@ -500,7 +554,12 @@ export class PixelTerrain {
           this.putRaw(x, y, e < 0.07 ? GROUND.wetSand[hash2(x, y, 74) < 0.5 ? 0 : 1] : GROUND.sand[hash2(x, y, 75) < 0.5 ? 0 : 1]);
           continue;
         }
-        this.lift = m.level[tz * N + tx] ? this.field(x, y, (_g, i) => m.level[i]) : this.nearLevel(tx, tz) ? this.field(x, y, (_g, i) => m.level[i]) * 0.9 : 0;
+        // (blended across tile edges, so where high ground meets low ground by a ramp there's no seam)
+        if (m.level[tz * N + tx] || this.nearLevel(tx, tz, 2)) {
+          // averaged over ±12px, so where a ramp meets the lowland the light fades instead of
+          // stopping on a straight tile edge
+          this.lift = this.sf(this.soft.level, x, y);
+        } else this.lift = 0;
         // cliffs: where high ground drops away, a rock face (south-facing) or a rocky rim
         const cf = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff) ? this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.5 : 0;
         // cliffs, from a smoothed "plateau interior" field H so edges follow curves, not the grid:
@@ -509,8 +568,7 @@ export class PixelTerrain {
         if (nearCliff) {
           // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
           // a staircase of tiles (whose rounded steps read as tombstones)
-          const hf = (px: number, py: number) => this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0));
-          const H = (px: number, py: number) => (hf(px - 5, py - 5) + hf(px + 5, py - 5) + hf(px - 5, py + 5) + hf(px + 5, py + 5)) * 0.25 + jit * 0.2;
+          const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py) + jit * 0.2;
           const h0 = H(x, y);
           const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
           if (h0 >= 0.5 && h0 < 0.57) {
@@ -520,46 +578,69 @@ export class PixelTerrain {
             continue;
           }
           // a face is wherever high ground stands just above: from the smooth contour alone, so a
-          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones
+          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. The
+          // face is tall (up to ~26px, the whole cliff band) so the drop reads as height, not a curb.
           let d = 0;
           if (h0 < 0.5)
-            for (const k of [2, 4, 6, 8, 10, 12, 14]) if (H(x, y - k) >= 0.5) {
-              d = k + 1;
-              break;
-            }
+            for (let k = 2; k <= 26; k += 2)
+              if (H(x, y - k) >= 0.5) {
+                d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
+                break;
+              }
           if (h0 < 0.5 && (d || cf > 0.45)) {
             this.lift = 0;
-            const crack = hash2(x >> 1, (y >> 3) * 3 + 7, 64) < 0.14;
             if (d) {
-              // face: banded strata, darkening toward the foot, with vertical cracks
-              let c = HIGH.cliff[d <= 3 ? 3 : d <= 7 ? 2 : d <= 11 ? 1 : 0];
-              if ((y + (x >> 3)) % 7 === 0 && hash2(x >> 2, y, 65) < 0.6) c = HIGH.cliffCrack;
-              if (crack) c = HIGH.cliffCrack;
+              // rock columns 3-6px wide, each a slightly different tone, split by dark fissures;
+              // lit just under the lip, darkening down the face; a few ledges catch the light
+              const col = Math.floor((x + Math.floor(hash2(x >> 3, 3, 64) * 3)) / 4);
+              const cv = hash2(col, (y + d) >> 4, 65);
+              const edge = ((x + Math.floor(hash2(x >> 3, 3, 64) * 3)) & 3) === 0;
+              const t = Math.min(1, d / 22);
+              // each column is lit on its left and shaded on its right (rounded rock, sun upper-left)
+              const cx4 = (x + Math.floor(hash2(x >> 3, 3, 64) * 3)) & 3;
+              let v = 3.3 - t * 3.0 + (cv - 0.5) * 1.8 + (cx4 === 1 ? 0.6 : cx4 === 3 ? -0.7 : 0) + (bayer(x, y) - 0.5) * 0.5;
+              if (edge && hash2(col, y >> 2, 66) < 0.8) v = Math.min(v, 0.3);
+              // horizontal breaks: short dark cracks across a column
+              if (hash2(col, y >> 1, 68) < 0.05) v = Math.min(v, 0.3);
+              const ledge = hash2(col, (y + d) >> 3, 67) < 0.12 && ((y + d) & 7) === 0;
+              if (ledge) v = Math.max(v, 2.6);
+              let c = HIGH.cliff[Math.max(0, Math.min(3, Math.floor(v)))];
+              if (v < 0.4) c = HIGH.cliffCrack;
               this.putRaw(x, y, c);
             } else {
-              // scree: broken grey rock and tufts on the slope down to the lowland
-              const hg = hash2(x, y, 66);
-              const t = hash2(x >> 1, y >> 1, 67);
-              this.put(x, y, t < 0.22 ? GRASS[0][1] : hg < 0.25 ? 0x56524a : hg > 0.82 ? 0x928b78 : 0x6e695d);
+              // where no face stands above (the cliff's ends and back slopes): a grassy slope in a
+              // little shade, studded with 2×2 stone clumps (a solid gravel band read as a road)
+              const st = hash2(x >> 1, y >> 1, 67);
+              const below = hash2(x >> 1, (y - 2) >> 1, 67);
+              if (st < 0.1) this.putRaw(x, y, (y & 1) === 0 ? HIGH.cliffLip[1] : HIGH.cliffLip[0]);
+              else if (below < 0.1 && (y & 1) === 0) this.putRaw(x, y, HIGH.cliff[1]); // the stone's shadow
+              else this.put(x, y, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.08 ? 1 : 2]);
             }
             continue;
           }
+          // the lowland at the foot of a face lies in its shadow, fading out over ~10px
+          if (h0 < 0.5 && !m.level[tz * N + tx]) {
+            for (let k = 2; k <= 12; k += 2)
+              if (this.field(x, Math.max(0, y - k), (g) => (g === Ground.Cliff ? 1 : 0)) > 0.5) {
+                if (bayer(x, y) < 1 - k / 13) this.shadowNext = true;
+                break;
+              }
+          }
         }
-        // the shadow a face throws at its foot
-        if (tz > 0 && m.ground[(tz - 1) * N + tx] === Ground.Cliff && tg !== Ground.Cliff && m.level[tz * N + tx] === 0 && (y & 15) < 4 && hash2(x, y, 71) < 0.9 - (y & 15) * 0.18) this.shadowNext = true;
-        const rock = this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) + jit;
+        // the massif's outline averaged over ±8px: a mountain's foot curves instead of stepping by tiles
+        const rock = tg === Ground.Rock || this.nearRock(tx, tz) ? this.sf(this.soft.rock, x, y) * 0.6 + this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) * 0.4 + jit : 0;
         if (rock > 0.5) {
-          const rd = this.field(x, y, (_g, i) => this.rockDist[i]);
+          // where the massif proper begins: tile distance averaged over ±10px and roughened, so its
+          // foot is a ragged, curving line instead of following the tile grid in square steps
+          const rd = this.sf(this.soft.rockDist, x, y) + (this.noise(this.noiseA, x * 1.3 + 90, y * 1.3) - 0.5) * 1.4;
           if (rd > 1.6) {
             // mountain: a height field (distance into the massif, roughened by ridged noise),
             // lit from the upper left, with crags and snow on the high peaks
-            const h0 = this.mountainH(x, y, R);
-            const sl = this.mountainH(x + 2, y, R) - this.mountainH(x - 2, y, R) + (this.mountainH(x, y + 2, R) - this.mountainH(x, y - 2, R));
-            const v = 3 + sl * 3.2 + (bayer(x, y) - 0.5) * 0.6 + Math.min(0, rd - 2.4) * 1.1;
+            // the massif's ground between crags: dark scree in soft 2×2 clusters (the crags themselves
+            // are stamped in props())
             const MT = HIGH.mountain;
-            let c = MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v)))];
-            // snow only on the true peaks, thickest on the sunlit side
-            if (h0 > 13 + (1 - Math.min(1, v / 4)) * 1.5) c = HIGH.snow[v > 4 ? 2 : v > 2.8 ? 1 : 0];
+            const hc = hash2(x >> 1, y >> 1, 87);
+            const c = hc < 0.12 ? MT[0] : hc > 0.88 ? MT[3] : MT[hash2(x >> 2, y >> 2, 88) < 0.5 ? 1 : 2];
             this.putRaw(x, y, c);
             continue;
           }
@@ -570,19 +651,33 @@ export class PixelTerrain {
         }
         const mf =
           tg === Ground.Marsh || this.nearKind(tx, tz, Ground.Marsh)
-            ? this.field(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)), Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22)), (g) => (g === Ground.Marsh ? 1 : 0)) + jit
+            ? (() => {
+                const mx = x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22,
+                  my = y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22;
+                // a bog's edge is a curve, not a tile staircase
+                return this.sf(this.soft.marsh, mx, my) * 0.6 + this.field(Math.max(0, Math.min(SIZE - 1, mx)), Math.max(0, Math.min(SIZE - 1, my)), (g) => (g === Ground.Marsh ? 1 : 0)) * 0.4 + jit;
+              })()
             : 0;
         if (mf > 0.5) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
-          const hb2 = hash2(x, y, 68);
+          // a calm olive sward (per-pixel noise made a dark carpet) with sparse 2×2 tussocks
           const MH = HIGH.marsh;
-          let c = hb2 < 0.18 ? MH[0] : hb2 > 0.9 ? MH[3] : MH[1 + (hash2(x >> 1, y, 67) < 0.5 ? 1 : 0)];
-          if (hash2(x, y - 1, 68) > 0.9) c = MH[0];
-          if (pool > 0.75) c = pool > 0.78 ? HIGH.marshPool[hash2(x >> 2, y, 69) < 0.1 ? 2 : 0] : HIGH.marshPool[1];
+          const tus = hash2(x >> 1, y >> 1, 68);
+          const tone = this.noise(this.noiseB, x * 1.4 + 70, y * 1.4) + (bayer(x, y) - 0.5) * 0.08;
+          let c = tus < 0.07 ? MH[3] : tus > 0.93 ? MH[0] : MH[tone < 0.5 ? 1 : 2];
+          // pools: grey sky in the water, a lit rim on their north edge, dark mud on the south
+          const poolUp = this.noise(this.noiseA, x * 1.6 + 300, (y - 2) * 1.6) + (mf - 0.5) * 0.25;
+          if (pool > 0.75) c = poolUp <= 0.75 ? HIGH.marshPool[2] : HIGH.marshPool[pool > 0.79 ? 0 : 1];
+          else if (poolUp > 0.75) c = MH[0];
           else {
-            const rc = hash2(x >> 1, y >> 2, 70);
-            if (rc < 0.1 && (x & 1) === 0) c = HIGH.reed[(y & 3) === 0 ? 1 : 0];
+            // reeds grow in clumps: stems only where a slow noise is high, at hashed (not gridded) spots
+            if (this.noise(this.noiseA, x * 2 + 510, y * 2) > 0.62) {
+              const cell = hash2(x >> 2, y >> 3, 70);
+              const sx = (x & 3) === Math.floor(cell * 4) && cell < 0.55;
+              const sy = (y & 7) - Math.floor(hash2(x >> 2, y >> 3, 71) * 3);
+              if (sx && sy >= 0 && sy < 4) c = HIGH.reed[sy === 0 ? 1 : 0];
+            }
           }
           this.putRaw(x, y, c);
           continue;
@@ -595,7 +690,8 @@ export class PixelTerrain {
         // roads are warped; trodden pads under buildings are not, so they stay centred on the footprint
         const dirt =
           Math.max(
-            this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)),
+            // averaged over ±6px so a diagonal road runs as a band, not a staircase
+            this.sf(this.soft.dirt, dwx, dwy) * 0.6 + this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)) * 0.4,
             this.field(x, y, (_g, i) => this.wear[i]),
           ) +
           jit +
@@ -620,40 +716,53 @@ export class PixelTerrain {
           this.put(x, y, c);
           continue;
         }
+        // the floor of a wood: dark leaf litter in the shade of the canopy, so gaps between crowns
+        // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
+        if (m.trees[tz * N + tx] || this.nearTreeTile(tx, tz)) {
+          const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
+          if (wood > 0.55) {
+            const L = GROUND.litter;
+            const hl = hash2(x >> 1, y >> 1, 93);
+            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : 1]);
+            continue;
+          }
+        }
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
         // meadow-scale variation: broad, gentle regions of lighter and darker sward
         const pn = this.noise(this.noiseB, x % (SIZE - 8), y % (SIZE - 8));
         // broad lighter and darker swards (dithered along their edges) so open fields have shape
         const pe = pn + (bayer(x, y) - 0.5) * 0.05;
-        const patch = pe > 0.62 ? 1 : pe < 0.36 ? -1 : 0;
-        let k = 2 + patch * 0;
-        if (hb < 0.16) k = 1; // darker blade
-        else if (hb > 0.9) k = 3; // lit blade tip
-        // blades are 1x2: a lit pixel sits on a dark one below
-        if (hash2(x, y - 1, 77) > 0.9) k = 1;
-        let c = GRASS[patch + 1][k];
-
-        // sparse V-shaped tufts of taller grass: detail for open fields
+        const patch = pe > 0.62 ? 1 : pe < 0.33 ? -1 : 0;
+        // the sward: a calm base with soft, clustered tone variation (smooth noise, dithered at its
+        // edges), not per-pixel salt-and-pepper, which read as noise at 2×
+        let k = 2;
+        // small 2×2 clumps of shade, sparse (a calm sward reads better than any noise)
+        if (hash2(x >> 1, y >> 1, 76) < 0.06) k = 1;
+        // blades: about one in three 4×4 cells holds a single 1×3 blade, lit at the tip, its root in shade
         {
-          const cx = x >> 3,
-            cy = y >> 3;
-          if (hash2(cx, cy, 95) < 0.1) {
-            const lx = (x & 7) - 1 - Math.floor(hash2(cx, cy, 96) * 3),
-              ly = (y & 7) - 2 - Math.floor(hash2(cx, cy, 97) * 3);
-            const T = ['#...#', '.#.#.', '..#..'];
-            if (ly >= 0 && ly < 3 && lx >= 0 && lx < 5 && T[ly][lx] === '#') c = ly === 0 ? 0xa6e48c : ly === 1 ? 0x4a8a40 : 0x3e7a38;
+          const bx = x >> 2,
+            by = y >> 2;
+          if (hash2(bx, by, 77) < 0.32) {
+            const lx = (x & 3) - Math.floor(hash2(bx, by, 78) * 4),
+              ly = (y & 3) - Math.floor(hash2(bx, by, 79) * 2);
+            if (lx === 0 && ly >= 0 && ly < 3) k = ly < 2 ? 3 : 1;
           }
         }
+        void hb;
+        // darker swards are one step lighter than the deep ramp alone, so they read as variation, not camouflage blots
+        let c = GRASS[patch + 1][patch < 0 ? Math.min(3, k + 1) : k];
+
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
         const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
-        const fdens = meadow > 0.6 ? 0.2 : meadow > 0.54 ? 0.07 : 0.006;
+        const fdens = meadow > 0.62 ? 0.09 : meadow > 0.56 ? 0.025 : 0.002;
         if (fl < fdens && (x & 3) === 1 && (y & 3) === 1) {
           const hue = hash2(x >> 5, y >> 5, 92);
-          const petal = hue < 0.35 ? 0xe8c560 : hue < 0.6 ? 0xe8e0cc : hue < 0.8 ? 0xc08ad8 : 0xe07a6a;
-          c = fl < fdens * 0.45 ? 0xfff6d0 : petal;
+          // dull heath flowers (no white pinpricks): ochre, faded heather, dried blood
+          const petal = hue < 0.4 ? 0xa88a3c : hue < 0.75 ? 0x7a5a78 : 0x8a3e34;
+          c = petal;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
@@ -693,7 +802,8 @@ export class PixelTerrain {
     for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x1c361b);
   }
 
-  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false) {
+  /** `shade` < 1 darkens the stamp (crowns deep inside a wood sit in their neighbours' shade). */
+  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1) {
     const p = st.pix;
     for (let y = 0; y < p.h; y++) {
       const py = cy - st.ay + y;
@@ -702,7 +812,22 @@ export class PixelTerrain {
         const px = cx - st.ax + x;
         if (px < R.x0 || px >= R.x1) continue;
         const v = p.px[y * p.w + (flip ? p.w - 1 - x : x)];
-        if (v) this.put(px, py, v & 0xffffff, false, false, raw);
+        if (!v) continue;
+        const c = v & 0xffffff;
+        const o = (py * SIZE + px) * 4;
+        if (c === SHADOW) {
+          // a cast shadow darkens whatever ground lies under it
+          this.data[o] *= 0.6;
+          this.data[o + 1] *= 0.64;
+          this.data[o + 2] *= 0.72;
+          continue;
+        }
+        this.put(px, py, c, false, false, raw);
+        if (shade < 1) {
+          this.data[o] *= shade;
+          this.data[o + 1] *= shade;
+          this.data[o + 2] *= Math.min(1, shade * 1.05);
+        }
       }
     }
   }
@@ -712,9 +837,9 @@ export class PixelTerrain {
     const m = this.map;
     const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 1),
       // trees stand up to two tiles tall, so rows below the rect can reach into it
-      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 2);
-    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 1),
-      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 1);
+      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 3);
+    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 2),
+      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 2);
     // forest on a half-tile lattice so canopies knit into a solid wood
     for (let sz = tz0 * 2; sz <= tz1 * 2 + 1; sz++)
       for (let sx = tx0 * 2; sx <= tx1 * 2 + 1; sx++) {
@@ -739,13 +864,32 @@ export class PixelTerrain {
           if (m.ground[i] === Ground.Marsh || (!inside && pick < 0.04)) st = T[6]; // snags in the bog, the odd dead tree
           else if (inside) st = pine ? C[3] : C[Math.floor(pick * 3)];
           else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
-          const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 5),
-            jy = Math.floor((hash2(tx, tz, 53) - 0.5) * 3);
+          // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
+          const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
+            jy = Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
+          // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads
+          // as a mass with lit edges, not an egg carton of identical crowns)
+          let ring = 0;
+          for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
+          const shade = inside ? 1 - Math.max(0, ring - 3) * 0.07 - hash2(tx, tz, 59) * 0.06 : 1;
           if (inside && pine) {
             // conifer crowns are narrow: two staggered per tile close a pinewood
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true);
-            this.stamp(st, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true);
-          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true);
+            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade);
+            this.stamp(st, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true, shade * 0.96);
+          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade);
+        } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 1.5) {
+          // a massif: one crag per tile, rows offset by half a tile and jittered, snow-capped deep in
+          // one peak per 2×2 tiles (staggered by row pair); a lone low crag fills some odd tiles
+          if ((sx & 1) || (sz & 1)) continue;
+          const big = (tx & 1) === ((tz >> 1) & 1) && (tz & 1) === 0;
+          if (!big && hash2(tx, tz, 86) > 0.18) continue;
+          const C = cragStamps();
+          const deep = this.rockDist[i] > 4.5 && hash2(tx, tz, 81) < 0.75;
+          const set = deep ? C.snowy : C.crags;
+          const st = set[Math.floor(hash2(tx, tz, 82) * set.length)];
+          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 8) + (tz & 1 ? 8 : 0),
+            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 5);
+          this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 14 + jy, R, hash2(tx, tz, 85) < 0.5, true, big ? 1 : 0.85);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] <= 1.5) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
           // outcrop reads as a jumble rather than rows of identical stones
@@ -774,9 +918,10 @@ export class PixelTerrain {
           else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
-            else if (ht < 0.04) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.027);
-            else if (ht < 0.05) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.045);
-            else if (ht < 0.062) this.stamp(treeStamps()[Math.floor(hash2(tx, tz, 60) * 4)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy - 2, R, ht < 0.056, true); // lone trees in the open, in the grim tree art
+            // (sparser than before: evenly scattered dark lumps read as noise across a field)
+            else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
+            else if (ht < 0.026) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.023);
+            else if (ht < 0.04) this.stamp(treeStamps()[Math.floor(hash2(tx, tz, 60) * 4)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy - 2, R, ht < 0.056, true); // lone trees in the open, in the grim tree art
           }
         }
       }
@@ -821,9 +966,10 @@ export class PixelTerrain {
       if (v === v) return v;
     }
     const d = this.field(px, py, (_g, i) => this.rockDist[i]);
-    const rn = 1 - Math.abs(this.noise(this.noiseB, px * 1.1 + 500, py * 1.1) * 2 - 1);
-    const cr = 1 - Math.abs(this.noise(this.noiseA, px * 2.4, py * 2.4 + 300) * 2 - 1);
-    const h = d * 1.2 + rn * 2.6 * Math.min(1, d / 2.5) + cr * 0.5;
+    // broad ridged noise only (a high-frequency crag layer smeared the shading into streaks)
+    const rn = 1 - Math.abs(this.noise(this.noiseB, px * 0.55 + 500, py * 0.55) * 2 - 1);
+    const rn2 = 1 - Math.abs(this.noise(this.noiseA, px * 1.1, py * 1.1 + 300) * 2 - 1);
+    const h = d * 1.5 + (rn * 3.2 + rn2 * 0.9) * Math.min(1, d / 2.5);
     if (inside) c.buf[ly * c.w + lx] = h;
     return h;
   }
@@ -869,9 +1015,15 @@ export class PixelTerrain {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.groundAt(tx + dx, tz + dz) === k) return true;
     return false;
   }
-  private nearLevel(tx: number, tz: number) {
+  private nearLevel(tx: number, tz: number, r = 1) {
     const m = this.map;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
+    return false;
+  }
+
+  private nearTreeTile(tx: number, tz: number) {
+    const m = this.map;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.trees[(tz + dz) * N + tx + dx]) return true;
     return false;
   }
 
@@ -902,6 +1054,7 @@ export class PixelTerrain {
 
   fell(tile: number) {
     this.felled[tile] = 1;
+    this.soft.wood = this.softMap((_g, i) => (this.map.trees[i] && !this.felled[i] ? 1 : 0));
     const tx = tile % N,
       tz = Math.floor(tile / N);
     this.touch(tx, tz, tx, tz);
