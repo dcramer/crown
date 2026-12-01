@@ -163,9 +163,21 @@ export class Game {
     this.players.forEach((p, i) => {
       const s = m.starts[i];
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
-      for (let k = 0; k < 2; k++) {
+      const ws: Unit[] = [];
+      for (let k = 0; k < 4; k++) {
         const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
-        if (spot) this.spawnUnit('worker', p.team, p.faction, spot.x + rand(-0.3, 0.3), spot.z + rand(-0.3, 0.3));
+        if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + rand(-0.3, 0.3), spot.z + rand(-0.3, 0.3)));
+      }
+      // a running start (Red Alert pace): works already raised on the home vein, two workers heading in
+      const vein = this.entities
+        .filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead)
+        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+      if (vein && vein.distTo(hall.cx, hall.cz) < 40) {
+        const works = this.startConstruction('mineworks', p.team, vein.tx, vein.tz);
+        works.progress = 1;
+        works.finish();
+        works.hp = works.maxHp;
+        for (const w of ws.slice(0, 2)) w.command({ type: 'staff', target: works });
       }
     });
     // critters
@@ -305,7 +317,7 @@ export class Game {
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // every seat of power levies a small tax
-        if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 5;
+        if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 6;
         const y = b.def.yields;
         if (y) {
           g += y.gold ?? 0;

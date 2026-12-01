@@ -1108,7 +1108,7 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
     village: 'Claimed by standing troops nearby. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armor. Needed for siege.',
     tower: 'Lookout post. Upgrade into a guard or cannon tower.',
-    hall: 'Seat of power: levies 5 gold a second. Trains workers.',
+    hall: 'Seat of power: levies 6 gold a second. Trains workers.',
     shipyard: 'Must be built on the coast. Builds ships, accepts oil.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
