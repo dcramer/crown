@@ -53,6 +53,9 @@ export class Game {
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
+  /** Daylight 0 (deep night) … 1 (full day), from the clock. */
+  light = 1;
+  private nightSaid = false;
   private compactSel = false;
   /** Veins and ley stones waiting to reappear where their works or well was razed. */
   private pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
@@ -175,6 +178,37 @@ export class Game {
 
   // ---------------------------------------------------------------------------
   // Flow economy: taxes and works pay every second; villages change hands by presence and send tribute.
+
+  /**
+   * The day: six minutes of light, dusk, three minutes of night, dawn (10.5 minutes in all).
+   * At night units' sight (and the reach at which they notice foes) falls to 60%.
+   */
+  static readonly DAY = { day: 360, dusk: 45, night: 180, dawn: 45 };
+  private daylight(t: number) {
+    const D = Game.DAY;
+    const p = t % (D.day + D.dusk + D.night + D.dawn);
+    if (p < D.day) return 1;
+    if (p < D.day + D.dusk) return 1 - (p - D.day) / D.dusk;
+    if (p < D.day + D.dusk + D.night) return 0;
+    return (p - D.day - D.dusk - D.night) / D.dawn;
+  }
+  /** Where in the day we are, for the clock. */
+  get phase(): 'day' | 'dusk' | 'night' | 'dawn' {
+    const D = Game.DAY;
+    const p = this.time % (D.day + D.dusk + D.night + D.dawn);
+    return p < D.day ? 'day' : p < D.day + D.dusk ? 'dusk' : p < D.day + D.dusk + D.night ? 'night' : 'dawn';
+  }
+  get sightMul() {
+    return 0.6 + 0.4 * this.light;
+  }
+  private tickDay() {
+    this.light = this.daylight(this.time);
+    const night = this.light < 0.5;
+    if (night !== this.nightSaid) {
+      this.nightSaid = night;
+      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks', 'info');
+    }
+  }
 
   private economy(dt: number) {
     for (let i = this.pendingSites.length - 1; i >= 0; i--) {
@@ -792,7 +826,8 @@ export class Game {
     for (const e of this.entities) {
       if (e.team !== this.localTeam || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      out.push({ x: e.pos.x, z: e.pos.z, r: e.sight + (e instanceof Building ? e.size / 2 : 0.5) });
+      // at night units see less; buildings keep their torches lit
+      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
     }
     return out;
   }
@@ -831,6 +866,7 @@ export class Game {
   }
 
   private frame(dt: number) {
+    this.renderer.setNight(1 - this.light);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
     // crowds and the 1× view get compact selection marks instead of bracket boxes
@@ -879,6 +915,7 @@ export class Game {
     this.combat.update(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
+    this.tickDay();
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;

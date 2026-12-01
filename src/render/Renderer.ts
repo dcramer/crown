@@ -96,10 +96,11 @@ export class GameRenderer {
         uKeep: { value: GRIM.keep },
         uMid: { value: GRIM.mid },
         uVig: { value: GRIM.vignette },
+        uNight: { value: 0 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight;
         vec3 rgb2hsv(vec3 c){
           vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
           vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -153,6 +154,10 @@ export class GameRenderer {
           c = pow(c, vec3(uMid));
           // cold shadows, dull-amber light
           c *= mix(vec3(0.84, 0.93, 1.05), vec3(1.06, 1.0, 0.88), smoothstep(0.12, 0.7, lum));
+          // night: the land goes dark and cold; fire, spells and team colours still burn
+          vec3 nightC = c * vec3(0.38, 0.46, 0.7);
+          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
+          c = mix(c, nightC, uNight);
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));
@@ -208,6 +213,11 @@ export class GameRenderer {
   }
 
   updateShadow(_f: THREE.Vector3, _z: number) {}
+
+  /** 0 day … 1 deep night (the grade darkens and cools the world). */
+  setNight(v: number) {
+    (this.blitMat.uniforms.uNight as { value: number }).value = v;
+  }
 
   render(_dt: number) {
     const r = this.renderer;

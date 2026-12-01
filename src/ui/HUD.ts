@@ -934,7 +934,7 @@ export class HUD {
       [this.res.gold, `${Math.floor(p.gold).toLocaleString()} +${Math.round(p.income.gold)}`],
       [this.res.oil, `${Math.floor(p.oil).toLocaleString()} +${Math.round(p.income.oil)}`],
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
-      [this.tbClock, `${m}:${String(sec).padStart(2, '0')}`],
+      [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}`],
     ];
     for (const [el, v] of vals)
       if (el.dataset.v !== v) {

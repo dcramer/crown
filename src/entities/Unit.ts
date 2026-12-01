@@ -401,7 +401,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.stats.sight * TILE);
+          this.acquire(dt, this.stats.sight * TILE * this.game.sightMul);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -414,7 +414,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.stats.sight * TILE);
+        this.acquire(dt, this.stats.sight * TILE * this.game.sightMul);
         if (this.target) {
           if (!this.engage(dt, true)) {
             this.target = null;
