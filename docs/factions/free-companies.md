@@ -23,7 +23,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **The coin of the awakened:** they are paid in gold and ley crystal both, and argue about the exchange rate.
 - **Dry humour in dark places:** "That troll's worth sixty. Don't let it get away."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Company of Heroes and Red Alert 2** veterancy.
 - **Warcraft III's** levelling hero with items (Nell).

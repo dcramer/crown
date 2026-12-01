@@ -222,6 +222,8 @@ export class Game {
       this.ais.push(new AI(this, this.players[0], d0));
       this.fog.revealAll = true;
     }
+    // someone watching an online match sees all of it (the sim's own sight is per side, so this is view only)
+    if (opts.spectate && opts.online) this.fog.revealAll = true;
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
     const s = this.map.starts[this.localTeam];
     this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
