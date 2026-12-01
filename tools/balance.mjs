@@ -6,10 +6,12 @@
  * per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--jobs N] [--url http://localhost:5206] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--jobs N] [--url http://localhost:5206] [--quiet]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
- * is the same game in every run with the same flags. `--url` points at any server (a dev server
+ * is the same game in every run with the same flags. The seed also draws the game's map layout
+ * (since 0aa525d, so numbers recorded before it don't compare); `--layout n` plays every game on
+ * layout n instead (0 is the classic map). `--url` points at any server (a dev server
  * running a baseline worktree, say); without it the runner serves dist/ (run `npm run build` first).
  * `--jobs` defaults to one less than the number of cores.
  *
@@ -33,6 +35,7 @@ const diff = flag('--d', 'normal');
 const vs = flag('--vs', null);
 const max = Number(flag('--max', 60));
 const seed0 = Number(flag('--seed0', 100));
+const layout = flag('--layout', null);
 const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', Math.max(1, availableParallelism() - 1)))));
 const quiet = args.includes('--quiet');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
@@ -65,6 +68,7 @@ async function worker() {
         page.on('pageerror', (e) => (pageError = e.message));
         const q = new URLSearchParams({ sim: '1', first: String(i), seed0: String(seed0), fa, d: diff, max: String(max) });
         if (vs) q.set('vs', vs);
+        if (layout !== null) q.set('layout', layout);
         // a loaded machine can take a while to serve and parse the bundle
         await page.goto(`${base}/?${q}`, { timeout: 180_000 });
         // poll rather than waitForFunction, so a page error ends the wait at once
@@ -124,6 +128,7 @@ const summary = {
   vs,
   max,
   seed0,
+  layout: layout === null ? 'per seed' : Number(layout),
   meanMinutes: r2(mean),
   medianMinutes: r2(median),
   in20to35: inWindow,
