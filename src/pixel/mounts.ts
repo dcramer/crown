@@ -82,8 +82,8 @@ const HORSE_FRONT_BODY = [
   '......tgttccccccccccccttgt......', // 20
   '......ttttcccccccccccctttt......', // 21
   '......ggggccccccccccccgggg......', // 22 trim
-  '...........cccccccccc...........', // 23
-  '...........cccccccccc...........', // 24 forearms
+  '............cccccccc............', // 23
+  '.............cccccc.............', // 24 forearms
 ];
 /** Head-on gaits: the two forelegs (near), hind legs drawn behind them; a lifted leg is shorter. */
 export const frontGait = (n: number, l: number, r: number): Gait[] => {
@@ -99,15 +99,15 @@ export const frontGait = (n: number, l: number, r: number): Gait[] => {
 export const frontLegs = (n: number, g: Gait, coat: string, hoof = 'f') =>
   legRows(n, { hn: g.fn, fn: g.ff, hf: g.hn, ff: g.hf }, coat, hoof, 2, false);
 const horseFront = frontGait(6, 10, 20).map((g) => onCanvas(18, ...HORSE_FRONT_BODY, ...frontLegs(6, g, 'c')));
-/** The head, drawn below the rider's lap: ears, forelock, a pale blaze down the face (steel melted into the
- * rider's armour), dark muzzle. */
+/** The head, drawn below the rider's lap: ears, forelock, a narrow pale blaze down the face (steel melted
+ * into the rider's armour; a wide blaze read as a seat), dark muzzle. */
 const horseHeadFront = onCanvas(
   19,
   '............cc....cc............', // 19 ears
   '............ccmmmmcc............', // 20 forelock
-  '............ccnnnncc............', // 21 blaze
-  '...........kccnnnncck...........', // 22 eyes
-  '............ccnnnncc............', // 23
+  '............cccnnccc............', // 21 blaze
+  '...........kcccnnccck...........', // 22 eyes
+  '............cccnnccc............', // 23
   '.............ccnncc.............', // 24
   '.............cccccc.............', // 25
   '.............cccccc.............', // 26
