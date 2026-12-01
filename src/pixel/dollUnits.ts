@@ -162,9 +162,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     // an archer at rest holds the bow out before him, its arc forward (laid mirrored along his body, the
     // stave read as a stick and the archer as a spearman)
-    // (casters and workers too: a staff laid behind the head left a robed figure with no focus, and a pick
-    // behind the cap a worker with no tool)
-    const restBow = !front && (s.weapon === bow || s.weapon === shortbow || !!s.robe || !!s.carry);
+    // (every weapon: a staff laid behind the head left a robed figure with no focus, a pick behind the cap a
+    // worker with no tool, and a club or pike behind the shoulder a soldier who passed for an archer)
+    const restBow = !front;
     if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !restBow);
   }
   d.put(headP, cx, neck, m, 5);
