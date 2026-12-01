@@ -23,7 +23,7 @@ import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
 import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
 import { mapLayout } from '../world/GameMap';
-import { MAPS, mapById, type MapInfo } from '../world/maps';
+import { MAPS, mapById, mapFor, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
@@ -143,7 +143,9 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
   const A = getArt();
   const setup = loadSetup();
   const seats = setup.seats;
-  let layout = 1 + Math.floor(Math.random() * 9999);
+  // the backdrop's own layout to start with (titleBattle.ts seeds it in range): its map is the preview's, already made
+  let layout = game.seed <= 9999 ? game.seed : 1 + Math.floor(Math.random() * 9999);
+  const backdropKey = `${mapFor(game.players.length, game.opts.map).id}:${game.players.length}:${game.seed}`;
 
   const el = document.createElement('div');
   el.className = 'title fe';
@@ -255,7 +257,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
     const key = `${m.id}:${sides}:${layout}`;
     if (key !== mapKey) {
       mapKey = key;
-      const g = mapLayout(layout, sides, m.id);
+      const g = key === backdropKey ? game.map : mapLayout(layout, sides, m.id);
       starts = g.starts;
       mapBase = valeBase(g);
     }

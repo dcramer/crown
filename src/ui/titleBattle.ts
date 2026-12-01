@@ -41,7 +41,8 @@ export function titleBattle(app: HTMLElement): Game {
   const a = SHOWN[Math.floor(Math.random() * SHOWN.length)];
   const others = SHOWN.filter((f) => f !== a);
   const b = others[Math.floor(Math.random() * others.length)];
-  const game = new Game(app, { faction: a, enemyFaction: b, difficulty: 'normal', spectate: true });
+  // (a seed the title can show as its layout, #1-9999: its map preview is then this very map, not a second one generated)
+  const game = new Game(app, { faction: a, enemyFaction: b, difficulty: 'normal', spectate: true, seed: 1 + Math.floor(Math.random() * 9999) });
   game.revealMap(true);
   const map = game.map;
   const F = field(map);
@@ -49,25 +50,9 @@ export function titleBattle(app: HTMLElement): Game {
   const ends = [(F.tx + 1) * TILE, (F.tx + FW - 1) * TILE];
   const mid = { x: (F.tx + FW / 2) * TILE, z: z0 };
   const staged: Unit[][] = [[], []];
-  // The terrain paints outward from the first seat over a minute. Paint what the first frame shows
-  // now, and the land round it in small pieces a frame.
-  const ct = { x: F.tx + FW / 2, z: Math.round(F.tz + FH / 2 - (innerHeight / game.renderer.scale / 8 / TILE) * LOW) };
-  const hw = Math.ceil(innerWidth / game.renderer.scale / 8 / TILE / 2) + 4,
-    hh = Math.ceil(innerHeight / game.renderer.scale / 8 / TILE / 2) + 3;
-  // (whole tiles inside the map: the painter indexes its pixel buffer by them)
-  const paint = (x0: number, z0: number, x1: number, z1: number) => {
-    x0 = Math.max(0, x0);
-    z0 = Math.max(0, z0);
-    x1 = Math.min(N - 1, x1);
-    z1 = Math.min(N - 1, z1);
-    if (x0 <= x1 && z0 <= z1) game.terrain.repaintTiles(x0, z0, x1, z1);
-  };
-  paint(ct.x - hw, ct.z - hh, ct.x + hw, ct.z + hh);
-  const later: [number, number][] = [];
-  // as far as the camera can wander: its rope and its drift
-  for (let z = ct.z - hh - 8; z < ct.z + hh + 8; z += 4)
-    for (let x = ct.x - hw - 8; x < ct.x + hw + 8; x += 4) if (Math.abs(x + 2 - ct.x) > hw || Math.abs(z + 2 - ct.z) > hh) later.push([x, z]);
-  later.sort((p, q) => Math.hypot(q[0] - ct.x, q[1] - ct.z) - Math.hypot(p[0] - ct.x, p[1] - ct.z));
+  // The terrain paints outward from the first seat over a minute: from the field instead (what is in view
+  // is painted as it comes into view, the land the camera wanders over first in the background)
+  game.terrain.focusOn(F.tx + FW / 2, F.tz + FH / 2);
 
   /** The nearest free land tile to a point (spawning in a wood or the river strands a unit). */
   const free = (x: number, z: number) => {
@@ -101,8 +86,6 @@ export function titleBattle(app: HTMLElement): Game {
   game.rig.jumpTo(cam.x, cam.z);
   game.run((dt) => {
     t += dt;
-    const piece = later.pop();
-    if (piece) paint(piece[0], piece[1], piece[0] + 3, piece[1] + 3);
     // reinforcements: a side that has lost most of its line sends another wave from its own end;
     // anyone idle or chasing off the field is sent back into it
     if (game.time > nextCheck) {

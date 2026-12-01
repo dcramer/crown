@@ -13,6 +13,8 @@
  */
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
+import { tint } from '../mw';
+import { isTeam } from '../weather';
 import { ROCK, TIMBER } from './neutral';
 
 const INK = 0x171717;
@@ -167,8 +169,11 @@ export function siteSprite(f: Faction, size: number, top: number): Pix {
  * Half-raised: the built art's top cut away to a ragged course at `cut`, wrapped in a scaffold of
  * poles and ledgers with a brace and a ladder.
  */
-export function framed(built: Pix, size: number, top: number): Pix {
-  const p = built.clone();
+export function framed(built: Pix, size: number, top: number, f: Faction = 'crown'): Pix {
+  // unfinished walls are raw and dusty, a step under the finished building (bright plaster drew
+  // the eye from the scaffold)
+  const p = tint(built, 0.82);
+  const camp = f === 'horn' || f === 'coin';
   const S = size * 16;
   const cut = Math.floor(top + S * 0.5 - (size >= 4 ? 8 : 4));
   // the unfinished top course: columns stop at a ragged line, a block higher here and there
@@ -176,6 +181,12 @@ export function framed(built: Pix, size: number, top: number): Pix {
     const rag = cut + (hash2(x >> 2, size, 9) < 0.35 ? -3 : 0);
     for (let y = 0; y < rag; y++) p.px[y * p.w + x] = 0;
   }
+  // team trim cut through at the top leaves loose fragments of colour: the raw top courses are bare
+  for (let y = cut - 3; y < cut + 5; y++)
+    for (let x = 0; x < p.w; x++) {
+      const c = p.px[y * p.w + x];
+      if (c && (isTeam(c & 0xffffff, 0) || isTeam(c & 0xffffff, 1))) p.px[y * p.w + x] = 0x1000000 | TIMBER[1];
+    }
   // re-ink the cut edge so the walls end in a line, not a slice
   const edge = new Pix(p.w, p.h);
   for (let x = 0; x < p.w; x++) {
@@ -214,5 +225,21 @@ export function framed(built: Pix, size: number, top: number): Pix {
     q.rect(lx + 4, head + 2, 1, foot - head - 2, TIMBER[2]);
     for (let y = head + 4; y < foot; y += 3) q.rect(lx + 1, y, 3, 1, TIMBER[2]);
   });
+  if (camp) {
+    // rough poles lashed with hide at every joint, the tallest topped with a horned skull
+    for (const x of poles)
+      for (const y of [head + 2, Math.round((head + foot) / 2)]) {
+        p.rect(x - 1, y - 1, 4, 1, HIDE[1]);
+        p.rect(x - 1, y + 2, 4, 1, HIDE[0]);
+      }
+    const sx = poles[0];
+    layer(p, (q) => {
+      q.rect(sx - 1, head - 4, 4, 3, 0x9a9686);
+      q.set(sx - 2, head - 5, 0x9a9686);
+      q.set(sx + 3, head - 5, 0x9a9686);
+      q.set(sx, head - 3, INK);
+      q.set(sx + 2, head - 3, INK);
+    });
+  }
   return p;
 }

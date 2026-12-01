@@ -34,9 +34,9 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 **The CI gate:** `node tools/matrix.mjs --gate` plays three pairings on every one-against-one map, 8 games of up to 30 minutes each. A lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. The three pairings cover all six peoples once, and each map gets a different split, so five maps cover all 15 pairings. It fails on any of:
 - a pairing past the line with 95% confidence;
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
-- an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
+- an idle regression against that map's numbers in the baseline (idle workers or soldiers, idle producers, banked gold, the first soldier). The idle numbers are kept per map, since one map's banked gold isn't another's; a map with none yet isn't checked.
 
-After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+After an intended change, `--gate --update-baseline` rewrites the baseline: every map's idle numbers, and the map flags (`--maps-baseline` alone rewrites just the flags). CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
@@ -212,35 +212,36 @@ Team against team, 24 games each, odd games swapping which team holds the south-
   - Any team with the Wellwrought and the Free Companies wins.
   - That's the AIs' pairing strength (team games reward the strongest late game), not the maps. It's routed to the AI design session. Rerun after its rebuild.
 
-### The maps for many players (`tools/teamsim.mjs`)
+### The maps for many players (`tools/matrix.mjs`, `tools/teamsim.mjs`)
 
-Every seat is an AI (Normal), in Node (tools/fastsim) on the machine-wide sim slots, over two seed sets (400–405, 500–505). On team maps, both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats. In the free-for-all, every seat has its own people, rotated by seed. Before simming, each map passed `tools/mapcheck.mjs` at its seat count, or its flags are explained below.
+Every seat is an AI (Normal), in Node on the machine-wide sim slots. There are 24 games per map through the matrix runner:
+- **The team maps:** three pairings that cover the six peoples, a team of one people against a team of another, 8 games each.
+- **The Sherds and the Hearthmouth:** peoples rotating round the sides.
 
-| Map | Games | Wins | First of its team to fall, by seat | Lengths | Timeouts |
+Seat fairness is checked apart from the peoples:
+- **The Tithefields, the Wheelfen and the Sherds:** `teamsim` with the same peoples on twin seats.
+- **The Hearthmouth:** `teamsim --same`, mirror matches with one people on every seat.
+
+| Map | Games | Wins by side | Median length | Past 50 min · timeouts | mapcheck |
 |---|---|---|---|---|---|
-| The Tithefields (4v4) | 12 | south 7, north 5 | 0 2 2 1 · 0 3 3 1 (pockets 5, flanks 7) | 26–36.5 min | 0 |
-| The Wheelfen (4v4) | 12 | first pair of corners 5, second 7 | 2 4 2 2 · 2 4 1 2 | 23–39 min | 0 |
-| The Sherds (2v2v2) | 12 | 5 / 5 / 2 (sets: 4/1/1 and 1/4/1) | 4 3 · 7 3 · 4 6 | 39.5–58.5 min | 0 |
-| The Hearthmouth (8 FFA) | 12 | by seat 1 0 2 1 4 0 1 3 | | 43.5–78 min, median 56 | 0 |
+| The Tithefields (4v4) | 24 | 12 / 12 | 30.1 min (92% in 20–35) | 0 · 0 | ok |
+| The Wheelfen (4v4) | 24 | 11 / 13 | 32.6 min | 0 · 0 | ok |
+| The Sherds (2v2v2) | 24 | 8 / 5 / 7 | 38.2 min | 1 · 4 at 60 min | 3 grid flags (below) |
+| The Hearthmouth (8 FFA) | 24 | by seat 2 1 1 3 2 5 6 4 | 58.7 min | 21 · 0 | 1 grid flag (below) |
+| The Hearthmouth, mirror matches | 24 | by seat 1 3 1 4 2 3 3 2 | 71.3 min | — · 5 at 90 min | |
 
-- **mapcheck:**
-  - The Wheelfen and the Hearthmouth have no systematic flags.
-  - The Sherds keeps two small ones: gold within 40 tiles is 11% apart, and ley stones within 140 tiles differ because cross-canyon walks of 135 and 146 tiles fall either side of the 140 cut-off. Both come from turning a three-fold map onto the grid.
-  - The Tithefields flags the pocket and flank roles, which a north-against-south row can't avoid: the pocket has more within 80 tiles and is nearer the middle; the flank has more room.
-- **What it took:**
-  - **The Tithefields.** An arc of halls round the middle made both enemy flanks every seat's nearest foe, and the AI marches on its nearest foe: a flank was the first of its team to fall in 12 of 12 games. A straight row, each hall facing a foe's, spreads it: pockets 5, flanks 7.
-  - **The Wheelfen.** Each corner's sites are mirrored across its diagonal and its rivers run straight, so a corner's two halls match in every drawn layout.
-  - **The Sherds.**
-    - Each shard's sites are mirrored about its middle line.
-    - Its ramps used to miss their cliffs. That cut the stair roads and stalled 4 of 6 games past 45 minutes; now every game ends.
-    - Its home ley stones failed to place on some seats; they're now inside the mesa.
-  - **The Hearthmouth.**
-    - The Spill now goes for the weakest side, not the strongest. Hitting the leader kept everyone alive, and games ran 65–90 minutes.
-    - Its brood grows each night.
-    - Ties for weakest are drawn by lot. Breaking them toward the lower seat had favoured the high seats.
+- **Who falls first in a team** (teamsim, 12 games a map, twin seats on the same peoples):
+  - **The Tithefields:** pockets 5, flanks 7. When its halls stood on an arc it was flanks 12 of 12 (see docs/MAPS.md).
+  - **The Wheelfen:** spread over all eight seats.
+  - **The Sherds:** spread across both seats of each team.
+- **mapcheck** (team against team, rank by rank):
+  - The Tithefields and the Wheelfen pass clean.
+  - The Sherds flags ley stones within 140 tiles and the narrowest way out and to a foe (5 tiles against 7). The Hearthmouth flags the way out on its diagonal seats (3 against 5). All of these come from turning a three-fold and an eight-fold map onto the tile grid. They're accepted in `tools/balance-baseline.json`, which now also records that the Ring passes at four, six and eight seats.
 - **Flags:**
-  - **Hearthmouth seat 4** won 4 of 12, against 1.5 expected. It's within what twelve games across eight seats can throw up, but worth a third seed set. Three of 12 games ran past 60 minutes (65, 75, 78).
-  - **The Sherds' third team** won 2 of 12, but the two seed sets disagree on which team leads (4/1/1, then 1/4/1), so that reads as noise.
+  - **The Hearthmouth runs long:** median 58.7 minutes, against a target under 50. No setting of the Spill or the map moved it, over seven 12-game runs: whom it targets, when it turns (minute 15 to 40), the hunt, the brood size, and wider passes all gave medians of 56–62. Eight AIs take out a side about every four to five minutes from minute 25 or so. Ending eight-way games sooner is AI pacing (pressing a won fight to the hall), not map work.
+  - **Peoples on the Hearthmouth:** the Thornwild won 12 of 24 and the Rimebound 8, against 3 each expected. The mirror matches show the seats are fair, so this is the peoples. The valley woods may favour the Thornwild; for the asymmetry session.
+  - **Peoples on the team maps:** Wellwrought–Free Companies went 8–0 on the Tithefields and Thornwild–Rimebound 0–8 on the Wheelfen. On the Sherds, the Wellwrought won 11 of 11 decided games they were in. These are between peoples, not seats.
+  - **The Sherds** stalls three-way in 4 of 24 games (timeouts at 60 minutes).
 
 ## What moved, and why (2026-12-01)
 

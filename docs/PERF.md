@@ -1,7 +1,8 @@
-# Frame time
+# Frame time and startup
 
-The budget (AGENTS.md): **60 fps with 600 units fighting on screen at 1080p**, on the Radeon 8060S dev box,
-and close to it at 1440p. This page is how it is measured, where a frame's time goes, and what got it there.
+The budgets (AGENTS.md): **60 fps with 600 units fighting on screen at 1080p**, on the Radeon 8060S dev box,
+and close to it at 1440p; and **the title usable within about 3 s**. This page is how each is measured, where
+the time goes, and what got it there.
 
 ## How to measure
 
@@ -83,5 +84,61 @@ What this says:
 3. **Night lanterns batched** (`src/fx/Lanterns.ts` through `src/render/QuadBatch.ts`). The pools, flames
    and eye-glints were 480 meshes. They are now three draws. At night: 552 → 104 draws.
 
-Not yet looked at: startup. `tools/perf-maps.mjs` measured 5.6 to 6.6 s to the first frame under load, and
-the budget is about 3 s.
+## Startup
+
+"Usable" is the War Council up and interactive over its running battle, the boot loader lifted
+(`crownBoot.marks.done`). The loader itself shows within about 0.1 s.
+
+```bash
+node tools/perf-scene.mjs --startup --url http://localhost:5378,http://localhost:5377 --runs 3   # A/B, cold and warm
+```
+
+Cold is a fresh profile, so nothing is cached. Warm is a reload. Both are production builds on the dev box's
+GPU, A/B interleaved, load ~38, mean of 3:
+
+| title usable | before | after |
+|---|---:|---:|
+| cold | 6.1 s | **2.5 s** |
+| warm | 5.3 s | **2.2 s** |
+| worst frame in the 1.5 s after | 33–50 ms | 17–33 ms |
+| a battle by link (`/?play=1…`), cold, mean of 2 | 4.8 s | 4.3 s |
+
+CI's smoke test gates startup on the main thread's CPU time to the first drawn frame, on software GL. That
+was 7.0 s for the title and 5.6 s for a battle (cap 8 s). It is now 1.5 s and 2.0 s (title wall time
+14.4 → 2.7 s there), and the cap is 4.5 s. On this machine, same
+measure: title 4.8 → 1.8 s, a battle 4.0 → 2.35 s.
+
+Where the cold title's time went, before → after (approximate: CPU profiles of an unminified build, which runs a little slower):
+
+| | before | after |
+|---|---:|---:|
+| script, PNG sheets decoded | 0.4 s | 0.4 s |
+| HUD glyphs baked from SVG (`bakeGlyphs`) | 1.0 s | 0: baked one at a time after the title is up, or at once before a battle |
+| map generated for the backdrop (sim code, untouched) | 0.6 s | 0.5 s |
+| terrain set up: noise fields, distance maps | 0.7 s | 0.3 s |
+| terrain painted: a 40-tile disc round the home seat, yards repainted, then the title's view | 2.6 s | 0.4 s: only what is in view |
+| sprite sheets for the backdrop's units and buildings | 0.6 s | 0.35 s |
+| a second map generated for the War Council's preview | 0.6 s | 0: the preview is the backdrop's own map |
+| title mounted, first renders | 0.5 s | 0.4 s |
+
+What changed:
+
+1. **The terrain paints what is in view, when it is in view** (`PixelTerrain.update` gets the camera's tile
+   rect). The rest is painted in the background, nearest first: from the home seat in a battle, from the field
+   on the title (`focusOn`). A repaint of ground still waiting in the queue is skipped, because the queued
+   chunk paints the change when its turn comes. The building yards laid down at setup used to repaint
+   ground twice.
+2. **Background chunks of 4×4 tiles, not 8×8.** One 8×8 chunk took 10 to 30 ms, so the painter's 5 ms
+   share of a frame really ran 30 ms. That was a hitch on every frame for the first minute of every match.
+3. **The noise fields** are filled from a lattice of hashes, made once a page and shared (the same values).
+   The distance-map BFS no longer allocates per step.
+4. **The War Council's preview reuses the backdrop's map.** The backdrop takes a seed in the title's layout
+   range, and the title opens on that layout.
+5. **Glyphs are baked after the first screen.**
+
+Rendering fix found on the way: trees, stumps and boulders took the high-ground brightening left over from the
+last ground pixel of whatever rect was being repainted. So a tree's tone depended on where a repaint ended.
+Props now take none, which is what most of them had.
+
+Not done, the next levers: the map generation (0.5 s, sim code) and the sprite sheets (0.35 s) could move to
+a worker; the backdrop's home-seat buildings are sheeted though the title never shows them.

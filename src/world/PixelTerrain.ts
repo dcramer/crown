@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
-import { Pix, hash2, vnoise } from '../pixel/Pix';
+import { Pix, hash2 } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
@@ -41,6 +41,51 @@ const NL = (NG - 2) * 4;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
+/** The painter's two value-noise fields: the same for every map, so made once a page and shared (read only). */
+let fields: [Float32Array, Float32Array] | null = null;
+function noiseFields(): [Float32Array, Float32Array] {
+  if (fields) return fields;
+  const a = new Float32Array(NG * NG),
+    b = new Float32Array(NG * NG);
+  // vnoise(x / s, y / s, seed), its four corner hashes read from a lattice made once instead of hashed per texel
+  const lattice = (s: number, seed: number) => {
+    const L = Math.floor((NG - 1) / s) + 2;
+    const h = new Float64Array(L * L);
+    for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) h[j * L + i] = hash2(i, j, seed);
+    return (x: number, y: number) => {
+      const X = x / s,
+        Y = y / s;
+      const xi = Math.floor(X),
+        yi = Math.floor(Y);
+      const fx = X - xi,
+        fy = Y - yi;
+      const u = fx * fx * (3 - 2 * fx),
+        v = fy * fy * (3 - 2 * fy);
+      const o = yi * L + xi;
+      const p = h[o],
+        q = h[o + 1],
+        r = h[o + L],
+        t = h[o + L + 1];
+      return p + (q - p) * u + (r - p) * v + (p - q - r + t) * u * v;
+    };
+  };
+  const a1 = lattice(5, 11),
+    a2 = lattice(2, 12),
+    b1 = lattice(18, 21),
+    b2 = lattice(7, 22);
+  for (let y = 0; y < NG; y++)
+    for (let x = 0; x < NG; x++) {
+      a[y * NG + x] = a1(x, y) * 0.6 + a2(x, y) * 0.4;
+      b[y * NG + x] = b1(x, y) * 0.65 + b2(x, y) * 0.35;
+    }
+  return (fields = [a, b]);
+}
+/** The painter's unit of work: 4×4 tiles, a few milliseconds (8×8 took 10 to 30, so a frame's 5 ms share ran 30). */
+const CH = 4;
+const CN = N / CH;
+const DX4 = [1, -1, 0, 0],
+  DZ4 = [0, 0, 1, -1];
+
 // ---------------------------------------------------------------------------
 // MiniWorld tiles and props
 
@@ -65,8 +110,8 @@ export class PixelTerrain {
    */
   private canopy = new Uint8Array(CS * CS);
   readonly canopyTex = new THREE.DataTexture(this.canopy, CS, CS, THREE.RedFormat, THREE.UnsignedByteType);
-  private noiseA = new Float32Array(NG * NG);
-  private noiseB = new Float32Array(NG * NG);
+  private noiseA: Float32Array;
+  private noiseB: Float32Array;
   private wear = new Float32Array(N * N);
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
@@ -164,7 +209,10 @@ export class PixelTerrain {
   private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
   private dirty: Rect | null = null;
   /** Chunks still to paint (a 256-tile map is too big to paint in one go at startup). */
-  private queue: Rect[] = [];
+  /** Chunks to paint in the background, nearest the focus first (a chunk's own index on the first painting). */
+  private queue: (Rect & { chunk?: number })[] = [];
+  /** Which chunks hold their real painting yet (the rest show the underpaint, and are queued). */
+  private paintedChunk = new Uint8Array(CN * CN);
   /** Bumped as background chunks land, so the minimap can redraw. */
   painted = 0;
   private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() } };
@@ -175,12 +223,7 @@ export class PixelTerrain {
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
   ) {
     this.tone = THEMES[map.theme];
-    for (let i = 0; i < NG * NG; i++) {
-      const x = i % NG,
-        y = Math.floor(i / NG);
-      this.noiseA[i] = vnoise(x / 5, y / 5, 11) * 0.6 + vnoise(x / 2, y / 2, 12) * 0.4;
-      this.noiseB[i] = vnoise(x / 18, y / 18, 21) * 0.65 + vnoise(x / 7, y / 7, 22) * 0.35;
-    }
+    [this.noiseA, this.noiseB] = noiseFields();
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
@@ -214,9 +257,9 @@ export class PixelTerrain {
         const i = q[h],
           x = i % N,
           z = Math.floor(i / N);
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx,
-            nz = z + dz;
+        for (let k = 0; k < 4; k++) {
+          const nx = x + DX4[k],
+            nz = z + DZ4[k];
           if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
           const j = nz * N + nx;
           if (this.rockDist[j] > this.rockDist[i] + 1) {
@@ -240,9 +283,9 @@ export class PixelTerrain {
         const i = q[h],
           x = i % N,
           z = Math.floor(i / N);
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx,
-            nz = z + dz;
+        for (let k = 0; k < 4; k++) {
+          const nx = x + DX4[k],
+            nz = z + DZ4[k];
           if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
           const j = nz * N + nx;
           if (this.depth[j] > this.depth[i] + 1) {
@@ -277,19 +320,12 @@ export class PixelTerrain {
     this.buildNear();
     this.placeDecor();
     this.underpaint();
-    // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
-    {
-      const CH = 8;
-      const chunks: { R: Rect; d: number }[] = [];
-      for (let cz = 0; cz < N / CH; cz++)
-        for (let cx = 0; cx < N / CH; cx++)
-          chunks.push({ R: { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX }, d: Math.hypot(cx * CH + CH / 2 - focus.tx, cz * CH + CH / 2 - focus.tz) });
-      chunks.sort((a, b) => a.d - b.d);
-      for (const c of chunks) {
-        if (c.d < 40) this.repaint(c.R);
-        else this.queue.push(c.R);
-      }
-    }
+    // paint in chunks, none yet: whatever the first frame shows is painted then (`update`), the rest
+    // a few a frame nearest the focus first. (Painting a 40-tile disc here took a second and a half of
+    // startup, and the buildings raised next repainted their yards in it again.)
+    for (let cz = 0; cz < CN; cz++)
+      for (let cx = 0; cx < CN; cx++) this.queue.push({ x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX, chunk: cz * CN + cx });
+    this.focusOn(focus.tx, focus.tz);
     this.tex = new THREE.DataTexture(this.data, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.tex.magFilter = THREE.NearestFilter;
     this.tex.minFilter = THREE.NearestFilter;
@@ -628,6 +664,13 @@ export class PixelTerrain {
           // (not across a ramp, which has no edge: worn ground there is the way up)
           if (h0 >= 0.5 && h0 < 0.59 && this.wear[tz * N + tx] < 0.5) {
             // the lit rim along the top of every edge, with grass hanging over it in clumps
+            // (a continuous pale line read as an outline drawn round the plateau: grass from the top
+            // hangs over it in 2px clumps)
+            if (hash2(x >> 1, y >> 1, 66) < 0.3) {
+              this.lift = 1;
+              this.put(x, y, GRASS[0][h0 < 0.535 ? 2 : 1]);
+              continue;
+            }
             this.lift = 0;
             this.putRaw(x, y, HIGH.cliffLip[h0 < 0.535 ? 1 : 0]);
             continue;
@@ -796,19 +839,20 @@ export class PixelTerrain {
           worn = wear > road;
           dirt = Math.max(road, wear) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         }
-        const hb = hash2(x, y, 77);
+        const hb = hash2(x, y, 77),
+          hc = hash2(x >> 1, y >> 1, 77);
         if (worn && dirt > 0.36 && dirt < 0.58) {
           // the yard's edge: grass trampled thin and yellow with earth showing through in 2px scuffs,
           // thicker toward the yard (no hard rim)
           const t = (dirt - 0.36) / 0.22;
           const scuff = hash2(x >> 1, y >> 1, 82) * 0.75 + bayer(x, y) * 0.25;
           if (scuff < t * t) {
-            this.put(x, y, hb < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
+            this.put(x, y, hc < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
             continue;
           }
           if (t > 0.25) {
             // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
-            this.put(x, y, hb < 0.5 ? 0x7c9a58 : 0x86a05e);
+            this.put(x, y, hc < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
@@ -829,9 +873,10 @@ export class PixelTerrain {
           }
           if (!worn && dirt < 0.53) c = DIRT[0];
           else if (!worn && dirt < 0.58) c = DIRT[1];
-          // (sparse: at one pixel in seven the earth read as a sandpaper speckle)
-          else if (hb < 0.03) c = DIRT[1];
-          else if (hb > 0.975) c = DIRT[3];
+          // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
+          // 3× read as errors, so grit lies in rare 2px clumps)
+          else if (hc < 0.012) c = DIRT[1];
+          else if (hc > 0.99) c = DIRT[3];
           // wheel ruts: a contour of the road field just inside each edge, darker and broken
           if (!worn && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
           // small pebbles: a light pixel with a dark one beneath, thicker along a road's verges
@@ -846,10 +891,12 @@ export class PixelTerrain {
         // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
         if (nf & F.trees) {
           const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
-          if (wood > 0.55) {
+          // (the floor's rim breaks up into the sward in 2px clumps and steps lighter toward it: a hard edge on the
+          // darkest litter read as a raised black slab under the outer crowns)
+          if (wood > 0.55 && (wood > 0.7 || hash2(x >> 1, y >> 1, 94) < (wood - 0.55) / 0.15)) {
             const L = GROUND.litter;
             const hl = hash2(x >> 1, y >> 1, 93);
-            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : 1]);
+            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : wood > 0.68 ? 1 : 2]);
             continue;
           }
         }
@@ -903,12 +950,13 @@ export class PixelTerrain {
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
         const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
-        const fdens = meadow > 0.62 ? 0.09 : meadow > 0.56 ? 0.025 : 0.002;
-        if (fl < fdens && (x & 3) === 1 && (y & 3) === 1) {
-          const hue = hash2(x >> 5, y >> 5, 92);
-          // dull heath flowers (no white pinpricks): ochre, faded heather, dried blood
-          const petal = hue < 0.4 ? 0xa88a3c : hue < 0.75 ? 0x7a5a78 : 0x8a3e34;
-          c = petal;
+        // (at the default 3× zoom, lone single-pixel flecks read as pixel errors and the red as
+        // blood: fewer of them, each a two-pixel bloom lit on its left, ochre or faded heather)
+        const fdens = meadow > 0.62 ? 0.04 : meadow > 0.56 ? 0.01 : 0;
+        if (fl < fdens && ((x & 3) === 1 || (x & 3) === 2) && (y & 3) === 1) {
+          const heath = hash2(x >> 5, y >> 5, 92) >= 0.45;
+          const lit = (x & 3) === 1;
+          c = heath ? (lit ? 0x8a6a88 : 0x6a4e68) : lit ? 0xb4964a : 0x8e7232;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
@@ -929,6 +977,9 @@ export class PixelTerrain {
       }
     for (let y = R.y0 >> 1; y < R.y1 >> 1; y++) this.canopy.fill(0, y * CS + (R.x0 >> 1), y * CS + (R.x1 >> 1));
     this.foot = new Int16Array((R.x1 - R.x0) * (R.y1 - R.y0)).fill(-1);
+    // props take no high-ground lift (it was left over from the rect's last ground pixel, so a tree's tone
+    // changed with where a repaint happened to end)
+    this.lift = 0;
     this.props(R);
     this.mountains(R);
     this.softenCanopy(R);
@@ -1411,14 +1462,15 @@ export class PixelTerrain {
       }
     // seams between slabs: the darkest rock, near-black only where two slabs meet deep in the face
     const gap = Math.sqrt(d2) - Math.sqrt(d1);
-    if (gap < 0.06) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
+    if (gap < 0.045) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
     const nx = hash2(id, 3, 43) * 2 - 1,
       ny = hash2(id, 5, 44);
     const t = Math.min(1, d / faceH);
     // each slab rounds away from the sun: lit on its left, shaded on its right
     // (side 1: the plateau lies east, so the slope faces west, into the sun)
     // three broad bands down the face (lit brow, mid, dark foot) carry the height; facets only vary them
-    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // (no per-pixel dither: at 3× it read as a busy crackle over the slabs)
+    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9;
     // the brow just under the lip catches the light
     if (d <= 3) lv += 1.2;
     // strata: a faint darker course every so often across the face
@@ -1480,6 +1532,12 @@ export class PixelTerrain {
   // ---- edits ----------------------------------------------------------------
 
   /** Repaint a block of tiles (a bridge burnt or rebuilt). */
+  /** Paint the chunks still waiting nearest (tx, tz) first (the view a screen opens on). */
+  focusOn(tx: number, tz: number) {
+    const d = (R: Rect) => Math.hypot(R.x0 / TPX + CH / 2 - tx, R.y0 / TPX + CH / 2 - tz);
+    this.queue.sort((a, b) => d(a) - d(b));
+  }
+
   repaintTiles(tx0: number, tz0: number, tx1: number, tz1: number) {
     this.touch(Math.max(0, tx0), Math.max(0, tz0), Math.min(N - 1, tx1), Math.min(N - 1, tz1));
   }
@@ -1490,7 +1548,6 @@ export class PixelTerrain {
    */
   repaintSoon(tx0: number, tz0: number, tx1: number, tz1: number) {
     this.buildNear(tx0 - 2, tz0 - 2, tx1 + 2, tz1 + 2);
-    const CH = 8;
     for (let cz = Math.max(0, tz0 >> 3); cz <= Math.min(N / CH - 1, tz1 >> 3); cz++)
       for (let cx = Math.max(0, tx0 >> 3); cx <= Math.min(N / CH - 1, tx1 >> 3); cx++)
         this.queue.unshift({ x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX });
@@ -1514,6 +1571,11 @@ export class PixelTerrain {
       x1: Math.min(SIZE, (tx1 + 1) * TPX + 16),
       y1: Math.min(SIZE, (tz1 + 1) * TPX + 16),
     };
+    // only where something is painted already: a chunk still queued paints the change when its turn comes
+    let any = false;
+    for (let cz = Math.floor(R.y0 / TPX / CH); cz <= Math.min(CN - 1, Math.floor((R.y1 - 1) / TPX / CH)) && !any; cz++)
+      for (let cx = Math.floor(R.x0 / TPX / CH); cx <= Math.min(CN - 1, Math.floor((R.x1 - 1) / TPX / CH)); cx++) if (this.paintedChunk[cz * CN + cx]) any = true;
+    if (!any) return;
     this.repaint(R);
     const d = this.dirty;
     this.dirty = d ? { x0: Math.min(d.x0, R.x0), y0: Math.min(d.y0, R.y0), x1: Math.max(d.x1, R.x1), y1: Math.max(d.y1, R.y1) } : R;
@@ -1649,6 +1711,10 @@ export class PixelTerrain {
     const t0 = performance.now();
     while (this.queue.length && performance.now() - t0 < budgetMs) {
       const R = this.queue.shift()!;
+      if (R.chunk !== undefined) {
+        if (this.paintedChunk[R.chunk]) continue;
+        this.paintedChunk[R.chunk] = 1;
+      }
       this.repaint(R);
       // each chunk uploads on its own: a union of a ring of chunks would balloon into a full upload
       this.upload(R);
@@ -1663,8 +1729,25 @@ export class PixelTerrain {
     while (this.paintSome(1000));
   }
 
-  update(t: number) {
+  /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
+  private frames = 0;
+
+  /** A frame: the chunks in view painted now if they aren't yet, then the background's share. `view` in tiles. */
+  update(t: number, view?: Rect) {
     this.uniforms.uTime.value = t;
+    const t0 = performance.now(),
+      first = this.frames++ === 0;
+    if (view)
+      for (let cz = Math.max(0, Math.floor(view.y0 / CH)); cz <= Math.min(CN - 1, Math.floor(view.y1 / CH)); cz++)
+        for (let cx = Math.max(0, Math.floor(view.x0 / CH)); cx <= Math.min(CN - 1, Math.floor(view.x1 / CH)); cx++) {
+          const i = cz * CN + cx;
+          if (this.paintedChunk[i] || (!first && performance.now() - t0 > 12)) continue;
+          this.paintedChunk[i] = 1;
+          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
+          this.repaint(R);
+          this.upload(R);
+          this.painted++;
+        }
     this.paintSome(5);
     if (this.dirty) {
       this.upload(this.dirty);

@@ -14,7 +14,9 @@ const P = part;
 /** Ramps, dark → light. Warm ones stay under the team swap's red threshold (r < 1.45 g). */
 // (a step lighter than they were: 42-46% of a Thornwild sprite was outline-dark and a dozen round the
 // Heart Oak merged into one black mass)
-const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
+// (bark and living bark a step lighter: a step darker, the Thornwild were brown and olive sinking into the
+// grass, the lowest contrast of any people)
+const BARK = [0x4a3c2e, 0x665446, 0x847058, 0xa08a70];
 const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale and cool as birch bark (grey-green, it sat in the Tuskborn's olive and they read as goblins). */
 // (warmed toward cream: cold grey-white with pinhole eyes read as a skull, the Borrowed Dead's)
@@ -23,7 +25,7 @@ const FEY = [0x645a48, 0x8c806a, 0xb2a688, 0xcec4a4];
 /** Sunlit leaf: the leaf crown's highlight, so it reads as a clump above the head, not a fringe. */
 const LEAFHI = [0x3a4a28, 0x52663a, 0x6c824c, 0x88a060];
 /** Living bark a step lighter than the dead stuff, so a body reads as grained wood, not a black hood. */
-const LIVEBARK = [0x4c3a28, 0x6a5238, 0x8a6e4c, 0xa88c64];
+const LIVEBARK = [0x5a4632, 0x7a6044, 0x9a7e58, 0xb89c70];
 /** Amber eyes: the forest folk's own mark at the face (kept under the team swap's red threshold). */
 const AMBER = [0x6a4a18, 0x986a20, 0xc08c30, 0xe0b048];
 const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
@@ -183,7 +185,8 @@ export const GREEN_WARDEN: FigureSpec = {
     up: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'ccttttttc.', 'sstttttss.', '.cccccccc.'),
     side: P(3, 0, 'cccc...', 'cctttt.', 'cctttt.', 'cgtttgg', 'cctttt.', '.chhht.'),
   },
-  robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'cccccccccc', 'llllllllll'),
+  // (the hem parted over the feet: a full-width hem stood him on a plinth, a slab in a blind test)
+  robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'ccccc.cccc', '.llll.lll.'),
   arm: P(1, 4, 'ccc', 'ccc', 'cc.', '.cc', '.ss'),
   weapon: branch,
 };

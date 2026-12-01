@@ -16,10 +16,15 @@ import { limestone } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
+import { goldMineVein } from './hero/neutral';
+import { mineWorksVein } from './hero/sites';
 
-export type Stage = 'site' | 'frame' | 'built';
+/** `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). */
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
-  return k === 'goldmine' || k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
+  if (k === 'goldmine') return ['built', 'thin', 'spent'];
+  if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
+  return k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
 }
 
 /** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
@@ -124,8 +129,13 @@ function piece(p: Piece, team: number): Pix {
 
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
-export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
-  const r = paintRaw(f, k, stage, team, links);
+export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
+  // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
+  if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
+    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(mineWorksVein(stage), team);
+    return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
+  }
+  const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
@@ -155,7 +165,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   if (hero) {
     if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
     const pix = teamed(hero.draw(), team);
-    return { pix: stage === 'frame' ? framed(pix, size, hero.top) : pix, top: hero.top };
+    return { pix: stage === 'frame' ? framed(pix, size, hero.top, f) : pix, top: hero.top };
   }
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: 0, pieces: [] });
   if (stage === 'site') return { pix: siteSprite(f, size, r.top), top: r.top };
@@ -173,7 +183,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     pix.blit(flag, 0, Math.max(0, r.top - 6));
     if (size >= 4 || hash2(size, k.length, 5) > 0.5) pix.blit(flipX(flag), S - flag.w, Math.max(0, r.top - 4));
   }
-  if (stage === 'frame') return { pix: framed(pix, size, r.top), top: r.top };
+  if (stage === 'frame') return { pix: framed(pix, size, r.top, f), top: r.top };
   return { pix, top: r.top };
 }
 

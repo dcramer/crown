@@ -223,6 +223,168 @@ Scores: trees 3, tents 3.5, limestone 3.5, Tuskborn hall 3, briar ward 2, Liongu
    lollipops.
 7. **The Rimebound's pale snow ring** reads as a selection halo.
 
+## Batch 3: depleted mines, then the batch 2 review's leftovers
+
+### 8. A gold vein running thin and worked out (`hero/neutral.ts`, `hero/sites.ts`, `mwBuildings.ts`)
+
+Mines now run dry (a user decision; the rule belongs to the gold-mines-run-dry session). The mine
+and the mine works each gain two sprite stages (`vein-stages.png`):
+
+- **thin:** one seam left, the mouth's glow sunk low and dim, a few lumps at the far end, a light
+  cart;
+- **spent:** the seams cut out to dark scars, the lintel dropped onto a cracked post, the mouth
+  choked with fallen props and rubble, the lamp out, a grey spoil heap, an empty cart.
+
+The hook is `veinStage(gold, start)` (thin at a quarter, spent at zero), called from view code by
+the rule's session. The cast shadow and the HUD portrait now use the `built` cell rather than the
+sheet's last.
+
+### 9. Buildings (`halls-b3-*`, `b3-ingame-*`)
+
+1. **Stone had no shaded side.** Weathering now lights every stone or plaster mass down its left
+   edge and shades its right-hand corner two pixels deep, so towers and walls show the light.
+2. **The Tuskborn's team ridge** followed each dome's curved top and broke into dashes, like
+   stitching. Hide roofs now keep a solid team band at the eave instead.
+3. **The briar ward** was barely twice a soldier's height. It now stands as tall as the other
+   peoples' towers, with its ribbon hung from a thorn.
+4. **The Thornwild lodge's tree** floated over its roof. It now has a stretch of trunk.
+5. **The heart oak's low lobes** sat on straight boughs like lollipops. They now overlap the crown.
+6. **The Rimebound's pale ring** is the frost overlay, a game mechanic, not building art. Left.
+
+## Batch 4: the coordinator's list
+
+### 10. Tuskborn hut trim
+
+The door's stripe went in batch 2 and the dashed eave in batch 3: the huts show a solid team hem
+and a hide flap. Checked on all six farm variants.
+
+### 11. The floor under woods (`PixelTerrain.ts`; `woodfloor-*`)
+
+1. **A black slab:** the leaf-litter floor ended in a hard edge on its darkest step, below and
+   beside the outer crowns, and read as a raised black block.
+
+**Fixed:** the floor's rim dithers into the sward over a band and steps lighter toward it, so it
+reads as shade. Vale brightness 58.0 to 58.4.
+
+### 12. Frames (`hero/construction.ts`; `frames-b4-*`)
+
+1. **Bright plaster:** the Lionguard frame's cream fill was brighter than finished buildings.
+2. **Loose team colour:** fragments of the cut roof's trim were left at the cut.
+3. **No Tuskborn identity:** the Tuskborn and Free Companies frames had the Lionguard's
+   scaffolding.
+
+**Fixed:**
+
+- Raw walls are a step dimmer.
+- Team colour within the top courses is stripped to bare timber.
+- Camp peoples' scaffolds are lashed with hide at every joint, under a horned skull.
+
+The mine works' headframe stays on the crag over its shaft. It reads as a headframe now, and the
+heap fills the footprint, so there is no flat ground left to stand it on.
+
+### 13. Village cottages (`hero/sites.ts`; `village-ley-*`)
+
+1. **Loaves:** flat tan thatch with no light.
+2. **Bright boxes:** plaster walls in one value, with no eave shadow.
+
+**Fixed:**
+
+- Roofs are hipped: the left hip is lit, the right hip is in shade, the straw is combed and the
+  eave is heavy.
+- Walls carry the eave's shadow across the top, and their right bay is in shade.
+
+### 14. Ley stones and the ley well (`hero/sites.ts`; `village-ley-*`)
+
+1. **A selection circle:** a full ring of violet dots read as a unit selection.
+2. **Flat posts:** the stones were three-column grey bars.
+3. **A white pixel:** the well's shard had a pure white glint.
+
+**Fixed:**
+
+- Menhirs taper to a broken top, lit down the left, shaded down the right and mossy at the foot,
+  with a glowing rune cut into each.
+- Faint broken ley veins run from an altar slab to each stone.
+- The turf's rim dithers into the grass.
+- The glint is the ley ramp's brightest step.
+
+**Still open:** the building cast shadow (`lighting.ts`) treats the flat turf as a solid shape, so
+a dark disc lies under the circle.
+
+## Batch 5: the batch 4 review (`b5-wood-*`, `b5-sites-*`)
+
+### 15. Ground noise (`PixelTerrain.ts`, `hero/sites.ts`)
+
+1. **Wildflowers** were single pixels of ochre, heather and a blood red. At 3× they read as
+   random pixel errors. **Fixed:** about 60% fewer, each a two-pixel bloom lit on its left, in
+   ochre or faded heather, with no red.
+2. **Yards** were speckled per pixel with grit and scuffs, as was the village's yard. **Fixed:**
+   grit and scuffs lie in rarer 2px clumps.
+
+### 16. Cast shadows (`lighting.ts`)
+
+**A blurred gradient:** building shadows were quantised to eighths and dithered, which read as a
+soft blur, not pixel art. **Fixed:** two hard steps, a penumbra and a core, dithered only where
+they meet.
+
+### 17. Pines and the wood's rim (`trees.ts`, `PixelTerrain.ts`)
+
+1. **Blue-grey mush:** pinewoods lost contrast under the screen grade. **Fixed:** each pine's
+   shaded flank drops to the darkest step.
+2. **A checkerboard rim:** the wood floor's ordered-dither rim read as a diagonal checkerboard.
+   **Fixed:** it breaks up in 2px clumps.
+
+Frame brightness 58.4 to 57.8 (the pines are darker; the ground is unchanged).
+
+### 18. The ley well's shard and the gold seams (`hero/sites.ts`, `hero/neutral.ts`)
+
+1. **The shard was one pastel fill** and read as a feather. **Fixed:** it is cut in facets, a
+   bright upper-left face over a mid face, a deep right face and a dark core line.
+2. **Gold seams read as beads on a string.** **Fixed:** each seam is a crack that wanders a pixel
+   either way and swells now and then, with gold and the odd glint along it and the ore bunched
+   toward its lower end.
+
+**Left, needs a decision:** the Wellwrought hall and barracks are recoloured Lionguard silhouettes.
+A layout of their own is a design call for the coordinator.
+
+## Batch 6: damage, cliffs, the lair, the chest
+
+### 19. The damaged stage (`sprites.ts` `sootTexture`; `damage-*`)
+
+**A clean building on fire:** at a fifth of its health a building kept its whole silhouette, under
+scorch and round burnt holes.
+
+**Fixed.** Heavy damage now breaks it:
+
+- a jagged bite out of the roofline, a quarter of its width and 6–11px deep, with a charred edge
+  and the odd ember;
+- a charred beam across each burnt hole;
+- fallen stone and timber along the foot.
+
+### 20. Cliffs (`PixelTerrain.ts`; `cliff-*`)
+
+1. **A busy face:** a per-pixel dither over the slabs read as crackle, and the black seams were
+   too many.
+2. **An outline:** the plateau's lip was a continuous pale line round the high ground.
+
+**Fixed:**
+
+- The face's slabs have no per-pixel dither and fewer seams.
+- The lip is a step darker and broken by grass hanging over it in 2px clumps. It still marks the
+  high ground.
+
+### 21. The lair, the chest and the relic (`hero/sites.ts`; `lair-crate-*`)
+
+1. **The lair** was a hash-faceted grey cone round a flat black blot, with skulls as 2px blobs.
+   **Fixed:**
+   - a dark heap in the mines' rock;
+   - a mouth that deepens to a dull red glow behind the eyes;
+   - 5×4 skulls, with sockets and teeth, on the stakes;
+   - bones lit on top.
+2. **The chest** was a plain box: weathered timber and a tan square where the gold should be.
+   **Fixed:** iron bands and a lock plate, a domed lid lifted on a line of saturated gold with
+   glints.
+3. **The relic** reads. Left.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
