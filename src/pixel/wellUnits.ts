@@ -210,9 +210,9 @@ function walkerFrame(body: string[], legs: { hip: [number, number]; knee: [numbe
     for (let i = 0; i <= n; i++) {
       const x = Math.round(x0 + ((x1 - x0) * i) / n),
         y = Math.round(y0 + ((y1 - y0) * i) / n);
-      // over the tank only where it's empty: the legs pass behind the body; two pixels wide (one-pixel
-      // diagonals broke into loose fragments in the shrink to three-quarters)
-      for (const xx of [x, x + 1]) if (xx >= 0 && y >= 0 && xx < 32 && y < 32 && g[y][xx] === '.') g[y][xx] = ch;
+      // over the tank only where it's empty: the legs pass behind the body; a pixel wide, a water-strider's
+      // (two wide, for the old shrink to three-quarters, the four legs were bars and the walker a gate)
+      if (x >= 0 && y >= 0 && x < 32 && y < 32 && g[y][x] === '.') g[y][x] = ch;
     }
   };
   // far legs first, so the near ones cross over them
