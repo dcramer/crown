@@ -324,7 +324,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'staff' }>;
     const b = o.target;
     const g = this.game;
-    if (b.dead || !b.built || b.team !== this.team || !b.def.crew) return this.idle();
+    if (!this.isWorker || b.dead || !b.built || b.team !== this.team || !b.def.crew) return this.idle();
     if (b.inside >= b.def.crew) {
       if (this.team === g.localTeam) g.notify(this.team as Team, `The ${b.name} is fully crewed`, 'warn');
       return this.idle();
@@ -404,6 +404,8 @@ export class Unit extends Entity {
   ejectFrom(b: Building) {
     if (this.inside !== b) return;
     this.inside = null;
+    // a crew member leaving its works frees a place in the crew
+    if (b.def.crew) b.inside = Math.max(0, b.inside - 1);
     const spot = this.game.freeTileNear(b, this.def.domain, this.pos);
     if (spot) {
       this.pos.set(spot.x, this.groundY(spot.x, spot.z), spot.z);
@@ -905,6 +907,8 @@ export class Unit extends Entity {
         this.idle();
         if (this.team === this.game.localTeam) this.game.say(this, 'workDone');
       }
+    } else if (this.order.type === 'staff') {
+      // a crew member stays inside until released (or the works falls)
     } else {
       this.ejectFrom(b);
     }
