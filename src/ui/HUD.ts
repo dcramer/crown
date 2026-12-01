@@ -147,7 +147,10 @@ export class HUD {
     this.bindMinimap();
     this.bindKeys();
     // dialogs pause a local game while they're open (./layer.ts)
-    setPauseHook((on) => game.setPaused(on));
+    setPauseHook((on) => {
+      game.setPaused(on);
+      game.rig.held = on;
+    });
     const life = { signal: game.life.signal };
     window.addEventListener('resize', () => this.resize(), life);
     // a disposed game takes its HUD with it

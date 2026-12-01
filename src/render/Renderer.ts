@@ -182,10 +182,16 @@ export class GameRenderer {
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
           lit = clamp(floor(lit * 3.0 + bayer(gl_FragCoord.xy / uPx)) / 3.0, 0.0, 1.0);
-          vec3 lamp = c * vec3(1.2, 0.95, 0.62);
+          // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
+          vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
+          // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
+          // rose-grey cast peaks there instead and is gone by full day and full night
+          float dusk = 4.0 * uNight * (1.0 - uNight);
+          vec3 duskC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.45) * vec3(1.08, 0.9, 0.9);
+          c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
           vec3 stormC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.5) * vec3(0.7, 0.58, 0.96);

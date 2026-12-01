@@ -21,6 +21,11 @@ import type { Entity } from '../entities/Entity';
 import { shell } from '../shell';
 
 export const TUTORIAL_KEY = 'crown.tutorial';
+/** Small numbers in words, for the cards' prose; the numbers themselves come from defs. */
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const say = (n = 0) => WORDS[n] ?? String(n);
+const FARM_SUPPLY = say(BUILDINGS.farm.food);
+const VILLAGE_SUPPLY = say(BUILDINGS.village.food);
 const TIPS_KEY = 'crown.tips';
 
 /** 'done' or 'skipped' once the player has been through (or past) the tutorial. */
@@ -262,7 +267,7 @@ export class Tutorial {
       {
         id: 'base',
         title: 'Supply and Steel',
-        text: () => `Every soldier takes one <b>supply</b>, and a <b>${B('farm')}</b> gives four. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.${handsHint()}`,
+        text: () => `Every soldier takes one <b>supply</b>, and a <b>${B('farm')}</b> gives ${FARM_SUPPLY}. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.${handsHint()}`,
         enter: () => this.purse(BUILDINGS.farm.cost.gold + BUILDINGS.barracks.cost.gold),
         target: () => (noHands() ? this.hallSpot() : null),
         buttons: () => (noHands() ? [trainWorker] : ['Build Basic Structure', `Build ${B('farm')}`, `Build ${B('barracks')}`]),
@@ -291,7 +296,7 @@ export class Tutorial {
       {
         id: 'village',
         title: 'Claim a Village',
-        text: () => 'Villages swear fealty to whoever stands beside them. Each adds six supply and sends <b>tribute wagons</b> of gold to your hall. Select your soldiers, <b>right-click beside the marked village</b>, and hold there until it is yours.',
+        text: () => `Villages swear fealty to whoever stands beside them. Each adds ${VILLAGE_SUPPLY} supply and sends <b>tribute wagons</b> of gold to your hall. Select your soldiers, <b>right-click beside the marked village</b>, and hold there until it is yours.`,
         target: () => (this.village && !this.village.dead ? { x: this.village.cx, z: this.village.cz, lift: 34 } : null),
         done: () => me.buildings.some((b) => b.key === 'village' && !b.dead),
       },
@@ -530,7 +535,7 @@ export class Tips {
       {
         id: 'village',
         title: 'A Village',
-        text: () => 'Stand soldiers beside a village to claim it. It adds six supply and sends tribute wagons of gold to your hall, and your foe can take it back the same way.',
+        text: () => `Stand soldiers beside a village to claim it. It adds ${VILLAGE_SUPPLY} supply and sends tribute wagons of gold to your hall, and your foe can take it back the same way.`,
         check: () => {
           for (const e of game.entities) if (e instanceof Building && e.key === 'village' && !e.dead && e.team !== game.localTeam && game.fog.isVisible(e.cx, e.cz)) return { x: e.cx, z: e.cz };
           return null;
@@ -555,7 +560,7 @@ export class Tips {
       {
         id: 'food',
         title: 'Out of Supply',
-        text: (f) => `Training has stopped: every soldier takes one supply. Build a ${BUILDING_NAMES[f].farm} (four supply) or claim a village (six).`,
+        text: (f) => `Training has stopped: every soldier takes one supply. Build a ${BUILDING_NAMES[f].farm} (${FARM_SUPPLY} supply) or claim a village (${VILLAGE_SUPPLY}).`,
         check: () => {
           const p = me();
           for (const b of p.buildings) {

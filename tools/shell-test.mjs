@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * The shell, in headless Chromium: screens swap without page loads and leave nothing behind, and
+ * dialogs own the keyboard (src/main.ts `show`, src/ui/layer.ts, AGENTS.md → Screens and dialogs).
+ *
+ *   npx vite --port 5204 &            # any dev server
+ *   CROWN_URL=http://localhost:5204 node tools/shell-test.mjs [--gpu]
+ *
+ * Part 1 plays title → Begin Skirmish → F10 → Quit → title three times. After each return the
+ * title must have exactly what the first one had: one live AudioContext, the same window
+ * listeners, one game canvas and one frame loop, about the same frame rate, no page load and no
+ * page error.
+ *
+ * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
+ * under the menu doesn't move the camera even when the game isn't paused (as online, where the
+ * menu can't pause); Tab with the codex open doesn't open the war table.
+ */
+import { chromium } from 'playwright-core';
+
+const base = process.env.CROWN_URL ?? 'http://localhost:5204';
+const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+// --gpu: the real GPU (frame rates mean something there); otherwise software GL, as in CI
+const gpu = process.argv.includes('--gpu') ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
+const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...gpu, '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+let failed = false;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` · ${detail}` : ''}`);
+  if (!ok) failed = true;
+};
+
+// count what a screen leaves running: frame loops, audio contexts, window listeners, page loads
+await page.addInitScript(() => {
+  const pending = new Set();
+  const raf = window.requestAnimationFrame.bind(window);
+  const caf = window.cancelAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => {
+    const id = raf((t) => {
+      pending.delete(id);
+      cb(t);
+    });
+    pending.add(id);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    pending.delete(id);
+    caf(id);
+  };
+  let audio = 0;
+  const AC = window.AudioContext;
+  window.AudioContext = class extends AC {
+    constructor(...a) {
+      super(...a);
+      audio++;
+    }
+    close() {
+      audio--;
+      return super.close();
+    }
+  };
+  const live = new Set();
+  const add = window.addEventListener.bind(window);
+  const rem = window.removeEventListener.bind(window);
+  const key = (t, f, o) => `${t}|${typeof o === 'boolean' ? o : !!o?.capture}|${f && (f.__probe ??= Math.random())}`;
+  window.addEventListener = (t, f, o) => {
+    const k = key(t, f, o);
+    live.add(k);
+    o?.signal?.addEventListener('abort', () => live.delete(k));
+    return add(t, f, o);
+  };
+  window.removeEventListener = (t, f, o) => {
+    live.delete(key(t, f, o));
+    return rem(t, f, o);
+  };
+  let loads = 0;
+  addEventListener('load', () => loads++);
+  window.__probe = () => ({ loops: pending.size, audio, listeners: live.size, loads, gameCanvases: document.querySelectorAll('#app canvas').length });
+});
+const probe = () => page.evaluate(() => window.__probe());
+/** Frames a second on the title, over two seconds once its first busy seconds are past. Software GL is slow and noisy, so this only catches a real slide. */
+const fps = async () => {
+  await page.waitForTimeout(2000);
+  return page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => (++n, performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n / 2)); requestAnimationFrame(f); }));
+};
+const atTitle = async () => {
+  await page.waitForSelector('.title .go', { timeout: 120000 });
+  await page.waitForTimeout(1500);
+};
+const inGame = async () => {
+  await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.loading-card'), null, { timeout: 120000 });
+  await page.waitForTimeout(800);
+};
+/** Until the camera stops gliding (a new battle eases in to its seat): movement is only ours after. */
+const settle = () =>
+  page.waitForFunction(
+    () =>
+      new Promise((r) => {
+        const a = { ...game.rig.focus };
+        setTimeout(() => r(Math.hypot(game.rig.focus.x - a.x, game.rig.focus.z - a.z) < 0.01), 400);
+      }),
+    null,
+    { timeout: 30000, polling: 100 },
+  );
+const menuOpen = () => page.evaluate(() => !document.querySelector('.game-menu').closest('.modal').classList.contains('hidden'));
+
+console.log('Part 1: three battles, back to the title each time');
+await page.goto(base);
+await atTitle();
+await page.mouse.click(5, 5); // the gesture that lets the title's sound start
+await page.waitForTimeout(500);
+const first = await probe();
+const rates = [await fps()];
+console.log(`  title   ${JSON.stringify(first)} · ${rates[0]} fps`);
+check('the first title has one audio context, one game canvas and one frame loop', first.audio === 1 && first.gameCanvases === 1 && first.loops === 1);
+for (let round = 1; round <= 3; round++) {
+  await page.click('.title .go');
+  await inGame();
+  await page.keyboard.press('F10');
+  await page.click('[data-a=quit]');
+  await page.click('.shell-modal.confirm .yes');
+  await atTitle();
+  const now = await probe();
+  rates.push(await fps());
+  console.log(`  title ${round} ${JSON.stringify(now)} · ${rates[round]} fps`);
+  check(`return ${round}: same as the first title`, now.audio === 1 && now.listeners === first.listeners && now.gameCanvases === 1 && now.loops === 1, now.listeners !== first.listeners ? `listeners ${first.listeners} → ${now.listeners}` : '');
+}
+// a leak shows as a slide over the visits, not as the noise between two of them
+check('the title frame rate holds over three returns', rates[3] >= Math.max(rates[0], rates[1]) * 0.6, rates.join(' → ') + ' fps');
+check('one page load in all', (await probe()).loads === 1);
+
+console.log('Part 2: keys and layers');
+await page.click('.title .go');
+await inGame();
+await page.evaluate(() => input.setSelection(game.players[game.localTeam].units.slice(0, 1)));
+await page.keyboard.press('F10');
+const opened = await menuOpen();
+await page.keyboard.press('Escape');
+check('a unit selected: F10 opens the menu and Esc closes it', opened && !(await menuOpen()) && (await page.evaluate(() => game.selection.length)) === 1);
+// online the menu can't pause the game: pretend so, and the camera must still not move
+await page.evaluate(() => {
+  game.setPaused = () => {};
+});
+await settle();
+await page.keyboard.press('F10');
+const f0 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z, state: game.state }));
+await page.keyboard.down('d');
+await page.waitForTimeout(700);
+await page.keyboard.up('d');
+const f1 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z }));
+check('a held D under the menu leaves the camera (game running)', f0.state === 'playing' && Math.hypot(f1.x - f0.x, f1.z - f0.z) < 0.01, `moved ${Math.hypot(f1.x - f0.x, f1.z - f0.z).toFixed(2)}`);
+// the same key with the menu closed does move it: the check above can fail
+await page.keyboard.press('Escape');
+await page.evaluate(() => input.setSelection([]));
+await page.mouse.move(640, 400);
+await page.keyboard.down('d');
+await page.waitForTimeout(700);
+await page.keyboard.up('d');
+const f2 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z }));
+check('control: a held D with no dialog moves the camera', Math.hypot(f2.x - f1.x, f2.z - f1.z) > 0.5);
+await page.keyboard.press('F10');
+await page.click('[data-a=codex]');
+await page.waitForSelector('.codex .cx-card');
+await page.keyboard.press('Tab');
+check('Tab with the codex open leaves the war table shut', !(await page.evaluate(() => table.open)));
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await page.keyboard.press('Tab');
+check('control: Tab with no dialog opens the war table', await page.evaluate(() => table.open));
+
+check('no page errors', errors.length === 0, errors.join(' | '));
+await browser.close();
+console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');
+process.exit(failed ? 1 : 0);
