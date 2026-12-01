@@ -5,7 +5,7 @@
  */
 import type { UnitKey } from '../core/defs';
 import { R, part, type Part } from './doll';
-import { ASH, bow, carry, staff, type FigureSpec } from './dollUnits';
+import { ASH, bow, carry, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 
 const P = part;
@@ -141,7 +141,12 @@ export const TALLYMAN: FigureSpec = {
   },
   robe: P(5, 4, '.hohhhhoh.', '.hohhhhoh.', 'hhohhhhohh', 'hhohhhhohh', 'oooooooooo'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
-  weapon: staff(['.g.', 'geg', '.g.', '.d.']),
+  // a balance scale held up, gold pans on a beam (a coin-topped staff made him one more robed caster)
+  weapon: [
+    P(3, 7, '...g...', 'ggggggg', 'g..d..g', 'g..d..g', 'ggg.ggg', '...d...', '...d...', '...d...'),
+    P(3, 9, '...g...', 'ggggggg', 'g..d..g', 'g..d..g', 'ggg.ggg', '...d...', '...d...', '...d...', '...d...', '...d...'),
+    P(1, 3, '....g...', '.gggggg.', '.g..d.g.', 'ggg.dggg', '....d...', '...d....'),
+  ],
 };
 
 export const PETARDIER: FigureSpec = {
