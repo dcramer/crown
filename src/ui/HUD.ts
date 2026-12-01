@@ -711,7 +711,9 @@ export class HUD {
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(N, N);
     const m = this.game.map;
-    const wood = grade(70, 104, 56); // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts)
+    // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts); the whole map a step
+    // brighter than the field, or at 214 px it read as dark green noise
+    const wood = lift(grade(70, 104, 56));
     for (let i = 0; i < N * N; i++) {
       // sample the painted map so the minimap matches the world's colours; the painter uses few
       // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
@@ -719,7 +721,7 @@ export class HUD {
       if (!m.trees[i]) {
         const [r, g, b] = this.game.terrain.tileColor(i % N, Math.floor(i / N));
         const key = (r << 16) | (g << 8) | b;
-        col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, grade(r, g, b)).get(key)!;
+        col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, lift(grade(r, g, b))).get(key)!;
       }
       img.data[i * 4] = col[0];
       img.data[i * 4 + 1] = col[1];
@@ -784,8 +786,14 @@ export class HUD {
     // buildings first, then units in one pass per colour: a fillStyle change per dot was most of the cost
     for (const e of g.entities) {
       if (e.dead || !(e instanceof Building) || !e.model.root.visible) continue;
+      // an ink edge round every block, so a base reads as buildings and not a smear of team colour
+      const bx = Math.round(e.tx * TILE * k),
+        bz = Math.round(e.tz * TILE * k),
+        bs = Math.max(3, Math.round(e.size * TILE * k));
+      ctx.fillStyle = '#0c0a08';
+      ctx.fillRect(bx - 1, bz - 1, bs + 2, bs + 2);
       ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
-      ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
+      ctx.fillRect(bx, bz, bs, bs);
       // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
       if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
         ctx.strokeStyle = '#40d0e0';
@@ -1422,6 +1430,11 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+}
+
+/** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
+function lift(c: [number, number, number]): [number, number, number] {
+  return [Math.min(255, c[0] * 1.3 + 8), Math.min(255, c[1] * 1.3 + 8), Math.min(255, c[2] * 1.3 + 8)];
 }
 
 function hpColor(f: number) {
