@@ -244,8 +244,9 @@ when its batch is fixed.
    building at 20% looks like a clean building on fire.
 7. **Cliffs** (`PixelTerrain.ts`): a grey cobble band under a flat pale top line, with no light
    direction or strata.
-8. **The Free Companies' frame stage:** pure black pixels (pixelcheck: 10 to 20 per hall, keep,
-   castle and tower). Its art is not weathered, so the ink stays pure black.
+8. **Fixed (f1759fb, the unit-art session):** pure black pixels in Free Companies buildings. The
+   cause was the wagon wheels' spoke gaps, drawn in colour 0, not the frame stage. Pixelcheck is
+   clean.
 9. **The lair:** a dark cone round a black mouth with two red eyes. The skull stakes are very small.
 10. **Crate and relic:** 16px objects that are hard to read at 3×.
 11. **Walls,** per people: not yet judged in a scene.
