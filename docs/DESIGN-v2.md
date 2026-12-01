@@ -300,7 +300,40 @@ A **call-in**, not a building's queue. Once the Counting House stands, the Payma
 
 **Who builds what.** This session builds the Lionguard's (the Colossus with stage 3, beside the Lion Knight) and the Tuskborn's (the Great Tusker). Each new people's builder builds its own after its base people lands. Shared needs land once, in the module that first needs them: a "seen by all" announcement (the Colossus, the Hand, the call-in), a fire tag on damage (the Tusker, Rowan), and items on a unit (Nell).
 
-## The target
+## Homages (design, 2026-11-30)
+
+The user, after the ultimates: "we can do the parody for more than just these ultimate units". So affectionate parody of classic RTS games is a deliberate layer across the whole game.
+
+**The hard rule:** parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice (`docs/lore/STYLE.md`); the joke is in the design. The "Echoes" column below is for us, never for the UI.
+
+### What each people already echoes, and what to add
+
+| People | Echoes already | Add (owner) |
+|---|---|---|
+| Lionguard | Red Alert's Allies (spy, commando, gadgets), Age of Empires walls and towers | **Chapel Friar** (Age of Empires monk; asymmetry session): chants at one foe for 6 s and it changes sides. Damage breaks the chant; champions, ultimates and monsters can't be turned. Counter: anything fast; friars are 40 hp. |
+| Tuskborn | Warcraft II's horde, Red Alert's Soviets (cheap mass, Tesla coil), Brood War swarm | **The Rout** (Total War morale; asymmetry session): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout. |
+| Thornwild | Warcraft III's night elves (hidden in trees, buildings that heal) | **Eat a Tree** (Warcraft III ancients; asymmetry session, with Old Rowan): a Stoneroot eats an adjacent tree to heal 40%. The tree is gone for good, so feeding thins the woods they hide in. |
+| Wellwrought | StarCraft II's pylons, Total Annihilation's commander | **The Drawer** (Command & Conquer harvester; Wellwrought builder): a slow construct that fills at ley stones and at the aether puddles a ley storm leaves behind, and walks it home to a Cistern. Their aether rides on it, so it's the thing to raid. |
+| Rimebound | Zerg creep, They Are Billions attrition | **The Speaker's Slap** (Dungeon Keeper; Rimebound builder): the Speaker can slap one of their own units: +50% speed for 5 s at the cost of 5% of its hp. A command, with a cooldown per unit. |
+| Free Companies | Company of Heroes and Red Alert 2 veterancy, Warcraft III heroes | **Squads** (Dawn of War and Kohan; Free Companies builder): Sellswords train as a squad of three that fights as one selection. A depleted squad refills for gold at any of their buildings or beside Nell. |
+
+### The map and neutrals (owner: map, routed by the coordinator)
+
+- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands.
+- **Wellwright ruins** (Red Alert 2 tech buildings). Neutral ruins that change hands by presence, like villages:
+  - the **Pumphouse** (+0.4 aether/s);
+  - the **Old Watchfire** (sight 14);
+  - the **Mending House** (allies within 5 tiles heal 2 hp/s).
+- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly.
+- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one.
+- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see.
+
+### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
+
+- **Acknowledgements when clicked too often**, in each people's own voice (STYLE.md), never quoting another game. A Serf: "My lord has a great many fingers." A Drudge: "Still here. Still a drudge." A Pale Hand: "…" (then, on the tenth click, "We are patient. You are not.").
+- **Codex field notes** that wink at the trick without naming it. On the Colossus: "The engineers say a thing this size takes a season. The serfs say it takes as many serfs as you've got."
+- **Tooltips that underplay**, as the house style already does. On the Great Tusker: "Mind the fire. It does."
+
 
 > **Red Alert's pace and personality, Supreme Commander's scale, a dark medieval world where magic is industry.**
 
