@@ -4,3 +4,4 @@ export { analyseMap, BANDS } from '../../src/mapFairness';
 export { loadMW } from '../../src/pixel/mw';
 export { MAPS } from '../../src/world/maps';
 export { ALL_FACTIONS } from '../../src/core/defs';
+export { SCENARIOS, TARGETS, scenarioSpec, aiSeats, judge } from '../../src/scenarios';

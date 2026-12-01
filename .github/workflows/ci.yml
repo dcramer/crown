@@ -57,6 +57,24 @@ jobs:
       - name: Draw-call ceiling, 600 units fighting at night
         run: node tools/perf-scene.mjs --swiftshader --night --secs 6 --max-draws 400
 
+  # The AI's idle gate (docs/AI.md, "Measuring it"): AI against AI, a turtle and a rush, two short games
+  # each in the Node sim, judged on idle workers and soldiers, the first soldier, banked gold and the supply cap.
+  ai-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: AI idle gate
+        run: npm run ai-gate
+
   # A Chrome player and a Firefox or Safari player share a lockstep match, so every determinism
   # check's hash sequence must match across engines (tools/determinism.mjs --engines). Runs beside
   # build-and-smoke on its own runner.

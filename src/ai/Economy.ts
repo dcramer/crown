@@ -32,6 +32,9 @@ export class Economy {
   /** Sites whose builder never got going (blocked, unreachable), and when: tried again after five minutes. */
   private badSpots = new Map<string, number>();
   private nextExpand = 0;
+  /** The vein gold is being saved for, and since when. */
+  private savingFor: Building | null = null;
+  private savingSince = 0;
   /** The nearest vein (or ley stone) a monster pack sits on, when that's the next one to take: the army clears it. */
   guarded: Building | null = null;
   /** Neutral veins and ley stones, and every seat of power (refreshed every few seconds). */
@@ -304,10 +307,10 @@ export class Economy {
     let rising = 0;
     for (const b of p.buildings) if (!b.dead && !b.built && b.key === k) rising++;
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === k) rising++;
-    if (k === 'hall' && (rising || this.ai.armySize() < 6 || p.gold < 3000)) return null;
+    if (k === 'hall' && (rising || p.gold < 1600)) return null;
     const food = this.bdef(k).food ?? 4;
     if (p.foodCap + rising * food >= 200 || rising >= 2) return null;
-    const head = 4 + this.producers().length * 3;
+    const head = 4 + this.producers().length * 4;
     return p.foodCap - p.foodUsed + rising * food < head ? k : null;
   }
 
@@ -366,7 +369,8 @@ export class Economy {
     this.seats = [];
     for (const e of this.g.entities) {
       if (!(e instanceof Building) || e.dead) continue;
-      if (e.team === NEUTRAL && e.key === 'goldmine') this.veins.push(e);
+      // (a spent vein stays on the map as a dead goldmine: nothing to claim there)
+      if (e.team === NEUTRAL && e.key === 'goldmine' && e.gold > 0) this.veins.push(e);
       else if (e.team === NEUTRAL && e.key === 'leystone') this.stones.push(e);
       else if (isSeat(e.key)) this.seats.push(e);
     }
@@ -408,7 +412,12 @@ export class Economy {
     const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
-    if (vein && p.gold - this.ai.plan.reserve() < cost && p.has('barracks')) this.reserve.gold += cost;
+    // (only once soldiers are coming, and only for a minute: a claim that keeps failing mustn't starve the army)
+    if (vein !== this.savingFor) {
+      this.savingFor = vein;
+      this.savingSince = g.time;
+    }
+    if (vein && p.gold - this.ai.plan.reserve() < cost && this.ai.armySize() >= 2 && g.time - this.savingSince < 60) this.reserve.gold += cost;
     if (vein && p.gold - this.ai.plan.reserve() >= cost && this.go('mineworks', vein)) {
       if (!home(vein)) {
         this.nextExpand = g.time + this.ai.level.expandEvery;

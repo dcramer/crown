@@ -1,6 +1,7 @@
 import '@fontsource/cinzel/600.css';
 import { installUiSounds } from './ui/dialogs';
 import { mountTitle, type RoomPreset } from './ui/title';
+import { scenario, scenarioSpec } from './scenarios';
 import { backLayer, clearLayers, layersOpen, pushLayer } from './ui/layer';
 import { boot, curtain, type Curtain } from './ui/curtain';
 import { chunks, noteStale, offerRefresh, warmChunks } from './ui/chunks';
@@ -42,7 +43,7 @@ const params = new URLSearchParams(location.search);
 // closes a dialog first (as Esc does), and in a battle asks before leaving.
 
 /** `replay`: watch a kept replay (src/replay/) from frame `at`. */
-type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number } };
+type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number }; watch?: string };
 type Screen = { to: 'title' } | Play | { to: 'room'; code: string; preset?: RoomPreset };
 /** Where a URL points: a screen, or a kept replay still to be fetched. */
 type Route = Screen | { to: 'replay'; id: number; at: number };
@@ -71,6 +72,7 @@ function urlFor(s: Screen) {
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
   if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
+  if (s.watch) return s.watch;
   const o = s.opts;
   // (with how many sides, so a reload plays the same match on a map for more than two)
   const n = o.sides && o.sides.length > 2 ? `&n=${o.sides.length}` : '';
@@ -84,6 +86,15 @@ function routeOf(q: URLSearchParams): Route | null {
     return ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' };
   }
   if (q.has('replay')) return { to: 'replay', id: Number(q.get('replay')), at: Number(q.get('at')) || 0 };
+  // an AI scenario sim (src/scenarios.ts), watched at speed: the very game tools/ai-report.mjs played
+  if (q.has('watch')) {
+    const sc = scenario(q.get('watch')!);
+    if (!sc) return { to: 'title' };
+    const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
+    const sp = scenarioSpec(sc, Number(q.get('i')) || 0, Number(q.get('seed0') ?? 100), 60, d);
+    const opts: GameOptions = { faction: sp.sides[0], enemyFaction: sp.sides[1], sides: sp.sides, difficulty: d, ai: sp.difficulties.map((x, i) => (sp.bots?.[i] ? null : x)), bots: sp.bots, alliances: sp.alliances, map: sp.map, seed: sp.seed, spectate: true, speed: Number(q.get('speed')) || 4 };
+    return { to: 'play', opts, watch: `?${q}` };
+  }
   if (q.has('play')) {
     const f = (q.get('f') as Faction) ?? 'crown';
     const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');

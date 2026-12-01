@@ -6,16 +6,73 @@ The AI is single-player only, but it runs in the sim. It uses `srand()`, `dmath`
 
 ## Measuring it
 
-`node tools/balance.mjs --idle` (or `/?sim=…&idle=1`) samples each side every 10 s (`src/simIdle.ts`) and reports:
+Every behaviour below is measured in the sim, headless and in Node, so a change to the AI can be checked in minutes.
 
+| What | Command |
+|---|---|
+| The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
+| The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle and rush, two 12-minute games each) |
+| Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
+| Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
+
+**The idle report** (`src/simIdle.ts`) samples each side every 10 s:
 - idle workers;
-- idle soldiers, not counting a deliberate hold;
-- the share of soldiers idle for more than 20 s;
+- soldiers truly idle, and soldiers holding on purpose (the guard at its post, a squad standing on a village or ruin to take it, recruits gathering to go out together, a people's own hold), as means and as shares of all soldiers;
+- the share of soldiers idle for more than 20 s outside a hold;
 - gold banked after minute 8;
-- the share of time at the supply cap;
+- the share of time at the supply cap, from minute 2 on (every side starts capped: four workers on a hall's four supply);
 - when the first soldier appears;
 - production buildings with nothing queued;
-- army and worker counts at minutes 6, 12, 18 and 24.
+- army and worker counts at minutes 6, 12, 18 and 24;
+- when the first contact, the champion and the ultimate came;
+- the AI's own cost in wall-clock time.
+
+`--trace` adds a line every 30 s per side on what it holds and what each AI group is doing. `--timeline` (in `ai-report.mjs`) adds a row per minute per side:
+- workers, busy and idle;
+- soldiers by state (idle, holding, moving, fighting, busy);
+- each group's mission;
+- gold banked and spent;
+- supply against the cap;
+- production uptime;
+- works and wells.
+
+**The scenarios** (`src/scenarios.ts`; game i cycles the AI through all six peoples):
+
+| Scenario | The opponent | The AI must |
+|---|---|---|
+| `duel` | another AI, on the Vale | not idle |
+| `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
+| `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
+| `rush` | two barracks and every soldier at the AI from minute 2.5, again and again | not idle, and not lose |
+| `expand` | a fast expander with a token army | not idle, and not lose |
+| `2v2` | two AIs, against an AI with a human-like (scripted) ally | not idle |
+| `ffa` | four AIs each for itself on the Crowned Ring | not idle |
+
+The scripted players (`src/core/StyleBot.ts`; the turtle and the wall began as the Thornwild session's idle check) play through commands, as a person does. A seat with a bot has no AI (`GameOptions.bots`).
+
+Each AI side passes when, over the whole game:
+- idle workers average at most 1.5;
+- at most 5% of soldier-samples have stood idle over 20 s outside a hold;
+- the first soldier comes by minute 3.5;
+- at most 1,200 gold is banked after minute 8 (the Wellwrought exempt);
+- at most 10% of the time is spent at the supply cap.
+
+These are the targets below with a little room for a single game's noise. `ai-report.mjs` prints one line per game and a verdict per scenario, and exits 1 on a failure.
+
+**Scenario baseline** (`node tools/ai-report.mjs`, 6 games each, 30 minutes, at 6461711 plus the harness):
+
+| Scenario | Games within the targets | What failed |
+|---|---|---|
+| turtle | 6 of 6 | |
+| wall | 6 of 6 | |
+| expand | 6 of 6 | |
+| duel | 5 of 6 | the Free Companies' first soldier at 3.7 min |
+| rush | 5 of 6 | the Wellwrought at their supply cap (wells are their supply) |
+| 2v2 | 3 of 6 | the Free Companies' first soldier; the Wellwrought's supply; soldiers idle over 20 s at 6–9% |
+| ffa | 1 of 6 | on the Ring: first soldiers at 3.5–3.9 min, idle workers 1.6–2.2, soldiers idle over 20 s at 6–7% |
+
+A beaten side (no seat of power) stops counting from the moment its seat falls.
 
 **Targets** (Normal, every people):
 - under 1 idle worker;
