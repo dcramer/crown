@@ -8,6 +8,7 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
+import { feedsFour } from './gags';
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
 import { rimeWall } from './rime';
@@ -707,7 +708,10 @@ function hornFarm(v: number): Pix {
 /** 32×(32+FARM_TOP) farm art for one of three variants. Reds are team colour. */
 export function farmSprite(f: Faction, variant: number): Pix {
   // (the Tuskborn draw six plots: with three, a base of goat pens repeated one hut and goat)
-  return f === 'crown' ? crownFarm(mod(variant, 6)) : hornFarm(mod(variant, 6));
+  const p = f === 'crown' ? crownFarm(mod(variant, 6)) : hornFarm(mod(variant, 6));
+  // (PARODY.md: the sign post with four notches: it feeds four)
+  feedsFour(p, 0, FARM_TOP + 29);
+  return p;
 }
 
 // ---------------------------------------------------------------------------

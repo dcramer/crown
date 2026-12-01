@@ -57,8 +57,30 @@ export interface DeterminismResult {
 }
 
 const HASH_EVERY = 60;
+/**
+ * Drawing must hand the sim back exactly what it found: every model root where it was (a shot leaves from a
+ * model's muzzle, so a root left snapped to the pixel grid made machines that draw at different rates drift,
+ * rarely and late; 9addae8). Every drawn frame below checks it, which catches that whole class of bug cheaply,
+ * where comparing hashes would need many minutes of drawing to see the drift.
+ */
+const drawLeaks = { frames: 0, first: null as number | null, what: '' };
+function drawChecked(g: Game) {
+  const before = g.entities.map((e) => [e, e.model.root.position.x, e.model.root.position.y, e.model.root.position.z] as const);
+  g.frame(Game.STEP);
+  drawLeaks.frames++;
+  if (drawLeaks.first !== null) return;
+  for (const [e, x, y, z] of before) {
+    const p = e.model.root.position;
+    if (p.x !== x || p.y !== y || p.z !== z) {
+      drawLeaks.first = g.frameNo;
+      drawLeaks.what = `${e.kind} ${e.id} moved from ${x},${y},${z} to ${p.x},${p.y},${p.z}`;
+      console.error(`[determinism] drawing moved a model root at frame ${g.frameNo}: ${drawLeaks.what}`);
+      return;
+    }
+  }
+}
 /** A drawn run draws a frame every `n` steps, as the frame loop does between them (sparingly: drawing is slow in CI). */
-const drawEvery = (n: number) => (g: Game) => g.frameNo % n === 3 && g.frame(Game.STEP);
+const drawEvery = (n: number) => (g: Game) => g.frameNo % n === 3 && drawChecked(g);
 
 async function play(host: HTMLElement, opts: GameOptions, frames: number, drive: (g: Game) => void, record: boolean, status: (s: string) => void, setup?: (g: Game) => void): Promise<Run & { log: Stamped[] }> {
   const t0 = performance.now();
@@ -275,7 +297,14 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+      name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
+      ok: drawLeaks.frames > 0 && drawLeaks.first === null,
+      frames: drawn.hashes.length * HASH_EVERY,
+      firstMismatch: drawLeaks.first,
+      a: strip(drawn),
+      b: strip(drawn),
+    }];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

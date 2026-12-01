@@ -18,6 +18,7 @@ import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { HEARTH_DARK } from './hero/horn';
+import { FLAME } from './hero/gags';
 import { bayer } from './palette';
 import { PPU } from '../render/Renderer';
 
@@ -51,7 +52,7 @@ const WARM = 1,
   HEARTH = 4,
   WISP = 5;
 /** The hero art's lamplight (also its gold, told apart by shape below), its pale window glint, the Thornwild's hearth. */
-const LAMP = new Set([0xe8c560, 0xfff0b0, 0xe0a048]);
+const LAMP = new Set<number>([0xe8c560, 0xfff0b0, 0xe0a048, ...FLAME]);
 /** Bone white is a flame's or forge's core only where it touches lamplight. */
 const CORE = 0xf4f4f4;
 /** The Thornwild's wisp-lantern glass, wild and team-painted (hero/wild.ts wisp()). */

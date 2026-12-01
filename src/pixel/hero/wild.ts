@@ -7,6 +7,7 @@
  * `size*16` wide, `size*16 + top` tall. Team colour is the placeholder ramp (TK): a ribbon or a
  * painted wisp-lantern, never a whole roof. These skip weather.ts (they are drawn grim already).
  */
+import { feedsFour, goldSlot, sporePuff } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2, vnoise } from '../Pix';
@@ -292,6 +293,7 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
   wisp(p, cx + 15, crY + 12, true);
   if (grand >= 1) wisp(p, cx - 4, crY + 16);
   ribbon(p, cx + 9, crY + 15, 7);
+  goldSlot(p, S / 2 + 5, F + S - 14);
 }
 
 // ---------------------------------------------------------------------------
@@ -652,6 +654,7 @@ function rotGarden(p: Pix, F: number, S: number) {
     }
   });
   ribbon(p, 4, F + 4, 6);
+  sporePuff(p, 14, F + 9);
 }
 
 function moonwell(p: Pix, F: number, S: number) {
@@ -744,6 +747,7 @@ function berryBower(p: Pix, F: number, S: number) {
   basket(p, 15, F + 22, 1);
   bush(p, S - 9, F + 29, 6, 156);
   ribbon(p, S - 4, F - 2, 6);
+  feedsFour(p, S - 10, F + S - 2);
 }
 
 function grove(p: Pix, F: number, S: number) {

@@ -5,6 +5,7 @@
  * Every draw function works in canvas pixels; `F` is the y of the footprint's top
  * row (= the hero's `top`), so `F + n` is n pixels into the footprint.
  */
+import { goldSlot, roofFire } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { box, roof, windowPx } from '../hero';
@@ -523,6 +524,8 @@ function hall(p: Pix, F: number) {
   barrel(p, 36, F + 52);
   crate(p, 56, F + 56);
   hay(p, 0, F + 58, 8, 5);
+  // (PARODY.md: the slot where the gold goes in by the neat load)
+  goldSlot(p, 34, 64);
 }
 
 /** Keep: a squared stone donjon behind a crenellated curtain wall and gatehouse, one round corner tower. */
@@ -1156,6 +1159,8 @@ function workshop(p: Pix, F: number) {
   crate(p, 36, F + 38, 7);
   crate(p, 41, F + 41, 6);
   barrel(p, 18, F + 39);
+  // (PARODY.md: the workshop's small fire that never goes out)
+  roofFire(p, 12, 9);
 }
 
 function chapel(p: Pix, F: number) {
