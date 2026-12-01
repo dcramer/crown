@@ -57,7 +57,7 @@ const LX = -0.55,
  * in front: where one overlaps another, the one behind falls into a crevice line. The silhouette
  * is inked; the foot sinks a step into shade.
  */
-export function rockHeap(p: Pix, boulders: Boulder[], bias = 0) {
+export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK) {
   const q = new Pix(p.w, p.h);
   // the heap as one dome: its right and lower flanks fall into shade whatever each stone does
   const X0 = Math.min(...boulders.map((b) => b[0] - b[2])),
@@ -128,7 +128,7 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0) {
       // the foot of the heap sinks into shade
       else if (!q.has(x, y + 1) || !q.has(x, y + 2)) o.set(x, y, ROCK[Math.min(1, t)]);
     }
-  o.outline(INK);
+  o.outline(edge);
   p.blit(o, 0, 0);
 }
 

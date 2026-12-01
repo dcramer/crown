@@ -36,7 +36,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gp
 async function open(path) {
   const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   p.on('pageerror', (e) => console.error('pageerror:', e.message));
-  await p.goto(base + path);
+  await p.goto(base + path + (path.includes('seed=') ? '' : '&seed=7'));
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 90000 });
   await p.evaluate(() => {
     game.revealMap(true);
@@ -187,6 +187,46 @@ if (want('neutral')) {
   items.push({ key: 'mineworks', faction: 'horn', team: 0, name: 'mineworks-horn' }, { key: 'mineworks', faction: 'wild', team: 0, name: 'mineworks-wild' }, { key: 'mineworks', faction: 'well', team: 0, name: 'mineworks-well' }, { key: 'mineworks', faction: 'rime', team: 0, name: 'mineworks-rime' }, { key: 'mineworks', faction: 'coin', team: 0, name: 'mineworks-coin' });
   await layout(p, items);
   await shoot(p, 'neutral', await views(p));
+  await p.close();
+}
+
+// a forest edge near the start on each terrain theme, with a few soldiers among the trees
+for (const map of ['vale', 'winter', 'march', 'waste', 'tithe']) {
+  if (!want('terrain-' + map) && !(only === 'terrain')) continue;
+  const p = await open(`/?play=1&f=crown&e=horn&d=easy&map=${map}`);
+  await p.evaluate(() => {
+    const g = game,
+      me = g.players[g.localTeam];
+    const hall = me.buildings.find((b) => b.key === 'hall') ?? me.buildings[0];
+    let best = null;
+    for (let tz = hall.tz - 30; tz < hall.tz + 30; tz += 2)
+      for (let tx = hall.tx - 30; tx < hall.tx + 30; tx += 2) {
+        let trees = 0,
+          free = 0;
+        for (let z = 0; z < 12; z++) for (let x = 0; x < 20; x++) g.map.hasTree(tx + x, tz + z) ? trees++ : g.map.landFree(tx + x, tz + z) && free++;
+        const score = Math.min(trees, free) - Math.hypot(tx - hall.tx, tz - hall.tz) * 0.5;
+        if (!best || score > best.score) best = { tx, tz, score };
+      }
+    const cx = (best.tx + 10) * 2,
+      cz = (best.tz + 6) * 2;
+    // soldiers on the open tiles nearest the middle
+    let n = 0;
+    for (let r = 0; r < 8 && n < 4; r++)
+      for (let dx = -r; dx <= r && n < 4; dx++) {
+        const tx = best.tx + 10 + dx,
+          tz = best.tz + 6 + r - 2;
+        if (g.map.landFree(tx, tz)) {
+          g.spawnUnit(['melee', 'worker', 'ranged', 'cavalry'][n], 0, 'crown', tx * 2 + 1, tz * 2 + 1, 0)?.command?.({ type: 'standGround' });
+          n++;
+        }
+      }
+    g.simulate(0.4);
+    g.setPaused(true);
+    g.rig.jumpTo(cx, cz);
+  });
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: `${out}/terrain-${map}.png` });
+  console.log(`${out}/terrain-${map}.png`);
   await p.close();
 }
 
