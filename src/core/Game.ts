@@ -93,6 +93,8 @@ export interface HudLike {
   /** `watch`: the match goes on without this player, who may stay and watch it. */
   showEnd(won: boolean, watch?: boolean): void;
   update(dt: number): void;
+  /** A side pinged the map (a `ping` command): presentation only, never read back by the sim. */
+  ping?(team: Team, x: number, z: number): void;
 }
 
 export class Game {

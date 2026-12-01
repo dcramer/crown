@@ -43,7 +43,8 @@ export type SoundName =
   | 'uiBack'
   | 'parchment'
   | 'bird'
-  | 'thunder';
+  | 'thunder'
+  | 'ping';
 
 /**
  * How often each battlefield sound may fire (per second, with a burst allowance). Two hundred
@@ -602,6 +603,11 @@ export class Sound {
           T(0.18, 440, 440, 0.7, 'sawtooth', { rev: true, attack: 0.03, at: 0.52 });
           T(0.1, 220, 220, 1.2, 'sawtooth', { rev: true, attack: 0.05 });
         }
+        break;
+      case 'ping':
+        // an ally's mark: two light strikes on a small bell
+        T(0.07, 1320, 1320, 0.28, 'triangle');
+        T(0.06, 1760, 1760, 0.35, 'triangle', { at: 0.1 });
         break;
       case 'coin':
         T(0.06, 1800 * p, 1800 * p, 0.08, 'triangle');

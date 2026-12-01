@@ -160,6 +160,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const byFrameT = new Map<number, Stamped[]>();
   for (const s of recT.log) byFrameT.get(s.f)?.push(s) ?? byFrameT.set(s.f, [s]);
   const repT = await play(host, { ...twos, localTeam: 3 }, frames, (g) => byFrameT.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('two against two: replaying'));
+  // 1b'': the same log with every side pinging through it: a ping is presentation only (src/ui/Pings.ts)
+  const pingT = await play(host, { ...twos, localTeam: 0 }, frames, (g) => {
+    byFrameT.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c));
+    if (g.frameNo % 240 === 7) for (const t of [0, 1, 2, 3] as Team[]) g.apply(t, { k: 'ping', x: 60 + t * 40, z: 128 });
+  }, false, say('two against two: with pings'));
   // 1c: a staged fight where hiding matters: Thornwild archers and Briarkin wait in a wood, Lionguard soldiers
   // march in. Both runs stage it alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
@@ -325,7 +330,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,
