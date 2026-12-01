@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
+import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
@@ -324,7 +324,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'staff' }>;
     const b = o.target;
     const g = this.game;
-    if (b.dead || !b.built || b.team !== this.team || !b.def.crew) return this.idle();
+    if (!this.isWorker || b.dead || !b.built || b.team !== this.team || !b.def.crew) return this.idle();
     if (b.inside >= b.def.crew) {
       if (this.team === g.localTeam) g.notify(this.team as Team, `The ${b.name} is fully crewed`, 'warn');
       return this.idle();
@@ -365,7 +365,7 @@ export class Unit extends Entity {
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== 2) {
-      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
+      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
       if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
         this.command({ type: 'move', x: home.cx, z: home.cz + home.size });
         return;
@@ -404,6 +404,8 @@ export class Unit extends Entity {
   ejectFrom(b: Building) {
     if (this.inside !== b) return;
     this.inside = null;
+    // a crew member leaving its works frees a place in the crew
+    if (b.def.crew) b.inside = Math.max(0, b.inside - 1);
     const spot = this.game.freeTileNear(b, this.def.domain, this.pos);
     if (spot) {
       this.pos.set(spot.x, this.groundY(spot.x, spot.z), spot.z);
@@ -905,6 +907,8 @@ export class Unit extends Entity {
         this.idle();
         if (this.team === this.game.localTeam) this.game.say(this, 'workDone');
       }
+    } else if (this.order.type === 'staff') {
+      // a crew member stays inside until released (or the works falls)
     } else {
       this.ejectFrom(b);
     }
@@ -1261,21 +1265,8 @@ export class Unit extends Entity {
   sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
-    if (false as boolean) {
-      this.game.map.heightAt(this.pos.x, this.pos.z);
-      nrm.set(0, 1, 0);
-      const e = 0.8;
-      const m = this.game.map;
-      nrm.set(m.heightAt(this.pos.x - e, this.pos.z) - m.heightAt(this.pos.x + e, this.pos.z), 2 * e, m.heightAt(this.pos.x, this.pos.z - e) - m.heightAt(this.pos.x, this.pos.z + e)).normalize();
-      q1.setFromUnitVectors(UP, nrm);
-      q2.setFromAxisAngle(UP, this.heading);
-      q1.multiply(q2);
-      if (dt === 0) this.tilt.copy(q1);
-      else this.tilt.slerp(q1, Math.min(1, dt * 8));
-      root.quaternion.copy(this.tilt);
-    } else {
-      root.rotation.set(0, this.heading, 0);
-    }
+    root.rotation.set(0, this.heading, 0);
+
     const sea = this.def.domain === 'sea';
     this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
     this.anim.carry = this.carry;

@@ -825,6 +825,7 @@ export class HUD {
   }
 
   private setSpeed(s: number) {
+    if (this.game.opts.online) return; // a networked match runs at one speed for everyone
     this.game.speed = s;
     this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
   }
@@ -836,17 +837,20 @@ export class HUD {
 
   private buildMenu() {
     const el = h('div', 'modal hidden');
+    const online = this.game.opts.online;
     el.innerHTML = `<div class="panel game-menu"><h2>Game Menu</h2>
       <button data-a="resume" class="primary">Return to Game</button>
       <div class="menu-group">
-      <button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>
+      ${online ? '' : '<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>'}
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
       <button data-a="help">Field Manual</button>
+      <button data-a="codex">Codex</button>
+      <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
-      <button data-a="restart" class="danger">Restart Battle</button>
+      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -875,11 +879,28 @@ export class HUD {
           case 'settings':
             openSettings();
             break;
+          case 'codex':
+            void import('./codex').then((m) => m.openCodex({}, { faction: this.me.faction }));
+            break;
+          case 'about':
+            void import('./about').then((m) => m.openAbout());
+            break;
           case 'restart':
             confirmDialog('Restart the battle?', 'Restart', () => location.reload());
             break;
+          case 'surrender':
+            confirmDialog('Yield the field? Your side is beaten at once.', 'Surrender', () => {
+              g.issue({ k: 'surrender' });
+              this.toggleMenu();
+            });
+            break;
           case 'quit':
-            confirmDialog('Leave the battle for the main menu?', 'Quit', () => (location.href = location.pathname));
+            confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
+              if (!online) return void (location.href = location.pathname);
+              // give the surrender a moment to reach the host before the link closes
+              g.issue({ k: 'surrender' });
+              setTimeout(() => (location.href = location.pathname), 400);
+            });
             break;
         }
       };
@@ -914,6 +935,8 @@ export class HUD {
   showEnd(won: boolean) {
     const g = this.game;
     const [a, b] = g.players;
+    const me = g.players[g.localTeam],
+      foe = g.players[1 - g.localTeam];
     const rows: [string, number, number][] = [
       ['Troops mustered', a.stats.unitsTrained, b.stats.unitsTrained],
       ['Troops lost', a.stats.unitsLost, b.stats.unitsLost],
@@ -926,7 +949,7 @@ export class HUD {
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${FACTIONS[b.faction].name} are broken.` : `${FACTIONS[a.faction].name} have fallen.`} ${won ? ENDINGS[a.faction].victory : ENDINGS[a.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}` : `${FACTIONS[me.faction].name} have fallen.`} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
       <table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
       ${rows.map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`).join('')}
       </table><div class="row"><button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
@@ -1110,7 +1133,7 @@ function nameOf(f: Faction, k: string) {
   return BUILDING_NAMES[f][k as BuildingKey];
 }
 
-function researchGlyph(k: ResearchKey, f: Faction) {
+export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1122,7 +1145,7 @@ function researchGlyph(k: ResearchKey, f: Faction) {
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
-function researchDesc(k: ResearchKey) {
+export function researchDesc(k: ResearchKey) {
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
   if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
@@ -1134,17 +1157,21 @@ function researchDesc(k: ResearchKey) {
   return 'Teaches casters a new spell.';
 }
 
-function buildingDesc(k: BuildingKey, f: Faction) {
+export function buildingDesc(k: BuildingKey, f: Faction) {
+  // numbers come from the data, so the text can't drift from the balance
+  const mw = buildingDef(f, 'mineworks'),
+    lw = buildingDef(f, 'leywell');
+  const tax = buildingDef(f, 'hall').tax ?? 0;
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four soldiers (+4 supply).',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
-    leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
+    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
+    leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
-    hall: 'Seat of power: levies 6 gold a second in tolls. Trains workers.',
+    hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
     lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
@@ -1163,7 +1190,7 @@ function buildingDesc(k: BuildingKey, f: Faction) {
   };
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
-      hall: 'Seat of the wood: levies 6 gold a second. Trains Seedtenders and the Green Warden.',
+      hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
       farm: 'Feeds four.',
     };

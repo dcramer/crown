@@ -6,7 +6,7 @@
  */
 import { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { GROVE, buildingDef, type BuildingKey } from '../core/defs';
+import { isSeat, GROVE, buildingDef, type BuildingKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { N, TILE, tc, toTile } from '../world/GameMap';
@@ -95,7 +95,7 @@ export class WildPlan {
     const foe = g.players[1 - p.team];
     const sites = g.entities
       .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === 2)))
-      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foe.buildings.some((b) => !b.dead && (b.def.weapon || b.key === 'hall' || b.key === 'keep' || b.key === 'castle') && b.distTo(s.cx, s.cz) < 30))
+      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foe.buildings.some((b) => !b.dead && (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30))
       .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
     for (const s of sites) {
       if (grovesAt(g, p.team, s) >= GROVE.perSite) continue;

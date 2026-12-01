@@ -71,6 +71,20 @@ async function look(x, z) {
   }, [x, z]);
 }
 
+/** Select a worker who is out in the field, running the clock until one comes out of a building. */
+async function selectFreeWorker() {
+  for (let t = 0; t < 90; t += 2) {
+    const ok = await ev(() => {
+      const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead && u.order.type !== 'build');
+      if (u) window.hud.input.setSelection([u]);
+      return !!u;
+    });
+    if (ok) return true;
+    await ev(() => window.game.simulate(2));
+  }
+  return false;
+}
+
 /** Right-click an entity on screen: centre on it, find a pixel where it is what the cursor picks. */
 async function rightClickOn(getter) {
   const at = await ev(`(() => { const e = (${getter})(); return e && { x: e.pos.x, z: e.pos.z }; })()`);
@@ -152,19 +166,19 @@ if (!(await until('staff', 120, 2, async () => {
 
 // 5. ley well: another worker right-clicks the ley stones
 await expectStep('ley');
-const ley = await ev(() => {
-  const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead);
-  window.hud.input.setSelection([u]);
-});
+if (!(await selectFreeWorker())) fail('no worker came free for the ley well');
 if (!(await rightClickOn('() => window.tutorial.ley'))) fail('could not find the ley stones on screen');
 if (!(await until('ley', 120))) fail('ley step did not advance');
 
 // 6. farm and barracks: the Build button glows; the buildings are placed by order
 await expectStep('base');
-await ev(() => {
-  const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead);
-  window.hud.input.setSelection([u]);
-});
+// every worker is inside a building now (two crew the home works, one the new, one raises the well):
+// the card says so and lights the hall's Train button
+await frames(3);
+const hint = await ev(() => ({ hint: !!document.querySelector('.tut-card .tut-hint'), busy: !window.game.players[0].units.some((u) => u.isWorker && !u.hidden && !u.dead) }));
+if (hint.busy && !hint.hint) fail('with every worker busy, the card should say how to get another');
+if (hint.busy) log('  every worker busy: the card says to train another');
+if (!(await selectFreeWorker())) fail('no worker came free for the farm and barracks');
 await page.waitForTimeout(400);
 const glowBuild = await ev(() => !!document.querySelector('.cmd.tut-glow[data-cmd="Build Basic Structure"]'));
 if (!glowBuild) fail('Build Basic Structure should glow');
@@ -192,7 +206,8 @@ await ev(() => {
   const b = spot('barracks', 3, [a]);
   // player actions go through commands, as the HUD's would (AGENTS.md)
   g.issue({ k: 'order', u: [ws[0].id], o: { type: 'build', key: 'farm', tx: a.tx, tz: a.tz } });
-  g.issue({ k: 'order', u: [(ws[1] ?? ws[0]).id], o: { type: 'build', key: 'barracks', tx: b.tx, tz: b.tz } });
+  // one worker free: it raises the barracks after the farm (a shift-queued order)
+  g.issue({ k: 'order', u: [(ws[1] ?? ws[0]).id], o: { type: 'build', key: 'barracks', tx: b.tx, tz: b.tz }, ...(ws[1] ? {} : { q: 1 }) });
 });
 if (!(await until('base', 60))) fail('base step did not advance');
 

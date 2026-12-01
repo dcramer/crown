@@ -1211,23 +1211,37 @@ function chapel(p: Pix, F: number) {
 function refinery(p: Pix, F: number) {
   // Oil refinery: a great riveted storage tank, a distilling column and a pump house.
   yard(p, 0, F + 34, 48, 14, 7);
-  // the tank
+  // the store: a great timber vat of staves bound in iron hoops, pitch-stained, a plank lid
+  // (a polished steel cylinder looked a world away from the rest of the kingdom)
   layer(p, (q) => {
-    q.rect(22, F - 2, 24, 38, K.l);
-    q.ellipse(34, F - 2, 12, 4, C.stoneLit);
+    for (let x = 22; x < 46; x++) {
+      const u = (x - 22) / 24;
+      // staves: two tones alternating, lit on the left of the barrel, shaded on the right
+      const stave = Math.floor((x - 22) / 3) & 1;
+      const base = u < 0.3 ? K.wood : u > 0.7 ? K.woodDeep : stave ? K.woodDk : K.wood;
+      for (let y = F - 1; y < F + 36; y++) q.set(x, y, (x - 22) % 3 === 0 && u > 0.08 ? K.woodDeep : base);
+    }
+    q.ellipse(34, F - 2, 12, 4, K.woodDk);
   });
-  cylinder(p, 22, F - 6, 24, 42);
-  p.ellipse(34, F - 2, 9, 2.5, K.l);
-  p.ellipse(34, F - 2, 6, 1.5, C.stoneLit);
-  for (const y of [F + 8, F + 20]) {
-    p.rect(23, y, 22, 1, K.m);
-    for (let x = 24; x < 45; x += 3) p.set(x, y - 1, K.d);
+  // the lid: planks across the top, lit at the back rim
+  for (let x = 24; x < 45; x++) p.set(x, F - 4, K.wood);
+  for (let x = 25; x < 44; x += 4) p.rect(x, F - 4, 1, 4, K.woodDeep);
+  // iron hoops, and pitch running down from the lid
+  for (const y of [F + 2, F + 18, F + 31]) {
+    p.rect(22, y, 24, 2, K.d);
+    p.rect(22, y, 24, 1, K.m);
   }
-  // team band
-  p.rect(23, F + 12, 22, 4, C.roof);
-  p.rect(23, F + 12, 22, 1, C.roofLit);
-  p.rect(23, F + 15, 22, 1, C.roofDk);
-  p.rect(33, F + 13, 2, 2, K.gold);
+  for (const [x, len] of [
+    [27, 9],
+    [31, 5],
+    [38, 12],
+  ])
+    for (let k = 0; k < len; k++) p.set(x + (k > len / 2 ? 1 : 0), F - 1 + k, 0x2a2018);
+  // the owner's colours painted round the vat between the hoops
+  p.rect(22, F + 9, 24, 4, C.roof);
+  p.rect(22, F + 9, 24, 1, C.roofLit);
+  p.rect(22, F + 12, 24, 1, C.roofDk);
+  p.rect(33, F + 10, 2, 2, K.gold);
   // ladder up the tank
   for (let y = F; y < F + 34; y += 3) p.rect(41, y, 3, 1, K.d);
   p.rect(41, F, 1, 34, K.d);

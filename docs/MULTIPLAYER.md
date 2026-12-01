@@ -1,0 +1,98 @@
+# Online play
+
+Crown's multiplayer copies the architecture of slag (`~/src/slag`, `docs/NETCODE.md` there), which works well. This page summarises slag's design, says how Crown maps onto it and where it differs, and explains how to run, test and deploy it.
+
+## slag's design, in brief
+
+- **A room is its URL.** Everyone who opens `/r/<CODE>` is in the same room. There is no matchmaking (slag adds a public lobby list on top).
+- **Transport: WebRTC data channels in a star around the host.** The host is the member with the lowest join order. Guests link only to the host. Each link has a reliable ordered channel and an unreliable one.
+- **Signaling is serverless.** Small Next.js route handlers on Vercel (`POST /api/net/<op>`: join, beat, poll, signal, members, gone, leave) keep presence and handshake mailboxes in Redis. Redis comes from the Vercel Marketplace (Upstash, free tier, REST API). Local dev uses an in-memory store behind the same handlers. A handshake costs one offer and one answer, each carrying all its ICE candidates (no trickle). Once links are up, the API sees only a 20 s heartbeat.
+- **Authority: host-sequenced lockstep.** The sim is a pure function of `(seed, inputs)`. Every machine runs the whole match. The host stamps everyone's inputs into per-frame bundles and sends them out. Guests apply bundles strictly in frame order. Nothing but inputs and sequenced actions crosses the wire, except snapshots for joins, resyncs and host migration.
+- **Tick rate and input delay.** 60 Hz ticks, driven by a worker timer so a hidden tab keeps ticking. The host plays with zero input delay. Guests predict (rollback and re-simulate, which matters for a platformer). A per-guest jitter buffer keeps guest frames arriving just in time.
+- **Desync detection.** Every 60 frames each guest sends an FNV-1a hash of its state; the host compares. On a mismatch the host sends that guest a full snapshot, backing off up to 30 s if it keeps drifting.
+- **Determinism discipline.** A seeded RNG in the sim. No wall clock, timers or DOM in deterministic code, enforced by lint. Transcendental `Math` functions are replaced by fdlibm ports (`dmath.ts`), because they differ between browser engines.
+- **Disconnects.** 2.5 s of silence means a peer is suspect. A guest keeps its seat for a 5 s grace, then is marked `away`, then dropped after 40 s. When the host dies, each guest elects the next-lowest order on its own, links to it, and the new host resumes from the furthest snapshot. Fencing and store checks prevent split brain.
+- **Testing.** Unit tests over a fake RTC network and clock, plus `pnpm online-test`: real WebRTC between headless Chromium pages against the real routes, with crashes, migrations and latency.
+
+## How Crown maps onto it
+
+| | slag | Crown |
+|---|---|---|
+| Room | `/r/<CODE>` | `/?room=<CODE>` (static site at the root, so no rewrite needed) |
+| Transport | WebRTC star, `rel` + `rt` channels | WebRTC star, one reliable ordered channel (`src/net/transport.ts`) |
+| Signaling | Next route handlers + Upstash | A Vercel Function (`api/net/[op].ts`) + Upstash; the same handlers run as Vite dev/preview middleware on an in-memory store (`src/net/server/`) |
+| Per-frame data | every player's input bits, every frame | only **commands** (move, attack, build, train, …): an RTS player acts a few times a second, not every frame |
+| Authority | host-sequenced lockstep | the same: the host stamps commands with a frame and bundles them (`src/net/session.ts`) |
+| Prediction | rollback for the guest's own runner | none: a guest simulates only frames a bundle has covered, so its orders take a round trip. Fine for an RTS |
+| Tick | 60 Hz, worker timer when hidden | 60 Hz (`Game.STEP`), worker timer when hidden |
+| Desync | hashes every 60 frames → snapshot resync | hashes every 60 frames → the match ends for everyone. Crown can't snapshot its Three.js-backed entities yet |
+| Disconnect | grace, away, drop; host migration | silence pauses everyone, a minute later the player surrenders and the rest play on; losing the host ends the match (no migration yet) |
+| Players | up to 8 plus watchers | up to 8 in the protocol and lobby; the lobby offers as many seats as the game holds (`Game.MAX_SIDES`) |
+
+### The pieces
+
+```
+browser ── WebRTC data channel ── host browser        commands, bundles, hashes
+   └───── POST /api/net/<op> ── Redis (Upstash)      finding the host, the handshake, a heartbeat
+
+src/core/rng.ts          the sim's seeded random stream
+src/core/Commands.ts     the command layer: serialisable player actions, applyCommand, validCommand
+src/core/ScriptBot.ts    a scripted player that acts only through commands (tests)
+src/determinism.ts       /?determinism=<min>: replay a command log, AI vs AI; tools/determinism.mjs
+src/net/signal-protocol.ts  wire types and limits shared with the server
+src/net/server/          handlers.ts (one function per op, plus the HTTP edge), store.ts (Upstash REST, in-memory)
+src/net/transport.ts     WebRtcTransport, BroadcastTransport (&net=bc: tabs of one browser, no server)
+src/net/session.ts       NetSession: lobby, lockstep, hashes, pause and drop
+src/ui/Lobby.ts          the room screen
+api/net/[op].ts          the Vercel Function
+tools/online-test.mjs    a whole match between headless browsers over real WebRTC
+```
+
+### Determinism in Crown
+
+- **Randomness.** Everything that changes game state draws from `srand()` (`src/core/rng.ts`), seeded by `GameOptions.seed`: the AI, damage rolls, crates, storms, critters, wander, where shots land and the Thornwild's groves. Purely visual randomness keeps `Math.random()`: sparks, debris, voice lines, farm facing, lightning. The split matters because visual code often runs only when the local player can *see* something, and two players see different things. A sim draw inside `if (isVisible(…))` would desync. Building `aimPoint` takes the random source as an argument for this reason: projectiles pass `srand`, effects use the default.
+- **Sight.** The drawn fog is this machine's alone. Single player makes the local player's soldiers target only what the local fog shows. In a networked game (`GameOptions.online`), `Game` keeps a per-side vision grid on the sim clock, and every side's soldiers target by their own side's sight.
+- **Clock.** Lockstep play steps in fixed `Game.STEP` (1/60 s) ticks counted by `game.frameNo`. Single player still steps by the frame's real `dt`, so its feel is unchanged. The headless runs (`simulate`, the determinism check) use fixed steps. No game logic reads the wall clock (`performance.now` is used only for voice throttling, terrain paint budgets and frame timing).
+- **Ids.** Entities are numbered from 1 in every game (`resetEntityIds`), and commands name entities by id.
+- **Commands.** Input, the HUD and the war table never call a unit's or building's mutating methods. They build a `Command` and call `game.issue`. Single player applies it at once. A networked game sends it to the host, which applies it on every machine at the frame it stamps. `smartOrder` remembers the orders it just gave, because in a networked game `u.order` doesn't change until the command lands.
+- **The hash.** `Game.stateHash()` is FNV-1a over the frame, the RNG state, every side's treasury and every entity's id, team, health, position, heading, order and queue, exact to the bit.
+- **Not covered yet.** Cross-engine float differences. `Math.sin/cos/atan2/hypot/exp` are implementation-approximated, and Crown's sim uses them freely. Chrome against Chrome is safe; Chrome against Firefox or Safari *may* desync, and the hash check will end that match rather than let it drift. The fix is slag's: port fdlibm (`slag/src/core/dmath.ts`) and ban the `Math` functions in sim code.
+
+### The lockstep, concretely
+
+- The host runs at real time in fixed steps, catching up at most 8 steps per frame. For each step it applies the commands that arrived since the last one, stamped with that frame, then steps. After each update it sends every guest `{t:'b', f, c}`: "frames up to `f` are final, with these commands".
+- A guest simulates frame `f` only once a bundle has covered it. It keeps a frame or two of slack, catches up faster when it's further behind, and acks its frame ten times a second. The host stops if it gets 3 s ahead of the slowest guest.
+- A guest's commands go to the host as soon as they're given (`{t:'c'}`). The host stamps them for that guest's own side, whatever they claim. `validCommand` is the trust boundary: nothing a peer sends can throw. `applyCommand` ignores commands naming another side's entities.
+- Every 60 frames each guest sends its state hash (`{t:'h'}`). The host compares it with its own; a mismatch ends the match for everyone and logs both hashes.
+- Everyone pings every 500 ms. A player silent for 2.5 s pauses the match (a banner says who and for how long). After 60 s the host sequences a `surrender` for that side, so every machine drops it at the same frame. A guest that hears nothing from the host for 60 s declares the match over.
+- Surrender (game menu) is a command like any other. Quitting surrenders first.
+
+## Running it
+
+- `npm run dev` serves the game and the signaling API on an in-memory store. Open the game, choose **Multiplayer → Create a Game**, and send the link (or the five-character code) to the others. They choose **Multiplayer → Join**, or just open the link.
+- `?room=<CODE>&net=bc` skips the server: tabs of one browser talk over BroadcastChannel.
+- `&bot=1` hands this machine's side to the scripted player.
+
+## Testing
+
+- `node tools/determinism.mjs [--minutes 5] [--seed N]` needs a server on `:5206`. It plays a game with two scripted players acting only through commands, records the command log, and replays the log alone on the same seed. It also plays AI against AI twice for twice as long. It compares state hashes every second. Putting `Math.random()` back into the damage roll makes it fail (checked).
+- `node tools/online-test.mjs [--minutes 5] [--players N] [--drop]` runs a real networked match between headless Chromium pages over WebRTC, through the dev server's signaling API. Each side is a scripted player. The host's own hash check runs throughout, and at the end the script compares every per-second hash the pages share. `--drop` closes a guest a minute in, and checks the rest wait for it and then play on.
+
+## Deploying
+
+The game stays a static Vite build at the site root. The only server part is the signaling function.
+
+1. **The function.** `api/net/[op].ts` is a Vercel Function (Node runtime, Web `Request`/`Response`). Vercel builds anything in `api/` alongside a Vite site with no configuration, so `/api/net/join` and friends just work on the same origin.
+2. **The store.** In Vercel, go to the project's **Storage** tab, connect an **Upstash Redis** store from the Marketplace, enable it for Production and Preview, and redeploy. The integration sets `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`; either pair works). Without a store, every op answers `503 unconfigured` and the lobby says online play is unavailable. Single player is unaffected.
+3. **TURN (optional).** Public STUN (Google, Cloudflare) is built in. Roughly 10–20% of player pairs sit behind NATs that need a relay. Set `CROWN_ICE_SERVERS` to a JSON array of `RTCIceServer`, e.g. `[{"urls":"turn:turn.example:3478","username":"u","credential":"c"}]`. It reaches every browser, so use credentials meant for that.
+4. **Budget.** Each op is one or two Redis pipelines. A joining guest polls twice a second until linked (a few seconds). A host polls once a second for the whole match, so a late guest or a reconnect is admitted quickly. Everyone beats every 20 s. A two-player hour is roughly 3,600 host polls plus a few hundred other commands, well inside Upstash's free 500K commands a month for casual play. To stretch it, slow the host's poll once the match has started.
+
+Keys: `crown:<ROOM>:n` (join counter), `crown:<ROOM>:m` (members by join order), `crown:<ROOM>:p:<peer>` (liveness, 50 s), `crown:<ROOM>:b:<peer>` (handshake mailbox, 30 s). Everything expires by itself.
+
+## Next steps
+
+- **Cross-engine determinism:** port slag's `dmath.ts` and ban the transcendental `Math` functions in sim code.
+- **Rejoin mid-match:** the host keeps the whole command log, so a refreshed guest could be sent the seed and the log and fast-forward. That is cheaper than snapshots, but takes seconds for a long match.
+- **Host migration:** every guest holds the full state up to its last bundle, so the next in line could take over from the common frame.
+- **Render interpolation:** lockstep steps at 60 Hz; on high-refresh screens units step visibly every other frame.
+- **A public lobby list:** slag's listing scheme, if rooms should be findable without a link.

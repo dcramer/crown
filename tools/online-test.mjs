@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * A networked match between headless Chromium pages, over real WebRTC through the dev server's
+ * signaling API (in memory). Each page's side is played by the scripted player (`&bot=1`,
+ * src/core/ScriptBot.ts) through the command layer, exactly as a person's clicks are. Both machines
+ * report their state hash every second of game time; the host compares them as it would in any match,
+ * and this script compares every hash the two pages have in common at the end.
+ *
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--url http://localhost:5206] [--net bc]
+ *
+ * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on.
+ * Needs a dev server (`npx vite --port 5206 --strictPort`) or `vite preview` (same API).
+ */
+import { chromium } from 'playwright-core';
+
+const args = process.argv.slice(2);
+const flag = (name, dflt) => {
+  const i = args.indexOf(name);
+  return i < 0 ? dflt : args[i + 1] ?? true;
+};
+const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5206');
+const minutes = Number(flag('--minutes', '5'));
+const players = Number(flag('--players', '2'));
+const drop = args.includes('--drop');
+const net = flag('--net', '') === 'bc' ? '&net=bc' : '';
+const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+const room = 'T' + Math.random().toString(36).slice(2, 8).toUpperCase();
+const frames = Math.round(minutes * 3600);
+const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
+
+const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+// one context per player, so each has its own sessionStorage peer id; BroadcastChannel needs one context
+const shared = net ? await browser.newContext({ viewport: { width: 640, height: 400 } }) : null;
+const pages = [];
+for (let i = 0; i < players; i++) {
+  const ctx = shared ?? (await browser.newContext({ viewport: { width: 640, height: 400 } }));
+  const p = await ctx.newPage();
+  const name = i ? `guest${i}` : 'host';
+  p.on('pageerror', (e) => log(name, 'pageerror', e.message));
+  p.on('console', (m) => {
+    if (m.type() === 'error' || m.text().startsWith('[net]')) log(name, m.text());
+  });
+  await p.goto(`${base}/?room=${room}${net}&bot=1`);
+  // the first page must be hosting before the next arrives
+  await p.waitForFunction(() => document.querySelector('.lobby .seat.me'), null, { timeout: 30000 });
+  pages.push(p);
+}
+const host = pages[0];
+await host.waitForFunction((n) => document.querySelectorAll('.lobby .seat:not(.open)').length === n, players, { timeout: 30000 });
+log(`room ${room}: ${players} players seated, starting`);
+const t0 = Date.now();
+await host.locator('[data-a=start]').click();
+for (const p of pages) await p.waitForFunction(() => window.game?.lockstep, null, { timeout: 60000 });
+for (const p of pages) await p.evaluate(() => (window.game.rig.edgeScroll = false));
+
+const state = (p) =>
+  p.evaluate(() => ({
+    f: game.frameNo,
+    team: game.localTeam,
+    state: game.state,
+    desync: net.view.desync,
+    waiting: net.view.waiting,
+    units: game.entities.filter((e) => e.kind === 'unit' && !e.dead && e.team === game.localTeam).length,
+    gold: Math.round(game.players[game.localTeam].gold),
+  }));
+
+let dropped = false;
+let failed = '';
+for (;;) {
+  await new Promise((r) => setTimeout(r, 5000));
+  const live = dropped ? pages.slice(0, -1) : pages;
+  const s = await Promise.all(live.map(state));
+  log(s.map((x) => `team ${x.team}: frame ${x.f} ${x.state} units ${x.units} gold ${x.gold}${x.waiting ? ` waiting ${x.waiting.who}` : ''}`).join(' | '));
+  if (s.some((x) => x.desync)) {
+    failed = `desync ${JSON.stringify(s.find((x) => x.desync).desync)}`;
+    break;
+  }
+  if (drop && !dropped && s[0].f > 3600) {
+    log('closing the last guest');
+    await pages.at(-1).close();
+    dropped = true;
+    const w = await host.waitForFunction(() => net.view.waiting, null, { timeout: 15000 }).then(() => true, () => false);
+    if (!w) {
+      failed = 'host never waited for the closed guest';
+      break;
+    }
+    log('host is waiting; the drop comes after a minute');
+  }
+  if (s.every((x) => x.f >= frames) || s.some((x) => x.state !== 'playing')) break;
+  if (Date.now() - t0 > (minutes * 60 + 300) * 1000) {
+    failed = 'too slow: the match did not reach its length in time';
+    break;
+  }
+}
+
+// every hash the pages share, compared
+const live = dropped ? pages.slice(0, -1) : pages;
+const end = Math.min(...(await Promise.all(live.map(state))).map((x) => x.f));
+let compared = 0;
+for (let f = 60; f <= end && !failed; f += 60) {
+  const hs = await Promise.all(live.map((p) => p.evaluate((f) => net.hashAt(f), f)));
+  if (hs.some((h) => h === undefined)) continue;
+  compared++;
+  if (new Set(hs).size !== 1) failed = `hash mismatch at frame ${f}: ${hs.join(' ')}`;
+}
+await browser.close();
+log(failed ? `FAIL ${failed}` : `PASS ${players} players, ${(end / 3600).toFixed(1)} min of game time in ${Math.round((Date.now() - t0) / 1000)} s, ${compared} hashes compared, no desync`);
+process.exit(failed ? 1 : 0);

@@ -7,7 +7,7 @@
  * sends it to the host, which stamps it with a frame; both machines apply it at the start of that frame,
  * so both run the same simulation. Entities cross the wire by id.
  */
-import type { BuildingKey, ResearchKey, SpellKey, Team, UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, SPELLS, UNITS, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
@@ -54,6 +54,40 @@ export interface Stamped {
   f: number;
   t: Team;
   c: Command;
+}
+
+/** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'surrender']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
+
+/**
+ * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
+ * command may do is `applyCommand`'s business (it only moves the sender's own side); this only makes
+ * sure nothing a peer sends can throw.
+ */
+export function validCommand(v: unknown): v is Command {
+  if (typeof v !== 'object' || v === null) return false;
+  const c = v as Record<string, unknown>;
+  if (!KINDS.has(c.k as string)) return false;
+  const ints = (a: unknown) => Array.isArray(a) && a.length <= 1000 && a.every((x) => Number.isSafeInteger(x));
+  const nums = (...xs: unknown[]) => xs.every((x) => typeof x === 'number' && Number.isFinite(x));
+  if ('u' in c && !ints(c.u)) return false;
+  if ('b' in c && !Number.isSafeInteger(c.b)) return false;
+  if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
+  if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
+  if (c.k === 'queue') {
+    const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
+    if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
+  }
+  if (c.k === 'order') {
+    const o = c.o as Record<string, unknown> | null;
+    if (typeof o !== 'object' || o === null || !ORDERS.has(o.type as string)) return false;
+    if (o.type === 'build' && (typeof o.key !== 'string' || !Object.hasOwn(BUILDINGS, o.key))) return false;
+    if (o.type === 'cast' && (typeof o.spell !== 'string' || !Object.hasOwn(SPELLS, o.spell))) return false;
+    if (o.type === 'gather' && !['gold', 'lumber', 'oil'].includes(o.res as string)) return false;
+    for (const f of ['x', 'z', 'ax', 'az', 'bx', 'bz', 'tx', 'tz', 'target', 'source', 'tile', 'transport']) if (f in o && o[f] !== undefined && !nums(o[f])) return false;
+  }
+  return true;
 }
 
 export function toWire(o: Order): WireOrder {
