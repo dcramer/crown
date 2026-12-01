@@ -158,7 +158,20 @@ export function colossusTick(u: Unit, dt: number) {
 // The Herald
 
 /** What a Herald takes from a seat, how long a tower stays blind, how long a building's ground stays seen. */
-export const HERALD = { steal: 0.15, stealMax: 500, blind: 30, reveal: 30, revealR: 8 };
+export const HERALD = { steal: 0.15, stealMax: 500, blind: 30, reveal: 30, revealR: 8, deed: 3 };
+
+/** Nobody bothers the man with the clipboard, until he is caught at it: mid-deed, anyone may strike him. */
+export const heraldHidden = (u: Unit) => u.key === 'herald' && !(u.deedOn && !u.deedOn.dead);
+
+/** The Herald's deed takes a few seconds at the building; done, he infiltrates it. */
+export function heraldDeed(h: Unit, b: Building) {
+  if (h.deedOn !== b) {
+    h.deedOn = b;
+    h.deedAt = h.game.time + HERALD.deed;
+    return;
+  }
+  if (h.game.time >= h.deedAt) infiltrate(h, b);
+}
 
 /**
  * A Herald walks into a foe's building and is spent: from a seat it robs the treasury, a tower it blinds, and

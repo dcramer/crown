@@ -115,7 +115,7 @@ mechanic's name unless a building or spell is already named for them.
 | **Aurel, the Sworn Sun** | Lionguard god of light and oaths. | Chapel of Light, Sun's Mercy, Paladin Order. |
 | **Saint Wenna of the Wick** | Lionguard saint of lanterns and night watches. | Lanterns *(planned)*. |
 | **Ghura, the Red Mother** | Tuskborn mother-god of blood and kin. | Altar of Blood, Blood Oath, Bloodrage. |
-| **Kesk, the Lender** | God of death and debts; patron of hexers. | Hex Bolt, Kesk's Flies, necromancy *(planned)*. |
+| **Kesk, the Lender** | God of death and debts; patron of hexers. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
 | **The Gloaming Hart** | The Thornwild's not-a-god of dusk and dawn. | Twilight bonus, Standing Stones. |

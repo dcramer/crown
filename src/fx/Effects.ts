@@ -762,7 +762,7 @@ export class Effects {
     if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
-  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull', faction?: Faction) {
+  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'skull', faction?: Faction) {
     if (kind === 'fire' || kind === 'skull') {
       // the Lionguard's fireball burns holy gold; everyone else's (and the Tuskborn's flaming axe) burns red
       const c = faction === 'crown' ? SPARK.crown[0] : [5, 2, 0.4];
@@ -771,7 +771,7 @@ export class Effects {
       return;
     }
     // caster missiles in their faction's light: a gilt mote with a white heart, a cinder that smokes, a drifting spore
-    const f = faction ?? (kind === 'hex' ? 'horn' : 'crown');
+    const f = faction ?? 'crown';
     const [heart, ember] = SPARK[f];
     this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.18, size: 0.3, sizeEnd: 0.08, r: heart[0] * 0.6, g: heart[1] * 0.6, b: heart[2] * 0.6, r2: ember[0], g2: ember[1], b2: ember[2] });
     if (Math.random() < 0.5)

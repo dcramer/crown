@@ -29,7 +29,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
-import { LANTERN_GLOW, colossusAllowed, lanternLit } from './Lionguard';
+import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
@@ -699,8 +699,8 @@ export class Game {
       if (air ? !hitsAir : !hitsGround) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
-      // nobody raises a hand to a Herald: it looks like one of their own
-      if (e instanceof Unit && e.key === 'herald') continue;
+      // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed
+      if (e instanceof Unit && heraldHidden(e)) continue;
       const d = e.distTo(x, z);
       if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight

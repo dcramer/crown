@@ -11,7 +11,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { assistColossus, cleave, colossusLaid, colossusTick, infiltrate, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, drummed, nightCloaked, nightFury, panic, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
@@ -133,6 +133,9 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** A Herald's deed: the building he is at work in, and when it is done (Lionguard.ts). */
+  deedOn: Building | null = null;
+  deedAt = -1;
   /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
   drummedUntil = -1;
   /** A Great Tusker bolting from fire until this time. */
@@ -153,7 +156,9 @@ export class Unit extends Entity {
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
-    super(game, team, faction, unitModel(key, faction, team));
+    // a Herald looks like one of their own workers to the side it walks among (view only: rules never read a model)
+    const disguised = key === 'herald' && team !== NEUTRAL && !game.opts.spectate && !game.allied(team, game.localTeam);
+    super(game, team, faction, disguised ? unitModel('worker', game.players[game.localTeam].faction, game.localTeam) : unitModel(key, faction, team));
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -785,7 +790,7 @@ export class Unit extends Entity {
       if (!t || t.dead || !this.inRange(t)) return;
       // a Herald doesn't strike: it walks in
       if (this.key === 'herald') {
-        if (t instanceof Building) infiltrate(this, t);
+        if (t instanceof Building) heraldDeed(this, t);
         return;
       }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
@@ -801,6 +806,7 @@ export class Unit extends Entity {
     }
     // the Spout's jet scalds a whole line
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
@@ -1204,6 +1210,7 @@ export class Unit extends Entity {
     this.attackT = 0;
     this.attackFor = null;
     this.cooldown = 1;
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
