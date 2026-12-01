@@ -1490,7 +1490,7 @@ export class HUD {
       <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div>
-      <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and every hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides. Right-click a works or a well with workers to staff it: each one inside raises the yield. A vein runs dry: your hall's own lasts a quarter of an hour of full working, the far ones hold more, and you hear when a works is running thin.</p>
+      <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and your hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides (once, however many halls you raise). Right-click a works or a well with workers to staff it: each one inside raises the yield. A vein runs dry: your hall's own lasts a quarter of an hour of full working, the far ones hold more, and you hear when a works is running thin.</p>
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
@@ -1845,7 +1845,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
-    hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
+    hall: `Seat of power: levies ${tax} gold a second in tolls (one levy a side, however many seats). Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
     lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
@@ -1867,7 +1867,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
-      hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,
+      hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
       farm: 'Feeds four.',
     };

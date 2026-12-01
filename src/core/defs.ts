@@ -348,7 +348,7 @@ export interface BuildingDef {
   yields?: { gold?: number; oil?: number };
   /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
   seat?: boolean;
-  /** Gold per second it levies while standing. */
+  /** Gold per second it levies while standing: once per side, from its best seat (Game.economy). */
   tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;

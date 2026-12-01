@@ -133,7 +133,8 @@ The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amo
   - **Wellwrought** aether (ley wells, the pools of a storm, Drawers) is untouched. Only gold runs dry.
   - **Free Companies** bounty is untouched. A works of theirs pays 22% less, so their veins last 22% longer.
   - **Rimebound** rime and their sky-trickle of aether are untouched.
-  - **Hall tax and village tribute** stay: 8 gold a second a seat, so a mined-out side is poor, not dead. Villages become worth more.
+  - **Hall tax** stays as a trickle so a mined-out side is poor, not dead, but it is **one levy a side** (8 gold a second, from its best seat), not one a hall. Measured: with veins running dry, the Wellwrought AI (whose supply comes from halls, having no farms) raised ten halls and lived on 80 gold a second of tax, winning 29 of 32 against the Lionguard, Tuskborn and Rimebound.
+  - **Village tribute** stays. Villages become worth more.
 - **Determinism.** Depletion is a function of the economy tick and sim state only. The gold left is in `stateHash`, and `tools/determinism.mjs` covers a works running dry mid-game.
 - **The AI** reads the gold left (`b.gold` on a `goldmine` or `mineworks`) and plans its next works before the current one runs out. Spent veins (`goldmine` with `gold <= 0`) are not sites.
 
