@@ -305,12 +305,13 @@ export const MARAUDER: FigureSpec = {
   build: 'stout',
   handX: -6,
   mats: { h: R.dark, o: R.orc, t: R.team, a: R.hide, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
+  // (horns a pixel past the helm, not out to the cell's edge: as wide as his body he looked a chibi toy)
   // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
-    down: P(5, 6, 'n........n', 'nn.hhhh.nn', '.nhhhhhhn.', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
-    up: P(5, 6, 'n........n', 'nn.hhhh.nn', '.nhhhhhhn.', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
-    side: P(3, 6, 'n.........', 'nn.hhh....', '.nhhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
+    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
+    side: P(3, 6, '.n........', '.nnhhh....', '..hhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)

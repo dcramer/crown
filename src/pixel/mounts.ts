@@ -146,8 +146,8 @@ const BOAR_SIDE_BODY = [
   '........fffftttttfffffffffff....', // 18 cloth
   '.......ffffftttttffffffffffkf...', // 19 eye
   '......fffffgtgtgfffffffffffffpp.', // 20 a dark snout disc
-  '.....m.ffffffffffffffffffffffpnk', // 21 nostril, tusk tip
-  '.....m.ffffffffffffffffffffffnp.', // 22 tusk
+  '.....q.ffffffffffffffffffffffpnk', // 21 nostril, tusk tip; a dark tail tuft (in grizzle it read as a second tusk, and the boar faced both ways)
+  '....qq.ffffffffffffffffffffffnp.', // 22 tusk
   '........fffffffffffffffffffnn...', // 23 tusk root at the jaw
   '.........fffffffffffffffff......', // 24 belly
   '...........fffffffffffff........', // 25

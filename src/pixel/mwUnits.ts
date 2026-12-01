@@ -201,6 +201,8 @@ const ORNITHOPTER_SIDE = [
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
   ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
+  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kyyk.k....', '....k......k....', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
@@ -216,8 +218,12 @@ const OWL_SIDE = [
   ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
   ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
 ];
-/** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings. */
-function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][]): MWFrames {
+// flying away: the owl's back (no face; a tail fan below), the ornithopter's (no glazing; a tail boom
+// and fin toward the camera). Head-on art for north had them flying backwards.
+const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? r.replace(/[yon]/g, 'b') : i === 7 || i === 8 ? r.replace(/w/g, 'B') : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
+const ORNITHOPTER_BACK = ORNITHOPTER.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
+/** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
+function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][]): MWFrames {
   const mk = (r: string[], dy = 0, flip = false) => {
     const p = new Pix(16, 16);
     p.stamp(0, dy, r, SCOUT_KEY);
@@ -226,7 +232,7 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const pair = (g: string[][], flip = false) => [mk(g[0], 0, flip), g[1] ? mk(g[1], 0, flip) : mk(g[0], bob ? 1 : 0, flip)];
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : pair(rows);
+    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : dir === 4 && back ? pair(back) : pair(rows);
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
     // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
     frames.push([a, a, b, a, b, b, a, b, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
@@ -386,8 +392,8 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
       const q = tilt ? turned(p, tilt) : p;
       return neutralRags(teamed(flip ? flipX(q) : q, team), team);
     };
-    const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
-    const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
+    const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i, tilt < 0)));
+    const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i, tilt < 0)));
     const body = walk[0];
     frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
@@ -467,7 +473,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
-    return handFrames(grid, team, grid !== BALLOON, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
+    return handFrames(grid, team, grid !== BALLOON, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
   }
   const d = mwDesc(f, k);
   if (!d) return null;
@@ -578,7 +584,8 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
         if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
         if (rim[i - 1] || rim[i - W]) {
-          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.36 + 14));
+          // (capped at 0xd0: higher, the grade took spear tips and helms to pure white and a crowd sparkled)
+          const up = (c: number) => Math.min(Math.max(c, 0xd0), Math.round(c * 1.36 + 14));
           q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
           // metal on the lit edge (grey, already light) is a candidate for the specular catch
           const r = (v >> 16) & 255,
@@ -601,7 +608,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       }
   // a near-white catch of light on the brightest metal near the top (helmet crown, lit pauldron): the
   // highlight that makes a figure read as an object under a light, not a flat ramp
-  if (!dead) for (const i of specI) if (i >= 0) q.px[i] = 0x1000000 | 0xdad6ca;
+  if (!dead) for (const i of specI) if (i >= 0) q.px[i] = 0x1000000 | 0xc6c0b2;
   return q;
 }
 

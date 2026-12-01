@@ -364,15 +364,20 @@ export function turned(src: Pix, tilt: number): Pix {
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
-export function downed(src: Pix, pool: boolean): Pix {
+export function downed(src: Pix, pool: boolean, bellyUp = false): Pix {
   const out = new Pix(src.w, src.h);
   const foot = src.h - 4;
-  if (pool) out.ellipse(src.w / 2, foot, 9, 1.6, 0x40201a);
+  // (the splats' brown-maroon, so a team ring parts from it by hue)
+  if (pool) out.ellipse(src.w / 2, foot, 9, 2.2, 0x4a1c14);
+  // `bellyUp`: a beast crashed onto its back, pale belly up and rider under it (squashed upright, a dead
+  // drake looked like a live one landed)
+  let y0 = src.h;
+  for (let i = 0; i < src.px.length && y0 === src.h; i++) if (src.px[i]) y0 = Math.floor(i / src.w);
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (!v) continue;
-      const ny = foot - Math.round((src.h - 1 - y) * 0.35);
+      const ny = bellyUp ? foot - 1 - Math.round((y - y0) * 0.35) : foot - Math.round((src.h - 1 - y) * 0.35);
       out.set(x, ny, v & 0xffffff);
     }
   return tint(out, pool ? 0.76 : 0.85);
@@ -398,7 +403,7 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
         if (s.action === 'idle') row.push(hover);
         else if (s.action === 'walk') row.push(draw(i % 4));
         else if (s.action === 'attack') row.push(draw([1, 0, 2, 2][i], [0, 0, 2, 1][i]));
-        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2));
+        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2, true));
       }
     frames.push(row);
   }

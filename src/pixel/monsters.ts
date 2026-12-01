@@ -352,7 +352,7 @@ const WOOD_MATS: Mats = {
 export const STUMP_CELL = 30;
 
 /** The Mossback: a squat stump on root legs, moss on its crown, a boulder hefted in a branch arm. */
-function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away = false): Pix {
   const W = STUMP_CELL;
   const d = new Doll(W, W);
   const g = new Grid(W, W);
@@ -374,8 +374,10 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
   // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
   // creeping down the bark instead
+  // (`away`: a profile turned from the camera shows bark and moss, no face)
   const fx = view === 'side' ? cx + 4 : cx;
-  if (view !== 'up') g.rect(fx - 1, 18 + bob, 3, 1, 'k');
+  const face = view !== 'up' && !away;
+  if (face) g.rect(fx - 1, 18 + bob, 3, 1, 'k');
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
@@ -397,7 +399,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const out = d.render({ volume: true });
   // the ember eyes after shading: in profile they sit on the shaded right flank, and the volume ramp
   // put them out (the face showed only on the mirrored, west-facing frames)
-  if (view !== 'up')
+  if (face)
     // (two by two: single pixels fell out in the shrink to three-quarters on some facings)
     for (const x of view === 'side' ? [fx - 2, fx + 2] : [fx - 3, fx + 2]) {
       out.rect(x, 14 + bob, 2, 2, WOOD_MATS.e[2]);
@@ -448,6 +450,6 @@ function oakFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 }
 
 /** A Thornwild creature frame: the Mossback (siege) or the Woken Oak (treant). */
-export function woodFrame(kind: 'mossback' | 'oak', view: View, act: 'walk' | 'attack', frame: number): Pix {
-  return kind === 'mossback' ? mossbackFrame(view, act, frame) : oakFrame(view, act, frame);
+export function woodFrame(kind: 'mossback' | 'oak', view: View, act: 'walk' | 'attack', frame: number, away = false): Pix {
+  return kind === 'mossback' ? mossbackFrame(view, act, frame, away) : oakFrame(view, act, frame);
 }
