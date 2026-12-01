@@ -363,19 +363,26 @@ if (has('--write-docs')) {
 if (gate) {
   const basePath = join(root, 'tools/balance-baseline.json');
   const base = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')) : { mapFlags: {}, idle: {} };
+  // an older baseline kept one idle report for all maps: not comparable, so dropped
+  const perMap = (idle) => Object.fromEntries(Object.entries(idle ?? {}).filter(([, v]) => !('workers' in v)));
+  base.idle = perMap(base.idle);
   const problems = [];
   for (const st of summary.setups) for (const c of st.cells ?? []) if (c.verdict === 'broken') problems.push(`${st.id} ${c.a}–${c.b}: ${c.winsA}–${c.winsB} is past the ${S.line * 100}/${Math.round((1 - S.line) * 100)} line with 95% confidence`);
   for (const f of fairness) for (const k of f.fails) if (!(base.mapFlags[f.key] ?? []).includes(k)) problems.push(`${f.name} (${f.key} seats): map check FAIL on ${k} (${f.metrics.find((m) => m.key === k).systematic}), not in the baseline`);
-  // idle: every game of the gate pooled, per people, against the baseline's
-  const idleNow = idleOf(cells.flatMap((c) => c.games));
+  // idle: per map (the gate rotates maps, and one map's numbers aren't another's), per people, against that map's baseline
+  const idleNow = {};
+  for (const st of summary.setups) idleNow[st.map] = idleOf(cells.filter((c) => c.setup.map === st.map).flatMap((c) => c.games));
   const worse = { workers: (b) => b * 1.5 + 0.5, soldiers: (b) => b * 1.5 + 1, idleLong: (b) => b + 0.15, goldLate: (b) => b * 1.5 + 1000, producers: (b) => b * 1.5 + 0.5, firstSoldier: (b) => b + 1.5 };
-  for (const [f, x] of Object.entries(idleNow))
-    for (const [k, limit] of Object.entries(worse)) {
-      const b = base.idle?.[f]?.[k];
-      if (b !== undefined && b !== null && x[k] !== null && x[k] > limit(b)) problems.push(`${f} idle ${k}: ${x[k]} (baseline ${b}, limit ${r2(limit(b))})`);
-    }
+  for (const [map, per] of Object.entries(idleNow)) {
+    if (!base.idle?.[map]?.[Object.keys(per)[0]]) say(`idle: no baseline for ${map} yet, not checked`);
+    for (const [f, x] of Object.entries(per))
+      for (const [k, limit] of Object.entries(worse)) {
+        const b = base.idle?.[map]?.[f]?.[k];
+        if (typeof b === 'number' && x[k] !== null && x[k] > limit(b)) problems.push(`${map}: ${f} idle ${k}: ${x[k]} (baseline ${b}, limit ${r2(limit(b))})`);
+      }
+  }
   if (has('--update-baseline')) {
-    const next = { note: 'Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.', commit, mapFlags: Object.fromEntries(fairness.map((f) => [f.key, f.fails])), idle: idleNow };
+    const next = { note: 'Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.', commit, mapFlags: Object.fromEntries(fairness.map((f) => [f.key, f.fails])), idle: { ...perMap(base.idle), ...idleNow } };
     writeFileSync(basePath, JSON.stringify(next, null, 1) + '\n');
     say(`baseline written: ${basePath}`);
   } else if (problems.length) {
