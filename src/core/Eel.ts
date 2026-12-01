@@ -120,7 +120,7 @@ export class Eel {
   private ripple(here: Unit[]) {
     const g = this.g;
     if (g.opts.headless || !here.length) return;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 6; k++) {
       // determinism: view (where the ripples show)
       const u = here[Math.floor(Math.random() * here.length)];
       const x = tc(toTile(u.pos.x)) + (Math.random() - 0.5) * TILE * 2,

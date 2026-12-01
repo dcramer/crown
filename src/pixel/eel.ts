@@ -140,16 +140,14 @@ function strikeFrame(f: number): Pix {
 
 /** Dark water swelling in rings, a fin breaking the surface on some frames: the five-second warning. */
 function rippleFrame(f: number): Pix {
-  const q = new Pix(24, 12);
-  const r = 3 + f * 2.2;
-  q.ellipse(12, 6, Math.min(10, r * 0.8), Math.min(4, r * 0.35), DARK);
-  foamRing(q, 12, 6, r, r * 0.42, 0.3 + f * 0.12, 11 + f);
-  if (f > 0) foamRing(q, 12, 6, Math.max(2, r - 4), Math.max(1, (r - 4) * 0.42), 0.4, 21 + f);
+  const q = new Pix(40, 18);
+  const r = 5 + f * 4;
+  q.ellipse(20, 9, Math.min(16, r * 0.8), Math.min(6, r * 0.3), DARK);
+  foamRing(q, 20, 9, r, r * 0.4, 0.25 + f * 0.12, 11 + f);
+  if (f > 0) foamRing(q, 20, 9, Math.max(3, r - 6), Math.max(1, (r - 6) * 0.4), 0.35, 21 + f);
   if (f === 1 || f === 2) {
-    // a dorsal fin's edge slicing past
-    q.rect(10 + f, 4, 1, 2, HIDE[2]);
-    q.rect(11 + f, 3, 1, 3, HIDE[3]);
-    q.set(12 + f, 5, HIDE[1]);
+    // a dorsal fin's edge slicing past, the length of a man
+    for (let k = 0; k < 7; k++) q.rect(14 + f * 2 + k, 8 - (k < 2 ? k : k > 4 ? 6 - k : 2), 1, 1 + (k < 2 ? k : k > 4 ? 6 - k : 2), k % 2 ? HIDE[3] : HIDE[2]);
   }
   return q;
 }
@@ -194,7 +192,7 @@ export function eelStrike(): THREE.Mesh {
 /** One ring of the warning ripples: four frames, spreading. */
 export function eelRipple(): THREE.Mesh {
   if (!rippleTex) rippleTex = texture(strip([0, 1, 2, 3].map(rippleFrame)), 4);
-  return mesh(rippleTex, 24, 12, 4, -1);
+  return mesh(rippleTex, 40, 18, 4, -1);
 }
 
 /** For the sprite gallery: the strike strip and the ripple strip as plain pixels. */
