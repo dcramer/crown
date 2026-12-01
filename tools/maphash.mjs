@@ -50,7 +50,7 @@ function png(path, w, h, rgb) {
 
 /** The walk between the first two halls (octile steps, trees ignored), with the mere open water or frozen. */
 function walk(g, N, frozen) {
-  const ok = (i) => g.isLandTile(i % N, (i / N) | 0) || (frozen && iceSet(g).has(i));
+  const ok = (i) => (iceSet(g).has(i) ? frozen : g.isLandTile(i % N, (i / N) | 0));
   const s = g.starts[0], t = g.starts[1];
   const a = (s.tz + 5) * N + s.tx + 1, b = (t.tz - 2) * N + t.tx + 1;
   const dist = new Float64Array(N * N).fill(Infinity);
@@ -79,6 +79,44 @@ function walk(g, N, frozen) {
     }
   return -1;
 }
+/**
+ * The worst detour from the first hall to a vein on its own half, trees counted: walking distance over the straight
+ * line. A vein walled in by woods (a worker sent the long way round, and the AI's order timing out) shows up here.
+ */
+function veinDetour(g, N) {
+  const ok = (i) => g.landFree(i % N, (i / N) | 0) || g.occupied[i];
+  const s = g.starts[0];
+  const a = (s.tz + 5) * N + s.tx + 1;
+  const dist = new Float64Array(N * N).fill(Infinity);
+  const buckets = [];
+  const push = (k, d) => ((buckets[Math.round(d * 10)] ??= []).push(k));
+  dist[a] = 0;
+  push(a, 0);
+  for (let c = 0; c < buckets.length; c++)
+    for (const k of buckets[c] ?? []) {
+      if (Math.round(dist[k] * 10) !== c) continue;
+      const x = k % N, z = (k / N) | 0;
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, nz = z + dz;
+          if ((!dx && !dz) || nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+          const j = nz * N + nx;
+          if (!ok(j) || (dx && dz && (!ok(z * N + nx) || !ok(nz * N + x)))) continue;
+          const d = dist[k] + (dx && dz ? 1.414 : 1);
+          if (d < dist[j]) (dist[j] = d), push(j, d);
+        }
+    }
+  let worst = { r: 0, at: '' };
+  for (const m of g.mines) {
+    if (m.tz + 1.5 < m.tx + 1.5) continue; // the north-east half's
+    let best = Infinity;
+    for (let z = m.tz - 1; z <= m.tz + 3; z++) for (let x = m.tx - 1; x <= m.tx + 3; x++) if (x >= 0 && z >= 0 && x < N && z < N) best = Math.min(best, dist[z * N + x]);
+    const straight = Math.hypot(m.tx + 1.5 - (s.tx + 1), m.tz + 1.5 - (s.tz + 5));
+    const r = best / Math.max(8, straight);
+    if (r > worst.r) worst = { r, at: `${m.tx},${m.tz}` };
+  }
+  return `${worst.r === Infinity ? 'unreachable' : worst.r.toFixed(2)}@${worst.at}`;
+}
 const iceSets = new WeakMap();
 const iceOf = (g) => g.shifts.flatMap((s) => s.tiles);
 const iceSet = (g) => iceSets.get(g) ?? (iceSets.set(g, new Set(iceOf(g))), iceSets.get(g));
@@ -98,7 +136,7 @@ try {
         for (const list of [g.starts, g.mines, g.villages, g.leys, g.lairs, g.ruins]) for (const s of list) h = fnv(fnv(fnv(fnv(h, s.tx), s.tz), s.gold ?? 0), s.kind ?? 0);
         for (const c of g.crossings) h = fnv(fnv(h, Math.round(c.x * 1000)), Math.round(c.z * 1000));
         const walks = iceOf(g).length ? ` walk closed=${walk(g, N, false)} open=${walk(g, N, true)} shifting=${iceOf(g).length}` : '';
-        console.log(`${m.id} sides=${sides} layout=${layout} ${h.toString(16).padStart(8, '0')} starts=${g.starts.length} mines=${g.mines.length} villages=${g.villages.length} leys=${g.leys.length} lairs=${g.lairs.length} ruins=${g.ruins.length}${walks}`);
+        console.log(`${m.id} sides=${sides} layout=${layout} ${h.toString(16).padStart(8, '0')} veins=${veinDetour(g, N)} starts=${g.starts.length} mines=${g.mines.length} villages=${g.villages.length} leys=${g.leys.length} lairs=${g.lairs.length} ruins=${g.ruins.length}${walks}`);
         if (pngDir) {
           const S = 3, W = N * S;
           const rgb = Buffer.alloc(W * W * 3);

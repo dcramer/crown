@@ -18,11 +18,12 @@ const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
 const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale and cool as birch bark (grey-green, it sat in the Tuskborn's olive and they read as goblins). */
 // (warmed toward cream: cold grey-white with pinhole eyes read as a skull, the Borrowed Dead's)
-const FEY = [0x5c584c, 0x847e6c, 0xaaa28a, 0xc8c0a4];
+// (warmer again, toward cream birch: grey-green, beside the Tuskborn's olive hide a melee was one army)
+const FEY = [0x645a48, 0x8c806a, 0xb2a688, 0xcec4a4];
 /** Sunlit leaf: the leaf crown's highlight, so it reads as a clump above the head, not a fringe. */
 const LEAFHI = [0x3a4a28, 0x52663a, 0x6c824c, 0x88a060];
 /** Living bark a step lighter than the dead stuff, so a body reads as grained wood, not a black hood. */
-const LIVEBARK = [0x44382c, 0x5e5040, 0x7a6a56, 0x96846c];
+const LIVEBARK = [0x4c3a28, 0x6a5238, 0x8a6e4c, 0xa88c64];
 /** Amber eyes: the forest folk's own mark at the face (kept under the team swap's red threshold). */
 const AMBER = [0x6a4a18, 0x986a20, 0xc08c30, 0xe0b048];
 const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
@@ -103,9 +104,11 @@ export const BRIARKIN: FigureSpec = {
   },
   torso: {
     // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk
-    down: P(5, 0, 'niiiiiiiin', 'rrRrrRrrRr', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
-    up: P(5, 0, 'niiiiiiiin', 'rrRrrRrrRr', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
-    side: P(3, 0, '..iii..', '.irRrrr', 'rRrrRrr', '.rrRrr.', '.rRttr.', '.rrttr.'),
+    // team-dyed wraps on the shoulders, three by two each (a 1px band and a belt cloth were all the team he
+    // carried, and in a melee a blue Briarkin and a red Tuskborn were one olive mass)
+    down: P(5, 0, 'ntttiitttn', 'tttrRrrttt', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
+    up: P(5, 0, 'ntttiitttn', 'tttrRrrttt', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
+    side: P(3, 0, '..ttt..', '.ttRrrr', 'rttrRrr', '.rrRrr.', '.rRttr.', '.rrttr.'),
   },
   arm: P(1, 4, 'iii', 'rrr', '.ss', '.ss', '.ss'),
   weapon: club,
@@ -130,9 +133,9 @@ export const THORN_ARCHER: FigureSpec = {
   torso: {
     // a leaf cloak over a moss jerkin, the team colour a band at the chest (a team tabard was the
     // Lionguard's cut)
-    down: P(5, 0, '.cccccccc.', 'bcmccmcccb', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
-    up: P(5, 0, '.ccccnncc.', 'cccmcccmcc', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
-    side: P(3, 0, 'nccc...', 'bccmcc.', 'bbrtt r.'.replace(' ', 'R'), '.bRrrR.', '.brRrb.', '.cccc..'),
+    down: P(5, 0, '.tttcccttt', 'ttmccmcctt', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
+    up: P(5, 0, '.tttcnnttt', 'ttcmcccmtt', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
+    side: P(3, 0, 'nttc...', 'ttcmcc.', 'bbrtt r.'.replace(' ', 'R'), '.bRrrR.', '.brRrb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
   // a short thorn bow, not the Lionguard's longbow: with the same bow the two archers were one doll
@@ -177,14 +180,15 @@ export const GREEN_WARDEN: FigureSpec = {
   weapon: branch,
 };
 
-// (a fuse's flare like every sapper's charge, over the vent's glow: a green sprout said flower, not bomb)
-const POD = ['.f.f.f.', '..fqf..', '.ggggg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
+// (a dull seed-brown husk spotted with the fungus, a spark at its vent like every sapper's charge: in
+// saturated mauve it was off the palette, and a green sprout said flower, not bomb)
+const POD = ['....ff.', '....q..', '.ppqpp.', 'ppgpppp', 'pppppgp', 'pgppppp', 'ppppgpp', '.ppppp.', '..ppp..'];
 /** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
   // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x3e3222, 0x5a4a32, 0x786446, 0x96805c], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
@@ -198,11 +202,11 @@ export const ROTBLOOM: FigureSpec = {
   },
   arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
   weapon: [
-    P(2, 6, '..g..', '.ggg.', 'gwgwg', 'ggggg', 'gwggg', '.ggg.', '..s..'),
-    P(2, 6, '..g..', '.gwg.', 'ggggg', 'gwgwg', 'ggggg', '.ggg.', '..s..'),
-    P(1, 2, '.ggg...', 'ggwgg..', 'gwgggww', 'ggggg..', '.ggg...'),
+    P(2, 6, '..p..', '.ppp.', 'pwpwp', 'ppppp', 'pwppp', '.ppp.', '..s..'),
+    P(2, 6, '..p..', '.pwp.', 'ppppp', 'pwpwp', 'ppppp', '.ppp.', '..s..'),
+    P(1, 2, '.ppp...', 'ppwpp..', 'pwpppww', 'ppppp..', '.ppp...'),
   ],
-  // the swollen spore-pod carried on his back over his head, spotted, its vent glowing (magic may glow):
+  // the swollen spore-pod carried on his back over his head, spotted, its vent plowinp (mapic may plow):
   // held low it read as a small shield or an orb, and he was found by elimination
   pack: { down: P(-1, 10, ...POD), side: P(8, 10, ...POD), up: P(7, 10, ...POD) },
 };

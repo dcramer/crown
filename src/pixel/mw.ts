@@ -160,8 +160,9 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
     // an irregular pool spreading from the chest end, not a slab under the whole body; a fresh core in a
     // darker rim, brown-maroon like the splats so team red parts from it by hue (kept under the red→team
     // swap's r > 90 test; the unit shader lifts it by value)
-    const cx = (src.w - 1) / 2 + (x1 - x0 + 1) / 4,
-      rx = (x1 - x0 + 1) / 3;
+    // (kept a pixel inside the frame: at full size a long body's pool ran off the canvas edge and was cut flat)
+    const cx = Math.min((src.w - 1) / 2 + (x1 - x0 + 1) / 4, src.w - 5),
+      rx = Math.min((x1 - x0 + 1) / 3, src.w - 2 - cx);
     // (2 rows each way, centred a row above the foot so its rounded underside stays on the canvas:
     // centred on the foot, its lower half fell off the frame and every corpse had a flat red bar under it)
     const py = Math.min(foot, src.h - 4);

@@ -11,12 +11,15 @@ import type { GameMap } from './GameMap';
 import { generateVale } from './mapgen';
 import { generateRealm } from './realm';
 import { generateWinterfold } from './winterfold';
+import { generateDrownedMarch } from './drownedmarch';
+import { generateCinderwaste } from './cinderwaste';
+import { generateHollowcrown } from './hollowcrown';
 import { generateTithefields } from './tithefields';
 import { generateWheelfen } from './wheelfen';
 import { generateHearthmouth } from './hearthmouth';
 import { generateSherds } from './sherds';
 
-export type MapId = 'vale' | 'winter' | 'ring' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
+export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
 export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland' | 'autumn' | 'volcanic';
 
@@ -54,6 +57,33 @@ export const MAPS: readonly MapInfo[] = [
     max: 2,
     theme: 'winter',
     generate: (map, seed, _sides, layout) => generateWinterfold(map, seed, layout),
+  },
+  {
+    id: 'march',
+    name: 'The Drowned March',
+    blurb: 'One against one in the fens: islands joined by fords the tide drowns every few minutes, and bridges that never do.',
+    min: 2,
+    max: 2,
+    theme: 'swamp',
+    generate: (map, seed, _sides, layout) => generateDrownedMarch(map, seed, layout),
+  },
+  {
+    id: 'waste',
+    name: 'The Cinderwaste',
+    blurb: 'One against one on burnt open ground round a crater: the richest veins in the Scar, and vents that burst with little warning.',
+    min: 2,
+    max: 2,
+    theme: 'wasteland',
+    generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
+  },
+  {
+    id: 'crown',
+    name: 'Hollowcrown',
+    blurb: 'One against one round a great hill: the richest veins on its top, four ramps up, and a warg pack running the low road round its foot.',
+    min: 2,
+    max: 2,
+    theme: 'forest',
+    generate: (map, seed, _sides, layout) => generateHollowcrown(map, seed, layout),
   },
   {
     id: 'ring',

@@ -87,6 +87,10 @@ export class GameMap {
   readonly shifts: { kind: ShiftKind; tiles: number[]; phase?: number }[] = [];
   /** A pit that spills monsters at nightfall (src/core/Spill.ts), in tiles; null on most maps. */
   spill: { x: number; z: number; r: number } | null = null;
+  /** Vents that burst now and then (src/core/Vents.ts), in mirrored pairs side by side. Empty on most maps. */
+  readonly vents: { tx: number; tz: number }[] = [];
+  /** A road a warg pack runs laps of (src/core/Wargs.ts), a closed loop of tiles. Empty on most maps. */
+  readonly run: { tx: number; tz: number }[] = [];
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */

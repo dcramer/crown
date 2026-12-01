@@ -15,10 +15,10 @@ export const R = {
   steel: [0x3a3d42, 0x646a72, 0x98a0a6, 0xd8dcd8],
   iron: [0x222327, 0x3c3e44, 0x5e626a, 0x8a8e94],
   skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
-  // sickly yellow-brown: reads as orc hide, and its hue sits below the grade's foliage band (which
-  // darkens greens with the grass), so the Horn don't sink into the field
-  // (a step lighter than it was: dark olive, dark leather and ink sat within a few values of each other)
-  orc: [0x544a2c, 0x7a6c3e, 0x9e8e52, 0xc2b06a],
+  // a grey-green olive: orc hide (yellow-brown khaki read as tanned men, Vikings, not orcs), kept greyed
+  // and a step lighter than the grass so the Horn don't sink into the field
+  // (a step lighter again: in a crowd the darker hide read as near-black bodies with red stripes)
+  orc: [0x545a38, 0x767e50, 0x989e68, 0xb8be84],
   // dark hide trousers/boots: separates orc legs from skin by value
   // (a step lighter again: a Tuskborn crowd in hide near-black, outlined in ink over dark ring fills, was
   // one tar blob)

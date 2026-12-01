@@ -6,7 +6,6 @@
  */
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import { Pix } from './Pix';
-import { turned } from './flyers';
 import { ASH } from './dollUnits';
 import { buckle, flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -401,10 +400,12 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
-    // the diagonals turned a quarter toward the camera or away (one profile served all three each way)
+    // the diagonals turned a quarter toward the camera or away (one profile served all three each way):
+    // foreshortened, the far half set back a pixel (sheared column by column like a flyer, the frame, arm
+    // and wheels broke into steps and tangled)
     const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
     const fx = (p: Pix) => {
-      const q = tilt ? turned(p, tilt) : p;
+      const q = tilt ? foreshorten(p, tilt) : p;
       return teamed(D === 'left' ? flipX(q) : q, team);
     };
     const row: Pix[] = [];
@@ -428,4 +429,20 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
     frames.push(row);
   }
   return { frames, w: 32, h: 32, ax: 16, ay: 29, sets: SETS.map((s) => ({ ...s })) };
+}
+
+/** A profile seen a quarter turned: narrowed to 0.82 about its centre, its far (left) half a pixel higher
+ * when turned toward the camera, lower when turned away. */
+function foreshorten(src: Pix, tilt: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sx = Math.round(cx + (x - cx) / 0.82);
+      const sy = y + (x < cx - 2 ? tilt : 0);
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      const v = src.px[sy * src.w + sx];
+      if (v) out.px[y * src.w + x] = v;
+    }
+  return out;
 }
