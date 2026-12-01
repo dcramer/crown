@@ -150,9 +150,27 @@ export class AI {
     const workers = this.units('worker');
     const tier = p.tier();
     const works = this.count('mineworks');
-    // workers only build now: a small crew, a few more as the realm grows
-    const want = (this.diff === 'easy' ? 4 : this.diff === 'hard' ? 8 : 6) + Math.min(3, Math.floor(works / 2));
+    void works;
+    // a few builders, plus enough hands to staff every works and well we hold
+    const builders = this.diff === 'easy' ? 3 : this.diff === 'hard' ? 5 : 4;
+    const sites = p.buildings.filter((b) => !b.dead && b.built && b.def.crew);
+    const slots = sites.reduce((n, b) => n + (b.def.crew ?? 0), 0);
+    const want = Math.min(this.diff === 'easy' ? 10 : this.diff === 'hard' ? 30 : 22, builders + slots);
     if (workers.length < want && hall.built && hall.queue.length === 0 && p.foodUsed < p.foodCap && p.gold >= 400) hall.enqueue('unit', 'worker');
+
+    // spare hands go to work inside the nearest works (or well) with room, gold first
+    const free = workers.filter((w) => !w.hidden && w.order.type === 'idle');
+    const pending = (b: Building) => p.units.filter((u) => !u.dead && u.order.type === 'staff' && u.order.target === b).length;
+    // builders already out on a job count toward the reserve; the rest of the reserve stays idle
+    const building = workers.filter((w) => !w.hidden && w.order.type === 'build').length;
+    const keepIdle = Math.max(0, builders - building);
+    for (const w of free.slice(keepIdle)) {
+      const b = sites
+        .filter((x) => x.inside + pending(x) < (x.def.crew ?? 0))
+        .sort((a, c) => (a.key === 'mineworks' ? 0 : 1) - (c.key === 'mineworks' ? 0 : 1) || a.distTo(w.pos.x, w.pos.z) - c.distTo(w.pos.x, w.pos.z))[0];
+      if (!b) break;
+      w.command({ type: 'staff', target: b });
+    }
 
     // idle workers left at a far site walk home, out of raiders' way
     for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (Math.random() - 0.5) * 8, z: hall.cz + hall.size + 2 });

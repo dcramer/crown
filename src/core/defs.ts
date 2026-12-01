@@ -137,6 +137,9 @@ export interface BuildingDef {
   placement: 'land' | 'coast' | 'oil' | 'mine' | 'ley';
   /** Income while standing and complete, per second. */
   yields?: { gold?: number; oil?: number };
+  /** Workers who can staff it, and what each adds to the yield. */
+  crew?: number;
+  crewYield?: { gold?: number; oil?: number };
   /** Neutral site that changes hands by presence rather than being destroyed. */
   capturable?: boolean;
   tier?: number;
@@ -207,8 +210,8 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
-  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(900), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 10 } },
-  leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 1 } },
+  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(900), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 5 }, crew: 4, crewYield: { gold: 3 } },
+  leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 0.6 }, crew: 2, crewYield: { oil: 0.4 } },
   leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
@@ -303,7 +306,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
-  worker: 'Builds and repairs. Raise mine works on gold veins and ley wells on ley stones.',
+  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield.',
   melee: 'Sturdy front-line infantry.',
   ranged: 'Strikes from afar. Can hit flying units.',
   cavalry: 'Fast, heavily armoured cavalry.',

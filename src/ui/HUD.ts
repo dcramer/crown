@@ -241,6 +241,7 @@ export class HUD {
       }
       if (b.queue.length) out[8] = cancel(() => b.cancelQueue(b.queue.length - 1), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
+      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => b.releaseCrew(), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
 
@@ -531,6 +532,14 @@ export class HUD {
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
+      else if (b.def.crew) {
+        // crew and what the works yields right now
+        const y = b.def.yields ?? {},
+          cy = b.def.crewYield ?? {};
+        const gold = (y.gold ?? 0) + (cy.gold ?? 0) * b.inside,
+          ae = (y.oil ?? 0) + (cy.oil ?? 0) * b.inside;
+        side += `<div class="carry">Crew <b>${b.inside} / ${b.def.crew}</b> · yields <b>${gold ? `${gold} gold` : `${ae.toFixed(1)} aether`}</b>/s</div>`;
+      }
       else if (own && b.queue.length) {
         const q = b.queue[0];
         const label = q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
@@ -871,7 +880,7 @@ export class HUD {
       <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
       <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
       <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
-      <div><h3>Economy</h3><p>Gold flows in by the second: raise <em>Mine Works</em> on gold veins (right-click a vein with a worker), and every hall levies a small tax. <em>Aether</em> comes from <em>Ley Wells</em> on ley stones and pays for magic, fliers and tier upgrades.</p>
+      <div><h3>Economy</h3><p>Gold flows in by the second: raise <em>Mine Works</em> on gold veins (right-click a vein with a worker), and every hall levies a small tax. Right-click a works or well with workers to staff it: each worker inside raises its yield. <em>Aether</em> comes from <em>Ley Wells</em> on ley stones and pays for magic, fliers and tier upgrades.</p>
       <p>Park soldiers by a <em>village</em> to claim it: it adds supply and sends tribute wagons to your nearest hall. Wagons can be raided.</p>
       <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
@@ -1083,8 +1092,8 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
     farm: 'Feeds four units.',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: 'Built on a gold vein. Yields 10 gold a second.',
-    leywell: 'Built on ley stones. Yields 1 aether a second.',
+    mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
+    leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
     village: 'Claimed by standing troops nearby. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armor. Needed for siege.',
     tower: 'Lookout post. Upgrade into a guard or cannon tower.',

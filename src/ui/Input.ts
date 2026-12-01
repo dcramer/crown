@@ -304,6 +304,11 @@ export class Input {
               u.command({ type: 'return' });
               continue;
             }
+            // workers join a works' (or well's) crew while there's room; the rest repair it
+            if (u.isWorker && target.built && target.def.crew && target.inside < target.def.crew && !(target.hp < target.maxHp && units.filter((w) => w.isWorker).length > target.def.crew - target.inside)) {
+              u.command({ type: 'staff', target });
+              continue;
+            }
             if (u.def.tanker && target.key === 'oilrig' && target.built) {
               u.command({ type: 'gather', res: 'oil', source: target });
               continue;

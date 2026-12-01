@@ -203,6 +203,13 @@ export class Game {
           g += y.gold ?? 0;
           a += y.oil ?? 0;
         }
+        // each worker staffing a works (or well) adds to its yield
+        const cy = b.def.crewYield;
+        if (cy && b.inside) {
+          const n = Math.min(b.inside, b.def.crew ?? 0);
+          g += (cy.gold ?? 0) * n;
+          a += (cy.oil ?? 0) * n;
+        }
       }
       g *= p.harvestBonus;
       a *= p.harvestBonus;
