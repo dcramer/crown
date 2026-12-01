@@ -234,14 +234,16 @@ const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kTTkbbTTTTbbkTTk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
 
-// the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
+// the Watcher Owl in profile (facing right), one head-on face for all eight
 // facings read as an emoji
 // (talons tucked up in flight: legs hanging read as a bird perched in mid-air)
+// a big wing beating over the body, a round head with a pale facial disc, an amber eye and a hooked
+// beak, talons tucked (with no wing showing in profile it was a squirrel on the diagonals)
 const OWL_SIDE = [
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBTTBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
-  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBTTBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
-  // wings swept down and back: the third pose of the beat (in profile it twitched one frame of four)
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBTTBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
+  ['................', '................', '.kkk............', 'kBBBkk....kkkk..', 'kBbbBBk..kbbbbk.', '.kBbbbBkkbwwybk.', '..kBTTbBkbwwbbkn', '...kBbbbbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbkbTTbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
+  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', '........kbwwbbkn', '...kkkkkbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbBBTTBBbwk....', '.kkBbbbbBkk.....', '...kBbbBk.gk....', '....kBBk........', '.....kk.........', '................'],
+  // the wing level and swept back: the third pose of the beat
+  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', 'kkkk....kbwwbbkn', 'kBBBkkkkbbbbbk..', '..kBTTBbbbwwbk..', '.kbBBBbbbwwwk...', 'kbbkbbbbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)
