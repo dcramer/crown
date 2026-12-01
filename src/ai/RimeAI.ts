@@ -82,7 +82,7 @@ export class RimePlan {
    * open, and they never out-produce a foe, so they go outnumbered.
    */
   matchShare(): number {
-    return 0.65;
+    return 0.7;
   }
 
   /**
