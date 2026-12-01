@@ -90,6 +90,8 @@ export class Sound {
   private revSend!: GainNode;
   private synth!: Synth;
   private score!: Score;
+  private ticker: ReturnType<typeof setInterval> | undefined;
+  private offSettings: () => void = () => {};
   private amb!: Ambience;
   private scene: AudioScene = emptyScene();
   private sceneT = 0;
@@ -163,7 +165,7 @@ export class Sound {
     this.amb = new Ambience(this.synth, ambBus);
     this.amb.follow(this.scene);
     let lastTick = performance.now();
-    setInterval(() => {
+    this.ticker = setInterval(() => {
       const now = performance.now();
       const dt = Math.min(0.5, (now - lastTick) / 1000);
       lastTick = now;
@@ -171,7 +173,16 @@ export class Sound {
       if (!this.muted) this.amb.tick(dt);
     }, 120);
     this.applySettings();
-    onSettings(() => this.applySettings());
+    this.offSettings = onSettings(() => this.applySettings());
+  }
+
+  /** Done with this bank (its game is disposed): stop the score and close the audio context. */
+  dispose() {
+    clearInterval(this.ticker);
+    this.offSettings();
+    const ctx = this.ctx;
+    this.ctx = null;
+    if (ctx && ctx.state !== 'closed') void ctx.close();
   }
 
   /** Bus levels from the player's settings (and the mute / music toggles). */

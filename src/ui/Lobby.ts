@@ -8,6 +8,7 @@ import type { LobbyState, NetSession } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
 import { TEAM_CSS } from '../pixel/palette';
 import { pushLayer } from './layer';
+import { shell } from '../shell';
 
 
 /** A fresh room code: five characters players can read out to each other. */
@@ -41,7 +42,7 @@ export class Lobby {
   /** `leave` backs out to the title (the Leave button, or Esc). */
   constructor(
     private session: NetSession,
-    private leave: () => void = () => (location.href = location.pathname),
+    private leave: () => void = () => shell.toTitle(),
   ) {
     this.el = document.createElement('div');
     this.el.className = 'modal lobby';
@@ -49,7 +50,7 @@ export class Lobby {
     this.el.innerHTML = `<div class="panel lobby-panel"><h2>War Council</h2><p class="sub">Room <b class="code">${esc(session.room)}</b> · Connecting…</p><div class="row"><button data-a="leave">Leave</button></div></div>`;
     this.el.querySelector<HTMLButtonElement>('[data-a=leave]')!.onclick = () => this.leave();
     document.body.appendChild(this.el);
-    this.pop = pushLayer({ el: this.el, back: () => this.leave() });
+    this.pop = pushLayer({ el: this.el, back: () => this.leave(), dismiss: () => this.close() });
     session.onLobby = (s) => this.render(s);
   }
 

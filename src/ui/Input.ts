@@ -65,18 +65,19 @@ export class Input {
 
   private bind() {
     const c = this.canvas;
+    const life = { signal: this.game.life.signal };
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerdown', (e) => this.onDown(e));
-    window.addEventListener('pointermove', (e) => this.onMove(e));
-    window.addEventListener('pointerup', (e) => this.onUp(e));
+    window.addEventListener('pointermove', (e) => this.onMove(e), life);
+    window.addEventListener('pointerup', (e) => this.onUp(e), life);
     c.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (this.game.state !== 'won' && this.game.state !== 'lost') this.game.rig.zoomBy(e.deltaY);
     }, { passive: false });
     c.addEventListener('pointerenter', () => (this.game.rig.mouse.inside = true));
-    document.addEventListener('pointerleave', () => (this.game.rig.mouse.inside = false));
-    window.addEventListener('blur', () => this.game.rig.keys.clear());
-    window.addEventListener('keyup', (e) => this.game.rig.keys.delete(e.key.toLowerCase()));
+    document.addEventListener('pointerleave', () => (this.game.rig.mouse.inside = false), life);
+    window.addEventListener('blur', () => this.game.rig.keys.clear(), life);
+    window.addEventListener('keyup', (e) => this.game.rig.keys.delete(e.key.toLowerCase()), life);
   }
 
   // ---------------------------------------------------------------------------

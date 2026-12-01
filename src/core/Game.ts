@@ -104,6 +104,13 @@ export class Game {
   readonly combat: Combat;
   readonly fx: Effects;
   readonly sound = new Sound();
+  /**
+   * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
+   * renderer, tutorial) passes this signal to its window listeners, so a disposed game leaves nothing
+   * listening behind it.
+   */
+  readonly life = new AbortController();
+  private raf = 0;
   readonly rig: CameraRig;
   readonly players: Player[];
   readonly ais: AI[] = [];
@@ -130,7 +137,7 @@ export class Game {
     seedSim(this.seed);
     this.weather = new Weather(this);
     const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
-    this.renderer = new GameRenderer(container);
+    this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
     this.map = new GameMap(7, sides.length);
@@ -940,7 +947,7 @@ export class Game {
 
   run(onFrame?: (dt: number) => void) {
     const loop = () => {
-      requestAnimationFrame(loop);
+      this.raf = requestAnimationFrame(loop);
       const now = performance.now();
       const real = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, real);
@@ -951,7 +958,13 @@ export class Game {
       this.frame(dt);
       onFrame?.(dt);
     };
-    requestAnimationFrame(loop);
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  /** Stop the frame loop (`run`). */
+  stop() {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
   }
 
   private frame(dt: number) {
@@ -984,8 +997,16 @@ export class Game {
   /** Optional observer for every unit a building finishes training (used by the balance sim). */
   onUnitTrained?: (team: number, key: string) => void;
 
-  /** Free the GPU context and canvas (the balance sim builds many games in one page). */
+  /**
+   * Done with this game: stop its loop, drop every listener hung on `life`, close its audio, and free
+   * the GPU context and canvas. The title's backdrop is disposed before a match is built, and a match
+   * before the title comes back (the balance sim builds many in one page).
+   */
   dispose() {
+    this.stop();
+    this.life.abort();
+    this.hud = null;
+    this.sound.dispose();
     this.renderer.renderer.dispose();
     this.renderer.renderer.forceContextLoss();
     this.renderer.renderer.domElement.remove();

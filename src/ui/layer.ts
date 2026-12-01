@@ -16,6 +16,8 @@ export interface Layer {
   pauses?: boolean;
   /** Keys the layer handles itself (arrows in the codex). Return true when used. */
   key?: (e: KeyboardEvent) => boolean | void;
+  /** What a screen change does with it (clearLayers), when that isn't `back`: the lobby's back leaves the room. */
+  dismiss?: () => void;
   /** What to focus on open, when not the first button (a confirmation focuses Cancel). */
   initial?: HTMLElement | null;
 }
@@ -98,9 +100,9 @@ export function pushLayer(layer: Layer): () => void {
   };
 }
 
-/** Close every layer, top first (a screen change). A layer whose back keeps it open is removed anyway. */
+/** Close every layer, top first (a screen change). A layer that stays open after its dismiss is removed anyway. */
 export function clearLayers() {
-  for (const l of [...stack].reverse()) if (stack.includes(l)) l.back();
+  for (const l of [...stack].reverse()) if (stack.includes(l)) (l.dismiss ?? l.back)();
   for (const l of stack.splice(0)) l.el.remove();
   syncPause();
 }
