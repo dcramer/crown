@@ -1,6 +1,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
 import { mapFor, type MapId, type Theme } from './maps';
+import type { ShiftKind } from '../core/Shifts';
 import { dhypot } from '../core/dmath';
 
 export const N = 256;
@@ -21,7 +22,7 @@ export const enum Ground {
   Bridge = 7,
   /** Boggy lowland: walkable, slow, no building. */
   Marsh = 8,
-  /** A frozen mere (src/core/Thaw.ts): walkable, no building; water again by day. */
+  /** A frozen mere (src/core/Shifts.ts): walkable, no building; water again by day. */
   Ice = 9,
 }
 
@@ -82,8 +83,8 @@ export class GameMap {
    * side's share of the map holds one of each, out in the contested ground between home and the middle.
    */
   readonly ruins: { tx: number; tz: number; kind: 0 | 1 | 2 }[] = [];
-  /** Tiles of a mere that freezes by night (src/core/Thaw.ts); water at the start. Empty on most maps. */
-  readonly ice: number[] = [];
+  /** Ground that comes and goes on a schedule (src/core/Shifts.ts): each group's kind and tiles. Empty on most maps. */
+  readonly shifts: { kind: ShiftKind; tiles: number[] }[] = [];
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */
