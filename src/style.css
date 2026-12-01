@@ -2754,3 +2754,69 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   background-clip: padding-box;
   box-shadow: none;
 }
+
+/* ==== end screen tabs and graphs (src/ui/endGraphs.ts) ========================= */
+.end-tabs {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.modal .end-tabs button {
+  padding: 5px 14px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.modal .end-tabs button[aria-selected='true'] {
+  background: #5a4218;
+  color: var(--gold-hi);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+/* the graph sits in the same dark well as the tally, at the tally's height so tabs don't jump */
+.end-graph {
+  padding: 10px 12px 8px;
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow:
+    inset 2px 2px 0 var(--board-lo),
+    inset -2px -2px 0 var(--board-hi),
+    0 0 0 2px var(--ink);
+  text-align: left;
+}
+.end-graph canvas {
+  display: block;
+  width: 100%;
+  height: 250px;
+  cursor: crosshair;
+}
+.eg-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.eg-head b {
+  color: var(--gold-hi);
+  font-weight: 600;
+}
+.eg-head span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.eg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: center;
+  font-size: 14px;
+}
+.eg-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
