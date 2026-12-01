@@ -21,6 +21,8 @@ section ends with the fix and an after capture taken at the same spot.
 | 11 | Only four views; diagonals reuse the side view | `mwUnits.ts` | Open |
 | 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Fixed |
 | 13 | Units out of scale with the map: soldiers as tall as trees | `dollUnits.ts`, `mwUnits.ts`, `mw.ts`, `trees.ts` | Fixed (trees await wiring) |
+| 14 | Cheerful, toy-like look overall; the user wants grim | everything; see `docs/ART-DIRECTION.md` | Fixed for units, buildings, effects, UI; terrain awaits wiring |
+| 15 | Sprites upside down after a partial terrain repaint | `PixelTerrain.ts` upload, `Renderer.ts` | Worked around; root cause reported |
 
 ---
 
@@ -264,6 +266,60 @@ The same scene in game (`scale-1x/2x/3x` in `capture.mjs`): a soldier and a knig
 ![In game at 3×](art-audit/13-scale-3x-after.png)
 ![In game at 2×](art-audit/13-scale-2x-after.png)
 ![In game at 1× (shown 3×)](art-audit/13-scale-1x-after.png)
+
+## 14. The grim pass
+
+The user: "Lots of stuff just looks dumb. You can do better pixel art than this. You can do a more
+grim visual art style." The rules are in `docs/ART-DIRECTION.md`: dark values, colour earned (team,
+blood, fire, magic), everything worn, no toy shapes. This is done on top of `main` at `386ae41`
+(256 map, mountains, flow economy), merged into this branch.
+
+- **Screen grade** (`Renderer.ts`, with `grade()` its CPU twin for HUD canvases):
+  - desaturates the world but spares team hues, fire and magic;
+  - lowers the midtones;
+  - cools the shadows and warms the light toward dull amber;
+  - darkens foliage a step below what stands on it;
+  - adds a vignette.
+
+  Bright foliage no longer counts as a "glow" to keep.
+- **Units:**
+  - **Proportions.** Every figure is drawn on the full doll (about three heads tall) and shrunk whole to three-quarter size, so soldiers are lean and armoured instead of big-headed toys. Interior ink (eyes, visors, belts) survives the shrink.
+  - **Materials** (`doll.ts`): dull steel with a bright edge, weathered skin, undyed wool, tarnished brass, darker leather and fur. Orc skin is a sickly yellow-brown that stays out of the grade's foliage band.
+  - **Lift.** Unit sprites are drawn 16% brighter before the grade, so armies read off the dark ground.
+- **Buildings** (`weather.ts`, applied to every building and neutral site):
+  - whole team-painted roofs become slate (Lionguard) or tar (Tuskborn) with a team ridge; banners keep their colour;
+  - pale stone becomes granite, yellow timber turns grey-brown, and no pure white is left;
+  - soot streaks run from the eaves, mud and grime climb the foot of the walls, with moss and stains.
+- **Effects:** hits on units throw a dark blood spray that sometimes stains the ground, and every fallen body leaves a pool under its bones.
+- **Props:** lichen-dark granite and dark olive scrub with berries and heather (no white blossoms), edged in shadow-green.
+- **UI:**
+  - the chrome is blackened, riveted iron plate (Lionguard) or charred planks bound in iron (Tuskborn);
+  - tarnished brass replaces bright gold, and text is bone-white;
+  - the title menu matches.
+
+![Base at 2×, before](art-audit/14-base-before.png)
+![Base at 2×, after](art-audit/14-base-after.png)
+![Units at 3×, before](art-audit/14-units-before.png)
+![Units at 3× (shown 2×), after](art-audit/14-units-after.png)
+![Battle, before](art-audit/14-battle-before.png)
+![Battle, after](art-audit/14-battle-after.png)
+![HUD, before](art-audit/14-hud-before.png)
+![HUD, after](art-audit/14-hud-after.png)
+![Title, before](art-audit/14-menu-before.png)
+![Title, after](art-audit/14-menu-after.png)
+
+**What still looks wrong, and why:** the trees are still the art pack's lime lollipops, and the
+coast still has its pale outline. Both are painted in `PixelTerrain.ts`, which the terrain session
+on `main` owns. The grim trees (`trees.ts`) and ground ramps (`terrainPalette.ts`, now darker)
+are ready for it (see Handoff).
+
+## 15. Upside-down sprites after a terrain repaint
+
+`PixelTerrain.upload()` sets `UNPACK_FLIP_Y_WEBGL` with a raw `gl.pixelStorei`, behind three.js's
+state cache. Every sprite sheet uploaded afterwards (any unit type seen for the first time after a
+building trampled the ground) came out upside down, floating above its shadow. `GameRenderer.render()`
+now re-syncs the flag each frame. The root cause (use `renderer.state.pixelStorei` in `upload()`)
+is reported to the terrain session.
 
 ## Handoff to the terrain renderer
 

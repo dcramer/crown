@@ -1,6 +1,6 @@
 /**
- * The ground's palette (DESIGN.md §6): muted, naturalistic ramps so the armies read against the
- * land. Plain dark→light arrays of 0xRRGGBB, for the terrain renderer to paint with, plus
+ * The ground's palette (DESIGN.md §6, ART-DIRECTION.md): dark, muted, naturalistic ramps so the
+ * armies read against the land. Plain dark→light arrays of 0xRRGGBB, for the terrain renderer to paint with, plus
  * `terrainGrade`, which pulls any existing terrain colour (pack tiles, tree stamps) into the same
  * look at the pixel write.
  *
@@ -14,35 +14,35 @@ import type { Pix } from './Pix';
 /** Ground families, each a 4-step ramp dark→light. */
 export const GROUND = {
   /** Meadow: the default grass, olive-green. */
-  meadow: [0x3e5230, 0x4c6238, 0x5a7242, 0x6a8250],
+  meadow: [0x35422b, 0x404e33, 0x4c5b3c, 0x596848],
   /** Moss: damp hollows and forest edges, deeper and cooler. */
-  moss: [0x2e4228, 0x3a5030, 0x46603a, 0x547044],
+  moss: [0x283524, 0x31402b, 0x3c4d34, 0x475a3d],
   /** Dry grass and heath: ochre patches on open ground and south slopes. */
-  heath: [0x5a5232, 0x6e663c, 0x827846, 0x968a54],
+  heath: [0x48432e, 0x585338, 0x696241, 0x79714d],
   /** Leaf litter under woods: brown-olive. */
-  litter: [0x3e3624, 0x4e442c, 0x5e5236, 0x6e6040],
+  litter: [0x322c21, 0x3e3828, 0x4b4331, 0x584f3a],
   /** Trodden earth and roads: umber, not orange. */
-  dirt: [0x4a3828, 0x5e4832, 0x72583e, 0x86684a],
+  dirt: [0x3a2f24, 0x4a3c2d, 0x5a4938, 0x6a5643],
   /** Mud: wet earth by water and in marsh. */
-  mud: [0x342a20, 0x42362a, 0x524434, 0x60523e],
+  mud: [0x29231c, 0x352d25, 0x41382e, 0x4d4436],
   /** Sand and dry beach. */
-  sand: [0x8a7c5c, 0x9e9068, 0xb0a276, 0xc0b286],
+  sand: [0x6f6651, 0x7f765c, 0x8e8568, 0x9b9275],
   /** Wet sand at the waterline. */
-  wetSand: [0x5e5440, 0x6c624a, 0x7a7054, 0x887e60],
+  wetSand: [0x4c4538, 0x575041, 0x625c49, 0x6e6754],
   /** Scree and bare rock: grey-brown grit. */
-  scree: [0x4e4a42, 0x5e5a50, 0x6e6a5e, 0x807a6c],
+  scree: [0x3f3d37, 0x4c4a43, 0x5a574f, 0x68645b],
   /** Snow on the heights: blue-grey shadow to warm white. */
-  snow: [0x9aa4ac, 0xb6bec2, 0xd0d4d2, 0xe6e6de],
+  snow: [0x80868b, 0x969b9e, 0xabaeac, 0xbcbcb7],
 };
 
 /** Water by depth, shallow→deep, and the surf. */
 export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
-  depth: [0x5e8e9a, 0x467a8c, 0x34667c, 0x26526a],
+  depth: [0x53727a, 0x40626e, 0x315260, 0x254251],
   /** Soft foam (no white outline): lip and broken clumps. */
-  foam: [0xc4d2cc, 0xa8bcb8],
+  foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */
-  reeds: [0x4a5a30, 0x7a6a3a],
+  reeds: [0x3e482d, 0x615737],
 };
 
 /** Tree canopy ramps (dark→light) used by trees.ts; exported so the renderer can tint forests. */
