@@ -171,7 +171,9 @@ export const HILD: FigureSpec = {
 export const COLD_SEED: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: BONEW, n: ICE, s: DEAD, t: R.team, b: FROST, l: FROST, d: HOLLOW, w: ICE, g: GLOW, c: BONEW, q: HOLLOW, e: GLOW },
+  // (a frost-violet hood, the orb the one pale thing on it: in pale bone wool its wide hood read as the Pale
+  // Hand's brim)
+  mats: { h: FROST, n: ICE, s: DEAD, t: R.team, b: FROST, l: FROST, d: HOLLOW, w: ICE, g: GLOW, c: BONEW, q: HOLLOW, e: GLOW },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
