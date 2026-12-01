@@ -8,9 +8,9 @@ import { Pix } from './Pix';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
-import { BRIARKIN, DRUID, GLOAM_MOTH, HART_RIDER, ROTBLOOM, TENDER, THORN_ARCHER, WARDEN, WATCHER_OWL } from './wildUnits';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
+import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -170,7 +170,7 @@ function sheepFrames(): MWFrames {
 
 // Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
 // grim: weathered canvas and dark timber, team colour only on trims and stripes; `h`/`H` stitched hide
-const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, m: 0x7a6e5a, M: 0x4e4638, o: 0x2a1e10, y: 0xd8b448 };
+const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, o: 0x2a1e10, y: 0xd8b448 };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 const ORNITHOPTER = [
@@ -181,6 +181,12 @@ const ORNITHOPTER = [
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
 const BALLOON = [
   ['....kkkkkkkk....', '..kkhHhhhhHhkk..', '.khhHhhHhhhHhhk.', '.khHhhhHhhhhHhk.', 'khhHhhhHhhhhHhhk', 'khhHhhhHhhhhHhhk', 'nkrrrrrrrrrrrrkn', '.nHhHhhHhhhHhHn.', '..kHHhHhhHhHHk..', '...kkHHHHHHkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+];
+
+// The Thornwild's scout, the Watcher Owl: a lantern-eyed owl seen head-on, a team band across its
+// breast (a top-down V of wings read as a bat)
+const OWL = [
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbyybbyybk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
 ];
 
 function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
@@ -199,7 +205,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
 const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
-  wild: { worker: TENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: HART_RIDER, warden: WARDEN },
+  wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
@@ -251,7 +257,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
 
-/** Mossback and Woken Oak frames in the shared layout. */
+/** Stoneroot and Woken Oak frames in the shared layout. */
 function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
   const sz = kind === 'mossback' ? STUMP_CELL : OAK_CELL;
   const frames: Pix[][] = [];
@@ -285,6 +291,7 @@ function neutralRags(p: Pix, team: number): Pix {
 }
 
 const DRAKE_CROWN = [0x221f1c, 0x3a332c, 0x564a3c, 0x766450, 0x968064, 0xb29c7c];
+const DRAKE_WILD = [0x1c2018, 0x2c3426, 0x3e4834, 0x525e42, 0x68744e, 0x808a62];
 const DRAKE_HORN = [0x1e1212, 0x341a18, 0x4e2420, 0x6c322a, 0x8a4636, 0xa6604a];
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
@@ -303,9 +310,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const m = monsterFrames(k, team);
     return outlined(k === 'warg' ? small(m) : m, team);
   }
-  // Thornwild creatures (monsters.ts): the Mossback is their siege, the Woken Oak the Warden's call
-  if ((k === 'siege' && f === 'wild') || k === 'treant') return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
-  if (f === 'wild' && k === 'air') return outlined(handFrames(GLOAM_MOTH, team, true), team);
+  // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
+  // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
+  if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
@@ -315,7 +322,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   }
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? WATCHER_OWL : BALLOON, team, true);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
@@ -362,7 +369,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // dragons are big beasts, but not three soldiers tall; their candy scales go dull (ash-bronze for
   // the Lionguard's wyvern, old-blood for the Tuskborn's)
   if (k === 'air') {
-    const ramp = f === 'crown' ? DRAKE_CROWN : DRAKE_HORN;
+    const ramp = f === 'crown' ? DRAKE_CROWN : f === 'wild' ? DRAKE_WILD : DRAKE_HORN;
     return outlined(small({ ...out, frames: out.frames.map((r) => r.map((p) => regrade(p, ramp))) }), team);
   }
   return outlined(out, team);

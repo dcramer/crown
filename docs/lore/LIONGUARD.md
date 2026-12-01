@@ -52,9 +52,9 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
   hedge of steel with a cloud of arrows over it.
 - **Knights are the hammer.** Mounted Spark- and Ember-rank nobles who decide fights by arriving
   in them. With the **Paladin Order** researched, they become paladins: Brand-rank, oath-sworn,
-  and able to heal (Holy Light).
+  and able to heal (Sun's Mercy).
 - **The Arcanum** trains **magi**: scholars who learned to spend aether by formula. Magi are
-  the kingdom's artillery: Fireball, Blizzard and Polymorph. They are expensive, fragile and
+  the kingdom's artillery: Ashby's Fire, Frostfall and Shepherding. They are expensive, fragile and
   very proud of it.
 - **The day is theirs.** They push in daylight, when the Sun watches and sight is long, and they
   dig in at night.
@@ -68,7 +68,7 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
 |---|---|---|
 | `worker` | **Serf** | Unlit labourers bound to the land. They build, repair, and staff mine works and wells. They grumble beautifully. |
 | `melee` | **Halberdier** | Unlit levy with a polearm and a breastplate. The sergeants are Spark rank. |
-| `ranged` | **Longbowman** | Yeomen archers, trained from boyhood. With Warden Training they become **Wardens**: rangers who know the Vale's woods. |
+| `ranged` | **Longbowman** | Yeomen archers, trained from boyhood. With The Wick's Watch they become **Wick Rangers**: Saint Wenna's watchmen, who see further and shoot further than the line. |
 | `cavalry` | **Knight** | The houses' sons and daughters, mostly Spark and Ember rank. Become **Paladins** after the Paladin Order. |
 | `siege` | **Mangonel** | A throwing engine with a crew of grumbling serfs and one engineer who swears at it. |
 | `caster` | **Magus** (plural **magi**) | Ember-rank scholars of the Arcanum. Never call them mages. |
@@ -77,8 +77,8 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
 | `scout` | **Ornithopter** | A tinker's flying machine. Sees hidden things. Flies; does not fight. |
 | `wagon` | **Tribute Wagon** | An ox-cart full of what a sworn village owes you. |
 
-Buildings follow the same plain, solid naming: Town Hall, Keep, Castle, Farm, Barracks, Fletchery,
-Smithy, Stables, Arcanum, Eyrie, Watchtower, Guard Tower, Cannon Tower, Stone Wall, Tinker's
+Buildings follow the same plain, solid naming: Marshal's Hall, Keep, Castle, Farm, Barracks, Fletchery,
+Smithy, Stables, Arcanum, Eyrie, Watchtower, Bow Tower, Bombard Tower, Stone Wall, Tinker's
 Workshop, Chapel of Light, Mine Works, Ley Well.
 
 ## What they want from the Vale
@@ -109,8 +109,8 @@ in chivalric terms:
   title is **Dame Isolde Varrow**, who took it at nineteen, has held it for thirty-one years, and
   no longer remembers her mother's face. She chose to forget that one.
 - **Marshal**: the player's office. Serfs and soldiers address you as "my lord" whatever you are.
-- **Master Corvin Ashby**, Provost of the Arcanum: the man who standardised Fireball. Thinks
-  Polymorph is beneath him and casts it more than anyone.
+- **Master Corvin Ashby**, Provost of the Arcanum: the man who standardised the fireball, which is why the
+  Arcanum calls it Ashby's Fire. Thinks Shepherding is beneath him and casts it more than anyone.
 - **Mother Abelard**, Lantern-Abbess of Saint Wenna: runs the chapel that lights every Lionguard
   lantern. Seventy, Ember rank, and has outlived four Marshals.
 - **Saint Oswy the Builder**: a Pyre-rank saint whose bones are said to lie in the first

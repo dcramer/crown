@@ -1,231 +1,262 @@
 /**
- * The Thornwild (docs/lore/THORNWILD.md): wildfolk with bark on their forearms and antlers in
- * their hair, druids, fey and the wood itself. Drawn with the same paper-doll kit as the Lionguard
- * and the Tuskborn, so they share the scale and shading, but in their own materials: grey-brown
- * bark armour, moss and leaf cloaks, pale weathered skin, bone antlers, sap-green magic. Team
- * colour is a cloth sash or band.
+ * The Thornwild's figures (first pass), on the paper-doll kit (doll.ts, dollUnits.ts): pale fey
+ * folk in bark, leaf and moss, with team colour only on a sash or hood-band. Their elk mount, and
+ * the woken trees (drawn by recolouring the hill troll's hunched frame into bark and leaf).
+ * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
-import { R, type Mats } from './doll';
-import { part as P, type Part } from './doll';
-import { bow, carry, pick, spear, staff, type FigureSpec } from './dollUnits';
-import { HART } from './mounts';
+import { R, part, type Part } from './doll';
+import { bow, carry, pick, staff, type FigureSpec } from './dollUnits';
+import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
+import { Pix, hash2 } from './Pix';
 
-/** Grey-brown bark: armour plates, clubs, bracers. */
-const BARK = [0x3a3026, 0x584938, 0x76624c, 0x947e64];
-/** Moss and lichen. */
-const MOSS = [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a];
-/** A dark leaf cloak. */
-const LEAF = [0x2a3622, 0x3e4e30, 0x546640, 0x6e8052];
-/** Wildfolk skin: pale, weathered, a little grey. */
-const WSKIN = [0x5e564a, 0x7e7464, 0x9c927e, 0xb8ae96];
-/** Sap-green druid light. */
-const SAP = [0x3e6a26, 0x6a9a36, 0xa6d05a, 0xdcf49a];
-/** Fungus cap (rotbloom): a dull bruised red-brown. */
-// (kept under the team swap's red test, so a blue player's rotblooms don't go cyan)
-const CAP = [0x4e342c, 0x6e4e40, 0x8e6a54, 0xac8a6c];
-/** Fungus stem and gills: pale, sickly. */
-const STEM = [0x6e6858, 0x8e8672, 0xaea48c, 0xc8bea4];
-/** Spore puffs: a sour yellow-green. */
-const SPORE = [0x5a5a2a, 0x7e7c38, 0xa6a24a, 0xcac46a];
+const P = part;
 
-const BASE: Mats = { t: R.team, n: R.bone, d: BARK, l: R.hide, b: R.leather, s: WSKIN, w: R.steel };
+/** Ramps, dark → light. Warm ones stay under the team swap's red threshold (r < 1.45 g). */
+const BARK = [0x2a2018, 0x40322a, 0x5a4a3a, 0x766450];
+const LEAF = [0x232c1c, 0x34422a, 0x4a5a38, 0x627048];
+/** Fey skin: pale, cool, a little grey-green. */
+const FEY = [0x4e5248, 0x6e7466, 0x8e9484, 0xaeb2a0];
+const MOSSY = [0x2c3424, 0x3e4a30, 0x55603e, 0x6c7650];
+const WISPR = [0x4e6a3a, 0x7a9a50, 0xa8c878, 0xd4ec9a];
+const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
 
-// ---------------------------------------------------------------------------
-
-/** A thorned club: knotted wood studded with bone-pale thorns. Raised, mid-swing, struck. */
+/** A knotted club studded with thorns: raised, mid-swing, struck. */
 const club: [Part, Part, Part] = [
-  P(1, 9, 'n.n', 'rrn', 'rrr', 'nrr', 'rrr', '.r.', '.d.', '.d.', '.d.', '.d.'),
-  P(0, 4, '....nrn', '...rrrn', '..rrn..', '.d.....', 'd......'),
-  P(0, 1, '......n.n', 'ddddrrrrr', '......n.n'),
+  P(2, 9, 'n.n.n', 'nwwwn', '.www.', 'nwwwn', '.www.', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 5, '...n.n.', '...wwwn', '..nwww.', '..dwn..', '..d....', '.d.....', 'd......'),
+  P(0, 1, '......n.n.', 'ddddddwwww', '......n.n.'),
 ];
+/** A short hooked sickle for the Seedtender's work. */
+const sickle: [Part, Part, Part] = [
+  P(1, 5, '.ww.', 'w..w', '...w', '..w.', '.d..', 'd...'),
+  P(1, 4, '..www', '.w..w', '.d...', 'd....', 'd....'),
+  P(0, 1, '.....ww', 'dddww.w', '......w'),
+];
+/** The druid's staff: a twisted crook with a cold light caught in its hook. */
+const crook = staff(['nn.', 'n.e', 'n..', '.n.']);
+/** The Warden's staff: a living branch, still in leaf. */
+const branch = staff(['lel', 'lll', '.n.', '.n.']);
 
-/** Tender (worker): a small wildfolk in a moss hood, a digging pick, the seed pouch on the hip. */
-export const TENDER: FigureSpec = {
+export const SEEDTENDER: FigureSpec = {
   squat: true,
-  mats: { ...BASE, h: MOSS, c: MOSS, w: R.iron, g: R.gold },
+  mats: { h: LEAF, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
   head: {
-    down: P(3, 5, '.hhhh.', 'hhhhhh', 'hhsshh', 'hksskh', 'hssssh', '.ssss.'),
-    up: P(3, 5, '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, '.hhhh..', 'hhhhhh.', 'hhhhsss', 'hhhsksk', 'hhhssss', '.hhsss.'),
+    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hskssksh', 'hhssssh.', '.hhsshh.'),
+    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhh.', 'hhhssss.', 'hhhssks.', '.hhsss..'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.cccttccc.', 'cckcttckcc', 'cckcccckcc', 'cckbbbbkcc', 'sskcccckss'),
-    up: P(5, 0, '..cccccc..', '.cccccccc.', 'cckcccckcc', 'cckcccckcc', 'cckbbbbkcc', 'sskcccckss'),
-    side: P(3, 0, '.cccc..', 'cccccc.', 'ccccct.', '.cccct.', '.bbbbb.', '.ccccc.'),
+    down: P(5, 0, '..hhhhhh..', '.hcccccch.', 'cckcttckcc', 'cckcccckcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..hhhhhh..', '.hhhhhhhh.', 'cckcccckcc', 'cckcccckcc', 'cckttttkcc', 'sskcccckss'),
+    side: P(3, 0, '.hhh...', 'hhcccc.', 'ccccct.', '.cccct.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
 };
 
-/** Briarkin (melee): bark-plated, antler tines on the helm, a moss mantle, a thorned club. */
 export const BRIARKIN: FigureSpec = {
-  mats: { ...BASE, h: BARK, r: BARK, m: MOSS },
+  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: BARK, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
   head: {
-    down: P(3, 6, 'n....n', '.n..n.', '.hhhh.', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
-    up: P(3, 6, 'n....n', '.n..n.', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, '.n.n...', '..n....', '.hhhhh.', 'hhhhhhh', 'hhhhsks', 'hhhssss', '.hhsss.'),
+    down: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
+    up: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 5, '.n.....', 'nhhhh..', 'hhhhhh.', 'hhhhskh', 'hhhssss', '.hhsss.'),
   },
   torso: {
-    down: P(5, 0, '.mmrrrrmm.', 'mmrrttrrmm', '.rrrttrrr.', '.rrkttkrr.', '.rrbbbbrr.', '.ssrrrrss.'),
-    up: P(5, 0, '.mmmmmmmm.', 'mmmmmmmmmm', '.rrrttrrr.', '.rrkrrkrr.', '.rrbbbbrr.', '.ssrrrrss.'),
-    side: P(3, 0, '.mmm...', 'mmmrrr.', 'mrrrtt.', '.rrrtt.', '.bbbbb.', '.rrrrr.'),
+    down: P(5, 0, '.hhbbbbhh.', 'hhhbttbhhh', '.bbbbttbb.', '.bbbttbbb.', '.bbiiiibb.', '.ssbbbbss.'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', '.bbbbbbbb.', '.bbbttbbb.', '.bbiiiibb.', '.ssbbbbss.'),
+    side: P(3, 0, '..hhh..', '.hhbbbb', 'bbbtbbb', '.bbbtb.', '.iiiii.', '.bbbbb.'),
   },
-  arm: P(1, 4, 'mmm', 'rrr', '.rr', '.rr', '.ss'),
+  arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
   weapon: club,
 };
 
-/** Thorn Archer (ranged): a leaf-hooded stalker with antler tines, a living yew bow. */
 export const THORN_ARCHER: FigureSpec = {
   build: 'lean',
-  mats: { ...BASE, h: LEAF, c: LEAF, d: BARK },
+  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone },
   head: {
-    down: P(3, 5, 'n.hh.n', '.hhhh.', 'hhsshh', 'hksskh', 'hssssh', '.hhhh.'),
-    up: P(3, 5, 'n.hh.n', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, 'nhn....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
+    down: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
+    up: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhhhhhhhhb', 'bbkttttkbb', 'bbkbbbbkbb', 'sskttttkss', '..hhhhhh..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhhhhhbbhh', 'bbkttbbkbb', 'bbkbbbbkbb', 'sskttttkss', '..hhhhhh..'),
-    side: P(3, 0, 'nhhh...', 'bhhhhh.', 'bbtttt.', '.btttt.', '.bbbbb.', '.hhhh..'),
+    down: P(5, 0, '.cccccccc.', 'bccccccccb', 'bbkttttkbb', 'bbkbbbbkbb', 'sskccccks.', '..cccccc..'),
+    up: P(5, 0, '.ccccnncc.', 'ccccccbbcc', 'bbkttbbkbb', 'bbkbbbbkbb', 'sskccccks.', '..cccccc..'),
+    side: P(3, 0, 'nccc...', 'bccccc.', 'bbtttt.', '.btttt.', '.bbbbb.', '.cccc..'),
   },
-  arm: P(0, 4, 'dd', 'dd', 'bb', 'bb', 'ss'),
+  arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
   weapon: bow,
 };
 
-/** Druid (caster): a moss robe, a crown of antlers, a grey-green beard, a staff budding sap-light. */
 export const DRUID: FigureSpec = {
-  mats: { ...BASE, h: MOSS, m: R.cloth, g: BARK, e: SAP },
+  mats: { h: LEAF, t: R.team, g: R.gold, s: FEY, d: R.wood, e: WISPR, n: R.bone, b: BARK },
   head: {
-    down: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.mssssm.', '.mmmmmm.', '..mmmm..', '...mm...'),
-    up: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, 'n.......', '.n..n...', '..hhh...', '.tttttt.', 'hhhhhhhh', '.hhssks.', '.hhmsss.', '..hmmmm.', '...mmm..', '...mm...'),
+    // an antlered hood over a pale, bearded face
+    down: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 6, '.n....n.', '..n..n..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkthhtkhh', 'hhkthhtkhh', 'hhkggggkhh', 'sskthhtkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkhhhhkhh', 'hhkhhhhkhh', 'hhkggggkhh', 'sskhhhhkss', '..hhhhhh..'),
-    side: P(3, 0, '.hhhh..', 'hhhhht.', '.hhhht.', '.gggggg', '.hhhht.', '.hhhht.'),
+    down: P(5, 0, '.hhhhhhhh.', 'hhkthhtkhh', 'hhkthhtkhh', 'hhkbbbbkhh', 'sskthhtkss', '..thhhht..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhkhhhhkhh', 'hhkhhhhkhh', 'hhkbbbbkhh', 'sskhhhhkss', '..hhhhhh..'),
+    side: P(3, 0, '.hhhh..', 'hhhhht.', '.hhhht.', '.bbbbbb', '.hhhht.', '.hhhht.'),
   },
-  robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'gggggggggg'),
+  robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'bbbbbbbbbb'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
-  weapon: staff(['ege', 'eee', 'geg', '.g.']),
+  weapon: crook,
 };
 
-/** Green Warden (hero): a tall druid in a leaf cloak with great antlers and a team mantle. */
-export const WARDEN: FigureSpec = {
-  ...DRUID,
-  mats: { ...DRUID.mats, h: LEAF, m: MOSS },
+/** The Green Warden: taller, cloaked in leaves, a crown of young antlers, a living branch for a staff. */
+export const GREEN_WARDEN: FigureSpec = {
+  mats: { h: MOSSY, t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
   head: {
-    down: P(4, 7, 'n.n..n.n', '.n....n.', '.nn..nn.', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.mssssm.', '.mmmmmm.', '..mmmm..'),
-    up: P(4, 7, 'n.n..n.n', '.n....n.', '.nn..nn.', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 7, 'n.n.n...', '.n.n....', '.nnn....', '..hhh...', '.tttttt.', 'hhhhhhhh', '.hhssks.', '.hhmsss.', '..hmmmm.', '...mmm..'),
+    down: P(4, 6, 'n.n..n.n', '.nn..nn.', '..nccn..', '.cccccc.', 'cssssssc', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 6, 'n.n..n.n', '.nn..nn.', '..nccn..', '.cccccc.', 'cccccccc', '.cccccc.', '.cccccc.', '..cccc..'),
+    side: P(4, 6, '.n.n.n..', '..nnn...', '..ccn...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..csss..'),
   },
   torso: {
-    down: P(5, 0, 'tthhhhhhtt', 'thkthhtkht', 'thkthhtkht', 'hhkggggkhh', 'sskthhtkss', '..thhhht..'),
-    up: P(5, 0, 'tttttttttt', 'tttttttttt', 'tthhhhhhtt', 'hhkggggkhh', 'sskhhhhkss', '..hhhhhh..'),
-    side: P(3, 0, 'tthhh..', 'thhhht.', 'thhhht.', '.gggggg', '.hhhht.', '.hhhht.'),
+    down: P(5, 0, 'cccccccccc', 'cchhtthhcc', 'cchhtthhcc', 'cchggggchc', 'ssshhhhsss', '.chhhhhhc.'),
+    up: P(5, 0, 'cccccccccc', 'cccccccccc', 'cccccccccc', 'ccccccccc.', 'sscccccss.', '.cccccccc.'),
+    side: P(3, 0, 'cccc...', 'cchhht.', 'cchhht.', 'cgggggg', 'cchhht.', '.chhht.'),
   },
-  weapon: staff(['eee', 'eee', 'geg', 'ggg']),
+  robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'cccccccccc', 'llllllllll'),
+  arm: P(1, 4, 'ccc', 'ccc', 'cc.', '.cc', '.ss'),
+  weapon: branch,
 };
 
-/** Rotbloom (sapper): a walking fungus under a spotted cap, a sour spore puff held ready. */
+/** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
-  handX: -5,
-  mats: { ...BASE, c: CAP, s: STEM, g: STEM, e: SAP, p: SPORE, l: STEM, b: BARK },
+  mats: { h: MOSSY, n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF },
   head: {
-    down: P(5, 4, '...cccc...', '.ccnccncc.', 'cccccccccc', 'cnccccccnc', '.CCCCCCCC.', '..sesses..'),
-    up: P(5, 4, '...cccc...', '.ccnccncc.', 'cccccccccc', 'cnccccccnc', '.CCCCCCCC.', '..ssssss..'),
-    side: P(4, 4, '..cccc....', '.ccnccc...', 'cccccccc..', 'ccccnccc..', '.CCCCCCC..', '...ssse...'),
+    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
+    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
+    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..hssss.', '..hssks.', '...sss..'),
   },
   torso: {
-    down: P(5, 0, '..ssssss..', 'sskttttkss', 'ssksssskss', 'ssksgsskss', '..ssssss..'),
-    up: P(5, 0, '..ssssss..', 'ssksssskss', 'ssksssskss', 'ssksgsskss', '..ssssss..'),
-    side: P(4, 0, '..ssss..', '.stttts.', '.ssssss.', '.ssgsss.', '.ssssss.'),
+    down: P(5, 0, '.hhhhhhhh.', 'hhtbbbbthh', 'bbktbbtkbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', 'bbktbbtkbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
+    side: P(4, 0, '.hhhhh..', 'hhbbbtb.', 'bbbbbtb.', '.cccccc.', '.bbbbbb.', '.cccccc.'),
   },
-  arm: P(1, 4, 'sss', '.ss', '.ss', '.ss', '.ss'),
+  arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
   weapon: [
-    P(2, 7, '..e..', '.ppp.', 'ppppp', 'pnppp', 'ppppp', '.ppp.', '..s..', '.....'),
-    P(2, 7, '.e...', '.ppp.', 'ppppp', 'pnppp', 'ppppp', '.ppp.', '..s..', '.....'),
-    P(0, 2, '.ppp...', 'ppppp..', 'pnpppee', 'ppppp..', '.ppp...'),
+    P(2, 6, '..g..', '.ggg.', 'gwgwg', 'ggggg', 'gwggg', '.ggg.', '..s..'),
+    P(2, 6, '..g..', '.gwg.', 'ggggg', 'gwgwg', 'ggggg', '.ggg.', '..s..'),
+    P(1, 2, '.ggg...', 'ggwgg..', 'gwgggww', 'ggggg..', '.ggg...'),
   ],
 };
 
-/** Hart Rider (cavalry): an antlered wildfolk in bark on a great hart, a long spear couched. */
-export const HART_RIDER: FigureSpec = {
-  mats: { ...BASE, h: BARK, r: BARK, m: MOSS, c: [0x4e3e2e, 0x6e5a44, 0x8e785c, 0xac9676], f: R.dark },
-  head: {
-    down: P(3, 6, 'n....n', '.n..n.', '.hhhh.', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
-    up: P(3, 6, 'n....n', '.n..n.', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, '.n.n...', '..n....', '.hhhhh.', 'hhhhhhh', 'hhhhsks', 'hhhssss', '.hhsss.'),
-  },
-  torso: BRIARKIN.torso,
-  arm: P(1, 4, 'mmm', 'rrr', '.rr', '.rr', '.ss'),
-  weapon: spear,
-  mount: HART,
+// ---------------------------------------------------------------------------
+// The elk: the warhorse's frame with a deep grey-brown coat, a dark neck mane and a spread of antlers
+
+const ELK_SIDE_BODY = [
+  '....................a...a.a.....', // 6 antler tips
+  '.....................a.a.aa..a..', // 7
+  '......................aa.aaaa...', // 8
+  '.......................acca.....', // 9 brow, ears
+  '.......................mcccc....', // 10 poll
+  '......................mmccccc...', // 11
+  '......................mcckcccc..', // 12 eye
+  '.....................mmcccccccc.', // 13
+  '.....................mcccc.ccccc', // 14 cheek, muzzle
+  '....................mmccc....cck', // 15 nostril
+  '....................mmmcc.......', // 16 throat, dark mane
+  '...................mmmccc.......', // 17 neck
+  '.......ccccbbbbbbbbccccc........', // 18 rump, saddle, withers
+  '.....mccccctttttttttccccc.......', // 19 tail, saddle-cloth
+  '.....cccccctttttttttcccccc......', // 20 chest
+  '......cccccgtgtgtgtgcccccc......', // 21 trim
+  '......ccccccccccccccccccc.......', // 22 barrel
+  '.......ccccccccccccccccc........', // 23 belly
+];
+const ELK_GAIT: Gait[] = [
+  { hn: [8, 8, 7, 7, 7, 7, 7], hf: [11, 11, 10, 10, 10, 10, 10], fn: [21, 21, 21, 21, 21, 21, 21], ff: [18, 18, 18, 18, 18, 18, 18] },
+  { hn: [8, 7, 6, 5, 5, 4, 4], hf: [11, 11, 11, 12, 12, 13, 13], fn: [21, 21, 22, 23, 23, 24, 24], ff: [18, 18, 17, 17, 16, 16, 15] },
+  { hn: [8, 8, 7, 7, 7, 7, 7], hf: [11, 11, 11, 10, 9], fn: [21, 21, 21, 21, 21, 21, 21], ff: [18, 18, 19, 18, 17] },
+  { hn: [8, 8, 9, 9, 10, 10, 11], hf: [11, 10, 9, 8, 8, 7, 7], fn: [21, 21, 20, 20, 19, 19, 18], ff: [18, 18, 19, 20, 20, 21, 21] },
+];
+const elkSide = ELK_GAIT.map((g) => onCanvas(6, ...ELK_SIDE_BODY, ...legRows(7, g, 'c')));
+const ELK_FRONT_BODY = [
+  '..........tt........tt..........', // 18
+  '.........ttt........ttt.........', // 19
+  '.........tgt.cccccc.tgt.........', // 20
+  '.........ttt.cccccc.ttt.........', // 21
+  '.........ggg.cccccc.ggg.........', // 22
+  '.............cccccc.............', // 23
+  '............cccccccc............', // 24
+];
+const elkFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...ELK_FRONT_BODY, ...frontLegs(6, g, 'c')));
+const elkHeadFront = onCanvas(
+  13,
+  '.........a..a........a..a.......', // 13 antler tips
+  '..........aa.a......a.aa........', // 14
+  '...........aaa......aaa.........', // 15
+  '............aaa....aaa..........', // 16
+  '.............caaaaaac...........', // 17 brow
+  '.............cmmmmmc............', // 18
+  '.............cccccc.............', // 19
+  '............kcccccck............', // 20 eyes
+  '.............cccccc.............', // 21
+  '..............cccc..............', // 22
+  '..............cccc..............', // 23
+  '..............cccc..............', // 24
+  '..............cCCc..............', // 25 muzzle
+  '..............kCCk..............', // 26
+);
+const ELK_BACK_BODY = [
+  '..........tt........tt..........',
+  '.........ttt.cccccc.ttt.........',
+  '.........tgtcccccccctgt.........',
+  '.........tttcccmmccc.ttt........',
+  '.........gggcccmmcccggg.........',
+  '............cccccccc............',
+  '............cccccccc............',
+];
+const elkBack = frontGait(6, 12, 18).map((g) => onCanvas(18, ...ELK_BACK_BODY, ...frontLegs(6, g, 'c')));
+const ELK = { down: elkFront, up: elkBack, side: elkSide, fore: { down: elkHeadFront }, seat: 14 };
+
+export const ELK_RIDER: FigureSpec = {
+  ...BRIARKIN,
+  mats: { ...BRIARKIN.mats, c: ELKC, m: [0x1e1812, 0x2e241c, 0x403428, 0x544434], f: R.dark, a: R.bone, g: R.gold },
+  weapon: [
+    // a long thorn-tipped spear, couched
+    P(1, 13, '.n.', 'nwn', '.w.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
+    P(2, 5, '.......nw', '......ww.', '.....d...', '....d....', '...d.....', '..d......', '.d.......', 'd........'),
+    P(3, 1, '..........n.', 'dddddddddwwn', '..........n.'),
+  ],
+  mount: ELK,
 };
 
-/**
- * The Thornwild's two fliers, hand-pixelled at 16px like the other scouts (mwUnits.ts handFrames,
- * keyed by its SCOUT_KEY): the Gloam Moth (air) and the Watcher Owl (scout).
- */
-export const GLOAM_MOTH = [
-  [
-    '................',
-    '.....k....k.....',
-    'MMM...k..k...MMM',
-    'MmmM...kk...MmmM',
-    'MmomM.kbbk.MommM',
-    'MmmmmMkbbkMmmmmM',
-    '.MmmmmkbbkmmmmM.',
-    '..MmmmkTTkmmmM..',
-    '...MMmkbbkmMM...',
-    '..MmmMkbbkMmmM..',
-    '..MmoMkbbkMomM..',
-    '...MMM.kk.MMM...',
-    '................',
-    '................',
-    '................',
-    '................',
-  ],
-  [
-    '................',
-    '................',
-    '.....k....k.....',
-    '......k..k......',
-    '....MMkbbkMM....',
-    '...MmmkbbkmmM...',
-    '..MmomkTTkmomM..',
-    '..MmmmkbbkmmmM..',
-    '...MMmkbbkmMM...',
-    '....MMkbbkMM....',
-    '.......kk.......',
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-  ],
-];
+// ---------------------------------------------------------------------------
+// Woken trees: the troll's hunched frame repainted in bark, with leaves on its shoulders
 
-export const WATCHER_OWL = [
-  [
-    '................',
-    '....kk....kk....',
-    '....kbbbbbbk....',
-    '...kbyybbyybk...',
-    '...kbyobboybk...',
-    '...kbbbnnbbbk...',
-    'kkkkbbbbbbbbkkkk',
-    'kBBBbwwbbwwbBBBk',
-    '.kBBbwwbbwwbBBk.',
-    '..kkbbTTTTbbkk..',
-    '....kbbbbbbk....',
-    '.....kgkkgk.....',
-    '................',
-    '................',
-    '................',
-    '................',
-  ],
-];
+/** The hill troll's hide ramp (monsters.ts TROLL_MATS.s) and its dark hair (m). */
+const TROLL_SKIN = [0x2e2f28, 0x47483c, 0x646654, 0x84866e];
+const TROLL_HAIR = [0x1c1c18, 0x2c2c26, 0x3e3e34, 0x52524a];
+
+/** Recolour a troll frame into a tree: hide → bark (or stone-grey bark for the Stoneroot), hair → leaves. */
+export function treeFrom(src: Pix, stone = false): Pix {
+  const p = src.clone();
+  const bark = stone ? [0x2e302c, 0x4a4c44, 0x66685c, 0x828476] : BARK;
+  // leaves grow from the head and shoulders: the topmost rows of hide (the club is wood, not hide)
+  let top = p.h;
+  for (let i = 0; i < p.px.length; i++) if (p.px[i] && TROLL_SKIN.includes(p.px[i] & 0xffffff)) top = Math.min(top, Math.floor(i / p.w));
+  for (let i = 0; i < p.px.length; i++) {
+    const v = p.px[i];
+    if (!v) continue;
+    const c = v & 0xffffff;
+    const x = i % p.w,
+      y = Math.floor(i / p.w);
+    let k = TROLL_SKIN.indexOf(c);
+    if (k >= 0) {
+      // the upper body sprouts leaves; bark furrows run down the rest
+      const leafy = y < top + 8 && hash2(x, y, stone ? 9 : 7) < (stone ? 0.35 : 0.6);
+      p.px[i] = 0x1000000 | (leafy ? (stone ? MOSSY : LEAF)[k] : (x + (y >> 1)) % 4 === 0 ? bark[Math.max(0, k - 1)] : bark[k]);
+      continue;
+    }
+    k = TROLL_HAIR.indexOf(c);
+    if (k >= 0) p.px[i] = 0x1000000 | LEAF[k];
+  }
+  return p;
+}

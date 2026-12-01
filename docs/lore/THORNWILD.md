@@ -1,10 +1,9 @@
 # The Thornwild
 
-**Status: proposal.** The Thornwild are the planned third people (`DESIGN-v2.md`, "The third
-people"). Nothing here is in the game yet. The unit and building names below are *proposals* for
-the session building the faction; where that session picks different names, its names win and
-this file should be updated to match. See [WORLD.md](WORLD.md) for the world and
-[GLOSSARY.md](GLOSSARY.md) for vocabulary.
+Internal faction id: `wild`. Team colour: moss green, pale lichen accent. The faction is in the
+game; the names below are the game's own (`src/core/defs.ts`), and where this file and the code
+disagree, the code wins. See [WORLD.md](WORLD.md) for the world and [GLOSSARY.md](GLOSSARY.md)
+for vocabulary.
 
 > *Root, rot, and the hour between.* The woods were here before the kingdoms and will be here
 > after. The Thornwild are in no hurry. That is what makes them frightening.
@@ -30,7 +29,8 @@ But the Thornwild are not *from* somewhere the way the other two peoples are. Ev
 theirs, and the Vale's woods (which belt its edges and fill its gaps) were Thornwild long before
 the Lionguard or the Tuskborn arrived.
 
-They are led by **druids**, and the eldest druid in a war is the **Eldest** (the player).
+They are led by **druids**, and the druid who leads a war is **the Warden** (the player). The
+Green Warden is something else: the covenant's champion on the field (see Heroes).
 
 ## What they believe
 
@@ -39,10 +39,10 @@ just the world's sap rising. Everything follows from that:
 
 - **Nothing is owned.** What grows, rots; what rots, feeds what grows. Taking power is fine;
   keeping it is theft from the next season. That is why their groves pay less but can't be
-  captured *(planned)*: nobody owns a grove, so nobody can take it.
+  captured: nobody owns a grove, so nobody can take it.
 - **The hour between** is holy. Dusk and dawn, the forest's edge, the moment before a blow lands:
-  the **Gloaming Hart** walks there. Thornwild move faster and see further at dusk and dawn
-  *(planned)*; full day and full night are nothing special to them.
+  the **Gloaming Hart** walks there. Thornwild move faster (×1.2) and see further (×1.3) at dusk
+  and dawn; full day and full night are nothing special to them.
 - **The Gloaming Hart** is not their god, they insist. It is just *older* than the gods. The
   churches of Aurel and Ghura find this rude.
 - **Bargains are binding.** The fey never lie. They also never say quite what you thought they
@@ -72,40 +72,44 @@ The Lionguard own the day and the Tuskborn own the night. The Thornwild own **th
   watch.
 - **The Green Warden** wakes the forest: trees within reach fight for a short while.
 
-### Proposed roster
+### The roster, in lore
 
-| Key | Proposed name | Who they are |
+| Key | Name | Who they are |
 |---|---|---|
-| `worker` | **Tender** | Wildfolk who plant and tend. They sow buildings and work the groves. |
+| `worker` | **Seedtender** | Wildfolk who plant and tend. They sow buildings and work the rootdelves and moonwells. |
 | `melee` | **Briarkin** | Wildfolk in bark armour with thorned clubs. Patient; never the first to swing. |
-| `ranged` | **Thorn Archer** | Shoots thorn-headed arrows from living yew bows. Becomes a **Stalker** with the ranger research. |
-| `cavalry` | **Hart Rider** | Antlered wildfolk on great harts. With the oath research, **Gloam Riders**, Brand rank, sworn at the Hart's Ring. |
-| `siege` | **Mossback** | An ancient walking stump that throws stones it pulls out of the ground. Slow, unbothered. |
-| `caster` | **Druid** | Ember-rank keepers of the grown magic. Proposed spells: **Entangle** (roots hold a group in place), **Thicket** (a short-lived wall of briars), **Rot** (spores that soften armour and wood). |
-| `air` | **Gloam Moth** | A hawk-sized moth ridden by a fey. Sheds burning dust. |
+| `ranged` | **Thorn Archer** | Shoots thorn-headed arrows from living yew bows. Becomes a **Glade Stalker** with Stalker Training. |
+| `cavalry` | **Elk Rider** | Antlered wildfolk on great elk. After **The Wild Hunt** they ride as **Wild Hunters**: Brand rank, sworn at the Standing Stones, and able to call Entangle. |
+| `siege` | **Stoneroot** | An ancient walking stump that throws stones it pulls out of the ground. Slow, unbothered. |
+| `caster` | **Druid** | Greenwood (Ember-rank) keepers of the grown magic: **Entangle** (roots hold every foe in the area), **Thicket** (a wall of thorns across a path or bridge for half a minute), **Wild Growth** (green light that mends allies). |
+| `air` | **Moss Drake** | A drake that sleeps half the year under moss and fights the other half. |
 | `sapper` | **Rotbloom** | A walking fungus that bursts in a cloud of spores. Nobody volunteers; it volunteers itself. |
-| `scout` | **Watcher Owl** | A lantern-eyed owl that sees hidden things. |
-| *hero* | **The Green Warden** | See Heroes. |
-| *experimental* | **The Wandering Grove** | A whole stand of old oaks on the march. *(Proposal: their answer to the Colossus and the Great Tusker.)* |
+| `scout` | **Night Owl** | A lantern-eyed owl that sees hidden things. |
+| `warden` | **Green Warden** | The champion. See Heroes. Only one walks the land at a time. |
+| `treant` | **Woken Oak** | A tree the Green Warden has woken with **Wake the Wood**. Fights for thirty seconds, then goes back to sleep, a little annoyed. |
 
-### Proposed buildings
+### Buildings
 
-| Key | Proposed name | Notes |
+All of them are grown, and all of them slowly heal when left alone.
+
+| Key | Name | Notes |
 |---|---|---|
-| `hall` → `keep` → `castle` | **Heart Tree** → **Elder Tree** → **Ancient Tree** | The seat of the grove. Never "Town Hall". |
-| `farm` | **Orchard** | Feeds the covenant (supply). |
-| `barracks` | **Briar Hollow** | |
-| `mill` | **Yew Grove** | Archery research. |
+| `hall` → `keep` → `castle` | **Heart Oak** → **Elder Oak** → **Mother Tree** | The seat of the grove. Never "Town Hall". |
+| `farm` | **Berry Bower** | Feeds the covenant (supply). |
+| `barracks` | **Hunting Lodge** | |
+| `mill` | **Bowyer's Glade** | Archery research. (The code spells it with a curly apostrophe the pixel font can't draw; see STYLE §5.) |
 | `smith` | **Thornwright** | Weapons and bark armour. |
-| `stables` | **Hart Run** | |
-| `arcane` | **Gloaming Pool** | Trains druids. |
-| `aviary` | **Moth Hollow** | |
-| `tower` → upgrades | **Watcher Tree** → **Briar Ward** / **Thornspitter** | The Briar Ward is their signature defence. |
-| `wall` | **Hedge** | Grown, not laid. Heals. |
-| `workshop` | **Rot Garden** | Rotblooms and Watcher Owls. |
-| `chapel` | **Hart's Ring** | A ring of shed antlers. The cavalry oath. |
-| `mineworks` | **Gold Grove** | Planted beside a vein. Pays less, can't be captured. |
-| `leywell` | **Ley Grove** | Planted beside ley stones. Pays less, can't be captured. |
+| `stables` | **Elk Paddock** | |
+| `arcane` | **Moonwell Circle** | Trains druids. |
+| `aviary` | **Drake Hollow** | |
+| `tower` | **Briar Ward** | Their signature defence: roots that hold attackers in place. |
+| `wall` | **Bramble Hedge** | Grown, not laid. Heals. |
+| `workshop` | **Rot Garden** | Rotblooms and Night Owls. |
+| `chapel` | **Standing Stones** | The oldest rite in the covenant, kept from before the Wellwrights chose stone over root. The Wild Hunt is sworn here. |
+| `mineworks` | **Rootdelve** | Roots sent down into a gold vein. |
+| `leywell` | **Moonwell** | A pool on ley stones that drinks aether by moonlight. |
+| `grove` | **Grove** | Planted beside a gold vein or ley stones, anyone's. Pays a little with no crew and can't be captured. |
+| `thicket` | **Thicket** | A druid's short-lived wall of thorns. |
 
 ## What they want from the Vale
 
@@ -137,11 +141,12 @@ The Thornwild count ranks the way you count a tree's age:
 
 ## Heroes and notable people
 
-- **The Green Warden** *(planned hero)*: an old-growth (Blaze-rank) druid who can call the forest
-  awake. The current Warden is a dryad wed to an alder, who gave her name to the Hush in exchange
+- **The Green Warden** (hero, `warden`): an old-growth (Blaze-rank) druid who can call the
+  forest awake (Wake the Wood). The current Warden is a dryad wed to an alder, who gave her name to the Hush in exchange
   for the title and answers only to "Warden". When asked what she was called before, she says it
   was something short.
-- **Eldest**: the player's title. Thornwild units address you as "Eldest".
+- **Warden**: the player's title. Thornwild units address you as "Warden". The player is the
+  Warden of the wood; the Green Warden is the one who walks the field.
 - **Mister Nettle**: a fey of the Gloaming, roughly the size of a cat, who brokers the covenant's
   bargains. Extremely polite. Do not thank him; it counts as owing him something.
 - **Old Rowan of the Low Brake**: a heartwood druid who has stood in the same glade since before
@@ -166,12 +171,13 @@ Thornwild are muddy, practical and old, not graceful.
 
 ## How they sound
 
-Soft, unhurried, a little too calm. They speak as **"we"** and in images of seasons and growth.
-They are polite in a way that makes the listener check their pockets.
+Soft, unhurried, a little too calm. They speak of the wood as a living thing and in images of
+roots, leaves and seasons. They are polite in a way that makes the listener check their pockets.
+The game's lines set the register:
 
-- Select: "We are listening." / "Eldest?" / "The wood hears."
-- Acknowledge: "Softly." / "Root and branch." / "In good season." / "We go round."
-- Under attack: "Fire at the edges!"
-- Wry: "They have cut down a tree. It will be remembered. For a very long time."
+- Select: "The wood listens." / "Speak softly." / "Yes, Warden?" / "Under the leaves."
+- Acknowledge: "As the root grows." / "Through the trees." / "Swift and quiet." / "It shall be."
+- Ready: "The wood stirs." Built: "It has grown." Under attack: "The wood bleeds!"
+- Wry, for future lines: "They have cut down a tree. It will be remembered. For a very long time."
 
 See [STYLE.md](STYLE.md) for the full voice guide.

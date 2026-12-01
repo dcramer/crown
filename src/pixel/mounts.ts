@@ -187,30 +187,3 @@ const boarBack = frontGait(5, 11, 19).map((g) => onCanvas(17, ...BOAR_BACK_BODY,
 
 export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 13 };
 
-// ---------------------------------------------------------------------------
-// Great hart (Thornwild Hart Rider): the horse's frame without its steel, a deer coat and a
-// spread of antlers ('n') over the ears
-
-const HART_ANTLERS = [
-  '......................n...n.n...', // 6
-  '.......................n.n.n....', // 7
-  '........................nn.n....', // 8
-];
-const HART_SIDE_BODY = HORSE_SIDE_BODY.map((r) => r.replace(/h/g, 'c'));
-const hartSide = HORSE_GAIT.map((g) => onCanvas(6, ...HART_ANTLERS, ...HART_SIDE_BODY, ...legRows(7, g, 'c')));
-const hartHeadFront = onCanvas(
-  14,
-  '..........n..........n..........', // 14 antler tips
-  '...........n.n....n.n...........', // 15
-  '............nn....nn............', // 16
-  '.............c....c.............', // 17 ears
-  '.............cmmmmc.............', // 18 forelock
-  '.............cccccc.............', // 19
-  '............kcccccck............', // 20 eyes
-  '.............cccccc.............', // 21
-  '..............cccc..............', // 22
-  '..............cccc..............', // 23
-  '..............cCCc..............', // 24 muzzle
-  '..............kCCk..............', // 25
-);
-export const HART = { down: horseFront, up: horseBack, side: hartSide, fore: { down: hartHeadFront }, seat: 14 };

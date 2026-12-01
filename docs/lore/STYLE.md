@@ -4,8 +4,9 @@ How in-game text should sound: unit voice lines, notifications, tooltips, menus 
 manual. The world is in [WORLD.md](WORLD.md), the words are in [GLOSSARY.md](GLOSSARY.md), and
 each people's voice is in its own file.
 
-This is a proposal. Nothing here has been applied to the code; the rewrites in §6 are ready for
-the gameplay sessions to paste in.
+The rewrites in §6 and the manual in §7 have been applied to the game; [STORY.md](STORY.md) has the
+final copy and [NAMES.md](NAMES.md) every name. Voice lines still play their old recorded clips until
+they are re-recorded.
 
 ---
 
@@ -90,10 +91,10 @@ still coming. The text never winks at the player and never undercuts a real thre
 
 ## 4. The peoples' voices
 
-| | Lionguard | Tuskborn | Thornwild *(planned)* |
+| | Lionguard | Tuskborn | Thornwild |
 |---|---|---|---|
 | **Register** | Formal, loyal, clipped. Weary competence. | Blunt, short, whole sentences. Menace in what's left unsaid. | Soft, unhurried, too calm. Speaks as "we". |
-| **Addresses the player as** | "my lord" (the Marshal) | "warlord", "chief" | "Eldest" |
+| **Addresses the player as** | "my lord" (the Marshal) | "warlord", "chief" | "Warden" |
 | **Swears by** | the Sun, the Crown, Saint Wenna | the Mother, blood, the drum | root and branch, the season |
 | **Humour** | Polite complaint. "Another bridge, my lord?" | Literal statements. "The goats have opinions." | Unsettling patience. "It will be remembered." |
 | **Never** | Grovelling, modern slang. | **Broken English.** No "What you want?", no "Need more pens". | Elvish lilt, "thee/thou", anything twee. |
@@ -108,14 +109,14 @@ done." (both already in the game) are the model: blunt, complete and a little om
 
 - **Apostrophes:** the in-game pixel font (`src/ui/pixelFont.ts`) has **no glyph for the curly
   apostrophe `’`** and falls back to `?`. Several current strings use it ("The lair’s beasts…",
-  "A dragon’s hoard", "A seer’s glass", "an ally’s damage", "a village’s tribute"), so they likely
+  "A dragon’s hoard", "A seer’s glass", "an ally’s damage", "a village’s tribute", "Bowyer’s Glade"), so they likely
   render with a `?` in game. Until the font gains the glyph, **use the straight apostrophe `'`**
   in any text the HUD draws. (The title screen uses a web font and can take either.)
 - **Dashes:** the font has `—`; prefer a colon in notifications and a full stop in tooltips.
 - **Numbers:** digits for every game value ("500 gold", "30 seconds", "four workers" is fine in
   prose but "4 supply" on a stat). Thousands get a comma: "2,000 gold".
 - **Capitals:** proper names of units, buildings, spells and research are Title Case ("Mine
-  Works", "Holy Light"). Generic references are lower case ("your mine works", "a ley well",
+  Works", "Sun's Mercy"). Generic references are lower case ("your mine works", "a ley well",
   "aether"). Always capitalise the Vale, the Lionguard, the Tuskborn, the Thornwild.
 - **Resources** are always lower case in running text: gold, aether, supply.
 - **Time:** "for three minutes", "in a minute", "until dawn". Seconds as digits ("30 seconds").
@@ -156,8 +157,8 @@ text and why. Notifications stay in the neutral narrator voice; voice lines need
   "forces" is a press release.
 
 **6. Out of supply** (`warnFood`)
-- Before: `` Not enough food. Build more ${Farms|Goat Pens}. ``
-- After: `` Not enough supply: build more ${Farms|Goat Pens} or claim a village ``
+- Before: `` Not enough food. ${Plant|Build} more ${BUILDING_NAMES[f].farm}s. ``
+- After: `` Not enough supply: ${plant|build} more ${BUILDING_NAMES[f].farm}s or claim a village ``
 - Why: one word for one thing (GLOSSARY: supply), the game's colon pattern, and it teaches the
   second answer (villages add supply).
 
@@ -244,7 +245,8 @@ text and why. Notifications stay in the neutral narrator voice; voice lines need
 - Lionguard after: `The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.`
 - Tuskborn before: `Tusked clans of marauders, boar riders and hexers who answer only to the war drum.`
 - Tuskborn after: `The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.`
-- Thornwild (new): `The covenant of the deep woods: briarkin, harts and druids who grow their halls and strike from the trees.`
+- Thornwild before: `Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.`
+- Thornwild after: `The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.`
 - Why: each card now says where they come from and their relation to the clock, the asymmetry
   the design is built on.
 

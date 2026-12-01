@@ -1,0 +1,318 @@
+# Crown: every name in the game
+
+The complete naming table for everything a player can see, drawn from [WORLD.md](WORLD.md) and
+the three people files. Each entry gives the **current** in-game name, the **new** name (the same
+name when it already fits; ✱ marks a change) and a one-line **flavour** that can be used as
+tooltip text.
+
+These names are applied in the code (`src/core/defs.ts`, `src/core/Game.ts`, `src/ui/HUD.ts`,
+`src/main.ts`). Where this file and the code disagree, the code wins and this file is fixed. The
+story copy (opening, endings, voice lines, field manual) is in [STORY.md](STORY.md).
+
+**Why most names stay.** A name changes only when it was a stock Warcraft II name (Town Hall,
+Guard Tower, Holy Light), when it clashed with another name (Spirit Stones vs Ley Stones, Warden
+vs the Green Warden), or when it had no place in the world (Treasure Chest). Everything else
+already fit the lore and keeps the player's muscle memory.
+
+---
+
+## 1. The peoples
+
+| Id | Current | New | Short | Blurb (title screen) |
+|---|---|---|---|---|
+| `crown` | The Lionguard | The Lionguard | Lionguard | The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day. |
+| `horn` | The Tuskborn | The Tuskborn | Tuskborn | The tusked clans of the Gnash: marauders, boar riders and hexers who come at night. |
+| `wild` | The Thornwild | The Thornwild | Thornwild | The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk. |
+
+---
+
+## 2. Units
+
+### The Lionguard
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `worker` | Serf | Serf | Bound to the land, unlit, and grumbling beautifully. Builds, repairs and staffs the works. |
+| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Spark rank; nobody else is. |
+| `ranged` | Longbowman | Longbowman | Yeoman archers, trained from boyhood. Can hit fliers. |
+| `ranged` + ranger | Warden | ✱ **Wick Ranger** | Saint Wenna's watchmen: they see further and shoot further than the line. |
+| `cavalry` | Knight | Knight | The houses' sons and daughters, Spark and Ember rank. They decide fights by arriving in them. |
+| `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Brand rank. Heals with Sun's Mercy, and never forgets a promise. |
+| `siege` | Mangonel | Mangonel | A throwing engine, six grumbling serfs, and one engineer who swears at it. |
+| `caster` | Magus | Magus | An Ember-rank scholar of the Arcanum. Never call them mages. |
+| `air` | Skyhawk Rider | Skyhawk Rider | A knight on a great quickened hawk, raised in the Eyrie. |
+| `sapper` | Powder Sapper | Powder Sapper | A volunteer with a keg. Paid in advance. |
+| `scout` | Ornithopter | Ornithopter | A tinker's flying machine. Sees what hides. Fights nothing. |
+| `wagon` | Tribute Wagon | Tribute Wagon | An ox-cart full of what a sworn village owes you. |
+
+### The Tuskborn
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. |
+| `melee` | Marauder | Marauder | An axe and a grudge. The ones who live get blooded. |
+| `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
+| `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
+| `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
+| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Brand rank. Lays Rune Traps. |
+| `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
+| `caster` | Hexer | Hexer | An elder of Kesk's craft: Ember rank, wrinkled, terrifying. |
+| `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
+| `sapper` | Blastkin | Blastkin | A pot of alchemist's fire and a short fuse. Their names go on the drum. |
+| `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
+| `wagon` | Tribute Cart | Tribute Cart | Goat-drawn, overloaded, squeaking. |
+
+### The Thornwild
+
+The Thornwild session named these; they stay.
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `worker` | Seedtender | Seedtender | Plants the buildings and tends them while they grow. |
+| `melee` | Briarkin | Briarkin | Wildfolk in bark armour with thorned clubs. Never the first to swing. |
+| `ranged` | Thorn Archer | Thorn Archer | Thorn-headed arrows from living yew. |
+| `ranged` + ranger | Glade Stalker | Glade Stalker | You won't see one until it wants you to. |
+| `cavalry` | Elk Rider | Elk Rider | Antlered wildfolk on great elk, quick through the trees. |
+| `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Standing Stones to ride the Hunt. Calls Entangle. |
+| `siege` | Stoneroot | Stoneroot | An old stump that throws the stones it pulls from the ground. |
+| `caster` | Druid | Druid | Keeper of the grown magic: slow to start, very hard to stop. |
+| `air` | Moss Drake | Moss Drake | Sleeps half the year under moss and fights the other half. |
+| `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
+| `scout` | Night Owl | Night Owl | Lantern-eyed, silent, and sees what hides. |
+| `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. |
+| `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
+| `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
+
+### The wilds
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `troll` | Hill Troll | Hill Troll | Hill earth and old blood, risen to guard a lair. Hits hard, heals nothing. |
+| `warg` | Warg | Warg | A wolf that drank from a sour pool. Runs with the trolls. |
+| `critter` | Sheep | Sheep | Has survived the Sundering, six centuries of monsters and two invasions. Baa. |
+
+### The parked navy
+
+Naval units and buildings (`tanker`, `destroyer`, `transport`, `battleship`, `submarine`,
+`shipyard`, `oilrig`, `refinery`, `foundry`, `oilpatch`) are parked and keep their current
+names. When the navy returns, rename everything with "oil" in it (GLOSSARY §7).
+
+---
+
+## 3. Buildings
+
+### The Lionguard
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `hall` | Town Hall | ✱ **Marshal's Hall** | Your seat in the Vale. Levies tolls on the roads; trains serfs. |
+| `keep` | Keep | Keep | A stone keep. Upgrading proves you mean to stay. |
+| `castle` | Castle | Castle | Walls, a chapel bell and a flag the enemy can see from the river. |
+| `farm` | Farm | Farm | Barley, turnips and a pig with a name. Feeds four. |
+| `barracks` | Barracks | Barracks | Where the levy learns which end of the halberd to hold. |
+| `mill` | Fletchery | Fletchery | Arrows by the sheaf, and the bowyers' arguments about yew. |
+| `smith` | Smithy | Smithy | Blades, mail and the iron shod on mangonel stones. |
+| `stables` | Stables | Stables | Warhorses for the houses' knights. |
+| `arcane` | Arcanum | Arcanum | The magi's college. Smells of ink and singed eyebrows. |
+| `aviary` | Eyrie | Eyrie | Where skyhawks are raised and their riders are bitten. |
+| `tower` | Watchtower | Watchtower | A timber lookout. Upgrade it to fight. |
+| `guardtower` | Guard Tower | ✱ **Bow Tower** | Stone, arrow-slits and a longbow crew. Hits fliers. |
+| `cannontower` | Cannon Tower | ✱ **Bombard Tower** | A powder gun on a stone drum. Ground only, and very loud. |
+| `wall` | Stone Wall | Stone Wall | Cheap, grey and patient. |
+| `workshop` | Tinker's Workshop | Tinker's Workshop | Ornithopters, powder kegs and a long list of near misses. |
+| `chapel` | Chapel of Light | Chapel of Light | Aurel's house. Paladins swear their oath here. |
+| `mineworks` | Mine Works | Mine Works | Pits, sluices and a stamp-mill on a gold vein, with a cupboard shrine to Orm. |
+| `leywell` | Ley Well | Ley Well | Part shrine, part pump, part bonfire. Draws aether from the stones. |
+
+### The Tuskborn
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `hall` | Great Hall | ✱ **Drum Hall** | Where the war drum hangs and the warband eats. Trains drudges. |
+| `keep` | Stronghold | ✱ **Tusk Hold** | Earth, timber and the tusks of everything the clans have killed. |
+| `castle` | Citadel | Citadel | A hill of bone and iron. The drum can be heard from the Gnash. |
+| `farm` | Goat Pen | Goat Pen | Goats, and the goats' opinions. Feeds four. |
+| `barracks` | War Camp | War Camp | Fires, axes and arguments. |
+| `mill` | Spear Yard | Spear Yard | Spears, barbed and serrated, and the targets that didn't survive practice. |
+| `smith` | Bloodforge | Bloodforge | The Mother's forge: axes quenched in blood. |
+| `stables` | Boar Pens | Boar Pens | Keep your hands outside the fence. |
+| `arcane` | Hex Altar | Hex Altar | Kesk's altar, where the hexers keep their accounts with the dead. |
+| `aviary` | Drake Roost | Drake Roost | Warm rock, cracked eggs and the smell of burning. |
+| `tower` | Lookout | Lookout | A platform, a horn and someone awake. |
+| `guardtower` | Spear Tower | Spear Tower | Hurls spears at whatever comes, fliers included. |
+| `cannontower` | Brazier Tower | Brazier Tower | Throws burning pitch. Ground only. |
+| `wall` | Palisade | Palisade | Sharpened stakes: quick to raise, quick to burn, quick to raise again. |
+| `workshop` | Alchemist Den | Alchemist Den | Blastkin pots and balloons. Stand well back. |
+| `chapel` | Altar of Blood | Altar of Blood | The Red Mother's altar. Riders swear the Blood Oath here. |
+| `mineworks` | Gold Pit | Gold Pit | Cruder than the Lionguard's works, and deeper. |
+| `leywell` | Spirit Stones | ✱ **Spirit Well** | A well on the ley stones whose aether keeps the clans' dead warm. |
+
+### The Thornwild
+
+Every Thornwild building is grown from a seed, grows faster near trees and slowly heals.
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `hall` | Heart Oak | Heart Oak | The seat of the grove. Trains seedtenders and the Green Warden. |
+| `keep` | Elder Oak | Elder Oak | Older, wider, and less inclined to be moved. |
+| `castle` | Mother Tree | Mother Tree | The oldest tree in the war. Everything else grew from her seeds. |
+| `farm` | Berry Bower | Berry Bower | Feeds four, and the birds. |
+| `barracks` | Hunting Lodge | Hunting Lodge | Briarkin, archers and elk riders gather here. |
+| `mill` | Bowyer’s Glade | ✱ **Bowyer's Glade** | Living yew bent into bows. (Straight apostrophe: the pixel font has no curly one.) |
+| `smith` | Thornwright | Thornwright | Clubs, thorns and bark armour. |
+| `stables` | Elk Paddock | Elk Paddock | Great elk, and the wildfolk who can sit on one. |
+| `arcane` | Moonwell Circle | Moonwell Circle | Where druids learn the grown magic. |
+| `aviary` | Drake Hollow | Drake Hollow | Moss drakes sleep here between wars. |
+| `tower` | Briar Ward | Briar Ward | Roots that hold whatever comes too close. |
+| `wall` | Bramble Hedge | Bramble Hedge | Grown, not laid. It heals. |
+| `workshop` | Rot Garden | Rot Garden | Rotblooms and night owls. Mind the spores. |
+| `chapel` | Standing Stones | Standing Stones | The oldest rite in the covenant. The Wild Hunt is sworn here. |
+| `mineworks` | Rootdelve | Rootdelve | Roots sent down into a gold vein. |
+| `leywell` | Moonwell | Moonwell | A pool on the ley stones that drinks aether by moonlight. |
+| `grove` | Grove | Grove | Planted beside a vein or ley stones. Pays a little, and nobody can take it. |
+| `thicket` | Thicket | Thicket | A druid's wall of thorns, gone in half a minute. |
+
+### Sites of the Vale (every people)
+
+| Key | Current | New | Flavour |
+|---|---|---|---|
+| `goldmine` | Gold Vein | Gold Vein | Rock cooked rich by the Sundering. Raise mine works on it to draw gold. |
+| `leystone` | Ley Stones | Ley Stones | Old standing stones where aether pools. Raise a well on them. |
+| `village` | Village | Village | Vale folk who pay whoever holds the ground. Every cellar has two banners. |
+| `lair` | Monster Lair | Monster Lair | A sour pool and its brood. Break it and claim the relic it leaves. |
+| `relic` | Relic | Relic | Something that sat in a lair's pool until it took on a purpose. |
+| `crate` | Treasure Chest | ✱ **Strongbox** | Left in the wilds by someone who isn't coming back for it. |
+| `bridge` | Bridge | Bridge | Timber on Wellwright piers. The timber burns; the piers never do. |
+
+---
+
+## 4. Research
+
+| Key | Lionguard | Tuskborn | Thornwild | Flavour / effect |
+|---|---|---|---|---|
+| `melee1` | Tempered Blades | Bloodied Axes | Thorned Clubs | +2 damage for infantry and cavalry. |
+| `melee2` | Masterwork Blades | Cleaving Axes | Ironwood Clubs | +2 more. |
+| `armor1` | Chain Mail | Hide Armor → ✱ **Hide Armour** | Bark Hide | +2 armour for infantry and cavalry. |
+| `armor2` | Plate Armor → ✱ **Plate Armour** | Bone Plate | Heartwood Mail | +2 more. |
+| `ranged1` | Bodkin Arrows | Barbed Spears | Thorn Arrows | +1 piercing damage for ranged troops. |
+| `ranged2` | Broadhead Arrows | Serrated Spears | Barbed Thorns | +1 more. |
+| `ranger` | Warden Training → ✱ **The Wick's Watch** | Trapper Training | Stalker Training | Ranged troops gain +1 range and +3 sight. |
+| `siege1` | Iron-Shod Stones | Spiked Skulls | Heavier Stones | +15 damage for siege engines. |
+| `siege2` | Firepots | Burning Skulls | Burning Sap | +15 more. |
+| `spell2` | Blizzard → ✱ **Frostfall** | Bloodrage | Thicket | Teaches casters a new spell. |
+| `spell3` | Polymorph → ✱ **Shepherding** | Plague Swarm → ✱ **Kesk's Flies** | Wild Growth | Teaches casters a new spell. |
+| `paladin` | Paladin Order | Blood Oath | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell. |
+
+(The British spelling "armour" matches the rest of the game's text. The stat line "+2 armor" in
+the HUD may stay as a stat label.)
+
+---
+
+## 5. Spells
+
+| Key | Current | New | Who | Flavour (tooltip) |
+|---|---|---|---|---|
+| `fireball` | Fireball | ✱ **Ashby's Fire** | Magus | The Arcanum's standard fireball, as Provost Ashby wrote it down: it bursts and burns all near it. |
+| `blizzard` | Blizzard | ✱ **Frostfall** | Magus | Calls down shards of ice over an area. |
+| `polymorph` | Polymorph | ✱ **Shepherding** | Magus | Turns an enemy into a sheep: the cheapest shape aether can hold. |
+| `heal` | Holy Light | ✱ **Sun's Mercy** | Paladin | Restores 40 health to an ally and 25 to up to four wounded allies beside it. |
+| `hexbolt` | Hex Bolt | Hex Bolt | Hexer | A bolt of Kesk's magic that withers its target. |
+| `bloodrage` | Bloodrage | Bloodrage | Hexer | Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time. |
+| `plague` | Plague Swarm | ✱ **Kesk's Flies** | Hexer | Kesk sends his flies: a stinging cloud that wounds all within it. |
+| `runes` | Rune Trap | Rune Trap | Bloodsworn Rider | Lays hidden runes that burst beneath enemies. |
+| `entangle` | Entangle | Entangle | Druid, Wild Hunter | Roots burst from the ground and hold every foe in the area for four seconds. |
+| `thicket` | Thicket | Thicket | Druid | Grows a wall of thorns that blocks a path or a bridge for half a minute. |
+| `wildgrowth` | Wild Growth | Wild Growth | Druid | Green light mends every ally in the area over six seconds. |
+| `awaken` | Wake the Wood | Wake the Wood | Green Warden | The trees around the target wake and fight for thirty seconds. |
+
+---
+
+## 6. Relics and strongboxes
+
+What a broken lair's relic or a strongbox gives. The text is the notification.
+
+| Source | Current | New (notification) | Lore |
+|---|---|---|---|
+| Relic, 30% | A dragon’s hoard: 2,000 gold | **A drake's hoard: 2,000 gold** | Gold the sour pool drew up through the ground; the brood slept on it. |
+| Relic, 30% | A war banner: your army strikes harder for three minutes | **A war banner: your army strikes harder for three minutes** | The standard of an army that died at this pool, still angry. |
+| Relic, 20% | A healing spring: your army is made whole | **A mending stone: your army is made whole and your buildings half-mended** | The pool's last warmth, set into a stone. |
+| Relic, 20% | The lair’s beasts bend the knee: two trolls join you | **The brood bends the knee: two hill trolls join you** | Stoneborn follow whatever is strongest nearby. Today that's you. |
+| Strongbox, 40% | A chest of gold: 500 | **A strongbox of gold: 500** | A lairbreaker's savings. They won't need them now. |
+| Strongbox, 20% | A cache of ley crystals: 150 aether | **A cache of ley crystals: 150 aether** | Aether set hard, pale and faintly warm. |
+| Strongbox, 25% | Two veterans answer the call | **Two lost veterans were guarding it: they join you** | They'd like to be paid. Again. |
+| Strongbox, 15% | A seer’s glass: the whole vale is revealed for 30 seconds | **A seer's glass: the whole Vale is revealed for 30 seconds** | Look through it once, and quickly. |
+
+---
+
+## 7. Resources
+
+| Id | Current | New | Flavour (HUD tooltip) |
+|---|---|---|---|
+| `gold` | Gold | Gold | Gold, from mine works, hall tolls and village tribute (per second). |
+| `oil` | Aether | Aether | Aether, raw magic drawn from ley wells (per second). Casters spend it too. |
+| `food` | Supply / food | **Supply** everywhere | Supply: soldiers fed, out of soldiers you can feed. Farms and sworn villages add more. |
+| `mana` (caster) | Mana | ✱ **Aether** | The aether a caster holds. One who runs out is drained. |
+
+---
+
+## 8. The Sundered Vale
+
+The map is mirrored, half for half; each place has a twin on the far side of the river. Names are
+for the manual, future notifications ("Enemy sighted at Mutton Ford") and campaign text. They
+are not in the game yet.
+
+| Place (`mapgen.ts`) | Name | Flavour |
+|---|---|---|
+| The map | **The Sundered Vale** | A valley cracked corner to corner six hundred years ago, and folded like a mirror. |
+| The river | **The Sunder** | It fills the crack. Nobody swims it twice. |
+| Central bridge | **Kingsbridge** | The widest crossing, on the oldest piers. Every war in the Vale has been fought over it. |
+| North ford (by the rich vein) | **Gallows Ford** | Shallow, slow and watched. The gallows are long gone; the name stayed. |
+| South ford | **Mutton Ford** | Where the villages drove their sheep across to pay the monsters. |
+| Far-corner bridges | **The Old Piers** | Two lonely bridges at the Vale's ends, for armies that would rather not be seen. |
+| North lane | **The Wolfway** | Under the west wall, where the wargs run. |
+| Centre lane | **The King's Road** | Straight from the plateau, over the hill, to Kingsbridge. |
+| South lane | **The Southrun** | The long way round, past the south massif to the Old Piers. |
+| Base plateaus | **The Seats** | Two high shelves of rock, one on each side. Whoever holds a Seat holds the vale beneath it. |
+| The hills over the centre | **The Watching Hills** | High ground that sees the centre lane. Archers love them. |
+| The rich vein on the river bank | **The Red Seam** | Cooked richest of all by the Sundering, and in plain sight of both banks. |
+| Mountain massifs | **The Teeth** | Bare rock that splits each half into three lanes. |
+| River marsh | **The Sunder Fens** | Mud to the knee and dead trees to the shoulder. |
+| Lakes | **The Still Waters** | Dark, cold and full of things that don't come up. |
+| Woods | **The Brakes** | They belt the Vale's edges. The Thornwild call them home. |
+| Lair by the Red Seam | **The Scald** | A split bank where the river steams. |
+| Lair above the north lane's far vein | **Wolfhollow** | Where the Wolfway's wargs come from. |
+| Lair beside the south lane's vein | **The Barrow** | A Wellwright tomb that something moved into. |
+| Home village (south road) | **Lowfold** | Sheep, a mill and a well. Has sworn to everyone at least once. |
+| North lane village | **Wolfwatch** | Pays the most for protection, and needs it. |
+| Centre village (under the hill) | **Underhill** | Sleepy until the armies arrive. |
+| Contested village (by the north ford) | **Fordwick** | On the front, by Gallows Ford. Changes hands most, and is quickest at swapping banners. |
+
+---
+
+## 9. Events and times
+
+| Event | Current text | New text | Notes |
+|---|---|---|---|
+| Day (clock) | *(no tag)* | *(no tag)* | Six minutes. |
+| Dusk (clock) | Dusk | Dusk | The Thornwild's hour: they move and see further. |
+| Night falls | Night falls: sight is short until dawn | Night falls: sight is short until dawn | Sight drops to 60% at full night. |
+| Night (clock) | Night | Night | The Tuskborn's hour. |
+| Dawn breaks | Dawn breaks | ✱ **Dawn breaks: sight returns** | |
+| Dawn (clock) | Dawn | Dawn | The Thornwild's hour again. |
+| Storm gathers | A ley storm gathers: in a minute wells pay double and spells cost half | ✱ **A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild** | Thurl fighting the Cold overhead. |
+| Storm breaks | The ley storm breaks | ✱ **The ley storm breaks: towers shoot wild** | |
+| Storm ends | The storm passes | ✱ **The ley storm passes** | |
+| Storm (clock) | Storm | Storm | |
+| Village claimed | A village swears fealty | A village swears fealty | |
+| Village lost to the enemy | A village has been taken | ✱ **A village now pays the enemy** | |
+| Village lost, left unclaimed | A village has slipped from our grasp | ✱ **A village no longer pays us** | |
+| Village freed from the enemy | A village is freed from the foe | A village is freed from the foe | |
+| Bridge burns | A bridge has burned | ✱ **A bridge burns: the crossing is cut** | |
+| Bridge rebuilt | A bridge stands again | ✱ **A bridge stands again: the crossing is open** | |
+| Lair broken | The lair falls: claim its relic | ✱ **The lair is broken: claim its relic** | |
+| Enemy takes a relic | The enemy has claimed a relic | The enemy has claimed a relic | |
+| Vein worked out | Gold mine depleted | ✱ **A gold vein runs thin** | Legacy worker-carry path only. |
+| Under attack | Our town is under attack! / Our forces are under attack! | ✱ **Our town is under attack** / **Our soldiers are under attack** | The voice line does the shouting. |
+| Out of supply | Not enough food. Build more Farms. | ✱ **Not enough supply: build more Farms or claim a village** | "Plant" for the Thornwild. |
+| Can't afford | Not enough gold / aether | Not enough gold / aether | |
+| Caster can't cast | Not enough mana | ✱ **Too drained** | |

@@ -8,7 +8,7 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
-import { wildFarm, wildWall } from './wild';
+import { wildWall } from './hedge';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 
@@ -630,7 +630,7 @@ function hornFarm(v: number): Pix {
 /** 32×(32+FARM_TOP) farm art for one of three variants. Reds are team colour. */
 export function farmSprite(f: Faction, variant: number): Pix {
   const v = mod(variant, 3);
-  return f === 'crown' ? crownFarm(v) : f === 'wild' ? wildFarm(v) : hornFarm(v);
+  return f === 'crown' ? crownFarm(v) : hornFarm(v);
 }
 
 // ---------------------------------------------------------------------------

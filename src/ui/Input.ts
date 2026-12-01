@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
-import { Unit } from '../entities/Unit';
+import { Unit, type Order } from '../entities/Unit';
+import { moveCmd, orderCmd } from '../core/Commands';
 import { Building } from '../entities/Building';
 import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -276,73 +277,74 @@ export class Input {
     const b = this.ownBuilding();
     if (!units.length) {
       if (b && b.def.trains && p) {
-        b.rally = p.clone();
+        g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
         g.fx.ping(p, 0x66ff99);
         g.sound.play('ack');
       }
       return;
     }
     const tile = p ? toTile(p.z) * N + toTile(p.x) : -1;
+    // the orders given here, so the movers below are known before the commands land (a lockstep match applies them later)
+    const given = new Map<Unit, Order>();
+    const order = (u: Unit, o: Order) => {
+      given.set(u, o);
+      g.issue(orderCmd([u], o));
+    };
     for (const u of units) {
       if (target && target !== u) {
         if (target.team !== this.local && (target.team !== 2 || g.isMonster(target)) && g.canHit(u, target)) {
-          u.command({ type: 'attack', target });
+          order(u, { type: 'attack', target });
           continue;
         }
         if (target instanceof Building) {
           // a worker sent to a vein or ley stones raises the works (or well) on it
           if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
-            u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
+            order(u, { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;
           }
           // workers rebuild a burnt (or mend a damaged) bridge
           if (u.isWorker && target.key === 'bridge' && target.hp < target.maxHp) {
-            u.command({ type: 'repair', target });
+            order(u, { type: 'repair', target });
             continue;
           }
           if (target.team === this.local) {
             if (u.isWorker && !target.built) {
-              u.command({ type: 'build', key: target.key, tx: target.tx, tz: target.tz });
+              order(u, { type: 'build', key: target.key, tx: target.tx, tz: target.tz });
               continue;
             }
             if (u.carry && target.accepts(u.carry)) {
-              u.command({ type: 'return' });
+              order(u, { type: 'return' });
               continue;
             }
             // workers join a works' (or well's) crew while there's room; the rest repair it
             if (u.isWorker && target.built && target.def.crew && target.inside < target.def.crew && !(target.hp < target.maxHp && units.filter((w) => w.isWorker).length > target.def.crew - target.inside)) {
-              u.command({ type: 'staff', target });
+              order(u, { type: 'staff', target });
               continue;
             }
             if (u.def.tanker && target.key === 'oilrig' && target.built) {
-              u.command({ type: 'gather', res: 'oil', source: target });
+              order(u, { type: 'gather', res: 'oil', source: target });
               continue;
             }
             if (u.isWorker && target.hp < target.maxHp && target.built) {
-              u.command({ type: 'repair', target });
+              order(u, { type: 'repair', target });
               continue;
             }
           }
         }
         if (target instanceof Unit && target.team === this.local && target.key === 'transport' && u.domain === 'land') {
-          u.command({ type: 'board', transport: target });
+          order(u, { type: 'board', transport: target });
           continue;
         }
       }
     }
     const movers = units.filter((u) => {
-      const o = u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      const o = given.get(u) ?? u.order;
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
     });
     if (p && movers.length) {
       const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
-      for (const t of transports) t.command({ type: 'unload', x: p.x, z: p.z });
-      g.issueMove(
-        movers.filter((u) => !transports.includes(u)),
-        p.x,
-        p.z,
-        'move',
-      );
+      if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }));
+      g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move'));
     }
     const attacked = target && target.team !== this.local && target.team !== 2;
     this.ack(units, attacked ? target.pos : p, attacked ? 0xff4433 : 0x55ff88);
@@ -361,7 +363,7 @@ export class Input {
     if (m.kind === 'rally') {
       const b = this.ownBuilding();
       if (b && p) {
-        b.rally = p.clone();
+        g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
         g.fx.ping(p, 0x66ff99);
       }
       this.setMode(null);
@@ -370,42 +372,42 @@ export class Input {
     if (!p) return;
     switch (m.kind) {
       case 'move':
-        g.issueMove(units, p.x, p.z, 'move');
+        g.issue(moveCmd(units, p.x, p.z, 'move'));
         this.ack(units, p, 0x55ff88);
         break;
       case 'attack':
         if (target && target.team !== this.local) {
-          for (const u of units) if (g.canHit(u, target)) u.command({ type: 'attack', target });
+          g.issue(orderCmd(units.filter((u) => g.canHit(u, target)), { type: 'attack', target }));
           this.ack(units, target.pos, 0xff4433);
         } else {
-          g.issueMove(units, p.x, p.z, 'attackMove');
+          g.issue(moveCmd(units, p.x, p.z, 'attackMove'));
           this.ack(units, p, 0xff5544);
         }
         break;
       case 'patrol':
-        g.issueMove(units, p.x, p.z, 'patrol');
+        g.issue(moveCmd(units, p.x, p.z, 'patrol'));
         this.ack(units, p, 0x55aaff);
         break;
       case 'ground':
-        for (const u of units) if (u.key === 'siege') u.command({ type: 'attackGround', x: p.x, z: p.z });
+        g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }));
         this.ack(units, p, 0xff4433);
         break;
       case 'repair':
-        if (target instanceof Building && target.team === this.local) for (const u of units) if (u.isWorker) u.command({ type: 'repair', target });
+        if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }));
         this.ack(units, p, 0xffcc44);
         break;
       case 'harvest': {
         const tile = toTile(p.z) * N + toTile(p.x);
         for (const u of units) {
           void tile;
-          if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
-          else if (u.def.tanker) u.command({ type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined });
+          if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) g.issue(orderCmd([u], { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz }));
+          else if (u.def.tanker) g.issue(orderCmd([u], { type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined }));
         }
         this.ack(units, p, 0xffcc44);
         break;
       }
       case 'unload':
-        for (const u of units) if (u.key === 'transport') u.command({ type: 'unload', x: p.x, z: p.z });
+        g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }));
         this.ack(units, p, 0x55aaff);
         break;
       case 'cast': {
@@ -413,8 +415,8 @@ export class Input {
         const casters = units.filter((u) => u.spellList().includes(m.spell));
         const c = casters.sort((a, b) => b.mana - a.mana)[0];
         if (!c) break;
-        if (sp.target === 'ground') c.command({ type: 'cast', spell: m.spell, x: p.x, z: p.z });
-        else if (target instanceof Unit && ((sp.target === 'enemy' && target.team !== this.local) || (sp.target === 'ally' && target.team === this.local))) c.command({ type: 'cast', spell: m.spell, target });
+        if (sp.target === 'ground') g.issue(orderCmd([c], { type: 'cast', spell: m.spell, x: p.x, z: p.z }));
+        else if (target instanceof Unit && ((sp.target === 'enemy' && target.team !== this.local) || (sp.target === 'ally' && target.team === this.local))) g.issue(orderCmd([c], { type: 'cast', spell: m.spell, target }));
         else {
           g.sound.play('error');
           return;
@@ -511,9 +513,9 @@ export class Input {
     const order = { type: 'build' as const, key: m.key, tx: this.placeTx, tz: this.placeTz };
     if (shift) {
       this.shiftBuilder = b;
-      b.enqueueOrder(order);
+      g.issue(orderCmd([b], order, true));
       this.reserved.add(this.placeTz * N + this.placeTx);
-    } else b.command(order);
+    } else g.issue(orderCmd([b], order));
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
     g.say(b, 'ack');
     if (!shift) this.setMode(null);

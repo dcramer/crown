@@ -5,7 +5,8 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
-import { pick } from '../core/util';
+import { srand, spick } from '../core/rng';
+import { WildPlan } from './WildAI';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -35,6 +36,10 @@ export class AI {
   private reserve = { gold: 0, lumber: 0, oil: 0 };
   /** Cost of the structure we want but cannot afford yet (army waits for it). */
   private blocked = { gold: 0, lumber: 0, oil: 0 };
+  /** The Thornwild's own tactics (groves, woods, twilight, spells); null for the other peoples. */
+  private wild: WildPlan | null;
+  /** A Thornwild wave gathering in the woods before it strikes. */
+  private strike: { units: Unit[]; dest: { x: number; z: number }; t: number } | null = null;
 
   constructor(
     private game: Game,
@@ -42,6 +47,7 @@ export class AI {
     private diff: Diff,
   ) {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
+    this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -49,10 +55,16 @@ export class AI {
     const hall = this.hall();
     if (hall && !u.def.tanker && u.domain === 'land') {
       const toward = this.enemyBase();
+      // the Thornwild wait under the trees
+      const wood = this.wild?.rally(hall, toward);
+      if (wood) {
+        u.command({ type: 'move', x: wood.x + (srand() - 0.5) * 6, z: wood.z + (srand() - 0.5) * 6 });
+        return;
+      }
       const dx = toward.x - hall.cx,
         dz = toward.z - hall.cz;
       const d = Math.hypot(dx, dz) || 1;
-      u.command({ type: 'move', x: hall.cx + (dx / d) * 16 + (Math.random() - 0.5) * 8, z: hall.cz + (dz / d) * 16 + (Math.random() - 0.5) * 8 });
+      u.command({ type: 'move', x: hall.cx + (dx / d) * 16 + (srand() - 0.5) * 8, z: hall.cz + (dz / d) * 16 + (srand() - 0.5) * 8 });
     }
   }
 
@@ -143,6 +155,7 @@ export class AI {
       if (mine >= theirs * 2 + 6) this.waveT = 30;
     }
     if (this.waveT <= 0) this.attack();
+    this.releaseStrike();
   }
 
   // ---------------------------------------------------------------------------
@@ -177,7 +190,7 @@ export class AI {
     }
 
     // idle workers left at a far site walk home, out of raiders' way
-    for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (Math.random() - 0.5) * 8, z: hall.cz + hall.size + 2 });
+    for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 8, z: hall.cz + hall.size + 2 });
 
     // claim sites: mine works on the safest veins first, then a ley well or three for aether
     const claiming = (key: BuildingKey, b: Building) => p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === key && u.order.tx === b.tx && u.order.tz === b.tz);
@@ -192,6 +205,9 @@ export class AI {
       if (ley && p.gold >= BUILDINGS.leywell.cost.gold + (vein ? BUILDINGS.mineworks.cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);
     }
 
+    // the Thornwild plant groves beside works, wells and free sites near home
+    if (this.wild && !busy) this.wild.plantGroves(hall, (c) => this.canSpend(c), (k, x, z, a, b) => this.findSpot(k, x, z, a, b), (k, s) => this.assignBuilder(k, s));
+
     // a side with no income and an empty treasury fights with what it has
     this.starved = p.income.gold <= 3 && p.gold < 400;
     this.saving = false;
@@ -202,6 +218,8 @@ export class AI {
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
     if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
+    // the Thornwild save for the Green Warden as soon as the lodge stands
+    if (this.wild && p.has('barracks') && !this.units('warden').length && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
   }
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
@@ -245,7 +263,7 @@ export class AI {
       for (const u of alive)
         if (u.order.type === 'idle') {
           if (b.key === 'lair') u.command({ type: 'attack', target: b });
-          else if (b.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: b.cx + (Math.random() - 0.5) * 6, z: b.cz + b.size + 2 });
+          else if (b.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: b.cx + (srand() - 0.5) * 6, z: b.cz + b.size + 2 });
         }
     }
     // treasure: the nearest idle soldier fetches a chest close to home
@@ -269,7 +287,8 @@ export class AI {
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
       const guards = this.monstersNear(e.cx, e.cz, 18);
-      if (e.key === 'village' && e.team !== p.team) {
+      // the Thornwild cannot take a village, only free one the foe holds
+      if (e.key === 'village' && e.team !== p.team && !(this.wild && e.team === 2)) {
         if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
@@ -373,10 +392,10 @@ export class AI {
     }
     if (!want) {
       this.blocked = { gold: 0, lumber: 0, oil: 0 };
-      // tower upgrades
-      for (const t of p.buildings) {
+      // tower upgrades (a Briar Ward has none)
+      for (const t of this.wild ? [] : p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
-          const to: BuildingKey = p.has('smith') && Math.random() < 0.4 ? 'cannontower' : 'guardtower';
+          const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
           if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
         }
       }
@@ -427,7 +446,7 @@ export class AI {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
           const tx = cx + dx - Math.floor(size / 2),
             tz = cz + dz - Math.floor(size / 2);
-          cands.push([tx, tz, r + Math.random() * 1.5]);
+          cands.push([tx, tz, r + srand() * 1.5]);
         }
     cands.sort((a, b) => a[2] - b[2]);
     for (const [tx, tz] of cands) {
@@ -520,7 +539,7 @@ export class AI {
         if (p.has('mill')) opts.push('ranged', 'ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
-        const k = pick(opts);
+        const k = spick(opts);
         if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
@@ -530,6 +549,16 @@ export class AI {
         if (this.units('scout').length < 1 && p.gold - reserve > 500) b.enqueue('unit', 'scout');
         else if (this.wave >= 2 && this.units('sapper').length < 2 && p.gold - reserve > 700) b.enqueue('unit', 'sapper');
       }
+    }
+    // the Thornwild: the Green Warden is raised once the lodge stands
+    if (this.wild && p.has('barracks') && !this.units('warden').length && p.gold >= 900 && p.oil >= 100) {
+      const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
+      if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
+    }
+    if (this.wild) {
+      if (this.diff !== 'easy' || srand() < 0.6) this.wild.spells(this.hall());
+      if (this.diff === 'hard') this.focusFire();
+      return;
     }
     // paladins / bloodsworn riders use their spell
     for (const c of this.units('cavalry')) {
@@ -545,7 +574,7 @@ export class AI {
     // hard: the army focus-fires, ganging up on the weakest enemy within reach
     if (this.diff === 'hard') this.focusFire();
     // easy: spellcasters only sometimes remember to cast
-    if (this.diff === 'easy' && Math.random() < 0.6) return;
+    if (this.diff === 'easy' && srand() < 0.6) return;
     // casters: use spells opportunistically
     for (const c of this.units('caster')) {
       if (c.order.type === 'cast' || c.mana < 100) continue;
@@ -571,7 +600,7 @@ export class AI {
     if (yard.queue.length === 0) {
       if (tankers.length < 1 && p.gold >= 600) yard.enqueue('unit', 'tanker');
       else if (ships < (this.diff === 'hard' ? 5 : 3) && p.oil >= 700 && this.canSpend({ gold: 1000, lumber: 350, oil: 700 })) {
-        const r = Math.random();
+        const r = srand();
         const k: UnitKey = p.has('foundry') && p.has('keep') && r < 0.35 && p.oil >= 1000 ? 'battleship' : p.has('workshop') && r > 0.7 ? 'submarine' : 'destroyer';
         yard.enqueue('unit', k);
       }
@@ -594,10 +623,10 @@ export class AI {
     for (const s of [...this.units('destroyer'), ...this.units('battleship'), ...this.units('submarine')]) {
       if (s.order.type !== 'idle') continue;
       const rig = p.buildings.find((b) => b.key === 'oilrig' && !b.dead) ?? yard;
-      if (this.wave >= 3 && Math.random() < 0.3) {
+      if (this.wave >= 3 && srand() < 0.3) {
         const e = this.enemyBase();
         s.command({ type: 'attackMove', x: e.x, z: e.z });
-      } else if (Math.hypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (Math.random() - 0.5) * 10, z: rig.cz + (Math.random() - 0.5) * 10 });
+      } else if (Math.hypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (srand() - 0.5) * 10, z: rig.cz + (srand() - 0.5) * 10 });
     }
   }
 
@@ -620,6 +649,8 @@ export class AI {
     // a starved side can't grow its army any further, so it fights with whatever it has
     // waves grow as the war goes on, so late attacks are real armies
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
+    // the Thornwild time their waves to dusk and dawn
+    if (this.wild && !this.starved) need = Math.ceil(need * this.wild.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
@@ -634,7 +665,7 @@ export class AI {
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
     const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
     const econ = targets.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.key === 'hall');
-    const tgt = (econ.length && Math.random() < 0.6 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
+    const tgt = (econ.length && srand() < 0.6 ? spick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
     for (const u of group) {
       this.attackers.add(u);
@@ -642,7 +673,13 @@ export class AI {
     }
     const sappers = group.filter((u) => u.def.explodes);
     const rest = group.filter((u) => !u.def.explodes);
-    this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
+    // the Thornwild gather in a wood short of the target, then strike from it
+    const from = { x: rest.reduce((s, u) => s + u.pos.x, 0) / Math.max(1, rest.length), z: rest.reduce((s, u) => s + u.pos.z, 0) / Math.max(1, rest.length) };
+    const stage = this.wild && rest.length ? this.wild.stagePoint(dest, from) : null;
+    if (stage) {
+      this.game.issueMove(rest, stage.x, stage.z, 'attackMove');
+      this.strike = { units: rest, dest, t: this.game.time };
+    } else this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
     for (const sp of sappers) {
       const b = targets.filter((t) => t.key !== 'wall').sort((a, c) => (a.def.weapon ? 0 : 1) - (c.def.weapon ? 0 : 1) || a.distTo(sp.pos.x, sp.pos.z) - c.distTo(sp.pos.x, sp.pos.z))[0];
       if (b) sp.command({ type: 'attack', target: b });
@@ -650,6 +687,22 @@ export class AI {
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
     const base = this.diff === 'easy' ? 200 : this.diff === 'hard' ? 90 : 120;
     this.waveT = Math.max(80, base - this.wave * 8);
+  }
+
+  /** A gathered Thornwild wave leaves the woods once most of it has arrived (or it waited long enough). */
+  private releaseStrike() {
+    const s = this.strike;
+    if (!s) return;
+    const alive = s.units.filter((u) => !u.dead && this.attackers.has(u));
+    const waiting = alive.filter((u) => u.order.type === 'idle').length;
+    if (!alive.length) {
+      this.strike = null;
+      return;
+    }
+    if (waiting < alive.length * 0.7 && this.game.time - s.t < 60) return;
+    this.strike = null;
+    for (const u of alive) this.attackSent.set(u, this.game.time);
+    this.game.issueMove(alive, s.dest.x, s.dest.z, 'attackMove');
   }
 
   /** Rally idle troops at home against intruders. */
@@ -674,7 +727,7 @@ export class AI {
     }
     for (const u of this.attackers) {
       const stuck = this.game.time - (this.attackSent.get(u) ?? this.game.time) > 150 && u.order.type !== 'attack';
-      if (u.dead || u.order.type === 'idle' || stuck) {
+      if (u.dead || (u.order.type === 'idle' && !this.strike?.units.includes(u)) || stuck) {
         this.attackers.delete(u);
         this.attackSent.delete(u);
         if (stuck && !u.dead) u.command({ type: 'idle' } as never);

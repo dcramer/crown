@@ -178,8 +178,8 @@ uses. (Each people's own names for them are in their files.)
 | **Unlit** | Never awakened. | Serfs, drudges, villagers, most line soldiers. | None. You just die like anyone else. |
 | **Spark** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
 | **Ember** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
-| **Brand** | A champion. One Brand can turn a skirmish. | Paladins, Bloodsworn Riders, war-druids; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
-| **Blaze** | A living legend. Ages slowly. Kingdoms bargain for them. | The Lion Knight, the Old Tusk, the Green Warden *(planned heroes)*. | You forget something important every year, and you get to choose which. |
+| **Brand** | A champion. One Brand can turn a skirmish. | Paladins, Bloodsworn Riders, Wild Hunters; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
+| **Blaze** | A living legend. Ages slowly. Kingdoms bargain for them. | The Green Warden; the Lion Knight and the Old Tusk *(planned)*. | You forget something important every year, and you get to choose which. |
 | **Pyre** | A handful in any age. Barely a person; more a standing fire. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Pyre who spends everything at once goes out, and takes a hillside with them. |
 
 Ranks are the shared ladder for people *and* monsters: "an Ember-rank troll" means the same
@@ -257,13 +257,13 @@ church.
 
 | God | Domain | Who follows | In game |
 |---|---|---|---|
-| **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Holy Light. |
+| **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Sun's Mercy. |
 | **Saint Wenna of the Wick** (a saint of Aurel) | Lanterns, travellers, the lost, nights on watch. | Lionguard soldiers and anyone on a road at night. | Lanterns *(planned)*. |
 | **Ghura, the Red Mother** | Blood, kin, hunger, birth, the war-drum. | The Tuskborn. | Altar of Blood, Blood Oath, Bloodrage, Bloodsworn Riders. |
-| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Plague Swarm, necromancy *(planned)*. |
+| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Kesk's Flies, necromancy *(planned)*. |
 | **Orm, the Tally** | Measures, coin, mines, contracts, tithes. | Merchants, miners, villages, lairbreakers. Both peoples pay his priests, and grumble. | Gold, tribute, mine works. |
 | **Thurl, the Warden of the Sky** | Storms, the sky-skin, thunder. | Sailors, shepherds, anyone caught outside. | Ley storms. |
-| **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight bonus *(planned)*. |
+| **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight: Thornwild move and see further at dusk and dawn. |
 
 Short notes for writers:
 
@@ -328,7 +328,7 @@ sight.
   Lanterns keep 85% sight but show them from further off)*.
 - **The Tuskborn** came up from under the mountains with eyes made for the dark *(planned:
   Nightsight)*. Night is when they raid.
-- **The Thornwild** move at the edges of the day: dusk and dawn *(planned)*.
+- **The Thornwild** move at the edges of the day: faster and further-sighted at dusk and dawn.
 - Monsters don't care either way. That is the point of them.
 
 ---
@@ -404,7 +404,8 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
   monsters, and two invasions by keeping their heads down. Magi use them as the default shape for
-  Polymorph because a sheep is the cheapest shape aether can hold.
+  Shepherding (the spell everyone else calls polymorph) because a sheep is the cheapest shape aether
+  can hold.
 
 ---
 

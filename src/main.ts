@@ -34,6 +34,9 @@ async function startGame(opts: GameOptions) {
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
   Object.assign(window, { game, input, hud, table });
+  // a guided first game, or one-time tips in an ordinary one
+  if (params.has('tutorial')) void import('./ui/Tutorial').then((m) => m.startTutorial(game, input, table));
+  else void import('./ui/Tutorial').then((m) => m.startTips(game));
   return game;
 }
 
@@ -72,12 +75,12 @@ function menu() {
   el.innerHTML = `
     <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
     <div class="logo">Crown</div>
-    <div class="tagline">A War of Kingdoms</div>
+    <div class="tagline">The War for the Sundered Vale</div>
     <div class="menu-panel">
       <div class="factions">
-        ${card('crown', 'A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.')}
-        ${card('horn', 'Tusked clans of marauders, boar riders and hexers who answer only to the war drum.')}
-        ${card('wild', 'Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.')}
+        ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
+        ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
+        ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
       </div>
       <div class="opts">Against
         <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
@@ -88,6 +91,7 @@ function menu() {
       <div class="menu-actions">
         <button class="go">Begin Skirmish</button>
         <button class="watch">Watch the AI Battle</button>
+        <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
         <button class="settings-btn">Settings</button>
       </div>
     </div>
@@ -147,11 +151,18 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
   el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
+  el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
+    // the guide teaches the village game, which the Thornwild don't play: they learn it as the Lionguard
+    const f: Faction = faction === 'wild' ? 'crown' : faction;
+    location.search = `?play=1&f=${f}&e=${f === 'crown' ? 'horn' : 'crown'}&d=easy&tutorial=1`;
+  };
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
+} else if (params.has('determinism')) {
+  ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('play')) {
