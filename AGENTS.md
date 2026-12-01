@@ -22,6 +22,7 @@ Useful URLs on any server:
 | `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs; `&map=winter` for another map, ids in `src/world/maps.ts`) |
 | `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
+| `/?audio=1` | Audio lab: every sound, call, score layer, ambience bed and battle to play by ear, metered offline against its loudness target (`tools/audio-mix.mjs` prints the same table; see `docs/AUDIO.md`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
 
 Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.

@@ -263,6 +263,8 @@ if (params.has('sim')) {
   void watch(Number(params.get('replay')), Number(params.get('at')) || 0);
 } else if (params.has('determinism')) {
   ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
+} else if (params.has('audio')) {
+  void import('./audio/lab').then((m) => m.runAudioLab(app));
 } else if (params.has('gallery')) {
   ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 } else if (params.has('play')) {
