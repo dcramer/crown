@@ -779,9 +779,10 @@ export const OLD_TUSK: FigureSpec = {
 const clipboard: [Part, Part, Part] = [
   // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
   // (plain paper under a dark clip: ruled with ink it read as letters, a B and an 8)
-  P(2, 3, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
-  P(2, 5, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
-  P(0, 1, '..ii.', 'dnnnn', 'dnnnn', 'ddddd'),
+  // (paper in a dark wooden frame: all pale paper it was a pale square at the default zoom)
+  P(2, 3, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
+  P(2, 5, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
+  P(0, 1, '..iD', 'DnnnD', 'DnnnD', 'DDDDD'),
 ];
 
 export const HERALD: FigureSpec = {
