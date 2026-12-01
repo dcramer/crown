@@ -473,6 +473,11 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
   };
   // one program for every unit, whether or not the mask is set yet (an unset sampler reads 0)
   mat.customProgramCacheKey = () => 'unit-xray';
+  // the living write alpha 0 into the frame (colour still blends as usual): the screen grade reads it
+  // as a unit mask and grades them lighter than the land (render/Renderer.ts)
+  mat.blending = THREE.CustomBlending;
+  mat.blendSrcAlpha = THREE.ZeroFactor;
+  mat.blendDstAlpha = THREE.ZeroFactor;
 }
 
 function spriteMesh(sheet: Sheet) {
@@ -600,6 +605,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         // the fallen lose their team base (a ring under a corpse read as a living man), and sink
         // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
+        // (and take the land's full night grade again: they leave the unit mask, see xray())
+        (body.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending;
         deadT += dt;
         deadU.value = Math.max(0.001, Math.min(1, Math.max(0, deadT - 0.6) / 2.5));
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
