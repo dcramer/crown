@@ -75,6 +75,10 @@ export type UnitKey =
   | 'tusker'
   /** The Lionguard's ultimate: the Colossus of Saint Oswy, once its site is raised (Lionguard.ts). */
   | 'colossus'
+  /** Lionguard: a spy no foe will raise a hand to; spent on a foe building (Lionguard.ts). */
+  | 'herald'
+  /** Tuskborn: the dead a Hexer borrows back for a while (Kesk's Loan, Tuskborn.ts). */
+  | 'borrowed'
 
   /** The neutral Pedlar's Wagon: sells scrolls and hirelings to any side (src/core/Pedlar.ts). */
   | 'pedlar';
@@ -147,7 +151,7 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood';
 
-export type SpellKey = 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
+export type SpellKey = 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -200,6 +204,8 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   oldtusk: ['mail', 'blade'],
   tusker: ['plate', 'siege'],
   colossus: ['fortified', 'siege'],
+  herald: ['light', 'blade'],
+  borrowed: ['light', 'blade'],
   hand: ['mail', 'siege'],
   golem: ['plate', 'siege'],
   councillor: ['mail', 'ley'],
@@ -416,6 +422,8 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   tusker: { key: 'tusker', domain: 'land', hp: 1800, armor: 6, basic: 30, piercing: 10, range: 1, sight: 7, speed: 0.87, cooldown: 2.0, cost: C(2400, 0, 400), time: 60 * T, food: 2, producer: 'stables', requires: ['castle'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.2, hero: true },
   // the Lionguard's ultimate, walking once its site is raised: slow, huge, mends those around it; fords only
   colossus: { key: 'colossus', domain: 'land', hp: 3000, armor: 10, basic: 40, piercing: 10, range: 1, sight: 9, speed: 0.48, cooldown: 2.5, cost: C(0), time: 1, food: 0, producer: 'castle', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.6, hero: true },
+  herald: { key: 'herald', domain: 'land', hp: 40, armor: 0, basic: 1, piercing: 0, range: 1, sight: 6, speed: 1.4, cooldown: 1.0, cost: C(600), time: 25 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42 },
+  borrowed: { key: 'borrowed', domain: 'land', hp: 50, armor: 0, basic: 6, piercing: 2, range: 1, sight: 4, speed: 1.0, cooldown: 1.1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, lifetime: 40 },
   pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 });
@@ -552,6 +560,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
 export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
   // The Lionguard build in stone (docs/factions/lionguard.md)
   crown: {
+    barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege', 'herald'] },
     hall: { trains: ['worker', 'lionknight'] },
     keep: { trains: ['worker', 'lionknight'] },
     castle: { trains: ['worker', 'lionknight'] },
@@ -710,6 +719,7 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   opensky: { key: 'opensky', mana: 120, range: 8, target: 'ground', requires: 'spell3', radius: 2 },
   longwinter: { key: 'longwinter', mana: 100, range: 3, target: 'ground', radius: 3 },
   breach: { key: 'breach', mana: 60, range: 3, target: 'ground', radius: 1.5 },
+  kesksloan: { key: 'kesksloan', mana: 100, range: 8, target: 'ground', radius: 2.5 },
   blooddrum: { key: 'blooddrum', mana: 100, range: 4, target: 'ground', radius: 4 },
 };
 
@@ -720,7 +730,7 @@ export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   crown: ['fireball', 'blizzard', 'polymorph'],
-  horn: ['hexbolt', 'bloodrage', 'plague'],
+  horn: ['kesksloan', 'bloodrage', 'plague'],
   wild: ['entangle', 'thicket', 'wildgrowth'],
   well: ['ward', 'siphon', 'undertow'],
   rime: ['stealwarmth', 'whiteout', 'opensky'],
@@ -740,12 +750,12 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Sluice Barge', destroyer: 'Ram Lock', transport: 'Ferry Lock', battleship: 'Dry Dock', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Diving Bell', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Sluice Barge', destroyer: 'Ram Lock', transport: 'Ferry Lock', battleship: 'Dry Dock', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Diving Bell', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'High Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
@@ -806,6 +816,7 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   opensky: 'Open the Sky',
   longwinter: 'Long Winter',
   breach: 'Breaching Charge',
+  kesksloan: "Kesk's Loan",
   blooddrum: 'Blood Drum',
 };
 
@@ -839,6 +850,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   whiteout: 'A white cloud for twelve seconds: nobody inside sees out or is seen, and towers inside fall silent.',
   opensky: 'The sky splits for six seconds: everything beneath takes 15 a second, save the Rimebound, who are mended.',
   longwinter: 'Every foe within three tiles of Hild is frozen solid for three seconds.',
+  kesksloan: 'Up to four of the fresh dead near the mark, friend or foe, get up and fight for the hexer for forty seconds. Kesk lends; Kesk collects.',
   breach: 'Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building.',
   blooddrum: "The Old Tusk beats the Red Mother's drum: every ally within four tiles of her rages for six seconds.",
 };
@@ -874,6 +886,8 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
   lionknight: "Champion. Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. Only one may ride.",
+  herald: "A Lionguard spy in a borrowed smock. No foe raises a hand to it. Send it into an enemy building: it robs a hall, blinds a tower, or tells you what's inside anything else. Single use.",
+  borrowed: "The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid.",
   colossus: 'A walking stone cathedral with a saint inside. Slow, vast, too heavy for any bridge; those who fight beside it mend.',
   tusker: "Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers rather than round them, mends itself when left alone, and its drum lifts every blow nearby. Mind the fire. It does.",
   oldtusk: 'Champion. Grandmother Ruk Ninewinters: half-blind by day, terrible by night. Her drum sets every warrior near her raging. Only one may walk the land.',

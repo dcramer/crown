@@ -11,7 +11,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { assistColossus, cleave, colossusLaid, colossusTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, infiltrate, lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, drummed, nightCloaked, nightFury, panic, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
@@ -645,6 +645,8 @@ export class Unit extends Entity {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
+    // a Herald picks no fights
+    if (this.key === 'herald') return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
@@ -655,7 +657,8 @@ export class Unit extends Entity {
   reach(t: Entity) {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
+    // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : this.key === 'herald' ? 1.8 : 0.95;
     return r * TILE;
   }
 
@@ -780,6 +783,11 @@ export class Unit extends Entity {
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
+      // a Herald doesn't strike: it walks in
+      if (this.key === 'herald') {
+        if (t instanceof Building) infiltrate(this, t);
+        return;
+      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);

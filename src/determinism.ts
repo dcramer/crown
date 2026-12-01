@@ -309,6 +309,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // and the Colossus's site behind the Lionguard line, with four Serfs to raise it together
     g.spawnBuilding('colossus', 0, 'crown', tx - 20, tz - 2, false);
     for (let i = 0; i < 4; i++) g.spawnUnit('worker', 0, 'crown', tc(tx - 16), tc(tz - 3 + i));
+    // stage 4: a Herald for the Storm Totem, and a hexer to borrow the fallen
+    g.spawnUnit('herald', 0, 'crown', tc(tx - 9), tc(tz + 4));
+    g.spawnUnit('caster', 1, 'horn', tc(tx + 4), tc(tz + 1)).mana = 255;
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -325,6 +328,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       const site = g.players[0].buildings.find((b) => !b.dead && b.key === 'colossus');
       const serfs = g.players[0].units.filter((u) => !u.dead && u.isWorker);
       if (site) g.apply(0, orderCmd(serfs, { type: 'build', key: 'colossus', tx: site.tx, tz: site.tz }));
+    }
+    const herald = g.players[0].units.find((u) => !u.dead && u.key === 'herald'),
+      hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
+    if (g.frameNo === 40 && herald && totem) g.apply(0, orderCmd([herald], { type: 'attack', target: totem }));
+    if (g.frameNo === 2400 && hexer) {
+      const fallen = g.players[0].units.find((u) => !u.dead && !u.isWorker) ?? hexer;
+      g.apply(1, orderCmd([hexer], { type: 'cast', spell: 'kesksloan', x: fallen.pos.x, z: fallen.pos.z }));
     }
     if (g.frameNo === 90 && knight && totem) g.apply(0, orderCmd([knight], { type: 'cast', spell: 'breach', x: totem.cx, z: totem.cz }));
     if (g.frameNo === 600 && tusk) g.apply(1, orderCmd([tusk], { type: 'cast', spell: 'blooddrum', x: tusk.pos.x, z: tusk.pos.z }));

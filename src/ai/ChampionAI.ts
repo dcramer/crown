@@ -83,6 +83,32 @@ export class ChampionPlan {
     if (allies >= 5 && foes >= 3) u.command({ type: 'cast', spell: 'blooddrum', x: u.pos.x, z: u.pos.z });
   }
 
+  /** The Lionguard keep a Herald on the road once the Keep stands: it walks into the nearest seat (or tower) they know of. */
+  herald() {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !p.has('keep')) return;
+    const h = p.units.find((u) => !u.dead && u.key === 'herald');
+    if (!h) {
+      if (p.gold >= 1500 && !p.buildings.some((b) => b.queue.some((q) => q.key === 'herald')))
+        p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('herald') && b.queue.length === 0)?.enqueue('unit', 'herald');
+      return;
+    }
+    if (h.order.type === 'attack') return;
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const t of g.foes(h.team))
+      for (const b of this.intel.buildingsOf(t)) {
+        if (b.dead || !(b.def.seat || b.def.weapon)) continue;
+        const d = b.distTo(h.pos.x, h.pos.z) + (b.def.seat ? 0 : 40);
+        if (d < bd) {
+          bd = d;
+          best = b;
+        }
+      }
+    if (best) h.command({ type: 'attack', target: best });
+  }
+
   /** The Lionguard lay the Colossus near home once they can, and put four Serfs on it together. */
   colossus(hall: Building | null, findSpot: (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => [number, number] | null) {
     const p = this.player,

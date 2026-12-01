@@ -153,3 +153,33 @@ export function colossusTick(u: Unit, dt: number) {
     e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);
   }
 }
+
+// ---------------------------------------------------------------------------
+// The Herald
+
+/** What a Herald takes from a seat, how long a tower stays blind, how long a building's ground stays seen. */
+export const HERALD = { steal: 0.15, stealMax: 500, blind: 30, reveal: 30, revealR: 8 };
+
+/**
+ * A Herald walks into a foe's building and is spent: from a seat it robs the treasury, a tower it blinds, and
+ * anything else it reports on (the ground around it stays seen for a while).
+ */
+export function infiltrate(h: Unit, b: Building) {
+  const g = h.game;
+  if (b.dead || b.team === NEUTRAL || g.allied(b.team, h.team)) return;
+  const me = g.players[h.team as Team],
+    them = g.players[b.team as Team];
+  if (b.def.seat) {
+    const take = Math.min(HERALD.stealMax, Math.floor(them.gold * HERALD.steal));
+    them.gold -= take;
+    me.gold += take;
+    g.notify(h.team as Team, `The Herald came back with ${take} gold`, 'good');
+    g.notify(b.team as Team, `A stranger with a clipboard left the ${b.name}, and so did ${take} gold`, 'bad');
+  } else if (b.def.weapon) {
+    b.blindUntil = g.time + HERALD.blind;
+    g.notify(h.team as Team, `The ${b.name} is blind for ${HERALD.blind} seconds`, 'good');
+    g.notify(b.team as Team, `The ${b.name} has gone blind`, 'bad');
+  } else g.notify(h.team as Team, `The Herald reports on the ${b.name}`, 'good');
+  g.sites.sights.push({ team: h.team as Team, x: b.cx, z: b.cz, r: HERALD.revealR, until: g.time + HERALD.reveal });
+  h.wither();
+}

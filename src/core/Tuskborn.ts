@@ -7,6 +7,8 @@ import { NEUTRAL, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
+import type { Game } from './Game';
+import { wrought } from './Well';
 import { N, TILE } from '../world/GameMap';
 import { srand } from './rng';
 import { dcos, dhypot, dsin } from './dmath';
@@ -148,3 +150,47 @@ export function sweep(u: Unit, t: Entity, dmg: number) {
 
 /** Allies near a Great Tusker strike harder. */
 export const drummed = (u: Unit) => (u.drummedUntil > u.game.time ? TUSKER.drumLift : 1);
+
+// ---------------------------------------------------------------------------
+// Necromancy: Kesk's Loan
+
+/** How long the fallen lie ready to be borrowed (s), and how many one loan raises. */
+export const LOAN = { lasts: 40, max: 4 };
+interface Corpse {
+  id: number;
+  x: number;
+  z: number;
+  t: number;
+  used: boolean;
+}
+/** Kesk's ledger of the fallen, per game: a sim-side list in order of death, ids counting up. */
+const ledgers = new WeakMap<Game, { next: number; list: Corpse[] }>();
+function ledger(g: Game) {
+  let l = ledgers.get(g);
+  if (!l) ledgers.set(g, (l = { next: 0, list: [] }));
+  return l;
+}
+
+/** Whoever falls on the ground (friend or foe; not the summoned, the borrowed or the Wellwrought's machines) goes in the ledger. */
+export function fallen(e: Entity) {
+  if (!(e instanceof Unit) || e.domain !== 'land' || e.def.lifetime || e.key === 'critter' || e.inside || wrought(e)) return;
+  const g = e.game,
+    l = ledger(g);
+  while (l.list.length && g.time - l.list[0].t > LOAN.lasts) l.list.shift();
+  l.list.push({ id: l.next++, x: e.pos.x, z: e.pos.z, t: g.time, used: false });
+}
+
+/** Kesk's Loan: the nearest fresh dead within `r` (world units) of the mark get up for the hexer. Returns how many rose. */
+export function kesksLoan(caster: Unit, x: number, z: number, r: number) {
+  const g = caster.game;
+  const near = ledger(g)
+    .list.filter((c) => !c.used && g.time - c.t <= LOAN.lasts && dhypot(c.x - x, c.z - z) <= r)
+    .sort((a, b) => dhypot(a.x - x, a.z - z) - dhypot(b.x - x, b.z - z) || a.id - b.id)
+    .slice(0, LOAN.max);
+  for (const c of near) {
+    c.used = true;
+    const u = g.spawnUnit('borrowed', caster.team as Team, 'horn', c.x, c.z);
+    if (g.isVisible(u)) g.fx.bones(u.pos);
+  }
+  return near.length;
+}
