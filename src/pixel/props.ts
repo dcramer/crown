@@ -91,7 +91,7 @@ function crack(p: Pix, pts: [number, number][]) {
 export function boulderStamps(): Pix[] {
   const make = (stones: Boulder[], mossAt?: [number, number, number]) => {
     const p = new Pix(16, 16);
-    rockHeap(p, stones, 0.08, PROP_EDGE);
+    rockHeap(p, stones, 0.08, PROP_EDGE, true);
     if (mossAt) moss(p, ...mossAt);
     return p;
   };
@@ -173,7 +173,7 @@ export function logStamps(): Pix[] {
 function lobe(q: Pix, cx: number, cy: number, r: number, ry = r * 0.85) {
   q.ellipse(cx, cy, r, ry, (x, y, nx, ny) => {
     const v = -nx * 0.6 - ny * 0.8 + (hash2(x, y, 31) - 0.5) * 0.5;
-    return v > 0.55 ? L1 : v > 0.1 ? L2 : v > -0.45 ? L3 : L4;
+    return v > 0.3 ? L1 : v > -0.15 ? L2 : v > -0.6 ? L3 : L4;
   });
 }
 

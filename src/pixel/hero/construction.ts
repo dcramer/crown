@@ -16,7 +16,7 @@ import { Pix, hash2 } from '../Pix';
 import { ROCK, TIMBER } from './neutral';
 
 const INK = 0x171717;
-const STRING = 0x8a8270;
+const STRING = 0x9e9478;
 const HIDE = [0x4a3a2c, 0x6a5440, 0x8a7258];
 const LIME = [0x6a6250, 0x8e8670, 0xb0a68a];
 const TK = [0xff00f2, 0xff00f3, 0xff00f4];
@@ -29,11 +29,14 @@ function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
 }
 
 /** A peg: a short squared stake, lit on its left. */
-function peg(p: Pix, x: number, y: number, h = 4) {
+function peg(p: Pix, x: number, y: number, h = 6) {
+  // (a short dark stub read as a hole: a tall stake, pale cut top, lit left face)
   layer(p, (q) => {
     q.rect(x, y - h, 2, h, TIMBER[2]);
-    q.rect(x, y - h, 1, h, TIMBER[3]);
+    q.rect(x, y - h + 1, 1, h - 1, TIMBER[3]);
+    q.rect(x, y - h, 2, 1, 0x9a8462);
   });
+  p.set(x + 2, y, 0x2e2418);
 }
 
 /** A dressed block: lit top row, shaded right edge. */
@@ -79,11 +82,10 @@ function hideBundle(p: Pix, x: number, by: number) {
 
 /** The owner's pennant on a peg. */
 function pennant(p: Pix, x: number, y: number) {
+  // a triangular flag flying right from the top of a tall pole
   layer(p, (q) => {
-    q.rect(x, y - 9, 1, 9, TIMBER[2]);
-    q.rect(x + 1, y - 9, 4, 1, TK[2]);
-    q.rect(x + 1, y - 8, 4, 1, TK[1]);
-    q.rect(x + 1, y - 7, 2, 1, TK[0]);
+    q.rect(x, y - 12, 1, 12, TIMBER[2]);
+    for (let j = 0; j < 5; j++) q.rect(x + 1, y - 12 + j, 6 - Math.abs(j - 2) * 2, 1, TK[j < 2 ? 2 : j < 4 ? 1 : 0]);
   });
 }
 
@@ -102,15 +104,11 @@ export function siteSprite(f: Faction, size: number, top: number): Pix {
     x1 = S - 4,
     y0 = F + 3,
     y1 = F + S - 3;
-  for (let x = x0; x <= x1; x++) {
-    if ((x & 1) === 0) p.set(x, y0, STRING);
-    if ((x & 1) === 0) p.set(x, y1, STRING);
-  }
-  for (let y = y0; y <= y1; y++)
-    if ((y & 1) === 0) {
-      p.set(x0, y, STRING);
-      p.set(x1 + 1, y, STRING);
-    }
+  // (a dotted line vanished on the dirt: a solid pale string)
+  p.rect(x0, y0 - 3, x1 - x0 + 2, 1, STRING);
+  p.rect(x0, y1 - 3, x1 - x0 + 2, 1, STRING);
+  p.rect(x0, y0 - 3, 1, y1 - y0, STRING);
+  p.rect(x1 + 1, y0 - 3, 1, y1 - y0, STRING);
   for (const [x, y] of [[x0 - 1, y0 + 1], [x1, y0 + 1], [x0 - 1, y1 + 1], [x1, y1 + 1]] as const) peg(p, x, y);
 
   // the first courses along the front and up the left side: dressed stone laid two courses deep

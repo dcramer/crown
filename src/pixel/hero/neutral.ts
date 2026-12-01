@@ -57,7 +57,7 @@ const LX = -0.55,
  * in front: where one overlaps another, the one behind falls into a crevice line. The silhouette
  * is inked; the foot sinks a step into shade.
  */
-export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK) {
+export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, small = false) {
   const q = new Pix(p.w, p.h);
   // the heap as one dome: its right and lower flanks fall into shade whatever each stone does
   const X0 = Math.min(...boulders.map((b) => b[0] - b[2])),
@@ -105,7 +105,9 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK) {
           best = i;
         }
       }
-      const v = shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
+      // (a field stone has room for only two or three facets: weighted like a big heap, each split
+      // into a pale and a dark half and read as an open book)
+      const v = small ? shade(fac[best][0], fac[best][1]) * 0.2 + shade(x, y) * 0.6 + mass(x, y) * 0.35 + bias : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
       const t = v > 0.72 ? 5 : v > 0.5 ? 4 : v > 0.26 ? 3 : v > 0.02 ? 2 : 1;
       owner[y * p.w + x] = bi;
       return ROCK[t];
@@ -122,7 +124,7 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK) {
       const t = ROCK.indexOf(q.col(x, y));
       // a stone in front casts its crevice up and to the right of it (the light is upper left);
       // on its lit left side the stone behind only steps down
-      if (at(0, 1) > me || at(-1, 0) > me) o.set(x, y, ROCK[0]);
+      if (at(0, 1) > me || at(-1, 0) > me) o.set(x, y, small ? ROCK[Math.max(1, t - 1)] : ROCK[0]);
       else if (at(1, 0) > me) o.set(x, y, ROCK[Math.max(1, t - 2)]);
       else if (at(0, -1) >= 0 && at(0, -1) < me && t < 5) o.set(x, y, ROCK[t + 1]);
       // the foot of the heap sinks into shade
@@ -156,6 +158,26 @@ export function ore(p: Pix, x: number, y: number, big = false) {
   p.set(x, y + (big ? 1 : 0), ORE[4]);
 }
 
+/**
+ * A seam of gold through the rock: a dark-gold thread in a socket along the polyline, swelling
+ * into lumps of ore at each joint (big at the first and the last).
+ */
+function seam(p: Pix, pts: [number, number][]) {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i],
+      [x1, y1] = pts[i + 1];
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n),
+        y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (!isRock(p, x, y)) continue;
+      if (isRock(p, x, y + 1)) p.set(x, y + 1, ROCK[0]);
+      p.set(x, y, (k & 1) === 0 ? ORE[1] : ORE[0]);
+    }
+  }
+  pts.forEach(([x, y], i) => ore(p, x - 1, y - 1, i === 0 || i === pts.length - 1));
+}
+
 /** A heap of ore on the ground: nuggets piled into a mound, lit on the upper left. */
 export function orePile(p: Pix, cx: number, by: number, hw: number, h: number, seed: number) {
   layer(p, (q) =>
@@ -174,11 +196,11 @@ export function orePile(p: Pix, cx: number, by: number, hw: number, h: number, s
 
 /** A loose stone of scree on the ground: lit top, dark foot, inked. */
 function scree(p: Pix, x: number, y: number, w: number) {
-  layer(p, (q) => {
-    q.rect(x, y, w, 2, ROCK[2]);
-    q.rect(x, y, w - 1, 1, ROCK[4]);
-    q.set(x + w - 1, y + 1, ROCK[1]);
-  });
+  // (inked dark ovals read as tyres: chips of the heap's own lit stone, no ink, shadow on the ground)
+  p.rect(x + 1, y + 2, w, 1, EARTH[0]);
+  p.rect(x, y, w, 1, ROCK[5]);
+  p.rect(x, y + 1, w, 1, ROCK[3]);
+  p.set(x + w - 1, y + 1, ROCK[2]);
 }
 
 /** A squared timber, lit on its left (upright) or top (beam) face. */
@@ -246,7 +268,10 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
     for (let i = 0; i < 3; i++) if (litRock(p, x + i, y)) p.set(x + i, y, MOSS[(i + x) & 1]);
 
   // ore showing through the stone: a seam running down the crag to the mouth, and pockets beside it
-  for (const [x, y, big] of [[27, F - 13, 0], [24, F - 8, 1], [21, F - 3, 0], [11, F + 9, 1], [9, F + 13, 0], [37, F + 9, 1], [40, F + 13, 0], [4, F + 29, 0]] as const) ore(p, x, y, !!big);
+  // (single pockets spread evenly over the face read as rivets: the gold runs in seams)
+  seam(p, [[30, F - 14], [26, F - 8], [22, F - 4], [19, F + 2]]);
+  seam(p, [[5, F + 6], [9, F + 10], [12, F + 15]]);
+  seam(p, [[42, F + 8], [38, F + 12], [36, F + 16]]);
   // the mouth: a dark adit cut into the heap, the light of the gold deep inside
   const mx = 17,
     my = F + 17,
@@ -313,7 +338,8 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
   for (const [x, y, w] of [[2, F + 42, 3], [6, F + 44, 2], [43, F + 42, 3], [40, F + 45, 2], [14, F + 45, 2]] as const) scree(p, x, y, w);
 
   if (worked) return;
-  // spilled ore by the mouth and a pick left in the rock
+  // spilled ore by the mouth, shadowed on the apron, and a pick left in the rock
+  p.rect(33, F + 45, 9, 1, EARTH[0]);
   orePile(p, 36, F + 45, 4, 3, 12);
   layer(p, (q) => {
     q.line(11, F + 44, 14, F + 39, TIMBER[2]);

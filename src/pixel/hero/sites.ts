@@ -313,6 +313,7 @@ function mineWorks(p: Pix, F: number, S: number) {
   });
 
   banner(p, 10, F + 20, 20);
+  banner(p, 46, F + 24, 18);
 }
 
 /** A treasure chest: iron-bound oak, a glint of gold under the lid. */
