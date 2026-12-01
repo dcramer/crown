@@ -71,7 +71,7 @@ What this changes:
 - **Optional C&C flavour: tribute wagons.** Distant villages pay their tithe by sending a slow ox-cart along the roads to your keep. Escorting and raiding wagons gives a visible, raidable economy without micro. This is cheap to try once the flow economy exists.
 - Veins never run dry, so **games can't stall from exhaustion**. They end when one side holds more of the map.
 
-## 3. Armies: regiments, morale and fronts
+## 3. Armies: regiments, morale and fronts (superseded: see Decisions)
 
 - **Regiments, not individuals.**
   - Infantry trains as a regiment of 8 with a banner-bearer, cavalry as 4. Siege engines, monsters, ships and fliers stay single.
@@ -216,9 +216,12 @@ Each phase ends in something playable, and the sim keeps running throughout.
    - Tiers II and III, artillery, wards, experimentals, the marshal, the full set of neutral sites.
 6. **Strategic AI and balance**, then **multiplayer**.
 
-## Decisions to make
+## Decisions (2026-11-30)
 
-1. **Regiments or individual units at scale?** I recommend regiments: they are what makes scale readable and controllable.
-2. **Economy:** flow (SupCom), harvesters (C&C), or flow plus tribute wagons? I recommend flow first, with wagons tried afterwards.
-3. **Navy:** keep it as a coastal front, or cut it until the land game is right? I recommend parking it.
-4. **Experimentals and superweapons:** experimentals yes. Superweapons later, if ever.
+1. **Individual units at scale**, SupCom-style, not regiments. §3's regiment mechanics become optional tools:
+   - formation-move for a selected group;
+   - flanking bonuses.
+   Readability comes from team colour at low zoom, the war-table view and a quieter terrain (§6).
+2. **Economy: flow plus tribute wagons.** Mine works and ley wells give income per second; villages pay tithe by ox-cart along the roads.
+3. **Navy is parked** until the land game is right.
+4. **First step: the scale spike** (phase 1).
