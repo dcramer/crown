@@ -22,7 +22,7 @@ interface UnitSpriteSpec {
 import { crop, sheet as mwSheet, toTeamHue } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
-import { P } from './palette';
+import { P, TEAM_RAMPS } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 
 interface Sheet {
@@ -269,14 +269,21 @@ function buildingShadow(size: number) {
 }
 
 /** A dithered oval shadow, drawn under land units so they sit on the ground. */
-let unitShadowTex: THREE.Texture | null = null;
-function unitShadow(w: number) {
-  if (!unitShadowTex) {
+const unitShadowTexs = new Map<number, THREE.Texture>();
+/**
+ * The contact shadow under a land unit, rimmed in its team's colour: a small team base, so an army
+ * reads as one side in a crowd and over dark forest even where the figures themselves are lost.
+ */
+function unitShadow(w: number, team: number) {
+  let tex = unitShadowTexs.get(team);
+  if (!tex) {
     const p = new Pix(14, 6);
-    p.ellipse(7, 3, 7, 3, 0x0c2410);
-    unitShadowTex = makeTexture(p.toCanvas());
+    if (team !== NEUTRAL) p.ellipse(7, 3, 7, 3, (TEAM_RAMPS[team] ?? TEAM_RAMPS[0])[3]);
+    p.ellipse(7, 3, team !== NEUTRAL ? 6 : 7, team !== NEUTRAL ? 2.2 : 3, 0x0c2410);
+    tex = makeTexture(p.toCanvas());
+    unitShadowTexs.set(team, tex);
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: unitShadowTex, transparent: true, opacity: 0.62, depthWrite: false, depthTest: false }));
+  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }));
   m.scale.set(w / PPU, 6 / PPU, 1);
   m.renderOrder = -2;
   return m;
@@ -322,10 +329,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   body.position.set((sheet.fw / 2 - sheet.ax) / PPU, (sheet.ay - sheet.fh / 2) / PPU, 0);
   root.add(body);
   let shadow: THREE.Mesh | null = null;
+  let base: THREE.Mesh | null = null;
   if (domain === 'land') {
-    const sh = unitShadow(sheet.fw >= 40 ? 28 : 16);
-    sh.position.set(0.1, -0.05, -0.01);
-    root.add(sh);
+    base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
+    base.position.set(0.1, -0.05, -0.01);
+    root.add(base);
   }
   if (domain === 'sea') {
     // the hull's own silhouette as a dark patch on the water, down-right; it shares the body's
@@ -381,6 +389,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         f = 0;
       if (a.dead > 0 && lay.map.die) {
         action = 'die';
+        // the fallen lose their team base (a ring under a corpse read as a living man)
+        if (base) base.visible = false;
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';
@@ -426,7 +436,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
-  if (key !== 'oilpatch' && key !== 'oilrig') root.add(castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body));
+  const shadow = key !== 'oilpatch' && key !== 'oilrig' ? castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body) : null;
+  if (shadow) root.add(shadow);
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
   root.userData.lights = glow?.lights;
@@ -450,6 +461,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       const i = Math.max(0, stages.indexOf(st));
       setCell(body, sheet, i, 0);
       if (glow) glow.mesh.visible = st === 'built';
+      // (the shadow is the finished building's: a building site cast it over empty ground)
+      if (shadow) shadow.visible = st === 'built';
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint

@@ -24,8 +24,8 @@ export const DEATH_FRAMES = 6;
 // palettes: muted at the rim, saturated only at the heart (docs/ART-DIRECTION.md: magic, fire, blood)
 const HOLY = { white: 0xfffbe6, hi: 0xfff0b8, mid: 0xecc860, lo: 0xb8902e, rim: 0x7a5c1e };
 const FIRE = { white: 0xffeab0, hi: 0xffb84a, mid: 0xe0641e, lo: 0xa82a14, rim: 0x5e1410, blood: 0x6e0e0c, ash: 0x3a302c, ash2: 0x56463e };
-// spores glow pale against the grass and carry a dark rim, or green on green vanishes
-const WILD = { glint: 0xf2ffb0, hi: 0xc6f05a, mid: 0x8ccc34, lo: 0x5e9a22, rim: 0x1c2812, thorn: 0xe8dab0, thornDk: 0x4a3420 };
+// pushed past the colours wanted on screen: the world grade keeps only about two thirds of the saturation
+const WILD = { glint: 0xeeff96, hi: 0xa4ec2c, mid: 0x5ec01c, lo: 0x2e7a14, rim: 0x14280a, thorn: 0x2c4a16, thornHi: 0x8ac03a };
 
 function hash(n: number) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -59,15 +59,6 @@ function glint(p: Pix, x: number, y: number, c: number, core = c) {
   p.set(x, y - 1, c);
 }
 
-/** A ring of `n` dots. */
-function ring(p: Pix, cx: number, cy: number, r: number, n: number, c: number, skip = -1, phase = 0) {
-  for (let i = 0; i < n; i++) {
-    if (i === skip) continue;
-    const a = (i / n) * Math.PI * 2 + phase;
-    p.set(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.85), c);
-  }
-}
-
 /** A ragged burst: spikes of random length around a hot heart. */
 function burst(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u: number) => number) {
   const spikes = 7;
@@ -83,161 +74,167 @@ function burst(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u
     }
 }
 
-function blob(p: Pix, cx: number, cy: number, r: number, c: number) {
-  p.ellipse(cx, cy, r, r * 0.9, c);
-}
-
-/** A spore: a pale ball with a glinting top over a dark drop shadow, so it reads on green ground. */
-function spore(p: Pix, cx: number, cy: number, r: number, c: number) {
-  p.ellipse(cx, cy + 1, r, r * 0.9, (x, y) => (p.has(x, y) ? null : WILD.rim));
-  p.ellipse(cx, cy, r, r * 0.9, c);
-  p.set(Math.round(cx - r * 0.4), Math.round(cy - r * 0.4), WILD.glint);
-}
-
-/** One pixel with a dark one under it (a mote that stays visible on grass). */
-function mote(p: Pix, x: number, y: number, c: number) {
-  if (!p.has(x, y + 1)) p.set(x, y + 1, WILD.rim);
-  p.set(x, y, c);
-}
-
+// Drawn to be shown at 1:1 (never scaled, so every art pixel is a screen pixel): a melee hit is
+// about 9–11 art px across, a third of a soldier's height; a death rises at most 18 px.
 const impacts: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 4, [HOLY.white, HOLY.hi, HOLY.mid]);
+      cross(p, ox + 12, oy + 12, 2, [HOLY.white, HOLY.hi]);
       p.rect(ox + 11, oy + 11, 3, 3, HOLY.white);
     },
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 7, [HOLY.white, HOLY.hi, HOLY.hi, HOLY.mid, HOLY.lo], 2);
-      ring(p, ox + 12, oy + 12, 4.5, 8, HOLY.mid, -1, Math.PI / 8);
+      slash(p, ox, oy, HOLY.hi, HOLY.lo);
+      cross(p, ox + 12, oy + 12, 4, [HOLY.white, HOLY.hi, HOLY.mid, HOLY.lo], 1);
     },
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 8, [HOLY.hi, HOLY.mid, HOLY.mid, HOLY.lo, HOLY.rim], 1);
-      for (let i = 0; i < 4; i++) p.clear(ox + 12 + [3, -3, 0, 0][i], oy + 12 + [0, 0, 3, -3][i]);
-      ring(p, ox + 12, oy + 12, 6.5, 12, HOLY.lo, 4);
+      slash(p, ox, oy, HOLY.mid, HOLY.rim);
+      cross(p, ox + 12, oy + 12, 4, [HOLY.hi, HOLY.mid, HOLY.lo, HOLY.rim]);
+      p.set(ox + 12, oy + 12, HOLY.white);
+      for (const [dx, dy] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.lo);
     },
     (p, ox, oy) => {
-      ring(p, ox + 12, oy + 12, 8, 10, HOLY.rim, 7, 0.3);
-      for (const [dx, dy] of [[-5, -5], [5, -4], [4, 5], [-5, 4]]) glint(p, ox + 12 + dx, oy + 12 + dy, HOLY.lo, HOLY.hi);
+      for (const [dx, dy, c] of [[-3, 2, HOLY.mid], [2, 3, HOLY.hi], [4, 0, HOLY.lo], [-1, 4, HOLY.lo]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
     },
     (p, ox, oy) => {
-      for (const [dx, dy] of [[-6, -7], [7, -5], [-2, 7]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.lo);
-      p.set(ox + 5, oy + 6, HOLY.mid);
+      for (const [dx, dy] of [[-3, 4], [2, 5]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.lo);
     },
   ],
   horn: [
-    (p, ox, oy) => burst(p, ox + 12, oy + 12, 3.5, 3, (u) => (u < 0.4 ? FIRE.white : u < 0.75 ? FIRE.hi : FIRE.mid)),
+    (p, ox, oy) => burst(p, ox + 12, oy + 12, 2.2, 3, (u) => (u < 0.5 ? FIRE.white : FIRE.hi)),
     (p, ox, oy) => {
-      burst(p, ox + 12, oy + 12, 6, 11, (u) => (u < 0.25 ? FIRE.white : u < 0.5 ? FIRE.hi : u < 0.78 ? FIRE.mid : FIRE.lo));
-      for (let i = 0; i < 5; i++) p.set(ox + 12 + Math.round((hash(i + 40) - 0.5) * 18), oy + 12 + Math.round((hash(i + 50) - 0.5) * 14), FIRE.blood);
+      burst(p, ox + 12, oy + 12, 3.8, 11, (u) => (u < 0.3 ? FIRE.white : u < 0.55 ? FIRE.hi : u < 0.8 ? FIRE.mid : FIRE.lo));
+      for (const [dx, dy] of [[-5, 2], [4, 3], [5, -2]]) p.set(ox + 12 + dx, oy + 12 + dy, FIRE.blood);
     },
     (p, ox, oy) => {
-      burst(p, ox + 12, oy + 12, 5, 19, (u) => (u < 0.3 ? FIRE.hi : u < 0.6 ? FIRE.mid : u < 0.85 ? FIRE.lo : FIRE.rim));
-      for (let i = 0; i < 7; i++) {
-        const a = hash(i + 60) * Math.PI * 2,
-          d = 6 + hash(i + 70) * 4;
-        p.set(ox + 12 + Math.round(Math.cos(a) * d), oy + 12 + Math.round(Math.sin(a) * d), i & 1 ? FIRE.hi : FIRE.mid);
+      burst(p, ox + 12, oy + 12, 2.8, 19, (u) => (u < 0.4 ? FIRE.hi : u < 0.75 ? FIRE.mid : FIRE.lo));
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.4;
+        p.set(ox + 12 + Math.round(Math.cos(a) * 4.5), oy + 12 + Math.round(Math.sin(a) * 4), i & 1 ? FIRE.hi : FIRE.mid);
       }
-      for (let i = 0; i < 4; i++) p.set(ox + 12 + Math.round((hash(i + 41) - 0.5) * 18), oy + 14 + Math.round(hash(i + 51) * 7), FIRE.blood);
+      for (const [dx, dy] of [[-5, 4], [4, 5]]) p.set(ox + 12 + dx, oy + 12 + dy, FIRE.blood);
     },
     (p, ox, oy) => {
-      blob(p, ox + 12, oy + 11, 3, FIRE.ash);
-      p.set(ox + 12, oy + 11, FIRE.lo);
-      for (let i = 0; i < 6; i++) {
-        const a = hash(i + 80) * Math.PI * 2,
-          d = 7 + hash(i + 90) * 3;
-        p.set(ox + 12 + Math.round(Math.cos(a) * d), oy + 10 + Math.round(Math.sin(a) * d), i % 3 ? FIRE.mid : FIRE.hi);
-      }
+      // embers falling away, one last fleck of blood: no dark core left behind
+      for (const [dx, dy, c] of [[-4, 1, FIRE.mid], [3, 2, FIRE.hi], [-1, 4, FIRE.lo], [5, -1, FIRE.mid]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
+      p.set(ox + 13, oy + 18, FIRE.blood);
     },
     (p, ox, oy) => {
-      p.set(ox + 12, oy + 8, FIRE.ash2);
-      p.set(ox + 13, oy + 7, FIRE.ash);
-      for (let i = 0; i < 3; i++) p.set(ox + 3 + Math.round(hash(i + 100) * 18), oy + 2 + Math.round(hash(i + 110) * 9), FIRE.mid);
+      p.set(ox + 8, oy + 15, FIRE.lo);
+      p.set(ox + 15, oy + 16, FIRE.rim);
     },
   ],
   wild: [
     (p, ox, oy) => {
-      thorns(p, ox, oy, 4, 0);
-      spore(p, ox + 12, oy + 12, 2, WILD.hi);
-      p.set(ox + 12, oy + 11, WILD.glint);
+      barbs(p, ox, oy, 3, 0);
+      sporeDot(p, ox + 11, oy + 11);
     },
     (p, ox, oy) => {
-      thorns(p, ox, oy, 7, 1);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + 0.5;
-        spore(p, ox + 12 + Math.cos(a) * 3.4, oy + 12 + Math.sin(a) * 2.8, 1.4, i & 1 ? WILD.mid : WILD.hi);
-      }
-      p.set(ox + 12, oy + 12, WILD.glint);
-    },
-    (p, ox, oy) => {
-      thorns(p, ox, oy, 9, 4);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + 0.2;
-        spore(p, ox + 12 + Math.cos(a) * 5.5, oy + 11 + Math.sin(a) * 4.5, 0.9, i % 3 ? WILD.hi : WILD.glint);
+      barbs(p, ox, oy, 5, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.8;
+        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 3.2), oy + 11 + Math.round(Math.sin(a) * 2.6));
       }
     },
     (p, ox, oy) => {
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + 0.6;
-        glint(p, ox + 12 + Math.round(Math.cos(a) * 8), oy + 10 + Math.round(Math.sin(a) * 6.5), i % 3 ? WILD.mid : WILD.hi, WILD.glint);
+      barbs(p, ox, oy, 6, 4);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 4.6), oy + 10 + Math.round(Math.sin(a) * 3.8));
       }
     },
     (p, ox, oy) => {
-      for (const [dx, dy] of [[-8, -6], [6, -8], [9, 2], [-4, 6]]) p.set(ox + 12 + dx, oy + 12 + dy, WILD.hi);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.7;
+        const x = ox + 12 + Math.round(Math.cos(a) * 5.5),
+          y = oy + 8 + Math.round(Math.sin(a) * 4);
+        if (i & 1) sporeDot(p, x, y);
+        else p.set(x, y, WILD.hi);
+      }
+    },
+    (p, ox, oy) => {
+      for (const [dx, dy] of [[-5, -5], [4, -6], [6, -2]]) p.set(ox + 12 + dx, oy + 12 + dy, WILD.mid);
+      p.set(ox + 11, oy + 5, WILD.glint);
     },
   ],
 };
 
-/** Thorn splinters radiating from the heart: bone-pale shafts with dark tips, `from` px out. */
-function thorns(p: Pix, ox: number, oy: number, len: number, from: number) {
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.45 + hash(i + 5) * 0.5;
-    const c = Math.cos(a),
-      s = Math.sin(a) * 0.85;
+/** A short curved sword-trail through the heart of a Lionguard hit. */
+function slash(p: Pix, ox: number, oy: number, c: number, tail: number) {
+  const pts = [[-5, -2], [-4, -1], [-3, 0], [-2, 1], [-1, 1], [0, 2], [1, 2], [2, 2], [3, 1]];
+  pts.forEach(([dx, dy], i) => p.set(ox + 12 + dx, oy + 13 + dy, i < 3 ? tail : c));
+}
+
+/** Curved thorn barbs bursting from the heart: dark green shafts with a lit edge, `from` px out. */
+function barbs(p: Pix, ox: number, oy: number, len: number, from: number) {
+  for (let i = 0; i < 3; i++) {
+    const a0 = (i / 3) * Math.PI * 2 - 0.9 + hash(i + 5) * 0.4;
     for (let k = from; k <= len; k++) {
-      const x = ox + 12 + Math.round(c * k),
-        y = oy + 12 + Math.round(s * k);
-      if (!p.has(x, y + 1)) p.set(x, y + 1, WILD.rim);
-      p.set(x, y, k >= len - 1 ? WILD.thornDk : WILD.thorn);
+      const a = a0 + k * 0.16; // the barb hooks as it grows
+      const x = ox + 12 + Math.round(Math.cos(a) * k),
+        y = oy + 12 + Math.round(Math.sin(a) * k * 0.85);
+      p.set(x, y, k === len ? WILD.thornHi : WILD.thorn);
+      if (k < len - 1) p.set(x, y + 1, WILD.rim);
     }
   }
 }
 
-// deaths: the body sits at the cell's lower middle (12, 17); everything rises from there
+/** A 2×2 spore: lit corner, green body, dark underside. */
+function sporeDot(p: Pix, x: number, y: number) {
+  p.set(x, y, WILD.glint);
+  p.set(x + 1, y, WILD.hi);
+  p.set(x, y + 1, WILD.hi);
+  p.set(x + 1, y + 1, WILD.mid);
+  if (!p.has(x, y + 2)) p.set(x, y + 2, WILD.rim);
+  if (!p.has(x + 1, y + 2)) p.set(x + 1, y + 2, WILD.rim);
+}
+
+/** A Lionguard soul's shaft of light: `top` to the ground at y 19, 4 px wide with a 2 px white core. */
+function shaft(p: Pix, ox: number, oy: number, top: number, bottom = 19, dither = false) {
+  for (let y = top; y <= bottom; y++) {
+    if (dither && (y & 1)) continue;
+    const fade = y - top < 2;
+    p.set(ox + 10, oy + y, HOLY.lo);
+    p.set(ox + 11, oy + y, fade ? HOLY.mid : HOLY.white);
+    p.set(ox + 12, oy + y, fade ? HOLY.mid : HOLY.white);
+    p.set(ox + 13, oy + y, HOLY.lo);
+  }
+}
+function halo(p: Pix, ox: number, oy: number) {
+  p.ellipse(ox + 11.5, oy + 20, 6, 2, (x, y) => ((x + y) & 1 ? HOLY.lo : HOLY.mid));
+  p.rect(ox + 9, oy + 20, 6, 1, HOLY.hi);
+}
+
+// deaths: the body sits at the cell's lower middle (12, 18); everything rises from there
 const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
-      blob(p, ox + 12, oy + 18, 2.5, HOLY.mid);
-      blob(p, ox + 12, oy + 18, 1.2, HOLY.white);
+      halo(p, ox, oy);
+      p.rect(ox + 11, oy + 17, 2, 3, HOLY.white);
     },
     (p, ox, oy) => {
-      p.rect(ox + 11, oy + 9, 2, 10, HOLY.hi);
-      p.rect(ox + 11, oy + 13, 2, 6, HOLY.white);
-      p.rect(ox + 10, oy + 12, 1, 7, HOLY.lo);
-      p.rect(ox + 13, oy + 12, 1, 7, HOLY.lo);
-      ring(p, ox + 12, oy + 19, 3.5, 6, HOLY.mid);
+      halo(p, ox, oy);
+      shaft(p, ox, oy, 10);
     },
     (p, ox, oy) => {
-      p.rect(ox + 11, oy + 2, 2, 18, HOLY.hi);
-      p.rect(ox + 11, oy + 8, 2, 10, HOLY.white);
-      p.rect(ox + 10, oy + 5, 1, 14, HOLY.mid);
-      p.rect(ox + 13, oy + 5, 1, 14, HOLY.mid);
-      cross(p, ox + 12, oy + 3, 3, [HOLY.white, HOLY.hi, HOLY.mid]);
-      glint(p, ox + 7, oy + 12, HOLY.lo, HOLY.hi);
+      halo(p, ox, oy);
+      shaft(p, ox, oy, 2);
+      cross(p, ox + 12, oy + 2, 2, [HOLY.white, HOLY.hi]);
     },
     (p, ox, oy) => {
-      p.rect(ox + 12, oy + 1, 1, 15, HOLY.mid);
-      p.rect(ox + 12, oy + 4, 1, 8, HOLY.hi);
-      glint(p, ox + 8, oy + 7, HOLY.lo, HOLY.hi);
-      glint(p, ox + 16, oy + 10, HOLY.lo, HOLY.hi);
+      halo(p, ox, oy);
+      shaft(p, ox, oy, 1);
+      glint(p, ox + 7, oy + 8, HOLY.lo, HOLY.hi);
+      glint(p, ox + 17, oy + 12, HOLY.lo, HOLY.hi);
     },
     (p, ox, oy) => {
-      p.rect(ox + 12, oy + 1, 1, 6, HOLY.lo);
-      glint(p, ox + 9, oy + 3, HOLY.rim, HOLY.mid);
-      p.set(ox + 16, oy + 6, HOLY.mid);
+      // dissolving from the ground up
+      shaft(p, ox, oy, 1, 11);
+      shaft(p, ox, oy, 12, 19, true);
+      glint(p, ox + 8, oy + 5, HOLY.rim, HOLY.mid);
     },
     (p, ox, oy) => {
-      p.set(ox + 10, oy + 1, HOLY.lo);
-      p.set(ox + 15, oy + 3, HOLY.rim);
+      shaft(p, ox, oy, 1, 6, true);
+      p.set(ox + 16, oy + 3, HOLY.lo);
     },
   ],
   horn: [
@@ -249,16 +246,44 @@ const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
     (p, ox, oy) => embers(p, ox, oy, 14, 4, 1),
   ],
   wild: [
+    (p, ox, oy) => groundThorns(p, ox, oy, 2),
     (p, ox, oy) => {
-      for (let i = 0; i < 5; i++) spore(p, ox + 12 + Math.cos(i * 1.3) * 3, oy + 18 + Math.sin(i * 1.3) * 1.5, 1.1, i & 1 ? WILD.hi : WILD.glint);
+      groundThorns(p, ox, oy, 4);
+      sporePuff(p, ox, oy, 15, 3, false);
     },
-    (p, ox, oy) => seeds(p, ox, oy, 2, 0),
-    (p, ox, oy) => seeds(p, ox, oy, 5, 1),
-    (p, ox, oy) => seeds(p, ox, oy, 8, 2),
-    (p, ox, oy) => seeds(p, ox, oy, 11, 3),
-    (p, ox, oy) => seeds(p, ox, oy, 14, 4),
+    (p, ox, oy) => {
+      groundThorns(p, ox, oy, 3);
+      sporePuff(p, ox, oy, 12, 5, false);
+    },
+    (p, ox, oy) => sporePuff(p, ox, oy, 9, 6, false),
+    (p, ox, oy) => sporePuff(p, ox, oy, 6, 6, true),
+    (p, ox, oy) => sporePuff(p, ox, oy, 3, 5, true),
   ],
 };
+
+/** A ring of thorns pushing up out of the ground around the fallen, `h` px tall. */
+function groundThorns(p: Pix, ox: number, oy: number, h: number) {
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.2;
+    const x = ox + 12 + Math.round(Math.cos(a) * 5),
+      y = oy + 20 + Math.round(Math.sin(a) * 2);
+    const hh = h - (i % 2);
+    for (let k = 0; k < hh; k++) p.set(x, y - k, k === hh - 1 ? WILD.thornHi : WILD.thorn);
+    p.set(x + 1, y, WILD.rim);
+  }
+}
+
+/** A puff of spores centred at row `cy`, `r` px across-ish, dithered out when `thin`. */
+function sporePuff(p: Pix, ox: number, oy: number, cy: number, r: number, thin: boolean) {
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + cy * 0.3;
+    const x = ox + 11 + Math.round(Math.cos(a) * r * 0.9),
+      y = oy + cy + Math.round(Math.sin(a) * r * 0.45);
+    if (thin && i & 1) p.set(x, y, WILD.mid);
+    else sporeDot(p, x, y);
+  }
+  if (!thin) sporeDot(p, ox + 11, oy + cy);
+}
 
 /** Rising embers that cool to ash as they climb (`rise` px), `n` per column. */
 function embers(p: Pix, ox: number, oy: number, rise: number, n: number, hot: number) {
@@ -269,23 +294,6 @@ function embers(p: Pix, ox: number, oy: number, rise: number, n: number, hot: nu
     if (!p.has(x, y + 1)) p.set(x, y + 1, i < hot ? FIRE.rim : 0x1e1814);
     p.set(x, y, c);
     if (i < 3 && hot > 2) p.set(x + 1, y, FIRE.lo);
-  }
-}
-
-/** Seed tufts and leaflets drifting up and out on a sway. */
-function seeds(p: Pix, ox: number, oy: number, rise: number, f: number) {
-  for (let i = 0; i < 7; i++) {
-    const sway = Math.round(Math.sin(f * 1.4 + i) * 1.5);
-    const x = ox + 12 + Math.round((hash(i + 300) - 0.5) * (6 + rise * 1.1)) + sway;
-    const y = oy + 18 - rise - Math.round(hash(i + 310) * 5);
-    if (i % 3 === 0) {
-      // a leaflet: two pixels on a slant
-      mote(p, x, y, WILD.hi);
-      mote(p, x + (f & 1 ? 1 : -1), y - 1, WILD.mid);
-    } else if (f < 4 || i & 1) {
-      // a seed puff: a pale glint on a dark stalk
-      mote(p, x, y, i & 1 ? WILD.glint : WILD.hi);
-    }
   }
 }
 
@@ -341,7 +349,7 @@ export class FactionSprites {
     this.vy = new Float32Array(n);
   }
 
-  spawn(row: number, frames: number, x: number, y: number, z: number, life: number, scale: number, vy = 0) {
+  spawn(row: number, frames: number, x: number, y: number, z: number, life: number, vy = 0) {
     const i = this.next;
     this.next = (i + 1) % this.n;
     const m = this.meshes[i];
@@ -349,7 +357,8 @@ export class FactionSprites {
     m.visible = true;
     // snap to the art grid so the flare's pixels land on screen pixels
     m.position.set(Math.round(x * PPU) / PPU, Math.round(y * PPU) / PPU, z);
-    const s = (C / PPU) * scale;
+    // always 1:1, so each art pixel lands on one screen pixel (times the view scale)
+    const s = C / PPU;
     m.scale.set(Math.random() < 0.5 ? -s : s, s, 1);
     this.t[i] = 0;
     this.life[i] = life;
@@ -380,3 +389,41 @@ export class FactionSprites {
     }
   }
 }
+
+let shotTex: THREE.Texture | null = null;
+/**
+ * A thrown stone (column 0, 8×8) and an iron shot (column 1, 6×6): solid, lit from the upper left,
+ * ink-outlined, so a siege volley reads as weight in the air, not a hollow ring.
+ */
+export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
+  if (!shotTex) {
+    const p = new Pix(16, 8);
+    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x14120f);
+    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x6e655a);
+    p.ellipse(3, 3, 1.8, 1.6, 0x8e8576);
+    p.set(2, 2, 0xb4ab9a);
+    p.set(3, 2, 0xa49b8a);
+    p.set(5, 4, 0x4a433a);
+    p.set(4, 5, 0x4a433a);
+    p.set(4, 3, 0x5a5248); // a crack
+    p.ellipse(11.5, 3.5, 2.6, 2.6, 0x0c0c0e);
+    p.ellipse(11.5, 3.5, 1.8, 1.8, 0x34363c);
+    p.set(11, 3, 0x7a7e88);
+    p.set(10, 2, 0x9aa0aa);
+    const t = new THREE.CanvasTexture(p.toCanvas());
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.colorSpace = THREE.NoColorSpace;
+    shotTex = t;
+  }
+  const map = shotTex.clone();
+  map.repeat.set(0.5, 1);
+  map.offset.set(kind === 'boulder' ? 0 : 0.5, 0);
+  const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
+  m.scale.set(8 / PPU, 8 / PPU, 1);
+  m.renderOrder = 25;
+  m.userData.frames = 1;
+  return m;
+}
+const shotGeo = new THREE.PlaneGeometry(1, 1);
