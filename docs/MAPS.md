@@ -19,6 +19,7 @@ What each map is, how a map is built, and what comes next. The maps session owns
 - `src/world/maps.ts` lists the maps: id, name, blurb, the players each holds, its terrain theme, and its generator.
   - A match plays `GameOptions.map`, or, when that's absent, the first map that holds its player count.
   - The War Council's map cycler, the online room, replays and the sim all carry the id.
+- `src/world/many.ts` is the many-sided generator: a map for six or eight with k-fold rotational symmetry (halves, thirds, quarters, eighths) is a `ManySpec`. The spec gives one sector's share in tiles (seats, water, rivers and their crossings, massifs, ridges and passes, plateaus and ramps, marsh, roads, woods and hedgerows, the classic sites, and how far a drawn layout may move them); the generator draws every turned copy of each feature, then copies sector 0's wedge to every other sector. Halves and quarters come out exact, because a quarter turn maps tiles onto tiles; thirds and eighths as near as the grid allows. `order` lists the sectors in seat order so a team's seats run together (`MapInfo.sides`), and `after` is where a map's twist marks its tiles. The Ring keeps its own older code (`realm.ts`), so its replays still replay.
 - `src/world/duel.ts` is the two-sided generator's machinery. A 1v1 map is data for it: the divide (a river with its crossings, or a mountain spine with passes), massifs, ridges, lakes, plateaus and ramps, roads, woods, and the zones a layout draws its expansions from. The Vale and the Winterfold are both specs for it.
 - **A theme** is a palette transform in `src/pixel/terrainPalette.ts`. `PixelTerrain.put` runs every pixel it writes through the theme, so the painter has no theme branches. Forest is the identity. The war table and minimap read the painted colours.
 - **A twist** that is a rule lives in its own module in `src/core/` (like `Wild.ts`), started from Game in a line when the map asks for it.
@@ -30,6 +31,10 @@ What each map is, how a map is built, and what comes next. The maps session owns
 | **The Sundered Vale** (`vale`) | 2 | Forest | A river corner to corner. Three bridges and two fords cross it. Plateau bases, three lanes split by massifs. | Bridges burn and can be rebuilt. The eel takes crowds in the fords. |
 | **The Crowned Ring** (`ring`) | 3–8 | Forest | Halls on a ring round a lake, with a ridge and a pass between each pair of neighbours. | None of its own. |
 | **The Winterfold** (`winter`) | 2 | Winter | A mountain spine down the crease, crossed by two narrow gates and a long way round at each end. The Hoarmere sits at its heart. | The Hoarmere freezes at nightfall and thaws at full light. |
+| **The Tithefields** (`tithe`) | 8: 4v4 | Autumn | North against south. Four halls along each back edge (two pockets, two flanks on plateaus), a team road behind a front ridge cut by three shared gates, harvest fields with hedgerows between, and the Tithe Barn hill at the middle. | The Harvest Peace: the Tithe Wall closes the middle for the first seven minutes, then comes down for good. |
+| **The Wheelfen** (`wheel`) | 8: 4v4 | Swamp | Two halls to each corner, allies in opposite corners. Four rivers from a mere at the heart quarter the fen, each crossed by a bridge and a ford. | The Wellwrights' Wheel: at each bell it drains one causeway across the mere and floods the other, joining one team's corners at a time. |
+| **The Hearthmouth** (`hearth`) | 8: free for all | Volcanic | Eight valleys walled apart like spokes, a narrow back pass between neighbours near the rim, every valley opening through the crater wall onto the rich Hearth floor. | The Spill: at each nightfall the pit spills a brood on whoever has the most supply in use. |
+| **The Sherds** (`sherds`) | 6: 2v2v2, 3v3 or free for all | Wasteland | Three mesas, two halls on each, canyons between them walled down the middle and crossed at a stair, the basin at the heart rich and guarded. | The Slides: from minute five each canyon's stair is shut by rockfall in turn, four minutes each. |
 
 ## Proposed, in order
 
@@ -76,6 +81,27 @@ Warcraft II's four tilesets become four themes: forest (the Vale), winter, swamp
   - Marsh everywhere the water isn't.
 - **Twist:** the eel lives in every ford, not just the Vale's two. Crossings stay fords, so moving an army means moving it in small groups.
 - **Theme:** brown-green water, sallow moss for grass, black willows and dead trees, reeds.
+
+### 4. The maps for many players (built)
+
+Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the Ring is not, and each with a twist that's ground changing on a clock (`src/core/Shifts.ts`, kinds `truce`, `sluice`, `slide`) or a rule of its own (`src/core/Spill.ts`). All are 256×256, as every map is: the tile count stays the one the budgets were set on.
+
+- **The Tithefields** (4v4, autumn). *The fields the Vale's villages farm for whoever's protecting them this year. Both sides tax the harvest, so both sides wait for it.*
+  - **Layout:** north against south, mirrored by a half turn. Each team's four halls stand along its back edge: two pockets in the middle, a flank at each end on a plateau with two ramps. A team road joins them behind a front ridge the width of the map, cut by three gates the team shares. Past the gates are the fields: open ground split by hedgerows, villages, the flank veins under lairs. The Tithe Barn hill is at the very middle, with a rich vein and a lair on each team's face.
+  - **Twist: the Harvest Peace.** A rock wall, the Tithe Wall, runs right across the middle for the first seven minutes, so no army on foot can cross it. A minute's warning, then it comes down to rubble for good. Fliers were never party to it. It's the no-rush-for-N-minutes lobby rule, enforced by the map.
+  - **Theme: autumn.** Stubble and straw for grass, woods turned rust and oxblood, peatier water.
+- **The Wheelfen** (4v4, swamp). *The Wellwrights drained this fen with a wheel. The wheel still turns; nobody remembers how to stop it.*
+  - **Layout:** four corners turned a quarter at a time, two halls to a corner. Allies hold opposite corners (seats 1–4 are the south-west and north-east), so every team is split by the fen and its neighbours are the foe. Four rivers run from the mere at the heart to the middle of each edge, each crossed by a bridge near the edge and a ford halfway in (the bridges burn and the eel lives in the fords, as on the Vale). There's marsh along the rivers, a natural vein in each corner shared by its pair, and a rich vein under a lair on each corner's shore of the mere.
+  - **Twist: the Wellwrights' Wheel.** A pier in the mere carries the wheel, and two causeways cross the mere on the diagonals. From minute five, at each bell (three minutes) the wheel drains one causeway and floods the other. So one team's corners are joined straight through the middle while the other's are cut, then the other way round. Which team goes first is the layout's draw. Anyone on a causeway when it floods is hauled out at the shore, a third of their health lighter.
+- **The Hearthmouth** (8, free for all, volcanic). *Where the Deep Hearth's heat leaks up through a crack nobody draws off. It sours, and it spills.*
+  - **Layout:** eight valleys like a wheel's spokes, a hall on a shelf at the back of each, walled from its neighbours by long ridges with a narrow back pass near the rim. Every valley opens through a gap in the crater wall onto the Hearth floor, which holds the richest veins (one between every two mouths) and a contested ley stone each. The pit is at the very heart. The Ring keeps its halls on a ring round a lake and its fights between neighbours; this map pulls every fight into the middle.
+  - **Twist: the Spill.** At each nightfall the pit spills a brood of trolls and wargs that marches on whoever has the most supply in use: the free-for-all's gang-up on the leader, done by the map. Each night's brood is bigger (one troll and three wargs at first, up to three and six), with at most 18 abroad.
+  - **Theme: volcanic.** Ash for grass, black snags for woods, red cinder roads, basalt, and the pit's water is the Hearth's melt.
+- **The Sherds** (6, wasteland). *The world was fired like a pot; here it cracked like one. Three shards of the old crust, and the rubble between.*
+  - **Layout:** three-fold. Each shard is a broad mesa with two halls, a ramp to the basin and one toward each canyon. The canyons between the shards are walled down the middle, so neighbours meet at a stair or in the basin, where the rich veins lie under lairs. By default it's two against two against two, a pair to each shard (`sides: 3`). It also plays 3v3 or each for themselves.
+  - **Twist: the Slides.** From minute five, one of the three stairs is shut by rockfall at a time, four minutes each, with a warning before. Which shards border each other changes as the match goes on, and three teams keep having to pick a new neighbour to fight. Anyone on a stair when it comes down is thrown clear, a third of their health lighter.
+- **Seats.** Each map holds exactly its count (8, 8, 8, 6): seats are fair only when every one is filled. The Ring stays the map for any count from three to eight.
+- **Checked (2026-12-01):** see "Checks for a new map" below and docs/BALANCE.md (Per map).
 
 ### Later
 

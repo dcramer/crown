@@ -24,8 +24,8 @@ import { TIDE, type ShiftKind } from './core/Shifts';
 import { dhypot } from './core/dmath';
 import { RUN } from './core/Wargs';
 
-/** Game times just before each kind's ground opens, and just before it closes again. */
-const TIMES: Record<ShiftKind, { open: number; close: number }> = {
+/** Game times just before each kind's ground opens, and just before it closes again (the large maps' kinds are staged in determinismLarge.ts). */
+const TIMES: Partial<Record<ShiftKind, { open: number; close: number }>> = {
   mere: { open: DAY.day + DAY.dusk - 5, close: DAY.day + DAY.dusk + DAY.night + DAY.dawn - 3 },
   tide: { open: TIDE.cycle - 5, close: 2 * TIDE.cycle - TIDE.high - 3 },
 };
@@ -50,7 +50,7 @@ function spots(g: Game, kind: ShiftKind) {
 export function shiftStage(kind: ShiftKind) {
   return {
     setup(g: Game) {
-      g.time = TIMES[kind].open;
+      g.time = TIMES[kind]!.open;
       const side = spots(g, kind);
       for (const t of [0, 1] as Team[])
         for (let i = 0; i < 8; i++) {
@@ -69,7 +69,7 @@ export function shiftStage(kind: ShiftKind) {
         }
       }
       // the fight is on it: put the clock on to just before it goes
-      if (f === 16 * 60) g.time = TIMES[kind].close;
+      if (f === 16 * 60) g.time = TIMES[kind]!.close;
     },
   };
 }

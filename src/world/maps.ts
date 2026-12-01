@@ -15,10 +15,14 @@ import { generateDrownedMarch } from './drownedmarch';
 import { generateCinderwaste } from './cinderwaste';
 import { generateHollowcrown } from './hollowcrown';
 import { generateMoot } from './moot';
+import { generateTithefields } from './tithefields';
+import { generateWheelfen } from './wheelfen';
+import { generateHearthmouth } from './hearthmouth';
+import { generateSherds } from './sherds';
 
-export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'moot';
+export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'moot' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
-export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland';
+export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland' | 'autumn' | 'volcanic';
 
 export interface MapInfo {
   id: MapId;
@@ -100,6 +104,45 @@ export const MAPS: readonly MapInfo[] = [
     sides: 2,
     theme: 'forest',
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
+  },
+  {
+    id: 'tithe',
+    name: 'The Tithefields',
+    blurb: 'Four against four, north against south: a shared front of three gates, and the harvest fields between.',
+    min: 8,
+    max: 8,
+    theme: 'autumn',
+    sides: 2,
+    generate: (map, seed, sides, layout) => generateTithefields(map, seed, sides, layout),
+  },
+  {
+    id: 'wheel',
+    name: 'The Wheelfen',
+    blurb: 'Four against four from the corners, allies across the fen: four rivers, and a wheel at the heart that joins one pair of corners at a time.',
+    min: 8,
+    max: 8,
+    theme: 'swamp',
+    sides: 2,
+    generate: (map, seed, sides, layout) => generateWheelfen(map, seed, sides, layout),
+  },
+  {
+    id: 'hearth',
+    name: 'The Hearthmouth',
+    blurb: 'Eight for themselves, eight valleys round a pit of the Deep Hearth: the middle is rich, and at nightfall it spills on the strongest.',
+    min: 8,
+    max: 8,
+    theme: 'volcanic',
+    generate: (map, seed, sides, layout) => generateHearthmouth(map, seed, sides, layout),
+  },
+  {
+    id: 'sherds',
+    name: 'The Sherds',
+    blurb: 'Six halls on three shards of the old crust, two to a shard: the canyons between them slide shut by turns.',
+    min: 6,
+    max: 6,
+    theme: 'wasteland',
+    sides: 3,
+    generate: (map, seed, sides, layout) => generateSherds(map, seed, sides, layout),
   },
 ];
 

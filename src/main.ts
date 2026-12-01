@@ -272,7 +272,11 @@ if (params.has('sim')) {
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
   const map = mapById(params.get('map') ?? undefined)?.id;
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map } } : { to: 'title' });
+  // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating)
+  const n = Math.min(8, Number(params.get('n')) || 2);
+  const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
+  const more = many ? { sides: many, ai: many.map((_, i) => (i || params.has('spectate') ? d : null)) } : {};
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map, ...more } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }

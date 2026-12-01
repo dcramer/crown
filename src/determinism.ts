@@ -42,6 +42,7 @@ import { ALL_FACTIONS, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 import { fireStage, shiftStage, ventStage, wargStage } from './determinismMaps';
+import { largeCases } from './determinismLarge';
 
 interface Run {
   hashes: number[];
@@ -388,6 +389,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const moot: GameOptions = { ...online, sides: ['crown', 'wild', 'horn', 'well'], alliances: [0, 1, 0, 1], map: 'moot' };
   const fire0 = await play(host, moot, fight, fireStage.drive, false, say('wildfire: as side 0'), fireStage.setup);
   const fire1 = await play(host, { ...moot, localTeam: 1 }, fight, fireStage.drive, false, say('wildfire: as side 1'), fireStage.setup);
+  // 1e: each map for many players, its twist staged under a fight, watched as the first side and the last
+  const large: ReturnType<typeof compare>[] = [];
+  for (const c of largeCases(seed)) {
+    const a = await play(host, c.opts, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side 0`), c.stage);
+    const b = await play(host, { ...c.opts, localTeam: c.last }, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side ${c.last}`), c.stage);
+    large.push(compare(`${c.name}, either side watching`, a, b));
+  }
   // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
   const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
   const grid = gridStage();
@@ -414,7 +422,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

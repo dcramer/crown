@@ -17,6 +17,7 @@ import { Shifts } from './Shifts';
 import { Vents } from './Vents';
 import { Wargs } from './Wargs';
 import { Wildfire } from './Wildfire';
+import { Spill } from './Spill';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -36,6 +37,8 @@ export class Sites {
   wargs: Wargs | null | undefined;
   /** The Moot's dry woods (Wildfire.ts); null on a map without them. */
   fire: Wildfire | null | undefined;
+  /** The Hearthmouth's pit, spilling at nightfall (Spill.ts); null on a map without one, undefined until the first tick. */
+  spill: Spill | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
@@ -73,6 +76,8 @@ export class Sites {
     this.wargs?.tick();
     if (this.fire === undefined) this.fire = this.g.map.wildfire ? new Wildfire(this.g) : null;
     this.fire?.tick();
+    if (this.spill === undefined) this.spill = this.g.map.spill ? new Spill(this.g) : null;
+    this.spill?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 

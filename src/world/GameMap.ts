@@ -84,7 +84,9 @@ export class GameMap {
    */
   readonly ruins: { tx: number; tz: number; kind: 0 | 1 | 2 }[] = [];
   /** Ground that comes and goes on a schedule (src/core/Shifts.ts): each group's kind and tiles. Empty on most maps. */
-  readonly shifts: { kind: ShiftKind; tiles: number[] }[] = [];
+  readonly shifts: { kind: ShiftKind; tiles: number[]; phase?: number }[] = [];
+  /** A pit that spills monsters at nightfall (src/core/Spill.ts), in tiles; null on most maps. */
+  spill: { x: number; z: number; r: number } | null = null;
   /** Vents that burst now and then (src/core/Vents.ts), in mirrored pairs side by side. Empty on most maps. */
   readonly vents: { tx: number; tz: number }[] = [];
   /** A road a warg pack runs laps of (src/core/Wargs.ts), a closed loop of tiles. Empty on most maps. */
@@ -182,6 +184,12 @@ export class GameMap {
       nC = createNoise2D(rng);
     this.computeShore();
     this.computeHeights(nA, nB, nC);
+    this.computeComponents();
+  }
+
+  /** Land connectivity again, after ground that joins or parts the land has changed (Shifts). */
+  relink() {
+    this.landComp.fill(-1);
     this.computeComponents();
   }
 
