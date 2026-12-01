@@ -45,6 +45,8 @@ interface Seat {
 export interface RoomPreset {
   me: { faction: Faction; alliance: number };
   slots: SlotChange[];
+  /** The layout this screen showed (its Reroll), which the room then plays. */
+  layout?: number;
 }
 
 export interface TitleHooks {
@@ -79,7 +81,8 @@ const url = (p: Pix) => toCanvas(p).toDataURL();
 /** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts). */
 type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
 let art: Art | null = null;
-function getArt(): Art {
+/** The council's art as CSS variables and images (the room screen, src/ui/Lobby.ts, wears it too). */
+export function getArt(): Art {
   if (art) return art;
   const vars = [
     ['--fe-plate', plateFrame('crown')],
@@ -117,7 +120,7 @@ function army(f: Faction) {
 }
 
 /** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
-function scales() {
+export function scales() {
   const u = Math.min(innerWidth / 640, innerHeight / 360);
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
@@ -303,7 +306,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const slots = seats.map((s, i): SlotChange => (i === 0 ? {} : s.who === 'open' || s.who === 'closed' ? { kind: s.who } : { kind: 'ai', ai: s.who as Diff, faction: f(s.f), alliance: alliance(i) }));
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
-      return hooks.room(newRoomCode(), { me, slots });
+      return hooks.room(newRoomCode(), { me, slots, layout });
     }
     const used = seats.flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
     const sides = used.map(({ s }) => f(s.f));
@@ -409,11 +412,11 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 // ---------------------------------------------------------------------------
 // a ‹ value › selector
 
-type SpinKey = 'who' | 'f' | 'team';
+export type SpinKey = 'who' | 'f' | 'team';
 const SPIN_LABEL: Record<SpinKey, string> = { who: 'Who sits here', f: 'Their people', team: 'Their team' };
-const spin = (k: SpinKey, i: number) =>
+export const spin = (k: SpinKey, i: number) =>
   `<div class="fe-spin" data-k="${k}"><button class="prev" tabindex="-1" aria-label="Previous">‹</button><button class="val" aria-label="${SPIN_LABEL[k]}, seat ${i + 1}"></button><button class="next" tabindex="-1" aria-label="Next">›</button></div>`;
-function setSpin(row: HTMLElement, k: SpinKey, html: string, live: boolean) {
+export function setSpin(row: HTMLElement, k: SpinKey, html: string, live: boolean) {
   const sp = row.querySelector<HTMLElement>(`.fe-spin[data-k="${k}"]`)!;
   const v = sp.querySelector<HTMLButtonElement>('.val')!;
   if (v.innerHTML !== html) v.innerHTML = html;
@@ -425,7 +428,7 @@ function setSpin(row: HTMLElement, k: SpinKey, html: string, live: boolean) {
 // the map preview: the war table's parchment at three pixels to four tiles, each side's shield at its seat
 
 const MAP = 192;
-function valeBase(m: ReturnType<typeof mapLayout>) {
+export function valeBase(m: ReturnType<typeof mapLayout>) {
   const c = document.createElement('canvas');
   c.width = c.height = MAP;
   const ctx = c.getContext('2d')!;
@@ -450,7 +453,7 @@ function valeBase(m: ReturnType<typeof mapLayout>) {
 }
 
 const shieldArt = new Map<number, HTMLCanvasElement>();
-function drawSeats(c: HTMLCanvasElement, base: HTMLCanvasElement, starts: { tx: number; tz: number }[], sides: number) {
+export function drawSeats(c: HTMLCanvasElement, base: HTMLCanvasElement, starts: { tx: number; tz: number }[], sides: number) {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0);
