@@ -2566,7 +2566,14 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-keys {
   right: calc(16 * var(--u));
   bottom: calc(10 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
+}
+/* each word stands clear of its chips and of the next */
+.fe-keys span {
+  margin: 0 10px 0 2px;
 }
 .fe > .build-tag {
   right: calc(4 * var(--u));

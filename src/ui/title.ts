@@ -177,7 +177,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
         <button class="go start">Start Battle</button>
       </footer>
     </main>
-    <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd> choose <kbd>←</kbd><kbd>→</kbd> change <kbd>Enter</kbd> start</div>
+    <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd><span>choose</span><kbd>←</kbd><kbd>→</kbd><span>change</span><kbd>Enter</kbd><span>start</span></div>
     <div class="build-tag">${buildTag}</div>`;
   document.body.appendChild(el);
   const life = new AbortController();
