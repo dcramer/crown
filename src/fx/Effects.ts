@@ -480,7 +480,8 @@ export class Effects {
 
   /** A short smoke streak behind cannonballs and boulders. */
   shotTrail(pos: THREE.Vector3) {
-    if (Math.random() < 0.45) this.puff(pos.x, pos.y, pos.z, true, 0.45);
+    // small, half see-through wisps (full-size opaque puffs laid a dark band across the ground)
+    if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
   trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull') {
@@ -537,13 +538,13 @@ export class Effects {
 
   // ---- pixel sprite effects (flames, blasts) -------------------------------
   private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; vx?: number; loop: boolean; g?: number; debris?: boolean }[] = [];
-  private puff(x: number, y: number, z: number, dark: boolean, life = 1.6) {
+  private puff(x: number, y: number, z: number, dark: boolean, life = 1.6, size = 1, op = 1) {
     if (this.sfx.length > 260) return;
     const m = puffSprite(dark);
     // chimney smoke: small see-through wisps that climb fast (a solid grey blob read as a rock);
     // fire smoke: full-size billows, still slightly see-through so a burning building shows
-    if (!dark) m.scale.multiplyScalar(0.62);
-    m.userData.op = 1; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
+    m.scale.multiplyScalar((dark ? 1 : 0.62) * size);
+    m.userData.op = op; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
     (m.material as THREE.MeshBasicMaterial).opacity = m.userData.op;
     m.position.set(x, y, z);
     this.scene.add(m);
