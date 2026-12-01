@@ -57,7 +57,8 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
 
   const results: GameResult[] = [];
   (window as unknown as { simResults: GameResult[] }).simResults = results;
-  for (let i = first; i < first + n; i++) {
+  /** Play game i (its seed, sides and difficulties follow from i alone) and return its result. */
+  const playOne = async (i: number): Promise<GameResult> => {
     const f0 = FACS[i % 2],
       f1 = FACS[(i + 1) % 2];
     const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
@@ -89,18 +90,28 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
     game.players.forEach((p, t) => {
       if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
     });
-    results.push({
+    const result: GameResult = {
       index: i,
       seed: game.seed,
       minutes: game.time / 60,
       winner: winner ? winner.faction : null,
       sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team as 0 | 1], tier: p.tier(), seatFell: seatFell[t], defeated: defeated[t] })) as [SideResult, SideResult],
-    });
+    };
     game.dispose();
+    return result;
+  };
+  // a script can keep the page and ask for more games: `await simPlay(i)` (tools/balance.mjs does)
+  (window as unknown as { simPlay: (i: number) => Promise<GameResult> }).simPlay = async (i) => {
+    const r = await playOne(i);
+    results.push(r);
+    report.innerHTML = renderReport(results, results.length);
+    return r;
+  };
+  for (let i = first; i < first + n; i++) {
+    results.push(await playOne(i));
     report.innerHTML = renderReport(results, n);
   }
   progress.textContent = `Done: ${n} games.`;
-  host.remove();
   console.log('simResults', JSON.stringify(results));
 }
 
