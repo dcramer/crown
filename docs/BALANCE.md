@@ -42,15 +42,30 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 
 ## Open
 
-- **Thornwild–Rimebound** (17–30 over 48) is **decided by the map layout**, not by anything tunable in the fight. On seeds 100–123 seven single levers each landed at 7–10 Thornwild wins, and 22 of 24 seeds had the same winner every time:
-  - Thorn Archer hp;
-  - the Rimebound unit mix;
-  - the Thornwild wave bar at 0.75, and at 1.0 against the Rimebound;
-  - groves only after the first lodge;
-  - Thornwild growth 1.0 in the open;
-  - (and, before these, the Free Companies fixes).
+- **Thornwild–Rimebound** (17–30 over 48) leans Rimebound, and no lever has closed it.
+  - **It's fixed by the seed:** on seeds 100–123 the same side won 22 of 24 seeds across every variant tried.
+  - **What the traces show** (first 7 minutes, every 15 s):
+    - The Thornwild AI plants groves before its first Hunting Lodge on every layout (a grove at 0.25 min, more up to minute 3.75), so its first soldier comes at about minute 5. That's its economic opening.
+    - What varies by layout is the Rimebound's opening: 6 soldiers at minute 5 on seed 100 (a Rimebound win), 1–3 on seed 109 (a Thornwild win). Layouts are mirrored, but the two peoples need different things from them.
+  - **Tried and reverted**, 48 games each unless noted (Thornwild wins first). None of these was shipped:
 
-  The Rimebound win seeds 100–108, 110, 112, 114, 115, 117 and 123. The Thornwild win 109, 111, 113, 116 and 118–122. In a Rimebound seed the Thornwild have no army at minute 5 and 4 soldiers at minute 7, against the Rimebound's 6 and 11; in a Thornwild seed they have 6 at minute 7 and 20 by minute 11. The next step is a per-seed comparison of the layouts (expansions near each start, guarded sites, room for grown buildings), not another stat.
+    | Change | Thornwild–Rimebound | Lionguard–Thornwild |
+    |---|---|---|
+    | Lodge before groves, every matchup | 14–32 | 14–30 |
+    | Lodge before groves, against the Rimebound only | 16–29 | — |
+    | Build sites near woods | 16–29 | 20–28 |
+    | An early Briar Ward with no lodge needed | 18–29 | — |
+
+    Also no better, on 24 games each (Thornwild wins first):
+    - Thorn Archer 50 hp: 9–15
+    - Rimebound mix without hounds: 9–15
+    - Thornwild wave bar 0.75: 10–14
+    - Thornwild wave bar 1.0 against the Rimebound: 10–14
+    - Groves after the lodge: 7–17
+    - Growth 1.0 in the open: 9–15
+
+    Early groves are the Thornwild's economy, and every way of trading them for an earlier army made things worse elsewhere.
+  - **Status:** left at about 36%, to keep the rest of the table stable.
 - **Long Thornwild wars.** 3–7 of 48 Thornwild games still run past 50 minutes, but they now end; timeouts are 0–1 in 48 (see below).
 - **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
 
