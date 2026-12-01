@@ -533,12 +533,15 @@ export class AI {
     }
   }
 
+  /** Armies in the hundreds: food (200) is the real ceiling. */
+  private cap() {
+    return this.diff === 'easy' ? 50 : this.diff === 'hard' ? 160 : 110;
+  }
+
   private army() {
     const p = this.player;
     const armySize = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
-    // armies in the hundreds: food (200) is the real ceiling
-    const cap = this.diff === 'easy' ? 50 : this.diff === 'hard' ? 160 : 110;
-    if (armySize >= cap) return;
+    if (armySize >= this.cap()) return;
     const reserve = 300 + this.reserve.gold + this.blocked.gold;
     for (const b of p.buildings) {
       if (!b.built || b.dead || b.queue.length >= 2) continue;
@@ -661,6 +664,8 @@ export class AI {
     if (this.wild && !this.starved) need = Math.ceil(need * this.wild.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
+    // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * 0.9), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need) {
       this.waveT = 25;
@@ -672,8 +677,25 @@ export class AI {
     const foe = this.game.players[1 - p.team];
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
     const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
-    const econ = targets.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.key === 'hall');
-    const tgt = (econ.length && srand() < 0.6 ? spick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
+    const near = (x: number, z: number) => (a: Building, b: Building) => a.distTo(x, z) - b.distTo(x, z);
+    if (foeArmy < 8 && this.wave > 2 && targets.length > 1) {
+      // a broken foe: split up and raze what's left all at once, instead of one building at a time
+      const lead = group[0].pos;
+      const picks = targets.sort(near(lead.x, lead.z)).slice(0, Math.ceil(group.length / 12));
+      group.forEach((u, i) => {
+        const b = picks[i % picks.length];
+        this.attackers.add(u);
+        this.attackSent.set(u, this.game.time);
+        u.command({ type: 'attackMove', x: b.cx, z: b.cz });
+      });
+      this.waveT = 20;
+      return;
+    }
+    // waves strike the heart of the base, where losses end the war; far works are for raiders
+    const seat = foe.buildings.find((b) => !b.dead && b.def.seat);
+    const core = seat ? targets.filter((b) => b.distTo(seat.cx, seat.cz) < 45) : targets;
+    const econ = core.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.def.seat);
+    const tgt = (econ.length && srand() < 0.6 ? spick(econ) : null) ?? (core.length ? core : targets).sort(near(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
     for (const u of group) {
       this.attackers.add(u);
@@ -694,6 +716,7 @@ export class AI {
     }
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
     const base = this.diff === 'easy' ? 200 : this.diff === 'hard' ? 90 : 120;
+    // a broken foe is finished off at once rather than given time to rebuild
     this.waveT = Math.max(80, base - this.wave * 8);
   }
 

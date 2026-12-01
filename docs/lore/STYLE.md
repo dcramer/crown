@@ -64,7 +64,7 @@ still coming. The text never winks at the player and never undercuts a real thre
 
 ### Tooltips and descriptions (`UNIT_DESC`, `SPELL_DESC`, `buildingDesc`, `researchDesc`)
 
-- **First sentence: what it does, with exact numbers.** "Yields 5 gold a second, plus 3 for each
+- **First sentence: what it does, with exact numbers.** "Yields 7 gold a second, plus 4 for each
   of up to four workers inside." The current mine works and ley well descriptions are the model.
 - **Optional second sentence: flavour**, at most ten words. "Easy prey for raiders." "Hits hard,
   heals nothing." "Baa."
@@ -261,7 +261,7 @@ key list; change its "Right click" line and replace the rest.
 > **Economy**
 >
 > Gold flows by the second. Build **Mine Works** on a gold vein (right-click the vein with a
-> worker). Every hall also levies 6 gold a second in tolls. Right-click a works or a well with
+> worker). Every hall also levies 8 gold a second in tolls. Right-click a works or a well with
 > workers to staff it: each worker inside raises its yield.
 >
 > **Aether** is raw magic. It comes from **Ley Wells** built on ley stones and pays for magic,

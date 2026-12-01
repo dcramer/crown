@@ -137,7 +137,7 @@ plain, practical, with the real numbers.
 **The war-chest**
 
 Gold comes in by the second. Send a worker to a **gold vein** to raise **mine works** on it, and
-every hall levies 6 gold a second in tolls besides. Right-click a works or a well with workers to
+every hall levies 8 gold a second in tolls besides. Right-click a works or a well with workers to
 staff it: each one inside raises the yield.
 
 **Aether** is raw magic, drawn by **ley wells** raised on the old **ley stones**. It pays for
