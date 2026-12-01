@@ -50,7 +50,8 @@ const KIND: Partial<Record<Faction, Kind>> = {
 const PATCHES = [0x8a7434, 0x56606a, 0x4e5a3a];
 
 /** Wing tip height (relative to the back) for a beat phase 0..3: raised, level, swept down, level. */
-const BEAT = [-12, -5, 7, -4];
+// (raised to -9, not -12: at its top the far wing was a 1px stalk for one frame, which read as a twitch)
+const BEAT = [-9, -4, 6, -3];
 
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
@@ -172,7 +173,7 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   };
   if (moth) mothWing(false);
   // (rooted a pixel deeper in the shoulder: at 17 the drake's far wing came loose from its body side-on)
-  else wingPoly(p, [16, cy - 1], [10, cy - 2 + Math.round(t * 0.8)], [13, cy], k, true);
+  else wingPoly(p, [16, cy - 1], [10, cy - 2 + Math.round(t * 0.8)], [12, cy + 1], k, true);
   // tail: the hawk's fan, the drake's long barbed lash, the moth's stub of abdomen
   if (k.style === 'feather') {
     for (let i = 0; i < 3; i++) p.line(9, cy + 1, 2, cy - 1 + i * 2, k.wing[2 - (i & 1)]);

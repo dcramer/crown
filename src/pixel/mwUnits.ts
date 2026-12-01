@@ -243,6 +243,10 @@ const midBeat = (g: string[][], rows: number[]) => [...g, g[0].map((r, i) => (ro
 const ORNITHOPTER_3 = midBeat(ORNITHOPTER, [1, 2]);
 // the balloon's sway: the envelope a pixel over its basket, between the still and the burner beats
 const BALLOON_3 = [...BALLOON, BALLOON[0].map((r, i) => (i <= 10 ? '.' + r.slice(0, 15) : r))];
+// in profile a team-dyed rudder fin trails off the basket, so the balloon shows its heading (one sprite in
+// all eight facings, it slid sideways)
+const FIN: Record<number, string> = { 12: '.kk.', 13: '.kTT', 14: '..kk' };
+const BALLOON_SIDE = BALLOON_3.map((g) => g.map((r, i) => (FIN[i] ? FIN[i] + r.slice(4) : r)));
 const ORNITHOPTER_SIDE_3 = midBeat(ORNITHOPTER_SIDE, [0, 1, 2]);
 // flying away: the owl's back (no face; a tail fan below), the ornithopter's (no glazing; a tail boom
 // and fin toward the camera). Head-on art for north had them flying backwards.
@@ -606,7 +610,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
-    return handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
+    return handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
   }
   const d = mwDesc(f, k);
   if (!d) return null;
