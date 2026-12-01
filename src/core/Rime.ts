@@ -33,8 +33,9 @@ export const RIME = {
   trail: 20,
   slow: 0.75,
   regen: 1,
-  /** Off rime in a raging storm, a Rimebound unit loses this a second; an Ice Wall loses this share of its hp. */
-  stormBurn: 1,
+  /** Off rime in a raging storm, a Rimebound unit loses this a second, down to `stormLeaves` hp (the storm weakens, it doesn't finish); an Ice Wall loses `wallBurn` of its hp. */
+  stormBurn: 0.5,
+  stormLeaves: 10,
   wallBurn: 0.02,
   chill: { max: 3, per: 0.1, dur: 4 },
   freeze: 2,
@@ -264,7 +265,7 @@ export class Rime {
         if (u.dead) continue;
         if (o === mine) {
           if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + RIME.regen * dt);
-        } else if (storm && !o && u.domain === 'land') u.damage(RIME.stormBurn * dt, null);
+        } else if (storm && !o && u.domain === 'land' && u.hp > RIME.stormLeaves) u.damage(Math.min(RIME.stormBurn * dt, u.hp - RIME.stormLeaves), null);
       }
       if (storm) for (const b of p.buildings) if (b.key === 'wall' && !b.dead && b.built) b.damage(b.maxHp * RIME.wallBurn * dt, null);
     }
