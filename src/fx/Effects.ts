@@ -43,6 +43,9 @@ const SPARK: Record<Faction, readonly [readonly [number, number, number], readon
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
   wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
+  rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
+  coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
 };
 
 
