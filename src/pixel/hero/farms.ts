@@ -8,6 +8,7 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
+import { wildWall } from './hedge';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 
@@ -807,6 +808,7 @@ export function wallSprite(f: Faction, links: number): Pix {
     e = links & 2,
     s = links & 4,
     w = links & 8;
+  if (f === 'wild') return wildWall(links, WALL_TOP);
   if (f === 'crown') {
     if (n) crownRunV(p, 0, 8);
     if (w) crownRunH(p, 0, 8);

@@ -190,8 +190,9 @@ await ev(() => {
   };
   const a = spot('farm', 2, []);
   const b = spot('barracks', 3, [a]);
-  ws[0].command({ type: 'build', key: 'farm', tx: a.tx, tz: a.tz });
-  (ws[1] ?? ws[0]).command({ type: 'build', key: 'barracks', tx: b.tx, tz: b.tz });
+  // player actions go through commands, as the HUD's would (AGENTS.md)
+  g.issue({ k: 'order', u: [ws[0].id], o: { type: 'build', key: 'farm', tx: a.tx, tz: a.tz } });
+  g.issue({ k: 'order', u: [(ws[1] ?? ws[0]).id], o: { type: 'build', key: 'barracks', tx: b.tx, tz: b.tz } });
 });
 if (!(await until('base', 60))) fail('base step did not advance');
 
@@ -257,8 +258,12 @@ if (!(await until('lair', 400, 3, async () => {
     const us = t.soldiers();
     const relic = window.game.entities.find((e) => e.key === 'relic' && !e.dead);
     if (relic) {
-      for (const u of us) if (u.order.type !== 'move') u.command({ type: 'move', x: relic.cx, z: relic.cz });
-    } else if (!t.lair.dead) for (const u of us) if (u.order.type === 'idle') u.command({ type: 'attack', target: t.lair });
+      const go = us.filter((u) => u.order.type !== 'move').map((u) => u.id);
+      if (go.length) window.game.issue({ k: 'order', u: go, o: { type: 'move', x: relic.cx, z: relic.cz } });
+    } else if (!t.lair.dead) {
+      const idle = us.filter((u) => u.order.type === 'idle').map((u) => u.id);
+      if (idle.length) window.game.issue({ k: 'order', u: idle, o: { type: 'attack', target: t.lair.id } });
+    }
   });
 }))) {
   const s = await ev(() => ({ lair: window.tutorial.lair.hp, army: window.tutorial.soldiers().length }));
@@ -304,7 +309,7 @@ const provoke = () =>
     const dismiss = () => document.querySelector('.tut-tip .tut-ok')?.click();
     // food: the start is 4 / 4; queue a worker at the hall
     const hall = me.buildings.find((b) => b.key === 'hall');
-    hall.enqueue('unit', 'worker');
+    g.issue({ k: 'queue', b: hall.id, kind: 'unit', key: 'worker' });
     g.simulate(1);
     await wait();
     dismiss();
@@ -330,7 +335,7 @@ const provoke = () =>
     dismiss();
     for (let k = 0; k < 3; k++) {
       works.damage(5, foe);
-      hall.enqueue('unit', 'worker');
+      g.issue({ k: 'queue', b: hall.id, kind: 'unit', key: 'worker' });
       g.simulate(0.5);
       await wait();
     }
@@ -342,7 +347,7 @@ await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeou
 await watchTips();
 const first = await provoke();
 log(`  tips shown: ${JSON.stringify(first)}`);
-const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Food'];
+const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Supply'];
 for (const t of want) {
   const n = first.filter((x) => x === t).length;
   if (n !== 1) fail(`tip "${t}" shown ${n} times`);

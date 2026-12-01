@@ -189,7 +189,7 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
-const spear: [Part, Part, Part] = [
+export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
   P(3, 5, '........w', '.......ww', '......tt.', '.....d...', '....d....', '...d.....', '..d......', '.d.......', 'd........'),
   P(5, 1, '...........w.', 'dddddddddttww', '...........w.'),
@@ -326,7 +326,7 @@ export const LONGBOWMAN: FigureSpec = {
 };
 
 export const MAGUS: FigureSpec = {
-  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xffffff], n: R.bone },
+  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
     down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
     up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),

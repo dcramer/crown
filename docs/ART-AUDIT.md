@@ -27,6 +27,9 @@ section ends with the fix and an after capture taken at the same spot.
 | 17 | Odd shapes: candy dragons, a red-ball scout with a face, team-colour sail slabs, white sheep, loaf-shaped Horn roofs | `mwUnits.ts`, `weather.ts`, `hero/horn.ts` | Fixed |
 | 18 | Lone meadow trees still the pack's lollipops; cliff faces read as black tombstones | `PixelTerrain.ts` (terrain session) | Palette lightened; painter fixes reported |
 | 19 | Lair monsters used stand-ins; the lair was a grey igloo, the relic a gold bar | `monsters.ts` (new), `hero/sites.ts` | Fixed: troll, warg, lair, relic |
+| 20 | Terrain: noisy grass, gravel-band cliff slopes, smeared mountains, glittery fords, black-carpet marsh, lawn under woods | `PixelTerrain.ts`, `crags.ts`, `terrainPalette.ts` | Fixed |
+| 21 | Thornwild drawn with the art pack's goblins and a mammoth; Green Warden had no art | `wildUnits.ts`, `hero/wild.ts`, `monsters.ts`, `hero/hedge.ts` | Fixed (merged with the Thornwild session's art) |
+| 22 | Raw magenta team colour on construction and half-grown stages | `mw.ts` `tint()`, `hero/wild.ts` `halfGrown()` | Fixed; `tools/audit/pixelcheck.mjs` scans for it |
 
 ---
 

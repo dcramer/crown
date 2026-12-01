@@ -36,6 +36,8 @@ export interface GameOptions {
   localTeam?: Team;
   /** Both sides are people on two machines (a lockstep match): no AI, and each side's sight is simulated. */
   online?: boolean;
+  /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
+  tutorial?: boolean;
 }
 
 /** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
@@ -149,7 +151,7 @@ export class Game {
     this.players = [new Player(0, opts.faction, this), new Player(1, opts.enemyFaction, this)];
     this.setup();
     const diff = opts.difficulty;
-    if (!opts.online) {
+    if (!opts.online && !opts.tutorial) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }

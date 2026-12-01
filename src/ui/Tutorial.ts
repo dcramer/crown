@@ -165,8 +165,7 @@ export class Tutorial {
     private input: Input,
     private table: WarTable,
   ) {
-    // a passive foe: the enemy keeps its hall and workers but never acts
-    game.ais.splice(0);
+    // the foe never acts: a tutorial game is started without its AI (GameOptions.tutorial)
     const me = this.me;
     this.homeWorks = me.buildings.find((b) => b.key === 'mineworks') ?? null;
     const hall = this.hall;
@@ -244,8 +243,8 @@ export class Tutorial {
       },
       {
         id: 'base',
-        title: 'Food and Steel',
-        text: () => `Every soldier eats one <b>food</b>, and a <b>${B('farm')}</b> feeds four. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.`,
+        title: 'Supply and Steel',
+        text: () => `Every soldier takes one <b>supply</b>, and a <b>${B('farm')}</b> gives four. With a worker selected, open <b>Build Basic Structure</b> <kbd>B</kbd>, then place a <b>${B('farm')}</b> and a <b>${B('barracks')}</b> near your hall.`,
         enter: () => this.purse(BUILDINGS.farm.cost.gold + BUILDINGS.barracks.cost.gold),
         buttons: () => ['Build Basic Structure', `Build ${B('farm')}`, `Build ${B('barracks')}`],
         checks: () => [
@@ -257,7 +256,7 @@ export class Tutorial {
       {
         id: 'train',
         title: 'Raise an Army',
-        text: () => `When the ${B('barracks')} stands, <b>select it</b> and train <b>four ${soldierName}s</b>. If training stalls, you are out of food: finish the ${B('farm')} first.`,
+        text: () => `When the ${B('barracks')} stands, <b>select it</b> and train <b>four ${soldierName}s</b>. If training stalls, you are out of supply: finish the ${B('farm')} first.`,
         enter: () => this.purse(UNITS.melee.cost.gold * 4),
         target: () => {
           const b = me.buildings.find((x) => x.key === 'barracks' && !x.dead);
@@ -273,7 +272,7 @@ export class Tutorial {
       {
         id: 'village',
         title: 'Claim a Village',
-        text: () => 'Villages swear fealty to whoever stands beside them. Each adds six food and sends <b>tribute wagons</b> of gold to your hall. Select your soldiers, <b>right-click beside the marked village</b>, and hold there until it is yours.',
+        text: () => 'Villages swear fealty to whoever stands beside them. Each adds six supply and sends <b>tribute wagons</b> of gold to your hall. Select your soldiers, <b>right-click beside the marked village</b>, and hold there until it is yours.',
         target: () => (this.village && !this.village.dead ? { x: this.village.cx, z: this.village.cz, lift: 34 } : null),
         done: () => me.buildings.some((b) => b.key === 'village' && !b.dead),
       },
@@ -282,9 +281,9 @@ export class Tutorial {
         title: 'The War Table',
         text: () => `Veterans have ridden out to join you. Press <kbd>Tab</kbd> for the <b>war table</b>, the commander's map. <b>Drag a box</b> around your army's tokens, then <b>right-click beside the monster lair</b> to march them on it. Press <kbd>Tab</kbd> again to return.`,
         enter: () => {
-          this.reinforce();
-          // a first lair that falls in a minute, not five: it is old and crumbling
-          if (this.lair && !this.lair.dead) this.lair.hp = Math.min(this.lair.hp, Math.round(this.lair.maxHp * 0.3));
+          // veterans for the lair (a first army is rarely big enough), and a lair that falls in a minute
+          game.issue({ k: 'tutorial', a: 'veterans', b: this.lair?.id });
+          if (this.lair) game.issue({ k: 'tutorial', a: 'weaken', b: this.lair.id });
         },
         checks: () => [
           ['Open the war table', this.tableOpened],
@@ -295,7 +294,7 @@ export class Tutorial {
       {
         id: 'lair',
         title: 'Clear the Lair',
-        text: () => `Monster lairs hide <b>relics</b>. This old lair is crumbling: destroy it and its beasts, then walk a soldier onto the relic it leaves. (Treasure chests in the wilds work the same way.)`,
+        text: () => `Monster lairs hide <b>relics</b>. This old lair is crumbling: break it and kill its brood, then walk a soldier onto the relic it leaves. (Strongboxes in the wilds work the same way.)`,
         target: () => {
           const relic = this.relic();
           if (relic) return { x: relic.cx, z: relic.cz, lift: 20 };
@@ -312,7 +311,7 @@ export class Tutorial {
         title: 'Nightfall',
         text: () => 'Dusk is falling. At <b>night</b> your soldiers see less and the fog closes in, but buildings keep their torches lit. Raiders love the dark: guard your works.',
         enter: () => {
-          this.hastenDusk();
+          game.issue({ k: 'tutorial', a: 'dusk' });
           this.nightFrom = game.time;
         },
         // the card stays up a few seconds even if night had already fallen
@@ -368,33 +367,7 @@ export class Tutorial {
 
   /** The tutorial keeps the treasury topped up so no step waits on income. */
   private purse(gold: number) {
-    const p = this.me;
-    if (p.gold < gold) p.gold = gold;
-  }
-
-  /** A handful of veterans for the lair: a new player's first army is rarely big enough. */
-  private reinforce() {
-    const g = this.game;
-    const hall = this.hall;
-    const toward = this.lair ? this.lair.pos : new THREE.Vector3(hall.cx, 0, hall.cz - 20);
-    const keys = ['cavalry', 'cavalry', 'cavalry', 'melee', 'melee', 'melee'] as const;
-    for (const k of keys) {
-      const s = g.freeTileNear(hall, 'land', toward);
-      if (s) g.spawnUnit(k, g.localTeam, this.me.faction, s.x, s.z);
-    }
-    g.sound.play('ready');
-  }
-
-  /** Bring the clock on to the late dusk, so night falls within a few seconds. */
-  private hastenDusk() {
-    const g = this.game;
-    const D = (g.constructor as typeof Game).DAY;
-    const cycle = D.day + D.dusk + D.night + D.dawn;
-    const p = g.time % cycle;
-    const want = D.day + D.dusk * 0.6;
-    if (p < want) g.time += want - p;
-    // too near dawn for the card to be read by night: on to the next dusk
-    else if (p >= D.day + D.dusk + D.night - 20) g.time += cycle - p + want;
+    this.game.issue({ k: 'tutorial', a: 'purse', n: gold });
   }
 
   /** Called every frame. */
@@ -529,7 +502,7 @@ export class Tips {
       {
         id: 'village',
         title: 'A Village',
-        text: () => 'Stand soldiers beside a village to claim it. It adds six food and sends tribute wagons of gold to your hall, and your foe can take it back the same way.',
+        text: () => 'Stand soldiers beside a village to claim it. It adds six supply and sends tribute wagons of gold to your hall, and your foe can take it back the same way.',
         check: () => {
           for (const e of game.entities) if (e instanceof Building && e.key === 'village' && !e.dead && e.team !== game.localTeam && game.fog.isVisible(e.cx, e.cz)) return { x: e.cx, z: e.cz };
           return null;
@@ -553,8 +526,8 @@ export class Tips {
       },
       {
         id: 'food',
-        title: 'Out of Food',
-        text: (f) => `Training has stopped: every unit eats one food. Build a ${BUILDING_NAMES[f].farm} (four food) or claim a village (six).`,
+        title: 'Out of Supply',
+        text: (f) => `Training has stopped: every soldier takes one supply. Build a ${BUILDING_NAMES[f].farm} (four supply) or claim a village (six).`,
         check: () => {
           const p = me();
           for (const b of p.buildings) {

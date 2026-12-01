@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Guidance for coding agents (and humans) working on **Crown**, a browser real-time strategy game: Vite, TypeScript and Three.js, with every sprite and terrain pixel drawn procedurally in code. Several agents usually work on `main` at once. The rules below keep that from breaking.
+
+## Commands
+
+```bash
+npm install
+npm run dev            # dev server (pick a free port when others are running: npx vite --port 52xx --strictPort)
+npm run typecheck      # tsc --noEmit (must pass before every push)
+npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
+npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
+npm run ci             # what CI runs: typecheck, build, smoke
+```
+
+Useful URLs on any server:
+
+| URL | What |
+|---|---|
+| `/` | Title screen (a live AI-vs-AI battle behind it) |
+| `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
+| `/?play=1&f=crown&e=horn&d=easy&tutorial=1` | The guided first game (`src/ui/Tutorial.ts`) |
+| `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties) |
+| `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
+| `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
+
+Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.
+
+The shell is **zsh**: quote globs (`--include='*.ts'`).
+
+## Working alongside other agents
+
+- **Commit at every stable point, then push to `main`:** `git fetch origin && git merge origin/main`, typecheck (and re-test if the merge touched your area), `git push origin HEAD:main`. Never push a broken typecheck, and never force-push.
+- **Keep edits to shared files surgical:** `defs.ts`, `Game.ts`, `AI.ts`, `HUD.ts`, `style.css`. Put new systems in new modules (`src/core/Wild.ts` is the pattern) and call into them in a line or two.
+- **CSS:** add a new `/* ==== section ==== */` block at the end of `src/style.css` instead of editing someone else's rules. Use the tokens (`--ink`, `--text`, `--gold`, `--gold-hi`, `--gold-lo`, `--board` …) and the existing `.modal .panel` and `.shell-modal` styles.
+- **When merging,** resolve conflicts by keeping both sides' intent. If a peer's change conflicts with yours, message that session rather than overwriting it.
+- **Commit messages** end with the attribution line the harness gives you, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Quality bar
+
+The engine should stay small, clean, fast and easy to change. Developer velocity is the point.
+
+- **Don't overbuild.** Build what the design needs now. No speculative abstractions, plugin systems, config layers, or generic "frameworks" for one caller. Three similar lines beat a premature helper. Delete code that becomes dead: a parked feature (the navy) stays isolated, not half-wired.
+- **One owner per concept.** Data lives in `defs.ts`, match rules in `Game.ts` or a focused module beside it (`Wild.ts`), drawing in `src/pixel/`, and text from `docs/lore/`. Don't fork a second copy of a rule, a name or a palette.
+- **Performance budgets** (1080p, the Radeon 8060S dev box, the 256×256 map):
+  - 60 fps with 600 units fighting on screen;
+  - a sim step under about 4 ms with 400 units;
+  - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
+  - Measure before and after anything on a hot path, and say so in the commit.
+- **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
+- **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
+- **Before every push**, run:
+  - `npm run typecheck`;
+  - `npm run smoke` if you touched loading, menus or the build;
+  - `tools/determinism.mjs` if you touched sim code;
+  - a balance sim (`/?sim=…`) if you touched numbers or the AI;
+  - before/after captures (`tools/audit/`) if you touched visuals.
+- **The coordinating session reviews what lands on `main`** and routes fixes back to the session that owns the code. If you're asked to fix something in your area, fix it before starting new work.
+
+## Rules the simulation depends on
+
+Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game must be a pure function of its seed and the players' commands.
+
+- **Player actions go through commands.** Input, the HUD, the war table, the tutorial and test bots build a `Command` (`src/core/Commands.ts`) and call `game.issue(...)`. UI code never calls a unit's or building's mutating methods directly. A new player action needs a new command type.
+- **Simulation randomness uses `srand()` from `src/core/rng.ts`, never `Math.random()`.** Purely visual randomness (sparks, debris, voice picks) keeps `Math.random()` / `rand()` from `util.ts`. Never draw from the sim stream in code that runs only when something is on screen: the two players see different things.
+- **No wall-clock time in game logic.** Use `game.time` and the fixed `simulate` step. `performance.now()` is for rendering, audio and UI only.
+- **The AI is single-player only;** it isn't present in online matches. Keep it deterministic anyway (it uses `srand()`), because the AI-vs-AI determinism check and the balance sim rely on it.
+- **After touching sim code,** run `node tools/determinism.mjs --url http://localhost:<port>`, which plays the same game twice and compares state hashes.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `src/main.ts` | Routes (`play`, `sim`, `determinism`, `gallery`) and the title screen |
+| `src/core/Game.ts` | The game loop and match rules: economy tick, villages and tribute, pickups, lairs, ley storms, day/night, bridges, win/loss |
+| `src/core/defs.ts` | All data: units, buildings, research, spells, costs, faction names and voice text |
+| `src/core/Commands.ts`, `rng.ts`, `ScriptBot.ts` | The command layer, the seeded RNG, and a scripted player for tests |
+| `src/core/Wild.ts` | Thornwild-only mechanics (living buildings, groves, thickets, twilight) |
+| `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
+| `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
+| `src/world/` | `mapgen.ts` (the 256×256 Sundered Vale), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
+| `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
+| `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tutorial` |
+| `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
+| `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
+| `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `tutorial-test.mjs`, `audit/` (visual capture tools) |
+
+## Design, art and words
+
+- **Game design:** `docs/DESIGN-v2.md` is the current direction: Red Alert pace and asymmetry with Supreme Commander scale. It records the user's decisions: workers keep building; factions are asymmetric with no traditional superweapons; map twists; 20–35-minute games; a third faction (the Thornwild). `docs/DESIGN.md` records v1 and what was built from it.
+- **Art direction:** `docs/ART-DIRECTION.md` (grim, muted; saturation only for team colour, blood, fire and magic). Open issues are in `docs/ART-AUDIT.md`.
+- **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*. Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.
+- **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`.
+
+## Don'ts
+
+- Don't commit Warcraft II (or any other game's) reference art; keep reference images outside the repo.
+- Don't reintroduce lumber, oil, the navy or the nine-unit selection cap without a design decision: all four are retired or parked.
+- Don't add a second definition of a name or cost. `defs.ts` is the single source, and the UI reads from it.
+- Third-party art is CC0 MiniWorld, credited in `public/mw/LICENSE.txt`; keep the credit when adding assets.
