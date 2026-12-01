@@ -43,7 +43,11 @@ export const CELL = 24;
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean }): Pix {
+/**
+ * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
+ * away from the viewer), which otherwise repeat the plain profile.
+ */
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
@@ -62,7 +66,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const legY = foot - (leg.rows.length - 1);
   const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
-  const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
+  const hv = view === 'side' && opts?.turn ? opts.turn : view;
+  const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
   const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
@@ -483,7 +488,7 @@ const lance: [Part, Part, Part] = [
 export const KNIGHT: FigureSpec = {
   // a dull bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold;
   // a brighter tan horse outshone its rider and the team colour)
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark },
+  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark, n: R.bone },
   head: {
     down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
     up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
