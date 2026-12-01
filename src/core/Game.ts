@@ -30,7 +30,7 @@ import { Rime } from './Rime';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
-import { setCanopyTexture } from '../pixel/sprites';
+import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 
 export interface GameOptions {
   faction: Faction;
@@ -176,6 +176,7 @@ export class Game {
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
+    if (!opts.headless) setUnitLight(this.renderer.lightTex, () => 1 - this.weather.light);
     this.terrain.renderer = this.renderer.renderer;
     if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
