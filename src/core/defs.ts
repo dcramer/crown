@@ -183,9 +183,9 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   lairbreaker: ['plate', 'blade'],
   captain: ['plate', 'blade'],
   camp: ['mail', 'blade'],
-  wearer: ['plate', 'blade'],
-  hild: ['plate', 'blade'],
-  hand: ['plate', 'siege'],
+  wearer: ['mail', 'blade'],
+  hild: ['mail', 'blade'],
+  hand: ['mail', 'siege'],
   golem: ['plate', 'siege'],
   councillor: ['mail', 'ley'],
   drawer: ['mail', 'blade'],
@@ -521,7 +521,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
     cavalry: { hp: 45, armor: 1, basic: 6, piercing: 3, speed: 2.4, radius: 0.5, cost: C(500), armourClass: 'light' },
     caster: { cost: C(900, 0, 60) },
     // the Cold Maw: a crawling mouth that eats buildings (a quarter of its bite against the living)
-    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: [], cost: C(650), armourClass: 'plate', damageKind: 'blade' },
+    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: [], cost: C(650), armourClass: 'mail', damageKind: 'blade' },
   },
 };
 
