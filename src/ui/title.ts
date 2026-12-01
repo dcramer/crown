@@ -5,12 +5,11 @@
  * layout, and Start. An open seat turns Start into "Open the Room", which carries the seats into the
  * online room (src/ui/Lobby.ts) for friends to fill.
  *
- * Only what runs today is offered: the computer plays only the first two sides (src/ai/AI.ts picks one
- * foe), so a local battle is you against one computer, and a match of three or more is online.
+ * Any seat may be the computer, at any difficulty, in any team: a local battle of two to eight sides.
  *
  * Scale: lengths and type follow `--u` (the screen as 640×360 units, so text stays crisp at any size);
- * the pixel art (banners, frames, crest, wordmark) is drawn at whole pixels, `--px`, finer than the
- * battle's own.
+ * the HUD's frames show 1:1 (src/ui/hudArt.ts draws them fine), and the menu's own pixel art (banners,
+ * crest, wordmark) at whole pixels, `--px`, finer than the battle's own.
  *
  * Keys: up and down walk the controls, left and right change the one in hand, Enter starts.
  */
@@ -28,7 +27,7 @@ import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
 import { paintVellum } from './WarTable';
-import { BANNER, FIELD, banner, crest, graded, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
+import { BANNER, banner, crest, graded, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
 import { titleBattle } from './titleBattle';
 
@@ -78,7 +77,7 @@ const MORE: { m: string; label: string; hint: string }[] = [
 
 const url = (p: Pix) => toCanvas(p).toDataURL();
 /** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts). */
-type Art = { vars: string; banners: Record<Faction, string>; shields: Record<Faction | 'any', string>; crest: string; rule: string };
+type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
 let art: Art | null = null;
 function getArt(): Art {
   if (art) return art;
@@ -92,8 +91,7 @@ function getArt(): Art {
     .map(([k, u]) => `${k}:url(${u})`)
     .join(';');
   const banners = Object.fromEntries(ALL_FACTIONS.map((f) => [f, url(banner(f))])) as Record<Faction, string>;
-  const shields = Object.fromEntries([...ALL_FACTIONS.map((f) => [f, url(seatShield(FIELD(f)))]), ['any', url(seatShield(TEAM_RAMPS[8]))]]) as Record<Faction | 'any', string>;
-  art = { vars, banners, shields, crest: url(crest()), rule: url(rule()) };
+  art = { vars, banners, crest: url(crest()), rule: url(rule()) };
   return art;
 }
 
@@ -141,8 +139,7 @@ const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   // the in-game chrome themes the page by the last people played; the home screen is everyone's
   document.body.classList.remove(...ALL_FACTIONS.map((f) => `theme-${f}`));
-  const bt = titleBattle(app);
-  const game = bt.game;
+  const game = titleBattle(app);
   hooks.started(game);
   const A = getArt();
   const seats = loadSeats();
@@ -172,7 +169,6 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
         <div class="fe-seats">
           <div class="fe-seat fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
           ${Array.from({ length: SEATS }, (_, i) => `<div class="fe-seat" data-i="${i}"><i class="chip"></i>${spin('who', i)}${spin('f', i)}${spin('team', i)}</div>`).join('')}
-          <p class="fe-note"></p>
         </div>
         <div class="fe-mapcol">
           <h4 class="fe-maptitle"></h4>
@@ -187,7 +183,6 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       </footer>
     </main>
     <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd> choose <kbd>←</kbd><kbd>→</kbd> change <kbd>Enter</kbd> start</div>
-    <div class="fe-live">${bt.sides.map((f, t) => `<i style="background:${TEAM_CSS[t]}"></i>${t ? FACTIONS[f].name.replace(/^The /, 'the ') : FACTIONS[f].name}`).join(' <span>against</span> ')}</div>
     <div class="build-tag">${buildTag}</div>`;
   document.body.appendChild(el);
   const life = new AbortController();
@@ -215,11 +210,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   // ---- the seats
   /** The side each filled seat plays, in seat order (closed seats don't count). */
   const sideOf = (i: number) => seats.slice(0, i).filter((s) => s.who !== 'closed').length;
-  const whoChoices = (i: number): Who[] => (i === 0 ? ['you'] : [...(sideOf(i) <= 1 ? AI : []), 'open', 'closed']);
-  /** Keep every seat to what runs: the computer only on the first two sides. */
-  const settle = () => {
-    for (let i = 1; i < SEATS; i++) if (isAI(seats[i].who) && sideOf(i) > 1) seats[i].who = 'open';
-  };
+  const whoChoices = (i: number): Who[] => (i === 0 ? ['you'] : [...AI, 'open', 'closed']);
   const filled = () => seats.filter((s) => s.who !== 'closed');
   const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
   const anyOpen = () => seats.some((s) => s.who === 'open');
@@ -236,7 +227,6 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   const mottos: Partial<Record<Faction, string>> = {};
 
   const sync = () => {
-    settle();
     localStorage.setItem('crown.match', JSON.stringify(seats));
     const lastFilled = seats.reduce((m, s, i) => (s.who !== 'closed' ? i : m), 0);
     el.querySelectorAll<HTMLElement>('.fe-seat[data-i]').forEach((row) => {
@@ -246,10 +236,10 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       row.hidden = s.who === 'closed' && i !== lastFilled + 1;
       row.classList.toggle('closed', s.who === 'closed');
       row.querySelector<HTMLElement>('.chip')!.style.background = s.who === 'closed' ? 'transparent' : TEAM_CSS[sideOf(i)];
-      setSpin(row, 'who', s.who === 'closed' ? 'Add a seat' : WHO_NAME[s.who], whoChoices(i).length > 1);
-      const people = s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short;
-      setSpin(row, 'f', `<img src="${A.shields[s.who === 'open' ? 'any' : s.f]}" alt=""/>${people}`, s.who !== 'closed' && s.who !== 'open');
-      setSpin(row, 'team', s.team ? `Team ${s.team}` : 'Alone', s.who !== 'closed');
+      setSpin(row, 'who', s.who === 'closed' ? '+ Add a seat' : WHO_NAME[s.who], whoChoices(i).length > 1);
+      // seat colour is the only player colour here: the people go by name
+      setSpin(row, 'f', s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, s.who !== 'closed' && s.who !== 'open');
+      setSpin(row, 'team', s.team ? `Team <span class="num">${s.team}</span>` : 'No team', s.who !== 'closed');
     });
     const n = filled().length;
     const map = mapFor(n);
@@ -267,7 +257,6 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     const ready = readiness();
     const open = anyOpen();
     $('.fe-status').textContent = ready !== true ? ready : open ? 'Open seats wait for friends: open the room and send them its code' : `${n} sides on ${map.name}`;
-    $('.fe-note').textContent = sideOf(lastFilled + 1) >= 2 ? 'The computer plays only one against one for now: further seats are for friends.' : '';
     const go = $<HTMLButtonElement>('.start');
     go.textContent = open ? 'Open the Room' : 'Start Battle';
     go.disabled = ready !== true;

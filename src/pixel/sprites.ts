@@ -341,7 +341,7 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // and from the moment they fall nothing on them goes below a warm brown: dark charred timber and
     // ink went through the grade's contrast curve to solid black (siege wrecks read as missing art)
     if (uDead > 0.0) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.22, 0.18, 0.14));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.55);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.35);
   }`,
       );
   };

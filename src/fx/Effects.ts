@@ -263,7 +263,8 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    this.decal(this.scorchTex, pos.x, pos.z, size * 0.7, 30, 0.45);
+    // a blast mark that stays a minute: the ground remembers where the siege fell
+    this.decal(this.scorchTex, pos.x, pos.z, size * 0.7, 60, 0.7);
   }
 
   /** Expanding shockwave ring on the ground. */
@@ -364,8 +365,8 @@ export class Effects {
     this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.09, size: building ? 0.7 : 0.5, sizeEnd: 0.15, r: heart[0] * 0.35, g: heart[1] * 0.35, b: heart[2] * 0.35 });
     for (let i = 0; i < (building ? 4 : 3); i++)
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.2, 0.4), size: rand(0.07, 0.14), r: heart[0] * 0.4, g: heart[1] * 0.4, b: heart[2] * 0.4, r2: ember[0], g2: ember[1], b2: ember[2], gravity: f === 'wild' ? -1 : 14, drag: f === 'wild' ? 3 : 0 });
-    // steel on steel: two hot white sparks that arc and fall, whoever strikes
-    for (let i = 0; i < 2; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 5), vz: rand(-1, 1), life: rand(0.18, 0.32), size: 0.08, sizeEnd: 0.04, r: 4, g: 3.6, b: 2.4, gravity: 18 });
+    // steel on steel: three hot white sparks that arc and fall, whoever strikes (big enough to see in a still)
+    for (let i = 0; i < 3; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 5), vz: rand(-1, 1), life: rand(0.22, 0.4), size: 0.16, sizeEnd: 0.06, r: 4, g: 3.6, b: 2.4, gravity: 18 });
     if (building) this.dust(pos, 0.8);
     else {
       // the feet scuffle: a low kick of dust under the blow
@@ -420,6 +421,8 @@ export class Effects {
   death(pos: THREE.Vector3, faction: Faction) {
     const [heart, ember] = SPARK[faction];
     this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.5);
+    // the light under the pixels: a soft additive column (holy) or bloom (embers, spores) around the sprite
+    for (let i = 0; i < 4; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.4 + i * (faction === 'crown' ? 0.55 : 0.25), z: pos.z, vy: 0.6, life: 0.9, size: faction === 'crown' ? 0.9 : 0.7, sizeEnd: 0.2, r: heart[0] * 0.12, g: heart[1] * 0.12, b: heart[2] * 0.12 });
     this.dust(pos, 0.9);
     for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
@@ -560,8 +563,9 @@ export class Effects {
   /** A short smoke streak behind cannonballs and boulders. */
   /** A 1px streak behind an arrow or spear, with now and then a fleck of the archer's colour. */
   streak(pos: THREE.Vector3, faction?: Faction) {
-    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.1, size: 0.13, sizeEnd: 0.1, r: 0.86, g: 0.82, b: 0.72, a: 0.55 });
-    if (faction && Math.random() < 0.35) {
+    // a pale scratch two pixels wide that hangs for a few frames, so a volley shows as arcs in the air
+    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.22, size: 0.25, sizeEnd: 0.12, r: 0.9, g: 0.86, b: 0.76, a: 0.7 });
+    if (faction && Math.random() < 0.5) {
       const c = SPARK[faction][1];
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: faction === 'horn' ? 0.5 : -0.3, life: 0.22, size: 0.12, sizeEnd: 0.05, r: c[0], g: c[1], b: c[2] });
     }
@@ -735,8 +739,9 @@ export class Effects {
         f.m.position.x += f.vx * dt;
         const mm = f.m.material as THREE.MeshBasicMaterial;
         const k = f.t / f.life;
-        // pixel smoke grows through its frames, lightens as it rises and fades out at the end
-        mm.opacity = (f.m.userData.op ?? 1) * (1 - Math.max(0, (k - 0.8) / 0.2));
+        // pixel smoke grows through its frames, lightens as it rises and thins with height: never a
+        // solid grey lid over the fighters below it
+        mm.opacity = (f.m.userData.op ?? 1) * 0.72 * (1 - k * 0.55) * (1 - Math.max(0, (k - 0.8) / 0.2));
         mm.color.lerp(SMOKE_PALE, dt * 0.8);
       }
       const n = f.m.userData.frames as number;
