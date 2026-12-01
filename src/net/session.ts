@@ -20,6 +20,7 @@ import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
 import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
 import { MAX_PLAYERS } from './signal-protocol';
+import { mapFor } from '../world/maps';
 import type { LinkStatus, Transport } from './transport';
 
 type Difficulty = GameOptions['difficulty'];
@@ -170,7 +171,10 @@ export class NetSession implements Lockstep {
       status: (s, d) => {
         this.status = s;
         this.detail = d ?? '';
-        if (s === 'open' && this.isHost() && !this.slots.length) this.slots = Array.from({ length: this.max }, (_, i): Slot => (i ? { kind: 'open' } : { kind: 'human', peer: t.self, ...this.me, alliance: 0 }));
+        // a fresh room is a one-against-one on the Vale, as the home screen's default: the host and one open seat;
+        // the host opens more ("+ Add a seat"), and the map follows the count. Joiners past the open seats watch.
+        if (s === 'open' && this.isHost() && !this.slots.length)
+          this.slots = Array.from({ length: this.max }, (_, i): Slot => (i === 0 ? { kind: 'human', peer: t.self, ...this.me, alliance: 0 } : i < mapFor(2).max ? { kind: 'open' } : { kind: 'closed' }));
         if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
         this.lobby();
       },

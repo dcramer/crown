@@ -64,6 +64,8 @@ for (let i = 0; i < players; i++) {
   await p.goto(`${base}/?room=${room}${net}&bot=1`);
   // the first page must be hosting before the next arrives
   await p.waitForFunction(() => document.querySelector('.fe.room .fe-seat.me'), null, { timeout: 30000 });
+  // a fresh room opens one seat (the Vale's two): the host opens one for each player to come
+  if (!i) await p.evaluate((n) => { for (let k = 1; k < n; k++) window.net.setSlot(k, { kind: 'open' }); }, players);
   pages.push(p);
 }
 const host = pages[0];
