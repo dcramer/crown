@@ -40,7 +40,7 @@ export class PixelCamera extends THREE.OrthographicCamera {
 }
 
 /** The grim stage of the screen grade: how much saturation the world keeps, the midtone power, the vignette. */
-export const GRIM = { keep: 0.5, mid: 1.22, vignette: 0.42 };
+export const GRIM = { keep: 0.68, mid: 1.04, vignette: 0.22 };
 
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -150,14 +150,14 @@ export class GameRenderer {
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
           c = mix(vec3(lum), c, mix(uKeep, 1.0, keep));
           // foliage and grass sit lower still: the land is darker than what stands on it
-          c *= 1.0 - 0.16 * leafy * sat;
+          c *= 1.0 - 0.05 * leafy * sat;
           // a lower midtone curve: the world lives in the bottom half of the range
           c = pow(c, vec3(uMid));
           // cold shadows, dull-amber light
-          c *= mix(vec3(0.84, 0.93, 1.05), vec3(1.06, 1.0, 0.88), smoothstep(0.12, 0.7, lum));
+          c *= mix(vec3(0.9, 0.96, 1.04), vec3(1.06, 1.02, 0.92), smoothstep(0.12, 0.7, lum));
           // night: the land goes dark and cold; fire, spells and team colours still burn
           // (a touch above black: the grim grade already sits low, and armies must still read)
-          vec3 nightC = c * vec3(0.48, 0.55, 0.8);
+          vec3 nightC = c * vec3(0.58, 0.64, 0.86);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // a ley storm: a bruised violet cast, and the flash of its lightning
