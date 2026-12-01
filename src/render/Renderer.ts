@@ -210,7 +210,8 @@ export class GameRenderer {
           // sank into it while oxblood stood out
           // highlights (steel edges, bone, weapon tips, a lit rim) keep most of their day value, so unit
           // types still read apart at night; foliage never counts as a highlight
-          float hiLite = smoothstep(0.5, 0.7, lum) * (1.0 - leafy * sat);
+          // (blues are exempt: a pale-blue team ring drained to a beige checker round the units' feet)
+          float hiLite = smoothstep(0.5, 0.7, lum) * (1.0 - leafy * sat) * (1.0 - band(g2.x, 0.5, 0.72) * step(0.08, g2.y));
           nightC = mix(nightC, mix(vec3(lum), c, 0.6) * 0.75, hiLite * 0.75);
           float blueTeam = band(g2.x, 0.56, 0.7) * smoothstep(0.24, 0.46, g2.y);
           // ...and red team pixels more (oxblood is dark: it fell below the moonlit ground and read black)
