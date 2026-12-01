@@ -1308,6 +1308,7 @@ export class Game {
     this.stormFrame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
+    this.fog.refreshTexture();
     // crowds and the 1× view get compact selection marks instead of bracket boxes
     const compact = this.renderer.scale <= 1 || this.selection.length > 24;
     if (compact !== this.compactSel) {

@@ -48,6 +48,8 @@ export class FogOfWar {
   private tmp = new Float32Array(N * N);
   readonly texture: THREE.DataTexture;
   revealAll = false;
+  /** Sight changed since the texture was last built. */
+  private dirty = true;
 
   constructor() {
     this.texture = new THREE.DataTexture(this.data, N, N, THREE.RedFormat, THREE.UnsignedByteType);
@@ -57,6 +59,7 @@ export class FogOfWar {
     fowUniforms.uFowTex.value = this.texture;
   }
 
+  /** The sim's half: what each tile shows now and what has ever been seen. Cheap enough for every sight tick. */
   update(sources: { x: number; z: number; r: number }[]) {
     const vis = this.visible;
     vis.fill(0);
@@ -81,6 +84,17 @@ export class FogOfWar {
       vis.fill(1);
       this.explored.fill(1);
     }
+    this.dirty = true;
+  }
+
+  /**
+   * The renderer's half: blur sight into the fog texture. Runs from the frame, at most once per
+   * sight update (the sim refreshes sight every 0.12 s), so headless runs never pay for it.
+   */
+  refreshTexture() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const vis = this.visible;
     const tmp = this.tmp;
     for (let i = 0; i < N * N; i++) tmp[i] = Math.max(vis[i], this.explored[i] * 0.5);
     for (let z = 0; z < N; z++)
