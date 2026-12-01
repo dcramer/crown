@@ -95,9 +95,11 @@ const STYLE: Record<SiegeKind, Style> = {
 // ---------------------------------------------------------------------------
 // shared stamps
 
+// an iron-shod wheel: rim, hub and open spokes, turned 45° between walk frames (a solid disc of light and
+// dark wood read as a checker, not a wheel)
 const WHEEL_IRON = [
-  ['..iii..', '.idDdi.', 'iddDddi', 'iDDiDDi', 'iddDddi', '.idDdi.', '..iii..'],
-  ['..iii..', '.iDdDi.', 'idDdDdi', 'iddiddi', 'idDdDdi', '.iDdDi.', '..iii..'],
+  ['..iii..', '.i.d.i.', 'i..d..i', 'iddDddi', 'i..d..i', '.i.d.i.', '..iii..'],
+  ['..iii..', '.id.di.', 'i.d.d.i', 'i..D..i', 'i.d.d.i', '.id.di.', '..iii..'],
 ];
 // log-slice wheel with bone studs that roll round
 const WHEEL_LOG = [
