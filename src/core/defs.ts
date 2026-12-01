@@ -250,7 +250,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   relic: { key: 'relic', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 2, requires: [], placement: 'land', buildable: false, pickup: 'relic' },
   bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
-  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(350), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
+  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
@@ -338,7 +338,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-export const GROVE = { gold: 3.5, oil: 0.3, reach: 5, perSite: 3 };
+export const GROVE = { gold: 2, oil: 0.2, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },

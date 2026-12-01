@@ -91,7 +91,7 @@ export class WildPlan {
     if (!spend(def.cost)) return;
     const have = p.buildings.filter((b) => !b.dead && b.key === 'grove').length;
     const works = p.buildings.filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell')).length;
-    if (have >= Math.min(14, 2 + works * 2)) return;
+    if (have >= Math.min(8, 2 + works)) return;
     const foe = g.players[1 - p.team];
     const sites = g.entities
       .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === 2)))
