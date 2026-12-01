@@ -18,7 +18,7 @@ import { generateSherds } from './sherds';
 
 export type MapId = 'vale' | 'winter' | 'ring' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
-export type Theme = 'forest' | 'winter' | 'autumn' | 'volcanic';
+export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland' | 'autumn' | 'volcanic';
 
 export interface MapInfo {
   id: MapId;
@@ -28,6 +28,11 @@ export interface MapInfo {
   min: number;
   max: number;
   theme: Theme;
+  /**
+   * A team map: its halls split into this many sides, in seat order (the first half of the seats against the
+   * second on a two-sided map). A seat with no team plays for its side; absent, such a seat stands alone.
+   */
+  sides?: number;
   generate(map: GameMap, seed: number, sides: number, layout: number): void;
 }
 
@@ -66,6 +71,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 8,
     max: 8,
     theme: 'autumn',
+    sides: 2,
     generate: (map, seed, sides, layout) => generateTithefields(map, seed, sides, layout),
   },
   {
@@ -74,7 +80,8 @@ export const MAPS: readonly MapInfo[] = [
     blurb: 'Four against four from the corners, allies across the fen: four rivers, and a wheel at the heart that joins one pair of corners at a time.',
     min: 8,
     max: 8,
-    theme: 'forest',
+    theme: 'swamp',
+    sides: 2,
     generate: (map, seed, sides, layout) => generateWheelfen(map, seed, sides, layout),
   },
   {
@@ -92,7 +99,8 @@ export const MAPS: readonly MapInfo[] = [
     blurb: 'Six halls on three shards of the old crust, two to a shard: the canyons between them slide shut by turns.',
     min: 6,
     max: 6,
-    theme: 'forest',
+    theme: 'wasteland',
+    sides: 3,
     generate: (map, seed, sides, layout) => generateSherds(map, seed, sides, layout),
   },
 ];

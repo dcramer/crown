@@ -5,11 +5,11 @@
  * - three shards of the old crust, each a broad mesa with two halls on it, its ramps facing its neighbours;
  * - between each pair of shards a canyon runs from the basin at the middle out to the rim, crossed by a stair;
  * - the basin holds the rich veins under lairs and the ruins; the canyon floors hold the villages.
- * Twist: the Slides (src/core/Slides.ts). Each canyon's stair is shut by rockfall in turn, so which shards
- * border each other changes as the match goes on.
+ * Twist: the Slides. Each canyon's stair is shut by rockfall in turn, four minutes each, so which shards border
+ * each other changes as the match goes on (src/core/Shifts.ts, 'slide').
  */
-import type { GameMap } from './GameMap';
-import { dcos, dsin } from '../core/dmath';
+import { Ground, type GameMap } from './GameMap';
+import { dcos, dhypot, dsin } from '../core/dmath';
 import { generateMany, type ManySpec, type P } from './many';
 
 /** A point `r` tiles from the centre, `deg` degrees round from the south (sector 0's middle). */
@@ -73,6 +73,22 @@ export const SHERDS: ManySpec = {
     [...pol(22, -40), 2],
   ],
   drift: 4,
+  after(map, t) {
+    // each canyon's stair: the gap in its wall, shut by rockfall in turn (Shifts 'slide')
+    t.copies(STAIR.at).forEach(([sx, sz], k) => {
+      const tiles: number[] = [];
+      for (let z = Math.floor(sz - STAIR.r - 1); z <= sz + STAIR.r + 1; z++)
+        for (let x = Math.floor(sx - STAIR.r - 1); x <= sx + STAIR.r + 1; x++) {
+          const i = t.at(x, z);
+          const g = map.ground[i];
+          if (dhypot(x + 0.5 - sx, z + 0.5 - sz) > STAIR.r || (g !== Ground.Grass && g !== Ground.Dirt)) continue;
+          map.ground[i] = Ground.Dirt;
+          map.trees[i] = 0;
+          tiles.push(i);
+        }
+      map.shifts.push({ kind: 'slide', tiles, phase: k });
+    });
+  },
 };
 
 export function generateSherds(map: GameMap, seed: number, sides: number, layout: number) {

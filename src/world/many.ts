@@ -78,6 +78,8 @@ export interface ManyTools {
   copies(p: P): P[];
   /** Tile index. */
   at(x: number, z: number): number;
+  /** The match's layout (0 classic): a twist may draw from it, as the sites do. */
+  layout: number;
 }
 
 export function generateMany(map: GameMap, seed: number, sides: number, layout: number, spec: ManySpec) {
@@ -481,7 +483,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     }
   spec.ruins.forEach(([x, z], r) => place(drift([x, z]), 2, (tx, tz) => map.ruins.push({ tx, tz, kind: kinds[r] })));
 
-  spec.after?.(map, { copies, at });
+  spec.after?.(map, { copies, at, layout });
 
   // ---------------------------------------------------------------- border
   for (let e = 0; e < N; e++)

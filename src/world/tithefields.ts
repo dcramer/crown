@@ -6,9 +6,10 @@
  * - a team road behind a front ridge that runs the map's width, cut by three gates the team shares;
  * - past the gates, the tithe fields: open harvest ground split by hedgerows, villages, the flank veins under lairs;
  * - the Tithe Barn hill at the very middle, a rich vein on each team's face of it.
- * Twist: the Harvest Peace (src/core/Truce.ts). The Tithe Wall closes the middle until the harvest is in.
+ * Twist: the Harvest Peace. The Tithe Wall closes the middle until the harvest is in, seven minutes, then comes
+ * down for good (src/core/Shifts.ts, 'truce'). Flyers were never party to it.
  */
-import type { GameMap } from './GameMap';
+import { Ground, N, type GameMap } from './GameMap';
 import { generateMany, type ManySpec } from './many';
 
 export const TITHEFIELDS: ManySpec = {
@@ -101,6 +102,21 @@ export const TITHEFIELDS: ManySpec = {
     [112, 156, 2],
   ],
   drift: 5,
+  after(map, t) {
+    // the Tithe Wall: six rows of rock right across the middle, rubble once the harvest is in (Shifts 'truce')
+    const tiles: number[] = [];
+    for (let z = N / 2 - 3; z < N / 2 + 3; z++)
+      for (let x = 1; x < N - 1; x++) {
+        const i = t.at(x, z);
+        const g = map.ground[i];
+        if (g === Ground.Water || g === Ground.Shallow || g === Ground.Cliff) continue;
+        map.ground[i] = Ground.Rock;
+        map.trees[i] = 0;
+        map.road[i] = 0;
+        tiles.push(i);
+      }
+    map.shifts.push({ kind: 'truce', tiles });
+  },
 };
 
 export function generateTithefields(map: GameMap, seed: number, sides: number, layout: number) {

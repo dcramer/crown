@@ -13,7 +13,8 @@ import { srand } from './rng';
 import { dhypot } from './dmath';
 import { Pedlar } from './Pedlar';
 import { Eel } from './Eel';
-import { Thaw } from './Thaw';
+import { Shifts } from './Shifts';
+import { Spill } from './Spill';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -25,8 +26,10 @@ export class Sites {
   readonly pedlar: Pedlar;
   /** The Sunder's eel, under the fords (Eel.ts). */
   readonly eel: Eel;
-  /** The Winterfold's mere, freezing by night (Thaw.ts); null on a map without one, undefined until the first tick. */
-  thaw: Thaw | null | undefined;
+  /** Ground that comes and goes (Shifts.ts: the Winterfold's mere, the March's tide); built on the first tick. */
+  shifts: Shifts | undefined;
+  /** The Hearthmouth's pit, spilling at nightfall (Spill.ts); null on a map without one, undefined until the first tick. */
+  spill: Spill | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
@@ -57,8 +60,9 @@ export class Sites {
     this.mendBridges();
     this.pedlar.tick();
     this.eel.tick();
-    if (this.thaw === undefined) this.thaw = this.g.map.ice.length ? new Thaw(this.g) : null;
-    this.thaw?.tick();
+    (this.shifts ??= new Shifts(this.g)).tick();
+    if (this.spill === undefined) this.spill = this.g.map.spill ? new Spill(this.g) : null;
+    this.spill?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 

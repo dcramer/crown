@@ -68,6 +68,9 @@ export const HEARTHMOUTH: ManySpec = {
     [...pol(104, -15), 2],
   ],
   drift: 3,
+  after(map) {
+    map.spill = { x: 128, z: 128, r: HEARTH.pit };
+  },
 };
 
 export function generateHearthmouth(map: GameMap, seed: number, sides: number, layout: number) {

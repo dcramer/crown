@@ -38,7 +38,6 @@ export const VALE: DuelSpec = {
     [198, 214, 6],
     [100, 92, 5],
   ],
-  start: [34, 212],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
     { c: [104, 160], rx: 10, rz: 9, ramps: [[112, 151], [96, 168]] },
@@ -46,7 +45,7 @@ export const VALE: DuelSpec = {
     { c: [24, 72], rx: 13, rz: 10, ramps: [[30, 82]] },
     { c: [176, 222], rx: 9, rz: 7, ramps: [[170, 229]] },
   ],
-  home: { vein: [37, 202], ley: [22, 198] },
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198] }],
   classic: {
     mines: [
       [72, 226, 40000, 8], // natural, below the east ramp

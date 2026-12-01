@@ -392,7 +392,9 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   for (let y = H - 1; y >= 0; y--)
     for (let x = 0; x < W; x++) {
       const v = beast.px[y * W + x];
-      if (v) out.set(x, foot - Math.round((foot - y) * 0.45), v);
+      // (0.6 of its standing height, not 0.45: crushed flatter, the head sank into the barrel and a dead horse
+      // read as half a horse)
+      if (v) out.set(x, foot - Math.round((foot - y) * 0.6), v);
     }
   const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)

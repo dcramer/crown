@@ -6,8 +6,9 @@
  * - four rivers run from a mere at the heart to the middle of each edge and quarter the map, each crossed by a
  *   bridge near the edge and a ford halfway in, so the corners next to yours are the foe's;
  * - marsh along the rivers and round the mere, a rich vein under a lair on each corner's shore of it.
- * Twist: the Wellwrights' Wheel (src/core/Wheel.ts), a swing bridge on a pier in the mere that joins one pair
- * of opposite corners at a time, turning a quarter at each bell.
+ * Twist: the Wellwrights' Wheel. A water-wheel on a pier in the mere still drives their sluices: at each bell it
+ * drains one causeway across the mere and floods the other, so it joins one pair of opposite corners at a time
+ * (src/core/Shifts.ts, 'sluice').
  */
 import { Ground, type GameMap } from './GameMap';
 import { generateMany, type ManySpec } from './many';
@@ -81,16 +82,31 @@ export const WHEELFEN: ManySpec = {
   ],
   drift: 4,
   after(map, t) {
-    // the pier at the heart and the Wheel's two spans, diagonal across the mere (all water until the first bell)
+    // the pier at the heart, and the two causeways across the mere on the diagonals, flooded until the first bell
+    // (Shifts 'sluice'). Which pair of corners the wheel joins first is the layout's draw.
     const c = 128,
-      r = WHEEL.mere + 3;
+      r = WHEEL.mere + 4;
+    const ways: number[][] = [[], []];
     for (let z = c - r; z < c + r; z++)
       for (let x = c - r; x < c + r; x++) {
         const dx = x + 0.5 - c,
           dz = z + 0.5 - c;
         const i = t.at(x, z);
-        if (dx * dx + dz * dz < WHEEL.pier * WHEEL.pier) map.ground[i] = Ground.Dirt;
+        if (dx * dx + dz * dz < WHEEL.pier * WHEEL.pier) {
+          map.ground[i] = Ground.Dirt;
+          continue;
+        }
+        const g = map.ground[i];
+        if (g !== Ground.Water && g !== Ground.Shallow) continue;
+        // across each diagonal: south-west to north-east (0), north-west to south-east (1)
+        if (Math.abs(dx + dz) * Math.SQRT1_2 < WHEEL.half) ways[0].push(i);
+        else if (Math.abs(dx - dz) * Math.SQRT1_2 < WHEEL.half) ways[1].push(i);
       }
+    const first = t.layout & 1;
+    ways.forEach((tiles, k) => {
+      for (const i of tiles) map.ground[i] = Ground.Water;
+      map.shifts.push({ kind: 'sluice', tiles, phase: k ^ first });
+    });
   },
 };
 

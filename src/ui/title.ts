@@ -67,6 +67,8 @@ export interface TitleHooks {
 
 const SEATS = Math.max(...MAPS.map((m) => m.max));
 const TEAMS = 4;
+/** Alliance ids for a team map's default sides, clear of seat indices and chosen teams. */
+const MAP_SIDE = 1000;
 const AI: Diff[] = ['easy', 'normal', 'hard'];
 const WHO: Who[] = [...AI, 'open', 'closed'];
 const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
@@ -209,7 +211,12 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 
   // ---- the seats
   const map = () => mapOf(setup.map);
-  const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
+  // on a team map (MapInfo.sides), a seat with no team plays for its share of the halls, in seat order
+  const alliance = (i: number) => {
+    if (seats[i].team) return TEAM_BASE + seats[i].team;
+    const m = map();
+    return m.sides ? MAP_SIDE + Math.floor((sideOf(i) * m.sides) / Math.max(1, playing().length)) : i;
+  };
   /** The seats that play, with their seat index (closed seats sit out). */
   const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
   /** The side a seat plays: its place among the seats that play. */
@@ -242,7 +249,8 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       row.querySelector<HTMLElement>('.chip')!.style.background = side < 0 ? 'transparent' : TEAM_CSS[side];
       setCycler(row, 'who', WHO_NAME[s.who], i > 0);
       setCycler(row, 'f', side < 0 ? '' : s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, side >= 0 && s.who !== 'open');
-      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : 'No team', side >= 0);
+      const own = m.sides && side >= 0 ? `Side <span class="num">${alliance(i) - MAP_SIDE + 1}</span>` : 'No team';
+      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : own, side >= 0);
     });
     $('.fe-cap').textContent = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;

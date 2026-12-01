@@ -37,9 +37,10 @@ const spots = await p.evaluate(() => {
   const s = m.starts[0];
   let ix = 0,
     iz = 0;
-  for (const i of m.ice) (ix += i % N), (iz += (i / N) | 0);
+  const ice = m.shifts.find((s) => s.kind === 'mere')?.tiles ?? [];
+  for (const i of ice) (ix += i % N), (iz += (i / N) | 0);
   const spots = { hall: { x: s.tx * 2 + 4, z: s.tz * 2 - 10 } };
-  if (m.ice.length) spots.mere = { x: (ix / m.ice.length) * 2, z: (iz / m.ice.length) * 2 };
+  if (ice.length) spots.mere = { x: (ix / ice.length) * 2, z: (iz / ice.length) * 2 };
   return spots;
 });
 console.log(`painted in ${Date.now() - t0} ms`);
