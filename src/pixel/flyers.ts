@@ -224,7 +224,10 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.line(20, cy, 25, cy - 4, k.body[1]);
     p.line(24, cy - 5, hx - 2, hy, k.body[2]);
     p.line(25, cy - 4, hx - 2, hy + 1, k.body[1]);
-    p.ellipse(hx, hy, 2.5, 1.8, k.head[2]);
+    // (a neck pixel bridging into the head, and the head a touch wider: the shrink took a column between
+    // them and, facing east, the head flew loose ahead of the drake)
+    p.rect(hx - 3, hy, 2, 2, k.body[2]);
+    p.ellipse(hx, hy, 3, 1.9, k.head[2]);
     p.set(hx - 1, hy - 1, k.head[3]);
     p.set(hx, hy - 1, INK);
     p.rect(hx + 2, hy, 2, 2, k.head[1]);
