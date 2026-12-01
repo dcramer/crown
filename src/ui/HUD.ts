@@ -5,10 +5,10 @@ import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, 
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
-import { glyph, portrait } from './icons';
+import { cmdIcon, glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
-import { pixelizeHud } from './pixelFont';
+import { pixelizeHud, pixelText } from './pixelFont';
 
 interface Cmd {
   icon: string;
@@ -107,8 +107,8 @@ export class HUD {
       this.cardBtns.push(b);
       this.card.appendChild(b);
     }
-    this.card.appendChild(this.prodEl);
-    con.append(h('div', 'crest', `<span>${FACTIONS[faction].name}</span>`), mmFrame, this.info, this.card);
+    // the production list shares the info panel's cell (shown only while nothing is selected)
+    con.append(mmFrame, this.info, this.prodEl, this.card);
     this.root.appendChild(con);
 
     // top bar
@@ -196,7 +196,7 @@ export class HUD {
         const d = UNITS[uk];
         const missing = p.missing(d.requires);
         out[i++] = {
-          icon: portrait('unit', uk, f, g.localTeam),
+          icon: cmdIcon('unit', uk, f, g.localTeam),
           title: `Train ${unitName(f, uk, p.researched)}`,
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
@@ -227,7 +227,7 @@ export class HUD {
         const d = BUILDINGS[uk];
         const missing = p.missing(d.requires);
         out[i++] = {
-          icon: portrait('building', uk, f, g.localTeam),
+          icon: cmdIcon('building', uk, f, g.localTeam),
           title: `Upgrade to ${BUILDING_NAMES[f][uk]}`,
           key: hotkeyFor(BUILDING_NAMES[f][uk], out),
           cost: d.cost,
@@ -250,7 +250,7 @@ export class HUD {
         const d = BUILDINGS[k];
         const missing = p.missing(d.requires);
         out[i] = {
-          icon: k === 'wall' ? glyph('wall') : portrait('building', k, f, g.localTeam),
+          icon: k === 'wall' ? glyph('wall') : cmdIcon('building', k, f, g.localTeam),
           title: `Build ${BUILDING_NAMES[f][k]}`,
           key: hotkeyFor(BUILDING_NAMES[f][k], out),
           cost: d.cost,
@@ -287,7 +287,7 @@ export class HUD {
       if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => units.forEach((w) => w.carry && w.command({ type: 'return' })) };
       const d = BUILDINGS.oilrig;
       const missing = p.missing(d.requires);
-      out[6] = { icon: portrait('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
+      out[6] = { icon: cmdIcon('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
@@ -358,19 +358,20 @@ export class HUD {
     const idle = !g.selection.some((e) => !e.dead);
     const allJobs = idle ? this.me.buildings.filter((b) => !b.dead && (b.queue.length || !b.built)) : [];
     // two rows fit the lower bar; the rest are summarised so the list never runs into the frame
-    const jobs = allJobs.slice(0, 2);
+    const jobs = allJobs.slice(0, 3);
     const more = allJobs.length - jobs.length;
     const key = more + ':' + jobs.map((b) => `${b.id}:${b.queue[0]?.key ?? 'site'}:${Math.floor((b.queue[0]?.progress ?? b.progress) * 20)}`).join('|') + idle;
     if (key === this.prodKey) return;
     this.prodKey = key;
     // no empty "town is idle" box: the panel only appears when something is being made
     this.prodEl.style.display = idle && jobs.length ? '' : 'none';
+    this.info.classList.toggle('with-prod', idle && jobs.length > 0);
     if (!idle || !jobs.length) return;
     const f = this.me.faction;
-    this.prodEl.innerHTML = `<div class="prod-title">${jobs.length ? 'In production' : 'Your town is idle'}</div>${jobs
+    this.prodEl.innerHTML = `<div class="prod-title">In production</div>${jobs
       .map((b) => {
         const q = b.queue[0];
-        const icon = !b.built ? portrait('building', b.key, f, g.localTeam) : q.kind === 'unit' ? portrait('unit', q.key, f, g.localTeam) : q.kind === 'upgrade' ? portrait('building', q.key, f, g.localTeam) : glyph(researchGlyph(q.key as ResearchKey, f));
+        const icon = !b.built ? cmdIcon('building', b.key, f, g.localTeam, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, g.localTeam, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, g.localTeam, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
         const p = !b.built ? b.progress : q.progress;
         const label = !b.built ? b.name : q.kind === 'unit' ? unitName(f, q.key as UnitKey, this.me.researched) : q.kind === 'upgrade' ? BUILDING_NAMES[f][q.key as BuildingKey] : RESEARCH_NAMES[f][q.key as ResearchKey];
         return `<div class="prod" data-id="${b.id}"><img src="${icon}"/><div><small>${label}${b.queue.length > 1 ? ` +${b.queue.length - 1}` : ''}</small><div class="bar prog-bar"><i style="width:${p * 100}%"></i></div></div></div>`;
@@ -444,12 +445,11 @@ export class HUD {
         return;
       }
       this.infoKey = key;
-      this.info.innerHTML = `<div class="info-empty"><img class="idle-art" src="${portrait('building', p.faction === 'crown' ? 'castle' : 'hall', p.faction, g.localTeam)}"/><div class="emblem ${p.faction}"></div>
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
         <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b></div>
         <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
-          .map(([k, n]) => `<span><img src="${portrait('unit', k, p.faction, g.localTeam)}"/>${n}</span>`)
-          .join('')}</div>
-        <small class="hint">Select a unit or building to command it</small></div>`;
+          .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, 'sm')}"/><b>${n}</b></span>`)
+          .join('')}</div></div>`;
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);
@@ -458,11 +458,11 @@ export class HUD {
     this.infoKey = key;
     const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
     if (sel.length > 12) return this.renderGroups(sel);
-    this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi-kinds">${kinds.map(([n, c]) => `<span>${c} ${n}</span>`).join('')}</div><div class="multi">${sel
+    this.info.innerHTML = `<div class="multi-head">${sel.length} selected<span class="multi-kinds">${kinds.map(([n, c]) => `${c} ${n}`).join(', ')}</span></div><div class="multi">${sel
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
-        return `<div class="chip" data-id="${e.id}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -490,7 +490,7 @@ export class HUD {
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
-        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
@@ -506,30 +506,33 @@ export class HUD {
     const g = this.game;
     const own = e.team === g.localTeam;
     const hpF = e.hp / e.maxHp;
-    let img: string, extra = '';
+    // `extra` goes under the name (stats, blurb); `side` is the right-hand column (progress, queue, mana, cargo)
+    let img: string,
+      extra = '',
+      side = '';
     if (e instanceof Unit) {
-      img = portrait('unit', e.key, e.faction, e.team as 0 | 1 | 2);
+      img = cmdIcon('unit', e.key, e.faction, e.team as 0 | 1 | 2, 'xl');
       const s = e.stats;
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
         extra += `<div class="stats"><span>Armor <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
       }
-      if (e.maxMana) extra += `<div class="mana"><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div><small>Mana ${Math.floor(e.mana)}</small></div>`;
-      if (e.carry && own) extra += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
-      if (e.key === 'transport') extra += `<div class="cargo">${e.passengers.map((p) => `<img src="${portrait('unit', p.key, p.faction, p.team as 0 | 1)}"/>`).join('') || '<small>Empty</small>'}</div>`;
-      if (e.bloodrageUntil > g.time) extra += `<div class="buff">Bloodrage!</div>`;
+      if (e.maxMana) side += `<div class="mana"><small>Mana ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
+      if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
+      if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
+      if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
     } else {
       const b = e as Building;
-      img = portrait('building', b.key, b.faction, b.team as 0 | 1 | 2);
-      if (b.key === 'goldmine') extra += `<div class="carry">Gold left <b>${b.gold.toLocaleString()}</b> <i>${RES_ICON.gold}</i></div>`;
-      else if (b.key === 'oilpatch') extra += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
-      else if (!b.built) extra += `<div class="prog"><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div><small>Under construction ${Math.floor(b.progress * 100)}%</small></div>`;
+      img = cmdIcon('building', b.key, b.faction, b.team as 0 | 1 | 2, 'xl');
+      if (b.key === 'goldmine') side += `<div class="carry">Gold left <b>${b.gold.toLocaleString()}</b> <i>${RES_ICON.gold}</i></div>`;
+      else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
+      else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (own && b.queue.length) {
         const q = b.queue[0];
         const label = q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
-        extra += `<div class="prog"><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div><small>${label}</small></div><div class="queue">${b.queue
-          .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? portrait('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? portrait('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
+        side += `<div class="prog"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
+          .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, 'sm') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, 'sm') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
       if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
@@ -537,11 +540,11 @@ export class HUD {
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Workers carry gold from here to your hall.' : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
-    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}`;
+    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
     const owner = e.team === 2 ? 'Neutral' : FACTIONS[g.players[e.team].faction].name;
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}</div><div class="owner">${owner}</div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}</div></div>${extra}`;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}</div><div class="owner">${owner}</div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
         (e as Building).cancelQueue(Number(im.dataset.i));
@@ -696,12 +699,8 @@ export class HUD {
         ctx.fillRect(s.x - w / 2, s.y + 5, (w * e.mana) / e.maxMana, 2);
       }
       if (e === this.input.hovered && !e.selected) {
-        ctx.font = '600 13px "Alegreya Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000';
-        ctx.fillText(e.name, s.x + 1, s.y - 5);
-        ctx.fillStyle = e.team === g.localTeam ? '#e8f4ff' : e.team === 2 ? '#fff3c0' : '#ffc0b0';
-        ctx.fillText(e.name, s.x, s.y - 6);
+        const label = pixelImage(e.name, e.team === g.localTeam ? '#e8f4ff' : e.team === 2 ? '#fff3c0' : '#ffc0b0');
+        if (label.complete) ctx.drawImage(label, Math.round(s.x - label.width / 2), Math.round(s.y - label.height - 4));
       }
     }
     const b = this.input.ownBuilding();
@@ -853,7 +852,7 @@ export class HUD {
     const el = h('div', 'modal help hidden');
     el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
       <div><h3>Command</h3><dl>
-      <dt>Left click / drag</dt><dd>Select (up to 9 units)</dd>
+      <dt>Left click / drag</dt><dd>Select units</dd>
       <dt>Double click</dt><dd>Select all of a type on screen</dd>
       <dt>Right click</dt><dd>Move, attack, mine gold, chop trees, repair, board ships</dd>
       <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
@@ -862,6 +861,7 @@ export class HUD {
       <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
       <div><h3>Economy</h3><p>Workers mine <em>gold</em> and fell trees for <em>lumber</em>, returning loads to your hall (or a sawmill). Oil barges haul <em>oil</em> from platforms built on offshore seeps back to a shipyard.</p>
       <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
+      <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker.</p></div></div>
       <button class="close">Close</button></div>`;
     el.querySelector<HTMLButtonElement>('.close')!.onclick = () => el.classList.add('hidden');
@@ -984,6 +984,20 @@ function panelTexture(f: 'crown' | 'horn') {
     }
   }
   return c.toDataURL();
+}
+
+/** Pixel-font labels for the overlay canvas, decoded once. */
+const labelImgs = new Map<string, HTMLImageElement>();
+function pixelImage(text: string, color: string) {
+  const k = text + color;
+  let im = labelImgs.get(k);
+  if (!im) {
+    const t = pixelText(text, color, 2);
+    im = new Image(t.w, t.h);
+    im.src = t.url;
+    labelImgs.set(k, im);
+  }
+  return im;
 }
 
 function hpColor(f: number) {
