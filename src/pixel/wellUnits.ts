@@ -80,7 +80,7 @@ export const TENDER: FigureSpec = {
 export const PIER_GUARD: FigureSpec = {
   build: 'stout',
   // (the slab in pale dressed limestone: in the body's own stone it vanished into him)
-  mats: { h: STONE, v: VERDI, o: GLOW, t: R.team, s: STONE, l: STONE, b: VERDI, w: [0x8a8676, 0xa8a492, 0xc4bfaa, 0xd8d3be], d: BRONZE },
+  mats: { h: STONE, v: VERDI, o: GLOW, t: R.team, s: STONE, l: STONE, b: VERDI, w: STONE, p: [0x8a8676, 0xa8a492, 0xc4bfaa, 0xd8d3be], d: BRONZE },
   head: wroughtHead,
   torso: {
     down: P(5, 0, 'vvhhhhhhvv', 'hhtttttthh', 'hhtttttthh', 'vhtttttthv', 'hhhhhhhhhh', '.vvvvvvvv.'),
@@ -91,8 +91,10 @@ export const PIER_GUARD: FigureSpec = {
   weapon: maul,
   // a slab of dressed stone taller than its torso: the line that doesn't move
   shield: {
-    front: P(3, 1, 'vvvvvvv', 'vwwwwwv', 'vwwtwwv', 'vwtttwv', 'vwwtwwv', 'vwwwwwv', 'vwwwwwv', 'vwwwwwv', '.vvvvv.'),
-    side: P(1, 1, 'vv', 'wv', 'wv', 'tv', 'wv', 'wv', 'wv', 'wv', '.v'),
+    // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
+    // the thing a blind test saw, a mace, and the slab was lost)
+    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
+    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', '.v'),
   },
 };
 
@@ -159,6 +161,8 @@ export const BURST_CISTERN: FigureSpec = {
   // (a plain stone jar, its hoops in the jar's own stone: banded, it was the Lionguard's powder keg)
   mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], u: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], f: AETH, g: VERDI, o: GLOW },
   head: wroughtHead,
+  // (empty-handed: the sapper's banded keg in its hands read as the Lionguard's powder keg)
+  weapon: undefined,
   // its own stone jar on the back, a seam of raw aether glowing round it (it carried the sapper's banded keg:
   // a blind test read it as the Pier Guard and the Drawer)
   pack: { down: P(-1, 10, ...CISTERN_JAR), side: P(8, 10, ...CISTERN_JAR), up: P(7, 10, ...CISTERN_JAR) },
