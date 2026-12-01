@@ -81,8 +81,9 @@ export class RimePlan {
   train(b: Building, spare: number, wave: number) {
     const p = this.player;
     const has = (k: string) => p.units.filter((u) => !u.dead && u.key === k).length + p.buildings.reduce((n, x) => n + x.queue.filter((q) => q.key === k).length, 0);
-    if (has('wearer') < Math.min(3, 1 + Math.floor(wave / 3)) && spare > 1100 && p.oil >= 60) b.enqueue('unit', 'wearer');
-    else if (has('siege') < 2 + Math.floor(wave / 2) && spare > 700) b.enqueue('unit', 'siege');
+    // Wearers carry the rime under a wave; Maws eat what it reaches
+    if (has('wearer') < Math.min(3, 1 + Math.floor(wave / 2)) && spare > 1000) b.enqueue('unit', 'wearer');
+    else if (has('siege') < Math.min(8, 3 + wave) && spare > 700) b.enqueue('unit', 'siege');
     else if (has('scout') < 1 && spare > 500) b.enqueue('unit', 'scout');
   }
 

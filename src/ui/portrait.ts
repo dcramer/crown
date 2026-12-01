@@ -8,12 +8,12 @@
 import { crop, upscale } from './fine';
 import { unitFrames } from '../pixel/sprites';
 import { unitBust } from '../pixel/busts';
-import { TEAM_CSS, grade } from '../pixel/palette';
+import { TEAM_CSS } from '../pixel/palette';
 import type { Faction, UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
-import { cmdIcon } from './icons';
+import { cmdIcon, gradeCanvas } from './icons';
 
 const W = 112,
   H = 104;
@@ -30,20 +30,6 @@ interface Cut {
 
 const cuts = new Map<string, Cut | null>();
 const LOOK = [0, 1, 7];
-
-function gradeCanvas(c: HTMLCanvasElement) {
-  const ctx = c.getContext('2d')!;
-  const id = ctx.getImageData(0, 0, c.width, c.height);
-  const d = id.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue;
-    const [r, g, b] = grade(d[i], d[i + 1], d[i + 2]);
-    d[i] = r;
-    d[i + 1] = g;
-    d[i + 2] = b;
-  }
-  ctx.putImageData(id, 0, 0);
-}
 
 /** Cut a unit's south-ish facings (idle, walk, attack) to one shared box at the portrait's scale. */
 function cutUnit(f: Faction, k: UnitKey, team: number): Cut | null {

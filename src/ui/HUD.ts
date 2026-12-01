@@ -6,7 +6,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, researchCost, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -16,6 +16,7 @@ import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph } from './icons';
 import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
 import { scale2x } from './fine';
+import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
@@ -297,7 +298,7 @@ export class HUD {
           icon: glyph(researchGlyph(rk, f), rk.endsWith('2') ? 2 : 1),
           title: `Research ${RESEARCH_NAMES[f][rk]}`,
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
-          cost: researchCost(f, rk),
+          cost: r.cost,
           desc: researchDesc(rk),
           enabled: missing.length === 0 && room === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
@@ -1035,6 +1036,28 @@ export class HUD {
 
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
+  /**
+   * Free Companies ranks over every ranked sellsword in view: little coin stamps, not chevrons, since
+   * their ranks are counted in shares of the take. One coin per rank, struck in that rank's metal.
+   */
+  private drawRanks(ctx: CanvasRenderingContext2D, p: THREE.Vector3) {
+    const g = this.game;
+    const f = g.rig.focus,
+      v = g.renderer.viewSize;
+    for (const e of g.spatial.near(f.x, f.z, Math.hypot(v.w, v.h) * 0.6 + 2)) {
+      if (!(e instanceof Unit) || !e.rank || e.dead || e.hidden || !e.model.root.visible) continue;
+      p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
+      const s = this.input.toScreen(p);
+      if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
+      const coin = rankCoin(e.rank);
+      const n = e.rank,
+        step = coin.width + 1;
+      const x0 = Math.round(s.x - (n * step - 1) / 2),
+        y0 = Math.round(s.y - 6 - coin.height);
+      for (let i = 0; i < n; i++) ctx.drawImage(coin, x0 + i * step, y0);
+    }
+  }
+
   private drawOverlay() {
     const g = this.game;
     const ctx = this.octx;
@@ -1101,6 +1124,7 @@ export class HUD {
         ctx.fillText(e.name, Math.round(s.x), Math.round(s.y - 4));
       }
     }
+    this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
     const b = this.input.ownBuilding();
     if (b?.rally) {
@@ -1602,6 +1626,22 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+}
+
+/** A 9×9 coin stamp per rank (Iron, Bronze, Silver, Gold): an ink rim, the metal with a lit edge, a dot struck in the middle. */
+const COINS: HTMLCanvasElement[] = [];
+function rankCoin(rank: number) {
+  if (COINS[rank]) return COINS[rank];
+  const metal = [0, 0x8a8a84, 0xa0703c, 0xb8b8b2, 0xc8a048][rank] ?? 0xc8a048;
+  const p = new Pix(9, 9);
+  p.ellipse(4.5, 4.5, 4.5, 4.5, 0x0c0a08);
+  p.ellipse(4.5, 4.5, 3.5, 3.5, metal);
+  // the lit upper-left of the rim and the shade below, then the struck dot
+  const lift = (c: number, k: number) => ((Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k)) >>> 0;
+  for (const [x, y] of [[3, 1], [4, 1], [2, 2], [1, 3], [1, 4]]) p.set(x, y, lift(metal, 1.35));
+  for (const [x, y] of [[7, 4], [7, 5], [6, 6], [5, 7], [4, 7]]) p.set(x, y, lift(metal, 0.62));
+  p.set(4, 4, lift(metal, 0.45));
+  return (COINS[rank] = p.toCanvas());
 }
 
 /** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
