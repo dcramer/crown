@@ -438,10 +438,13 @@ export const MAGUS: FigureSpec = {
 };
 
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
+// a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
+// sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
+const KEG = ['..f.f..', '...f...', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
-  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
-  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'uvvvu..', 'vvvvv..', 'uvvvu..', 'vvvvv..'),
-  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
+  down: P(3, 10, ...KEG),
+  side: P(8, 10, ...KEG),
+  up: P(3, 10, ...KEG),
 };
 export const SAPPER: FigureSpec = {
   build: 'stout',
