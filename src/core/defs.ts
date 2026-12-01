@@ -474,15 +474,15 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
-    melee: { hp: 70, speed: 1.3 },
+    melee: { hp: 75, speed: 1.3 },
     cavalry: { hp: 100, speed: 1.95 },
-    siege: { range: 9, speed: 0.65 },
+    siege: { speed: 0.65 },
   },
   // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
   horn: {
-    melee: { armor: 1, time: 16 * T },
-    ranged: { hp: 45, range: 3, piercing: 7 },
-    cavalry: { hp: 105, armor: 3 },
+    melee: { armor: 1, time: 18 * T, armourClass: 'light' },
+    ranged: { hp: 45, range: 3 },
+    cavalry: { armor: 3 },
     siege: { range: 7, splash: 1.6 },
   },
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
@@ -555,12 +555,12 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     // the Coping Wall carries power like a conduit
     wall: { hp: 110, cost: C(100) },
   },
-  // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 30% less
+  // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 22% less
   coin: {
-    hall: { tax: 5.6, trains: ['worker', 'captain'] },
-    keep: { tax: 5.6, trains: ['worker', 'captain'] },
-    castle: { tax: 5.6, trains: ['worker', 'captain'] },
-    mineworks: { yields: { gold: 4.9 }, crewYield: { gold: 2.8 } },
+    hall: { tax: 6.24, trains: ['worker', 'captain'] },
+    keep: { tax: 6.24, trains: ['worker', 'captain'] },
+    castle: { tax: 6.24, trains: ['worker', 'captain'] },
+    mineworks: { yields: { gold: 5.46 }, crewYield: { gold: 3.12 } },
     barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege', 'lairbreaker', 'warg', 'troll'] },
     // the Watch Wagon: an arrow tower from the start, no upgrades
     tower: { hp: 200, armor: 10, cost: C(650), time: 25 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(4, 10, 6, 1.2, 'arrow', true) },

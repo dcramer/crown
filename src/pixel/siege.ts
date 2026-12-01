@@ -8,7 +8,7 @@ import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import { Pix } from './Pix';
 import { turned } from './flyers';
 import { ASH } from './dollUnits';
-import { flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
 export type SiegeKind = 'mangonel' | 'skullflinger';
@@ -253,12 +253,21 @@ function chassis(f: Sketch, H: boolean, skein: number) {
   }
 }
 
-/** A-frame of two leaning posts and a crossbar whose top is at row `top`. */
+/**
+ * The Lionguard's A-frame of two leaning posts and a crossbar whose top is at row `top`; the Tuskborn's
+ * a single forked log, tusk-tipped, the sling slung in the fork (two A-frames head-on were one engine).
+ */
 function aFrame(f: Sketch, H: boolean, base: number, top: number) {
+  if (H) {
+    f.fill(15, top + 4, 2, base - top - 4, 'd');
+    f.line(15, top + 4, 11, top, 'd', 2).line(16, top + 4, 20, top, 'd', 2);
+    f.dot(10, top - 1, 'n').dot(21, top - 1, 'n').dot(11, top - 1, 'n').dot(20, top - 1, 'n');
+    f.fill(14, top + 6, 4, 1, 'b').fill(14, top + 9, 4, 1, 'b');
+    return;
+  }
   f.line(10, base, 13, top + 1, 'd', 2).line(21, base, 18, top + 1, 'd', 2);
   f.fill(12, top, 8, 2, 'd');
-  if (H) f.stamp(11, top, ['e', 'e']).stamp(20, top, ['e', 'e']).fill(14, top, 1, 2, 'b').fill(17, top, 1, 2, 'b');
-  else f.fill(12, top, 1, 2, 'i').fill(19, top, 1, 2, 'i').fill(14, top + 1, 4, 1, 'b');
+  f.fill(12, top, 1, 2, 'i').fill(19, top, 1, 2, 'i').fill(14, top + 1, 4, 1, 'b');
 }
 
 function banner(f: Sketch, H: boolean, x: number, y: number, left: boolean) {
@@ -361,6 +370,22 @@ function jolt(p: Pix): Pix {
   return q;
 }
 
+/** The whole engine a pixel higher: the sledge heaved over a ridge, the other half of its lurch. */
+function heave(p: Pix): Pix {
+  const q = new Pix(p.w, p.h);
+  for (let y = 1; y < p.h; y++) for (let x = 0; x < p.w; x++) q.px[(y - 1) * p.w + x] = p.px[y * p.w + x];
+  return q;
+}
+
+/** Two puffs of dust at the runners' heels (the sledge's walk beat). */
+function dust(p: Pix, i: number): Pix {
+  const q = p.clone();
+  const x = i === 1 ? 2 : 4;
+  q.set(x, 28, 0x8e7a5a);
+  q.set(x + 2, 29, 0x6a5a42);
+  return q;
+}
+
 function draw(kind: SiegeKind, view: View, wheel: number, arm: number): Pix {
   const st = STYLE[kind];
   return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render({ flat: true });
@@ -383,7 +408,8 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
       for (let i = 0; i < s.n; i++) {
         if (s.action === 'idle') row.push(fx(draw(kind, view, 0, 0)));
         // the wheels turn between frames, and the frame jolts a pixel on the second turn (a two-frame toggle)
-        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : draw(kind, view, i % 2, 0)));
+        // (the sledge has no wheels to turn: it kicks up dust behind its runners on the other beats)
+        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : kind === 'skullflinger' && i % 2 ? dust(i === 1 ? heave(draw(kind, view, 0, 0)) : draw(kind, view, 0, 0), i) : draw(kind, view, i % 2, 0)));
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 1][i])));
         else {
           // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a
@@ -391,7 +417,7 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
           const body = fx(i === 0 ? draw(kind, view, 0, 0) : draw(kind, 'side', 0, 3));
           // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
           // the wreck stays scorched timber, not a black hole (at 0.6, through the grade, it went solid black)
-          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
+          row.push(i === 0 ? tint(buckle(body, 0.85), 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
         }
       }
     frames.push(row);

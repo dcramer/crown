@@ -12,7 +12,7 @@
 import type { Faction } from '../core/defs';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint } from './mw';
 import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
@@ -232,20 +232,19 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
-  // the sellsword's kit: a bedroll strapped behind the saddle and a crossbow slung across him (the same
-  // drake as the Tuskborn's otherwise), then his string of old sides' pennants over the wing
+  // the sellsword's kit: a bedroll behind the saddle, a crossbow slung across him, saddlebags hanging under
+  // the belly, and his old sides' pennants on a tall pole standing up behind him (trailing back over the
+  // wing, they left the Ember Drake's outline; up on a pole they're his)
   if (f === 'coin') {
     p.rect(10, cy - 5, 3, 2, R.cloth[2]);
     p.set(10, cy - 5, R.cloth[3]);
     p.line(13, cy - 9, 18, cy - 5, R.wood[2]);
     p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
+    p.rect(12, cy + 3, 3, 3, R.leather[1]);
+    p.rect(16, cy + 3, 2, 3, R.leather[2]);
     const sway = [0, 1, 0, -1][beat];
-    p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
-    PATCHES.forEach((c, i) => {
-      const x = 10 - i * 3,
-        y = Math.round(cy - 5 - ((13 - x) * (4 - sway)) / 11);
-      p.rect(x - 1, y + 1, 2, 2, c);
-    });
+    p.line(11, cy - 5, 11, cy - 15, R.wood[1]);
+    PATCHES.forEach((c, i) => p.rect(8 + sway * (i & 1), cy - 15 + i * 3, 3, 2, c));
   }
   p.outline(INK);
   return p;
@@ -431,7 +430,13 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
         if (s.action === 'idle') row.push(hover);
         else if (s.action === 'walk') row.push(draw(i % 4));
         else if (s.action === 'attack') row.push(draw([1, 0, 2, 2][i], [0, 0, 2, 1][i]));
-        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2, true));
+        // struck: it tips nose-down and drops, then crashes
+        else {
+          // (the frame is already mirrored for the left facings, so the nose dips the other way)
+          const b = buckle(hover, 0.8);
+          const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true));
+        }
       }
     frames.push(row);
   }
