@@ -257,10 +257,10 @@ church.
 
 | God | Domain | Who follows | In game |
 |---|---|---|---|
-| **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Holy Light. |
+| **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Sun's Mercy. |
 | **Saint Wenna of the Wick** (a saint of Aurel) | Lanterns, travellers, the lost, nights on watch. | Lionguard soldiers and anyone on a road at night. | Lanterns *(planned)*. |
 | **Ghura, the Red Mother** | Blood, kin, hunger, birth, the war-drum. | The Tuskborn. | Altar of Blood, Blood Oath, Bloodrage, Bloodsworn Riders. |
-| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Plague Swarm, necromancy *(planned)*. |
+| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Kesk's Flies, necromancy *(planned)*. |
 | **Orm, the Tally** | Measures, coin, mines, contracts, tithes. | Merchants, miners, villages, lairbreakers. Both peoples pay his priests, and grumble. | Gold, tribute, mine works. |
 | **Thurl, the Warden of the Sky** | Storms, the sky-skin, thunder. | Sailors, shepherds, anyone caught outside. | Ley storms. |
 | **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight: Thornwild move and see further at dusk and dawn. |
@@ -404,7 +404,8 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
   monsters, and two invasions by keeping their heads down. Magi use them as the default shape for
-  Polymorph because a sheep is the cheapest shape aether can hold.
+  Shepherding (the spell everyone else calls polymorph) because a sheep is the cheapest shape aether
+  can hold.
 
 ---
 

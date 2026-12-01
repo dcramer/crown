@@ -4,8 +4,9 @@ How in-game text should sound: unit voice lines, notifications, tooltips, menus 
 manual. The world is in [WORLD.md](WORLD.md), the words are in [GLOSSARY.md](GLOSSARY.md), and
 each people's voice is in its own file.
 
-This is a proposal. Nothing here has been applied to the code; the rewrites in §6 are ready for
-the gameplay sessions to paste in.
+The rewrites in §6 and the manual in §7 have been applied to the game; [STORY.md](STORY.md) has the
+final copy and [NAMES.md](NAMES.md) every name. Voice lines still play their old recorded clips until
+they are re-recorded.
 
 ---
 
@@ -115,7 +116,7 @@ done." (both already in the game) are the model: blunt, complete and a little om
 - **Numbers:** digits for every game value ("500 gold", "30 seconds", "four workers" is fine in
   prose but "4 supply" on a stat). Thousands get a comma: "2,000 gold".
 - **Capitals:** proper names of units, buildings, spells and research are Title Case ("Mine
-  Works", "Holy Light"). Generic references are lower case ("your mine works", "a ley well",
+  Works", "Sun's Mercy"). Generic references are lower case ("your mine works", "a ley well",
   "aether"). Always capitalise the Vale, the Lionguard, the Tuskborn, the Thornwild.
 - **Resources** are always lower case in running text: gold, aether, supply.
 - **Time:** "for three minutes", "in a minute", "until dawn". Seconds as digits ("30 seconds").

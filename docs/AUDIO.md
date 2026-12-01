@@ -7,6 +7,7 @@ All audio is procedural WebAudio, apart from the recorded faction voice clips in
 | `Sound.ts` | Public API (`init`, `play`, `voice`, `update`), the mixer chain, the SFX recipes and the voice handling |
 | `synth.ts` | Building blocks: white, pink and brown noise, noise hits, tones, struck-metal rings, formant grunts |
 | `music.ts` | `Score`: the adaptive, faction-themed score and the victory and defeat stingers |
+| `calls.ts` | Wordless unit calls for a faction with no recorded voice pack |
 | `ambience.ts` | `Ambience`: wind, water, fire, critters and the crowd-of-battle bed |
 | `scene.ts` | `readScene`: reads the game around the camera into an `AudioScene` four times a second |
 
@@ -116,4 +117,5 @@ At night (`game.light` → 0) the score changes:
 
   Fifty workers finishing in one frame speak once. A box-select of 50 units already speaks for one unit, and the throttle stops repeated clicks from stacking.
 - **Priority.** A line never cuts off a more important line that is still playing. The order is `attacked` > `lowFood` > `ready`/`built` > `ack` > `select`/`workDone`.
-- **Fallback.** A throttled call still counts as handled, so the speech-synthesis fallback doesn't speak instead.
+- **No speech synthesis, ever.** The browser's text-to-speech fallback is gone. A faction with a recorded pack in `public/voices/manifest.json` uses its clips. While those clips are still loading, the faction stays silent.
+- **Wordless calls.** A faction with no pack (today the Thornwild) uses calls from `src/audio/calls.ts`: wooden pipe phrases, knocks, leaf rustles and a carved horn. Each kind has 2–5 phrasings, picked by the same shuffled, no-repeat bag and the same throttle as the clips. The Thornwild lines in `VOICE.wild` (`src/core/defs.ts`) remain as the script for recording a real pack; drop the clips into the manifest and they replace the calls.

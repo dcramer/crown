@@ -391,28 +391,28 @@ export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
   wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak' },
 };
 
-export const RANGER_NAMES: Record<Faction, string> = { crown: 'Warden', horn: 'Trapper', wild: 'Glade Stalker' };
+export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker' };
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
-  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Stones', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
-  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: 'Bowyer’s Glade', smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
+  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
-  crown: { melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armor', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: 'Warden Training', siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Blizzard', spell3: 'Polymorph', paladin: 'Paladin Order' },
-  horn: { melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armor', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: 'Plague Swarm', paladin: 'Blood Oath' },
+  crown: { melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  horn: { melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
   wild: { melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
 };
 
 export const SPELL_NAMES: Record<SpellKey, string> = {
-  fireball: 'Fireball',
-  blizzard: 'Blizzard',
-  polymorph: 'Polymorph',
+  fireball: "Ashby's Fire",
+  blizzard: 'Frostfall',
+  polymorph: 'Shepherding',
   hexbolt: 'Hex Bolt',
   bloodrage: 'Bloodrage',
-  plague: 'Plague Swarm',
-  heal: 'Holy Light',
+  plague: "Kesk's Flies",
+  heal: "Sun's Mercy",
   runes: 'Rune Trap',
   entangle: 'Entangle',
   thicket: 'Thicket',
@@ -421,14 +421,14 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
 };
 
 export const SPELL_DESC: Record<SpellKey, string> = {
-  fireball: 'Hurls an exploding ball of fire.',
+  fireball: "The Arcanum's standard fireball, as Provost Ashby wrote it down: it bursts and burns all near it.",
   blizzard: 'Calls down shards of ice over an area.',
-  polymorph: 'Turns an enemy into a harmless sheep.',
-  hexbolt: 'A bolt of dark magic that withers its target.',
-  bloodrage: 'Doubles an ally’s damage and speeds it for a time.',
-  plague: 'A cloud of stinging flies that wounds all within it.',
+  polymorph: 'Turns an enemy into a sheep: the cheapest shape aether can hold.',
+  hexbolt: "A bolt of Kesk's magic that withers its target.",
+  bloodrage: 'Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time.',
+  plague: 'Kesk sends his flies: a stinging cloud that wounds all within it.',
   heal: 'Restores 40 health to an ally and 25 to up to four wounded allies beside it.',
-  runes: 'Lays hidden runes that explode beneath enemies.',
+  runes: 'Lays hidden runes that burst beneath enemies.',
   entangle: 'Roots burst from the ground and hold every foe in the area for four seconds.',
   thicket: 'Grows a wall of thorns that blocks a path or a bridge for half a minute.',
   wildgrowth: 'Green light mends every ally in the area over six seconds.',
@@ -437,45 +437,45 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 
 export const UNIT_DESC: Record<UnitKey, string> = {
   worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield.',
-  melee: 'Sturdy front-line infantry.',
-  ranged: 'Strikes from afar. Can hit flying units.',
-  cavalry: 'Fast, heavily armoured cavalry.',
-  siege: 'Devastating against buildings. Cannot hit air.',
-  caster: 'Wields spells. Requires mana.',
-  air: 'Flies over terrain. Breathes fire.',
+  melee: 'Sturdy front-line infantry. Holds the line so others can kill.',
+  ranged: 'Strikes from afar, and can hit fliers.',
+  cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
+  siege: 'Wrecks buildings from long range. Cannot hit fliers.',
+  caster: 'Spends aether on battle-spells. Fragile.',
+  air: 'Flies over everything. Breathes fire.',
   tanker: 'Builds oil platforms and hauls oil.',
   destroyer: 'Fast warship. Can hit flying units.',
   transport: 'Carries up to six land units across water.',
   battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
-  sapper: 'Carries a powder keg. Explodes, wrecking walls and buildings.',
-  scout: 'Fast unarmed flyer. Spots hidden submarines.',
+  sapper: 'Bursts against the enemy, wrecking walls and buildings. Single use.',
+  scout: 'Fast unarmed flier. Sees what hides.',
   submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
-  wagon: 'Carries a village’s tribute to the nearest hall. Easy prey for raiders.',
-  troll: 'A hulking brute guarding its lair. Hits hard, heals nothing.',
-  warg: 'A swift hunting beast that runs with the trolls.',
-  warden: 'Hero. Wakes the trees around her to fight. Only one may walk the land.',
-  treant: 'A tree woken to fight. Returns to sleep after thirty seconds.',
+  wagon: "Carries a village's tribute to the nearest hall. Easy prey for raiders.",
+  troll: 'Hill earth and old blood, risen to guard a lair. Hits hard, heals nothing.',
+  warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
+  warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
+  treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
 };
 
 export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: string; workDone: string; attacked: string; lowFood: string; built: string }> = {
   crown: {
-    select: ['Yes, my lord?', 'Your command?', 'Ready to serve.', 'At your service.'],
-    ack: ['As you wish.', 'Right away.', 'For the crown!', 'Moving out.', 'By your will.'],
-    ready: 'Ready for duty.',
-    workDone: 'Work complete!',
-    attacked: 'We are under attack!',
-    lowFood: 'We need more farms.',
-    built: 'Construction complete.',
+    select: ['My lord?', 'Your command?', 'At your service.', 'Speak, my lord.'],
+    ack: ['By your will.', 'At once.', 'For the Crown!', 'Moving.', 'As you say, my lord.'],
+    ready: 'Sworn and ready.',
+    workDone: "It's finished, my lord.",
+    attacked: 'The enemy is on us!',
+    lowFood: 'The men are hungry, my lord. More farms.',
+    built: 'The masons are done, my lord.',
   },
   horn: {
-    select: ['Hrrm?', 'What you want?', 'Yes, chief?', 'Yes, warlord.'],
-    ack: ['Grrah!', 'It is done.', 'For the warband!', 'We go.', 'Hrrah!'],
-    ready: 'Ready to smash.',
-    workDone: 'Work is done!',
-    attacked: 'We are attacked!',
-    lowFood: 'Need more goat pens.',
-    built: 'Building finished.',
+    select: ['Hrrm.', 'Speak.', 'Chief?', 'Warlord.'],
+    ack: ['Hrrah!', 'It is done.', 'For the warband!', 'We go.', 'Good. Hungry.'],
+    ready: 'Point me at something.',
+    workDone: 'Done. What next?',
+    attacked: 'Blood on the walls!',
+    lowFood: 'The pens are empty. Dig more.',
+    built: 'It stands.',
   },
   wild: {
     select: ['The wood listens.', 'Speak softly.', 'Yes, Warden?', 'Under the leaves.'],
@@ -488,6 +488,13 @@ export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: st
   },
 };
 
+/** One line for the end screen, by the player's people. */
+export const ENDINGS: Record<Faction, { victory: string; defeat: string }> = {
+  crown: { victory: "The Vale is the Crown's. The Chapel is already arguing over who gets the wells.", defeat: 'The Lion banner comes down over the Vale. Wendmere will hear of it by spring.' },
+  horn: { victory: "The drums beat until dawn. The Vale is the clans', and so are its goats.", defeat: 'The warband breaks. Kesk will be collecting for a long time.' },
+  wild: { victory: "The wood closes over the Vale. In a hundred years, nobody will know there was a war.", defeat: 'The woods burn. The Hush will remember this for a very long time.' },
+};
+
 export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) {
   if (k === 'ranged' && researched?.has('ranger')) return RANGER_NAMES[f];
   if (k === 'cavalry' && researched?.has('paladin')) return PALADIN_NAMES[f];
@@ -498,7 +505,7 @@ export function costString(c: Cost) {
   const parts: string[] = [];
   if (c.gold) parts.push(`${c.gold} gold`);
   if (c.lumber) parts.push(`${c.lumber} lumber`);
-  if (c.oil) parts.push(`${c.oil} oil`);
+  if (c.oil) parts.push(`${c.oil} aether`);
   return parts.join(', ');
 }
 
