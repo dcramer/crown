@@ -66,15 +66,16 @@ function bloodTexture(seed: number) {
     ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2);
     ctx.fill();
   };
-  // pool: a few overlapping lobes, darker at the heart
-  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(70,14,12,0.95)');
-  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(48,8,8,0.95)');
+  // pool: a dark rim and a fresh red heart. The screen grade crushes darks, so a pool all in
+  // (70,14,12) came out near (35,22,18) and read as ink; the heart is pushed red enough to survive it
+  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(70,16,14,0.95)');
+  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(115,22,18,0.95)');
   // a wet highlight and spatter
-  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.6, 'rgba(120,32,26,0.9)');
+  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.8, 'rgba(160,44,32,0.95)');
   for (let i = 0; i < 9; i++) {
     const a = rnd() * Math.PI * 2,
       d = 18 + rnd() * 10;
-    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, 'rgba(78,16,14,0.95)');
+    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, i & 1 ? 'rgba(100,20,16,0.95)' : 'rgba(70,16,14,0.95)');
   }
   return new THREE.CanvasTexture(c);
 }
@@ -382,7 +383,7 @@ export class Effects {
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
       for (let i = 0; i < 6; i++)
-        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.34, 0.46), g: 0.05, b: 0.04, a: 1, gravity: 16 });
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.45, 0.6), g: 0.07, b: 0.05, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
     }
