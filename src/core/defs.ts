@@ -181,7 +181,7 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   hild: ['plate', 'blade'],
   hand: ['plate', 'siege'],
   golem: ['plate', 'siege'],
-  councillor: ['plate', 'ley'],
+  councillor: ['mail', 'ley'],
   pedlar: ['fortified', 'blade'],
 };
 const classed = (us: Record<UnitKey, Omit<UnitDef, 'armourClass' | 'damageKind'>>) => {
