@@ -2171,9 +2171,9 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 
 /* ==== tall dialogs ============================================================ */
-/* the field manual is longer than a short screen: it scrolls inside its frame instead of running off it */
+/* the field manual is longer than a short screen: it scrolls inside its frame, clear of the top bar */
 .modal .panel {
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 104px);
   overflow-y: auto;
   scrollbar-color: var(--gold-lo) transparent;
 }

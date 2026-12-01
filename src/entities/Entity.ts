@@ -25,7 +25,8 @@ const ringGeo = new THREE.BufferGeometry().setAttribute(
   ),
 );
 /** Compact marker for crowds and the 1× view: a short underline at the unit's feet. */
-const footGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.32, 0, 0, 0.32, 0, 0, -0.22, -0.04, 0, 0.22, -0.04, 0], 3));
+// compact mark: a short double bar over the head (an underline at the feet vanished into the grass)
+const footGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.24, 0.9, 0, 0.24, 0.9, 0, -0.24, 0.875, 0, 0.24, 0.875, 0], 3));
 let compactRings = false;
 /** Switch unit selection markers between corner brackets and compact underlines. */
 export function setCompactRings(on: boolean) {
@@ -60,7 +61,8 @@ export function ringMaterial(kind: 'own' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
     const c = kind === 'own' ? 0x38f048 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
-    m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false });
+    // transparent pass, so renderOrder puts marks over the sprites (opaque ones drew first and were hidden)
+    m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true });
     ringMats.set(kind, m);
   }
   return m;

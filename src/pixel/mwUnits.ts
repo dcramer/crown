@@ -300,7 +300,16 @@ function small(m: MWFrames, phase = 1): MWFrames {
   const frames = m.frames.map((r) => r.map((p) => shrink34(p, undefined, phase)));
   return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: shrunkIndex(m.ax, phase), ay: shrunkIndex(m.ay, phase) };
 }
-const outlined = (m: MWFrames, team: number): MWFrames => ({ ...m, frames: m.frames.map((r) => r.map((p) => teamOutline(p, team))) });
+const outlined = (m: MWFrames, team: number): MWFrames => {
+  // the falling and the fallen keep only a dark team trace: a bright outline made corpses read as living men
+  let at = 0,
+    die = -1;
+  for (const st of m.sets) {
+    if (st.action === 'die') die = at;
+    at += st.n;
+  }
+  return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die))) };
+};
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
@@ -380,17 +389,20 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
  * Swap the black silhouette outline for the team's colour, so armies separate in a melee: the ramp's
  * middle step (a near-black navy or maroon vanished under the grade, leaving a dark smear).
  */
-function teamOutline(p: Pix, team: number): Pix {
+function teamOutline(p: Pix, team: number, dead = false): Pix {
   if (team === NEUTRAL) return p;
-  const ink = TEAM_RAMPS[team % TEAM_RAMPS.length][2];
+  const tr = TEAM_RAMPS[team % TEAM_RAMPS.length];
   const q = p.clone();
   for (let y = 0; y < q.h; y++)
     for (let x = 0; x < q.w; x++) {
       const v = q.px[y * q.w + x];
       if (!v || (v & 0xffffff) !== 0x171717) continue;
       // only true silhouette pixels: ones touching transparency
-      const edge = !q.has(x - 1, y) || !q.has(x + 1, y) || !q.has(x, y - 1) || !q.has(x, y + 1);
-      if (edge) q.px[y * q.w + x] = 0x1000000 | ink;
+      const lit = !q.has(x - 1, y) || !q.has(x, y - 1);
+      const edge = lit || !q.has(x + 1, y) || !q.has(x, y + 1);
+      // lit from the upper left: the mid step there, a step darker on the shaded side (one flat
+      // saturated line all round read as a sticker)
+      if (edge) q.px[y * q.w + x] = 0x1000000 | (dead ? tr[0] : lit ? tr[2] : tr[1]);
     }
   return q;
 }
