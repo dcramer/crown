@@ -171,7 +171,8 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.set(12, cy - 5, R.team[2]);
   };
   if (moth) mothWing(false);
-  else wingPoly(p, [17, cy - 2], [10, cy - 2 + Math.round(t * 0.8)], [13, cy], k, true);
+  // (rooted a pixel deeper in the shoulder: at 17 the drake's far wing came loose from its body side-on)
+  else wingPoly(p, [16, cy - 1], [10, cy - 2 + Math.round(t * 0.8)], [13, cy], k, true);
   // tail: the hawk's fan, the drake's long barbed lash, the moth's stub of abdomen
   if (k.style === 'feather') {
     for (let i = 0; i < 3; i++) p.line(9, cy + 1, 2, cy - 1 + i * 2, k.wing[2 - (i & 1)]);

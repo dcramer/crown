@@ -90,8 +90,9 @@ export const BRIARKIN: FigureSpec = {
   // a broad woven-bark shield with a moss boss and bone thorns at the rim: club and hood alone left
   // him the archer's and the tender's outline
   shield: {
-    front: P(3, 0, 'n.hh.n', 'hhhhhh', 'hhiihh', 'hhiihh', 'nhhhhn', '.hhhh.'),
-    side: P(1, 0, 'nh', 'hi', 'hi', 'hh', '.h'),
+    // (a team-dyed boss: the shield covered his chest and, facing the camera, he carried 1-3 team pixels)
+    front: P(3, 0, 'n.hh.n', 'hhtthh', 'htttth', 'htttth', 'nhtthn', '.hhhh.'),
+    side: P(1, 0, 'nh', 'ht', 'ht', 'hh', '.h'),
   },
 };
 

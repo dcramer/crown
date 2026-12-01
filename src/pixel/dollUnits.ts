@@ -664,14 +664,17 @@ export const OLD_TUSK: FigureSpec = {
     // a weathered hide a step lighter than the Brutes', so her bone-studded mantle and ringed tusks show
     h: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
     a: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
-    i: R.iron,
+    // (the maul head in bright steel, so it carries at play zoom like the Brute's axe)
+    i: R.steel,
     y: [0x8a8a80, 0xa8a89c, 0xc4c4b6, 0xd8d8cc],
     r: [0x3a0c0a, 0x4e1210, 0x5a1410, 0x5a1410],
   },
+  // tusks two pixels thick curving up and out from the jaw corners, a red ring round each, a gap of air
+  // between them and the mantle (one-pixel tusks on the jaw's edge merged into the mantle's bone studs)
   head: {
-    down: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhoyooyohh', 'hooooooooh', 'nooOOOOoon', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
-    up: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhhhhhhhhh', 'hhhhhhhhhh', 'nhhhhhhhhn', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
-    side: P(4, 6, '.hhhhh....', 'hhhhhhh...', 'hhhhhoy...', 'hhhooooo..', 'hhoooOOn..', '.hoooooon.', '........r.', '........n.', '........r.'),
+    down: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hoyooyoh.nn', 'rr.hooooooh.rr', '.nnoOOOOOOonn.', '..nnoooooonn..', '....oooooo....'),
+    up: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hhhhhhhh.nn', 'rr.hhhhhhhh.rr', '.nnhhhhhhhhnn.', '..nnoooooonn..', '....oooooo....'),
+    side: P(4, 5, '.hhhhh.....', 'hhhhhhh....', 'hhhhhoy..nn', 'hhhooooo.rr', 'hhoooOOonn.', '.hoooonnn..', '..oooo.....'),
   },
   torso: {
     // the mantle: hide studded with bone across her shoulders, over the oxblood sash
