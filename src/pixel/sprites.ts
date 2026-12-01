@@ -298,17 +298,21 @@ const UNIT_LIFT = 1.08;
  * crowns and reads as standing on the treetops. When a unit's feet are under canopy, the pixels whose
  * view ray lands on canopy are drawn as a 50% art-pixel checker, so it reads as walking under the
  * trees; a unit in front of a wood (feet in the open) draws whole. The mask comes from the terrain
- * painter (`terrain.canopyTex`: R8, 255 under a crown, same UV as the terrain); until it is set,
+ * painter (`terrain.canopyTex`: R8, 1 under a crown or trunk, UV = world xz / WORLD); until it is set,
  * nothing changes.
  */
 const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
 export function setCanopyTexture(t: THREE.Texture | null) {
   canopyU.uCanopy.value = t;
 }
-function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2) {
+/** The unit body shader: canopy x-ray (land units, `xr` 1) and the hit-confirm flash (`flash.value` 0..1). */
+function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, flash: { value: number }, dead: { value: number }) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCanopy = canopyU.uCanopy;
     sh.uniforms.uFeet = { value: feet };
+    sh.uniforms.uXray = { value: xr };
+    sh.uniforms.uFlash = flash;
+    sh.uniforms.uDead = dead;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uFeet;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
@@ -323,14 +327,18 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2) {
   vFoot = fw.xz;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
   {
-    vec2 uvF = vec2(vFoot.x / ${WORLD.toFixed(1)}, 1.0 - vFoot.y / ${WORLD.toFixed(1)});
-    vec2 uvG = vec2(vGround.x / ${WORLD.toFixed(1)}, 1.0 - vGround.y / ${WORLD.toFixed(1)});
-    if (texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+    vec2 uvF = vFoot / ${WORLD.toFixed(1)};
+    vec2 uvG = vGround / ${WORLD.toFixed(1)};
+    if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+    // hit confirm: the whole silhouette in bone-white for a frame
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
+    // the fallen settle toward the warm ink, lifting the darkest pixels rather than multiplying to black
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.55);
   }`,
       );
   };
@@ -377,8 +385,12 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(body);
   let shadow: THREE.Mesh | null = null;
   let base: THREE.Mesh | null = null;
+  const flashU = { value: 0 },
+    deadU = { value: 0 };
+  let flashLeft = 0,
+    flashAt = -1e9;
+  xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y), domain === 'land' ? 1 : 0, flashU, deadU);
   if (domain === 'land') {
-    xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y));
     base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
     base.position.set(0.1, -0.05, -0.01);
     root.add(base);
@@ -430,7 +442,16 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     muzzle,
     emitters: [],
     flying: domain === 'air',
+    // presentation only: one frame of bone-white on a hit, at most every 150 ms so massed fire can't strobe
+    flash() {
+      const now = performance.now();
+      if (now - flashAt < 150) return;
+      flashAt = now;
+      flashLeft = 1;
+    },
     animate(dt: number, a: Anim) {
+      flashU.value = flashLeft > 0 ? 1 : 0;
+      if (flashLeft > 0) flashLeft--;
       heading = root.rotation.y;
       root.rotation.set(0, 0, 0);
       const row = dirOf(heading);
@@ -442,7 +463,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
         deadT += dt;
-        (body.material as THREE.MeshBasicMaterial).color.setScalar(UNIT_LIFT - Math.min(1, Math.max(0, deadT - 0.6) / 2.5) * 0.4);
+        deadU.value = Math.min(1, Math.max(0, deadT - 0.6) / 2.5);
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';

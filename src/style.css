@@ -1024,309 +1024,6 @@ canvas.cur-build {
   margin-top: 16px;
 }
 
-/* ==== title screen ========================================================= */
-.title {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.78) 75%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.6));
-}
-.title > :not(.keyart):not(.foot) {
-  position: relative;
-  z-index: 1;
-}
-.logo {
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: clamp(72px, 10vw, 148px);
-  letter-spacing: 0.12em;
-  line-height: 1;
-  color: #c9a25a;
-  text-transform: uppercase;
-  text-shadow:
-    3px 0 0 #2a1606,
-    -3px 0 0 #2a1606,
-    0 3px 0 #2a1606,
-    0 -3px 0 #2a1606,
-    3px 3px 0 #2a1606,
-    -3px 3px 0 #2a1606,
-    3px -3px 0 #2a1606,
-    -3px -3px 0 #2a1606,
-    0 8px 0 #1a0c02;
-}
-.tagline {
-  margin-top: 14px;
-  font-family: 'Cinzel', serif;
-  font-weight: 600;
-  font-size: 22px;
-  letter-spacing: 0.4em;
-  color: #d8ccb0;
-  text-transform: uppercase;
-  text-shadow:
-    0 2px 0 #000,
-    0 0 10px rgba(0, 0, 0, 0.9);
-}
-/* the setup panel: a dark timber board in an ink border with gold bevels */
-.menu-panel {
-  margin-top: 34px;
-  width: min(880px, 96vw);
-  padding: 22px 26px;
-  background: #17161a;
-  border: 4px solid var(--ink);
-  color: #d8ccb0;
-  font-size: 17px;
-  line-height: 1.35;
-  box-shadow:
-    0 0 0 2px #6e4a1c,
-    inset 3px 3px 0 #8a6e3a,
-    inset -3px -3px 0 #6e4a1c,
-    inset 0 0 0 6px #3a2a1a,
-    0 8px 30px rgba(0, 0, 0, 0.6);
-}
-.factions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-.fcard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-  padding: 12px;
-  text-align: center;
-  cursor: pointer;
-  background: #241a10;
-  border: 3px solid #4a3622;
-  color: #d8c9a8;
-}
-.fcard:hover {
-  border-color: #8a6a3a;
-}
-.fcard.on {
-  background: #3e2e1a;
-  border-color: #8a6e3a;
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.fcard img {
-  flex: none;
-  width: 96px;
-  height: 72px;
-  object-fit: cover;
-  image-rendering: pixelated;
-  background: #1e1610;
-  border: 2px solid #4a3622;
-}
-.fcard h3 {
-  margin: 0 0 4px;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  color: #e0c890;
-}
-.fcard p {
-  margin: 0;
-  font-size: 15px;
-  color: #d8c9a8;
-}
-/* the skirmish's own choices, grouped with the button they feed */
-.skirmish {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  margin-top: 18px;
-}
-.sk-opts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.opts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: #d8c9a8;
-}
-.opts .lbl {
-  width: 6.4em;
-  text-align: right;
-  margin-right: 4px;
-}
-.menu-panel .opts button {
-  padding: 8px 14px;
-}
-/* everything else: one even row, under a rule */
-.menu-actions {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 16px;
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55), inset 0 3px 0 rgba(138, 110, 58, 0.25);
-}
-.menu-actions button {
-  padding: 9px 6px;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.menu-panel button {
-  padding: 9px 18px;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.05em;
-  background: #2a2016;
-  color: #d8c9a8;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    inset 3px 3px 0 #4e3e2a,
-    inset -3px -3px 0 #16100a;
-}
-.menu-panel button:hover {
-  color: #e0c890;
-}
-.menu-panel .opts button.sel,
-.skirmish .go {
-  background: #5e4420;
-  color: #f0e2c0;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    inset 3px 3px 0 #b8985a,
-    inset -3px -3px 0 #7a5414;
-}
-.skirmish .go:hover {
-  background: #6e5228;
-  color: #f0e2c0;
-}
-.skirmish .go {
-  align-self: stretch;
-  min-width: 170px;
-  padding: 10px 26px;
-  font-size: 21px;
-  line-height: 1.2;
-}
-/* short screens: a smaller title, so the panel and the footer line both fit */
-@media (max-height: 820px) {
-  .logo {
-    font-size: clamp(56px, 13vh, 120px);
-  }
-  .tagline {
-    margin-top: 8px;
-    font-size: 18px;
-  }
-  .menu-panel {
-    margin-top: 18px;
-    padding: 16px 22px;
-  }
-  .fcard {
-    padding: 8px 10px;
-    gap: 6px;
-  }
-  .fcard img {
-    height: 56px;
-  }
-  .fcard p {
-    font-size: 14px;
-  }
-  .skirmish,
-  .menu-actions {
-    margin-top: 12px;
-  }
-  .menu-actions {
-    padding-top: 12px;
-  }
-  .foot {
-    bottom: 6px;
-    font-size: 14px;
-  }
-}
-.foot {
-  position: fixed;
-  bottom: 14px;
-  z-index: 31;
-  font-size: 16px;
-  letter-spacing: 0.02em;
-  color: rgba(240, 225, 190, 0.6);
-}
-.loading {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-  font-family: 'Cinzel', serif;
-  font-size: 22px;
-  letter-spacing: 0.2em;
-  color: var(--gold);
-}
-/* key art: each faction's seat of power with its mounted champion */
-.keyart {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.keyart .side {
-  position: absolute;
-  bottom: 9%;
-  width: 34vw;
-  height: 70vh;
-}
-.keyart .crown {
-  left: 1vw;
-}
-.keyart .horn {
-  right: 1vw;
-}
-.keyart canvas {
-  position: absolute;
-  bottom: 0;
-  image-rendering: pixelated;
-  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-}
-.keyart .ka-hall {
-  width: auto;
-  height: 62vh;
-  /* the seat recedes into the dark so its champion reads in front of it */
-  filter: brightness(0.55) saturate(0.75) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-}
-.keyart .ka-champ {
-  z-index: 1;
-  /* a dark halo cut round the champion, so it stands clear of the busy hall behind */
-  filter: drop-shadow(3px 0 0 #0c0a08) drop-shadow(-3px 0 0 #0c0a08) drop-shadow(0 3px 0 #0c0a08) drop-shadow(0 -3px 0 #0c0a08) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-  width: auto;
-  height: 26vh;
-}
-.keyart .crown .ka-hall {
-  left: 0;
-}
-.keyart .crown .ka-champ {
-  left: 13vw;
-}
-.keyart .horn .ka-hall {
-  right: 0;
-}
-.keyart .horn .ka-champ {
-  right: 13vw;
-  transform: scaleX(-1);
-}
-
 /* ==== balance sim report =================================================== */
 .sim {
   max-width: 980px;
@@ -2035,33 +1732,7 @@ canvas.cur-build {
   margin-top: 14px;
 }
 
-/* the title screen names its build in a corner, so a screenshot says which build it was.
-   `:not(.keyart)` matches the specificity of the title's own child rule. */
-.title > .build-tag:not(.keyart) {
-  position: fixed;
-  right: 12px;
-  bottom: 10px;
-  z-index: 31;
-  font-size: 12px;
-  color: rgba(240, 225, 190, 0.35);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------------------------------------------------------------- multiplayer: menu panel, lobby, net banner */
-.mp-panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.mp-panel.hidden {
-  display: none;
-}
-.mp-panel span {
-  opacity: 0.75;
-}
-.mp-panel input,
+/* ---------------------------------------------------------------- multiplayer: lobby, net banner */
 .lobby input {
   font: inherit;
   color: var(--gold-hi);
@@ -2069,14 +1740,6 @@ canvas.cur-build {
   border: 0;
   box-shadow: inset 0 0 0 2px var(--gold-lo);
   padding: 6px 8px;
-}
-.mp-panel input {
-  width: 7em;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-}
-.mp-panel input.bad {
-  box-shadow: inset 0 0 0 2px #d83030;
 }
 .lobby .lobby-panel {
   min-width: 520px;
@@ -2573,4 +2236,614 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .who .bar.hp span {
   background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), rgba(8, 6, 4, 0.45) calc(10% - 2px) 10%);
+}
+
+/* ==== front end: main menu, skirmish and multiplayer setup (src/ui/title.ts) ==== */
+/* Every length here is in art pixels (--px, 2 at 720p, 3 at 1080p), the scale the battle behind is
+   drawn at, so the pixel art, the frames and the type all keep one grid. */
+.fe {
+  --px: 2px;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  font-size: calc(7 * var(--px));
+}
+.fe kbd {
+  display: inline-block;
+  min-width: calc(8 * var(--px));
+  margin: 0 calc(1 * var(--px));
+  padding: 0 calc(2 * var(--px));
+  font: 700 calc(5.5 * var(--px)) / calc(8 * var(--px)) 'Alegreya Sans', sans-serif;
+  text-align: center;
+  color: var(--gold-hi);
+  background: rgba(20, 16, 12, 0.9);
+  box-shadow:
+    0 0 0 calc(0.5 * var(--px)) var(--ink),
+    inset 0 calc(-1 * var(--px)) 0 var(--gold-lo);
+}
+/* let the battle breathe: dark only where words sit (the menu at the left, a soft frame round the edge) */
+.fe-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0, rgba(5, 4, 3, 0.8) calc(150 * var(--px)), rgba(5, 4, 3, 0) calc(250 * var(--px))),
+    radial-gradient(ellipse 80% 75% at 60% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 14%, transparent 84%, rgba(0, 0, 0, 0.55));
+  transition: background-color 0.25s ease;
+}
+.fe:not([data-view='main']) .fe-shade {
+  background-color: rgba(4, 3, 2, 0.55);
+}
+
+/* ---- the menu column */
+.fe-main {
+  position: absolute;
+  left: calc(24 * var(--px));
+  top: 0;
+  bottom: 0;
+  width: calc(176 * var(--px));
+  display: flex;
+  flex-direction: column;
+  padding: calc(26 * var(--px)) 0 calc(14 * var(--px));
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.fe:not([data-view='main']) .fe-main {
+  opacity: 0;
+  transform: translateX(calc(-12 * var(--px)));
+  pointer-events: none;
+}
+.fe-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
+.fe img {
+  image-rendering: pixelated;
+}
+.fe-crest {
+  width: calc(44 * var(--px));
+  height: calc(30 * var(--px));
+  margin-bottom: calc(2 * var(--px));
+}
+.fe-rule {
+  width: calc(128 * var(--px));
+  height: calc(9 * var(--px));
+  margin-top: calc(3 * var(--px));
+}
+/* the wordmark: a dark cut edge, with the banded gilt laid over it as a copy (clipped to the glyphs) */
+.fe .logo {
+  position: relative;
+  margin: 0;
+  font: 800 calc(30 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+  text-transform: uppercase;
+  color: #2a1606;
+  text-shadow:
+    var(--px) 0 0 #2a1606,
+    calc(-1 * var(--px)) 0 0 #2a1606,
+    0 var(--px) 0 #2a1606,
+    0 calc(-1 * var(--px)) 0 #2a1606,
+    0 calc(3 * var(--px)) 0 #0c0602,
+    0 calc(4 * var(--px)) calc(10 * var(--px)) rgba(0, 0, 0, 0.8);
+}
+.fe .logo::after {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(180deg, #f4e2a6 0 30%, #d9b062 30% 54%, #b0843a 54% 78%, #7e5622 78%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.fe .tagline {
+  margin-top: calc(4 * var(--px));
+  font: 600 calc(5.5 * var(--px)) 'Cinzel', serif;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 var(--px) 0 #000;
+}
+
+.fe-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(22 * var(--px));
+}
+.fe-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--px));
+  height: calc(17 * var(--px));
+  padding: 0 0 0 calc(16 * var(--px));
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  text-align: left;
+  background: none;
+  font: 800 calc(9 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  text-shadow:
+    0 var(--px) 0 #000,
+    0 0 calc(4 * var(--px)) rgba(0, 0, 0, 0.9);
+}
+.fe-list button.minor {
+  height: calc(13 * var(--px));
+  font-size: calc(7 * var(--px));
+  color: var(--dim);
+}
+.fe-list button:not(.minor) + .minor {
+  margin-top: calc(8 * var(--px));
+}
+/* the lozenge marker, and gilt hairlines above and below the chosen entry */
+.fe-list button::before {
+  content: '';
+  position: absolute;
+  left: calc(2 * var(--px));
+  top: 50%;
+  width: calc(9 * var(--px));
+  height: calc(9 * var(--px));
+  margin-top: calc(-4.5 * var(--px));
+  background: var(--pip) center / 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  transform: translateX(calc(-4 * var(--px)));
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+.fe-list button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(168, 135, 74, 0.3), rgba(168, 135, 74, 0.1) 55%, transparent 90%),
+    linear-gradient(90deg, var(--gold), transparent 80%) top / 100% var(--px) no-repeat,
+    linear-gradient(90deg, var(--gold-lo), transparent 80%) bottom / 100% var(--px) no-repeat;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.fe-list button:focus {
+  color: var(--gold-hi);
+}
+.fe-list button:focus::before {
+  opacity: 1;
+  transform: none;
+}
+.fe-list button:focus::after {
+  opacity: 1;
+}
+.fe-list button:active {
+  transform: translateY(var(--px));
+}
+.fe-new {
+  padding: calc(1 * var(--px)) calc(3 * var(--px));
+  font: 700 calc(5 * var(--px)) 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1a1206;
+  background: var(--gold);
+  box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
+  text-shadow: none;
+}
+.fe-hint {
+  min-height: calc(18 * var(--px));
+  margin: calc(10 * var(--px)) 0 0;
+  padding-left: calc(16 * var(--px));
+  font-style: italic;
+  color: var(--dim);
+  line-height: 1.3;
+  text-shadow: 0 var(--px) 0 #000;
+}
+.fe-keys {
+  margin-top: auto;
+  padding-left: calc(16 * var(--px));
+  font-size: calc(6 * var(--px));
+  color: var(--dim);
+}
+.fe-live,
+.fe > .build-tag {
+  position: absolute;
+  right: calc(10 * var(--px));
+  font-size: calc(6 * var(--px));
+  color: rgba(216, 204, 176, 0.62);
+  text-shadow: 0 var(--px) 0 #000;
+  transition: opacity 0.2s ease;
+}
+.fe-live {
+  bottom: calc(18 * var(--px));
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+.fe-live i {
+  width: calc(3 * var(--px));
+  height: calc(3 * var(--px));
+  background: #c84a32;
+  box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
+  animation: fe-live 2.4s steps(2) infinite;
+}
+@keyframes fe-live {
+  50% {
+    opacity: 0.25;
+  }
+}
+.fe > .build-tag {
+  bottom: calc(8 * var(--px));
+  font-size: calc(5 * var(--px));
+  color: rgba(216, 204, 176, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+.fe:not([data-view='main']) .fe-live {
+  opacity: 0;
+}
+
+/* ---- setup views: a framed board in the HUD's language (ink, gilt band, ink), gilt corners */
+.fe-view {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s 0.2s;
+}
+.fe[data-view='skirmish'] .fe-sk,
+.fe[data-view='multiplayer'] .fe-mp {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+.fe-panel {
+  position: relative;
+  padding: calc(12 * var(--px)) calc(16 * var(--px)) calc(14 * var(--px));
+  background: linear-gradient(180deg, rgba(26, 22, 18, 0.96), rgba(13, 11, 9, 0.96));
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) var(--gold-lo),
+    inset 0 0 0 calc(2 * var(--px)) var(--gold),
+    inset 0 0 0 calc(3 * var(--px)) var(--ink),
+    0 calc(6 * var(--px)) calc(24 * var(--px)) rgba(0, 0, 0, 0.7);
+  transform: translateY(calc(4 * var(--px)));
+  transition: transform 0.2s ease;
+}
+.fe[data-view='skirmish'] .fe-sk .fe-panel,
+.fe[data-view='multiplayer'] .fe-mp .fe-panel {
+  transform: none;
+}
+.fe-panel::before {
+  content: '';
+  position: absolute;
+  inset: calc(-2 * var(--px));
+  pointer-events: none;
+  background:
+    var(--c-tl) left top / calc(16 * var(--px)) no-repeat,
+    var(--c-tr) right top / calc(16 * var(--px)) no-repeat,
+    var(--c-bl) left bottom / calc(16 * var(--px)) no-repeat,
+    var(--c-br) right bottom / calc(16 * var(--px)) no-repeat;
+  image-rendering: pixelated;
+}
+.fe-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--px));
+  padding-bottom: calc(7 * var(--px));
+  margin-bottom: calc(9 * var(--px));
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% var(--px) no-repeat;
+}
+.fe-head h2 {
+  margin: 0;
+  font: 800 calc(12 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--gold-hi);
+  text-shadow: 0 var(--px) 0 #000;
+}
+.fe-head span {
+  color: var(--dim);
+  font-style: italic;
+}
+/* a pixel button: flat slot, bevel, ink outline (as the in-game dialogs, at the art scale) */
+.fe-panel button {
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  outline: none;
+  font: 800 calc(6.5 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.05em;
+  color: var(--text);
+  background: var(--slot);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 #4e3e2a,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-panel button:hover,
+.fe-panel button:focus-visible,
+.fe-panel button:focus {
+  color: var(--gold-hi);
+  background: #3a2c1c;
+  box-shadow:
+    0 0 0 var(--px) var(--gold),
+    inset var(--px) var(--px) 0 #5e4a32,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-panel button:active {
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 #16100a,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #4e3e2a;
+}
+.fe-panel button.on,
+.fe-panel .go {
+  color: #f6ead0;
+  background: #5e4420;
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 #b8985a,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+}
+.fe-panel button.on:focus,
+.fe-panel .go:hover,
+.fe-panel .go:focus {
+  background: #6e5228;
+  box-shadow:
+    0 0 0 var(--px) var(--gold-hi),
+    inset var(--px) var(--px) 0 #d8b870,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+}
+.fe-head .back {
+  margin-left: auto;
+  align-self: center;
+  padding: calc(3 * var(--px)) calc(5 * var(--px));
+}
+.fe-head .back kbd {
+  margin-right: 0;
+}
+
+/* ---- skirmish */
+.fe-body {
+  display: flex;
+  gap: calc(14 * var(--px));
+}
+.fe-factions {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
+  gap: calc(4 * var(--px));
+}
+/* a people: its banner and short name, a tab in the row */
+.fe-panel .fe-fac {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--px));
+  padding: calc(4 * var(--px)) calc(3 * var(--px)) calc(4 * var(--px));
+  font-size: calc(5.5 * var(--px));
+  background: rgba(8, 6, 4, 0.75);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 var(--board-lo),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 var(--board-hi);
+}
+.fe-fac img {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  filter: brightness(0.66) saturate(0.6);
+  transition: filter 0.15s ease;
+}
+.fe-fac span {
+  color: var(--dim);
+}
+.fe-fac:hover img,
+.fe-fac:focus img,
+.fe-fac.on img {
+  filter: none;
+}
+.fe-panel .fe-fac:hover,
+.fe-panel .fe-fac:focus {
+  background: rgba(30, 24, 16, 0.85);
+}
+.fe-panel .fe-fac.on,
+.fe-panel .fe-fac.on:focus {
+  background: linear-gradient(180deg, rgba(94, 68, 32, 0.45), rgba(30, 22, 12, 0.85));
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) var(--gold-hi),
+    inset 0 0 0 calc(2 * var(--px)) var(--gold-lo),
+    0 0 calc(10 * var(--px)) rgba(224, 200, 144, 0.18);
+}
+.fe-fac.on span {
+  color: var(--gold-hi);
+}
+/* the chosen people, named under the row */
+.fe-who {
+  min-height: calc(40 * var(--px));
+  margin: calc(8 * var(--px)) 0 calc(2 * var(--px));
+  padding-left: calc(2 * var(--px));
+}
+.fe-who h3 {
+  margin: 0 0 calc(3 * var(--px));
+  font: 800 calc(11 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--gold-hi);
+  text-shadow: 0 var(--px) 0 #000;
+}
+.fe-who .motto {
+  margin: 0 0 calc(2 * var(--px));
+  font-style: italic;
+  color: var(--gold);
+}
+.fe-who .line {
+  margin: 0;
+  color: var(--dim);
+  line-height: 1.3;
+}
+/* the opponent: one choice shown, stepped with ‹ › (or left and right) */
+.fe-spin {
+  flex: 1;
+  display: flex;
+  gap: calc(2 * var(--px));
+}
+.fe-spin [data-v]:not(.on) {
+  display: none;
+}
+.fe-row .fe-spin [data-v] {
+  flex: 1;
+}
+/* always the chosen one, so it wears the plain slot, not the gilt of a picked button */
+.fe-panel .fe-spin [data-v].on {
+  color: var(--gold-hi);
+  background: var(--slot);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 #4e3e2a,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-panel .fe-spin [data-v].on:focus,
+.fe-panel .fe-spin [data-v].on:hover {
+  background: #3a2c1c;
+  box-shadow:
+    0 0 0 var(--px) var(--gold),
+    inset var(--px) var(--px) 0 #5e4a32,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-row .fe-spin .prev,
+.fe-row .fe-spin .next {
+  flex: none;
+  width: calc(15 * var(--px));
+  padding: 0;
+  font-size: calc(9 * var(--px));
+}
+.fe-row {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--px));
+  margin-top: calc(8 * var(--px));
+}
+.fe-row .lbl {
+  width: calc(46 * var(--px));
+  font: 800 calc(6 * var(--px)) 'Cinzel', serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.fe-row button {
+  flex: 1;
+  height: calc(15 * var(--px));
+  padding: 0 calc(5 * var(--px));
+}
+.fe-right {
+  display: flex;
+  flex-direction: column;
+  width: calc(136 * var(--px));
+}
+.fe-map {
+  position: relative;
+  align-self: center;
+  margin: calc(1 * var(--px)) 0 0;
+  width: calc(128 * var(--px));
+  height: calc(128 * var(--px));
+  box-shadow:
+    0 0 0 var(--px) var(--gold-lo),
+    0 0 0 calc(2 * var(--px)) var(--ink),
+    0 calc(3 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, 0.6);
+}
+.fe-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  /* the war table's parchment, by lamplight: it shouldn't outshine the banners */
+  filter: brightness(0.84) sepia(0.15);
+}
+.fe-map b {
+  position: absolute;
+  padding: 0 calc(2 * var(--px));
+  font: 800 calc(5.5 * var(--px)) / 1.4 'Cinzel', serif;
+  white-space: nowrap;
+  color: #2a1c10;
+  background: rgba(235, 222, 185, 0.85);
+  box-shadow: 0 0 0 calc(0.5 * var(--px)) #3a2c1e;
+}
+.fe-map .you {
+  transform: translate(calc(7 * var(--px)), -50%);
+}
+.fe-map .foe {
+  transform: translate(calc(-100% - 7 * var(--px)), -50%);
+}
+.fe-cap {
+  margin: calc(7 * var(--px)) 0 calc(8 * var(--px));
+  font-size: calc(6.5 * var(--px));
+  line-height: 1.3;
+  color: var(--dim);
+}
+.fe-panel .go {
+  height: calc(24 * var(--px));
+  margin-top: auto;
+  font-size: calc(11 * var(--px));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.fe-right .fe-keys {
+  margin-top: calc(5 * var(--px));
+  padding: 0;
+  text-align: center;
+}
+
+/* ---- multiplayer */
+.fe-mp .fe-panel {
+  display: flex;
+  flex-direction: column;
+  width: calc(230 * var(--px));
+}
+.fe-mp .fe-cap {
+  margin-top: 0;
+}
+.fe-mp .go {
+  margin: calc(2 * var(--px)) 0 calc(8 * var(--px));
+}
+.fe-join {
+  display: flex;
+  gap: calc(4 * var(--px));
+}
+.fe-join input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(5 * var(--px));
+  height: calc(16 * var(--px));
+  border: 0;
+  outline: none;
+  font: 700 calc(7 * var(--px)) 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) var(--gold-lo);
+}
+.fe-join input:focus {
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) var(--gold);
+}
+.fe-join input.bad {
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) #d83030;
+}
+.fe-join button {
+  padding: 0 calc(10 * var(--px));
 }
