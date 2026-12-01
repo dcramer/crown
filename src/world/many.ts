@@ -69,6 +69,11 @@ export interface ManySpec {
   ruins: [number, number, 0 | 1 | 2][];
   /** How far a drawn layout may move a site, in tiles (one draw per site, every sector alike). */
   drift: number;
+  /**
+   * Sector 0's sites are mirror images across its middle line (its seats' kits, twin for twin): a drawn layout then
+   * moves, enriches and places each twin as the mirror image of the other, so the seats in a sector stay alike.
+   */
+  mirror?: boolean;
   /** Last: anything a map's twist needs (its tiles), with the generator's tools. */
   after?(map: GameMap, t: ManyTools): void;
 }
@@ -213,11 +218,15 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
   }
 
   // ---------------------------------------------------------------- plateaus
-  // a ramp is a cut across the edge, along the line from the plateau's middle out through the ramp's point, so it
-  // still meets the cliff wherever the noise has moved it
+  // a ramp is a cut across the edge on the line from the plateau's middle out through the ramp's point: slid onto
+  // the ellipse's edge along that line, and long enough to meet the cliff wherever the noise has moved it
   const ramps: [P, P][] = spec.plateaus.flatMap((p) =>
-    p.ramps.flatMap((r) =>
-      copies(r).map((q, s): [P, P] => {
+    p.ramps.flatMap((r0) => {
+      const ex = r0[0] - p.c[0],
+        ez = r0[1] - p.c[1];
+      const k = 1 / dhypot(ex / p.rx, ez / p.rz);
+      const edge: P = [p.c[0] + ex * k, p.c[1] + ez * k];
+      return copies(edge).map((q, s): [P, P] => {
         const c = turn(p.c, s);
         const l = dhypot(q[0] - c[0], q[1] - c[1]) || 1;
         const ux = (q[0] - c[0]) / l,
@@ -226,8 +235,8 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
           [q[0] - ux * 7, q[1] - uz * 7],
           [q[0] + ux * 7, q[1] + uz * 7],
         ];
-      }),
-    ),
+      });
+    }),
   );
   for (const p of spec.plateaus)
     discs(p.c, Math.max(p.rx, p.rz) * 1.25, (x, z, _d, i) => {
@@ -247,7 +256,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     });
     return best;
   }
-  const nearRamp = (x: number, z: number) => ramps.some(([a, b]) => segDist(x + 0.5, z + 0.5, a, b) < 3.4);
+  const nearRamp = (x: number, z: number) => ramps.some(([a, b]) => segDist(x + 0.5, z + 0.5, a, b) < 4.2);
   const cliffs: number[] = [];
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) {
@@ -274,11 +283,28 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
   // ---------------------------------------------------------------- halls and veins
   // a drawn layout moves each site once, in sector 0, by its own stream: every sector moves alike
   const pick = mulberry32((layout * 7919 + 41) >>> 0);
+  /** Sector 0's mirror line (its middle), and a point's image across it. */
+  const ux = dcos(spec.angle),
+    uz = dsin(spec.angle);
+  const reflect = ([x, z]: P): P => {
+    const dx = x - C,
+      dz = z - C,
+      d = dx * ux + dz * uz;
+    return [C + 2 * d * ux - dx, C + 2 * d * uz - dz];
+  };
+  const key = ([x, z]: P) => `${Math.round(x * 10)},${Math.round(z * 10)}`;
+  /** What a drawn layout drew for each site so far (where it went, and its richness), by where it was wanted. */
+  const drawn = new Map<string, { p: P; gold: number }>();
+  const twinOf = (p: P) => (spec.mirror ? drawn.get(key(reflect(p))) : undefined);
   const drift = (p: P): P => {
     if (!layout) return p;
+    const t = twinOf(p);
+    if (t) return reflect(t.p);
     const a = pick() * Math.PI * 2,
       d = Math.sqrt(pick()) * spec.drift;
-    return [p[0] + dcos(a) * d, p[1] + dsin(a) * d];
+    const q: P = [p[0] + dcos(a) * d, p[1] + dsin(a) * d];
+    drawn.set(key(p), { p: q, gold: 0 });
+    return q;
   };
   const clearings: { x: number; z: number; r: number }[] = [];
   /** Force a disc to open ground: halls and veins are never left to chance. */
@@ -299,9 +325,12 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
   }
   const veins: { c: P; gold: number }[] = seats.map((s) => ({ c: s.vein, gold: 70000 }));
   for (const [x, z, gold, r] of spec.mines) {
+    const twin = twinOf([x, z]);
     let c = drift([x, z]);
     if (wet(ground[at(Math.floor(c[0]), Math.floor(c[1]))]) || ground[at(Math.floor(c[0]), Math.floor(c[1]))] === Ground.Cliff) c = [x, z];
-    const g = layout ? clamp(gold + (Math.floor(pick() * 5) - 2) * 5000, 35000, 75000) : gold;
+    const g = !layout ? gold : twin ? twin.gold : clamp(gold + (Math.floor(pick() * 5) - 2) * 5000, 35000, 75000);
+    const own = drawn.get(key([x, z]));
+    if (own) own.gold = g;
     open(c, r);
     clear(c, r);
     veins.push({ c, gold: g });
@@ -352,7 +381,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
         pz = z + 0.5;
       if (clearings.some((c) => dhypot(px - c.x, pz - c.z) < c.r) || nearRamp(x, z) || clearAt(px, pz)) continue;
       const edge = Math.min(x, z, M - x, M - z);
-      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x + 40, z, 0.16) * 0.3 + spec.wood;
+      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x, z, 0.17) * 0.3 + spec.wood;
       d += woodBonus(px, pz) * 0.9;
       d += clamp(1 - edge / 8, 0, 1) * 0.8;
       if (spec.rim) d += clamp((dhypot(px - C, pz - C) - spec.rim) / 10, 0, 1) * 0.7;
@@ -456,22 +485,27 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     for (const o of [...map.villages, ...map.leys, ...map.lairs, ...map.ruins]) if (Math.abs(o.tx - tx) < size + 3 && Math.abs(o.tz - tz) < size + 3) return false;
     return true;
   };
+  /** Where each site's sector-0 copy went, by where it was wanted: its twin is placed as its mirror image. */
+  const placedAt = new Map<string, P>();
   /**
    * Every sector's copy of a site, near where it's wanted. Halves and quarters search sector 0 for a spot whose every
-   * copy is good, so the copies match exactly; the rest search each copy on its own, as the Ring does.
+   * copy is good, so the copies match exactly; the rest search each copy on its own, as the Ring does. In a mirrored
+   * sector a twin goes where its twin went, turned over, when that ground is good.
    */
   const place = (want: P, size: number, push: (tx: number, tz: number) => void) => {
+    let first: P | null = null;
+    const cleared = (tx: number, tz: number) => {
+      first ??= [tx, tz];
+      push(tx, tz);
+      for (let z = tz - 3; z < tz + size + 3; z++) for (let x = tx - 3; x < tx + size + 3; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
+    };
     const ring = (fn: (dx: number, dz: number) => boolean) => {
       for (let r = 0; r < 14; r++)
         for (let dz = -r; dz <= r; dz++)
           for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r && fn(dx, dz)) return;
     };
-    const cleared = (tx: number, tz: number) => {
-      push(tx, tz);
-      for (let z = tz - 3; z < tz + size + 3; z++) for (let x = tx - 3; x < tx + size + 3; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
-    };
-    const tx0 = Math.round(want[0] - size / 2),
-      tz0 = Math.round(want[1] - size / 2);
+    const twin = spec.mirror ? placedAt.get(key(reflect(want))) : undefined;
+    const [tx0, tz0] = twin ? reflect([twin[0] + size / 2, twin[1] + size / 2]).map((v) => Math.round(v - size / 2)) : [Math.round(want[0] - size / 2), Math.round(want[1] - size / 2)];
     if (exact)
       ring((dx, dz) => {
         const fs = foot(tx0 + dx, tz0 + dz, size);
@@ -486,18 +520,20 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
           cleared(wx + dx, wz + dz);
           return true;
         });
+    if (first) placedAt.set(key(want), first);
   };
   for (const s of seats) place(s.ley, 2, (tx, tz) => map.leys.push({ tx, tz }));
   for (const v of spec.villages) place(drift(v), 3, (tx, tz) => map.villages.push({ tx, tz }));
   for (const l of spec.leys) place(drift(l), 2, (tx, tz) => map.leys.push({ tx, tz }));
   for (const l of spec.lairs) place(drift(l), 3, (tx, tz) => map.lairs.push({ tx, tz }));
-  const kinds = spec.ruins.map((r) => r[2]);
+  // a drawn layout swaps which kind of ruin stands where, the same way for every seat, so each keeps one of each
+  const perm: (0 | 1 | 2)[] = [0, 1, 2];
   if (layout)
-    for (let i = kinds.length - 1; i > 0; i--) {
+    for (let i = 2; i > 0; i--) {
       const j = Math.floor(pick() * (i + 1));
-      [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+      [perm[i], perm[j]] = [perm[j], perm[i]];
     }
-  spec.ruins.forEach(([x, z], r) => place(drift([x, z]), 2, (tx, tz) => map.ruins.push({ tx, tz, kind: kinds[r] })));
+  spec.ruins.forEach(([x, z, kind]) => place(drift([x, z]), 2, (tx, tz) => map.ruins.push({ tx, tz, kind: perm[kind] })));
 
   spec.after?.(map, { copies, at, layout });
 

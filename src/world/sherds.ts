@@ -24,13 +24,13 @@ export const SHERDS: ManySpec = {
   k: 3,
   angle: Math.PI / 2,
   seats: [
-    { hall: pol(96, -24), vein: pol(108, -30), ley: pol(86, -36) },
-    { hall: pol(96, 24), vein: pol(108, 30), ley: pol(86, 36) },
+    { hall: pol(96, -24), vein: pol(108, -30), ley: pol(110, -14) },
+    { hall: pol(96, 24), vein: pol(108, 30), ley: pol(110, 14) },
   ],
   lakes: [],
   rivers: [],
   massifs: [
-    [...pol(116, 0), 10, 7, 0], // between the two halls, at the back
+    [...pol(124, 0), 9, 6, 0], // between the two halls, at the back
   ],
   ridges: [
     // canyon walls under the mesa's flanks, toward each neighbour: the stair is the gap
@@ -45,7 +45,7 @@ export const SHERDS: ManySpec = {
     // hall to hall across the shard
     [pol(94, -24), pol(88, 0), pol(94, 24)],
     // down to the basin
-    [pol(88, 0), pol(56, 0), pol(30, 0)],
+    [pol(88, 0), pol(56, 0), pol(40, 0)],
     // out to each canyon's stair
     [pol(94, 24), pol(84, 44), pol(78, 60)],
     [pol(94, -24), pol(84, -44), pol(78, -60)],
@@ -60,18 +60,24 @@ export const SHERDS: ManySpec = {
   wood: -0.12,
   rim: 128,
   mines: [
-    [...pol(78, -8), 45000, 7], // on the shard, a natural shared by the pair
-    [...pol(100, 48), 50000, 7], // down in the canyon, by the stair
-    [...pol(30, 30), 62000, 6], // rich, in the basin
+    [...pol(108, 0), 45000, 7], // on the shard, behind and between the halls: the pair's natural
+    [...pol(100, -48), 50000, 7], // down in each canyon, by the stair
+    [...pol(100, 48), 50000, 7],
+    [...pol(28, 0), 62000, 6], // rich, in the basin below the shard
   ],
-  villages: [pol(64, 60), pol(110, 64)],
-  leys: [pol(42, -18)],
-  lairs: [pol(36, 42)],
+  // the rest in twin pairs, mirror images across the shard's middle line
+  villages: [pol(70, -52), pol(70, 52)],
+  leys: [pol(44, -16), pol(44, 16)],
+  lairs: [pol(17, 0)],
   ruins: [
-    [...pol(52, 22), 0],
-    [...pol(118, 56), 1],
-    [...pol(22, -40), 2],
+    [...pol(60, -20), 0],
+    [...pol(60, 20), 0],
+    [...pol(112, -46), 1],
+    [...pol(112, 46), 1],
+    [...pol(34, -36), 2],
+    [...pol(34, 36), 2],
   ],
+  mirror: true,
   drift: 4,
   after(map, t) {
     // each canyon's stair: the gap in its wall, shut by rockfall in turn (Shifts 'slide')

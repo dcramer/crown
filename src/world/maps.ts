@@ -130,7 +130,7 @@ export const MAPS: readonly MapInfo[] = [
   {
     id: 'tithe',
     name: 'The Tithefields',
-    blurb: 'Four against four, north against south: a shared front of three gates, and the harvest fields between.',
+    blurb: 'Four against four, north against south: a team front with a gate for every hall, the harvest fields between, and a truce till the harvest is in.',
     min: 8,
     max: 8,
     theme: 'autumn',
@@ -150,7 +150,7 @@ export const MAPS: readonly MapInfo[] = [
   {
     id: 'hearth',
     name: 'The Hearthmouth',
-    blurb: 'Eight for themselves, eight valleys round a pit of the Deep Hearth: the middle is rich, and at nightfall it spills on the strongest.',
+    blurb: 'Eight for themselves, eight valleys round a pit of the Deep Hearth: the middle is rich, and at nightfall it spills on the weakest.',
     min: 8,
     max: 8,
     theme: 'volcanic',

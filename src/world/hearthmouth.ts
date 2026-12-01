@@ -6,7 +6,7 @@
  * - a narrow back pass through each ridge, near the rim: the only way to a neighbour that misses the middle;
  * - every valley opens through a gap in a crater wall onto the Hearth floor, the richest ground on the map;
  * - at the very heart, the Hearthmouth itself: a pit where the Deep Hearth's heat leaks up.
- * Twist: the Spill (src/core/Spill.ts). At each nightfall the pit spills its brood on whoever stands strongest.
+ * Twist: the Spill (src/core/Spill.ts). At each nightfall the pit spills its brood on whoever stands weakest.
  */
 import type { GameMap } from './GameMap';
 import { dcos, dsin } from '../core/dmath';

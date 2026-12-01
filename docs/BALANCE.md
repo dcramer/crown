@@ -36,7 +36,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
 - an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
 
-After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs, and a newer push cancels an older run. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
@@ -206,39 +206,35 @@ Team against team, 24 games each, odd games swapping which team holds the south-
   - Any team with the Wellwrought and the Free Companies wins.
   - That's the AIs' pairing strength (team games reward the strongest late game), not the maps. It's routed to the AI design session. Rerun after its rebuild.
 
-### The maps for many players (`tools/manyai.mjs`), at the first build
+### The maps for many players (`tools/teamsim.mjs`)
 
-These are team and free-for-all maps, so the 1v1 sim doesn't apply. Each game has every seat an AI (Normal), seeds 400–405.
+Every seat is an AI (Normal), in Node (tools/fastsim) on the machine-wide sim slots, over two seed sets (400–405, 500–505). On team maps, both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats. In the free-for-all, every seat has its own people, rotated by seed. Before simming, each map passed `tools/mapcheck.mjs` at its seat count, or its flags are explained below.
 
-- **Mirrored peoples:** on the team maps (`--mirror`), both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats.
-- **Peoples on every seat:** the earlier unmirrored runs, and the free-for-all, put a different people on every seat.
+| Map | Games | Wins | First of its team to fall, by seat | Lengths | Timeouts |
+|---|---|---|---|---|---|
+| The Tithefields (4v4) | 12 | south 7, north 5 | 0 2 2 1 · 0 3 3 1 (pockets 5, flanks 7) | 26–36.5 min | 0 |
+| The Wheelfen (4v4) | 12 | first pair of corners 5, second 7 | 2 4 2 2 · 2 4 1 2 | 23–39 min | 0 |
+| The Sherds (2v2v2) | 12 | 5 / 5 / 2 (sets: 4/1/1 and 1/4/1) | 4 3 · 7 3 · 4 6 | 39.5–58.5 min | 0 |
+| The Hearthmouth (8 FFA) | 12 | by seat 1 0 2 1 4 0 1 3 | | 43.5–78 min, median 56 | 0 |
 
-| Map | Games | Wins by team | Timeouts | Lengths |
-|---|---|---|---|---|
-| The Tithefields (4v4) | 6 | south 3, north 2 | 1 at 45 min | 29–41 min |
-| The Wheelfen (4v4) | 6 | first pair of corners 2, second 3 | 1 at 45 min | 32.5–40 min |
-| The Sherds (2v2v2) | 6 | first shard 1, second 0, third 1 | **4 at 45 min** | 40–42.5 min when one ends |
-| The Hearthmouth (8 FFA) | 2 | seats 5 and 3 | none at 80 min | 65 and 77 min |
-
-- **Seats are fair:**
-  - The team maps split their games as evenly as six games can show.
-  - On the Sherds, each pair's summed walk to its natural vein (84–87 tiles) and to the basin's rich vein (167–171) agree within 3%. The first shard's better record (2 seats fallen against 4 and 5) is noise at six games.
-- **Flag: the Sherds run long.** Three teams stall: two fight while the third builds, and four of six games were still going at 45 minutes. The Slides narrow the ways between shards in turn, which slows it further. Candidate levers, if a longer run confirms it:
-  - a richer basin;
-  - shorter shut turns;
-  - closing only one stair in two cycles.
-- **Free for all runs long.** An eight-way free-for-all on the Hearthmouth ends at 65–77 minutes, past the 20–35-minute target. The Ring with eight was still running at 35 minutes in the same harness. That's the shape of an eight-way free-for-all as much as of either map.
-- **Stuck movers** (an order that went nowhere in 20 s) per side per minute:
-
-  | Map | Stuck per side per minute |
-  |---|---|
-  | Tithefields | 0.63 |
-  | Wheelfen | 0.90 |
-  | Sherds | 0.81 |
-  | Hearthmouth | 1.31 |
-  | Crowned Ring, eight sides | 1.19 |
-
-  None of the new maps adds stuck pathing beyond the Ring's.
+- **mapcheck:**
+  - The Wheelfen and the Hearthmouth have no systematic flags.
+  - The Sherds keeps two small ones: gold within 40 tiles is 11% apart, and ley stones within 140 tiles differ because cross-canyon walks of 135 and 146 tiles fall either side of the 140 cut-off. Both come from turning a three-fold map onto the grid.
+  - The Tithefields flags the pocket and flank roles, which a north-against-south row can't avoid: the pocket has more within 80 tiles and is nearer the middle; the flank has more room.
+- **What it took:**
+  - **The Tithefields.** An arc of halls round the middle made both enemy flanks every seat's nearest foe, and the AI marches on its nearest foe: a flank was the first of its team to fall in 12 of 12 games. A straight row, each hall facing a foe's, spreads it: pockets 5, flanks 7.
+  - **The Wheelfen.** Each corner's sites are mirrored across its diagonal and its rivers run straight, so a corner's two halls match in every drawn layout.
+  - **The Sherds.**
+    - Each shard's sites are mirrored about its middle line.
+    - Its ramps used to miss their cliffs. That cut the stair roads and stalled 4 of 6 games past 45 minutes; now every game ends.
+    - Its home ley stones failed to place on some seats; they're now inside the mesa.
+  - **The Hearthmouth.**
+    - The Spill now goes for the weakest side, not the strongest. Hitting the leader kept everyone alive, and games ran 65–90 minutes.
+    - Its brood grows each night.
+    - Ties for weakest are drawn by lot. Breaking them toward the lower seat had favoured the high seats.
+- **Flags:**
+  - **Hearthmouth seat 4** won 4 of 12, against 1.5 expected. It's within what twelve games across eight seats can throw up, but worth a third seed set. Three of 12 games ran past 60 minutes (65, 75, 78).
+  - **The Sherds' third team** won 2 of 12, but the two seed sets disagree on which team leads (4/1/1, then 1/4/1), so that reads as noise.
 
 ## What moved, and why (2026-12-01)
 

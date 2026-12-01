@@ -125,7 +125,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
+  } else if (s.robe) {
+    // the robe exactly as tall as the legs it hides, so it meets the waist (two rows short, both outlines
+    // closed over the gap and every robed figure wore a band of solid ink at the knees)
+    d.put(robeFit(s.robe, leg.rows.length), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
+  }
   else d.put(leg, cx, legY, m, 1);
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   // walking away on a diagonal, the weapon rides on the far shoulder behind the body: the outline then
@@ -164,7 +168,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
     // (the windup is raised over the helm, so it goes on after the head, below; under it, a broad
     // brute's axe vanished and his swing read as a flinch)
-    if (weapon && swing !== 1) d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
+    if (weapon && swing !== 1) {
+      d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
+      // the fist closed over the haft (put first, the haft ran through the hand and the hand was gone)
+      if (!isBow) d.put(fistOf(arm), handF.x, handF.y, m, 3);
+    }
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
@@ -207,6 +215,22 @@ export function heapFrame(s: FigureSpec, settled: boolean): Pix {
  * the rows cut above it). Used to take rows out of infantry heads, bodies, arms, robes and shields.
  */
 const shortCache = new WeakMap<Part, Map<string, Part>>();
+/** A robe cut or let out to `n` rows: middle rows dropped, or the row above the hem repeated. */
+const robeCache = new Map<Part, Map<number, Part>>();
+function robeFit(p: Part, n: number): Part {
+  const R = p.rows.length;
+  if (R === n || R < 2) return p;
+  let m = robeCache.get(p);
+  if (!m) robeCache.set(p, (m = new Map()));
+  let r = m.get(n);
+  if (!r) {
+    if (R > n) r = shorter(p, [1, 2, 3, 4, 5].slice(0, R - n), 0);
+    else r = part(p.ax, p.ay + n - R, ...p.rows.slice(0, R - 1), ...Array<string>(n - R).fill(p.rows[R - 2]), p.rows[R - 1]);
+    m.set(n, r);
+  }
+  return r;
+}
+
 function shorter(p: Part, drop: number[], min: number): Part {
   if (p.rows.length < min) return p;
   let m = shortCache.get(p);
@@ -243,6 +267,14 @@ function trimShaft(p: Part, n: number): Part {
 
 /** The weapon arm in profile: the hanging arm bent forward at the elbow, still anchored at the hand. */
 const reachCache = new WeakMap<Part, Part>();
+/** The arm's last row (the hand) alone, anchored where it sits in the arm. */
+const fistCache = new WeakMap<Part, Part>();
+function fistOf(arm: Part): Part {
+  let f = fistCache.get(arm);
+  if (!f) fistCache.set(arm, (f = part(arm.ax, arm.ay - (arm.rows.length - 1), arm.rows[arm.rows.length - 1])));
+  return f;
+}
+
 function reach(arm: Part): Part {
   let r = reachCache.get(arm);
   if (!r) {
@@ -686,7 +718,8 @@ export const KNIGHT: FigureSpec = {
 
 /** A heavy two-handed blade, swung wide: raised, mid-cleave, struck level. */
 const greatsword: [Part, Part, Part] = [
-  P(1, 14, '.w.', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'gwg', 'ggg', '.d.', '.d.', '.g.'),
+  // (a guard wider than the blade: as wide, the sword was a pale bar)
+  P(2, 14, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
   P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
   P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
 ];
@@ -778,9 +811,10 @@ export const OLD_TUSK: FigureSpec = {
 const clipboard: [Part, Part, Part] = [
   // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
   // (plain paper under a dark clip: ruled with ink it read as letters, a B and an 8)
-  P(2, 3, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
-  P(2, 5, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
-  P(0, 1, '..ii.', 'dnnnn', 'dnnnn', 'ddddd'),
+  // (paper in a dark wooden frame: all pale paper it was a pale square at the default zoom)
+  P(2, 3, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
+  P(2, 5, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
+  P(0, 1, '..iD', 'DnnnD', 'DnnnD', 'DDDDD'),
 ];
 
 export const HERALD: FigureSpec = {

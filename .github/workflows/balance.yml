@@ -1,9 +1,11 @@
 name: Balance gate
 
-# docs/BALANCE.md, "How to measure": three pairings per one-against-one map in the Node sim, plus the static
-# map check. Fails on a pairing past the 62/38 line with 95% confidence, a new map-fairness FAIL, or an idle
-# regression against tools/balance-baseline.json. Runs only when the sim's sources change (not art, UI, audio or
-# docs), and only the newest push's run matters, so a newer one cancels an older one.
+# docs/BALANCE.md, "How to measure": the Node sim and the static map check. Each run checks every map's
+# fairness and plays the gate's three pairings (all six peoples) on one one-against-one map, the next map
+# each run (--rotate), so it fits a 2-core runner in about 15 minutes. Fails on a pairing past the 62/38
+# line with 95% confidence, a new map-fairness FAIL, or an idle regression against
+# tools/balance-baseline.json. Runs only when the sim's sources change (not art, UI, audio or docs). A
+# running gate finishes; GitHub keeps only the newest waiting run behind it.
 on:
   push:
     branches: [main]
@@ -21,7 +23,7 @@ on:
 
 concurrency:
   group: balance-gate-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   gate:
@@ -39,11 +41,19 @@ jobs:
 
       # the game cache rides along between runs: a pairing a push didn't touch replays two games, not eight
       - name: Restore the balance cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/crown-balance
-          key: crown-balance-${{ github.sha }}
+          key: crown-balance-${{ github.run_id }}
           restore-keys: crown-balance-
 
       - name: Balance gate
-        run: CROWN_SIM_SLOTS=$(nproc) node tools/matrix.mjs --gate --no-html
+        run: CROWN_SIM_SLOTS=$(nproc) node tools/matrix.mjs --gate --no-html --rotate ${{ github.run_number }}
+
+      # saved even when the gate fails, so the next run starts warm
+      - name: Save the balance cache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/crown-balance
+          key: crown-balance-${{ github.run_id }}
