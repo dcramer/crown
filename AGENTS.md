@@ -55,6 +55,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
 - **Before every push**, run:
   - `npm run typecheck`;
   - `npm run smoke` if you touched loading, menus or the build;
+  - `tools/shell-test.mjs` (against a dev server, `--gpu` for real frame rates) if you touched screens, dialogs or what a game sets up and tears down;
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
   - before/after captures (`tools/audit/`) if you touched visuals.

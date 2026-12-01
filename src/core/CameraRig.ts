@@ -14,6 +14,8 @@ export class CameraRig {
   keys = new Set<string>();
   mouse = { x: -1, y: -1, inside: false };
   edgeScroll = true;
+  /** Set while a dialog is up (HUD's pause hook): no keys, no edge scroll, even when the game runs on (online). */
+  held = false;
   private cur = new THREE.Vector3(96, 0, 96);
   private shakeAmt = 0;
   private shakeT = 0;
@@ -70,7 +72,7 @@ export class CameraRig {
   }
 
   update(dt: number, inputEnabled: boolean) {
-    if (inputEnabled) {
+    if (inputEnabled && !this.held) {
       let mx = 0,
         mz = 0;
       const k = this.keys;
@@ -78,7 +80,8 @@ export class CameraRig {
       if (k.has('s') || k.has('arrowdown')) mz += 1;
       if (k.has('a') || k.has('arrowleft')) mx -= 1;
       if (k.has('d') || k.has('arrowright')) mx += 1;
-      if (this.edgeScroll && settings.edgeScroll && this.mouse.inside) {
+      // x < 0: the pointer hasn't moved over this game yet, so where it is isn't known
+      if (this.edgeScroll && settings.edgeScroll && this.mouse.inside && this.mouse.x >= 0) {
         const e = 8;
         if (this.mouse.x <= e) mx -= 1;
         if (this.mouse.x >= window.innerWidth - e) mx += 1;
