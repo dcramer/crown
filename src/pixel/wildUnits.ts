@@ -95,9 +95,11 @@ export const BRIARKIN: FigureSpec = {
   // the amber eyes (a 1px leaf band read as a headband, and a brown brow over a pale chin as a gag)
   head: {
     // a clump of leaves in two greens over the helm, the eyes amber in dark knots, bark marks on the cheek
-    down: P(3, 6, '.eeye.', 'yeyyey', 'yyhhyy', 'hssssh', 'kaskas', 'ssksss', '.ssss.'),
-    up: P(3, 6, '.eeye.', 'yeyyey', 'yyhhyy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, '..eey..', '.yeyye.', '.yyhy..', 'hhssss.', 'hhskas.', 'hhsksss', '.hhsss.'),
+    // (a team band round the helm under the leaves: a chest dot alone, on olive grass, left red and blue
+    // Briarkin one army)
+    down: P(3, 6, '.eeye.', 'yeyyey', 'ytttty', 'hssssh', 'kaskas', 'ssksss', '.ssss.'),
+    up: P(3, 6, '.eeye.', 'yeyyey', 'ytttty', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 6, '..eey..', '.yeyye.', '.ytttt.', 'hhssss.', 'hhskas.', 'hhsksss', '.hhsss.'),
   },
   torso: {
     // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk
@@ -202,7 +204,7 @@ export const ROTBLOOM: FigureSpec = {
   ],
   // the swollen spore-pod carried on his back over his head, spotted, its vent glowing (magic may glow):
   // held low it read as a small shield or an orb, and he was found by elimination
-  pack: { down: P(3, 10, ...POD), side: P(8, 10, ...POD), up: P(3, 10, ...POD) },
+  pack: { down: P(-1, 10, ...POD), side: P(8, 10, ...POD), up: P(7, 10, ...POD) },
 };
 
 // ---------------------------------------------------------------------------

@@ -109,9 +109,16 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // seen from behind, the weapon is the front view's mirror image
   // a blow struck up-screen: the weapon heaved up over the head, then brought down (drawn at rest it
   // never moved; the swing frames' diagonals hid behind the back)
+  // a bow is never put under the body (the torso goes on after these and covered it: archers lost their
+  // bow from behind, walking away and while drawing); it goes on after the torso instead
+  const isBow = s.weapon === bow || s.weapon === shortbow;
+  const late: (() => void)[] = [];
   if (view === 'up' && s.weapon) {
     const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
-    d.put(w0, handB.x, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
+    const put = (dx = 0) => d.put(w0, handB.x + dx, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
+    // (a bow slung out past the shoulder: at the hand its stave lay inside the back's outline)
+    if (isBow) late.push(() => put(4));
+    else put();
   }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
@@ -126,17 +133,24 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0;
   if (farArm) {
     d.put(reach(arm), cx - 4, handY, m, 0.4, true);
-    if (weapon) d.put(weapon, cx - 4, handY, m, 0.4);
+    if (weapon) {
+      const put = (x: number) => d.put(weapon, x, handY, m, 0.4);
+      if (isBow) late.push(() => put(cx - 8));
+      else put(cx - 4);
+    }
   }
   // an archer's draw in profile goes behind the body, so the tabard stays in view (drawn over it, the arm
   // blanked the team colour on every shot); the bow still reaches out past the outline
   const bowDraw = view === 'side' && swing >= 0 && (s.weapon === bow || s.weapon === shortbow);
   if (bowDraw) {
     d.put(reach(arm), cx + 3, handY, m, 0.4);
-    if (weapon) d.put(weapon, cx + 3, handY, m, 0.4);
+    // (three pixels further forward than the hand: anchored at it, the drawn bow lay inside the body's
+    // outline and every archer shot empty-handed)
+    if (weapon) late.push(() => d.put(weapon, cx + 6, handY, m, 0.4));
   }
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
+  for (const f of late) f();
   const fore = s.mount?.fore?.[view];
   if (fore) d.put(fore, cx, size - 1, m, 2.5);
   // the weapon shares its arm's group: a 1px haft or blade crossing the arm would otherwise ink
@@ -165,7 +179,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // (every weapon: a staff laid behind the head left a robed figure with no focus, a pick behind the cap a
     // worker with no tool, and a club or pike behind the shoulder a soldier who passed for an archer)
     const restBow = !front;
-    if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !restBow);
+    // (bows unmirrored, arc forward; anything else mirrored as before, blade forward clear of the head: laid
+    // unmirrored, the Marauder's axe blade lay over his dark helm and vanished)
+    if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
   d.put(headP, cx, neck, m, 5);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -426,9 +442,11 @@ export const LONGBOWMAN: FigureSpec = {
 export const MAGUS: FigureSpec = {
   mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
-    down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
-    up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '.h......', '.hh.....', '..hhh...', '.tttttt.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
+    // a deep cowl with a team band, the face in its shadow over a grey beard (a pointed wizard's hat was a
+    // storybook mage, too cartoon for a grim war-mage)
+    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hskssksh', 'hhsssshh', '.hnssnh.', '.hnnnnh.', '..nnnn..', '...nn...'),
+    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 5, '..hh....', '.hhhh...', 'hhhhhh..', 'hhtttth.', 'hhhssks.', 'hhhssss.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -450,9 +468,10 @@ export const MAGUS: FigureSpec = {
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
 const KEG = ['.f.f.f.', '..fff..', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
-  down: P(3, 10, ...KEG),
+  // (over one shoulder, not centred: a flare straight over the head read as a gold crown)
+  down: P(-1, 10, ...KEG),
   side: P(8, 10, ...KEG),
-  up: P(3, 10, ...KEG),
+  up: P(7, 10, ...KEG),
 };
 export const SAPPER: FigureSpec = {
   build: 'stout',
@@ -596,7 +615,7 @@ export const BLASTKIN: FigureSpec = {
   ],
   // a great iron bomb on his back over his head, team-banded, the fuse sputtering: his own outline (with
   // the Lionguard's keg he was their sapper in olive)
-  pack: { down: P(3, 11, ...BOMB), side: P(8, 11, ...BOMB), up: P(3, 11, ...BOMB) },
+  pack: { down: P(-1, 11, ...BOMB), side: P(8, 11, ...BOMB), up: P(7, 11, ...BOMB) },
 };
 
 // ---------------------------------------------------------------------------
