@@ -19,12 +19,6 @@ const LOW = 0.38;
 /** How far (world units) a staged soldier may chase before it is called back to the field. */
 const LEASH = 30;
 
-export interface TitleBattle {
-  game: Game;
-  /** Who is fighting, for the caption. */
-  sides: [Faction, Faction];
-}
-
 /** The most open stretch of land near the middle of the map, as a tile rectangle. */
 function field(map: GameMap) {
   let best = { tx: N / 2 - FW / 2, tz: N / 2 - FH / 2, score: Infinity };
@@ -43,7 +37,7 @@ function field(map: GameMap) {
 /** The peoples drawn in their own art so far (the newer three still borrow theirs): the showcase fights with these. */
 const SHOWN: Faction[] = ['crown', 'horn', 'wild'];
 
-export function titleBattle(app: HTMLElement): TitleBattle {
+export function titleBattle(app: HTMLElement): Game {
   const a = SHOWN[Math.floor(Math.random() * SHOWN.length)];
   const others = SHOWN.filter((f) => f !== a);
   const b = others[Math.floor(Math.random() * others.length)];
@@ -100,11 +94,6 @@ export function titleBattle(app: HTMLElement): TitleBattle {
   march(1, FIRST, mid.x + 14);
   game.simulate(3);
 
-  const out: TitleBattle = {
-    game,
-    sides: [a, b],
-  };
-
   let t = 0,
     nextCheck = 0;
   const focus = { x: mid.x, z: mid.z };
@@ -148,5 +137,5 @@ export function titleBattle(app: HTMLElement): TitleBattle {
     cam.z += (focus.z - game.renderer.viewSize.h * LOW + Math.sin(t * 0.037 + 1) * 3 - cam.z) * k;
     game.rig.lookAt(cam.x, cam.z);
   });
-  return out;
+  return game;
 }
