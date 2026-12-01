@@ -874,7 +874,10 @@ export class HUD {
     this.mini.addEventListener('contextmenu', (e) => e.preventDefault());
     this.mini.addEventListener('pointerdown', (e) => {
       const w = toWorld(e);
-      if (e.button === 0) {
+      if (e.button === 0 && (e.altKey || this.input.mode?.kind === 'ping')) {
+        if (this.input.mode?.kind === 'ping') this.input.setMode(null);
+        this.input.ping(w.x, w.z);
+      } else if (e.button === 0) {
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
       } else if (e.button === 2) {
@@ -996,6 +999,7 @@ export class HUD {
       ctx.fillStyle = '#ffd0a0';
       ctx.fillRect(x - px, y - px, px * 2, px * 2);
     }
+    this.input.pings.drawMinimap(ctx, k, px);
     const pts: { x: number; z: number }[] = [];
     const inset = 290 * uiScale();
     for (const [x, y] of [
@@ -1033,6 +1037,11 @@ export class HUD {
 
   // ---------------------------------------------------------------------------
   // Overlay
+
+  /** A side pinged the map (Game.HudLike): the input's ping queue shows it to allies. */
+  ping(team: Team, x: number, z: number) {
+    this.input.pings.add(team, x, z);
+  }
 
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
@@ -1146,6 +1155,7 @@ export class HUD {
       ctx.lineTo(r.x + 2, r.y - 10);
       ctx.fill();
     }
+    this.input.pings.draw(ctx, (p) => this.input.toScreen(p));
     const ds = this.input.dragStart,
       dc = this.input.dragCur;
     if (ds && dc && Math.hypot(dc.x - ds.x, dc.y - ds.y) > 6) {
@@ -1201,6 +1211,11 @@ export class HUD {
       if (pressed(e, 'idle') && !g.opts.spectate) {
         e.preventDefault();
         this.input.selectIdleWorker(e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (pressed(e, 'ping') && !g.opts.spectate) {
+        e.preventDefault();
+        this.input.setMode({ kind: 'ping' });
         return;
       }
       if (pressed(e, 'army') && !g.opts.spectate) {
@@ -1779,6 +1794,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Where should the company march?';
     case 'rally':
       return 'Set rally point';
+    case 'ping':
+      return 'Ping for your allies';
     case 'scroll':
       return `Read ${WARE_NAMES[m.ware]}`;
     default:
