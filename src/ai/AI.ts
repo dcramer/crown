@@ -25,6 +25,7 @@ export class AI {
   private attackers = new Set<Unit>();
   /** When each attacker was sent: a wave stuck marching (unreachable target) is released. */
   private attackSent = new Map<Unit, number>();
+  private raidT = 120;
   /** Village → the squad sent to claim it (keyed by footprint). */
   private squads = new Map<string, Unit[]>();
   private squadT = new Map<string, number>();
@@ -154,6 +155,7 @@ export class AI {
       const theirs = this.game.players[1 - this.player.team].units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
       if (mine >= theirs * 2 + 6) this.waveT = 30;
     }
+    this.raid();
     if (this.waveT <= 0) this.attack();
     this.releaseStrike();
   }
@@ -687,6 +689,30 @@ export class AI {
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
     const base = this.diff === 'easy' ? 200 : this.diff === 'hard' ? 90 : 120;
     this.waveT = Math.max(80, base - this.wave * 8);
+  }
+
+  /** Spare cavalry raid the enemy's works and wells, away from their towers. */
+  private raid() {
+    if (this.diff === 'easy') return;
+    this.raidT -= this.diff === 'hard' ? 1.5 : 1;
+    if (this.raidT > 0) return;
+    this.raidT = 90;
+    const p = this.player;
+    const g = this.game;
+    const riders = p.units.filter((u) => !u.dead && u.key === 'cavalry' && u.order.type === 'idle' && !this.attackers.has(u));
+    if (riders.length < 4) return;
+    const foe = g.players[1 - p.team];
+    const towers = foe.buildings.filter((b) => !b.dead && b.def.weapon);
+    const prey = foe.buildings
+      .filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell') && !towers.some((t) => t.distTo(b.cx, b.cz) < 24))
+      .sort((a, b) => a.distTo(riders[0].pos.x, riders[0].pos.z) - b.distTo(riders[0].pos.x, riders[0].pos.z))[0];
+    if (!prey) return;
+    const band = riders.slice(0, 6);
+    for (const u of band) {
+      this.attackers.add(u);
+      this.attackSent.set(u, g.time);
+      u.command({ type: 'attack', target: prey });
+    }
   }
 
   /** A gathered Thornwild wave leaves the woods once most of it has arrived (or it waited long enough). */

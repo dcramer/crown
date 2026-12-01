@@ -14,6 +14,7 @@
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
 import type { Stamped } from './core/Commands';
+import { ALL_FACTIONS, type Faction } from './core/defs';
 
 interface Run {
   hashes: number[];
@@ -90,7 +91,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   for (const s of recorded.log) byFrame.get(s.f)?.push(s) ?? byFrame.set(s.f, [s]);
   const replayed = await play(host, online, frames, (g) => byFrame.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('command log: replaying'));
   // 2: the AI on both sides, twice
-  const ai: GameOptions = { faction: 'horn', enemyFaction: 'crown', difficulty: 'hard', spectate: true, seed };
+  // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
+  const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
+  const ai: GameOptions = { faction: pickF('f', 'horn'), enemyFaction: pickF('e', 'crown'), difficulty: 'hard', spectate: true, seed };
   // the AIs take longer to come to blows, so they get twice as long
   const ai1 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: first'));
   const ai2 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: second'));
