@@ -39,7 +39,7 @@ try {
       console.error(`[pageerror] ${e.message}\n${e.stack ?? ''}`);
     });
     // any page on the server will do: the game is built from its sources
-    await page.goto(`${base}/@vite/client`);
+    await page.goto(`${base}/@vite/client`, { timeout: 180000 });
     // the first import on a fresh server may make Vite optimise a dependency and reload: warm it up first
     for (let k = 0; k < 3; k++) {
       const ok = await page.evaluate(() => import('/src/core/Game.ts').then(() => true)).catch(() => false);

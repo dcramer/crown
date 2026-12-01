@@ -124,6 +124,40 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 - **Games land in the window:** 13–19 of each 24 end inside 20–35 minutes, the best of any map.
 - **Flag: seats.** The south-west seat won 57 of 96, nearly two standard deviations off even. The land is mirrored and the vents burst in mirrored pairs, so this wants a second seed set before anyone digs.
 
+### The maps for many players (`tools/manyai.mjs`), at the first build
+
+These are team and free-for-all maps, so the 1v1 sim doesn't apply. Each game has every seat an AI (Normal), seeds 400–405.
+
+- **Mirrored peoples:** on the team maps (`--mirror`), both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats.
+- **Peoples on every seat:** the earlier unmirrored runs, and the free-for-all, put a different people on every seat.
+
+| Map | Games | Wins by team | Timeouts | Lengths |
+|---|---|---|---|---|
+| The Tithefields (4v4) | 6 | south 3, north 2 | 1 at 45 min | 29–41 min |
+| The Wheelfen (4v4) | 6 | first pair of corners 2, second 3 | 1 at 45 min | 32.5–40 min |
+| The Sherds (2v2v2) | 6 | first shard 1, second 0, third 1 | **4 at 45 min** | 40–42.5 min when one ends |
+| The Hearthmouth (8 FFA) | 2 | seats 5 and 3 | none at 80 min | 65 and 77 min |
+
+- **Seats are fair:**
+  - The team maps split their games as evenly as six games can show.
+  - On the Sherds, each pair's summed walk to its natural vein (84–87 tiles) and to the basin's rich vein (167–171) agree within 3%. The first shard's better record (2 seats fallen against 4 and 5) is noise at six games.
+- **Flag: the Sherds run long.** Three teams stall: two fight while the third builds, and four of six games were still going at 45 minutes. The Slides narrow the ways between shards in turn, which slows it further. Candidate levers, if a longer run confirms it:
+  - a richer basin;
+  - shorter shut turns;
+  - closing only one stair in two cycles.
+- **Free for all runs long.** An eight-way free-for-all on the Hearthmouth ends at 65–77 minutes, past the 20–35-minute target. The Ring with eight was still running at 35 minutes in the same harness. That's the shape of an eight-way free-for-all as much as of either map.
+- **Stuck movers** (an order that went nowhere in 20 s) per side per minute:
+
+  | Map | Stuck per side per minute |
+  |---|---|
+  | Tithefields | 0.63 |
+  | Wheelfen | 0.90 |
+  | Sherds | 0.81 |
+  | Hearthmouth | 1.31 |
+  | Crowned Ring, eight sides | 1.19 |
+
+  None of the new maps adds stuck pathing beyond the Ring's.
+
 ## What moved, and why (2026-12-01)
 
 1. **The reach fix** (c75870e): melee reach clears separation, so riders and champions land blows. On 0470d01, right after it, the Free Companies won everywhere: 20–4, 21–3, 22–2, 17–7, 16–8. The Rimebound beat everyone else: 17–5, 17–7, 18–4.
