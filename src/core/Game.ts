@@ -13,7 +13,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -1004,23 +1004,15 @@ export class Game {
     if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
   }
 
-  /** Speak a faction voice line (recorded clips, speech synthesis as a fallback). */
+  /** Speak a faction voice line (recorded clips, or wordless faction calls). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
     if (!this.voice || this.sound.muted) return;
     const now = performance.now();
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
-    if (this.sound.voice(f, kind)) return;
-    if (!('speechSynthesis' in window)) return;
-    const v = VOICE[f];
-    const pickLine = (l: string[]) => l[Math.floor(Math.random() * l.length)];
-    const text = kind === 'select' ? pickLine(v.select) : kind === 'ack' ? pickLine(v.ack) : v[kind];
-    const u = new SpeechSynthesisUtterance(text);
-    u.pitch = VOICE_PARAMS[f].pitch;
-    u.rate = VOICE_PARAMS[f].rate;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    // recorded clips, or the faction's wordless calls where it has none; never speech synthesis
+    this.sound.voice(f, kind);
   }
 
   say(u: Unit, kind: 'select' | 'ack' | 'workDone') {
@@ -1252,10 +1244,5 @@ export class Game {
   }
 }
 
-const VOICE_PARAMS: Record<Faction, { pitch: number; rate: number }> = {
-  crown: { pitch: 1.0, rate: 1.0 },
-  horn: { pitch: 0.2, rate: 0.82 },
-  wild: { pitch: 1.3, rate: 0.88 },
-};
 
 export type { SoundName };
