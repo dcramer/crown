@@ -82,7 +82,7 @@ The shared roster (Lionguard and Tuskborn today, and any key a people doesn't ov
 | `caster` | Light | Ley |
 | `air` | Light | Ley |
 | `sapper`, `scout` | Light | Siege, none |
-| champions (`warden`, `captain`, `hild`), `troll`, `treant`, `lairbreaker`, `wearer` | Plate | Blade |
+| champions (`warden`, `captain`), `troll`, `treant`, `lairbreaker` | Plate | Blade |
 | `golem` (Cistern Golem) | Plate | Siege |
 | `councillor` (Ashlar) | Mail | Ley |
 | `drawer` (Wellwrought) | Mail | none |
@@ -102,25 +102,31 @@ Each people's own placements, set in its `FACTION_UNITS` overrides:
   **Spout Light / Ley**, **Strider Mail / Pierce**, **Ley Lance Light / Siege**, **Undrunk Light / Ley**,
   **Cistern Golem Plate / Siege**, **Ashlar Mail / Ley**, Spillgate Ley. Casters are the hard counter and swarms of
   archers the soft one ("swarm them").
-- **Rimebound:** **Barrow Hounds Light / Blade** (two cheap biters), **Cold Maw Plate / Blade** (its bite already eats buildings at a tuned rate),
-  **Wearer Plate / Blade**, **the Mouth's Hand Plate / Siege**, Rime Spire **Ley**. Their heavies want
-  casters against them, and every spell cast feeds them: the counter costs.
+- **Rimebound:** an army of plain **Mail**, so casters get no edge on them ("Don't cast: armies of
+  plain steel do best"). **Frostbitten**, **Wearer**, **Cold Maw** (its bite is **Blade**: it already
+  eats buildings at a tuned rate), **Hild** and **the Mouth's Hand (Siege)** are all Mail; **Barrow
+  Hounds Light / Blade** (two cheap biters); Rime Spire **Ley**. Massed arrows bring the Hand down.
 - **Free Companies:** **Outrider Light / Pierce** (a horse archer that hunts light troops, and dies
   to archers in turn), **Lairbreaker Plate / Blade**, the hired **Hill Troll Plate** and **Warg Light**,
   the Watch Wagon **Pierce**, and a packed **Camp Wagon is Mail**, a soft target for archers.
 
 ## Known (1 December 2026)
 
-24 games a pair, seed0 100, layout 0, against main as of the merge: win splits mostly within noise
-of main, and games about 0.7 minutes longer on average (39.3 against 38.6 over 11 pairs). The
-**Rimebound gain about three games a pair** (Lionguard 8–16 → 5–19, Thornwild 11–13 → 4–16,
-Tuskborn 13–11 → 10–14): the AI's archer-, caster- and siege-heavy armies are Light, and the
-Rimebound field Mail. Neither moving the Wearer and Maw to Mail, the Spire to Pierce, nor halving
-the Light edge (×1.075) changed it much; the AI training counters is the next lever, and the
-Thornwild–Rimebound swing (10–3 → 3–10 on the same seeds) wants a look of its own.
+24 games a pair, seed0 100, layout 0, against main of the same day. Win splits are within noise of
+main for most pairs, and games average about the same length. The first cut put the Rimebound
+heavies (Hild, the Hand, the Wearer and the Maw) in Plate: a 1400-hp Hand that took ×0.7 from
+arrows outlasted everything the AI threw at it, and the Rimebound gained about three games a pair
+(Lionguard 8–16 → 5–19). With them in Mail: Lionguard 11–13, Tuskborn 13–11, Wellwrought 10–13,
+Free Companies 18–6, all at or nearer even than main.
+
+**Still open: Thornwild–Rimebound** leans two to three games further to the Rimebound than on main
+(8–15 and 7–16 on seed0 100 and 200, against 11–13 and 9–14). Neither the Woken Oaks in Mail, a
+smaller Light edge (×1.075), nor arrows at full strength against buildings changed it. The AI
+training counters is the next lever.
 
 ## For the AI
 
-The AI reads the same table: `counterScore(kind, cls)` in `defs.ts` gives the multiplier, and
-`bestAgainst(f, keys, foes)` picks which of a list of trainable unit keys does the most against a
+The AI reads the same table: `COUNTER[kind][cls]` in `defs.ts` is the multiplier, `counterValue(def, census)`
+scores one unit against a seen mix, and
+`bestAgainst(f, keys, census)` picks which of a list of trainable unit keys does the most against a
 scouted mix of armour classes. Scouting and choosing what to build are the AI's (`src/ai/AI.ts`).
