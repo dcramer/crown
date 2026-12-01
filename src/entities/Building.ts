@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, researchCost, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -372,7 +372,7 @@ export class Building extends Entity {
       const r = RESEARCH[key as ResearchKey];
       if (p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
       if (!p.meets(r.requires)) return 'Requirements not met';
-      cost = r.cost;
+      cost = researchCost(p.faction, r.key);
       time = r.time;
     } else {
       const d = buildingDef(p.faction, key as BuildingKey);
