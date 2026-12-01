@@ -98,8 +98,10 @@ function installHelpers() {
     openArea(w, hh) {
       const hall = g.players[g.localTeam].buildings.find((b) => b.key === 'hall');
       let best = null;
-      for (let tz = 1; tz < 96 - hh; tz++)
-        for (let tx = 1; tx < 96 - w; tx++) {
+      // map side in tiles (96 here, 256 on main), searched within 40 tiles of the hall
+      const N = Math.round(Math.sqrt(g.map.ground.length));
+      for (let tz = Math.max(1, hall.tz - 40); tz < Math.min(N - hh, hall.tz + 40); tz++)
+        for (let tx = Math.max(1, hall.tx - 40); tx < Math.min(N - w, hall.tx + 40); tx++) {
           let bad = 0;
           for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) if (!g.map.landFree(tx + x, tz + z)) bad += g.map.isLandTile(tx + x, tz + z) ? 1 : 50;
           const score = bad * 100 + Math.hypot(tx - hall.tx, tz - hall.tz);
