@@ -672,6 +672,8 @@ export class Game {
   findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
+    // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
+    const shooter = !(a instanceof Unit) || a.def.range > 1;
     const x = a.pos.x,
       z = a.pos.z;
     for (const e of this.spatial.query(x, z, range + 6)) {
@@ -685,13 +687,13 @@ export class Game {
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
-      // threats first: whoever is fighting this side, then archers and casters, before the nearest body
+      // threats first: whoever is fighting this side, before the nearest body
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit) {
         const armed = e.def.basic + e.def.piercing > 0;
         if (e.target && !e.target.dead && this.allied(e.target.team, a.team)) s -= 2 * TILE;
-        if ((armed && e.def.range > 1) || e.maxMana) s -= 1.5 * TILE;
+        if (shooter && ((armed && e.def.range > 1) || e.maxMana)) s -= 1.5 * TILE;
         else if (!armed) s += 4;
       }
       if (s < bs) {
