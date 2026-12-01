@@ -272,7 +272,12 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
   });
   // (its own lighter leaf: through the screen grade the low-growth green went near-black, a flat umbrella)
   const OAK = [0x34442a, 0x4a5e36, 0x627646, 0x7a8e56, 0x94a468];
-  canopy(p, cx, crY - 3, S / 2 - 7 + grand, 16 + grand * 3, 21 + grand, OAK);
+  // the crown in four clumps at different heights, so its top is broken and lumpy, not a dome
+  const g = grand * 2;
+  canopy(p, cx + 2, crY + 4, 15 + g, 8, 22 + grand, OAK);
+  canopy(p, cx - 9, crY - 5, 11 + g, 10 + grand, 23 + grand, OAK);
+  canopy(p, cx + 10, crY - 3, 11 + g, 9 + grand, 24 + grand, OAK);
+  canopy(p, cx - 1, crY - 12 - grand * 2, 11 + g, 9 + grand, 21 + grand, OAK);
   canopy(p, cx - (S / 2 - 9), crY + 18, 9 + grand, 8, 31, OAK);
   canopy(p, cx + (S / 2 - 9), crY + 17, 9 + grand, 8, 33, OAK);
   // a bower or two at its feet

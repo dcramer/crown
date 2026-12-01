@@ -850,8 +850,9 @@ export class PixelTerrain {
           const deep = this.rockDist[i] > 4.5 && hash2(tx, tz, 81) < 0.75;
           const set = deep ? C.snowy : C.crags;
           const st = set[Math.floor(hash2(tx, tz, 82) * set.length)];
-          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 8) + (tz & 1 ? 8 : 0),
-            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 5);
+          // (wide jitter: a tighter lattice lined the peaks up in rows, a field of identical cones)
+          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 14) + (tz & 1 ? 8 : 0),
+            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 10);
           this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 14 + jy, R, hash2(tx, tz, 85) < 0.5, true, big ? 1 : 0.85);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] <= 1.5) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
@@ -861,9 +862,11 @@ export class PixelTerrain {
           // (jittered well off the tile grid, so the range's edge is ragged, not a ruled line)
           if (!(sx & 1) && !(sz & 1) && this.rockDist[i] > 0.6 && hash2(tx, tz, 66) < 0.6) {
             const C = cragStamps().crags;
-            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 16), tz * TPX + 8 + Math.floor(hash2(tx, tz, 70) * 20), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
+            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 28), tz * TPX + 8 + Math.floor(hash2(tx, tz, 70) * 20), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
             continue;
           }
+          // no loose boulders where foothill crags may stand over them (they floated on the rock face)
+          if (this.rockDist[i] > 0.6) continue;
           // boulders gather in clusters with open scree between (an even ring of them read as a row)
           const cluster = this.noise(this.noiseB, sx * 9 + 400, sz * 9);
           if (hr < 0.08 + Math.max(0, cluster - 0.45) * 1.1) {

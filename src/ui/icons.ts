@@ -113,7 +113,8 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
     else {
       // the portrait can lose a little more of a tall building's roof and yard than a button can
       const slack = size === 'xl' ? 1.34 : 1.18;
-      s = Math.floor(Math.min((W * slack) / bw, (H * slack) / bh));
+      // at most 2× on buttons, so a one-tile wall isn't drawn in pixels twice the size of its neighbours'
+      s = Math.min(size === 'lg' ? 2 : 99, Math.floor(Math.min((W * slack) / bw, (H * slack) / bh)));
       if (s < 1) s = Math.min(W / bw, H / bh);
     }
     o.imageSmoothingEnabled = s < 1;
@@ -147,7 +148,7 @@ const woodG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y
 
 const G: Record<string, string> = {
   move: `<defs>${metal('m')}</defs><path d="M22 10c6 0 10 4 10 10v14h6l4 8H18c-4 0-6-3-6-6v-4l8-4V16c0-3 0-6 2-6z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M14 46h30" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/>`,
-  stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#2a4f9a" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
+  stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#3a5584" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
   attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
   patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
   stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#8a2a22" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
@@ -185,7 +186,7 @@ const G: Record<string, string> = {
 
 const baked = new Map<string, string>();
 
-/** Turn the painted SVG glyphs into 21px pixel art (posterized, ink-outlined), drawn 3x (63px, inside the 64px icon box). */
+/** Turn the painted SVG glyphs into 32px pixel art (posterized, graded, ink-outlined), drawn 2× (64px, the icon box). */
 export async function bakeGlyphs(): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const name of Object.keys(G))
@@ -194,7 +195,8 @@ export async function bakeGlyphs(): Promise<void> {
         new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
-            const N = 21;
+            // (32px, drawn 2×: at 21px drawn 3× the glyphs were coarse blobs beside the fine building icons)
+            const N = 32;
             const c = document.createElement('canvas');
             c.width = c.height = N;
             const ctx = c.getContext('2d')!;
@@ -226,10 +228,10 @@ export async function bakeGlyphs(): Promise<void> {
             }
             ctx.putImageData(d, 0, 0);
             const big = document.createElement('canvas');
-            big.width = big.height = N * 3;
+            big.width = big.height = N * 2;
             const b = big.getContext('2d')!;
             b.imageSmoothingEnabled = false;
-            b.drawImage(c, 0, 0, N * 3, N * 3);
+            b.drawImage(c, 0, 0, N * 2, N * 2);
             baked.set(`${name}:${level}`, big.toDataURL());
             res();
           };

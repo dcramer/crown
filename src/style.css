@@ -2183,3 +2183,11 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
 }
+
+/* ==== field manual fit ======================================================== */
+/* wide and tight enough to fit a 1080p screen whole (it ran past the frame mid-sentence) */
+.modal.help .panel {
+  width: min(1280px, 96vw);
+  line-height: 1.28;
+  gap: 6px;
+}
