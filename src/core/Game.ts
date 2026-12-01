@@ -3,7 +3,7 @@ import { Sites } from './Sites';
 import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
-import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
+import { GameMap, N, TILE, tc, toTile, Ground, TERRAIN_SEED } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar } from '../world/FogOfWar';
 import { FogTexture, fowUniforms, fogOverlay } from '../render/FogView';
@@ -42,6 +42,11 @@ export interface GameOptions {
   online?: boolean;
   /** Each side's people, in side order, for a match of more than two (up to MAX_SIDES); `faction` and `enemyFaction` otherwise. */
   sides?: Faction[];
+  /**
+   * Where the expansions lie (veins, villages, ley stones, lairs): a seed of its own, the match `seed` when absent,
+   * so every match draws a fresh layout. 0 is the classic hand-placed map (the tutorial's). See world/mapgen.ts.
+   */
+  layout?: number;
   /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
   tutorial?: boolean;
   /**
@@ -144,7 +149,7 @@ export class Game {
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(7, sides.length);
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? (opts.tutorial ? 0 : this.seed));
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);

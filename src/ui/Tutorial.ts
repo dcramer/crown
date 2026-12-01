@@ -132,7 +132,8 @@ function makeCard(cls: string) {
   const el = document.createElement('div');
   el.className = `modal shell-modal tut-dock ${cls}`;
   el.innerHTML = '<div class="panel"></div>';
-  document.body.appendChild(el);
+  // inside the HUD, so its text goes to the pixel font like every other in-game panel
+  (document.querySelector('.hud') ?? document.body).appendChild(el);
   return { el, panel: el.querySelector<HTMLDivElement>('.panel')! };
 }
 

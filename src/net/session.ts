@@ -44,6 +44,8 @@ export interface LobbyState {
 export interface MatchStart {
   seed: number;
   seats: Seat[];
+  /** Where the expansions lie (GameOptions.layout); absent, the seed's own. */
+  layout?: number;
 }
 
 /** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
@@ -52,7 +54,7 @@ type Msg =
   | { t: 'pick'; faction: Faction }
   | { t: 'lobby'; seats: Seat[] }
   | { t: 'refuse'; why: string }
-  | { t: 'start'; seed: number; seats: Seat[] }
+  | { t: 'start'; seed: number; seats: Seat[]; layout?: number }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
   | { t: 'h'; f: number; h: number }
@@ -182,11 +184,13 @@ export class NetSession implements Lockstep {
   }
 
   /** The host starts the match. */
-  start() {
+  /** The host starts the match; `layout` picks where the expansions lie (a menu's reroll), else the seed's own. */
+  start(layout?: number) {
     if (!this.isHost() || this.seats.length < 2 || this.game) return;
-    const seed = (Math.random() * 2 ** 32) >>> 0;
-    this.post({ t: 'start', seed, seats: this.seats });
-    this.begin({ seed, seats: this.seats });
+    const seed = (Math.random() * 4294967296) >>> 0;
+    const s: MatchStart = { seed, seats: this.seats, ...(Number.isSafeInteger(layout) ? { layout } : {}) };
+    this.post({ t: 'start', ...s });
+    this.begin(s);
   }
 
   private begin(s: MatchStart) {
@@ -265,7 +269,7 @@ export class NetSession implements Lockstep {
         }
         return;
       case 'start':
-        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats });
+        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats, ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}) });
         return;
       case 'c': {
         // the host stamps a guest's commands for that guest's own side, whatever they say

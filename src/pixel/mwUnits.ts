@@ -163,7 +163,7 @@ function sheepFrames(): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
-    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.76)];
     frames.push(row);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
@@ -230,7 +230,7 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
+          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
         }
       }
     frames.push(row);
@@ -253,7 +253,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -270,7 +270,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -363,12 +363,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
           const st = d.attack?.[D] ?? d.walk[D];
           row.push(strip(st, Math.min(st.n - 1, Math.floor((i * st.n) / s.n))));
         } else {
-          // death: a white hit-flash, then the body keeled over, then darker
+          // death: a hit-flash, then the body keeled over, then a little darker (not a dark slab: the
+          // tabard's scrap of team colour stays readable on the fallen)
           const body = strip(d.walk[D], 0);
           if (i === 0) row.push(tint(body, 0.7, 40));
           else {
             const foot = d.foot ?? C - 1;
-            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));
+            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.76));
           }
         }
       }
@@ -402,31 +403,52 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
   };
   const tr = TEAM_RAMPS[team % TEAM_RAMPS.length].map(steel);
   const q = dropIslands(p.clone());
-  const rim = new Uint8Array(q.w * q.h);
+  const src = q.clone();
+  const W = q.w;
+  const isInk = (v: number) => (v & 0xffffff) === 0x171717;
+  const dim = (v: number, k: number) => {
+    const c = (sh: number) => Math.round(((v >> sh) & 255) * k);
+    return 0x1000000 | (c(16) << 16) | (c(8) << 8) | c(0);
+  };
+  const rim = new Uint8Array(W * q.h),
+    shadeEdge = new Uint8Array(W * q.h);
   for (let y = 0; y < q.h; y++)
-    for (let x = 0; x < q.w; x++) {
-      const v = q.px[y * q.w + x];
-      if (!v || (v & 0xffffff) !== 0x171717) continue;
+    for (let x = 0; x < W; x++) {
+      const v = src.px[y * W + x];
+      if (!v || !isInk(v)) continue;
       // only true silhouette pixels: ones touching transparency
-      const lit = !q.has(x - 1, y) || !q.has(x, y - 1);
-      const edge = lit || !q.has(x + 1, y) || !q.has(x, y + 1);
-      // lit from the upper left: the mid step there, a step darker on the shaded side (one flat
-      // saturated line all round read as a sticker)
+      const lit = !src.has(x - 1, y) || !src.has(x, y - 1);
+      const edge = lit || !src.has(x + 1, y) || !src.has(x, y + 1);
       if (!edge) continue;
-      q.px[y * q.w + x] = 0x1000000 | (dead ? tr[0] : lit ? tr[2] : tr[1]);
-      if (lit) rim[y * q.w + x] = 1;
+      if (dead) {
+        // the fallen keep no team colour at all: a team trace still read as a living man lying down
+        q.px[y * W + x] = 0x1000000 | 0x221a14;
+        continue;
+      }
+      if (lit) {
+        // selective outline: on the lit side, a dark tone of the material it bounds; team colour
+        // only on the shadow side (an even team line all round flattened every figure)
+        const inner = src.px[y * W + x + 1] || src.px[(y + 1) * W + x];
+        q.px[y * W + x] = inner && !isInk(inner) && (inner & 0xfffff0) !== 0xff00f0 ? dim(inner, 0.42) : 0x1000000 | tr[1];
+        rim[y * W + x] = 1;
+      } else {
+        q.px[y * W + x] = 0x1000000 | tr[2];
+        shadeEdge[y * W + x] = 1;
+      }
     }
-  // a rim of light just inside the lit outline: the figure turns toward the light instead of reading
-  // as flat ramps (the living only; the fallen stay dull)
+  // three tones inside the line: a rim of light along the lit edge, a step of shadow along the
+  // shaded one (the living only; the fallen stay dull)
   if (!dead)
-    for (let y = 1; y < q.h; y++)
-      for (let x = 1; x < q.w; x++) {
-        const i = y * q.w + x,
-          v = q.px[i];
+    for (let y = 1; y < q.h - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x,
+          v = src.px[i];
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
-        if (!v || rim[i] || (v & 0xffffff) === 0x171717 || (v & 0xfffff0) === 0xff00f0 || !(rim[i - 1] || rim[i - q.w])) continue;
-        const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.2 + 10));
-        q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
+        if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
+        if (rim[i - 1] || rim[i - W]) {
+          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.2 + 10));
+          q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
+        } else if (shadeEdge[i + 1] || shadeEdge[i + W]) q.px[i] = dim(v, 0.78);
       }
   return q;
 }

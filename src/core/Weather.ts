@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import type { Game } from './Game';
 import { NEUTRAL, type Team } from './defs';
-import { N, TILE } from '../world/GameMap';
+import { TILE } from '../world/GameMap';
+import { LIGHT_N } from '../render/Renderer';
+import { GLOW, type BuildingLight } from '../pixel/lighting';
 import { srand } from './rng';
 import { dhypot } from './dmath';
 
@@ -90,6 +92,9 @@ export class Weather {
   frame(dt: number) {
     const g = this.g;
     g.renderer.setNight(1 - this.light);
+    // windows light up through dusk, ahead of the dark
+    const n = 1 - this.light;
+    GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);
     if (this.light < 1 && (this.lightT -= dt) <= 0) {
       this.lightT = 0.5;
       this.paintLights();
@@ -112,28 +117,39 @@ export class Weather {
     g.renderer.setStorm(this.stormVis + this.flash * 0.8);
   }
 
-  /** Torchlight for the night grade: a warm pool round every standing building, brighter where it burns. */
+  /**
+   * Torchlight for the night grade: a dim pool round every standing building, a brighter one in
+   * front of each lit window and forge (pixel/lighting.ts), and a big one where it burns.
+   */
   private paintLights() {
     const map = this.g.renderer.lightMap;
     map.fill(0);
+    const T = TILE / 2; // world units per light texel
+    const pool = (cx: number, cz: number, r: number, peak: number) => {
+      const x0 = Math.max(0, Math.floor(cx - r)),
+        x1 = Math.min(LIGHT_N - 1, Math.ceil(cx + r));
+      const z0 = Math.max(0, Math.floor(cz - r)),
+        z1 = Math.min(LIGHT_N - 1, Math.ceil(cz + r));
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const d = dhypot(x + 0.5 - cx, z + 0.5 - cz) / r;
+          if (d >= 1) continue;
+          // a smooth falloff, added so pools that overlap brighten the ground between them
+          const i = z * LIGHT_N + x;
+          map[i] = Math.min(255, map[i] + peak * (1 - d) * (1 - d));
+        }
+    };
     for (const p of this.g.players)
       for (const b of p.buildings) {
-        if (b.dead || b.team === NEUTRAL) continue;
+        if (b.dead) continue;
+        const cx = b.cx / T,
+          cz = b.cz / T;
         const burning = b.hp < b.def.hp * 0.5;
-        const r = b.def.size * 0.8 + 3,
-          cx = b.cx / TILE,
-          cz = b.cz / TILE;
-        const peak = (burning ? 255 : b.built ? 220 : 120) / r;
-        const x0 = Math.max(0, Math.floor(cx - r)),
-          x1 = Math.min(N - 1, Math.ceil(cx + r));
-        const z0 = Math.max(0, Math.floor(cz - r)),
-          z1 = Math.min(N - 1, Math.ceil(cz + r));
-        for (let z = z0; z <= z1; z++)
-          for (let x = x0; x <= x1; x++) {
-            const v = (r - dhypot(x + 0.5 - cx, z + 0.5 - cz)) * peak;
-            const i = z * N + x;
-            if (v > map[i]) map[i] = Math.min(255, v);
-          }
+        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 230);
+        const lights = b.built ? (b.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
+        // neutral ruins and lairs stay dark unless something in them glows
+        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
+        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90);
       }
     this.g.renderer.lightsChanged();
   }

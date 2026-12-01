@@ -61,7 +61,7 @@ function peak(p: Pix, cx: number, top: number, foot: number, half: number, lean:
 
 let cache: { crags: Stamp[]; snowy: Stamp[] } | null = null;
 
-/** Bare crags (eight shapes) and snow-capped ones (six), for the low and high parts of a massif. */
+/** Bare crags (twelve shapes) and snow-capped ones (eight), for the low and high parts of a massif. */
 export function cragStamps(): { crags: Stamp[]; snowy: Stamp[] } {
   if (cache) return cache;
   const make = (seed: number, snowy: boolean) => {
@@ -69,10 +69,13 @@ export function cragStamps(): { crags: Stamp[]; snowy: Stamp[] } {
     const r = (k: number) => hash2(seed, k, 31);
     // a shoulder peak behind and beside the main one, then the main peak over it
     const side = r(1) < 0.5 ? -1 : 1;
-    peak(p, AX + side * (12 + r(2) * 5), 12 + Math.floor(r(3) * 8), AY - 1, 12 + r(4) * 4, side * 3, seed + 7, snowy && r(5) < 0.6);
-    peak(p, AX + (r(6) - 0.5) * 6, 2 + Math.floor(r(7) * 12), AY, 17 + r(8) * 8, (r(9) - 0.5) * 12, seed, snowy);
+    // sizes vary widely, and some crags are a lone peak, some a pair, some a low broad hump
+    const lone = r(10) < 0.3,
+      low = r(11) < 0.25;
+    if (!lone) peak(p, AX + side * (10 + r(2) * 8), 12 + Math.floor(r(3) * 12), AY - 1, 9 + r(4) * 8, side * (2 + r(12) * 4), seed + 7, snowy && r(5) < 0.6);
+    peak(p, AX + (r(6) - 0.5) * 8, (low ? 16 : 1) + Math.floor(r(7) * 14), AY, (low ? 22 : 13) + r(8) * 10, (r(9) - 0.5) * 16, seed, snowy && !low);
     return { pix: p, ax: AX, ay: AY };
   };
-  cache = { crags: [1, 2, 3, 4, 8, 9, 11, 12].map((s) => make(s, false)), snowy: [5, 6, 7, 10, 13, 14].map((s) => make(s, true)) };
+  cache = { crags: [1, 2, 3, 4, 8, 9, 11, 12, 15, 16, 17, 18].map((s) => make(s, false)), snowy: [5, 6, 7, 10, 13, 14, 19, 20].map((s) => make(s, true)) };
   return cache;
 }
