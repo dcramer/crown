@@ -20,7 +20,8 @@ type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; be
 const KIND: Partial<Record<Faction, Kind>> = {
   crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
-  wild: { style: 'moth', body: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], wing: [0x24301e, 0x34442a, 0x4a5c38, 0x627448], head: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], beak: R.bone, belly: [0x6a7c50, 0x8a9a62] },
+  // bark-brown wings and a dark mossy body: in olive it sat on the olive grass and vanished
+  wild: { style: 'moth', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2e2418, 0x463626, 0x5e4a34, 0x786048], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
@@ -149,14 +150,34 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
+  // heads and tails by kind, so the three read apart head-on and from behind, not only in profile
   if (back) {
-    // tail trailing down toward the viewer's bottom edge
-    p.line(cx, cy + 5, cx, cy + 9, k.body[1]);
+    if (k.style === 'feather') p.poly([[cx - 4, cy + 9], [cx + 4, cy + 9], [cx, cy + 4]], k.wing[2]); // a fanned tail
+    else if (k.style === 'leather') {
+      p.line(cx, cy + 5, cx, cy + 11, k.body[1]); // a long tail with a barb
+      p.rect(cx - 1, cy + 11, 3, 1, R.bone[1]);
+      p.set(cx, cy + 12, R.bone[1]);
+    } else p.ellipse(cx, cy + 6, 1.5, 2.5, k.body[1]); // the moth's short abdomen
   } else {
-    p.ellipse(cx, cy - 3, 2.5, 2, k.head[2]);
+    p.ellipse(cx, cy - 3, k.style === 'moth' ? 3 : 2.5, 2, k.head[2]);
     p.set(cx - 1, cy - 3, INK);
     p.set(cx + 1, cy - 3, INK);
-    p.rect(cx - 1, cy - 1, 2, 1, f === 'crown' ? k.beak[1] : k.head[1]);
+    if (k.style === 'feather') {
+      // a hooked amber beak
+      p.rect(cx - 1, cy - 1, 2, 1, k.beak[1]);
+      p.set(cx, cy, k.beak[0]);
+    } else if (k.style === 'leather') {
+      // a bony snout and horns swept up from the brow
+      p.rect(cx - 1, cy - 1, 2, 2, k.head[1]);
+      p.line(cx - 2, cy - 4, cx - 4, cy - 7, R.bone[1]);
+      p.line(cx + 2, cy - 4, cx + 4, cy - 7, R.bone[1]);
+    } else {
+      // two curled antennae, no beak
+      p.line(cx - 1, cy - 5, cx - 3, cy - 8, k.wing[3]);
+      p.line(cx + 1, cy - 5, cx + 3, cy - 8, k.wing[3]);
+      p.set(cx - 4, cy - 8, k.wing[3]);
+      p.set(cx + 4, cy - 8, k.wing[3]);
+    }
   }
   // rider: a helm over a team chest block (a bare spike read as the mount's beak)
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
