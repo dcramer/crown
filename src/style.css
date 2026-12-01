@@ -648,9 +648,10 @@ canvas.cur-build {
   color: var(--dim);
 }
 
-/* spectating: the panels are for reading, not commanding */
-.spectate .card {
-  opacity: 0.6;
+/* spectating: the panels are for reading, not commanding. Dim the buttons, never the panel itself:
+   a translucent panel lets the map show through and washes out everything on it. */
+.spectate .card .cmd {
+  opacity: 0.5;
 }
 
 /* ==== top bar ============================================================== */
