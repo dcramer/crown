@@ -21,7 +21,7 @@ import { N } from '../world/GameMap';
 const tmp = new THREE.Vector3();
 
 /** Gold for a kill: a share of the victim's price, flat sums for the wilds and a foe's tribute. */
-export const BOUNTY = { share: 0.15, monster: 60, lair: 600, wagon: TRIBUTE };
+export const BOUNTY = { share: 0.18, monster: 60, lair: 600, wagon: TRIBUTE };
 
 /** Shares: a soldier's rank by kills, on the metal ladder. Gold rank is the captain's alone. */
 export const RANKS = [
