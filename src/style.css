@@ -2399,6 +2399,23 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: calc(160 * var(--px));
   filter: brightness(0.74) sepia(0.2);
 }
+/* the room's map column (src/ui/Lobby.ts): the parchment, its description and layout stacked under it */
+.fe-mapcol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  width: calc(160 * var(--px));
+}
+.fe-mapcol .fe-cap {
+  text-align: center;
+}
+.fe-maptitle {
+  margin: 0;
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
 .fe-notes {
   display: flex;
   align-items: center;
