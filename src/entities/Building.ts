@@ -214,7 +214,6 @@ export class Building extends Entity {
       u.ejectFrom(this);
       u.command({ type: 'idle' });
     }
-    this.inside = 0;
   }
 
   occupiesTile(tx: number, tz: number) {
