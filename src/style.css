@@ -2768,3 +2768,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   background-clip: padding-box;
   box-shadow: none;
 }
+
+/* ==== hud panel material (fx-hud) =============================================== */
+/* the info well is the faction's own material (dressed stone, charred planks, bark) under a dark
+   wash that deepens to the edges: a recessed panel of the same stuff as the frame, not a black slab */
+.info {
+  background:
+    radial-gradient(ellipse 70% 90% at 45% 40%, rgba(10, 7, 4, 0.18), rgba(10, 7, 4, 0.62)),
+    var(--panel-tex, none) var(--board);
+  background-size: auto, 128px 128px;
+}
