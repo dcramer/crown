@@ -6,6 +6,7 @@
  */
 import { Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
+import { BOAR, HORSE, MOUNT_CELL } from './mounts';
 
 export type Act = 'walk' | 'attack';
 
@@ -29,18 +30,17 @@ export interface FigureSpec {
   /** Long robe: legs hidden, hem drawn instead (anchored at the bottom centre, on the foot line). */
   robe?: Part;
   /**
-   * Ridden beast: per-view parts with two walk poses; the rider sits on its back, its waist `seat`
+   * Ridden beast (mounts.ts): per-view parts with a walk cycle (pose 0 is the stand); the rider sits on its back, its waist `seat`
    * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front).
    */
-  mount?: { down: [Part, Part]; up: [Part, Part]; side: [Part, Part]; fore?: Partial<Record<View, Part>>; seat: number };
+  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
 }
 
 /** Infantry cell. */
 export const CELL = 24;
-/** Mounted units get a bigger cell so the beast (and the rider on it) stands half a head over infantry. */
-export const MOUNT_CELL = 32;
+export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil'): Pix {
@@ -58,7 +58,10 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
   const neck = torsoY - 1;
-  if (mounted) d.put(s.mount![view][act === 'walk' ? frame % 2 : 0], cx, size - 1, m, 0);
+  if (mounted) {
+    const poses = s.mount![view];
+    d.put(poses[act === 'walk' ? frame % poses.length : 0], cx, size - 1, m, 0);
+  }
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
   const weapon = s.weapon?.[swing < 0 ? 0 : swing];
   const hx = s.handX ?? -4;
@@ -404,165 +407,14 @@ export const BLASTKIN: FigureSpec = {
 // ---------------------------------------------------------------------------
 // Horn Tusk Rider: a marauder on a bristling war-boar
 
-/** Mount rows drawn in canvas columns (x = 0..MOUNT_CELL-1); `top` = canvas row of the first string. */
-const onCanvas = (top: number, ...rows: string[]): Part => part(MOUNT_CELL / 2, MOUNT_CELL - 1 - top, ...rows);
-/** Front/back mount rows, centred: each row is padded to `w` columns about the cell centre. */
-const centred = (top: number, ...rows: string[]): Part => onCanvas(top, ...rows.map((r) => '.'.repeat(MOUNT_CELL / 2 - r.length / 2) + r));
-
-const boarSide = (stride: number): Part =>
-  onCanvas(
-    16,
-    '.............F..F..F............',
-    '.........F.FFFFFFFFFF...........',
-    '......FFffffffffffffffff........',
-    '....Fffffffbbbbbbbbbfffff.......',
-    '....fffffffttttlltttffffff......',
-    '...ffffffffttttlltttfffffff.....',
-    '...ffffffffttttlltttfffffff.....',
-    '...ffffffffnnnnbbnnnfffffff.....',
-    '...ffffffffffffffffffffffff.....',
-    '....fffffffffffffffffffffff.....',
-    '.....fffffffffffffffffffff......',
-    ...(stride
-      ? ['......fff.FF.......FF..fff......', '.....fff...FF.....FF....fff.....', '....fff....FF.....FF.....fff....', '....hhh....HH.....HH.....hhh....']
-      : ['......fff.FF.......FF.fff.......', '......fff.FF.......FF.fff.......', '......fff.FF.......FF.fff.......', '......hhh.HH.......HH.hhh.......']),
-  );
-const boarFront = (stride: number): Part =>
-  centred(
-    17,
-    '..ffffffffffffffff..',
-    '.fttffffffffffffttf.',
-    'ftllfffffffffffflltf',
-    'ftllfffffffffffflltf',
-    'ftbbffffffffffffbbtf',
-    'ffffffffffffffffffff',
-    'ffffffffffffffffffff',
-    '.ffffffffffffffffff.',
-    '..ffffffffffffffff..',
-    ...(stride
-      ? ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.FF....FF.fff..', '......FF....FF.fff..', '......HH....HH.hhh..']
-      : ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.HH....HH.hhh..']),
-  );
-const boarBack = (stride: number): Part =>
-  centred(
-    17,
-    '..fffffffFFfffffff..',
-    '.fttfffffFFfffffttf.',
-    'ftllfffffffffffflltf',
-    'ftllfffffffffffflltf',
-    'ftbbffffffffffffbbtf',
-    'fffffffffFFfffffffff',
-    'ffffffffffFfffffffff',
-    '.ffffffffffffffffff.',
-    '..ffffffffffffffff..',
-    ...(stride
-      ? ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.hhh..', '..fff.FF....FF......', '..hhh.HH....HH......']
-      : ['..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..fff.FF....FF.fff..', '..hhh.HH....HH.hhh..']),
-  );
-/** The boar's tusked head, drawn over the rider's lap in the front view. */
-const boarHead = centred(
-  16,
-  '.FF......FF.',
-  '.FFffffffFF.',
-  '.ffkffffkff.',
-  'nfffppppfffn',
-  'nffpkppkpffn',
-  '.nffppppffn.',
-  '..ffffffff..',
-  '...ffffff...',
-);
-/** The boar's head in profile, drawn over the body so an ink seam sets it apart. */
-const boarHeadSide = onCanvas(
-  17,
-  '.......................F........',
-  '......................FFf.......',
-  '.....................ffffff.....',
-  '.....................fffkfff....',
-  '.....................ffffffffpp.',
-  '.....................fffffffnpkp',
-  '......................ffffffnppp',
-  '......................fffffnn...',
-  '.......................ffff.....',
-);
-
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
-  mount: { down: [boarFront(0), boarFront(1)], up: [boarBack(0), boarBack(1)], side: [boarSide(0), boarSide(1)], fore: { down: boarHead, side: boarHeadSide }, seat: 14 },
+  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  mount: BOAR,
 };
 
 // ---------------------------------------------------------------------------
 // Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
-
-const horseSide = (stride: number): Part =>
-  onCanvas(
-    9,
-    '.......................c.c......',
-    '......................mcccc.....',
-    '.....................mmcchhh....',
-    '.....................mcckchhh...',
-    '....................mmccccchhhc.',
-    '....................mcccccccckc.',
-    '....................mcccccc.ccc.',
-    '...................mmcccccc.....',
-    '...........bb......mcccccccc....',
-    '......mmtttttbbbtttbbgttttttt...',
-    '.....mmtttttttttttttttttttttt...',
-    '....mm.ttgttttttllttttttgtttt...',
-    '....mm.tgggtttttllttttttgggtt...',
-    '...mm..ttgtttttbbbtttttttgttt...',
-    '...mm..tttttttttttttttttttttt...',
-    '...m...gtgtgtgtgtgtgtgtgtgtgt...',
-    ...(stride
-      ? [
-          '........ccc.CC.......CC.ccc.....',
-          '.......ccc..CC.......CC..ccc....',
-          '.......ccc...CC.....CC...ccc....',
-          '......ccc....CC.....CC....ccc...',
-          '......ccc....CC.....CC....ccc...',
-          '......fff....FF.....FF....fff...',
-        ]
-      : [
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........ccc.CC.......CC.ccc.....',
-          '........fff.FF.......FF.fff.....',
-        ]),
-  );
-const horseFront = (stride: number): Part =>
-  centred(
-    17,
-    '.tttttttttttttttt.',
-    'tttttttttttttttttt',
-    'tlltgttttttttgtllt',
-    'tllgggttttttgggllt',
-    'tlltgttttttttgtllt',
-    'tbbttttttttttttbbt',
-    'tttttttttttttttttt',
-    'gtgtgtgtgtgtgtgtgt',
-    ...(stride
-      ? ['.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.CC....CC.ccc.', '.....CC....CC.ccc.', '.....FF....FF.fff.']
-      : ['.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.FF....FF.fff.']),
-  );
-const horseBack = (stride: number): Part =>
-  centred(
-    17,
-    '.tttttttttttttttt.',
-    'tttttttttttttttttt',
-    'tllttttgmmgttttllt',
-    'tllttttgmmgttttllt',
-    'tlltttttmmtttttllt',
-    'tbbttttmmmmttttbbt',
-    'tttttttmmmmttttttt',
-    'gtgtgtgmmmmtgtgtgt',
-    ...(stride
-      ? ['.ccc...mmmm...ccc.', '.ccc....mm....ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.fff.', '.ccc.CC....CC.....', '.fff.FF....FF.....']
-      : ['.ccc...mmmm...ccc.', '.ccc....mm....ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.ccc.CC....CC.ccc.', '.fff.FF....FF.fff.']),
-  );
-/** The horse's head, drawn over the rider's lap in the front view. */
-const horseHead = centred(15, 'cc..cc', 'cchhcc', 'chhhhc', 'chhhhc', 'khhhhk', 'cchhcc', '.chhc.', '.cccc.', '.cccc.', '.kcck.');
 
 const lance: [Part, Part, Part] = [
   P(1, 13, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d', '..d'),
@@ -571,7 +423,8 @@ const lance: [Part, Part, Part] = [
 ];
 
 export const KNIGHT: FigureSpec = {
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: R.wood, m: R.dark, f: R.dark },
+  // a bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold)
+  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x4a3424, 0x74523a, 0x9a7050, 0xbc9068], m: R.dark, f: R.dark },
   head: {
     down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
     up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
@@ -584,5 +437,5 @@ export const KNIGHT: FigureSpec = {
     front: P(2, 0, 'hhhhh', 'htgth', 'hgggh', 'htgth', '.hth.', '..h..'),
     side: P(1, 0, 'hh', 'tg', 'tt', '.t'),
   },
-  mount: { down: [horseFront(0), horseFront(1)], up: [horseBack(0), horseBack(1)], side: [horseSide(0), horseSide(1)], fore: { down: horseHead }, seat: 14 },
+  mount: HORSE,
 };
