@@ -84,8 +84,9 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     for (const j of comp) {
       const x = j % W,
         y = (j / W) | 0;
-      // the ridge: the roof's top edge keeps its team paint
-      if (!set.has(j - W) && y > 0) continue;
+      // the ridge: the roof's top edge keeps its team paint; a Tuskborn hide roof keeps its hem
+      // instead (along a dome's curved top the kept edge broke into a dashed line, like stitching)
+      if (f === 'horn' ? !set.has(j + W) && !set.has(j + W - 1) && !set.has(j + W + 1) : !set.has(j - W) && y > 0) continue;
       const v = hsv(p.px[j] & 0xffffff)[2];
       const idx = Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length * 1.1 - 0.4 + (hash2(x, y, 9 + seed) - 0.5) * 0.6)));
       p.px[j] = 0x1000000 | ramp[idx];
@@ -104,6 +105,25 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     else if (s < 0.16 && v > 0.5) p.px[i] = scale(c & 0xffffff, 0.8, 0x5a5e66, 0.18);
     // (strongly saturated warm pixels are lamplight and forge glow, not timber: they keep)
     else if (h > 0.04 && h < 0.15 && s > 0.28 && s < 0.7 && v > 0.42 && v < 0.97) p.px[i] = scale(c & 0xffffff, 0.74, 0x6a6052, 0.35);
+  }
+
+  // 2b. the light falls from the upper left: every stone or plaster mass turns its right-hand
+  // corner into shade and catches the light down its left (front-on facades never showed it)
+  const edge = (x: number, y: number) => {
+    const c = at(x, y);
+    return !c || (c & 0xffffff) === 0x171717;
+  };
+  const src2 = p.px.slice();
+  for (let i = 0; i < W * H; i++) {
+    const c = src2[i];
+    if (!c || roofs[i] || (c & 0xfffff0) === 0xff00f0) continue;
+    const [, s, v] = hsv(c & 0xffffff);
+    if (s > 0.25 || v < 0.25) continue;
+    const x = i % W,
+      y = (i / W) | 0;
+    if (edge(x + 1, y)) p.px[i] = scale(c & 0xffffff, 0.72);
+    else if (edge(x + 2, y)) p.px[i] = scale(c & 0xffffff, 0.84);
+    else if (edge(x - 1, y)) p.px[i] = scale(c & 0xffffff, 1.12);
   }
 
   // 3. soot streaks from the eaves: a few columns darken for a stretch below each roof's lower edge
