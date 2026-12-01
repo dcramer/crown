@@ -17,7 +17,7 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 
 | # | Gap | Today | Size | Owner |
 |---|---|---|---|---|
-| 1 | **Lionguard and Tuskborn are mirrors** | They share every unit and building stat; only their spells and names differ. The asymmetry in `DESIGN-v2.md` (Lanterns versus Nightsight, signature units and defences, a hero each) was never built. | L | asymmetry session (the user: "asymmetry is required") |
+| 1 | **Six asymmetric factions** (the user: "no less than 6 factions"; three exist). Today the Lionguard and Tuskborn are mirrors | They share every unit and building stat; only their spells and names differ. The asymmetry in `DESIGN-v2.md` (Lanterns versus Nightsight, signature units and defences, a hero each) was never built. | L | asymmetry session (the user: "asymmetry is required") |
 | 2 | **No counter web** | There are no armour or damage classes, only the basic/piercing split. There's one air unit, and upgrades are narrow (armour covers only melee and cavalry). Armies come out as a random mix. | M | balance |
 | 3 | **The AI cheats and doesn't think** | It reads `foe.buildings` directly (a map-hack). Normal gets income ×1.05. It never scouts, never adapts its army to yours and never retreats. | M | balance (it owns `AI.ts`) |
 | 4 | **Pacing and balance** | Games run 37–44 minutes against the 20–35 target, and the Tuskborn win 15–7 and 20–4. Nothing breaks a stalemate. | M | balance, with CI making sims faster |
