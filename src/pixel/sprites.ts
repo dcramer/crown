@@ -426,7 +426,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
-  if (key !== 'oilpatch' && key !== 'oilrig') root.add(castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body));
+  const shadow = key !== 'oilpatch' && key !== 'oilrig' ? castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body) : null;
+  if (shadow) root.add(shadow);
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
   root.userData.lights = glow?.lights;
@@ -450,6 +451,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       const i = Math.max(0, stages.indexOf(st));
       setCell(body, sheet, i, 0);
       if (glow) glow.mesh.visible = st === 'built';
+      // (the shadow is the finished building's: a building site cast it over empty ground)
+      if (shadow) shadow.visible = st === 'built';
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint
