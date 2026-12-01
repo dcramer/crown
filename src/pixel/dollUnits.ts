@@ -232,8 +232,7 @@ export const spear: [Part, Part, Part] = [
  * the wood faces outward in the front view (profile views mirror it back).
  */
 /** A longbow taller than the archer, its upper limb past his head: at 13 rows it hid in his outline. */
-function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
-  const n = 17;
+function longbow(pull: boolean, arrow: boolean, mirror = false, n = 17): Part {
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
@@ -247,13 +246,15 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
     if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 11, ...rows);
+  return P(mirror ? 2 : 5, Math.round(n * 0.65), ...rows);
 }
 /** Fuse fire, kept under the red→team swap's test (an orange past it turned a Lionguard fuse cyan). */
 export const FIRE = [0x96681c, 0xc8902c, 0xe8b040, 0xffd870];
 /** Pale ash for bow staves: light enough to read as an arc against a dark archer. */
 export const ASH = [0x6a5a42, 0x8e7a5a, 0xb09a76, 0xccb892];
 export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
+/** A short bow (the Thornwild's): half the longbow's height, so the two archers aren't one silhouette. */
+export const shortbow: [Part, Part, Part] = [longbow(false, false, true, 11), longbow(true, true, false, 11), longbow(false, false, false, 11)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
 export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
   P(1, 13, ...top, '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
@@ -322,7 +323,8 @@ export const MARAUDER: FigureSpec = {
     up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....tttttttt....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
   },
-  arm: P(2, 4, 'nhnh', 'hhhh', 'oooo', 'aaa.', 'ooo.'),
+  // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
+  arm: P(2, 4, 'nhnh', 'hhhh', 'tttt', 'ttt.', 'ooo.'),
   weapon: axe,
 };
 

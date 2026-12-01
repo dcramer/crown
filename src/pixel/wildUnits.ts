@@ -5,7 +5,7 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, bow, carry, pick, staff, type FigureSpec } from './dollUnits';
+import { ASH, carry, pick, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 import { Pix, hash2 } from './Pix';
 
@@ -44,7 +44,7 @@ const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
 export const SEEDTENDER: FigureSpec = {
   squat: true,
   // a broad straw hat: the worker's silhouette (a leaf hood made every Thornwild role the same shape)
-  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold, y: LEAF },
   head: {
     down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
     up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
@@ -58,6 +58,13 @@ export const SEEDTENDER: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
+  // a woven seed basket on the back, sprouts showing over the rim: with the hat alone the Seedtender
+  // was the Serf's outline in another colour
+  pack: {
+    down: P(-3, 5, '.y.y', 'ybyb', 'bbbb', 'bybb', 'bbbb'),
+    side: P(7, 5, '.y.y...', 'ybybb..', 'bbbbb..', 'bybyb..', 'bbbbb..'),
+    up: P(3, 3, '.y.y.y', 'ybybyb', 'bbbbbb', 'bybybb', 'bbbbbb', '.bbbb.'),
+  },
 };
 
 export const BRIARKIN: FigureSpec = {
@@ -101,7 +108,8 @@ export const THORN_ARCHER: FigureSpec = {
     side: P(3, 0, 'nccc...', 'bctttc.', 'bbtttt.', '.btttt.', '.btttb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
-  weapon: bow,
+  // a short thorn bow, not the Lionguard's longbow: with the same bow the two archers were one doll
+  weapon: shortbow,
 };
 
 export const DRUID: FigureSpec = {
