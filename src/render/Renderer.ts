@@ -182,8 +182,14 @@ export class GameRenderer {
           // (a touch above black: the grim grade already sits low, and armies must still read)
           // moonlight drains colour (eyes lose it in the dark) and lays a cold blue over what's left,
           // deepening shadows rather than lifting them into a flat teal wash
-          // (half the colour stays: at a quarter, meadow, road and stone all went one frosty blue-grey)
-          vec3 moon = pow(mix(vec3(lum), c, 0.5) * vec3(0.5, 0.56, 0.72), vec3(1.15));
+          // moonlight as a gradient map on value, not a flat blue multiply: shadows sink to indigo but
+          // never to black (dark hide and leather crushed there), mids go slate, highlights a cool silver;
+          // a third of each material's own colour rides on top so meadow, road and stone stay apart
+          vec3 grad = lum < 0.5 ? mix(vec3(0.055, 0.05, 0.1), vec3(0.2, 0.235, 0.33), lum * 2.0) : mix(vec3(0.2, 0.235, 0.33), vec3(0.5, 0.52, 0.58), lum * 2.0 - 1.0);
+          vec3 moon = grad * mix(vec3(1.0), c / max(lum, 0.04), 0.35);
+          // warm mid-tones (skin, leather, timber) keep a step more of their light
+          float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
+          moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
@@ -200,7 +206,7 @@ export class GameRenderer {
           float dusk = 4.0 * uNight * (1.0 - uNight);
           // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
           float dl = dot(c, vec3(0.299, 0.587, 0.114));
-          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.9, 0.9, 1.02), vec3(1.14, 0.98, 0.8), smoothstep(0.08, 0.45, dl));
+          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.94, 0.84, 1.08), vec3(1.16, 0.96, 0.76), smoothstep(0.08, 0.45, dl));
           c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)

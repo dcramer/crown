@@ -24,7 +24,8 @@ const GRASS = [
 ];
 /** Dry sward, ochre-olive, and lush sward, a cooler green: the meadow's sub-materials (dark→light). */
 const DRY = [0x5e8448, 0x6c9850, 0x7aaa58, 0x88b462];
-const LUSH = [0x447e4c, 0x4f9056, 0x5aa060, 0x66ae6a];
+// (close to the base value: a sward a third darker read as a stain or a stray building shadow)
+const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
 /** Trodden earth, dark→light. */
 // (a step below the grass in value, so a road still reads at night when the colour drains out)
 const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
@@ -32,6 +33,8 @@ const SIZE = N * TPX;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
 const NG = SIZE / 2 + 2;
+/** The canopy mask's side: half the terrain's. */
+const CS = SIZE / 2;
 /** The noise tables' period in pixels. */
 const NL = (NG - 2) * 4;
 
@@ -55,6 +58,12 @@ export class PixelTerrain {
   readonly water = new THREE.Group();
   private data = new Uint8Array(SIZE * SIZE * 4);
   private tex: THREE.DataTexture;
+  /**
+   * Where tree crowns stand, one texel per 2×2 art pixels (255 crown, 0 open), mapped like the
+   * terrain texture (u = x / WORLD, v = z / WORLD): sprites sample it to show units under the trees.
+   */
+  private canopy = new Uint8Array(CS * CS);
+  readonly canopyTex = new THREE.DataTexture(this.canopy, CS, CS, THREE.RedFormat, THREE.UnsignedByteType);
   private noiseA = new Float32Array(NG * NG);
   private noiseB = new Float32Array(NG * NG);
   private wear = new Float32Array(N * N);
@@ -281,6 +290,10 @@ export class PixelTerrain {
     this.tex.flipY = false;
     this.tex.needsUpdate = true;
     this.uniforms.map.value = this.tex;
+    this.canopyTex.magFilter = this.canopyTex.minFilter = THREE.NearestFilter;
+    this.canopyTex.generateMipmaps = false;
+    this.canopyTex.flipY = false;
+    this.canopyTex.needsUpdate = true;
     const sea = WATER.depth[1];
     this.uniforms.uSea.value.setRGB(((sea >> 16) & 255) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255);
     const mat = new THREE.ShaderMaterial({
@@ -795,7 +808,7 @@ export class PixelTerrain {
         // value, its edges broken in 2px clumps rather than dithered into smudges
         const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + (hash2(x >> 1, y >> 1, 85) - 0.5) * 0.06;
         if (dry > 0.6 && hash2(x >> 1, y >> 1, 86) < (dry - 0.6) * 12) c = DRY[k];
-        else if (patch < 0 && dry < 0.4) c = LUSH[Math.min(3, k + 1)];
+        else if (patch < 0) c = LUSH[k];
 
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
@@ -812,6 +825,7 @@ export class PixelTerrain {
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
         this.put(x, y, c);
       }
+    for (let y = R.y0 >> 1; y < R.y1 >> 1; y++) this.canopy.fill(0, y * CS + (R.x0 >> 1), y * CS + (R.x1 >> 1));
     this.props(R);
     this.softenCanopy(R);
   }
@@ -847,7 +861,8 @@ export class PixelTerrain {
   }
 
   /** `shade` < 1 darkens the stamp (crowns deep inside a wood sit in their neighbours' shade). */
-  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1) {
+  /** `crown` marks the stamp's pixels in the canopy mask. */
+  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false) {
     const p = st.pix;
     for (let y = 0; y < p.h; y++) {
       const py = cy - st.ay + y;
@@ -867,10 +882,11 @@ export class PixelTerrain {
           continue;
         }
         this.put(px, py, c, false, false, raw);
-        if (shade < 1) {
-          this.data[o] *= shade;
-          this.data[o + 1] *= shade;
-          this.data[o + 2] *= Math.min(1, shade * 1.05);
+        if (crown) this.canopy[(py >> 1) * CS + (px >> 1)] = 255;
+        if (shade !== 1) {
+          this.data[o] = Math.min(255, this.data[o] * shade);
+          this.data[o + 1] = Math.min(255, this.data[o + 1] * shade);
+          this.data[o + 2] = Math.min(255, this.data[o + 2] * Math.min(1, shade * 1.05));
         }
       }
     }
@@ -879,11 +895,13 @@ export class PixelTerrain {
   /** Trees, stumps, boulders overlapping the rect, in painter's order. */
   private props(R: Rect) {
     const m = this.map;
-    const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 1),
+    // (two rows up: a foothill crag stands up to 28px below its own tile row, and starting one row up
+    // let the next chunk's ground cut its foot off flat)
+    const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 2),
       // trees stand up to two tiles tall and a massif five, so rows below the rect can reach into it
       tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 6);
-    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 3),
-      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 3);
+    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 4),
+      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 4);
     // forest on a half-tile lattice so canopies knit into a solid wood
     for (let sz = tz0 * 2; sz <= tz1 * 2 + 1; sz++)
       for (let sx = tx0 * 2; sx <= tx1 * 2 + 1; sx++) {
@@ -912,7 +930,12 @@ export class PixelTerrain {
             C = crownStamps();
           let st;
           if (m.ground[i] === Ground.Marsh || (!inside && pick < 0.04)) st = T[6]; // snags in the bog, the odd dead tree
-          else if (inside) st = pine ? C[3] : C[Math.floor(pick * 3)];
+          // (about one crown in eight is another green: olive, rust, an olive pine)
+          else if (inside) {
+            const odd = hash2(tx, tz, 60);
+            // (rust only now and then: at one crown in twenty-five every wood was polka-dotted)
+            st = odd < 0.012 && !pine ? C[5] : odd < 0.12 ? C[pine ? 6 : 4] : pine ? C[3] : C[Math.floor(pick * 3)];
+          }
           else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
           // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
           // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet
@@ -924,12 +947,14 @@ export class PixelTerrain {
           // as a mass with lit edges, not an egg carton of identical crowns)
           let ring = 0;
           for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
-          const shade = inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
+          // crowns on the wood's sunward edge (open ground west or north) catch the light
+          const sunward = !m.trees[Math.max(0, i - 1)] || (tz > 0 && !m.trees[i - N]);
+          const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
           if (inside && pine) {
             // conifer crowns are narrow: two staggered per tile close a pinewood
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade);
-            this.stamp(st, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true, shade * 0.96);
-          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade);
+            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade, true);
+            this.stamp(st, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true, shade * 0.96, true);
+          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade, true);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 1.5) {
           // a massif: one crag per tile, rows offset by half a tile and jittered, snow-capped deep in
           // one peak per 2×2 tiles (staggered by row pair); a lone low crag fills some odd tiles
@@ -1162,7 +1187,8 @@ export class PixelTerrain {
       ny = hash2(id, 5, 44);
     const t = Math.min(1, d / faceH);
     // each slab rounds away from the sun: lit on its left, shaded on its right
-    let lv = 3.9 - nx * 0.9 + ny * 0.6 - ox * 1.6 - t * 2.3 - side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // (side 1: the plateau lies east, so the slope faces west, into the sun)
+    let lv = 3.9 - nx * 0.9 + ny * 0.6 - ox * 1.6 - t * 2.3 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
     // the brow just under the lip catches the light
     if (d <= 3) lv += 1.2;
     // strata: a faint darker course every so often across the face
@@ -1370,28 +1396,34 @@ export class PixelTerrain {
   }
 
   private upload(R: Rect) {
+    this.uploadTo(this.tex, this.data, SIZE, 4, R);
+    this.uploadTo(this.canopyTex, this.canopy, CS, 1, { x0: R.x0 >> 1, y0: R.y0 >> 1, x1: R.x1 >> 1, y1: R.y1 >> 1 });
+  }
+
+  /** Upload a rect of a texture's data (`n` bytes a texel, `side` texels a row), or flag it all. */
+  private uploadTo(tex: THREE.DataTexture, data: Uint8Array, side: number, n: number, R: Rect) {
     const r = this.renderer;
     const w = R.x1 - R.x0,
       h = R.y1 - R.y0;
-    if (!r || w * h > SIZE * SIZE * 0.25) {
-      this.tex.needsUpdate = true;
+    if (!r || w * h > side * side * 0.25) {
+      tex.needsUpdate = true;
       return;
     }
-    const props = r.properties.get(this.tex) as { __webglTexture?: WebGLTexture };
+    const props = r.properties.get(tex) as { __webglTexture?: WebGLTexture };
     if (!props.__webglTexture) {
-      this.tex.needsUpdate = true;
+      tex.needsUpdate = true;
       return;
     }
     const gl = r.getContext() as WebGL2RenderingContext;
-    const sub = new Uint8Array(w * h * 4);
-    for (let y = 0; y < h; y++) sub.set(this.data.subarray(((R.y0 + y) * SIZE + R.x0) * 4, ((R.y0 + y) * SIZE + R.x1) * 4), y * w * 4);
+    const sub = new Uint8Array(w * h * n);
+    for (let y = 0; y < h; y++) sub.set(data.subarray(((R.y0 + y) * side + R.x0) * n, ((R.y0 + y) * side + R.x1) * n), y * w * n);
     r.state.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
     // through three's state cache: raw calls desync it, and every sprite sheet uploaded afterwards
     // came out unflipped (upside-down units floating over their shadows)
     r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     r.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     r.state.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, R.x0, R.y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, sub);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, R.x0, R.y0, w, h, n === 4 ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, sub);
   }
 
   /** Colour of the minimap pixel for a tile (sampled from the painting). */
