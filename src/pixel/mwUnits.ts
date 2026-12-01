@@ -207,14 +207,15 @@ const ORNITHOPTER_SIDE = [
 // (in pale canvas gores stitched with dark hide seams: all dark hide, over the dirt it read as a standing
 // figure; all pale canvas, it was the Free Companies' balloon)
 // (round: a bag the same width from crown to band read as a barrel, a sausage in the field)
+// (lit from the upper left, its far gores in shadow: flat, it was an icon beside the shaded dolls)
 const BALLOON = [
   // a round hide bag with two great tusks lashed along its flanks (jutting off the band, they read as arms) (no skull painted on the
   // front: at play scale its sockets and jaw were a smiley face in the middle of the horde) (curving up, they read as
   // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '...kkcTccTckk...', '..kcTchcchcTck..', '.kncTchcchcTcnk.', '.kncTchcchcTcnk.', '..knTchcchcTnk..', '...krrrrrrrrk...', '...knchcchcnk...', '....kcThhTck....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '...kkcTccTckk...', '..kcTchcchcTck..', '.kncTchcchcTcnk.', '.kncTchcchcTcnk.', '..knTchcchcTnk..', '...krrrrrrrrk...', '...knchcchcnk...', '....kcThhTck....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
