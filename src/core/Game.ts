@@ -23,6 +23,7 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { nullPresenter } from './headless';
 
 export interface GameOptions {
   faction: Faction;
@@ -41,6 +42,12 @@ export interface GameOptions {
   sides?: Faction[];
   /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
   tutorial?: boolean;
+  /**
+   * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
+   * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
+   * sim: the `stateHash()` sequence matches a drawn game's step for step.
+   */
+  headless?: boolean;
 }
 
 /** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
@@ -129,9 +136,9 @@ export class Game {
     this.map = new GameMap(7, sides.length);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
-    this.terrain = new PixelTerrain(this.map, this.map.starts[this.localTeam]);
+    this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     this.terrain.renderer = this.renderer.renderer;
-    this.scene.add(this.terrain.mesh);
+    if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
     this.decor = this.terrain;
     fowUniforms.uFowOn.value = 0;
@@ -140,7 +147,7 @@ export class Game {
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
-    this.fx = new Effects(this.scene, this.map);
+    this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onShake = (pos, amt) => {
@@ -389,28 +396,25 @@ export class Game {
     }
   }
 
-  /** Can `team` see this (possibly stealthed) unit? */
+  /**
+   * Can `team` see this (possibly stealthed) unit? Uncached on purpose: render, audio and UI ask about the local
+   * side at moments the sim doesn't, so a shared memo would hand the two machines of a lockstep match different
+   * answers mid-tick (docs/MULTIPLAYER.md).
+   */
   detected(u: Unit, team: number): boolean {
     if (u.team === team) return true;
     const hid = u.concealed;
     if (!u.def.stealth && !hid) return true;
-    // the answer holds for a moment: hidden Thornwild are asked about by every nearby searcher
-    const memo = this.detectMemo.get(u);
-    if (memo && memo.team === team && this.time - memo.t < 0.25) return memo.v;
-    let v = false;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (e.team !== team || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
-      if (det && d <= e.sight * TILE) v = true;
+      if (det && d <= e.sight * TILE) return true;
       // someone in the woods is found by a foe who walks right up to them
-      else if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) v = true;
-      if (v) break;
+      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) return true;
     }
-    this.detectMemo.set(u, { team, t: this.time, v });
-    return v;
+    return false;
   }
-  private detectMemo = new WeakMap<Unit, { team: number; t: number; v: boolean }>();
   /** Hidden from enemy eyes: stealth (submarines) or Thornwild in the woods. */
   private veiled(e: Entity): e is Unit {
     return e instanceof Unit && (!!e.def.stealth || e.concealed);

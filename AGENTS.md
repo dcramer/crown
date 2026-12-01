@@ -26,6 +26,8 @@ Useful URLs on any server:
 
 Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.
 
+**`GameOptions.headless`** (`new Game(host, { ...opts, headless: true })`) is for anything that steps the sim without showing it: the balance sim, the determinism check, benchmarks and future tools. Effects and terrain painting become no-ops (`src/core/headless.ts`) and models skip their animation, which makes a step about 30% cheaper. It must never change the sim. A headless game's `stateHash()` sequence has to match a drawn game's on the same seed. So headless guards may only skip presentation, and any rules code you add must not read from `game.fx` or `game.terrain`, or from a model beyond its root position.
+
 The shell is **zsh**: quote globs (`--include='*.ts'`).
 
 ## Working alongside other agents
@@ -64,6 +66,8 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 - **Player actions go through commands.** Input, the HUD, the war table, the tutorial and test bots build a `Command` (`src/core/Commands.ts`) and call `game.issue(...)`. UI code never calls a unit's or building's mutating methods directly. A new player action needs a new command type.
 - **Simulation randomness uses `srand()` from `src/core/rng.ts`, never `Math.random()`.** Purely visual randomness (sparks, debris, voice picks) keeps `Math.random()` / `rand()` from `util.ts`. Never draw from the sim stream in code that runs only when something is on screen: the two players see different things.
 - **No wall-clock time in game logic.** Use `game.time` and the fixed `simulate` step. `performance.now()` is for rendering, audio and UI only.
+- **Nothing the local player sees may change what the sim decides.** Fog, `isVisible`, `localTeam` and FX gating are this machine's view; the other machines see differently. Sim code that needs sight uses the side's own (per-side vision when `opts.online`). Don't cache sim answers in a store that render, audio or UI calls can fill (that's how a detection memo once desynced matches).
+- **Neutral is `NEUTRAL` (8), not team 2.** `Team` is 0–7 (up to eight sides, `MAX_SIDES`); `Side` is a `Team` or `NEUTRAL`. Loop over `game.teams()` rather than assuming two sides; only the single-player AI may assume one foe.
 - **The AI is single-player only;** it isn't present in online matches. Keep it deterministic anyway (it uses `srand()`), because the AI-vs-AI determinism check and the balance sim rely on it.
 - **After touching sim code,** run `node tools/determinism.mjs --url http://localhost:<port>`, which plays the same game twice and compares state hashes.
 
@@ -71,20 +75,21 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 
 | Path | What |
 |---|---|
-| `src/main.ts` | Routes (`play`, `sim`, `determinism`, `gallery`) and the title screen |
+| `src/main.ts` | Routes (`play`, `room`, `sim`, `determinism`, `gallery`) and the title screen |
 | `src/core/Game.ts` | The game loop and match rules: economy tick, villages and tribute, pickups, lairs, ley storms, day/night, bridges, win/loss |
 | `src/core/defs.ts` | All data: units, buildings, research, spells, costs, faction names and voice text |
 | `src/core/Commands.ts`, `rng.ts`, `ScriptBot.ts` | The command layer, the seeded RNG, and a scripted player for tests |
+| `src/net/`, `api/net/[op].ts`, `src/ui/Lobby.ts` | Online play: transport (WebRTC star, BroadcastChannel), lockstep session, signaling handlers and store, the Vercel function, the room screen |
 | `src/core/Wild.ts` | Thornwild-only mechanics (living buildings, groves, thickets, twilight) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
-| `src/world/` | `mapgen.ts` (the 256×256 Sundered Vale), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/world/` | `mapgen.ts` (the 256×256 Sundered Vale, two sides), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
 | `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tutorial` |
 | `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
 | `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
-| `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `tutorial-test.mjs`, `audit/` (visual capture tools) |
+| `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `online-test.mjs` (a networked match between headless browsers), `tutorial-test.mjs`, `audit/` (visual capture tools) |
 
 ## Design, art and words
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
-import { moveCmd, orderCmd } from '../core/Commands';
+import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { Building } from '../entities/Building';
 import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -286,9 +286,14 @@ export class Input {
     const tile = p ? toTile(p.z) * N + toTile(p.x) : -1;
     // the orders given here, so the movers below are known before the commands land (a lockstep match applies them later)
     const given = new Map<Unit, Order>();
+    // units given the same order go out as one command, not one each (a hundred archers, one message)
+    const batches = new Map<string, { o: Order; units: Unit[] }>();
     const order = (u: Unit, o: Order) => {
       given.set(u, o);
-      g.issue(orderCmd([u], o));
+      const key = JSON.stringify(toWire(o));
+      const b = batches.get(key);
+      if (b) b.units.push(u);
+      else batches.set(key, { o, units: [u] });
     };
     for (const u of units) {
       if (target && target !== u) {
@@ -337,6 +342,7 @@ export class Input {
         }
       }
     }
+    for (const b of batches.values()) g.issue(orderCmd(b.units, b.o));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
       return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
