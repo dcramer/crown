@@ -34,7 +34,7 @@ const scale = (c: number, k: number, tint = 0, t = 0) => {
 };
 
 /** Is this pixel the team colour (pack cyan for team 0, pack red for team 1)? */
-function isTeam(c: number, team: number) {
+export function isTeam(c: number, team: number) {
   const [h, s, v] = hsv(c);
   if (s < 0.35 || v < 0.2) return false;
   return team === 0 ? h > 0.47 && h < 0.62 : h < 0.025 || h > 0.96;
@@ -148,6 +148,59 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
         const dd = Math.hypot(x - cx, y - cy) / r;
         if (dd < 1 && hash2(x, y, 43 + seed) > dd) p.px[j] = scale(p.px[j] & 0xffffff, 0.86, SOOT, 0.1);
       }
+  }
+  return p;
+}
+
+/**
+ * Sails and big banners: a team-coloured area of 40+ pixels becomes weathered canvas, keeping a
+ * team stripe down its middle and its edge pixels, so a fleet reads by trim, not by slabs of colour.
+ */
+export function sailcloth(src: Pix, team: number): Pix {
+  if (team === 2) return src;
+  const p = src.clone();
+  const W = p.w,
+    H = p.h;
+  const CANVAS = [0x4a463e, 0x67625a, 0x8a8474, 0xa49e8a];
+  const seen = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (seen[i] || !p.px[i] || !isTeam(p.px[i] & 0xffffff, team)) continue;
+    const comp: number[] = [];
+    const stack = [i];
+    seen[i] = 1;
+    while (stack.length) {
+      const j = stack.pop()!;
+      comp.push(j);
+      const x = j % W,
+        y = (j / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const k = ny * W + nx;
+        if (seen[k] || !p.px[k] || !isTeam(p.px[k] & 0xffffff, team)) continue;
+        seen[k] = 1;
+        stack.push(k);
+      }
+    }
+    if (comp.length < 40) continue;
+    let x0 = W,
+      x1 = 0;
+    for (const j of comp) {
+      x0 = Math.min(x0, j % W);
+      x1 = Math.max(x1, j % W);
+    }
+    const mid = (x0 + x1) / 2;
+    const set = new Set(comp);
+    for (const j of comp) {
+      const x = j % W,
+        y = (j / W) | 0;
+      // a two-pixel team stripe down the middle, and the bottom hem
+      if (Math.abs(x + 0.5 - mid) <= 1 || !set.has(j + W)) continue;
+      const v = hsv(p.px[j] & 0xffffff)[2];
+      const idx = Math.max(0, Math.min(CANVAS.length - 1, Math.floor(v * CANVAS.length * 1.05 - 0.3 + (hash2(x, y >> 1, 77) - 0.5) * 0.5)));
+      p.px[j] = 0x1000000 | CANVAS[idx];
+    }
   }
   return p;
 }

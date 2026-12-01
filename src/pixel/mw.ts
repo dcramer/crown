@@ -180,6 +180,30 @@ export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
   return out;
 }
 
+/**
+ * Repaint art onto one ramp by brightness (dark→light), keeping ink and small vivid details (eyes):
+ * how the art pack's candy dragons become dull-scaled wyrms (docs/ART-DIRECTION.md).
+ */
+export function regrade(src: Pix, ramp: number[], ink = 0x171717): Pix {
+  const p = src.clone();
+  for (let i = 0; i < p.px.length; i++) {
+    const v = p.px[i];
+    if (!v) continue;
+    const c = v & 0xffffff;
+    if (c === ink) continue;
+    const r = (c >> 16) & 255,
+      g = (c >> 8) & 255,
+      b = c & 255;
+    const mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
+    // eyes and gems: tiny, very saturated red pixels stay
+    if (mx > 150 && (mx - mn) / mx > 0.7 && r === mx && g < 80) continue;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    p.px[i] = 0x1000000 | ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(lum * ramp.length * 1.08)))];
+  }
+  return p;
+}
+
 /** Swap the red team colours for cyan ones. */
 export function toCyan(src: Pix): Pix {
   const p = src.clone();

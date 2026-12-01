@@ -5,7 +5,8 @@
 import type { Faction, UnitKey } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
-import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { sailcloth } from './weather';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -131,7 +132,8 @@ export interface MWFrames {
 }
 
 // The pack has no sheep: hand-pixelled to match it (same ink, whites and greys).
-const SHEEP_KEY: Record<string, number> = { k: 0x171717, w: 0xf4f4f4, g: 0xb1b1b1, d: 0x515151, e: 0xf4f4f4 };
+// dirty, matted wool (docs/ART-DIRECTION.md: no pure white)
+const SHEEP_KEY: Record<string, number> = { k: 0x171717, w: 0xbab2a0, g: 0x8a8274, d: 0x3e3a36, e: 0xd0c8b4 };
 const pad = (rows: string[]) => [...Array(16 - rows.length).fill(''), ...rows];
 const SHEEP = {
   right: [
@@ -165,15 +167,18 @@ function sheepFrames(): MWFrames {
 }
 
 // Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
-const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0xbc4e4e, T: 0xa43434, b: 0xd3a061, B: 0xbc8b4d, w: 0xf4f4f4, g: 0x818181, r: 0xbc4e4e, R: 0xa43434 };
+// grim: weathered canvas and dark timber, team colour only on trims and stripes; `h`/`H` stitched hide
+const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 const ORNITHOPTER = [
   ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTcck..kccTk..', '...kkTckkcTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
   ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kcccckk..kkcccck', 'kTTTcckbbkccTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
 ];
+// The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
+// sides, ropes, a wicker basket (it was a candy-red ball with a white face)
 const BALLOON = [
-  ['....kkkkkkkk....', '..kkrrrrrrrrkk..', '.krrrrwwwwrrrrk.', '.krrrwwwwwwrrrk.', 'krrrrwkwwkwrrrrk', 'krrrrwwwwwwrrrrk', '.krrrrwkkwrrrrk.', '.kRrrrwwwwrrrRk.', '..kRRrrrrrrRRk..', '...kkRRRRRRkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+  ['....kkkkkkkk....', '..kkhHhhhhHhkk..', '.khhHhhHhhhHhhk.', '.khHhhhHhhhhHhk.', 'khhHhhhHhhhhHhhk', 'khhHhhhHhhhhHhhk', 'nkrrrrrrrrrrrrkn', '.nHhHhhHhhhHhHn.', '..kHHhHhhHhHHk..', '...kkHHHHHHkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
 ];
 
 function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
@@ -226,6 +231,9 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
   return outlined(small(out), team);
 }
 
+const DRAKE_CROWN = [0x221f1c, 0x3a332c, 0x564a3c, 0x766450, 0x968064, 0xb29c7c];
+const DRAKE_HORN = [0x1e1212, 0x341a18, 0x4e2420, 0x6c322a, 0x8a4636, 0xa6604a];
+
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
 function small(m: MWFrames, phase = 1): MWFrames {
   const frames = m.frames.map((r) => r.map((p) => shrink34(p, undefined, phase)));
@@ -245,8 +253,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
+    // sails become weathered canvas with a team stripe (they were solid slabs of team colour)
     const s = shipFrames(f, k, team);
-    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
+    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team);
@@ -294,8 +303,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     frames.push(row);
   }
   const out = { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
-  // dragons are big beasts, but not three soldiers tall
-  return outlined(k === 'air' ? small(out) : out, team);
+  // dragons are big beasts, but not three soldiers tall; their candy scales go dull (ash-bronze for
+  // the Lionguard's wyvern, old-blood for the Tuskborn's)
+  if (k === 'air') {
+    const ramp = f === 'crown' ? DRAKE_CROWN : DRAKE_HORN;
+    return outlined(small({ ...out, frames: out.frames.map((r) => r.map((p) => regrade(p, ramp))) }), team);
+  }
+  return outlined(out, team);
 }
 
 /** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */
