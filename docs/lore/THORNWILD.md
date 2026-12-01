@@ -25,6 +25,8 @@ bound together by old promises:
 - **The wood itself**: old trees that wake when called, and stumps that walk.
 
 Their heartland is **the Hush**, a forest south of the Vale so old and deep that sound dies in it.
+It is the oldest **fold** in the world (WORLD §4): bigger inside than out, and nobody who walks in
+comes out where they expected.
 But the Thornwild are not *from* somewhere the way the other two peoples are. Every wood is
 theirs, and the Vale's woods (which belt its edges and fill its gaps) were Thornwild long before
 the Lionguard or the Tuskborn arrived.

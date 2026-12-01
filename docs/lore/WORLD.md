@@ -78,6 +78,11 @@ Beyond it is **the Cold**: unshaped clay, lightless, hungry for heat. See §6 fo
 
 - It is invisible until there is a lot of it. In quantity it shimmers like heat-haze; condensed,
   it sets into pale, faintly warm **ley crystal** (the "cache of ley crystals" a strongbox can hold).
+- **Ley crystal is the coin of the awakened.** Gold buys bread and soldiers; crystal buys rank. A
+  bearer can burn crystal to climb faster (§3), so anything magical (an essence, a healing, a
+  hexer's favour) is priced in it: by the **chip**, a fingernail's worth, and the **slab**, a
+  hundred chips in a block the size of a brick. Serfs have never held a chip. Knights carry them
+  in a purse inside the mail.
 - Living things hold a little of it. Awakened people (§3) hold a great deal, and spend it to work
   magic.
 - It does not like to sit still. Drawn off and used, it is power. Left to pool, it goes bad (§4).
@@ -162,6 +167,12 @@ commands and endures; of a Wolf, runs and hunts.
   formidable and usually a little strange.
 - **Three is the stuff of songs.** Every story of a thrice-woken ends with the third aspect
   winning, and the person who took it no longer quite being there.
+- **Unless the third is born, not taken.** When a twice-woken bearer's two aspects have lived
+  together long enough, they sometimes **wed**: a third aspect sets inside the bearer by itself,
+  made of the pair. Lion and Oath wed into **Throne**; Frost and Bell into **Stillness**; Blood and
+  Root into **Kin**. A wedded aspect was never a stranger, so it is the only safe way to bear
+  three. It can't be planned, only hoped for, which is why every Lionguard house matches its
+  children's essences like marriages. The Wellwright council were all wedded. It didn't help.
 
 Most people are **unlit**: never awakened. Serfs, drudges, most halberdiers and marauders, and
 nearly every villager. Essences are rare and expensive, and the rite kills about one in twenty
@@ -232,6 +243,31 @@ and three wargs.
   - **The brood bends the knee** (two trolls join you): breaking the pool breaks the trolls' tie to
     it, and stoneborn follow whatever is strongest nearby. Today that's you.
 - Relics are why **lairbreakers** exist (§8).
+
+### Heartstones
+
+Every monster that dies leaves a small knot of set aether where its heart was: a **heartstone**.
+A warg's is the size of a knuckle, a troll's the size of a fist, and grey-warm like a hearth brick
+in the morning.
+
+- Heartstones are **proof of a kill**. Orm's tallymen pay bounty on them, which is why lairbreakers
+  cut them out before the body is cold.
+- Bearers **burn** them to climb in rank, like ley crystal but sourer: a heartstone carries a little
+  of the monster in it. Burn too many and you start to want raw meat.
+- The runts of a brood sometimes leave something else: a tiny, weak essence, the **pennyweight**.
+  No kingdom bothers with them. The Free Companies buy them by the sack (FREE-COMPANIES.md).
+
+### Folds
+
+A pool that sours long enough starts to **fold**: it bends the world around itself until the inside
+of the lair is bigger than the outside. A fold is a pocket of somewhere else, with its own weather,
+its own light and sometimes its own sky. Most of the Vale's lairs are shallow, a cave and a stink;
+the oldest have folds, and the best relics lie at the bottom of them.
+
+Folds close when the pool is broken, with whoever is still inside. Lairbreakers count heads at the
+mouth on the way out. Wellwright mapmakers believed the whole Vale was once a fold that came
+undone at the Sundering, which would explain the mirror. *(Future: a lair with a fold could be a
+map feature, a small arena entered through the lair mouth.)*
 
 ### Guards
 
@@ -442,7 +478,30 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 
 ---
 
-## 10. Writing in this world
+## 10. Where the ideas come from
+
+Crown's lore is inspired by *He Who Fights with Monsters*: its kinds of ideas, recast in our own
+names and our own world, never its names or text. RTS games are parodied only in **mechanics**
+(see `docs/factions/`), never in the story or the words. This table is the map from the
+inspiration's concepts to ours; use it when writing anything new.
+
+| Concept in the books | Ours | Where |
+|---|---|---|
+| Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimebound's **giving** | §3, each people's file |
+| Confluence (essences combining into another) | **wedding**: two aspects that set a third inside the bearer | §3 |
+| The rank ladder | **Spark, Ember, Brand, Blaze, Pyre**, each with a cost; every people has its own names for it. (Our own names, not the books' metals.) | §3 |
+| Spirit coins | **ley crystal**, priced by the chip and the slab | §2 |
+| Monster cores | **heartstones** (and the runt **pennyweights**) | §4 |
+| The adventurers and their society | **lairbreakers** under **Orm's charter**, audited by **tallymen**; at war, the **Free Companies** | §8, FREE-COMPANIES.md |
+| Pocket realms | **folds**: a lair's inside bigger than its outside | §4 |
+| Outer powers pressing on the world | **the Cold**, **the Unfired**, the **Mouths**, the **sky-skin** | §6, RIMEBOUND.md |
+| Great beings above the gods | the **Kilnwrights**, who made the world and left | §1 |
+| Gods with churches and chosen | **Aurel**, **Ghura**, **Kesk**, **Orm**, **Thurl**, the **Gloaming Hart** | §5 |
+| Monster surges where magic pools | **spills** from **sour pools**, guarded **lairs** | §4 |
+| Power that costs the one who holds it | every rank's price; the Rimebound's gifts; the Wellwrights' drink | §3, §7 |
+| Dry humour in dark places | the house voice | STYLE.md |
+
+## 11. Writing in this world
 
 The short version (the full guide is [STYLE.md](STYLE.md)):
 

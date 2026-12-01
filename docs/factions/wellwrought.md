@@ -8,18 +8,23 @@ Owner: the Wellwrought builder session. Status: designed, not built. Numbers her
 
 ## Inspiration
 
-- **World lore:** the Wellwrights, who raised the ley stones and drank the Crown ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)), and the ley and aether as plumbing ([WORLD §2](../lore/WORLD.md#2-aether-the-ley-and-how-magic-works)).
-  - From the *He Who Fights with Monsters*-inspired layer: magic as infrastructure (the ley as a utility grid), the ranks counted in courses of stone (rubble to capstone; Ashlar is capstone, Blaze), the cost of power (six hundred years asleep in a stone), and the Sundering as the great "people who tried to become the power" story. The Wellwrought are the ones who refused. Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
-- **RTS games it borrows from:**
-  - **StarCraft II's pylons** (the grid).
-  - **Total Annihilation's Commander** (Ashlar).
-  - **Command & Conquer's harvester** (the Drawer).
-  - **Protoss-style** few-but-elite armies.
-- **Touchstones:**
-  - Roman aqueducts and the engineers who kept them.
-  - Hero of Alexandria's automata, Talos the bronze giant, and the Golem of Prague.
-  - Byzantine throne-room machines.
-  - Atlantis as hubris, told from the side of the apprentices who said no.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
+
+- **Reaching for godhood, and refusing:** the Wellwright council drank the Crown to become gods and broke the world. The Undrunk are the apprentices who said no; their whole ethic is "draw, don't drink".
+- **Magic as infrastructure:** the ley as a utility grid, wells as plumbing, conduits as hand-laid ley lines.
+- **Essences and weddings:** an essence is a *set*, **laid** into the breastbone like a foundation stone. The council were all **wedded** bearers; it didn't help.
+- **Ranks with a cost:** rubble, coursed, dressed, keyed, capstone, crowned (said with distaste). Ashlar is capstone (Blaze), six hundred years old and awake for barely two; when she falls she goes Pyre and her stone takes her back.
+- **The coin of the awakened:** the Undrunk keep their accounts in ley crystal, by the slab, and think gold is for people who can't measure.
+- **Dry humour in dark places:** "Someone has built a well wrong. Again."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **StarCraft II's pylons** (the grid).
+- **Total Annihilation's Commander** (Ashlar).
+- **Command & Conquer's harvester** (the Drawer).
+- **Protoss-style** few-but-elite armies.
 
 ## Lore fit
 

@@ -8,18 +8,23 @@ Owner: the Rimebound builder session. Status: designed, not built. Numbers here 
 
 ## Inspiration
 
-- **World lore:** the Cold, the Unfired and the Mouths, and the sky-skin that thins over high places and wherever much magic is spent ([WORLD §6](../lore/WORLD.md#6-the-cold-outer-threats)). Ley storms as Thurl fighting the Cold.
-  - From the *He Who Fights with Monsters*-inspired layer: things from outside the world that want in (our Cold, never "astral"), power through a bargain with something bigger than you, and ranks with a literal price. They take no essences: each rank is something more **given** to the Mouth (warm, frosted, rimed, hollowed, sunless, the Mouth's own), and they are named for what they gave. Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
-- **RTS games it borrows from:**
-  - **StarCraft's Zerg creep** (rime).
-  - **They Are Billions** attrition.
-  - **Age of Mythology's** myth units paid in favour (the Mouth's Hand).
-  - **Dungeon Keeper's** slap (the Speaker's Slap).
-- **Touchstones:**
-  - The Year Without a Summer (1816) and the Great Famine (1315–17): real famines that emptied mountain valleys.
-  - Faust, and every bargain struck in good faith with something you can't see the bottom of.
-  - Fimbulwinter, Dante's frozen ninth circle, and Andersen's *Snow Queen* (a heart turned to ice).
-  - Lovecraft's high cold places, where something older waits.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
+
+- **Outer powers pressing on the world:** the Cold, the Unfired and the Mouths behind the sky-skin (never "astral"). The Rimebound are what happens when a people opens the door from the inside.
+- **Power through a bargain with something greater:** they take no essences. Each rank is something more **given** to the Mouth: warm, frosted, rimed, hollowed, sunless, the Mouth's own. They are named for what they gave.
+- **Things from outside wearing the world:** the Unfired put on what they find: a dead troll (the Wearer), a jaw (the Cold Maw).
+- **Magic spent thins the world:** the Thinning is our version of power use having a cost to reality itself, and the Rimebound feed on it.
+- **Gods at war with outer things:** Thurl's ley storms are his fight with the Cold, which is why storms burn them.
+- **Dry humour in dark places:** "Your fire is very bright. Thank you."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **StarCraft's Zerg creep** (rime).
+- **They Are Billions** attrition.
+- **Age of Mythology's** myth units paid in favour (the Mouth's Hand).
+- **Dungeon Keeper's** slap (the Speaker's Slap).
 
 ## Lore fit
 

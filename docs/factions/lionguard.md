@@ -8,18 +8,23 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's 
 
 ## Inspiration
 
-- **World lore.** The sworn army of Wendmere ([lore/LIONGUARD.md](../lore/LIONGUARD.md)). Aurel the Sworn Sun and Saint Wenna of the Wick ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)). Their magic is *learned* (magi) and *given* (paladins' oaths).
-  - From the *He Who Fights with Monsters*-inspired layer: essences taken by **kindling** at dawn (a *grace*), the five ranks (a Brand knight is "Ser"), gods who act through churches and their chosen, and power held "in trust" with a price (the Lion Knight chose to forget her mother's face).
-- **RTS games it borrows from:**
-  - **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
-  - **Age of Empires:** walls, towers and the monk (the Chapel Friar).
-  - **Supreme Commander:** the experimental raised in the field (the Colossus).
-  - **Warcraft II's humans:** the tower line and the paladin upgrade.
-- **Touchstones:**
-  - Anglo-Norman England: parish registers and "Ser"; Hundred Years' War longbowmen behind a hedge of bills.
-  - Cathedral-building guilds and saints' relics carried to war.
-  - Arthurian oath-knights, with the shine worn off.
-  - Lantern guilds and night watches.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/LIONGUARD.md](../lore/LIONGUARD.md).
+
+- **Essences and awakening:** a *grace* swallowed at a dawn **kindling**. The houses match their children's essences like marriages, hoping for a **wedding**: the royal line's Lion and Oath wed into **Throne**.
+- **Ranks with a cost:** a Brand knight is "Ser" even if born a serf. Dame Isolde Varrow, the Lion Knight, is Blaze rank and chose to forget her mother's face.
+- **Gods with churches and chosen:** paladins are Aurel's chosen, held to every word; the Chapel of Light is a rich, sincere, political church. Saint Wenna keeps the night watch.
+- **The coin of the awakened:** knights carry ley-crystal chips in a purse inside the mail, and the Chapel prices a healing in chips.
+- **Pyre saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
+- **Dry humour in dark places:** clicked too often, a Serf says "My lord has a great many fingers."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
+- **Age of Empires:** walls, towers and the monk (the Chapel Friar).
+- **Supreme Commander:** the experimental raised in the field by many builders (the Colossus).
+- **Warcraft II's humans:** the tower line and the paladin upgrade.
 
 ## Lore fit
 

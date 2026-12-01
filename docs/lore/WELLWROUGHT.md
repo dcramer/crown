@@ -202,30 +202,16 @@ note, like a bell in a well). Their humour is a professional's despair.
 
 ## Inspiration
 
-**From *He Who Fights with Monsters*** (kinds of ideas, no names or plots):
+### Lore
 
-- **Magic as infrastructure.** The series treats magic as something societies build systems on,
-  not just something heroes cast. The Wellwrought are that idea taken literally: a people for whom
-  magic is plumbing and the ley is a utility grid.
-- **The price of reaching for godhood.** The series is full of powerful beings who want to become
-  something greater, and of what that costs everyone near them. The Wellwright council's drink is
-  our version, and the Undrunk are the ones who said no.
-- **Essences and ranks as a ladder you climb by use.** The Undrunk's "draw, don't drink" is an
-  argument *inside* that system: they accept ranks and essences, but would rather power sit in
-  machines than in people.
-- **Long-lived, high-ranked figures as tired professionals.** A Blaze-rank councillor who calls her
-  own death "a reset" is in the series' register of dry, very old, very dangerous people.
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
 
-**Mythic and historical touchstones:**
+- **Reaching for godhood, and refusing it.** The books are full of beings who want to become something greater, and of what that costs everyone near them. The Wellwright council's drink is ours; the Undrunk are the ones who said no.
+- **Magic as infrastructure.** Magic as something a society builds systems on, not just something heroes cast, taken literally: the ley as a utility grid, wells as plumbing.
+- **Essences, weddings and ranks.** They accept the system and argue with it from inside: rather than drink power into people, set it into machines. The council were all wedded bearers; ranks are courses of stone.
+- **Coin of the awakened.** Their accounts are kept in ley crystal, by the slab.
+- **Very old, very tired, very dangerous.** A capstone councillor who calls her own death "a reset" is the books' register of ancient, dry, high-ranked people.
 
-- **Talos**, the bronze guardian who walked Crete's shores: the wrought's look and their single,
-  endless duty.
-- **The golem of Prague**: a clay servant given one instruction and no off switch.
-- **Roman aqueducts and Vitruvius's** engineering books: the Coping Wall, the channels, and the
-  people who wrote treatises on water.
-- **Persian qanats**: underground channels maintained for centuries by guilds who passed the work
-  down, which is the Tenders.
-- **Medieval masons' lodges**: the Mason's Lodge, the rank names, and the guild pride.
-- **The Seven Sleepers and sleeping-king legends** (a king under the hill, waiting for need): the
-  Undrunk asleep in their stones.
-- RTS echoes are listed in `DESIGN-v2.md` ("Homages") and stay out of the game's text.
+### Systems
+
+The RTS mechanics it parodies (the grid, the Commander, the harvester) are in [docs/factions/wellwrought.md](../factions/wellwrought.md). They stay in the mechanics and never reach the game's text.

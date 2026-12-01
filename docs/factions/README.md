@@ -83,9 +83,8 @@ Owner, status.
 Play style.
 
 ## Inspiration
-- World lore (links into docs/lore/, and the He Who Fights with Monsters-inspired ideas it uses)
-- RTS games it borrows from
-- Touchstones (historical, mythic, literary)
+### Lore: from docs/lore/ and the He Who Fights with Monsters ideas it recasts (WORLD §10)
+### Systems: the RTS games whose mechanics it parodies (mechanics only, never text)
 
 ## Lore fit (where it sits in WORLD.md's history, what it wants, who it hates)
 ## Core mechanics (economy; night, magic and map twists)

@@ -56,7 +56,8 @@ Companymen call the Paymaster "boss", and mean "the one with the money".
 
 Mobile raiders and mercenaries (`DESIGN-v2`).
 
-- **Bounty.** They are paid for every kill, every monster and every broken lair. Their mines and
+- **Bounty.** They are paid for every kill, every monster and every broken lair. For monsters the
+  tallyman pays on the **heartstone** (WORLD §4), so lairbreakers cut it out before the body is cold. Their mines and
   tolls pay less than anyone's, because nobody tithes to a company and the veins they work are
   claims, not holdings. They have to fight to eat, and they know it.
 - **The camp moves.** Every company building but the mine claims and wells packs into a wagon and
@@ -189,29 +190,16 @@ a mother or a forest.
 
 ## Inspiration
 
-**From *He Who Fights with Monsters*** (kinds of ideas, no names or plots):
+### Lore
 
-- **Monster hunting as a profession and an institution.** The series has organised, chartered
-  monster-hunters with ranks, contracts and politics. Our lairbreakers and Orm's tallymen are that
-  idea with a ledger: the god of the trade audits it.
-- **Loot that makes you stronger.** In the series the remains of monsters feed advancement. Here,
-  lairs give up pennyweight essences, and the companies have built a business on them.
-- **Ranks earned by doing the work.** The series' ladder is climbed by fighting. The companies are
-  the only people in Crown whose soldiers climb it in the middle of a battle.
-- **Dry humour in a dangerous job.** The companies are the series' banter register made into a
-  people: jokes about money while things try to eat you.
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
 
-**Mythic and historical touchstones:**
+- **A chartered society of monster-hunters.** Organised hunters with ranks, contracts and politics: ours are lairbreakers under Orm's charter, audited by his tallymen.
+- **Monster cores and loot that make you stronger.** Bounty paid on **heartstones**; **pennyweight** essences from lair-runts; relics from the bottom of a lair's **fold**.
+- **Ranks earned by doing the work.** The only people in Crown whose soldiers climb the ladder in the middle of a battle, counted in shares.
+- **Coin of the awakened.** Paid in gold and ley crystal, and always arguing the rate.
+- **Dry humour in a dangerous job.** Jokes about money while things try to eat you.
 
-- **The free companies of the Hundred Years' War**, unemployed soldiers who became their own
-  armies between truces: the name and the shape.
-- **Sir John Hawkwood and the White Company**, and the Italian **condottieri** (from *condotta*, a
-  contract): captains who sold whole wars by the season.
-- **Landsknechts**: motley, slashed and patched clothes, captured gear, and swagger.
-- **Joint-stock companies**, from the Dutch East India Company down: shares, a book, and a board
-  that votes.
-- **Pirate articles** and privateers' letters of marque: a written share of the take, and a licence
-  to take it.
-- **Orm and the tallymen** borrow from Mercury and Hermes (gods of trade, travel and thieves) and
-  from medieval **tally sticks**, notched and split so both sides could prove the debt.
-- RTS echoes are listed in `DESIGN-v2.md` ("Homages") and stay out of the game's text.
+### Systems
+
+The RTS mechanics it parodies (veterancy, the levelling hero with items, call-ins, squads, a base that packs up) are in [docs/factions/free-companies.md](../factions/free-companies.md). They stay in the mechanics and never reach the game's text.

@@ -182,30 +182,16 @@ as "we".
 
 ## Inspiration
 
-**From *He Who Fights with Monsters*** (kinds of ideas, no names or plots):
+### Lore
 
-- **Things from outside reality, pressing in.** The series' cosmology has vast beings beyond the
-  world and a membrane they push against. Our Cold, its Mouths and the sky-skin are our own version
-  of that idea; the Rimebound are what happens when a people opens the door from the inside.
-- **Power through a bargain with something bigger than you.** The series often asks what you owe
-  the power that made you strong. The Rimebound's "giving" is that bargain with the terms written
-  down.
-- **Ranks with a cost.** The series' power ladder changes the people who climb it. Here every rank
-  is literally something given away: the most direct version of "power with a cost" in Crown.
-- **Monsters wearing the world.** The Unfired putting on a troll or a jaw is our riff on the
-  series' idea of outer things that take forms from what they find.
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
 
-**Mythic and historical touchstones:**
+- **Outer powers pressing on the world.** Vast things beyond reality and a membrane they push against: our Cold, its Mouths and the sky-skin. The Rimebound are what happens when a people opens the door from the inside.
+- **Power through a bargain with something greater.** What you owe the power that made you strong, with the terms written down: the giving.
+- **Ranks with a cost.** Every rank is literally something given away, the most direct version of the books' "power changes the one who holds it".
+- **Outer things wearing the world.** The Unfired put on what they find: a troll, a jaw.
+- **Magic use that wears on reality.** The Thinning: every spell spent brings the Cold a little closer.
 
-- **Fimbulwinter**, the three winters without summer before the end of the world in Norse myth: the
-  famine that drove the White Stair up the mountain.
-- **The Year Without a Summer** (1816) and the **Great Famine** (1315–17): real famines that
-  emptied mountain valleys.
-- **The Snow Queen** (Andersen): a shard of ice in the heart that makes a person calm and cold.
-- **Faust** and every deal-at-the-crossroads tale: a bargain made in good faith, for good reasons,
-  with something you cannot see the bottom of.
-- **Cocytus**, the frozen lake at the bottom of Dante's Hell: cold as the furthest point from
-  warmth and grace.
-- **The Cailleach** of Gaelic folklore, the winter hag who keeps the cold season: Hild's shape in
-  the clan's songs.
-- RTS echoes are listed in `DESIGN-v2.md` ("Homages") and stay out of the game's text.
+### Systems
+
+The RTS mechanics it parodies (creep, attrition, myth units paid in favour, the slap) are in [docs/factions/rimebound.md](../factions/rimebound.md). They stay in the mechanics and never reach the game's text.

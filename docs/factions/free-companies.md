@@ -8,20 +8,24 @@ Owner: the Free Companies builder session. Status: designed, not built. Numbers 
 
 ## Inspiration
 
-- **World lore:** lairbreakers and Orm's tallymen ([WORLD §8](../lore/WORLD.md#8-the-people-in-between)), Orm the Tally ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)), lairs and relics ([WORLD §4](../lore/WORLD.md#4-monsters-lairs-and-spills)).
-  - From the *He Who Fights with Monsters*-inspired layer: chartered monster-hunting as a trade, loot that makes you stronger, the five ranks as earned veterancy (Spark, Ember, Brand), lairs as where essences and relics form, and the dry, mercenary humour. Ours are lairbreakers, never "adventurers". Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
-- **RTS games it borrows from:**
-  - **Company of Heroes and Red Alert 2** veterancy.
-  - **Warcraft III's** levelling hero with items (Nell).
-  - **Company of Heroes** call-ins (the Second Bridge Company).
-  - **Dawn of War** squad reinforcement and **Kohan's** companies (squads).
-  - Nomad bases that pack and move.
-- **Touchstones:**
-  - The free companies of the Hundred Years' War and Hawkwood's White Company in Italy.
-  - The condottieri, and the Landsknechte's motley.
-  - Glen Cook's *Black Company*.
-  - The joint-stock company, pirates' articles (a written share of the take), and Pratchett's dry eye on money.
-  - Orm's tallymen borrow from Mercury and Hermes, and from medieval tally sticks.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
+
+- **A chartered society of monster-hunters:** lairbreakers under Orm's charter, every kill witnessed and taxed by a tallyman. Ours are lairbreakers, never "adventurers".
+- **Monster cores:** bounty is paid on **heartstones**, cut out before the body is cold.
+- **Cheap essences and fast ranks:** **pennyweights** from lair-runts, swallowed at the muster (**signing on**). Ranks counted in shares: day-hire, half-share, full share, double share, captain's share. The cost: they stall early, and now and then one sours.
+- **Pocket realms:** the best relics lie at the bottom of a lair's **fold**, and companies count heads at the mouth on the way out.
+- **The coin of the awakened:** they are paid in gold and ley crystal both, and argue about the exchange rate.
+- **Dry humour in dark places:** "That troll's worth sixty. Don't let it get away."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **Company of Heroes and Red Alert 2** veterancy.
+- **Warcraft III's** levelling hero with items (Nell).
+- **Company of Heroes** call-ins (the Second Bridge Company).
+- **Dawn of War** squad reinforcement and **Kohan's** companies (squads).
+- Nomad bases that pack and move.
 
 ## Lore fit
 

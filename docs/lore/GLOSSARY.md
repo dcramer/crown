@@ -78,6 +78,11 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
 | **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Thornwild druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
+| **wed / wedding** | Two essences in one bearer setting a third aspect by themselves (Lion and Oath wed into Throne). | Hero lore, future champion upgrades. |
+| **heartstone** | The knot of set aether a dead monster leaves where its heart was; proof of a kill, burned for rank. | Bounty notices ("A heartstone: 60 gold"), monster tooltips. |
+| **pennyweight** | A tiny, weak essence from a lair-runt. | Free Companies text. |
+| **chip**, **slab** | Ley crystal as the coin of the awakened: a fingernail's worth; a hundred in a brick. | Flavour and prices for magic. |
+| **fold** | A lair (or a forest, like the Hush) bigger inside than out. | Lair tooltips; a future fold map feature. |
 | **rime**, **chill**, **frozen** | Rimebound: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimebound tooltips and notices. |
 | **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimebound feed on it. | Rimebound economy text. |
 | **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
