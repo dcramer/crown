@@ -102,8 +102,8 @@ are listed here so nobody builds them twice.
 | Input codec | `src/net/codec.ts` | An input frame as bits plus an optional pointer; empty frames are omitted from bundles. Append-only bit order, enforced by a test. | Crown's lockstep would send `Commands` instead. The same idea applies: a compact, append-only, versioned encoding. |
 | Snapshots and hashing | `src/net/snapshot.ts`, `SNAP_VERSION` | Serialize the match, hash it every N frames, compare across peers to detect desyncs. Bump the version when the shape changes. | Crown already has `src/determinism.ts` (`?determinism`). Desync hashing belongs with the netcode. |
 | Wire and session | `src/net/wire.ts`, `session.ts`, `pace.ts` | Host-sequenced lockstep, prediction, joining and reconnecting, host migration. | Multiplayer. |
-| Lobbies and invites | `src/ui/screens/lobbies.ts`, `app/r/[room]`, `app/api/oembed` | A lobby list, room codes in the URL, link previews for invites. | Multiplayer, once there are rooms. |
-| Replays and share links | (slag has none) | A seed plus a command log replays a lockstep match. | **later**, multiplayer first. Lockstep makes a replay just the seed and the command stream. |
+| Lobbies and invites | `src/ui/screens/lobbies.ts`, `app/r/[room]`, `app/api/oembed` | A lobby list, room codes in the URL, link previews for invites. | Multiplayer: rooms at `/?room=CODE` with an invite link (`src/ui/Lobby.ts`, `docs/MULTIPLAYER.md`). oEmbed is not built. |
+| Replays and share links | (slag has none) | A seed plus a command log replays a lockstep match. | Future multiplayer work. Crown's lockstep sends only commands, so a replay is the seed plus `game.commandLog`. |
 
 ## Everything else, by area
 
@@ -111,9 +111,10 @@ are listed here so nobody builds them twice.
 
 | Slag | Where | Crown | Status |
 |---|---|---|---|
-| A router with real URLs per screen (`/`, `/codex`, `/about`, `/lobbies`), History API plus a memory history for packaged builds; debug query params ride along | `src/router.ts`, `src/routes.ts` | Crown switches screens by `location.search` (`?play=1…`) and reloads. A hash deep link (`#codex/…`, `#about`) covers the new dialogs. A real router is only worth it once there are lobbies. | done (hash links); later (router) |
+| A router with real URLs per screen (`/`, `/codex`, `/about`, `/lobbies`), History API plus a memory history for packaged builds; debug query params ride along | `src/router.ts`, `src/routes.ts` | Crown swaps screens in place with `show()` in `src/main.ts` (title, room, battle), no reloads. Each mount returns an unmount, and `game.dispose()` stops the loop, closes the audio and drops every listener. The query string still names the screen (`?play=…`, `?room=…`) for refreshes, shared links and the test tools, and hash links (`#codex/…`, `#about`) cover the dialogs. Slag's History router is more than Crown needs. | done (switcher, hash links); skip (router) |
 | 404 and error screens: one line and MAIN MENU; the error screen does a hard reload since the app is in a bad state | `src/ui/screens/plain.ts`, `app/global-error.tsx` | Crown has none: a throw during generation leaves the loading card up forever. A shell dialog with "Reload" and the build info would cover it. | later |
 | Console-style menu navigation: arrows, Enter, Esc and gamepads (stick or d-pad, Ⓐ, Ⓑ), with button prompts that switch to pad glyphs when a pad is plugged in | `src/ui/settings-nav.ts`, `src/ui/prompts.ts`, `src/ui/glyphs.ts`, `src/ui/input-mode.ts` | Crown is mouse and keyboard. The codex and About take keys. Gamepad support doesn't fit an RTS. | done (keys); skip (pads) |
+| A dialog stack that owns the keyboard: Esc backs out one layer, nothing leaks to the game behind | slag's menus each own their keys | `src/ui/layer.ts`: every modal is a layer, and the game's key handlers stand down while one is open. In a game, Esc backs out a mode, a submenu, the war table, the selection, then opens the menu. | done |
 | A server-rendered first paint for screens | `app/*/page.tsx` | Crown is a static Vite site. | skip |
 
 ### Settings

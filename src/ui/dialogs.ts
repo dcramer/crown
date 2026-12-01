@@ -4,6 +4,7 @@
  */
 import type { Sound } from '../audio/Sound';
 import { setSetting, settings, type Settings } from '../core/settings';
+import { pushLayer } from './layer';
 
 let current: () => Sound | null = () => null;
 let installed = false;
@@ -45,8 +46,11 @@ function modal(inner: string, cls = '') {
   return el;
 }
 
-/** Settings: volumes and camera scrolling, saved between visits. */
+let settingsOpen: (() => void) | null = null;
+
+/** Settings: volumes and camera scrolling, saved between visits. One at a time. */
 export function openSettings(onClose?: () => void) {
+  if (settingsOpen) return;
   const slider = (k: keyof Settings, label: string, max = 1, step = 0.05) =>
     `<label class="set-row"><span>${label}</span><input type="range" min="0" max="${max}" step="${step}" data-k="${k}" value="${settings[k]}"/><b data-v="${k}"></b></label>`;
   const el = modal(
@@ -83,16 +87,12 @@ export function openSettings(onClose?: () => void) {
   el.querySelector<HTMLInputElement>('input[type=checkbox]')!.onchange = (e) => setSetting('edgeScroll', (e.target as HTMLInputElement).checked);
   const close = () => {
     el.remove();
-    window.removeEventListener('keydown', esc, true);
+    pop();
+    settingsOpen = null;
     onClose?.();
   };
-  const esc = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      close();
-    }
-  };
-  window.addEventListener('keydown', esc, true);
+  const pop = pushLayer({ el, back: close, pauses: true });
+  settingsOpen = close;
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
 }
 
@@ -101,15 +101,9 @@ export function confirmDialog(text: string, yes: string, onYes: () => void) {
   const el = modal(`<h2>${text}</h2><div class="confirm-actions"><button class="danger yes">${yes}</button><button class="close back">Cancel</button></div>`, 'confirm');
   const close = () => {
     el.remove();
-    window.removeEventListener('keydown', esc, true);
+    pop();
   };
-  const esc = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      close();
-    }
-  };
-  window.addEventListener('keydown', esc, true);
+  const pop = pushLayer({ el, back: close, pauses: true, initial: el.querySelector<HTMLElement>('.close') });
   el.querySelector<HTMLButtonElement>('.yes')!.onclick = () => {
     close();
     onYes();

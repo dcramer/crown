@@ -18,6 +18,7 @@ import { Building } from '../entities/Building';
 import { N, TILE } from '../world/GameMap';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
+import { shell } from '../shell';
 
 export const TUTORIAL_KEY = 'crown.tutorial';
 const TIPS_KEY = 'crown.tips';
@@ -346,6 +347,8 @@ export class Tutorial {
     };
     window.addEventListener('pointerdown', this.onTablePointer, true);
     this.stopLoop = everyFrame(() => this.update());
+    // leaving the game takes the guide with it
+    game.life.signal.addEventListener('abort', () => this.close());
     this.steps[0].enter?.();
     game.notify(game.localTeam, 'Tutorial: follow the card at the right', 'info');
   }
@@ -471,7 +474,7 @@ export class Tutorial {
       <div class="tut-actions"><button class="tut-stay">Keep playing</button><button class="tut-menu primary">Main menu</button></div>`;
     this.card.el.classList.add('tut-final');
     this.card.panel.querySelector<HTMLButtonElement>('.tut-stay')!.onclick = () => this.close();
-    this.card.panel.querySelector<HTMLButtonElement>('.tut-menu')!.onclick = () => (location.href = location.pathname);
+    this.card.panel.querySelector<HTMLButtonElement>('.tut-menu')!.onclick = () => shell.toTitle();
   }
 
   private close() {
@@ -564,6 +567,11 @@ export class Tips {
       },
     ];
     this.stopLoop = everyFrame((dt) => this.update(dt));
+    game.life.signal.addEventListener('abort', () => {
+      this.stopLoop();
+      this.card?.el.remove();
+      this.card = null;
+    });
     Object.assign(window, { tips: this });
   }
 

@@ -7,9 +7,10 @@ import { flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
 const INK = 0x171717;
-const OX = [0x3e2a18, 0x5e3e24, 0x7a5434, 0x93674d]; // hide, dark → light
+// hide, dark → light (kept under the pack-red test: a redder brown was swapped to team colour, a teal ox)
+const OX = [0x3a2a1c, 0x56402e, 0x725640, 0x8c6e52];
 const HORN = 0xe8dcc0;
-const W = [0x6a4a30, 0x93674d, 0xbc8b4d, 0xd3a061]; // timber, dark → light
+const W = [0x4a3624, 0x6a4e36, 0x8a6a48, 0xa08058]; // timber, dark → light (weathered, not new-cut orange)
 const SACK = [0x8a6a3c, 0xb08850, 0xd0ac70];
 const GOLD = 0xe8c560;
 const TK = [0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4];

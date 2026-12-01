@@ -276,12 +276,18 @@ if (!(await until('lair', 400, 3, async () => {
       const go = us.filter((u) => u.order.type !== 'move').map((u) => u.id);
       if (go.length) window.game.issue({ k: 'order', u: go, o: { type: 'move', x: relic.cx, z: relic.cz } });
     } else if (!t.lair.dead) {
-      const idle = us.filter((u) => u.order.type === 'idle').map((u) => u.id);
-      if (idle.length) window.game.issue({ k: 'order', u: idle, o: { type: 'attack', target: t.lair.id } });
+      // anyone not already on the lair (idle, or done chasing a beast) is sent at it
+      const free = us.filter((u) => !(u.order.type === 'attack' && u.order.target === t.lair) && !u.target).map((u) => u.id);
+      if (free.length) window.game.issue({ k: 'order', u: free, o: { type: 'attack', target: t.lair.id } });
     }
   });
 }))) {
-  const s = await ev(() => ({ lair: window.tutorial.lair.hp, army: window.tutorial.soldiers().length }));
+  const s = await ev(() => {
+    const g = window.game, t = window.tutorial;
+    const relic = g.entities.find((e) => e.key === 'relic' && !e.dead);
+    const beasts = g.entities.filter((e) => e.def?.monster && !e.dead && !e.def.size && e.distTo(t.lair.cx, t.lair.cz) < 30).length;
+    return { lair: t.lair.hp, dead: t.lair.dead, army: t.soldiers().length, orders: t.soldiers().map((u) => u.order.type), beasts, relic: !!relic, pending: g.sitePending('relic'), time: Math.round(g.time) };
+  });
   fail(`lair step did not advance (${JSON.stringify(s)})`);
 }
 
@@ -316,11 +322,20 @@ const watchTips = () =>
       for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains('tut-tip')) window.__tips.push(n.querySelector('h2').textContent);
     }).observe(document.body, { childList: true });
   });
-const provoke = () =>
-  ev(async () => {
+/** Bring on each tip's moment. With `expect`, wait for each tip to show; without, give it time not to. */
+const provoke = (expect) =>
+  ev(async (expect) => {
     const g = window.game;
     const me = g.players[0];
-    const wait = () => new Promise((r) => setTimeout(r, 700));
+    // the tips check twice a second of frame time, and headless frames are slow: wait for the card
+    let n = 0;
+    const wait = async () => {
+      n++;
+      for (let t = 0; t < (expect ? 60 : 15); t++) {
+        if (expect && window.__tips.length >= Math.min(n, 4)) return;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    };
     const dismiss = () => document.querySelector('.tut-tip .tut-ok')?.click();
     // food: the start is 4 / 4; queue a worker at the hall
     const hall = me.buildings.find((b) => b.key === 'hall');
@@ -328,11 +343,11 @@ const provoke = () =>
     g.simulate(1);
     await wait();
     dismiss();
-    // a village in sight: walk... or rather, set a worker down beside one
-    const v = g.entities.filter((e) => e.key === 'village' && e.team === 2).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-    const w = me.units.find((u) => u.isWorker && !u.hidden);
-    w.pos.set(v.cx, 0, v.cz + 8);
-    g.simulate(0.5);
+    // a village in sight: an idle worker walks out until it can see one
+    const v = g.entities.filter((e) => e.key === 'village' && e.team !== 0 && e.team !== 1).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+    const w = me.units.find((u) => u.isWorker && !u.hidden && u.order.type === 'idle');
+    g.issue({ k: 'move', u: [w.id], x: v.cx, z: v.cz + 6, m: 'move' });
+    for (let t = 0; t < 120 && !g.fog.isVisible(v.cx, v.cz); t++) g.simulate(1);
     await wait();
     dismiss();
     // a raid on the works
@@ -355,12 +370,12 @@ const provoke = () =>
       await wait();
     }
     return window.__tips;
-  });
+  }, expect);
 
 await page.goto(base + '/?play=1&f=crown&e=horn&d=easy');
 await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeout: 90000 });
 await watchTips();
-const first = await provoke();
+const first = await provoke(true);
 log(`  tips shown: ${JSON.stringify(first)}`);
 const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Supply'];
 for (const t of want) {
@@ -371,7 +386,7 @@ await shot('20-tip');
 await page.reload();
 await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeout: 90000 });
 await watchTips();
-const again = await provoke();
+const again = await provoke(false);
 if (again.length) fail(`tips came back after a reload: ${JSON.stringify(again)}`);
 else log('  no tips repeat in the next game');
 

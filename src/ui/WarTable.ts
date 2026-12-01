@@ -55,8 +55,10 @@ export class WarTable {
     this.ctx = c.getContext('2d')!;
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerdown', (e) => this.onDown(e));
-    window.addEventListener('pointermove', (e) => this.onMove(e));
-    window.addEventListener('pointerup', (e) => this.onUp(e));
+    const life = { signal: game.life.signal };
+    window.addEventListener('pointermove', (e) => this.onMove(e), life);
+    window.addEventListener('pointerup', (e) => this.onUp(e), life);
+    game.life.signal.addEventListener('abort', () => c.remove());
     c.addEventListener(
       'wheel',
       (e) => {
@@ -69,8 +71,9 @@ export class WarTable {
       if (e.key === 'Tab') {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();
-      } else if (e.key === 'Escape' && this.open && !this.input.mode) this.toggle(false);
-    });
+      }
+      // Esc is the HUD's: it folds the table in its turn (HUD.escape)
+    }, life);
     game.rig.onZoomPast = () => this.toggle(true);
   }
 

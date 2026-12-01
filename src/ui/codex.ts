@@ -22,6 +22,8 @@ import {
   type Faction,
   FACTION_SPELLS,
   FACTIONS,
+  NEUTRAL,
+  type Side,
   PALADIN_NAMES,
   RANGER_NAMES,
   RESEARCH,
@@ -39,6 +41,7 @@ import {
 } from '../core/defs';
 import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
+import { pushLayer } from './layer';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
 
 export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world';
@@ -79,7 +82,7 @@ const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: bo
 const NAVY = new Set<string>(['tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'shipyard', 'oilrig', 'refinery', 'foundry', 'oilpatch']);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const TEAM: Record<Faction, 0 | 1 | 2> = { crown: 0, horn: 1, wild: 0 };
+const TEAM: Record<Faction, Side> = { crown: 0, horn: 1, wild: 0 };
 const link = (section: CodexSection, f: Faction | null, key: string, text: string) =>
   `<a class="cx-link" data-go="${section}/${f ?? '-'}/${key}">${esc(text)}</a>`;
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -168,7 +171,7 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
   if (f && k === 'ranged') variants.push(`<p class="cx-variant">With ${link('research', f, 'ranger', RESEARCH_NAMES[f].ranger)} they become <em>${esc(RANGER_NAMES[f])}</em>. ${esc(flavour('unit', f, 'ranged+ranger') ?? '')}</p>`);
   if (f && k === 'cavalry') variants.push(`<p class="cx-variant">With ${link('research', f, 'paladin', RESEARCH_NAMES[f].paladin)} they become <em>${esc(PALADIN_NAMES[f])}</em>. ${esc(flavour('unit', f, 'cavalry+paladin') ?? '')}</p>`);
   const fl = flavour('unit', f ?? 'any', k);
-  const team = f ? TEAM[f] : 2;
+  const team: Side = f ? TEAM[f] : NEUTRAL;
   return {
     key: k,
     title: name,
@@ -205,7 +208,7 @@ function buildingEntry(f: Faction | null, k: BuildingKey): Entry {
   const d = buildingDef(owner, k);
   const fl = flavour('building', f ?? 'any', k);
   const w = d.weapon;
-  const team = f ? TEAM[f] : 2;
+  const team: Side = f ? TEAM[f] : NEUTRAL;
   const yields = [d.yields?.gold && `${d.yields.gold} gold/s`, d.yields?.oil && `${d.yields.oil} aether/s`].filter(Boolean).join(', ');
   const crew = d.crew ? `up to ${d.crew}, each +${[d.crewYield?.gold && `${d.crewYield.gold} gold/s`, d.crewYield?.oil && `${d.crewYield.oil} aether/s`].filter(Boolean).join(', ')}` : undefined;
   return {
@@ -321,7 +324,7 @@ function entries(section: CodexSection, f: Faction): Entry[] {
 // ---------------------------------------------------------------------------
 // The dialog
 
-let openEl: HTMLElement | null = null;
+let current: { close: () => void; go: (t: CodexTarget) => void } | null = null;
 
 /** `section/faction/key`, as a codex permalink names an entry (`-` where there is no people). */
 export function parseCodexLink(s: string): CodexTarget {
@@ -335,7 +338,10 @@ export function parseCodexLink(s: string): CodexTarget {
  * URL hash on the open entry, for the main menu; in a game the URL is left alone.
  */
 export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean; faction?: Faction; onClose?: () => void } = {}) {
-  if (openEl) openEl.remove();
+  if (current) {
+    current.go(target);
+    return current;
+  }
   let section: CodexSection = target.section ?? 'peoples';
   let faction: Faction = target.faction ?? opts.faction ?? 'crown';
   let list: Entry[] = [];
@@ -353,7 +359,6 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     <div class="cx-foot"><span class="cx-keys">Arrows browse · Q / E section · 1–3 people · Esc close</span><button class="close primary">Done</button></div>
   </div>`;
   document.body.appendChild(el);
-  openEl = el;
   const grid = el.querySelector<HTMLElement>('.cx-grid')!;
   const detail = el.querySelector<HTMLElement>('.cx-detail')!;
   const blurb = el.querySelector<HTMLElement>('.cx-blurb')!;
@@ -435,19 +440,17 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
   };
   const close = () => {
     el.remove();
-    if (openEl === el) openEl = null;
-    window.removeEventListener('keydown', keys, true);
+    pop();
+    current = null;
     if (opts.permalink) history.replaceState(null, '', location.pathname + location.search);
     opts.onClose?.();
   };
-  // capture phase, and every key stops here: the game behind must not scroll or take hotkeys
+  // the layer stack keeps every other key from the game behind (./layer.ts)
   const keys = (e: KeyboardEvent) => {
-    if (!el.isConnected) return;
     const k = e.key;
     const idx = SECTIONS.findIndex((s) => s.id === section);
     let used = true;
-    if (k === 'Escape') close();
-    else if (k === 'ArrowRight') show(active + 1);
+    if (k === 'ArrowRight') show(active + 1);
     else if (k === 'ArrowLeft') show(active - 1);
     else if (k === 'ArrowDown') show(active + perRow());
     else if (k === 'ArrowUp') show(active - perRow());
@@ -455,16 +458,12 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     else if (k === 'e' || k === 'E' || k === 'PageDown') go({ section: SECTIONS[(idx + 1) % SECTIONS.length].id });
     else if (k >= '1' && k <= '3' && perPeople()) go({ faction: ALL_FACTIONS[Number(k) - 1], key: list[active]?.key });
     else used = false;
-    if (used) e.preventDefault();
-    if (k !== 'Tab') e.stopPropagation();
+    return used;
   };
-  window.addEventListener('keydown', keys, true);
+  const pop = pushLayer({ el, back: close, pauses: true, key: keys });
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
-  el.addEventListener('pointerdown', (e) => e.target === el && close());
 
   go({ section, faction, key: target.key });
-  return { close, go };
+  current = { close, go };
+  return current;
 }
-
-/** Whether the codex is showing. */
-export const codexOpen = () => !!openEl?.isConnected;
