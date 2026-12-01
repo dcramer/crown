@@ -23,6 +23,7 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { nullPresenter } from './headless';
 
 export interface GameOptions {
   faction: Faction;
@@ -41,6 +42,12 @@ export interface GameOptions {
   sides?: Faction[];
   /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
   tutorial?: boolean;
+  /**
+   * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
+   * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
+   * sim: the `stateHash()` sequence matches a drawn game's step for step.
+   */
+  headless?: boolean;
 }
 
 /** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
@@ -129,9 +136,9 @@ export class Game {
     this.map = new GameMap(7, sides.length);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
-    this.terrain = new PixelTerrain(this.map, this.map.starts[this.localTeam]);
+    this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     this.terrain.renderer = this.renderer.renderer;
-    this.scene.add(this.terrain.mesh);
+    if (!opts.headless) this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
     this.decor = this.terrain;
     fowUniforms.uFowOn.value = 0;
@@ -140,7 +147,7 @@ export class Game {
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
-    this.fx = new Effects(this.scene, this.map);
+    this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onShake = (pos, amt) => {
