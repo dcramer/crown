@@ -8,7 +8,7 @@
  * Needs a dev server (npx vite --port 5201 --strictPort). See tools/audit/README.md.
  */
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -154,7 +154,6 @@ const gameScenes = [
   'hud-construction',
   'menu-f10',
   'help-f1',
-  'battle',
   'end-victory',
   'end-defeat',
 ];
@@ -300,9 +299,65 @@ if (gameScenes.some(want)) {
     await shot(p, 'help-f1');
     await p.keyboard.press('F1');
   }
-  if (want('battle')) {
-    // two armies meet in the open; capture the melee as it develops
+  await step('end-victory', () => game.hud.showEnd(true));
+  await step('end-defeat', () => {
+    document.querySelectorAll('.modal.end').forEach((e) => e.remove());
+    game.hud.showEnd(false);
+  });
+  await p.close();
+}
+
+// ---------------------------------------------------------------------------
+// Two armies meet in the open, at 1920 and 1280 wide. Game time drives it (`simulate`), not the
+// wall clock: on a loaded machine wall-clock waits once shot the loading card and a blank page.
+
+/** A real game frame: game time past a few seconds and a frame that isn't one flat colour. */
+async function guard(p, name, png) {
+  const t = await p.evaluate(() => window.game?.time ?? 0);
+  if (t < 3) throw new Error(`${name}: game time ${t.toFixed(1)}s, the fight never started`);
+  const spread = await p.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(96, 54);
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 96, 54);
+    const d = g.getImageData(0, 0, 96, 54).data;
+    let sum = 0,
+      sq = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      sum += l;
+      sq += l * l;
+    }
+    const n = d.length / 4;
+    return Math.sqrt(sq / n - (sum / n) ** 2);
+  }, png.toString('base64'));
+  if (spread < 12) throw new Error(`${name}: near-uniform frame (luminance spread ${spread.toFixed(1)})`);
+}
+
+if (want('battle')) {
+  for (const [w, h, tag] of [
+    [1920, 1080, ''],
+    [1280, 720, '-1280'],
+  ]) {
+    const p = await page('/?play=1&f=crown&e=horn&d=normal', { width: w, height: h });
+    await p.waitForFunction(() => window.game?.hud && window.game.state === 'playing' && !document.querySelector('.loading-card'), null, { timeout: 120000 });
+    await p.evaluate(installHelpers);
+    const frames = (n = 8) =>
+      p.evaluate(
+        (n) =>
+          new Promise((r) => {
+            let i = 0;
+            const f = () => (++i >= n ? r() : requestAnimationFrame(f));
+            requestAnimationFrame(f);
+          }),
+        n,
+      );
     await p.evaluate(() => {
+      game.renderer.setNight(0);
+      game.renderer.setStorm(0);
+      game.renderer.setNight = () => {};
+      game.renderer.setStorm = () => {};
+      game.simulate(4); // past the opening
       audit.clear();
       const a = audit.openArea(14, 10);
       const at = (tx, tz) => [(a.tx + tx) * 2 + 1, (a.tz + tz) * 2 + 1];
@@ -312,25 +367,33 @@ if (gameScenes.some(want)) {
       };
       const A = army(0, 'crown', 1, 0),
         B = army(1, 'horn', 8, Math.PI);
+      window.armies = [...A, ...B];
       game.issueMove(A, (a.tx + 7) * 2, (a.tz + 9) * 2, 'attackMove');
       game.issueMove(B, (a.tx + 7) * 2, (a.tz + 1) * 2, 'attackMove');
       game.rig.jumpTo((a.tx + 7) * 2, (a.tz + 5) * 2);
+      // march until the lines meet: the first wound, or 30 s
+      for (let t = 0; t < 30 && !armies.some((u) => u.hp < u.maxHp); t += 0.25) game.simulate(0.25);
     });
-    for (const [i, t] of [
-      [1, 2500],
-      [2, 1500],
-      [3, 1500],
+    for (const [i, dt] of [
+      [1, 1],
+      [2, 2],
+      [3, 2],
     ]) {
-      await p.waitForTimeout(t);
-      await shot(p, `battle-${i}`);
+      await p.evaluate((dt) => game.simulate(dt), dt);
+      await frames();
+      // a tip card would cover the fight
+      await p.evaluate(() => document.querySelectorAll('.tut-dock').forEach((e) => e.remove()));
+      const name = `battle${tag}-${i}`;
+      const png = await p.screenshot();
+      await guard(p, name, png);
+      const file = join(out, `${name}.png`);
+      writeFileSync(file, png);
+      saved.push(file);
+      const st = await p.evaluate(() => ({ t: game.time, hurt: armies.filter((u) => u.hp < u.maxHp).length, dead: armies.filter((u) => u.dead).length }));
+      console.log(`  ${file} · ${st.t.toFixed(1)}s game time, ${st.hurt} hurt, ${st.dead} dead`);
     }
+    await p.close();
   }
-  await step('end-victory', () => game.hud.showEnd(true));
-  await step('end-defeat', () => {
-    document.querySelectorAll('.modal.end').forEach((e) => e.remove());
-    game.hud.showEnd(false);
-  });
-  await p.close();
 }
 
 // ---------------------------------------------------------------------------

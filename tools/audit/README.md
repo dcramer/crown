@@ -31,7 +31,7 @@ It drives the game with playwright-core and headless Chromium (path from `$CHROM
 | `hud-building-queue`, `hud-construction` | A barracks with a training queue, a farm under construction |
 | `hud-build-basic`, `hud-build-advanced`, `hud-tooltip` | Worker build menus and a command tooltip |
 | `menu-f10`, `help-f1` | The game menu and the field manual |
-| `battle-1..3` | Two armies meeting, three moments of the melee (effects) |
+| `battle-1..3`, `battle-1280-1..3` | Two armies meeting, three moments of the melee (effects), at 1920 and 1280 wide. Driven by game time; the capture fails if a frame is near-uniform or the game clock is under 3 s |
 | `end-victory`, `end-defeat` | The end screens |
 | `spectate-2x`, `spectate-1x` | The AI's own base after 7 minutes, at 2× and 1× |
 | `spectate-select` | A hall with a training queue selected while spectating (panels must stay solid) |
