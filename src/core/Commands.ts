@@ -31,17 +31,21 @@ export type WireOrder =
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
-  | { type: 'staff'; target: number };
+  | { type: 'staff'; target: number }
+  | { type: 'follow'; target: number };
 
 export type Command =
   /** Give each unit an order; `q` shift-queues it. */
   | { k: 'order'; u: number[]; o: WireOrder; q?: 1 }
-  /** A group move in formation (Game.issueMove). */
-  | { k: 'move'; u: number[]; x: number; z: number; m: 'move' | 'attackMove' | 'patrol' }
+  /** A group move in formation (Game.issueMove); `q` shift-queues it. */
+  | { k: 'move'; u: number[]; x: number; z: number; m: 'move' | 'attackMove' | 'patrol'; q?: 1 }
   | { k: 'stop'; u: number[] }
   | { k: 'explode'; u: number[] }
   | { k: 'rally'; b: number; x: number; z: number }
-  | { k: 'queue'; b: number; kind: 'unit' | 'research' | 'upgrade'; key: UnitKey | ResearchKey | BuildingKey }
+  /** Train or research at `b`, or at whichever of `b` and `alt` has the shortest queue (several selected barracks). */
+  | { k: 'queue'; b: number; kind: 'unit' | 'research' | 'upgrade'; key: UnitKey | ResearchKey | BuildingKey; alt?: number[] }
+  /** Turn a spell's autocast on or off for these casters. */
+  | { k: 'autocast'; u: number[]; s: SpellKey; on: 0 | 1 }
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
   | { k: 'release'; b: number }
@@ -57,8 +61,8 @@ export interface Stamped {
 }
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'surrender']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'surrender', 'autocast']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow']);
 
 /**
  * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
@@ -73,6 +77,8 @@ export function validCommand(v: unknown): v is Command {
   const nums = (...xs: unknown[]) => xs.every((x) => typeof x === 'number' && Number.isFinite(x));
   if ('u' in c && !ints(c.u)) return false;
   if ('b' in c && !Number.isSafeInteger(c.b)) return false;
+  if ('alt' in c && !ints(c.alt)) return false;
+  if (c.k === 'autocast' && (typeof c.s !== 'string' || !Object.hasOwn(SPELLS, c.s) || (c.on !== 0 && c.on !== 1))) return false;
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
   if (c.k === 'queue') {
@@ -95,6 +101,7 @@ export function toWire(o: Order): WireOrder {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'follow':
       return { ...o, target: o.target.id };
     case 'gather':
       return { type: 'gather', res: o.res, source: o.source?.id, tile: o.tile };
@@ -115,8 +122,10 @@ export function orderCmd(units: Unit[], o: Order, queue = false): Command {
 }
 
 /** A formation move for these units. */
-export function moveCmd(units: Unit[], x: number, z: number, m: 'move' | 'attackMove' | 'patrol'): Command {
-  return { k: 'move', u: units.map((u) => u.id), x, z, m };
+export function moveCmd(units: Unit[], x: number, z: number, m: 'move' | 'attackMove' | 'patrol', queue = false): Command {
+  const c: Command = { k: 'move', u: units.map((u) => u.id), x, z, m };
+  if (queue) c.q = 1;
+  return c;
 }
 
 function fromWire(g: Game, o: WireOrder): Order | null {
@@ -143,6 +152,10 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'board': {
       const t = ent(o.transport);
       return t instanceof Unit && !t.dead ? { type: 'board', transport: t } : null;
+    }
+    case 'follow': {
+      const t = ent(o.target);
+      return t instanceof Unit && !t.dead ? { type: 'follow', target: t } : null;
     }
     default:
       return o;
@@ -172,7 +185,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     }
     case 'move':
-      g.issueMove(units(c.u), c.x, c.z, c.m);
+      g.issueMove(units(c.u), c.x, c.z, c.m, !!c.q);
       return null;
     case 'stop':
       for (const u of units(c.u)) u.stop();
@@ -185,8 +198,20 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       if (b) b.rally = new THREE.Vector3(c.x, g.map.heightAt(c.x, c.z), c.z);
       return null;
     }
-    case 'queue':
-      return own(c.b, Building)?.enqueue(c.kind, c.key) ?? null;
+    case 'queue': {
+      const bs = [c.b, ...(c.alt ?? [])].map((id) => own(id, Building)).filter((b): b is Building => !!b);
+      // the shortest queue that will take it; ties go to the first named
+      const free = bs.filter((b) => !b.queueError(c.kind, c.key));
+      const b = free.length ? free.reduce((a, x) => (x.queue.length < a.queue.length ? x : a)) : bs[0];
+      return b?.enqueue(c.kind, c.key) ?? null;
+    }
+    case 'autocast':
+      for (const u of units(c.u)) {
+        if (!SPELLS[c.s].auto || !u.spellList().includes(c.s)) continue;
+        if (c.on) u.autocast.add(c.s);
+        else u.autocast.delete(c.s);
+      }
+      return null;
     case 'unqueue':
       own(c.b, Building)?.cancelQueue(c.i);
       return null;

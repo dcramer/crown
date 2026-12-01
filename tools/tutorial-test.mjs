@@ -240,11 +240,11 @@ await page.mouse.click(p.x, p.y, { button: 'right' });
 await shot('08-village');
 if (!(await until('village', 200))) fail('village step did not advance');
 
-// 9. the war table: Tab, drag a box around the army, right-click by the lair
+// 9. the war table: ` (Backquote), drag a box around the army, right-click by the lair
 await expectStep('table');
-await page.keyboard.press('Tab');
+await page.keyboard.press('Backquote');
 await page.waitForTimeout(300);
-if (!(await ev(() => window.table.open))) fail('Tab did not open the war table');
+if (!(await ev(() => window.table.open))) fail('Backquote did not open the war table');
 await ev(() => window.table.update(0.016));
 const box = await ev(() => {
   const t = window.table;
@@ -264,7 +264,7 @@ if (!picked) fail('box select on the war table picked nothing');
 await shot('09-table');
 await page.mouse.click(box.lx, box.ly, { button: 'right' });
 await frames(3);
-await page.keyboard.press('Tab');
+await page.keyboard.press('Backquote');
 if (!(await until('table', 4))) fail('table step did not advance');
 
 // 10. the lair: march on, fight, then step onto the relic

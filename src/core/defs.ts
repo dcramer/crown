@@ -200,6 +200,8 @@ export interface SpellDef {
   target: 'unit' | 'enemy' | 'ally' | 'ground';
   requires?: ResearchKey;
   radius?: number;
+  /** Can be set to cast by itself (right-click its button). */
+  auto?: true;
 }
 
 // time scale knob: Red Alert pacing wants quick production (20-35 minute games)
@@ -375,10 +377,10 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
   blizzard: { key: 'blizzard', mana: 125, range: 9, target: 'ground', requires: 'spell2', radius: 2.2 },
   polymorph: { key: 'polymorph', mana: 200, range: 8, target: 'enemy', requires: 'spell3' },
-  hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy' },
-  bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2' },
+  hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy', auto: true },
+  bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2', auto: true },
   plague: { key: 'plague', mana: 150, range: 8, target: 'ground', requires: 'spell3', radius: 2.2 },
-  heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin' },
+  heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin', auto: true },
   runes: { key: 'runes', mana: 75, range: 6, target: 'ground', requires: 'paladin', radius: 1.5 },
   entangle: { key: 'entangle', mana: 70, range: 8, target: 'ground', radius: 1.8 },
   thicket: { key: 'thicket', mana: 80, range: 9, target: 'ground', requires: 'spell2', radius: 1.4 },
