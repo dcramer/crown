@@ -327,8 +327,8 @@ function debris(p: Pix, ox: number, t: number, n = 9) {
 /** Five 32×32 frames of a blast: flash, fireball, peak with a smoke ring, burn-out, drifting smoke. */
 
 export function explosionStrip(): Pix {
-  // the blast fills about 20 of its 32 px: shown 1:1 it is a man and a half across, so a fight stays readable
-  const K = 0.62;
+  // the blast fills about 26 of its 32 px: shown 1:1 it is two men across, weighty without burying the fight
+  const K = 0.8;
   const out = new Pix(160, 32);
   const fire = (u: number) => (u < 0.22 ? WHITE : u < 0.42 ? F0 : u < 0.62 ? F1 : u < 0.82 ? F2 : F3);
   const smoke = (u: number, x: number, y: number) => (u < 0.55 ? G3 : hash2(x >> 1, y >> 1, 5) < 0.25 ? G3 : G4);

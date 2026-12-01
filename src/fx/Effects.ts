@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite, wakeSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
-import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
+import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
@@ -80,6 +80,42 @@ function bloodTexture(seed: number) {
   return new THREE.CanvasTexture(c);
 }
 
+/**
+ * A blast's char mark as pixel art (32 px): a ragged black-brown heart, a scorched ring, a dithered
+ * rim and blast rays, a few embers still glowing. The soft radial burn it replaces dithered away to
+ * a few specks on grass and read as nothing.
+ */
+function scorchTexture() {
+  const p = new Pix(32, 32);
+  const h = (n: number) => {
+    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let y = 0; y < 32; y++)
+    for (let x = 0; x < 32; x++) {
+      const dx = x + 0.5 - 16,
+        dy = (y + 0.5 - 16) * 1.15;
+      const a = Math.atan2(dy, dx);
+      const r = 11 + Math.sin(a * 5 + 1.3) * 1.6 + Math.sin(a * 9) * 1;
+      const u = Math.hypot(dx, dy) / r;
+      if (u < 0.45) p.set(x, y, h(x * 31 + y) < 0.15 ? 0x3a2f24 : 0x2e261e);
+      else if (u < 0.75) p.set(x, y, h(x + y * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      else if (u < 1) {
+        if ((x + y) & 1) p.set(x, y, 0x4c3e2e);
+      } else if (u < 1.35 && (x + y) % 3 === 0 && h(x * 7 + y * 3) < 0.5) p.set(x, y, 0x4c3e2e);
+    }
+  // blast rays thrown out past the rim
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + h(i) * 0.6;
+    for (let d = 9; d < 15; d++) if (h(i * 13 + d) < 0.7) p.set(Math.round(16 + Math.cos(a) * d), Math.round(16 + Math.sin(a) * d * 0.87), d < 12 ? 0x3c3024 : 0x4c3e2e);
+  }
+  for (let i = 0; i < 5; i++) p.set(12 + Math.round(h(i + 40) * 8), 12 + Math.round(h(i + 50) * 8), i & 1 ? 0x8a3a18 : 0x6a2a12);
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  return t;
+}
+
 function bonesTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -150,7 +186,7 @@ export class Effects {
   private di = 0;
   private dci = 0;
   private pi = 0;
-  private scorchTex = makeScorchTexture();
+  private scorchTex = scorchTexture();
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
@@ -258,13 +294,16 @@ export class Effects {
   }
 
   private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
-    tex = this.pixelize(tex, 24);
+    // soft canvas decals are re-drawn as pixel art; the scorch is pixel art already, shown 1:1
+    if (tex !== this.scorchTex) tex = this.pixelize(tex, 24);
     const d = this.decals[this.dci++ % this.decals.length];
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
     d.mat.map = tex;
-    d.mesh.position.set(x, h + 0.05, z);
-    d.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    const pix = tex === this.scorchTex;
+    // pixel art only turns by quarters and sits on the art grid, or its pixels shear
+    d.mesh.position.set(pix ? Math.round(x * 8) / 8 : x, h + 0.05, pix ? Math.round(z * 8) / 8 : z);
+    d.mesh.rotation.set(0, pix ? Math.floor(Math.random() * 4) * (Math.PI / 2) : Math.random() * Math.PI * 2, 0);
     d.mesh.scale.set(size, 1, size);
     d.mesh.visible = true;
     d.life = d.max = life;
@@ -274,7 +313,8 @@ export class Effects {
 
   scorch(pos: THREE.Vector3, size: number) {
     // a blast mark that stays a minute: the ground remembers where the siege fell
-    this.decal(this.scorchTex, pos.x, pos.z, size * 0.7, 60, 0.7);
+    // 32 px of char shown 1:1 (4 world units), or doubled under a fallen building
+    this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 60, 0.8);
   }
 
   /** Expanding shockwave ring on the ground. */
@@ -415,7 +455,7 @@ export class Effects {
       if ((w[o + 4] -= dt) <= 0) {
         w[o + 4] = 0.45;
         // the smoke climbs past the snapped arm at the right end
-        this.puff(x + 0.4 + rand(-0.1, 0.1), y + 1, z, true, rand(1.8, 2.4), 0.75);
+        this.puff(x + 0.4 + rand(-0.1, 0.1), y + 1, z, true, rand(2.8, 3.6), 0.75);
         // the wreck's firelight, flickering as it dies down
         this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
@@ -471,9 +511,11 @@ export class Effects {
     // smoke rises from above the blast so the fighters underneath stay readable
     // one billow at most: a column of them stood over the fight like a wall
     const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
-    for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(0.7, 1.1));
-    this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
-    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 0.7);
+    for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(1.4, 2));
+    // the white-hot instant: a big additive bloom for a frame or two before the fireball
+    this.glow.spawn({ x: pos.x, y: pos.y + 0.5, z: pos.z + 0.1, life: 0.09, size: 1.6 + scale * 1.2, sizeEnd: 0.6, r: 3.2, g: 2.6, b: 1.6 });
+        this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
+    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
