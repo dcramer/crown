@@ -13,7 +13,8 @@ import type { GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
 
 const M = 255;
-const refl = ([x, z]: P): P => [M - z, M - x];
+/** A point's reflection across the line from the south-west corner to the middle (a tile centre's is N − the other). */
+const refl = ([x, z]: P): P => [M + 1 - z, M + 1 - x];
 const reflTile = ([x, z]: P, s: number): P => [M - z - s + 1, M - x - s + 1];
 const both = (ps: P[]): P[] => ps.flatMap((p) => [p, refl(p)]);
 const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]);

@@ -117,6 +117,17 @@ function veinDetour(g, N) {
   }
   return `${worst.r === Infinity ? 'unreachable' : worst.r.toFixed(2)}@${worst.at}`;
 }
+/** Tiles whose walkability, level or wood differ from their 180° mirror's (0 on an exactly mirrored map). */
+function asym(g, N) {
+  let n = 0;
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++) {
+      const i = z * N + x,
+        j = (N - 1 - z) * N + (N - 1 - x);
+      if (g.isLandTile(x, z) !== g.isLandTile(N - 1 - x, N - 1 - z) || g.level[i] !== g.level[j] || g.trees[i] !== g.trees[j]) n++;
+    }
+  return n / 2;
+}
 const iceSets = new WeakMap();
 const iceOf = (g) => g.shifts.flatMap((s) => s.tiles);
 const iceSet = (g) => iceSets.get(g) ?? (iceSets.set(g, new Set(iceOf(g))), iceSets.get(g));
@@ -136,7 +147,7 @@ try {
         for (const list of [g.starts, g.mines, g.villages, g.leys, g.lairs, g.ruins]) for (const s of list) h = fnv(fnv(fnv(fnv(h, s.tx), s.tz), s.gold ?? 0), s.kind ?? 0);
         for (const c of g.crossings) h = fnv(fnv(h, Math.round(c.x * 1000)), Math.round(c.z * 1000));
         const walks = iceOf(g).length ? ` walk closed=${walk(g, N, false)} open=${walk(g, N, true)} shifting=${iceOf(g).length}` : '';
-        console.log(`${m.id} sides=${sides} layout=${layout} ${h.toString(16).padStart(8, '0')} veins=${veinDetour(g, N)} starts=${g.starts.length} mines=${g.mines.length} villages=${g.villages.length} leys=${g.leys.length} lairs=${g.lairs.length} ruins=${g.ruins.length}${walks}`);
+        console.log(`${m.id} sides=${sides} layout=${layout} ${h.toString(16).padStart(8, '0')} veins=${veinDetour(g, N)} asym=${asym(g, N)} starts=${g.starts.length} mines=${g.mines.length} villages=${g.villages.length} leys=${g.leys.length} lairs=${g.lairs.length} ruins=${g.ruins.length}${walks}`);
         if (pngDir) {
           const S = 3, W = N * S;
           const rgb = Buffer.alloc(W * W * 3);
