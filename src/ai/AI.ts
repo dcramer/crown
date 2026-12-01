@@ -200,11 +200,11 @@ export class AI {
     const busy = p.units.some((u) => !u.dead && u.order.type === 'build' && (u.order.key === 'mineworks' || u.order.key === 'leywell'));
     const home = (b: Building) => p.has('barracks') || b.distTo(hall.cx, hall.cz) < 90;
     const vein = busy ? null : this.safeSite('goldmine', hall, (b) => !claiming('mineworks', b) && home(b));
-    if (vein && p.gold >= BUILDINGS.mineworks.cost.gold && !this.badSpots.has(`mineworks:${vein.tx},${vein.tz}`)) this.assignBuilder('mineworks', [vein.tx, vein.tz]);
+    if (vein && p.gold >= buildingDef(p.faction, 'mineworks').cost.gold && !this.badSpots.has(`mineworks:${vein.tx},${vein.tz}`)) this.assignBuilder('mineworks', [vein.tx, vein.tz]);
     const wellWant = this.diff === 'easy' ? 1 : tier >= 2 ? 2 : 1;
     if (!busy && this.count('leywell') < wellWant) {
       const ley = this.safeSite('leystone', hall, (b) => !claiming('leywell', b));
-      if (ley && p.gold >= BUILDINGS.leywell.cost.gold + (vein ? BUILDINGS.mineworks.cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);
+      if (ley && p.gold >= buildingDef(p.faction, 'leywell').cost.gold + (vein ? buildingDef(p.faction, 'mineworks').cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);
     }
 
     // the Thornwild plant groves beside works, wells and free sites near home
@@ -215,7 +215,7 @@ export class AI {
     this.saving = false;
     this.reserve = { gold: 0, lumber: 0, oil: 0 };
     // save up for the next tier
-    const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && this.game.time > 560 ? 'castle' : null;
+    const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(buildingDef(p.faction, 'castle').requires) && this.game.time > 560 ? 'castle' : null;
     // save for the next tier only once an army stands (or the clock says it's high time)
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
     if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
@@ -344,7 +344,7 @@ export class AI {
     if (!hall) {
       // rebuild from scratch if we still have a worker
       const w = this.units('worker')[0];
-      if (w && p.canAfford(BUILDINGS.hall.cost)) {
+      if (w && p.canAfford(buildingDef(p.faction, 'hall').cost)) {
         const spot = this.findSpot('hall', w.pos.x, w.pos.z, 0, 14);
         if (spot) this.assignBuilder('hall', spot);
       }
@@ -357,8 +357,8 @@ export class AI {
     if (sites >= maxSites) return;
     // halls: upgrades
     if (hall.built && hall.queue.length === 0) {
-      if (hall.key === 'hall' && p.has('barracks') && p.canAfford(BUILDINGS.keep.cost) && this.game.time > (this.diff === 'hard' ? 240 : 320)) hall.enqueue('upgrade', 'keep');
-      else if (hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && p.canAfford(BUILDINGS.castle.cost) && this.game.time > 560) hall.enqueue('upgrade', 'castle');
+      if (hall.key === 'hall' && p.has('barracks') && p.canAfford(buildingDef(p.faction, 'keep').cost) && this.game.time > (this.diff === 'hard' ? 240 : 320)) hall.enqueue('upgrade', 'keep');
+      else if (hall.key === 'keep' && p.meets(buildingDef(p.faction, 'castle').requires) && p.canAfford(buildingDef(p.faction, 'castle').cost) && this.game.time > 560) hall.enqueue('upgrade', 'castle');
     }
     const food = p.foodCap - p.foodUsed;
     const farming = p.buildings.some((b) => b.key === 'farm' && !b.built && !b.dead);
