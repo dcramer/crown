@@ -1,0 +1,166 @@
+/**
+ * What a people's plan says to the shared AI core (docs/AI.md). The core (Economy.ts, Army.ts) plays
+ * every competent player's habits; a plan says how a good player plays *this* people: its opening, its
+ * tech, its unit mix, when it pushes, where it gathers and falls back, and its mechanic, champion and
+ * ultimate. `Plan` holds the defaults; each people's module overrides what makes it different.
+ */
+import type { Game } from '../core/Game';
+import type { Player } from '../core/Player';
+import { FACTION_SPELLS, RIDER_SPELL, type BuildingKey, type Cost, type ResearchKey, type UnitKey } from '../core/defs';
+import { Unit } from '../entities/Unit';
+import type { Building } from '../entities/Building';
+import type { Entity } from '../entities/Entity';
+import type { Intel } from './Intel';
+import { TILE } from '../world/GameMap';
+import { dhypot } from '../core/dmath';
+
+export type Diff = 'easy' | 'normal' | 'hard';
+export type Pt = { x: number; z: number };
+export type FindSpot = (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => [number, number] | null;
+
+/** How well each level decides (docs/AI.md, Difficulty). Income is set apart (Player.harvestBonus). */
+export const LEVELS = {
+  easy: { think: 2, react: 20 * TILE, counter: false, retreat: 0, focus: false, wounded: false, workers: 0.6, scoutAt: 240, expandEvery: 480, raids: 0, spells: 0.6, depth: 1 },
+  normal: { think: 1, react: 40 * TILE, counter: true, retreat: 0.5, focus: false, wounded: false, workers: 1, scoutAt: 90, expandEvery: 300, raids: 1, spells: 1, depth: 2 },
+  hard: { think: 0.5, react: 1e9, counter: true, retreat: 0.67, focus: true, wounded: true, workers: 1, scoutAt: 60, expandEvery: 240, raids: 2, spells: 1, depth: 2 },
+};
+export type Level = (typeof LEVELS)[Diff];
+
+/** The shared core, as a plan sees it. */
+export interface Core {
+  readonly game: Game;
+  readonly player: Player;
+  readonly intel: Intel;
+  readonly diff: Diff;
+  readonly level: Level;
+  hall(): Building | undefined;
+  enemyBase(): Pt;
+  findSpot: FindSpot;
+  assignBuilder(k: BuildingKey, spot: [number, number]): boolean;
+  canSpend(c: Cost): boolean;
+  /** The next vein or ley stone the economy wants that a monster pack sits on (the army clears it). */
+  guardedSite(): Building | null;
+  /** Is this unit out on a push or a raid (a plan must not pull it home)? */
+  committed(u: Unit): boolean;
+  /** Has the army pushed this many times? */
+  readonly pushes: number;
+}
+
+export class Plan {
+  /** Buildings raised first, in order, beside the supply and the veins the core sees to itself. */
+  opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
+  /** Buildings after the opening, in order (tiers are the core's). */
+  tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['tower', 1], ['arcane', 1], ['barracks', 3]];
+  research: ResearchKey[] = ['melee1', 'ranged1', 'armor1', 'ranger', 'melee2', 'ranged2', 'armor2', 'siege1', 'spell2', 'spell3'];
+  /** The most quick units sent raiding at once (scaled by the level). */
+  raiders = 4;
+  /** The share of the foe's strength the army goes with; it waits for more when the hour is wrong. */
+  share = 0.75;
+  /** The least strength (in gold) the army sets out with, however weak the foe looks. */
+  pushFloor = 1800;
+
+  constructor(protected core: Core) {}
+  protected get g() {
+    return this.core.game;
+  }
+  protected get p() {
+    return this.core.player;
+  }
+
+  /** What a production building trains, weighted. The core weighs it again by counters. */
+  mix(b: Building): [UnitKey, number][] {
+    if (b.key !== 'barracks') return b.key === 'arcane' ? [['caster', 1]] : [];
+    const p = this.p;
+    const out: [UnitKey, number][] = [['melee', 4]];
+    if (p.has('mill')) out.push(['ranged', 3]);
+    if (p.has('stables')) out.push(['cavalry', 2]);
+    if (p.has('smith') && this.count('siege') < 2 + this.core.pushes) out.push(['siege', 1]);
+    return out;
+  }
+
+  /** The share of the foe's strength to push with now (Infinity: not now). */
+  pushShare() {
+    return this.share;
+  }
+
+  /** Where the army gathers and falls back to: just out from the hall toward the foe. */
+  rally(hall: Building, enemy: Pt): Pt {
+    const dx = enemy.x - hall.cx,
+      dz = enemy.z - hall.cz,
+      d = dhypot(dx, dz) || 1;
+    return { x: hall.cx + (dx / d) * 16, z: hall.cz + (dz / d) * 16 };
+  }
+
+  /** Standing at the rally is this people's plan now (the woods, a storm to wait for, the night): a deliberate hold. */
+  holding() {
+    return false;
+  }
+
+  /** Call a push home now (the Lionguard at dusk, the Rimebound when a storm breaks, the Tuskborn at dawn). */
+  recall() {
+    return false;
+  }
+
+  /** Is this a good hour to raid? */
+  raidNow() {
+    return true;
+  }
+
+  /** Gold to keep back for something planned (a champion). */
+  reserve() {
+    return 0;
+  }
+
+  /** Units this plan runs itself; the army leaves them alone. */
+  owns(_u: Unit) {
+    return false;
+  }
+
+  /** Each think: economy habits (groves, conduits, mending). */
+  economy() {}
+  /** Each think: the mechanic, champion, ultimate and spells (`spells` false: an Easy AI forgot this time). */
+  think(_spells: boolean) {}
+  /** A building's place, where this people has its own rule (null: the core's). */
+  spot(_k: BuildingKey): [number, number] | null {
+    return null;
+  }
+  onDeath(_e: Entity) {}
+
+  protected count(k: UnitKey) {
+    let n = 0;
+    for (const u of this.p.units) if (!u.dead && u.key === k) n++;
+    for (const b of this.p.buildings) for (const q of b.queue) if (q.key === k) n++;
+    return n;
+  }
+
+  /** Raise a unit at the first free building that trains it. */
+  protected train(k: UnitKey) {
+    const b = this.p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length === 0);
+    return !!b && b.enqueue('unit', k) === null;
+  }
+
+  /** Casters and riders cast as the Lionguard and Tuskborn do (their spells are the shared ones). */
+  protected castShared() {
+    const g = this.g,
+      p = this.p;
+    for (const c of p.units) {
+      if (c.dead || c.hidden || c.order.type === 'cast') continue;
+      if (c.key === 'cavalry' && c.maxMana) {
+        if (RIDER_SPELL[p.faction] === 'heal' && c.mana >= 40) {
+          const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
+          if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
+        } else if (RIDER_SPELL[p.faction] === 'runes' && c.mana >= 75) {
+          const foe = g.findTarget(c, 7 * TILE, false, true);
+          if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
+        }
+        continue;
+      }
+      if (c.key !== 'caster' || c.mana < 100) continue;
+      const foe = g.findTarget(c, 8 * TILE, true, true);
+      if (!foe) continue;
+      if (FACTION_SPELLS[p.faction][0] === 'fireball') c.command({ type: 'cast', spell: p.researched.has('spell2') && c.mana >= 125 ? 'blizzard' : 'fireball', x: foe.pos.x, z: foe.pos.z });
+      // the Tuskborn's hexers borrow the dead back where the fighting is
+      else c.command({ type: 'cast', spell: p.researched.has('spell3') && c.mana >= 150 ? 'plague' : 'kesksloan', x: foe.pos.x, z: foe.pos.z });
+    }
+  }
+}

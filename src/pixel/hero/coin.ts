@@ -116,7 +116,17 @@ function ridgeTent(p: Pix, x: number, base: number, w: number, h: number, seed: 
       const hw = half(y);
       // a band of the owner's colour along the hem
       const hem = y >= base - 3 && y <= base - 2;
-      for (let xx = Math.round(mid - hw); xx <= Math.round(mid + hw); xx++) q.set(xx, y, hem ? TK[xx < mid ? 3 : 1] : xx < mid ? CANVAS[2] : CANVAS[1]);
+      for (let xx = Math.round(mid - hw); xx <= Math.round(mid + hw); xx++) {
+        // the canvas sags between folds that radiate from the pole tip: each fold a lit ridge over
+        // a shadowed trough (a flat two-tone gable read as a grey card)
+        const u = (xx + 0.5 - mid) / Math.max(1, hw);
+        const f = (((u + 1) * 3.5) % 1 + 1) % 1;
+        let c = xx < mid ? CANVAS[2] : CANVAS[1];
+        if (y > apex + 2 && f < 0.18) c = xx < mid ? CANVAS[3] : CANVAS[2];
+        else if (y > apex + 2 && f > 0.82) c = CANVAS[0];
+        if (y === base - 4) c = CANVAS[0];
+        q.set(xx, y, hem ? TK[xx < mid ? 3 : 1] : c);
+      }
     }
     const dh = Math.round(h * 0.7);
     for (let y = base - dh; y <= base; y++) {
@@ -183,8 +193,9 @@ function wagon(p: Pix, x: number, base: number, w: number, seed: number, cover =
   for (const wx of [x + wr, x + w - wr - 1]) {
     layer(p, (q) => {
       q.ellipse(wx, base - wr, wr, wr, WOOD[1]);
-      q.ellipse(wx, base - wr, wr - 1, wr - 1, 0);
-      for (let y = base - wr * 2; y <= base; y++) for (let xx = wx - wr; xx <= wx + wr; xx++) if (!q.has(xx, y) && Math.hypot(xx - wx, y - (base - wr)) <= wr - 1) q.set(xx, y, 0);
+      // the dark between the spokes: near-black, never pure black (#000 is banned and read as a hole)
+      q.ellipse(wx, base - wr, wr - 1, wr - 1, 0x1e1812);
+      for (let y = base - wr * 2; y <= base; y++) for (let xx = wx - wr; xx <= wx + wr; xx++) if (!q.has(xx, y) && Math.hypot(xx - wx, y - (base - wr)) <= wr - 1) q.set(xx, y, 0x1e1812);
       q.line(wx - wr + 1, base - wr, wx + wr - 1, base - wr, WOOD[2]);
       q.line(wx, base - wr * 2 + 1, wx, base - 1, WOOD[2]);
       q.set(wx, base - wr, IRON[2]);

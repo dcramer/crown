@@ -10,21 +10,17 @@ import { Pix, hash2 } from '../Pix';
 
 // hero.ts imports this module, so mirror the pack palette here rather than importing it.
 const INK = 0x171717;
-const WHITE = 0xf4f4f4;
-const G1 = 0xd8d8d8; // rock lit
-const G2 = 0xb1b1b1; // rock
-const G3 = 0x818181; // rock shade
-const G4 = 0x515151; // rock deep
-const W1 = 0xd3a061; // timber lit
-const W2 = 0xbc8b4d; // timber
-const W3 = 0x93674d; // timber shade
-const DIRT = 0x99703b;
-const MUD = 0x50391c;
-const GOLD = 0xe8c560;
-const LEAF = 0x76ca6d;
-const LEAF_DK = 0x5d9c56;
-
-const ROCK = [G4, G3, G2, G1];
+// rock, crevice → lit: cool in the shade, warm where the light lands (docs/ART-DIRECTION.md)
+export const ROCK = [0x1f2124, 0x33363a, 0x4b4c4c, 0x67635c, 0x857d70, 0xa59a86];
+// gold ore, saturated enough that weathering keeps it (weather.ts greys warm tones under s 0.7),
+// and green enough that the team swap (mw.ts toCyan) doesn't take it for red paint
+export const ORE = [0x6a4c10, 0xb07c18, 0xe0a830, 0xffe070, 0xfff4c8];
+// timber already weathered grey-brown, dark → light
+export const TIMBER = [0x2e2219, 0x4a3624, 0x6a4e36, 0x8a6a48];
+const VOID = 0x140f0c;
+const EARTH = [0x2e2418, 0x3e3020, 0x54422c];
+const IRON = [0x26282c, 0x44474c, 0x6c7076];
+const MOSS = [0x2e3a24, 0x3c4a2e];
 
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void): Hero {
   return {
@@ -46,328 +42,310 @@ function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
   p.blit(q, 0, 0);
 }
 
+/** A boulder: centre, radii, and a seed for its broken outline. */
+export type Boulder = [cx: number, cy: number, rx: number, ry: number, seed: number];
+
+// light from the upper left and a little toward the viewer
+const LX = -0.55,
+  LY = -0.62,
+  LZ = 0.56;
+
 /**
- * A faceted rock mass: the polygon is split into angular faces (nearest of scattered
- * seeds), each toned by how its slope of a dome faces the upper-left light. Face seams
- * fall a step darker, the top edge catches a lit row and the foot sinks into shade.
+ * A heap of boulders lit as one mass. Each boulder is an irregular many-sided stone shaded by
+ * its own curvature, broken into flat facets (each facet takes the light of its centre), so the
+ * mound reads as solid rock under one light rather than a slab with scratches. Later boulders sit
+ * in front: where one overlaps another, the one behind falls into a crevice line. The silhouette
+ * is inked; the foot sinks a step into shade.
  */
-function crag(p: Pix, pts: [number, number][], seed: number, faces: number, bias = 0) {
-  const xs = pts.map((q) => q[0]),
-    ys = pts.map((q) => q[1]);
-  const x0 = Math.min(...xs),
-    x1 = Math.max(...xs),
-    y0 = Math.min(...ys),
-    y1 = Math.max(...ys);
-  const cx = (x0 + x1) / 2,
-    cy = y0 + (y1 - y0) * 0.62;
-  const seeds: [number, number, number][] = [];
-  for (let i = 0; i < faces; i++) {
-    const sx = x0 + hash2(i, 1, seed) * (x1 - x0),
-      sy = y0 + hash2(i, 2, seed) * (y1 - y0);
-    const nx = (sx - cx) / ((x1 - x0) / 2),
-      ny = (sy - cy) / ((y1 - y0) / 2);
-    const lit = -nx * 1.4 - ny * 0.6 + (hash2(i, 3, seed) - 0.5) * 0.8 + bias;
-    seeds.push([sx, sy, lit > 0.8 ? 3 : lit > 0.05 ? 2 : lit > -0.65 ? 1 : 0]);
-  }
-  const near = (x: number, y: number) => {
-    let best = 0,
-      bd = 1e9;
-    for (let i = 0; i < seeds.length; i++) {
-      const dx = x - seeds[i][0],
-        dy = (y - seeds[i][1]) * 1.4;
-      const d = dx * dx + dy * dy;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    return best;
+export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, small = false) {
+  const q = new Pix(p.w, p.h);
+  // the heap as one dome: its right and lower flanks fall into shade whatever each stone does
+  const X0 = Math.min(...boulders.map((b) => b[0] - b[2])),
+    X1 = Math.max(...boulders.map((b) => b[0] + b[2])),
+    Y0 = Math.min(...boulders.map((b) => b[1] - b[3])),
+    Y1 = Math.max(...boulders.map((b) => b[1] + b[3]));
+  const mass = (x: number, y: number) => {
+    const nx = ((x - (X0 + X1) / 2) / (X1 - X0)) * 2,
+      ny = ((y - (Y0 + Y1 * 2) / 3) / (Y1 - Y0)) * 2;
+    return nx * LX + ny * LY;
   };
-  layer(p, (q) => {
-    q.poly(pts, G2);
-    const o = q.clone();
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < q.w; x++) {
-        if (!q.has(x, y)) continue;
-        const n = near(x, y);
-        let t = seeds[n][2];
-        // seams: the face below / right of a boundary drops a step
-        const up = seeds[near(x, y - 1)][2],
-          left = seeds[near(x - 1, y)][2];
-        if (up !== t || left !== t) t = Math.max(0, Math.min(t, up, left) - 1);
-        if (!q.has(x, y - 1)) t = 3;
-        else if (!q.has(x, y + 1) || !q.has(x, y + 2)) t = Math.min(t, 0);
-        else if (!q.has(x + 1, y)) t = Math.min(t, 1);
-        o.set(x, y, ROCK[t]);
+  const owner = new Int16Array(p.w * p.h).fill(-1);
+  boulders.forEach(([cx, cy, rx, ry, seed], bi) => {
+    // a broken outline: 9 corners at jittered radii
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = ((i + hash2(i, 1, seed) * 0.5) / 9) * Math.PI * 2;
+      // the upper corners jut further: crags, not loaves
+      const up = Math.sin(a) < -0.3 ? 0.12 : 0;
+      const k = 0.8 + hash2(i, 2, seed) * (0.28 + up);
+      pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+    }
+    // facet centres scattered over the stone, about one per 20 px
+    const n = Math.max(3, Math.round((rx * ry) / 20));
+    const fac: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = hash2(i, 3, seed) * Math.PI * 2,
+        r = Math.sqrt(hash2(i, 4, seed)) * 0.9;
+      fac.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]);
+    }
+    const shade = (x: number, y: number) => {
+      const nx = (x - cx) / rx,
+        ny = (y - cy) / ry;
+      const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+      const l = Math.hypot(nx, ny, nz);
+      return (nx * LX + ny * LY + nz * LZ) / l;
+    };
+    q.poly(pts, (x, y) => {
+      let best = 0,
+        bd = 1e9;
+      for (let i = 0; i < fac.length; i++) {
+        const d = (x - fac[i][0]) ** 2 + ((y - fac[i][1]) * 1.3) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
       }
-    q.px.set(o.px);
+      // (a field stone has room for only two or three facets: weighted like a big heap, each split
+      // into a pale and a dark half and read as an open book)
+      const v = small ? shade(fac[best][0], fac[best][1]) * 0.2 + shade(x, y) * 0.6 + mass(x, y) * 0.35 + bias : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
+      const t = v > 0.72 ? 5 : v > 0.5 ? 4 : v > 0.26 ? 3 : v > 0.02 ? 2 : 1;
+      owner[y * p.w + x] = bi;
+      return ROCK[t];
+    });
   });
+  // crevices: a stone's pixels touching a stone in front of it drop to the darkest step;
+  // the front stone's top edge catches the light a step brighter
+  const o = q.clone();
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const me = owner[y * q.w + x];
+      if (me < 0) continue;
+      const at = (dx: number, dy: number) => (q.inside(x + dx, y + dy) ? owner[(y + dy) * q.w + x + dx] : -1);
+      const t = ROCK.indexOf(q.col(x, y));
+      // a stone in front casts its crevice up and to the right of it (the light is upper left);
+      // on its lit left side the stone behind only steps down
+      if (at(0, 1) > me || at(-1, 0) > me) o.set(x, y, small ? ROCK[Math.max(1, t - 1)] : ROCK[0]);
+      else if (at(1, 0) > me) o.set(x, y, ROCK[Math.max(1, t - 2)]);
+      else if (at(0, -1) >= 0 && at(0, -1) < me && t < 5) o.set(x, y, ROCK[t + 1]);
+      // the foot of the heap sinks into shade
+      else if (!q.has(x, y + 1) || !q.has(x, y + 2)) o.set(x, y, ROCK[Math.min(1, t)]);
+    }
+  o.outline(edge);
+  p.blit(o, 0, 0);
 }
 
-/** A seam of gold through the rock: a 1px vein over a shade lip, set only on rock. */
-function vein(p: Pix, pts: [number, number][], sparkle: number[] = []) {
-  const isRock = (x: number, y: number) => ROCK.includes(p.col(x, y)) && p.has(x, y);
-  const px: [number, number][] = [];
+/** Is this pixel lit (upper-left facing) rock? Ore and moss settle on those. */
+const litRock = (p: Pix, x: number, y: number) => p.has(x, y) && ROCK.indexOf(p.col(x, y)) >= 3;
+const isRock = (p: Pix, x: number, y: number) => p.has(x, y) && ROCK.indexOf(p.col(x, y)) >= 1;
+
+/**
+ * A pocket of gold ore showing through the rock: a chunky lump, lit on its upper left, set in
+ * a dark socket, with a white glint. Only paints over rock.
+ */
+export function ore(p: Pix, x: number, y: number, big = false) {
+  const rows = big ? ['.hl.', 'hllm', 'lmmd', '.dd.'] : ['hl.', 'lmd', '.d.'];
+  const key: Record<string, number> = { h: ORE[3], l: ORE[2], m: ORE[1], d: ORE[0] };
+  const w = rows[0].length;
+  // the socket: a dark ring round the lump, on rock only
+  for (let j = -1; j <= rows.length; j++)
+    for (let i = -1; i <= w; i++) {
+      const r = rows[j]?.[i];
+      if (r && r !== '.') continue;
+      const near = [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => (rows[j + dy]?.[i + dx] ?? '.') !== '.');
+      if (near && isRock(p, x + i, y + j) && j >= 0) p.set(x + i, y + j, ROCK[0]);
+    }
+  rows.forEach((row, j) => [...row].forEach((c, i) => c !== '.' && p.set(x + i, y + j, key[c])));
+  p.set(x, y + (big ? 1 : 0), ORE[4]);
+}
+
+/**
+ * A seam of gold through the rock: a dark-gold thread in a socket along the polyline, swelling
+ * into lumps of ore at each joint (big at the first and the last).
+ */
+function seam(p: Pix, pts: [number, number][]) {
   for (let i = 0; i + 1 < pts.length; i++) {
-    const q = new Pix(p.w, p.h);
-    q.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 1);
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y)) px.push([x, y]);
+    const [x0, y0] = pts[i],
+      [x1, y1] = pts[i + 1];
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n),
+        y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (!isRock(p, x, y)) continue;
+      if (isRock(p, x, y + 1)) p.set(x, y + 1, ROCK[0]);
+      p.set(x, y, (k & 1) === 0 ? ORE[1] : ORE[0]);
+    }
   }
-  for (const [x, y] of px) if (isRock(x, y + 1)) p.set(x, y + 1, DIRT);
-  for (const [x, y] of px) if (isRock(x, y) || p.col(x, y) === DIRT) p.set(x, y, GOLD);
-  for (const i of sparkle) {
-    const [x, y] = px[Math.min(px.length - 1, i)];
-    p.set(x, y, WHITE);
+  pts.forEach(([x, y], i) => ore(p, x - 1, y - 1, i === 0 || i === pts.length - 1));
+}
+
+/** A heap of ore on the ground: nuggets piled into a mound, lit on the upper left. */
+export function orePile(p: Pix, cx: number, by: number, hw: number, h: number, seed: number) {
+  layer(p, (q) =>
+    q.ellipse(cx, by, hw, h, (x, y, nx, ny) => {
+      if (y > by) return null;
+      const v = -nx * 0.6 - ny * 0.8 + (hash2(x >> 1, y, seed) - 0.5) * 0.9;
+      return v > 0.75 ? ORE[3] : v > 0.25 ? ORE[2] : v > -0.3 ? ORE[1] : ORE[0];
+    }),
+  );
+  for (let i = 0; i < 3; i++) {
+    const x = cx - hw + 1 + Math.floor(hash2(i, 5, seed) * (hw * 2 - 2)),
+      y = by - 1 - Math.floor(hash2(i, 6, seed) * (h - 1));
+    if (p.col(x, y) !== INK) p.set(x, y, ORE[4]);
   }
 }
 
-/** A chunk of exposed ore: a gold nugget with a white glint, ringed in ink. */
-function nugget(p: Pix, x: number, y: number, big = false) {
-  layer(p, (q) => {
-    q.rect(x, y, big ? 3 : 2, 2, GOLD);
-    if (big) q.rect(x + 1, y - 1, 1, 1, GOLD);
-    q.set(x + (big ? 2 : 1), y + 1, DIRT);
-  });
-  p.set(x, y, WHITE);
-}
-
-/** Four-point star glint: white core, gold arms. */
-function glint(p: Pix, x: number, y: number) {
-  for (const [dx, dy] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ])
-    p.set(x + dx, y + dy, GOLD);
-  p.set(x, y, WHITE);
+/** A loose stone of scree on the ground: lit top, dark foot, inked. */
+function scree(p: Pix, x: number, y: number, w: number) {
+  // (inked dark ovals read as tyres: chips of the heap's own lit stone, no ink, shadow on the ground)
+  p.rect(x + 1, y + 2, w, 1, EARTH[0]);
+  p.rect(x, y, w, 1, ROCK[5]);
+  p.rect(x, y + 1, w, 1, ROCK[3]);
+  p.set(x + w - 1, y + 1, ROCK[2]);
 }
 
 /** A squared timber, lit on its left (upright) or top (beam) face. */
 function post(q: Pix, x: number, y: number, w: number, h: number) {
-  q.rect(x, y, w, h, W2);
+  q.rect(x, y, w, h, TIMBER[2]);
   if (w >= h) {
-    q.rect(x, y, w, 1, W1);
-    q.rect(x, y + h - 1, w, 1, W3);
+    q.rect(x, y, w, 1, TIMBER[3]);
+    q.rect(x, y + h - 1, w, 1, TIMBER[1]);
   } else {
-    q.rect(x, y, 1, h, W1);
-    q.rect(x + w - 1, y, 1, h, W3);
+    q.rect(x, y, 1, h, TIMBER[3]);
+    q.rect(x + w - 1, y, 1, h, TIMBER[1]);
+  }
+  // grain: a darker split now and then
+  for (let k = 0; k < (w >= h ? w : h); k += 4) {
+    const gx = w >= h ? x + k + 1 : x + 1,
+      gy = w >= h ? y + 1 + (k & 1) : y + k + 2;
+    if (gx < x + w - 1 && gy < y + h - 1) q.set(gx, gy, TIMBER[1]);
   }
 }
 
-/** Heap of gold ore: nuggets piled into a mound with glints. */
-function orePile(q: Pix, cx: number, by: number, hw: number, h: number, seed: number) {
-  q.poly(
-    [
-      [cx - hw, by],
-      [cx - hw + 2, by - h + 1],
-      [cx - 1, by - h],
-      [cx + 2, by - h],
-      [cx + hw - 1, by - h + 2],
-      [cx + hw, by],
-    ],
-    (x, y) => {
-      const v = hash2(x >> 1, y >> 1, seed);
-      if (y === by - 1) return DIRT;
-      return v < 0.25 ? DIRT : v > 0.85 ? WHITE : GOLD;
-    },
-  );
+/** A log's sawn end: a pale ring round a dark heart. */
+function logEnd(p: Pix, x: number, y: number) {
+  p.set(x, y, TIMBER[3]);
+  p.set(x + 1, y, TIMBER[3]);
+  p.set(x, y + 1, TIMBER[3]);
+  p.set(x + 1, y + 1, TIMBER[1]);
 }
 
 // ---------------------------------------------------------------------------
 
-export function goldMine(p: Pix, F: number, S: number) {
+/** The mound of a vein, shared by the raw mine and the mine works. */
+export const MINE_ROCK = (F: number): Boulder[] => [
+  // the high back crag, one great stone, two lesser and a broken peak
+  [28, F - 11, 7, 7, 11],
+  [17, F - 8, 7, 7, 12],
+  [23, F + 2, 18, 13, 1],
+  [36, F - 1, 9, 10, 3],
+  [10, F + 2, 9, 9, 2],
+  // the shoulders behind the mouth
+  [8, F + 18, 9, 12, 4],
+  [40, F + 17, 8, 12, 5],
+  // front boulders flanking the mouth, smaller toward the viewer
+  [6, F + 33, 7, 8, 7],
+  [42, F + 32, 6, 8, 8],
+  [13, F + 39, 5, 4, 9],
+  [36, F + 40, 5, 4, 10],
+];
+/**
+ * A gold vein: a heap of rock round a timbered mine mouth that glows with gold inside, ore
+ * showing through the stone, a trodden apron and scree at its foot. `worked` leaves the apron
+ * clear for the mine works' rails and cart.
+ */
+export function goldMine(p: Pix, F: number, S: number, worked = false) {
   void S;
-  // trodden apron at the mine's mouth
+  // trodden apron and ruts at the mouth (no ink: it is ground)
+  p.ellipse(24, F + 42, 16, 5, (x, y) => {
+    const v = hash2(x, y, 4);
+    return v < 0.18 ? EARTH[0] : v < 0.7 ? EARTH[1] : EARTH[2];
+  });
+
+  rockHeap(p, MINE_ROCK(F));
+
+  // moss in the north-facing crevices, a little grass on the lit tops
+  for (const [x, y] of [[6, F + 6], [40, F + 5], [20, F - 13], [30, F + 1]] as const)
+    for (let i = 0; i < 3; i++) if (litRock(p, x + i, y)) p.set(x + i, y, MOSS[(i + x) & 1]);
+
+  // ore showing through the stone: a seam running down the crag to the mouth, and pockets beside it
+  // (single pockets spread evenly over the face read as rivets: the gold runs in seams)
+  seam(p, [[30, F - 14], [26, F - 8], [22, F - 4], [19, F + 2]]);
+  seam(p, [[5, F + 6], [9, F + 10], [12, F + 15]]);
+  seam(p, [[42, F + 8], [38, F + 12], [36, F + 16]]);
+  // the mouth: a dark adit cut into the heap, the light of the gold deep inside
+  const mx = 17,
+    my = F + 17,
+    mw = 14,
+    mh = 24;
+  for (let y = my; y < my + mh; y++)
+    for (let x = mx; x < mx + mw; x++) {
+      const t = (y - my) / mh;
+      // the far end is a warm glow low down, ringed by darkness
+      const dx = Math.abs(x + 0.5 - (mx + mw / 2)) / (mw / 2);
+      const g = t - dx * 0.35 + (hash2(x, y, 11) - 0.5) * 0.12;
+      p.set(x, y, g > 0.86 ? ORE[1] : g > 0.72 ? ORE[0] : g > 0.58 ? 0x3a2410 : g > 0.44 ? 0x24170c : VOID);
+    }
+  // the receding props of the gallery, lit from below
   layer(
     p,
     (q) => {
-      q.ellipse(24, F + 41, 23, 7, (x, y) => {
-        const v = hash2(x, y, 4);
-        return v < 0.1 ? MUD : v < 0.3 ? W3 : DIRT;
-      });
+      q.rect(mx + 3, my + 6, 1, mh - 9, TIMBER[1]);
+      q.rect(mx + mw - 4, my + 6, 1, mh - 9, TIMBER[1]);
+      q.rect(mx + 3, my + 5, mw - 6, 1, TIMBER[1]);
     },
     false,
   );
-  // the hill: a tall back crag and two lower shoulders
-  crag(
-    p,
-    [
-      [3, F + 38],
-      [3, F + 22],
-      [5, F + 8],
-      [9, 13],
-      [14, 8],
-      [18, 9],
-      [21, 12],
-      [25, 6],
-      [30, 3],
-      [35, 6],
-      [40, 13],
-      [43, F + 6],
-      [45, F + 22],
-      [45, F + 38],
-    ],
-    7,
-    30,
-  );
-  crag(
-    p,
-    [
-      [0, F + 44],
-      [1, F + 28],
-      [4, F + 19],
-      [9, F + 14],
-      [14, F + 17],
-      [17, F + 26],
-      [17, F + 44],
-    ],
-    3,
-    9,
-    0.25,
-  );
-  crag(
-    p,
-    [
-      [31, F + 44],
-      [31, F + 26],
-      [35, F + 15],
-      [41, F + 11],
-      [46, F + 16],
-      [47, F + 28],
-      [47, F + 44],
-    ],
-    5,
-    9,
-    -0.15,
-  );
-  // grass clinging to the shoulders
-  for (const [x, y, w] of [
-    [5, F + 18, 4],
-    [37, F + 11, 4],
-    [11, 12, 3],
-  ] as const) {
-    p.rect(x, y, w, 1, LEAF);
-    p.set(x + 1, y - 1, LEAF);
-    p.set(x + w - 1, y, LEAF_DK);
+  for (const y of [my + mh - 5, my + mh - 4]) {
+    p.set(mx + 3, y, ORE[0]);
+    p.set(mx + mw - 4, y, ORE[0]);
   }
+  // gold heaped at the far end, and the lamp that lights it
+  for (const [x, y, c] of [[mx + 5, my + mh - 3, ORE[2]], [mx + 6, my + mh - 4, ORE[3]], [mx + 7, my + mh - 3, ORE[2]], [mx + 8, my + mh - 3, ORE[1]], [mx + 7, my + mh - 5, ORE[4]], [mx + 9, my + mh - 2, ORE[2]]] as const)
+    p.set(x, y, c);
+  p.set(mx + 8, my + 9, 0xe0a048);
+  p.set(mx + 8, my + 10, 0xfff0b0);
 
-  // gold seams through the rock
-  vein(p, [[8, F + 4], [11, F + 1], [14, F + 3], [17, F - 2]], [2]);
-  vein(p, [[25, 9], [27, 12], [31, 13], [33, 16]], [3]);
-  vein(p, [[30, F + 3], [34, F + 1], [37, F + 4], [40, F + 3]], [4]);
-  vein(p, [[3, F + 31], [6, F + 29], [9, F + 31], [12, F + 28]], [3]);
-  vein(p, [[34, F + 24], [38, F + 21], [41, F + 23], [44, F + 20]], [2]);
-  vein(p, [[15, 14], [19, 17], [21, 16]], [1]);
-  nugget(p, 6, F + 24, true);
-  nugget(p, 38, F + 31);
-  nugget(p, 14, 21);
-  nugget(p, 41, F + 13, true);
-  glint(p, 31, 8);
-  glint(p, 10, F + 9);
-  glint(p, 43, F + 27);
+  // the portal: two heavy posts and a lintel of logs, cut ends showing
+  layer(p, (q) => {
+    post(q, mx - 3, my - 1, 4, mh + 1);
+    post(q, mx + mw - 1, my - 1, 4, mh + 1);
+  });
+  layer(p, (q) => {
+    post(q, mx - 5, my - 5, mw + 10, 5);
+  });
+  logEnd(p, mx - 4, my - 4);
+  logEnd(p, mx + mw + 2, my - 4);
+  // the posts' inner faces in shadow, so the frame has depth
+  p.rect(mx, my, 1, mh, TIMBER[0]);
+  p.rect(mx + mw - 1, my, 1, mh, TIMBER[0]);
+  p.rect(mx, my, mw, 1, TIMBER[0]);
+  // iron spikes in the lintel
+  p.set(mx - 1, my - 3, IRON[2]);
+  p.set(mx + mw, my - 3, IRON[2]);
 
-  // the timbered mouth: a dark shaft framed by props and a heavy lintel
-  const mx = 15,
-    my = F + 18,
-    mw = 18,
-    mh = F + 40 - my;
+  // a lantern hung from the lintel's left end
+  const lx = mx - 3,
+    ly = my;
   layer(p, (q) => {
-    q.rect(mx, my + 2, mw, mh - 2, INK);
-    q.rect(mx + 2, my, mw - 4, 2, INK);
+    q.rect(lx, ly + 1, 3, 1, IRON[1]);
+    q.rect(lx, ly + 2, 3, 3, 0xe0a048);
+    q.rect(lx, ly + 5, 3, 1, IRON[1]);
   });
-  // depth: receding props and a lit gleam of rail inside
-  p.rect(mx + 3, my + 6, 1, mh - 6, MUD);
-  p.rect(mx + mw - 4, my + 6, 1, mh - 6, MUD);
-  p.rect(mx + 3, my + 5, mw - 6, 1, MUD);
-  p.rect(mx + 5, my + 9, 1, mh - 9, MUD);
-  p.rect(mx + mw - 6, my + 9, 1, mh - 9, MUD);
-  p.rect(mx + 5, my + 8, mw - 10, 1, MUD);
-  layer(p, (q) => {
-    post(q, mx - 1, my + 1, 3, mh);
-    post(q, mx + mw - 2, my + 1, 3, mh);
-  });
-  // knee braces
-  layer(p, (q) => {
-    q.line(mx + 2, my + 5, mx + 5, my + 2, W3);
-    q.line(mx + mw - 3, my + 5, mx + mw - 6, my + 2, W3);
-  }, false);
-  layer(p, (q) => {
-    post(q, mx - 3, my - 2, mw + 6, 4);
-    // log ends at the lintel tips
-    q.set(mx - 3, my - 1, W1);
-    q.set(mx + mw + 2, my - 1, W3);
-  });
-  // spikes holding the lintel
-  p.set(mx, my, G4);
-  p.set(mx + mw - 1, my, G4);
-
-  // lantern hanging from the lintel's right end
-  const lx = mx + mw + 1,
-    ly = my + 2;
+  p.set(lx + 1, ly + 3, 0xfff0b0);
   p.set(lx, ly, INK);
-  layer(p, (q) => {
-    q.rect(lx - 1, ly + 1, 3, 1, G4);
-    q.rect(lx - 1, ly + 2, 3, 3, GOLD);
-    q.rect(lx - 1, ly + 5, 3, 1, G4);
-  });
-  p.set(lx, ly + 3, WHITE);
-  p.set(lx + 1, ly + 4, DIRT);
 
-  // rails out of the shaft and round to the right
-  const ry = F + 41;
-  layer(
-    p,
-    (q) => {
-      // sleepers
-      for (let y = my + 13; y <= ry; y += 3) q.rect(mx + 3, y, mw - 6, 1, W3);
-      for (let x = mx + mw - 1; x <= 46; x += 3) q.rect(x, ry - 3, 1, 7, W3);
-      // the rails, lit on top
-      q.rect(mx + 5, my + 12, 1, ry - my - 12, G3);
-      q.rect(mx + mw - 6, my + 12, 1, ry - my - 15, G3);
-      q.rect(mx + mw - 6, ry - 3, 47 - (mx + mw - 6), 1, G1);
-      q.rect(mx + 5, ry + 1, 47 - (mx + 5), 1, G1);
-      q.rect(mx + 5, ry + 2, 47 - (mx + 5), 1, G4);
-      q.rect(mx + mw - 6, ry - 2, 47 - (mx + mw - 6), 1, G4);
-    },
-    false,
-  );
+  // scree at the foot of the heap
+  for (const [x, y, w] of [[2, F + 42, 3], [6, F + 44, 2], [43, F + 42, 3], [40, F + 45, 2], [14, F + 45, 2]] as const) scree(p, x, y, w);
 
-  // ore cart parked on the rails, heaped with gold
-  const cx = 31,
-    cy = F + 31;
-  layer(p, (q) => orePile(q, cx + 6, cy + 1, 7, 6, 9));
+  if (worked) return;
+  // spilled ore by the mouth, shadowed on the apron, and a pick left in the rock
+  p.rect(33, F + 45, 9, 1, EARTH[0]);
+  orePile(p, 36, F + 45, 4, 3, 12);
   layer(p, (q) => {
-    q.poly(
-      [
-        [cx, cy],
-        [cx + 13, cy],
-        [cx + 12, cy + 8],
-        [cx + 1, cy + 8],
-      ],
-      W2,
-    );
-    // plank courses, an iron rim and corner straps
-    q.rect(cx + 1, cy + 4, 11, 1, W3);
-    q.rect(cx + 1, cy + 6, 11, 1, W1);
-    q.rect(cx + 1, cy + 7, 11, 1, W3);
-    q.rect(cx, cy, 13, 1, G1);
-    q.rect(cx, cy + 1, 13, 1, G3);
-    for (const x of [cx + 1, cx + 11]) {
-      q.rect(x, cy + 2, 1, 6, G4);
-      q.set(x, cy + 3, G2);
-    }
+    q.line(11, F + 44, 14, F + 39, TIMBER[2]);
+    q.rect(12, F + 38, 4, 1, IRON[2]);
+    q.set(11, F + 39, IRON[1]);
   });
-  // wheels on the rails
-  layer(p, (q) => {
-    for (const x of [cx + 3, cx + 9]) {
-      q.rect(x - 1, cy + 9, 3, 2, G4);
-      q.set(x, cy + 9, G2);
-    }
-  });
-
-  // spill of ore by the mouth
-  layer(p, (q) => orePile(q, 8, F + 44, 4, 3, 12));
 }
 
 export const NEUTRAL_HERO: Partial<Record<BuildingKey, Hero>> = {

@@ -6,7 +6,7 @@ import { crownTownHall } from './hero';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
 import { cell, teamed } from './mw';
 import { boulderStamps, bushStamps, stumpStamps } from './props';
-import { crownStamps, treeStamps } from './trees';
+import { treeStamps, woodStamps } from './trees';
 import { GROUND, gradeStamp } from './terrainPalette';
 import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
@@ -131,7 +131,7 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
   const stamp = (p: Pix, ay: number, ax?: number): Item => ({ c: p.toCanvas(), ay, ax });
   // a 5×3-tile wood: one crown per tile, stamped north→south so they overlap into a canopy
   const wood = (): Item => {
-    const cs = crownStamps();
+    const cs = woodStamps().broad;
     const ts = treeStamps();
     const p = new PixC(5 * 16 + 12, 3 * 16 + 24);
     for (let r = 0; r < 3; r++)

@@ -42,7 +42,9 @@ const KIND: Partial<Record<Faction, Kind>> = {
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
   // every side it has flown for (PATCHES)
-  coin: { style: 'leather', body: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], wing: [0x2a2824, 0x403c34, 0x5a5448, 0x766e5e], head: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], beak: R.bone, belly: [0x988e78, 0xb0a68e] },
+  // a slate-blue hired beast over darker wings (in one grey-brown, body and wings were a muddy tangle, and
+  // every other people's flyer is tan, rust, green or violet)
+  coin: { style: 'leather', body: [0x343c44, 0x4e5862, 0x6c7884, 0x8c98a4], wing: [0x22262c, 0x343a42, 0x4a525c, 0x646e78], head: [0x343c44, 0x4e5862, 0x6c7884, 0x8c98a4], beak: R.bone, belly: [0x9ca4ac, 0xbcc2c8] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   // the Rime Wraith: no mount, a frost spirit (see wraith()): bone-white robe, frost-violet sleeves, ice talons
   // and icicle crown (head), and a black hollow where the face should be
@@ -493,10 +495,14 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
-      const ud = D === 'down' || D === 'up';
-      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
-      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
-      if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
+      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away. They are the head-on (or
+      // from-behind) view leaning into the turn: the profile sheared onto a diagonal put the far wing over the
+      // body, and every drake was a tangle at a glance on the facing units hold until they first turn
+      const diag = dir % 4 !== 0 && dir % 4 !== 2;
+      const ud = D === 'down' || D === 'up' || diag;
+      const away = D === 'up' || dir === 3 || dir === 5;
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
+      if (diag) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);

@@ -158,11 +158,21 @@ export const BURST_CISTERN: FigureSpec = {
   head: wroughtHead,
 };
 
-/** Drawer: a stout wrought under a brass helm, a bronze tank of aether on its hip, its gauge glowing. */
+/**
+ * Drawer: a stout wrought under a brass helm, a tall glass tank of aether on its back rising over one shoulder
+ * (centred over the helm, the tank read as a television for a head)
+ * (with only the hip tank, under the Spout's helm, the two were one figure in a blind test).
+ */
+const DRAWER_TANK = ['..gggggg..', '.gggggggg.', '.gffffffg.', '.gfooffgg.', '.gffffffg.', '.gfffoffg.', '.gffffffg.', '.gggggggg.', '.gffffffg.', '.gffffffg.', '..gggggg..'];
 export const DRAWER: FigureSpec = {
   ...BURST_CISTERN,
   mats: { ...BURST_CISTERN.mats, g: BRONZE, v: BRONZE, w: VERDI, f: AETH },
   head: spoutHead,
+  pack: {
+    down: P(1, 12, ...DRAWER_TANK),
+    side: P(8, 12, ...DRAWER_TANK.map((r) => r.slice(2, 9))),
+    up: P(9, 12, ...DRAWER_TANK),
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -200,9 +210,9 @@ function walkerFrame(body: string[], legs: { hip: [number, number]; knee: [numbe
     for (let i = 0; i <= n; i++) {
       const x = Math.round(x0 + ((x1 - x0) * i) / n),
         y = Math.round(y0 + ((y1 - y0) * i) / n);
-      // over the tank only where it's empty: the legs pass behind the body; two pixels wide (one-pixel
-      // diagonals broke into loose fragments in the shrink to three-quarters)
-      for (const xx of [x, x + 1]) if (xx >= 0 && y >= 0 && xx < 32 && y < 32 && g[y][xx] === '.') g[y][xx] = ch;
+      // over the tank only where it's empty: the legs pass behind the body; a pixel wide, a water-strider's
+      // (two wide, for the old shrink to three-quarters, the four legs were bars and the walker a gate)
+      if (x >= 0 && y >= 0 && x < 32 && y < 32 && g[y][x] === '.') g[y][x] = ch;
     }
   };
   // far legs first, so the near ones cross over them
