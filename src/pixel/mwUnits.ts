@@ -6,7 +6,6 @@ import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
-import { TEAM_RAMPS } from './palette';
 import { R } from './doll';
 import { flyerFrames } from './flyers';
 import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
@@ -232,7 +231,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
-const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
+export const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 /**
@@ -240,13 +239,13 @@ const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 's
  * colour, drawn only on empty pixels, so a melee reads as blows landing and not one still blob.
  */
 function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
-  if (view === 'up') return p;
   const q = p.clone();
   const cx = q.w / 2 + (view === 'side' ? 1 : 0),
     cy = q.h * 0.6,
     r = q.w * 0.36;
-  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs
-  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [2.0, 4.3];
+  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs;
+  // from behind: over the head (a blow struck up-screen showed nothing at all)
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : view === 'up' ? [-2.7, -0.6] : [2.0, 4.3];
   let k = 0;
   // two pixels thick (a 1px arc vanished in a crowd): a bone-white leading third fading back to steel
   for (const rr of [r, r - 1])
@@ -447,21 +446,12 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
 }
 
 /**
- * Swap the black silhouette outline for the team's colour, so armies separate in a melee: the ramp's
- * middle step (a near-black navy or maroon vanished under the grade, leaving a dark smear).
+ * The finished unit outline: each silhouette pixel a dark tone of the material it bounds (lighter on
+ * the lit side), a rim of light inside it, a step of shadow and a specular catch. Neutral sprites pass
+ * through untouched.
  */
 function teamOutline(p: Pix, team: number, dead = false): Pix {
   if (team === NEUTRAL) return p;
-  // a fifth of the way to grey: steel blue and oxblood (the raw ramp's royal blue made every man a sticker)
-  const steel = (c: number) => {
-    const r = c >> 16,
-      g = (c >> 8) & 255,
-      b = c & 255;
-    const l = 0.3 * r + 0.59 * g + 0.11 * b;
-    const k = (v: number) => Math.round(v + (l - v) * 0.2);
-    return (k(r) << 16) | (k(g) << 8) | k(b);
-  };
-  const tr = TEAM_RAMPS[team % TEAM_RAMPS.length].map(steel);
   const q = dropIslands(p.clone());
   const src = q.clone();
   const W = q.w;
@@ -487,13 +477,15 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         continue;
       }
       if (lit) {
-        // selective outline: on the lit side, a dark tone of the material it bounds; team colour
-        // only on the shadow side (an even team line all round flattened every figure)
+        // selective outline: a dark tone of the material it bounds, lighter on the lit side. No team
+        // colour in the line: a team outline welded a clump into one outlined mass; the side reads from
+        // its cloth and the ring at its feet
         const inner = src.px[y * W + x + 1] || src.px[(y + 1) * W + x];
-        q.px[y * W + x] = inner && !isInk(inner) && (inner & 0xfffff0) !== 0xff00f0 ? dim(inner, 0.42) : 0x1000000 | tr[1];
+        q.px[y * W + x] = inner && !isInk(inner) && (inner & 0xfffff0) !== 0xff00f0 ? dim(inner, 0.42) : 0x1000000 | 0x2a2018;
         rim[y * W + x] = 1;
       } else {
-        q.px[y * W + x] = 0x1000000 | tr[2];
+        const inner = src.px[y * W + x - 1] || src.px[(y - 1) * W + x];
+        q.px[y * W + x] = inner && !isInk(inner) && (inner & 0xfffff0) !== 0xff00f0 ? dim(inner, 0.3) : 0x1000000 | 0x2a2018;
         shadeEdge[y * W + x] = 1;
       }
     }
