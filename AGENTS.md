@@ -85,6 +85,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/core/Commands.ts`, `rng.ts`, `ScriptBot.ts` | The command layer, the seeded RNG, and a scripted player for tests |
 | `src/net/`, `api/net/[op].ts`, `src/ui/Lobby.ts` | Online play: transport (WebRTC star, BroadcastChannel), lockstep session, signaling handlers and store, the Vercel function, the room screen |
 | `src/core/Wild.ts` | Thornwild-only mechanics (living buildings, groves, thickets, twilight) |
+| `src/core/Well.ts` | Wellwrought-only mechanics (the power grid, mending wrought, Overcharge, Ashlar) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
 | `src/world/` | `maps.ts` (the maps and the players each holds), `mapgen.ts` (the 256×256 Sundered Vale, two sides, with seeded layouts), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
@@ -93,6 +94,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup) |
 | `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
 | `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
+| `src/replay/` | Replays: every match's seed, options and command log (`log.ts`), kept in IndexedDB (`store.ts`), watched in `viewer.ts`, listed from the title in `archive.ts` |
 | `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `online-test.mjs` (a networked match between headless browsers), `tips-test.mjs`, `audit/` (visual capture tools) |
 
 ## Design, art and words

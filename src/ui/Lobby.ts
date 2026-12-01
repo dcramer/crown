@@ -11,7 +11,7 @@ import { ROOM_ALPHABET } from '../net/signal-protocol';
 import { TEAM_CSS } from '../pixel/palette';
 import { mapFor } from '../world/maps';
 import { mapLayout } from '../world/GameMap';
-import { drawSeats, getArt, scales, setSpin, spin, valeBase, type SpinKey } from './title';
+import { MAP, cycler, drawSeats, getArt, scales, setCycler, valeBase, type CycleKey } from './title';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 
@@ -60,22 +60,24 @@ export class Lobby {
       <main class="fe-board">
         <header class="fe-head"><h2>War Council</h2><span class="fe-status">Room <b class="code">${esc(session.room)}</b> · Finding the room…</span></header>
         <div class="fe-body">
-          <div class="fe-seats">
-            <div class="fe-seat fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
-            ${Array.from({ length: 8 }, (_, i) => `<div class="fe-seat" data-slot="${i}" hidden><i class="chip"></i>${spin('who', i)}${spin('f', i)}${spin('team', i)}</div>`).join('')}
-            <p class="fe-watchers"><span></span><button data-a="watch">Watch instead</button></p>
+          <div class="fe-left">
+            <div class="fe-well">
+              <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
+              ${Array.from({ length: 8 }, (_, i) => `<div class="fe-grid fe-seat" data-slot="${i}" hidden><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
+            </div>
+            <p class="fe-watchers"><span></span><button class="sec" data-a="watch">Watch instead</button></p>
           </div>
           <div class="fe-mapcol">
             <h4 class="fe-maptitle"></h4>
-            <figure class="fe-map"><canvas width="192" height="192"></canvas></figure>
+            <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
             <p class="fe-cap"></p>
-            <div class="fe-layout"><span>Layout <b></b></span><button class="reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
+            <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
           </div>
         </div>
         <footer class="fe-foot fe-room-foot">
-          <div class="fe-join"><span>Your name</span><input data-a="name" maxlength="24" spellcheck="false" aria-label="Your name"/></div>
-          <div class="fe-join fe-invite"><span>Invite</span><input data-a="link" readonly aria-label="Invite link"/><button data-a="copy">Copy</button></div>
-          <div class="fe-room-go"><button data-a="leave">Leave</button><button class="go start" disabled>Start Battle</button></div>
+          <span class="lbl">Your name</span><input data-a="name" maxlength="24" spellcheck="false" aria-label="Your name"/>
+          <span class="lbl">Invite</span><input data-a="link" readonly aria-label="Invite link"/><button class="sec" data-a="copy">Copy</button>
+          <button class="sec" data-a="leave">Leave</button><button class="go start" disabled>Start Battle</button>
         </footer>
       </main>`;
     document.body.appendChild(this.el);
@@ -99,11 +101,11 @@ export class Lobby {
       localStorage.setItem('crown.name', n);
       session.rename(n);
     };
-    this.$('.fe-seats').addEventListener('click', (e) => {
+    this.$('.fe-well').addEventListener('click', (e) => {
       const t = e.target as Element;
-      const sp = t.closest<HTMLElement>('.fe-spin');
+      const c = t.closest<HTMLElement>('.fe-cycle');
       const row = t.closest<HTMLElement>('.fe-seat[data-slot]');
-      if (sp && row && !t.closest('[disabled]')) this.step(Number(row.dataset.slot), sp.dataset.k as SpinKey, t.closest('.prev') ? -1 : 1);
+      if (c && row && !c.classList.contains('fixed')) this.step(Number(row.dataset.slot), c.dataset.k as CycleKey, t.closest('.prev') ? -1 : 1);
     });
     this.pop = pushLayer({ el: this.el, back: () => this.leave(), dismiss: () => this.close() });
     session.onLobby = (s) => this.render(s);
@@ -114,7 +116,7 @@ export class Lobby {
   }
 
   /** The ‹ › selectors: who sits in a seat (the host's call), their people and their team. */
-  private step(i: number, k: SpinKey, d: number) {
+  private step(i: number, k: CycleKey, d: number) {
     const s = this.state;
     const sl = s?.slots[i];
     if (!s || !sl) return;
@@ -155,10 +157,10 @@ export class Lobby {
       row.querySelector<HTMLElement>('.chip')!.style.background = filled ? TEAM_CSS[side++] : 'transparent';
       // a person's seat shows their name (the column is narrow); who hosts and who you are go in the tooltip
       const who = sl.kind === 'human' ? esc(sl.name) : sl.kind === 'ai' ? WHO_NAME[sl.ai] : sl.kind === 'closed' ? '+ Add a seat' : WHO_NAME.open;
-      setSpin(row, 'who', who, s.isHost && sl.kind !== 'human');
+      setCycler(row, 'who', who, s.isHost && sl.kind !== 'human');
       row.title = sl.kind === 'human' ? [sl.name, i === 0 ? 'the host' : '', mine ? 'you' : ''].filter(Boolean).join(', ') : '';
-      setSpin(row, 'f', filled ? FACTIONS[sl.faction].short : sl.kind === 'open' ? 'Their choice' : '', mine || (s.isHost && sl.kind === 'ai'));
-      setSpin(row, 'team', filled ? (sl.alliance >= TEAM_BASE ? `Team <span class="num">${sl.alliance - TEAM_BASE}</span>` : 'No team') : '', filled && (mine || s.isHost));
+      setCycler(row, 'f', filled ? FACTIONS[sl.faction].short : sl.kind === 'open' ? 'Their choice' : '', mine || (s.isHost && sl.kind === 'ai'));
+      setCycler(row, 'team', filled ? (sl.alliance >= TEAM_BASE ? `Team <span class="num">${sl.alliance - TEAM_BASE}</span>` : 'No team') : '', filled && (mine || s.isHost));
     });
     this.$('.fe-watchers span').textContent = s.observers.length
       ? `Watching (${s.observers.length} of ${MAX_OBSERVERS}): ${s.observers.map((o) => (o.peer === s.self ? `${o.name} (you)` : o.name)).join(', ')}`
