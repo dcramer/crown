@@ -153,11 +153,15 @@ export const ASHLAR: FigureSpec = {
 };
 
 /** Burst Cistern: a squat wrought hauling a big pale stone jar of raw ley, aether at the stopper. */
+const CISTERN_JAR = ['..fff..', '..vvv..', '.vvvvv.', 'vvvvvvv', 'vfffffv', 'vvvvvvv', 'vvvvvvv', '.vvvvv.', '..vvv..'];
 export const BURST_CISTERN: FigureSpec = {
   ...SAPPER,
   // (a plain stone jar, its hoops in the jar's own stone: banded, it was the Lionguard's powder keg)
   mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], u: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], f: AETH, g: VERDI, o: GLOW },
   head: wroughtHead,
+  // its own stone jar on the back, a seam of raw aether glowing round it (it carried the sapper's banded keg:
+  // a blind test read it as the Pier Guard and the Drawer)
+  pack: { down: P(-1, 10, ...CISTERN_JAR), side: P(8, 10, ...CISTERN_JAR), up: P(7, 10, ...CISTERN_JAR) },
 };
 
 /**

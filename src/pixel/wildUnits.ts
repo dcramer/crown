@@ -54,7 +54,8 @@ const crook = staff(['.e.', 'eee', 'nee', 'n..']);
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
 
 /** Plaited straw, weathered (kept under the red→team swap's threshold). */
-const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
+// (a warm straw yellow: grey-brown, the hat read as the Rotbloom's hood)
+const STRAW = [0x5a4a26, 0x7e6a34, 0xa08a48, 0xc0aa60];
 
 export const SEEDTENDER: FigureSpec = {
   squat: true,
