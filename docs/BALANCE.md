@@ -124,6 +124,33 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 - **Games land in the window:** 13–19 of each 24 end inside 20–35 minutes, the best of any map.
 - **Flag: seats.** The south-west seat won 57 of 96, nearly two standard deviations off even. The land is mirrored and the vents burst in mirrored pairs, so this wants a second seed set before anyone digs.
 
+### Hollowcrown (`--map crown`), at the first build
+
+| Pairing | Wins | Mean length | Timeouts |
+|---|---|---|---|
+| Lionguard–Tuskborn | 11–13 | 33.2 min | 0 |
+| Tuskborn–Thornwild | 11–13 | 35.6 min | 0 |
+| Wellwrought–Free Companies | 12–12 | 32.6 min | 0 |
+| Thornwild–Rimebound | 8–14 | 36.4 min | 2 |
+
+- **The most even map so far.** Every pairing is inside the line.
+- **Seats:** the south-west won 39 of 96, under two standard deviations off even. A second seed set should look before anyone digs.
+- **What changed it.** The first build walled the drawn natural in with woods, and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
+
+### The Moot (`--seats`, 2v2), at the first build
+
+Team against team, 24 games each, odd games swapping which team holds the south-west halls:
+
+| Team (south-west halls first) | Against | Wins | Mean length |
+|---|---|---|---|
+| Lionguard + Thornwild | Tuskborn + Rimebound | 8–16 | 32.9 min |
+| Wellwrought + Free Companies | Lionguard + Tuskborn | 16–8 | 31.8 min |
+| Thornwild + Rimebound | Wellwrought + Free Companies | 4–20 | 32.7 min |
+
+- **Every game ends inside 25–40 minutes, and none timed out.**
+- **Flag: teams with the Thornwild lose.** The fires burn the woods they hide and walk in. That adds to the Thornwild AI's late-game weakness the AI-design session is rebuilding; rerun after it lands.
+- **Seats:** the team on the south-west halls won 40 of 72.
+
 ### The maps for many players (`tools/manyai.mjs`), at the first build
 
 These are team and free-for-all maps, so the 1v1 sim doesn't apply. Each game has every seat an AI (Normal), seeds 400–405.
