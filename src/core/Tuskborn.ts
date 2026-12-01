@@ -3,7 +3,7 @@
  * as strength, and the Storm Totem calls lightning into packed ranks.
  */
 import * as THREE from 'three';
-import { NEUTRAL, rollDamage, type Team } from './defs';
+import { NEUTRAL, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
@@ -53,7 +53,7 @@ export function stormStrike(b: Building, t: Entity): boolean {
   from.set(b.cx, b.baseY + b.model.height * 0.9, b.cz);
   while (cur && struck.length <= TOTEM.arcs) {
     struck.push(cur);
-    cur.damage(Math.max(1, Math.round(rollDamage(w.basic, w.piercing, g.armorOf(cur)) * share)), b);
+    cur.damage(Math.max(1, Math.round(g.combat.roll(b, cur, w.basic, w.piercing) * share)), b);
     cur.aimPoint(to);
     if (g.isVisible(cur)) g.fx.chainBolt(from, to);
     from.copy(to);

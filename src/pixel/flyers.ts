@@ -167,7 +167,9 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.line(9, cy, 4, cy + 2, k.body[1]);
     p.line(9, cy + 1, 4, cy + 3, k.body[0]);
     p.line(4, cy + 2, 1, cy + 1, k.body[1]);
-    p.poly([[0, cy - 1], [3, cy + 1], [0, cy + 3]], R.bone[1]);
+    // the drake's barb in bone; the Moss Drake's tail ends in a leaf
+    if (k.style === 'leaf') p.poly([[0, cy - 2], [4, cy + 1], [0, cy + 4]], k.wing[2]);
+    else p.poly([[0, cy - 1], [3, cy + 1], [0, cy + 3]], R.bone[1]);
   }
   // body: lit back, pale belly
   p.ellipse(15, cy, k.style === 'feather' ? 6 : 7, 4, k.body[2]);
@@ -211,8 +213,14 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.set(hx, hy - 1, INK);
     p.rect(hx + 2, hy, 2, 2, k.head[1]);
     p.set(hx + 3, hy + 1, k.beak[1]);
-    // horns swept back from the brow
-    p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]);
+    if (k.style === 'leaf') {
+      // branched antlers, not horns, and a crest of leaves down the neck: the Moss Drake's own head line
+      // (with the Ember Drake's horns and barb it was that drake in green)
+      p.line(hx - 1, hy - 2, hx - 3, hy - 6, R.bone[1]);
+      p.line(hx - 2, hy - 4, hx - 5, hy - 5, R.bone[1]);
+      p.line(hx, hy - 2, hx + 1, hy - 5, R.bone[0]);
+      for (const [x, y] of [[21, cy - 4], [23, cy - 6], [25, cy - 8]]) p.rect(x, y - 1, 2, 1, k.wing[3]);
+    } else p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]); // horns swept back from the brow
   }
   // the rider: a team saddle cloth and a small dark helm with a team plume (a tall pale helm was the
   // brightest thing on the sprite and read as a spike, not a rider)
@@ -261,8 +269,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     if (k.style === 'feather') for (let i = -2; i <= 2; i++) p.line(cx, cy + 4, cx + i * 2, cy + 9 - Math.abs(i), k.wing[2 + (i & 1)]);
     else if (k.style === 'moth') p.ellipse(cx, cy + 6, 1.5, 2.5, k.body[1]); // the short abdomen
     else {
-      p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb
-      p.poly([[cx - 2, cy + 9], [cx + 3, cy + 9], [cx, cy + 12]], R.bone[1]);
+      p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb (a leaf on the Moss Drake)
+      p.poly([[cx - 2, cy + 9], [cx + 3, cy + 9], [cx, cy + 12]], k.style === 'leaf' ? k.wing[2] : R.bone[1]);
     }
   } else if (k.style === 'feather') {
     p.ellipse(cx, cy + 5, 2.5, 2, k.head[2]);
@@ -287,6 +295,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
+    if (k.style === 'leaf') {
+      // antler tines off the horns
+      p.set(cx - 6, cy + 3, R.bone[1]);
+      p.set(cx - 4, cy + 3, R.bone[1]);
+      p.set(cx + 6, cy + 3, R.bone[1]);
+      p.set(cx + 4, cy + 3, R.bone[1]);
+    }
   }
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);

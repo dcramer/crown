@@ -193,5 +193,5 @@ const boarHeadFront = onCanvas(
 const BOAR_BACK_BODY = BOAR_FRONT_BODY.map((r, j) => (j === 6 || j === 7 ? r.slice(0, 15) + 'mm' + r.slice(17) : r));
 const boarBack = frontGait(4, 9, 20).map((g) => onCanvas(18, ...BOAR_BACK_BODY, ...boarLegsFront(g)));
 
-export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 12 };
+export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 12, riderDx: -3 };
 

@@ -95,6 +95,16 @@ frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, ha
 share, double share, captain's share, the whole ledger). Use the common names in UI and the
 people's own in their voice lines.
 
+## 4a. Armour and damage (the counter web)
+
+**Keep** terms, shown in tooltips and the codex. Capitalised as class names; the rules are in
+[../COUNTERS.md](../COUNTERS.md).
+
+| Term | Means |
+|---|---|
+| **Light**, **Mail**, **Plate**, **Fortified** | What a unit wears: cloth or nothing; the line's rings; heavy horse, champions and the big Unfired; every building and wall. Write "Mail armour", not "medium" or "heavy". |
+| **Blade**, **Pierce**, **Siege**, **Ley** | What a weapon does: swords, tusks and teeth; arrows and spears; boulders, cannon and powder; aether loosed as a weapon. "Ley" stays capitalised here as a class name. Never "magic damage" or "normal". |
+
 ## 5. Gods and powers
 
 All **lore**. Use them in voice lines, descriptions and the manual's flavour; never as a
