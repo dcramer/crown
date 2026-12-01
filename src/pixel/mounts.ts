@@ -135,21 +135,22 @@ const horseBack = frontGait(6, 10, 20).map((g) => {
 export const HORSE = { down: horseFront, up: horseBack, side: horseSide, fore: { down: horseHeadFront }, seat: 14 };
 
 // ---------------------------------------------------------------------------
-// War-boar (Tusk Rider): a humped, bristling brute, head low, tusks up, short strong legs
+// War-boar (Tusk Rider): a humped, bristling brute, head low, tusks up, short strong legs; the ridge in
+// grizzled bristle (m) and bone tusks curling up past a dark snout, or it read as a brown table
 
 const BOAR_SIDE_BODY = [
-  '...................F.F.F........', // 14 bristles on the hump
-  '.................FfFfFfF........', // 15
-  '...............Ffffffffff.f.....', // 16 hump, ear
-  '..........ffbbbbbffffffffffff...', // 17 saddle, brow
-  '........fffftttttfffffffffffff..', // 18 cloth
-  '.......ffffftttttfffffffffkffff.', // 19 eye
-  '......fffffgtgtgtffffffffffffppp', // 20 snout
-  '.....m.ffffffffffffffffffffffppk', // 21 nostril
-  '.....m.fffffffffffffffffffffnfff', // 22 tusk
-  '........ffffffffffffffffffnn.ff.', // 23 tusk, jaw
-  '.........ffffffffffffffffff.....', // 24 belly
-  '...........fffffffffffffff......', // 25
+  '.....................m.m.m......', // 14 grizzled bristles on the shoulder hump, ahead of the saddle
+  '...................mmmmmmmm.....', // 15 the ridge
+  '..............fffffffffffffff...', // 16 hump, ear
+  '..........ffbbbbbffffffffff.....', // 17 saddle, brow
+  '........fffftttttfffffffffff....', // 18 cloth
+  '.......ffffftttttffffffffffkf...', // 19 eye
+  '......fffffgtgtgfffffffffffffpp.', // 20 a dark snout disc
+  '.....m.ffffffffffffffffffffffpnk', // 21 nostril, tusk tip
+  '.....m.ffffffffffffffffffffffnp.', // 22 tusk
+  '........fffffffffffffffffffnn...', // 23 tusk root at the jaw
+  '.........fffffffffffffffff......', // 24 belly
+  '...........fffffffffffff........', // 25
 ];
 const BOAR_GAIT: Gait[] = [
   { hn: [10, 10, 10, 10, 10], hf: [13, 13, 13, 13, 13], fn: [22, 22, 22, 22, 22], ff: [19, 19, 19, 19, 19] },
@@ -160,7 +161,7 @@ const BOAR_GAIT: Gait[] = [
 const boarSide = BOAR_GAIT.map((g) => onCanvas(14, ...BOAR_SIDE_BODY, ...legRows(5, g, 'f', 'q')));
 
 const BOAR_FRONT_BODY = [
-  '..........F..FFFFFF..F..........', // 17 bristles
+  '..........m..mmmmmm..m..........', // 17 grizzled bristles
   '........ffffffffffffffff........', // 18 a broad humped brute, wider than his rider
   '.......fttbbbbbbbbbbbbttf.......', // 19 saddle, cloth
   '.......fttffffffffffffttf.......', // 20
