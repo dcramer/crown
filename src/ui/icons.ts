@@ -55,13 +55,28 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
 }
 
 /**
- * HUD art: the sprite cropped tight and enlarged by the largest whole number that fits the box
- * (so every art pixel is the same size on screen), or shrunk smoothly when even 1:1 is too big
- * (castles). `lg` (64×64) is for command buttons and chips, `xl` (112×104) for the portrait, `sm`
- * (32×32) for lists.
- * CSS may only show these at whole multiples of their size.
+ * HUD art, drawn at whole-number scales only.
+ *
+ * - Units use one fixed scale per box, so every unit icon in a row has the same pixel size and true
+ *   relative sizes (a knight is bigger than a footman). Units too big for the box are cropped from
+ *   the top down (head and shoulders kept); the rest stand on the box's floor.
+ * - Buildings use the largest scale at which the whole building fits, allowing a small crop (about
+ *   a sixth on buttons, a quarter in the portrait) so a slightly-too-big building doubles instead
+ *   of sitting at 1×. If even 1× is too big, it is shrunk smoothly.
+ *
+ * | size | box     | unit scale | used for                       |
+ * | `lg` | 64×64   | 4×         | command buttons, chips, roster |
+ * | `xl` | 112×104 | 6×         | the selection portrait         |
+ * | `sm` | 32×32   | 2×         | production list, cargo         |
+ *
+ * CSS shows these at their own size, never stretched.
  */
 const iconCache = new Map<string, string>();
+const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> = {
+  lg: { w: 64, h: 64, unit: 4 },
+  xl: { w: 112, h: 104, unit: 6 },
+  sm: { w: 32, h: 32, unit: 2 },
+};
 export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: 0 | 1 | 2, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
@@ -82,7 +97,9 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
       x1 = Math.max(x1, x);
       y1 = Math.max(y1, y);
     }
-  const [W, H] = size === 'lg' ? [64, 64] : size === 'xl' ? [112, 104] : [32, 32];
+  const box = ICON[size];
+  const W = box.w,
+    H = box.h;
   const out = document.createElement('canvas');
   out.width = W;
   out.height = H;
@@ -90,13 +107,21 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
     const bw = x1 - x0 + 1,
       bh = y1 - y0 + 1;
     const o = out.getContext('2d')!;
-    const s = Math.floor(Math.min(W / bw, H / bh));
-    const k = s >= 1 ? s : Math.min(W / bw, H / bh);
+    let s: number;
+    if (kind === 'unit') s = box.unit;
+    else {
+      // the portrait can lose a little more of a tall building's roof and yard than a button can
+      const slack = size === 'xl' ? 1.34 : 1.18;
+      s = Math.floor(Math.min((W * slack) / bw, (H * slack) / bh));
+      if (s < 1) s = Math.min(W / bw, H / bh);
+    }
     o.imageSmoothingEnabled = s < 1;
-    const dw = Math.round(bw * k),
-      dh = Math.round(bh * k);
-    // units stand on the bottom edge; buildings are centred
-    o.drawImage(src, x0, y0, bw, bh, Math.round((W - dw) / 2), kind === 'unit' ? H - dh - 1 : Math.round((H - dh) / 2), dw, dh);
+    const dw = Math.round(bw * s),
+      dh = Math.round(bh * s);
+    const dx = Math.round((W - dw) / 2);
+    // units: on the floor when they fit, else keep the head (top 2px margin); buildings: centred
+    const dy = kind === 'unit' ? (dh <= H - 2 ? H - dh - 2 : 2) : Math.round((H - dh) / 2);
+    o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);
     const od = o.getImageData(0, 0, W, H);
     for (let i = 0; i < W * H; i++) {
       if (!od.data[i * 4 + 3]) continue;
@@ -155,7 +180,7 @@ const G: Record<string, string> = {
 
 const baked = new Map<string, string>();
 
-/** Turn the painted SVG glyphs into 22px pixel art (posterized, ink-outlined), drawn 3x. */
+/** Turn the painted SVG glyphs into 21px pixel art (posterized, ink-outlined), drawn 3x (63px, inside the 64px icon box). */
 export async function bakeGlyphs(): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const name of Object.keys(G))
@@ -164,7 +189,7 @@ export async function bakeGlyphs(): Promise<void> {
         new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
-            const N = 22;
+            const N = 21;
             const c = document.createElement('canvas');
             c.width = c.height = N;
             const ctx = c.getContext('2d')!;

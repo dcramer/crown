@@ -63,9 +63,13 @@ button {
 }
 
 /* pixel-font text: one image per word, drawn at its own size, sitting on the baseline */
+/* the glyph image carries two descender rows below the caps, so its box sits 2px high of the
+   caps' centre: nudge it down so pixel text centres on icons and buttons like real text */
 .pxt {
   display: inline;
   white-space: normal;
+  position: relative;
+  top: 2px;
 }
 .pxt img {
   display: inline-block;
@@ -304,19 +308,26 @@ canvas.cur-build {
   overflow: hidden;
 }
 .cmd > img {
-  width: 64px;
-  height: 64px;
+  /* icons (64×64) and baked glyphs (63×63) at their own size, centred */
+  width: auto;
+  height: auto;
   image-rendering: pixelated;
   pointer-events: none;
 }
 .cmd kbd {
+  /* a tab tucked inside the button's bevel, its text centred */
   position: absolute;
-  right: 0;
-  top: 0;
-  padding: 0 2px 1px 3px;
+  right: 2px;
+  top: 2px;
+  min-width: 16px;
+  height: 18px;
+  padding: 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 0;
-  background: rgba(10, 7, 4, 0.85);
-  box-shadow: -1px 1px 0 var(--gold-lo);
+  background: rgba(10, 7, 4, 0.88);
+  box-shadow: 0 0 0 1px var(--gold-lo);
 }
 .cmd:hover {
   box-shadow:
@@ -395,16 +406,23 @@ canvas.cur-build {
 .ledger {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, auto auto);
-  gap: 8px 14px;
+  grid-template-columns: repeat(3, max-content);
+  gap: 10px 30px;
   align-items: center;
+}
+/* label: value pairs, the labels one fixed width so every value starts on the same column */
+.ledger .li {
+  display: flex;
+  align-items: center;
+}
+.ledger i {
+  width: 96px;
+  font-style: normal;
   color: var(--dim);
 }
 .ledger b {
   font-weight: normal;
   color: var(--text);
-  text-align: right;
-  padding-right: 10px;
 }
 .army {
   display: flex;
@@ -440,7 +458,7 @@ canvas.cur-build {
   display: grid;
   grid-template-columns: 116px minmax(0, 1fr) auto;
   column-gap: 16px;
-  align-items: start;
+  align-items: center;
 }
 .portrait {
   width: 116px;
@@ -464,12 +482,15 @@ canvas.cur-build {
   gap: 6px;
   min-width: 0;
   max-width: 560px;
+  max-height: 100%;
+  overflow: hidden;
 }
 .name {
   color: var(--gold-hi);
+  white-space: nowrap;
 }
 .owner {
-  margin-top: -4px;
+  margin-left: 14px;
   color: var(--dim);
 }
 .who .bar.hp {
@@ -487,6 +508,9 @@ canvas.cur-build {
 }
 .blurb {
   color: #cdbd98;
+  /* at most two lines: the panel is one fixed height */
+  max-height: 46px;
+  overflow: hidden;
 }
 .sel-side {
   width: 360px;
@@ -495,6 +519,8 @@ canvas.cur-build {
   gap: 8px;
   padding: 6px 8px;
   align-self: stretch;
+  max-height: 100%;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.03);
   box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12);
 }
@@ -581,9 +607,11 @@ canvas.cur-build {
 }
 /* big selections: one chip per unit type with its count */
 .chip.group {
-  width: 116px;
+  width: auto;
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 64px auto;
+  column-gap: 6px;
+  padding-right: 10px;
   align-items: center;
 }
 .chip.group > img {
@@ -591,7 +619,7 @@ canvas.cur-build {
 }
 .chip.group > b {
   font-weight: normal;
-  justify-self: center;
+  justify-self: start;
 }
 .chip.group > .bar {
   grid-column: 1 / span 2;
