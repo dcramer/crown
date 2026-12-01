@@ -231,6 +231,8 @@ const OWL = [
 const OWL_SIDE = [
   ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
   ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
+  // wings swept down and back: the third pose of the beat (in profile it twitched one frame of four)
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBBBBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)

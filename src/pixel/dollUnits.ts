@@ -328,8 +328,9 @@ export const MARAUDER: FigureSpec = {
   // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
-    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
-    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
+    // tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
+    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
+    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
     side: P(3, 6, '.n........', '.nnhhh....', '..hhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
@@ -484,16 +485,17 @@ export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
   head: {
-    down: P(4, 6, '...tt...', '..htth..', '.hhtthh.', 'hhhhhhhh', 'hokookoh', 'onoooono', 'onOOOOno', '.oooooo.'),
+    down: P(4, 6, '...tt...', '..htth..', '.hhtthh.', 'hhhhhhhh', 'hokookoh', 'noooooon', 'nnOOOOnn', '.oooooo.'),
     up: P(4, 6, '...tt...', '..htth..', '.hhtthh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'oohhhhoo', '.oooooo.'),
     side: P(3, 6, '..ttt....', '.hhhhh...', 'hhhhhhh..', 'hhhhhko..', 'hhhooooo.', 'hhoonOn..', '.hoooonoo', '..oooooo.'),
   },
   torso: {
-    down: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...tttttt...'),
-    up: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...tttttt...'),
-    side: P(4, 0, 'ffff....', 'fffttth.', '.hhttth.', '.hhttth.', '.tttttt.', '.tttttt.'),
+    // team on fur shoulder mantles and the kilt, hide on the chest (a centred red square read as a lamp)
+    down: P(6, 0, 'tttoooooottt', 'tttaaaaaattt', 'oookaaaakooo', 'aaakaaaakaaa', 'oookaaaakooo', '...tttttt...'),
+    up: P(6, 0, 'tttoooooottt', 'tttaaaaaattt', 'oooaaaaaaooo', 'aaaaaaaaaaaa', 'oooaaaaaaooo', '...tttttt...'),
+    side: P(4, 0, 'tttt....', 'tttaaah.', '.hhaaah.', '.hhaaah.', '.tttttt.', '.tttttt.'),
   },
-  arm: P(1, 4, 'fff', 'fff', 'ooo', 'aaa', 'oo.'),
+  arm: P(1, 4, 'ttt', 'fff', 'ooo', 'aaa', 'oo.'),
   handX: -5,
   weapon: spear,
 };
