@@ -665,19 +665,23 @@ export class HUD {
     if (sel.length === 1) return this.renderSingle(sel[0]);
     // the type the card follows (Tab cycles it) is lit among the chips
     const active = this.input.activeKey();
-    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
+    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
     const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
     if (sel.length > 12) return this.renderGroups(sel);
-    this.info.innerHTML = `<div class="multi-head">${sel.length} selected<span class="multi-kinds">${kinds.map(([n, c]) => `${c} ${n}`).join(', ')}</span></div><div class="multi">${sel
+    void kinds;
+    // one row of full chips while they fit beside the group well, else two rows of small ones
+    const compact = sel.length * 76 > this.info.clientWidth - 560;
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main"><div class="multi-head">${sel.length} selected</div><div class="multi${compact ? ' compact' : ''}">${sel
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
+        const mana = u instanceof Unit && u.maxMana ? `<div class="bar chip-mana"><i style="width:${(u.mana / u.maxMana) * 100}%"></i></div>` : '';
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip${active && u.key === active ? ' active' : ''}" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip${active && u.key === active ? ' active' : ''}" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
-      .join('')}</div>`;
+      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
       el.onclick = (ev) => {
         const id = Number(el.dataset.id);
@@ -687,6 +691,48 @@ export class HUD {
         else this.input.setSelection([e]);
       };
     });
+  }
+
+  /**
+   * The right of a group's panel (WC3's group well): pooled health and aether, the group's strength
+   * (blows a round, average armour) and what it is made of.
+   */
+  private groupSummary(sel: Entity[]) {
+    let hp = 0,
+      max = 0,
+      mana = 0,
+      maxMana = 0,
+      lo = 0,
+      hi = 0,
+      armour = 0,
+      units = 0;
+    const counts = new Map<string, { n: number; e: Entity }>();
+    for (const e of sel) {
+      hp += e.hp;
+      max += e.maxHp;
+      const k = (e as Unit).key + (e instanceof Building ? ':b' : '');
+      const c = counts.get(k);
+      if (c) c.n++;
+      else counts.set(k, { n: 1, e });
+      if (!(e instanceof Unit)) continue;
+      units++;
+      const s = e.stats;
+      hi += s.basic + s.piercing;
+      lo += Math.max(1, Math.round((s.basic + s.piercing) * 0.5));
+      armour += s.armor;
+      if (e.maxMana) {
+        mana += e.mana;
+        maxMana += e.maxMana;
+      }
+    }
+    const f = max ? hp / max : 0;
+    const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
+    const shown = kinds.slice(0, 3);
+    return `<div class="group-sum"><div class="gs-bars"><small>Health ${Math.ceil(hp)} / ${max}</small><div class="bar gs-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${
+      maxMana ? `<small>Aether ${Math.floor(mana)} / ${maxMana}</small><div class="bar mana-bar"><i style="width:${(mana / maxMana) * 100}%"></i></div>` : ''
+    }</div>${units ? `<div class="stats">${stat('damage', 'Damage a round', `${lo}-${hi}`)}${stat('armour', 'Average armour', (armour / units).toFixed(1).replace(/\.0$/, ''))}</div>` : ''}<div class="gs-kinds">${shown
+      .map(({ n, e }) => `<span><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', (e as Unit).key, e.faction, e.team as Side, 'sm')}"/><b>${n}</b> ${e.name}</span>`)
+      .join('')}${kinds.length > shown.length ? `<span class="more">+${kinds.length - shown.length} more kinds</span>` : ''}</div></div>`;
   }
 
   /** A big selection: one chip per unit type, with its count and pooled health. */
@@ -700,13 +746,13 @@ export class HUD {
       groups.get(k)!.push(u);
     }
     const list = [...groups.values()].sort((a, b) => b.length - a.length);
-    this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi groups">${list
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main"><div class="multi-head">${sel.length} selected</div><div class="multi groups">${list
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
         return `<div class="chip group${active && u.key === active ? ' active' : ''}" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
-      .join('')}</div>`;
+      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
       el.onclick = (ev) => {
         const us = list[Number(el.dataset.i)];
