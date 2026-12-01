@@ -17,7 +17,7 @@ import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
-import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, golemFrom, stonify } from './wellUnits';
+import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, golemFrom, stonify } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
@@ -226,7 +226,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
-  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
+  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR, drawer: DRAWER },
   rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
 };

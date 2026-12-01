@@ -156,6 +156,13 @@ export const BURST_CISTERN: FigureSpec = {
   head: wroughtHead,
 };
 
+/** Drawer: a stout wrought under a brass helm, a bronze tank of aether on its hip, its gauge glowing. */
+export const DRAWER: FigureSpec = {
+  ...BURST_CISTERN,
+  mats: { ...BURST_CISTERN.mats, g: BRONZE, v: BRONZE, w: VERDI, f: AETH },
+  head: spoutHead,
+};
+
 // ---------------------------------------------------------------------------
 // The Strider's walker: a bronze cistern-body carried high on four thin jointed legs, an aether lamp
 // at its front, no head; a wrought rides in the seat on top.

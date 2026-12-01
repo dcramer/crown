@@ -34,6 +34,7 @@ export type WireOrder =
   | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
   | { type: 'mend'; target: number }
+  | { type: 'draw' }
   | { type: 'follow'; target: number };
 
 export type Command =
@@ -75,7 +76,7 @@ export interface Stamped {
 
 /** What a peer may send. */
 const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend', 'draw']);
 
 /**
  * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a

@@ -65,7 +65,8 @@ export class AI {
   }
 
   onTrained(u: Unit) {
-    if (u.isWorker) return;
+    // (workers, and the Wellwrought's Drawers, which go straight to their round)
+    if (u.isWorker || u.key === 'drawer') return;
     const hall = this.hall();
     if (hall && !u.def.tanker && u.domain === 'land') {
       const toward = this.enemyBase();

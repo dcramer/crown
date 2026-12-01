@@ -8,11 +8,12 @@ import * as THREE from 'three';
 import { BUILDINGS, NEUTRAL, isSeat, rollDamage, type BuildingKey, type Faction, type Team } from './defs';
 import type { Game } from './Game';
 import type { Player } from './Player';
-import type { Building } from '../entities/Building';
+import { Building } from '../entities/Building';
 import { Unit, type Order } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
-import { datan2, dhypot } from './dmath';
+import { datan2, dcos, dhypot, dsin } from './dmath';
+import { srand } from './rng';
 
 const tmp = new THREE.Vector3();
 /** Aether cyan, for bursts and sparks. */
@@ -455,4 +456,169 @@ export function callStorm(g: Game, caster: Unit) {
   c[team] = g.time;
   caster.aimPoint(tmp);
   if (g.isVisible(caster)) g.fx.magicBurst(tmp, AETHER, 30);
+}
+
+// ---------------------------------------------------------------------------
+// The Drawer: fills at free ley stones and at the pools a ley storm leaves, and walks the aether home
+
+export const DRAWER = { load: 100, pool: 10, stone: 4, poolAether: 120, poolsPerSite: 2, maxPools: 16 };
+
+/** The pools on the ground now (each a neutral, non-blocking `puddle` holding its aether in `gold`). */
+const pools = new WeakMap<Game, Building[]>();
+
+/** A storm has passed: last storm's pools dry up and new ones lie by every ley stone and well. Only where a Wellwrought side plays. */
+export function stormPassed(g: Game) {
+  if (!g.players.some((p) => p.faction === 'well')) return;
+  for (const b of pools.get(g) ?? []) dry(g, b);
+  const out: Building[] = [];
+  const sites = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'leystone' || e.key === 'leywell'));
+  for (const s of sites) {
+    let n = 0;
+    for (let tries = 0; tries < 8 && n < DRAWER.poolsPerSite && out.length < DRAWER.maxPools; tries++) {
+      const a = srand() * Math.PI * 2,
+        r = 3 + srand() * 3;
+      const tx = toTile(s.cx + dcos(a) * r * TILE),
+        tz = toTile(s.cz + dsin(a) * r * TILE);
+      if (!g.map.landFree(tx, tz) || g.map.hasTree(tx, tz) || out.some((o) => o.tx === tx && o.tz === tz)) continue;
+      const b = g.spawnBuilding('puddle', NEUTRAL, 'well', tx, tz, true);
+      b.gold = DRAWER.poolAether;
+      out.push(b);
+      n++;
+    }
+  }
+  pools.set(g, out);
+  gens.set(g, (gens.get(g) ?? 0) + 1);
+}
+/** Counts storms passed, so a Drawer trickling at a stone turns to the fresh pools. */
+const gens = new WeakMap<Game, number>();
+
+function dry(g: Game, b: Building) {
+  if (b.dead) return;
+  b.hp = 0;
+  b.dead = true;
+  g.deselect(b);
+  b.dispose();
+}
+
+interface Round {
+  load: number;
+  src: Building | null;
+  home: boolean;
+  scan: number;
+  repath: number;
+  gen: number;
+}
+const rounds = new WeakMap<Unit, Round>();
+
+/** How much aether a Drawer carries, for the HUD. */
+export const drawerLoad = (u: Unit) => rounds.get(u)?.load ?? 0;
+
+/** The nearest pool with aether left, or free ley stones, that the Drawer can walk to. */
+function source(g: Game, u: Unit): Building | null {
+  let best: Building | null = null,
+    bd = 1e9;
+  const tx = toTile(u.pos.x),
+    tz = toTile(u.pos.z);
+  for (const e of g.entities) {
+    if (!(e instanceof Building) || e.dead || e.team !== NEUTRAL) continue;
+    if (!((e.key === 'puddle' && e.gold > 0) || e.key === 'leystone')) continue;
+    // a pool is worth the walk; free stones only trickle
+    const d = e.distTo(u.pos.x, u.pos.z) * (e.key === 'puddle' ? 0.5 : 1);
+    if (d >= bd || !g.map.landReachable(tx, tz, e.tx, e.tz, e.size)) continue;
+    bd = d;
+    best = e;
+  }
+  return best;
+}
+
+/** Where the Drawer pours out: the nearest standing Cistern, or a seat of power if it has none. */
+function home(g: Game, u: Unit): Building | null {
+  let best: Building | null = null,
+    bd = 1e9;
+  for (const b of g.players[u.team as Team].buildings) {
+    if (b.dead || !b.built || !(b.key === 'leywell' || isSeat(b.key))) continue;
+    const d = b.distTo(u.pos.x, u.pos.z) * (b.key === 'leywell' ? 1 : 1.5);
+    if (d < bd) {
+      bd = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+const beside = (u: Unit, b: Building) => b.distTo(u.pos.x, u.pos.z) <= 1.6 * TILE * 0.75 + u.radius;
+
+function walkTo(g: Game, u: Unit, b: Building, s: Round, dt: number) {
+  s.repath -= dt;
+  if (u.moving && s.repath > 0) return;
+  s.repath = 2;
+  u.goTo(b.cx, b.cz, (tx, tz) => b.adjacentTile(tx, tz, 1) && g.map.landFree(tx, tz));
+}
+
+/** A Drawer's round (its `draw` order): fill, carry home, pour, go again. */
+export function draw(u: Unit, dt: number) {
+  const g = u.game;
+  let s = rounds.get(u);
+  if (!s) rounds.set(u, (s = { load: 0, src: null, home: false, scan: 0, repath: 0, gen: 0 }));
+  if (s.home) {
+    const h = home(g, u);
+    if (!h) return;
+    if (!beside(u, h)) return walkTo(g, u, h, s, dt);
+    u.path = [];
+    const p = g.players[u.team as Team];
+    const amt = s.load * p.harvestBonus;
+    p.oil += amt;
+    p.stats.oil += amt;
+    if (u.team === g.localTeam && amt >= 1) {
+      u.aimPoint(tmp);
+      g.fx.floatText(tmp.setY(tmp.y + 1.2), `+${Math.round(amt)}`, '#8ae8c4');
+    }
+    s.load = 0;
+    s.home = false;
+    s.src = null;
+    return;
+  }
+  // new pools after a storm: look again rather than trickle on at the stones
+  const gen = gens.get(g) ?? 0;
+  if (s.gen !== gen) {
+    s.gen = gen;
+    if (s.src?.key === 'leystone') {
+      s.src = null;
+      s.scan = 0;
+    }
+  }
+  if (!s.src || s.src.dead || s.src.team !== NEUTRAL || (s.src.key === 'puddle' && s.src.gold <= 0)) {
+    s.src = null;
+    s.scan -= dt;
+    if (s.scan > 0) return;
+    s.scan = 2;
+    s.src = source(g, u);
+    if (!s.src) {
+      // nothing left to fill at: carry home what it has
+      if (s.load > 0) s.home = true;
+      return;
+    }
+    s.repath = 0;
+  }
+  const src = s.src;
+  if (!beside(u, src)) return walkTo(g, u, src, s, dt);
+  u.path = [];
+  u.heading = datan2(src.cx - u.pos.x, src.cz - u.pos.z);
+  u.anim.work = (g.time % 0.8) / 0.8;
+  let take = Math.min((src.key === 'puddle' ? DRAWER.pool : DRAWER.stone) * dt, DRAWER.load - s.load);
+  if (src.key === 'puddle') {
+    take = Math.min(take, src.gold);
+    src.gold -= take;
+    if (src.gold <= 0) dry(g, src);
+  }
+  s.load += take;
+  if (g.isVisible(u) && Math.random() < dt * 3) {
+    src.aimPoint(tmp);
+    g.fx.magicMote(tmp, 'well');
+  }
+  if (s.load >= DRAWER.load - 1e-6) {
+    u.anim.work = -1;
+    s.home = true;
+    s.repath = 0;
+  }
 }
