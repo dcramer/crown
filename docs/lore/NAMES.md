@@ -336,6 +336,31 @@ are not in the game yet.
 
 ---
 
+## 8b. Neutrals of the Vale
+
+Built by the map session (`src/core/Pedlar.ts`, `Sites.ts`, `Eel.ts`, `Sheep.ts`); reviewed here for
+voice. All names and lines below are in the game.
+
+| Key | Name | Flavour (tooltip) |
+|---|---|---|
+| `pedlar` | **Pedlar's Wagon** | Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice. |
+| `pumphouse` | **Pumphouse** | A Wellwright ruin: draws 0.4 aether a second for whoever holds it. Still pumping, mostly. |
+| `watchfire` | **Old Watchfire** | A Wellwright ruin: its holder sees 14 tiles around it. Somebody keeps it lit. |
+| `mendinghouse` | **Mending House** | A Wellwright ruin: its holder's soldiers heal beside it. The beds are still made. |
+
+**The pedlar's wares** (`WARE_NAMES`, `WARE_DESC`):
+
+| Ware | Flavour |
+|---|---|
+| Scroll of Far Sight | Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet. |
+| Scroll of Mending | Soldiers within 10 tiles of the wagon regain half their health. Smells of camphor. |
+| Scroll of the Long Road | Soldiers within 10 tiles move 40% faster for 20 seconds. Read it walking. |
+| Lairbreaker | A lairbreaker signs on with you. Paid up front. |
+
+**Things nobody owns:**
+- **Something in the Sunder.** It has no name in the game, and should keep none: the notices say "something", and that is the joke and the fear. In lore it's a quickened eel as long as a bridge, fed for six hundred years on what falls off the crossings (WORLD §4).
+- **The sheep that had had enough.** Pester one long enough and it leaves. No sheep was harmed; one was inconvenienced.
+
 ## 9. Events and times
 
 | Event | Current text | New text | Notes |
@@ -356,6 +381,15 @@ are not in the game yet.
 | Village freed from the enemy | A village is freed from the foe | A village is freed from the foe | |
 | Bridge burns | A bridge has burned | ✱ **A bridge burns: the crossing is cut** | |
 | Bridge rebuilt | A bridge stands again | ✱ **A bridge stands again: the crossing is open** | |
+| Pedlar arrives | — | A pedlar's wagon rolls into the Vale: scrolls and lairbreakers for hire | Map session; in voice. |
+| Ware bought | — | Scroll of Far Sight bought and read | |
+| Lairbreaker hired | — | A lairbreaker signs on at the wagon | |
+| Too many in a ford | — | The ford ripples: something big stirs under the army | A warning with time to act. |
+| The eel eats | — | Something in the Sunder took one of ours / took 3 of ours | Never name it. |
+| Sheep pestered | — | That sheep had had enough | |
+| Ruin taken | — | The Pumphouse is ours: +0.4 aether a second (and the Watchfire, the Mending House) | |
+| Ruin lost | — | The enemy holds the Pumphouse / We no longer hold the Pumphouse | Mirrors the village notices. |
+| Ruin freed | — | The Pumphouse is freed from the foe | |
 | Lair broken | The lair falls: claim its relic | ✱ **The lair is broken: claim its relic** | |
 | Enemy takes a relic | The enemy has claimed a relic | The enemy has claimed a relic | |
 | Vein worked out | Gold mine depleted | ✱ **A gold vein runs thin** | Legacy worker-carry path only. |

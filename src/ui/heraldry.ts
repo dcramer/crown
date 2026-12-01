@@ -25,8 +25,10 @@ const HERALDRY: Record<Faction, { field: Ramp; trim: Ramp; charge: Ramp }> = {
 };
 
 /** A canvas of the art through the game's colour grade, so it sits with the battle behind it. */
-export function toCanvas(p: Pix): HTMLCanvasElement {
-  const c = p.toCanvas();
+export const toCanvas = (p: Pix) => graded(p.toCanvas());
+
+/** A canvas put through the game's colour grade, in place. */
+export function graded(c: HTMLCanvasElement): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   const d = ctx.getImageData(0, 0, c.width, c.height);
   for (let i = 0; i < d.data.length; i += 4) {
@@ -135,7 +137,7 @@ export function banner(f: Faction): Pix {
     for (let x = 0; x < W; x++) {
       if (!cloth.has(x, y)) continue;
       const fold = Math.sin((x - l) * 0.52 + 0.6) * 0.16 + Math.sin((x - l) * 0.21) * 0.07;
-      let v = ({ wild: 0.62, horn: 0.36, crown: 0.4, well: 0.44, rime: 0.5, coin: 0.42 } as Record<Faction, number>)[f] + fold - Math.max(0, (y - 60) / 120) - (y < top + 3 ? 0.18 : 0);
+      let v = ({ wild: 0.62, horn: 0.36, crown: 0.34, well: 0.44, rime: 0.5, coin: 0.42 } as Record<Faction, number>)[f] + fold - Math.max(0, (y - 60) / 120) - (y < top + 3 ? 0.18 : 0);
       if (f === 'horn') v += (Math.sin(x * 3.1 + y * 1.3) * Math.sin(y * 0.7)) * 0.08; // scraped hide
       if (f === 'wild') v += ((x * 7 + y * 3) % 5 === 0 ? -0.08 : 0) + ((y & 3) === 0 ? -0.06 : 0); // woven rush
       const d = edgeDist(x, y);
@@ -427,35 +429,6 @@ export function crest(): Pix {
   return p;
 }
 
-/** A gilt frame corner (top left; mirror it for the others): a bracket with a stud and a curl. */
-export function corner(): Pix {
-  const S = 16;
-  const p = new Pix(S, S);
-  const g = P.gold;
-  for (let i = 0; i < S; i++) {
-    // two bars meeting at the corner, lit along their outer edge
-    p.set(i, 0, g[5]);
-    p.set(i, 1, g[3]);
-    p.set(i, 2, g[1]);
-    p.set(0, i, g[5]);
-    p.set(1, i, g[3]);
-    p.set(2, i, g[1]);
-  }
-  // a curl off each bar
-  for (const [x, y] of [[9, 3], [10, 4], [10, 5], [9, 6], [8, 6], [7, 5]] as [number, number][]) {
-    p.set(x, y, g[4]);
-    p.set(y, x, g[4]);
-  }
-  // the stud
-  p.ellipse(4.5, 4.5, 2.6, 2.6, g[3]);
-  p.set(4, 3, g[6]);
-  p.set(3, 4, g[6]);
-  p.set(5, 5, g[1]);
-  p.set(4, 4, g[5]);
-  p.outline(P.ink);
-  return p;
-}
-
 /** The marker by the chosen menu entry: a small gilt lozenge. */
 export function pip(): Pix {
   const p = new Pix(9, 9);
@@ -496,3 +469,66 @@ export function seatShield(r: Ramp): Pix {
 }
 
 export const FIELD = (f: Faction) => HERALDRY[f].field;
+
+/**
+ * The wordmark as pixel art: the display face drawn at the art grid with no smoothing, in banded
+ * gilt lit from above, cut out in ink with a hard drop. The font must be loaded first.
+ */
+export function wordmark(text: string, size = 30): Pix {
+  const font = `800 ${size}px Cinzel`;
+  const c = document.createElement('canvas');
+  let ctx = c.getContext('2d')!;
+  ctx.font = font;
+  const gap = Math.round(size * 0.1);
+  const letters = [...text.toUpperCase()];
+  const widths = letters.map((l) => Math.ceil(ctx.measureText(l).width));
+  c.width = widths.reduce((a, b) => a + b, 0) + gap * (letters.length - 1) + 6;
+  c.height = Math.ceil(size * 1.05) + 8;
+  ctx = c.getContext('2d')!;
+  ctx.font = font;
+  ctx.fillStyle = '#fff';
+  let x = 3;
+  letters.forEach((l, i) => {
+    ctx.fillText(l, x, Math.round(size * 0.86) + 3);
+    x += widths[i] + gap;
+  });
+  const { width: W, height: H } = c;
+  const a = ctx.getImageData(0, 0, W, H).data;
+  const m = new Pix(W, H);
+  let top = H,
+    bot = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (a[(y * W + x) * 4 + 3] >= 120) {
+        m.set(x, y, 1);
+        top = Math.min(top, y);
+        bot = Math.max(bot, y);
+      }
+  const p = new Pix(W, H);
+  const band = [P.gold[7], P.gold[6], P.gold[5], P.gold[4], P.gold[3]];
+  emboss(p, m, (_, lt, _x, y) => {
+    const t = (y - top) / Math.max(1, bot - top);
+    const i = t < 0.22 ? 0 : t < 0.46 ? 1 : t < 0.7 ? 2 : t < 0.88 ? 3 : 4;
+    return band[Math.max(0, Math.min(4, i + (lt === 1 ? -1 : lt === 0 ? 1 : 0)))];
+  });
+  p.outline(0x2a1606);
+  // a hard drop, two pixels down
+  const drop = p.clone();
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = 0; x < W; x++) if (!p.has(x, y) && (drop.has(x, y - 1) || drop.has(x, y - 2))) p.set(x, y, 0x0c0602);
+  return p;
+}
+
+/** A dark dressed-stone tile for the inside of the menu's boards, 32 art pixels square. */
+export function panelTile(): Pix {
+  const S = 32;
+  const p = new Pix(S, S);
+  const r = ramp('#0f0c0a', '#14110e', '#191512', '#1e1a16');
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      // seamless value noise: sample on a torus
+      const n = (Math.sin((x / S) * Math.PI * 2 * 2 + Math.cos((y / S) * Math.PI * 2) * 1.3) + Math.sin((y / S) * Math.PI * 2 * 3 + 1) * 0.6 + hash(x, y) * 0.9) / 3;
+      p.set(x, y, shadeOf(r, 0.45 + n * 0.5, bayer(x, y)));
+    }
+  return p;
+}

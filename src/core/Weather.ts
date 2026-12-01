@@ -100,7 +100,7 @@ export class Weather {
     SHADE.value = 1 - n * 0.65;
     // (by day too: fire lights the ground at any hour)
     if ((this.lightT -= dt) <= 0) {
-      this.lightT = 0.5;
+      this.lightT = this.light < 1 ? 0.2 : 0.5;
       this.paintLights();
     }
     const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
@@ -133,7 +133,7 @@ export class Weather {
     const map = this.g.renderer.lightMap;
     map.fill(0);
     const T = TILE / 2; // world units per light texel
-    const pool = (cx: number, cz: number, r: number, peak: number, ch = 0) => {
+    const pool = (cx: number, cz: number, r: number, peak: number, ch = 0, max = false) => {
       const x0 = Math.max(0, Math.floor(cx - r)),
         x1 = Math.min(LIGHT_N - 1, Math.ceil(cx + r));
       const z0 = Math.max(0, Math.floor(cz - r)),
@@ -144,7 +144,8 @@ export class Weather {
           if (d >= 1) continue;
           // a smooth falloff, added so pools that overlap brighten the ground between them
           const i = (z * LIGHT_N + x) * 2 + ch;
-          map[i] = Math.min(255, map[i] + peak * (1 - d) * (1 - d));
+          const v = peak * (1 - d) * (1 - d);
+          map[i] = max ? Math.max(map[i], v) : Math.min(255, map[i] + v);
         }
     };
     for (const p of this.g.players)
@@ -161,6 +162,13 @@ export class Weather {
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
         if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90);
       }
+    // every soldier carries a little light at night (a torch, a lantern), so a night fight in the
+    // open isn't a melee of silhouettes; repainted often, so the pools keep up with the march
+    // (the brightest one wins where they overlap: summed, a big fight burned orange)
+    if (this.light < 1)
+      for (const p of this.g.players)
+        // (only units this player can see: a torch in the fog would give its bearer away)
+        for (const u of p.units) if (!u.dead && u.model.root.visible) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, 0, true);
     this.g.renderer.lightsChanged();
   }
 }

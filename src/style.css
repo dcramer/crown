@@ -1,7 +1,7 @@
 /*
- * Crown UI. One sheet, by component. The game view is pixel art, so the in-game chrome is too:
- * flat fills, hard 2–3px bevels, a 2px ink outline, the 5×7 pixel font (src/ui/pixelFont.ts) for
- * every in-game word. The title screen keeps Cinzel and Alegreya Sans.
+ * Crown UI. One sheet, by component. The game view is 2× pixel art; the in-game chrome is the same
+ * palette and frame language a pixel scale finer (its art through Scale2x/3x, src/ui/fine.ts), with
+ * real type: Alegreya Sans for words, Cinzel for names and titles, as on the title screen.
  *
  * Layout at the bottom of the screen (1080p): a 156px bar with two raised wings, the minimap on
  * the left and the command card on the right; the info panel fills the bar between them.
@@ -60,25 +60,6 @@ button {
 }
 .hidden {
   display: none !important;
-}
-
-/* pixel-font text: one image per word, drawn at its own size, sitting on the baseline */
-/* the glyph image carries two descender rows below the caps, so its box sits 2px high of the
-   caps' centre: nudge it down so pixel text centres on icons and buttons like real text */
-.pxt {
-  display: inline;
-  white-space: normal;
-  position: relative;
-  top: 2px;
-}
-.pxt img {
-  display: inline-block;
-  vertical-align: -0.35em;
-  width: auto;
-  height: auto;
-  max-width: none;
-  image-rendering: pixelated;
-  pointer-events: none;
 }
 
 /* ==== cursors ============================================================== */
@@ -1232,7 +1213,7 @@ canvas.cur-build {
   color: var(--gold-hi, #e0c890);
 }
 
-/* ==== tutorial and tips (src/ui/Tutorial.ts) ================================ */
+/* ==== tips (src/ui/Tips.ts) ================================================== */
 /* the shell-dialog card, docked at the right under the top bar instead of covering the field */
 .shell-modal.tut-dock {
   inset: auto;
@@ -1253,14 +1234,6 @@ canvas.cur-build {
   line-height: 1.45;
   font-size: 16px;
 }
-.shell-modal.tut-final {
-  top: 50%;
-  right: 50%;
-  transform: translate(50%, -50%);
-}
-.shell-modal.tut-final .panel {
-  width: 460px;
-}
 .tut-dock h2 {
   margin: 0 0 2px;
   font-family: 'Cinzel', serif;
@@ -1270,31 +1243,6 @@ canvas.cur-build {
 .tut-dock p {
   margin: 0;
 }
-.tut-dock p.tut-dim {
-  opacity: 0.7;
-  font-size: 14px;
-}
-.tut-dock .tut-hint {
-  display: block;
-  margin-top: 6px;
-  font-size: 14px;
-  color: #f0c890;
-}
-.tut-dock b {
-  color: var(--gold-hi, #e0c890);
-  font-weight: 700;
-}
-.tut-dock kbd {
-  display: inline-block;
-  min-width: 18px;
-  margin: 0 1px;
-  padding: 0 4px;
-  font: 700 12px/18px 'Alegreya Sans', sans-serif;
-  text-align: center;
-  color: var(--gold-hi, #e0c890);
-  background: rgba(10, 7, 4, 0.85);
-  box-shadow: 0 0 0 1px var(--gold-lo, #4e3a1c);
-}
 .tut-head {
   display: flex;
   justify-content: space-between;
@@ -1303,59 +1251,6 @@ canvas.cur-build {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold, #a8874a);
-}
-.modal .tut-head button.tut-skipstep {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--dim, #9a8e76);
-}
-.modal .tut-head button.tut-skipstep:hover {
-  color: var(--gold-hi, #e0c890);
-  box-shadow: none;
-}
-.tut-checks {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 15px;
-}
-.tut-checks li::before {
-  content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 8px;
-  vertical-align: 0;
-  box-shadow:
-    0 0 0 2px var(--ink, #0c0906),
-    inset 0 0 0 2px var(--gold-lo, #4e3a1c);
-}
-.tut-checks li.ok {
-  color: var(--dim, #9a8e76);
-  text-decoration: line-through;
-}
-.tut-checks li.ok::before {
-  background: var(--gold-hi, #e0c890);
-}
-.tut-pips {
-  display: flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-.tut-pips i {
-  flex: 1;
-  height: 4px;
-  background: rgba(10, 7, 4, 0.85);
-  box-shadow: 0 0 0 1px var(--ink, #0c0906);
-}
-.tut-pips i.done {
-  background: var(--gold, #a8874a);
-}
-.tut-pips i.now {
-  background: var(--gold-hi, #e0c890);
 }
 .tut-actions {
   display: flex;
@@ -1369,66 +1264,6 @@ canvas.cur-build {
 }
 .tut-dock .tut-actions button.back {
   color: var(--dim, #9a8e76);
-}
-
-/* the arrow over a spot on the field; on the screen edge it turns to point the way */
-.tut-arrow {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 3;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.tut-arrow i {
-  position: absolute;
-  left: -14px;
-  top: -34px;
-  width: 28px;
-  height: 30px;
-  background: #e8c560;
-  clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
-  filter: drop-shadow(0 0 0 #0c0906) drop-shadow(0 2px 0 #0c0906);
-  animation: tut-bob 0.9s ease-in-out infinite alternate;
-}
-.tut-arrow.edge i {
-  top: -30px;
-  animation: none;
-  opacity: 0.85;
-}
-@keyframes tut-bob {
-  to {
-    transform: translateY(-8px);
-  }
-}
-
-/* a command button the tutorial wants pressed */
-.cmd.tut-glow {
-  animation: tut-glow 0.8s ease-in-out infinite alternate;
-}
-@keyframes tut-glow {
-  from {
-    box-shadow:
-      0 0 0 2px var(--ink),
-      0 0 0 3px #e8c560;
-  }
-  to {
-    box-shadow:
-      0 0 0 2px var(--ink),
-      0 0 0 4px #ffe8a0,
-      0 0 14px 4px rgba(255, 220, 120, 0.7);
-  }
-}
-
-/* the main menu points first-timers at the tutorial */
-.menu-actions .tutorial-btn.fresh {
-  color: #f0e2c0;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 3px #b8985a,
-    inset 3px 3px 0 #4e3e2a,
-    inset -3px -3px 0 #16100a;
 }
 
 /* ==== codex (src/ui/codex.ts) ============================================== */
@@ -1916,7 +1751,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 3;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
 }
 /* the console's top edge: the plate's band alone, running the width of the screen */
 .console {
@@ -1932,7 +1767,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   border-color: transparent;
   border-width: 20px 0 0 0;
   border-image-source: var(--hf-plate);
-  border-image-slice: 10;
+  border-image-slice: 20;
   border-image-width: 20px 0 0 0;
   border-image-repeat: repeat;
 }
@@ -1976,7 +1811,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: 0;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side,
 .production {
@@ -2010,7 +1845,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .cmd kbd {
   z-index: 4;
@@ -2053,7 +1888,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .chip:hover {
   box-shadow: none;
@@ -2072,7 +1907,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 1;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side .bar::after {
   inset: -5px;
@@ -2105,7 +1940,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: 34px;
   padding: 0 8px 0 2px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(10, 7, 4, 0.7);
   background-clip: padding-box;
@@ -2168,7 +2003,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .msg {
   padding: 2px 8px 1px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(12, 10, 8, 0.88);
   background-clip: padding-box;
@@ -2190,7 +2025,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   pointer-events: none;
   box-sizing: border-box;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
   image-rendering: pixelated;
 }
 
@@ -2238,63 +2073,55 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), rgba(8, 6, 4, 0.45) calc(10% - 2px) 10%);
 }
 
-/* ==== front end: main menu, skirmish and multiplayer setup (src/ui/title.ts) ==== */
-/* Every length here is in art pixels (--px, 2 at 720p, 3 at 1080p), the scale the battle behind is
-   drawn at, so the pixel art, the frames and the type all keep one grid. */
+/* ==== front end: the home screen is the match setup (src/ui/title.ts) =========== */
+/* Lengths and type are in --u (the screen as 640×360 units), so words stay crisp at any size; the
+   pixel art (crest, wordmark, banners, the HUD's plate and slot frames) sits at whole pixels, --px,
+   finer than the battle's 2×. */
 .fe {
-  --px: 2px;
+  --u: 2px;
+  --px: 1px;
   position: fixed;
   inset: 0;
   z-index: 30;
   overflow: hidden;
-  font-size: calc(7 * var(--px));
+  font-size: calc(6.5 * var(--u));
+}
+.fe img,
+.fe canvas {
+  image-rendering: pixelated;
 }
 .fe kbd {
   display: inline-block;
-  min-width: calc(8 * var(--px));
-  margin: 0 calc(1 * var(--px));
-  padding: 0 calc(2 * var(--px));
-  font: 700 calc(5.5 * var(--px)) / calc(8 * var(--px)) 'Alegreya Sans', sans-serif;
+  min-width: calc(7 * var(--u));
+  margin: 0 calc(0.5 * var(--u));
+  padding: 0 calc(1.5 * var(--u));
+  font: 700 calc(5 * var(--u)) / calc(7 * var(--u)) 'Alegreya Sans', sans-serif;
   text-align: center;
   color: var(--gold-hi);
   background: rgba(20, 16, 12, 0.9);
   box-shadow:
-    0 0 0 calc(0.5 * var(--px)) var(--ink),
-    inset 0 calc(-1 * var(--px)) 0 var(--gold-lo);
+    0 0 0 1px var(--ink),
+    inset 0 -1px 0 var(--gold-lo);
 }
-/* let the battle breathe: dark only where words sit (the menu at the left, a soft frame round the edge) */
+/* the battle stays in view: dark under the words, a light wash and vignette elsewhere */
 .fe-shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0, rgba(5, 4, 3, 0.8) calc(150 * var(--px)), rgba(5, 4, 3, 0) calc(250 * var(--px))),
-    radial-gradient(ellipse 80% 75% at 60% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 14%, transparent 84%, rgba(0, 0, 0, 0.55));
-  transition: background-color 0.25s ease;
-}
-.fe:not([data-view='main']) .fe-shade {
-  background-color: rgba(4, 3, 2, 0.55);
+    linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0, rgba(5, 4, 3, 0.78) calc(190 * var(--u)), rgba(5, 4, 3, 0.2) calc(260 * var(--u))),
+    radial-gradient(ellipse 80% 75% at 55% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-/* ---- the menu column */
-.fe-main {
+/* ---- the left column: the crown, your people, the small entries */
+.fe-side {
   position: absolute;
-  left: calc(24 * var(--px));
-  top: 0;
-  bottom: 0;
-  width: calc(176 * var(--px));
+  left: calc(16 * var(--u));
+  top: calc(12 * var(--u));
+  bottom: calc(12 * var(--u));
+  width: calc(180 * var(--u));
   display: flex;
   flex-direction: column;
-  padding: calc(26 * var(--px)) 0 calc(14 * var(--px));
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-.fe:not([data-view='main']) .fe-main {
-  opacity: 0;
-  transform: translateX(calc(-12 * var(--px)));
-  pointer-events: none;
 }
 .fe-brand {
   display: flex;
@@ -2302,93 +2129,116 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   align-items: center;
   width: max-content;
 }
-.fe img {
-  image-rendering: pixelated;
-}
 .fe-crest {
   width: calc(44 * var(--px));
   height: calc(30 * var(--px));
-  margin-bottom: calc(2 * var(--px));
+}
+.fe .logo {
+  margin: calc(1 * var(--u)) 0 0;
+  line-height: 0;
+}
+.fe-word {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+}
+.fe-word:not([src]) {
+  visibility: hidden;
 }
 .fe-rule {
   width: calc(128 * var(--px));
   height: calc(9 * var(--px));
-  margin-top: calc(3 * var(--px));
-}
-/* the wordmark: a dark cut edge, with the banded gilt laid over it as a copy (clipped to the glyphs) */
-.fe .logo {
-  position: relative;
-  margin: 0;
-  font: 800 calc(30 * var(--px)) / 1 'Cinzel', serif;
-  letter-spacing: 0.1em;
-  margin-right: -0.1em;
-  text-transform: uppercase;
-  color: #2a1606;
-  text-shadow:
-    var(--px) 0 0 #2a1606,
-    calc(-1 * var(--px)) 0 0 #2a1606,
-    0 var(--px) 0 #2a1606,
-    0 calc(-1 * var(--px)) 0 #2a1606,
-    0 calc(3 * var(--px)) 0 #0c0602,
-    0 calc(4 * var(--px)) calc(10 * var(--px)) rgba(0, 0, 0, 0.8);
-}
-.fe .logo::after {
-  content: attr(data-t);
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  text-shadow: none;
-  background: linear-gradient(180deg, #f4e2a6 0 30%, #d9b062 30% 54%, #b0843a 54% 78%, #7e5622 78%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  margin-top: calc(2 * var(--u));
 }
 .fe .tagline {
-  margin-top: calc(4 * var(--px));
-  font: 600 calc(5.5 * var(--px)) 'Cinzel', serif;
-  letter-spacing: 0.32em;
-  margin-right: -0.32em;
+  margin-top: calc(3 * var(--u));
+  font: 600 calc(4.6 * var(--u)) 'Cinzel', serif;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
   text-transform: uppercase;
   color: var(--text);
-  text-shadow: 0 var(--px) 0 #000;
+  text-shadow: 0 1px 0 #000;
 }
-
-.fe-list {
+.fe-people {
+  display: flex;
+  gap: calc(8 * var(--u));
+  align-items: flex-start;
+  margin-top: calc(16 * var(--u));
+}
+.fe-banner {
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+.fe-banner.any {
+  filter: grayscale(1) brightness(0.55);
+}
+.fe-who h3 {
+  margin: calc(2 * var(--u)) 0 calc(3 * var(--u));
+  font: 800 calc(9 * var(--u)) / 1.05 'Cinzel', serif;
+  letter-spacing: 0.03em;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-who .motto {
+  margin: 0 0 calc(3 * var(--u));
+  font-style: italic;
+  color: var(--gold);
+  line-height: 1.25;
+}
+.fe-who .line {
+  margin: 0;
+  font-size: calc(6 * var(--u));
+  line-height: 1.3;
+  color: var(--dim);
+}
+/* four of your people's soldiers, as they are drawn in battle, on a strip of ground */
+.fe-army {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(3 * var(--u));
+  margin-top: calc(6 * var(--u));
+  padding: 0 calc(2 * var(--u));
+  background: linear-gradient(180deg, transparent calc(100% - 8 * var(--u)), rgba(60, 70, 40, 0.35) calc(100% - 8 * var(--u)), rgba(30, 34, 20, 0.5));
+  box-shadow: inset 0 -1px 0 var(--gold-lo);
+}
+.fe-army figure {
   display: flex;
   flex-direction: column;
-  margin-top: calc(22 * var(--px));
-}
-.fe-list button {
-  position: relative;
-  display: flex;
   align-items: center;
-  gap: calc(6 * var(--px));
-  height: calc(17 * var(--px));
-  padding: 0 0 0 calc(16 * var(--px));
+  margin: 0;
+}
+.fe-army canvas {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+}
+.fe-army figcaption {
+  font-size: calc(4.6 * var(--u));
+  color: var(--dim);
+  white-space: nowrap;
+}
+.fe-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: auto;
+}
+.fe-more button {
+  position: relative;
+  padding: calc(2 * var(--u)) 0 calc(2 * var(--u)) calc(11 * var(--u));
   border: 0;
   outline: none;
   cursor: pointer;
-  text-align: left;
   background: none;
-  font: 800 calc(9 * var(--px)) / 1 'Cinzel', serif;
-  letter-spacing: 0.06em;
-  color: var(--text);
-  text-shadow:
-    0 var(--px) 0 #000,
-    0 0 calc(4 * var(--px)) rgba(0, 0, 0, 0.9);
-}
-.fe-list button.minor {
-  height: calc(13 * var(--px));
-  font-size: calc(7 * var(--px));
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.05em;
   color: var(--dim);
+  text-shadow: 0 1px 0 #000;
 }
-.fe-list button:not(.minor) + .minor {
-  margin-top: calc(8 * var(--px));
-}
-/* the lozenge marker, and gilt hairlines above and below the chosen entry */
-.fe-list button::before {
+.fe-more button::before {
   content: '';
   position: absolute;
-  left: calc(2 * var(--px));
+  left: 0;
   top: 50%;
   width: calc(9 * var(--px));
   height: calc(9 * var(--px));
@@ -2396,454 +2246,511 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   background: var(--pip) center / 100% no-repeat;
   image-rendering: pixelated;
   opacity: 0;
-  transform: translateX(calc(-4 * var(--px)));
-  transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
 }
-.fe-list button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(168, 135, 74, 0.3), rgba(168, 135, 74, 0.1) 55%, transparent 90%),
-    linear-gradient(90deg, var(--gold), transparent 80%) top / 100% var(--px) no-repeat,
-    linear-gradient(90deg, var(--gold-lo), transparent 80%) bottom / 100% var(--px) no-repeat;
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-.fe-list button:focus {
+.fe-more button:focus,
+.fe-more button:hover {
   color: var(--gold-hi);
 }
-.fe-list button:focus::before {
+.fe-more button:focus::before {
   opacity: 1;
-  transform: none;
-}
-.fe-list button:focus::after {
-  opacity: 1;
-}
-.fe-list button:active {
-  transform: translateY(var(--px));
-}
-.fe-new {
-  padding: calc(1 * var(--px)) calc(3 * var(--px));
-  font: 700 calc(5 * var(--px)) 'Alegreya Sans', sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #1a1206;
-  background: var(--gold);
-  box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
-  text-shadow: none;
-}
-.fe-hint {
-  min-height: calc(18 * var(--px));
-  margin: calc(10 * var(--px)) 0 0;
-  padding-left: calc(16 * var(--px));
-  font-style: italic;
-  color: var(--dim);
-  line-height: 1.3;
-  text-shadow: 0 var(--px) 0 #000;
-}
-.fe-keys {
-  margin-top: auto;
-  padding-left: calc(16 * var(--px));
-  font-size: calc(6 * var(--px));
-  color: var(--dim);
-}
-.fe-live,
-.fe > .build-tag {
-  position: absolute;
-  right: calc(10 * var(--px));
-  font-size: calc(6 * var(--px));
-  color: rgba(216, 204, 176, 0.62);
-  text-shadow: 0 var(--px) 0 #000;
-  transition: opacity 0.2s ease;
-}
-.fe-live {
-  bottom: calc(18 * var(--px));
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--px));
-}
-.fe-live i {
-  width: calc(3 * var(--px));
-  height: calc(3 * var(--px));
-  background: #c84a32;
-  box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
-  animation: fe-live 2.4s steps(2) infinite;
-}
-@keyframes fe-live {
-  50% {
-    opacity: 0.25;
-  }
-}
-.fe > .build-tag {
-  bottom: calc(8 * var(--px));
-  font-size: calc(5 * var(--px));
-  color: rgba(216, 204, 176, 0.35);
-  font-variant-numeric: tabular-nums;
-}
-.fe:not([data-view='main']) .fe-live {
-  opacity: 0;
 }
 
-/* ---- setup views: a framed board in the HUD's language (ink, gilt band, ink), gilt corners */
-.fe-view {
+/* ---- the war council: a board in the HUD's plate */
+.fe-board {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 0.2s ease,
-    visibility 0s 0.2s;
-}
-.fe[data-view='skirmish'] .fe-sk,
-.fe[data-view='multiplayer'] .fe-mp {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity 0.2s ease;
-}
-.fe-panel {
-  position: relative;
-  padding: calc(12 * var(--px)) calc(16 * var(--px)) calc(14 * var(--px));
-  background: linear-gradient(180deg, rgba(26, 22, 18, 0.96), rgba(13, 11, 9, 0.96));
+  right: calc(16 * var(--u));
+  top: calc(14 * var(--u));
+  width: calc(410 * var(--u));
+  display: flex;
+  flex-direction: column;
+  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
+  background:
+    linear-gradient(180deg, rgba(14, 11, 8, 0.72), rgba(8, 6, 4, 0.86)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
   box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold-lo),
-    inset 0 0 0 calc(2 * var(--px)) var(--gold),
-    inset 0 0 0 calc(3 * var(--px)) var(--ink),
-    0 calc(6 * var(--px)) calc(24 * var(--px)) rgba(0, 0, 0, 0.7);
-  transform: translateY(calc(4 * var(--px)));
-  transition: transform 0.2s ease;
+    0 0 0 1px var(--ink),
+    0 calc(4 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6);
 }
-.fe[data-view='skirmish'] .fe-sk .fe-panel,
-.fe[data-view='multiplayer'] .fe-mp .fe-panel {
-  transform: none;
-}
-.fe-panel::before {
+.fe-board::before {
   content: '';
   position: absolute;
-  inset: calc(-2 * var(--px));
+  inset: calc(-4 * var(--px));
   pointer-events: none;
-  background:
-    var(--c-tl) left top / calc(16 * var(--px)) no-repeat,
-    var(--c-tr) right top / calc(16 * var(--px)) no-repeat,
-    var(--c-bl) left bottom / calc(16 * var(--px)) no-repeat,
-    var(--c-br) right bottom / calc(16 * var(--px)) no-repeat;
+  border: calc(10 * var(--px)) solid transparent;
+  border-image: var(--fe-plate) 10 / calc(10 * var(--px)) repeat;
   image-rendering: pixelated;
 }
 .fe-head {
   display: flex;
   align-items: baseline;
-  gap: calc(8 * var(--px));
-  padding-bottom: calc(7 * var(--px));
-  margin-bottom: calc(9 * var(--px));
-  background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% var(--px) no-repeat;
+  gap: calc(8 * var(--u));
+  padding-bottom: calc(5 * var(--u));
+  margin-bottom: calc(6 * var(--u));
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% 1px no-repeat;
 }
 .fe-head h2 {
   margin: 0;
-  font: 800 calc(12 * var(--px)) / 1 'Cinzel', serif;
+  font: 800 calc(11 * var(--u)) / 1 'Cinzel', serif;
   letter-spacing: 0.06em;
   color: var(--gold-hi);
-  text-shadow: 0 var(--px) 0 #000;
+  text-shadow: 0 1px 0 #000;
 }
-.fe-head span {
+.fe-status {
   color: var(--dim);
   font-style: italic;
 }
-/* a pixel button: flat slot, bevel, ink outline (as the in-game dialogs, at the art scale) */
-.fe-panel button {
-  border: 0;
+.fe-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr calc(130 * var(--u));
+  gap: calc(12 * var(--u));
+}
+/* a pixel button: the HUD's slot frame round a flat fill, lit (the hot slot) under the hand */
+.fe-board button {
+  border: calc(3 * var(--px)) solid transparent;
+  border-image: var(--fe-slot) 3 / calc(3 * var(--px)) repeat;
   border-radius: 0;
   cursor: pointer;
   outline: none;
-  font: 800 calc(6.5 * var(--px)) / 1 'Cinzel', serif;
-  letter-spacing: 0.05em;
+  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
   color: var(--text);
-  background: var(--slot);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #4e3e2a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: var(--slot) padding-box;
+  image-rendering: pixelated;
 }
-.fe-panel button:hover,
-.fe-panel button:focus-visible,
-.fe-panel button:focus {
+.fe-board button:not([disabled]):hover,
+.fe-board button:not([disabled]):focus {
   color: var(--gold-hi);
-  background: #3a2c1c;
-  box-shadow:
-    0 0 0 var(--px) var(--gold),
-    inset var(--px) var(--px) 0 #5e4a32,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: #33271a padding-box;
+  border-image-source: var(--fe-slot-hot);
 }
-.fe-panel button:active {
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #16100a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #4e3e2a;
+.fe-board button:not([disabled]):active {
+  transform: translateY(1px);
 }
-.fe-panel button.on,
-.fe-panel .go {
+.fe-board button[disabled] {
+  cursor: default;
+}
+.fe-board .go {
   color: #f6ead0;
-  background: #5e4420;
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #b8985a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+  background: linear-gradient(180deg, #6e5228 0 50%, #5a4019 50%) padding-box;
+  border-image-source: var(--fe-slot-hot);
+  text-shadow: 0 1px 0 #1a0e02;
 }
-.fe-panel button.on:focus,
-.fe-panel .go:hover,
-.fe-panel .go:focus {
-  background: #6e5228;
-  box-shadow:
-    0 0 0 var(--px) var(--gold-hi),
-    inset var(--px) var(--px) 0 #d8b870,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+.fe-board .go:not([disabled]):hover,
+.fe-board .go:not([disabled]):focus {
+  background: linear-gradient(180deg, #84632f 0 50%, #6c4e1f 50%) padding-box;
+  box-shadow: 0 0 calc(8 * var(--u)) rgba(224, 200, 144, 0.25);
 }
-.fe-head .back {
-  margin-left: auto;
-  align-self: center;
-  padding: calc(3 * var(--px)) calc(5 * var(--px));
-}
-.fe-head .back kbd {
-  margin-right: 0;
+.fe-board .go[disabled] {
+  color: var(--dim);
+  background: var(--slot) padding-box;
+  border-image-source: var(--fe-slot);
 }
 
-/* ---- skirmish */
-.fe-body {
-  display: flex;
-  gap: calc(14 * var(--px));
-}
-.fe-factions {
-  display: grid;
-  grid-template-columns: repeat(6, auto);
-  justify-content: space-between;
-  gap: calc(4 * var(--px));
-}
-/* a people: its banner and short name, a tab in the row */
-.fe-panel .fe-fac {
+/* the seats: a colour, then who, their people and their team, each a ‹ value › selector */
+.fe-seats {
   display: flex;
   flex-direction: column;
+  gap: calc(3 * var(--u));
+}
+.fe-seat {
+  display: grid;
+  grid-template-columns: calc(7 * var(--u)) 1fr 1fr calc(62 * var(--u));
   align-items: center;
-  gap: calc(3 * var(--px));
-  padding: calc(4 * var(--px)) calc(3 * var(--px)) calc(4 * var(--px));
-  font-size: calc(5.5 * var(--px));
-  background: rgba(8, 6, 4, 0.75);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 var(--board-lo),
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 var(--board-hi);
+  gap: calc(4 * var(--u));
+  height: calc(17 * var(--u));
 }
-.fe-fac img {
-  width: calc(var(--w) * var(--px));
-  height: calc(var(--h) * var(--px));
-  filter: brightness(0.66) saturate(0.6);
-  transition: filter 0.15s ease;
-}
-.fe-fac span {
-  color: var(--dim);
-}
-.fe-fac:hover img,
-.fe-fac:focus img,
-.fe-fac.on img {
-  filter: none;
-}
-.fe-panel .fe-fac:hover,
-.fe-panel .fe-fac:focus {
-  background: rgba(30, 24, 16, 0.85);
-}
-.fe-panel .fe-fac.on,
-.fe-panel .fe-fac.on:focus {
-  background: linear-gradient(180deg, rgba(94, 68, 32, 0.45), rgba(30, 22, 12, 0.85));
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold-hi),
-    inset 0 0 0 calc(2 * var(--px)) var(--gold-lo),
-    0 0 calc(10 * var(--px)) rgba(224, 200, 144, 0.18);
-}
-.fe-fac.on span {
-  color: var(--gold-hi);
-}
-/* the chosen people, named under the row */
-.fe-who {
-  min-height: calc(40 * var(--px));
-  margin: calc(8 * var(--px)) 0 calc(2 * var(--px));
-  padding-left: calc(2 * var(--px));
-}
-.fe-who h3 {
-  margin: 0 0 calc(3 * var(--px));
-  font: 800 calc(11 * var(--px)) / 1 'Cinzel', serif;
-  letter-spacing: 0.04em;
-  color: var(--gold-hi);
-  text-shadow: 0 var(--px) 0 #000;
-}
-.fe-who .motto {
-  margin: 0 0 calc(2 * var(--px));
-  font-style: italic;
-  color: var(--gold);
-}
-.fe-who .line {
-  margin: 0;
-  color: var(--dim);
-  line-height: 1.3;
-}
-/* the opponent: one choice shown, stepped with ‹ › (or left and right) */
-.fe-spin {
-  flex: 1;
-  display: flex;
-  gap: calc(2 * var(--px));
-}
-.fe-spin [data-v]:not(.on) {
+.fe-seat[hidden] {
   display: none;
 }
-.fe-row .fe-spin [data-v] {
-  flex: 1;
-}
-/* always the chosen one, so it wears the plain slot, not the gilt of a picked button */
-.fe-panel .fe-spin [data-v].on {
-  color: var(--gold-hi);
-  background: var(--slot);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #4e3e2a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
-}
-.fe-panel .fe-spin [data-v].on:focus,
-.fe-panel .fe-spin [data-v].on:hover {
-  background: #3a2c1c;
-  box-shadow:
-    0 0 0 var(--px) var(--gold),
-    inset var(--px) var(--px) 0 #5e4a32,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
-}
-.fe-row .fe-spin .prev,
-.fe-row .fe-spin .next {
-  flex: none;
-  width: calc(15 * var(--px));
-  padding: 0;
-  font-size: calc(9 * var(--px));
-}
-.fe-row {
-  display: flex;
-  align-items: center;
-  gap: calc(4 * var(--px));
-  margin-top: calc(8 * var(--px));
-}
-.fe-row .lbl {
-  width: calc(46 * var(--px));
-  font: 800 calc(6 * var(--px)) 'Cinzel', serif;
-  letter-spacing: 0.12em;
+.fe-cols {
+  height: auto;
+  font: 800 calc(4.6 * var(--u)) 'Cinzel', serif;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
 }
-.fe-row button {
-  flex: 1;
-  height: calc(15 * var(--px));
-  padding: 0 calc(5 * var(--px));
+.fe-cols span:not(:first-child) {
+  padding-left: calc(12 * var(--u));
 }
-.fe-right {
+.fe-seat .chip {
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.fe-seat.closed .chip {
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+}
+.fe-spin {
+  display: flex;
+  gap: calc(1 * var(--u));
+  height: 100%;
+  min-width: 0;
+}
+.fe-spin .val {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+  white-space: nowrap;
+  overflow: hidden;
+}
+.fe-spin .val img {
+  width: calc(9 * var(--px));
+  height: calc(11 * var(--px));
+}
+.fe-board .fe-spin .prev,
+.fe-board .fe-spin .next {
+  flex: none;
+  width: calc(11 * var(--u));
+  padding: 0;
+  font-size: calc(8 * var(--u));
+  color: var(--gold);
+}
+.fe-spin.off {
+  opacity: 0.45;
+}
+.fe-spin.off .prev,
+.fe-spin.off .next {
+  visibility: hidden;
+}
+.fe-seat.closed .fe-spin[data-k='who'] .val {
+  font-style: italic;
+  color: var(--dim);
+}
+.fe-note {
+  margin: calc(2 * var(--u)) 0 0;
+  font-size: calc(5.5 * var(--u));
+  font-style: italic;
+  color: var(--dim);
+}
+
+/* the map: the war table's parchment by lamplight, its name, its layout */
+.fe-mapcol {
   display: flex;
   flex-direction: column;
-  width: calc(136 * var(--px));
+  align-items: center;
+}
+.fe-maptitle {
+  margin: 0 0 calc(4 * var(--u));
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--text);
 }
 .fe-map {
-  position: relative;
-  align-self: center;
-  margin: calc(1 * var(--px)) 0 0;
-  width: calc(128 * var(--px));
-  height: calc(128 * var(--px));
+  margin: 0;
   box-shadow:
-    0 0 0 var(--px) var(--gold-lo),
-    0 0 0 calc(2 * var(--px)) var(--ink),
-    0 calc(3 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, 0.6);
+    0 0 0 1px var(--gold-lo),
+    0 0 0 2px var(--ink),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.6);
 }
 .fe-map canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  /* the war table's parchment, by lamplight: it shouldn't outshine the banners */
-  filter: brightness(0.84) sepia(0.15);
-}
-.fe-map b {
-  position: absolute;
-  padding: 0 calc(2 * var(--px));
-  font: 800 calc(5.5 * var(--px)) / 1.4 'Cinzel', serif;
-  white-space: nowrap;
-  color: #2a1c10;
-  background: rgba(235, 222, 185, 0.85);
-  box-shadow: 0 0 0 calc(0.5 * var(--px)) #3a2c1e;
-}
-.fe-map .you {
-  transform: translate(calc(7 * var(--px)), -50%);
-}
-.fe-map .foe {
-  transform: translate(calc(-100% - 7 * var(--px)), -50%);
+  width: calc(192 * var(--px));
+  height: calc(192 * var(--px));
+  max-width: calc(128 * var(--u));
+  max-height: calc(128 * var(--u));
+  filter: brightness(0.74) sepia(0.2);
 }
 .fe-cap {
-  margin: calc(7 * var(--px)) 0 calc(8 * var(--px));
-  font-size: calc(6.5 * var(--px));
+  margin: calc(4 * var(--u)) 0;
+  font-size: calc(5.5 * var(--u));
   line-height: 1.3;
   color: var(--dim);
-}
-.fe-panel .go {
-  height: calc(24 * var(--px));
-  margin-top: auto;
-  font-size: calc(11 * var(--px));
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.fe-right .fe-keys {
-  margin-top: calc(5 * var(--px));
-  padding: 0;
   text-align: center;
 }
-
-/* ---- multiplayer */
-.fe-mp .fe-panel {
+.fe-layout {
   display: flex;
-  flex-direction: column;
-  width: calc(230 * var(--px));
+  align-items: center;
+  gap: calc(5 * var(--u));
+  font-size: calc(5.5 * var(--u));
+  color: var(--dim);
 }
-.fe-mp .fe-cap {
-  margin-top: 0;
+.fe-layout b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
-.fe-mp .go {
-  margin: calc(2 * var(--px)) 0 calc(8 * var(--px));
+.fe-board .reroll {
+  height: calc(14 * var(--u));
+  padding: 0 calc(6 * var(--u));
+}
+
+/* the foot: join a friend's room, and the one big button */
+.fe-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin-top: calc(8 * var(--u));
+  padding-top: calc(8 * var(--u));
+  background: linear-gradient(90deg, transparent, var(--gold-lo) 20%, var(--gold-lo) 80%, transparent) top / 100% 1px no-repeat;
 }
 .fe-join {
   display: flex;
-  gap: calc(4 * var(--px));
+  align-items: center;
+  gap: calc(3 * var(--u));
+  color: var(--dim);
+}
+.fe-join span {
+  font-style: italic;
+  margin-right: calc(2 * var(--u));
 }
 .fe-join input {
-  flex: 1;
-  min-width: 0;
-  padding: 0 calc(5 * var(--px));
-  height: calc(16 * var(--px));
+  width: calc(52 * var(--u));
+  height: calc(15 * var(--u));
+  padding: 0 calc(4 * var(--u));
   border: 0;
   outline: none;
-  font: 700 calc(7 * var(--px)) 'Alegreya Sans', sans-serif;
+  font: 700 calc(6 * var(--u)) 'Alegreya Sans', sans-serif;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--gold-hi);
   background: rgba(0, 0, 0, 0.5);
   box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold-lo);
+    0 0 0 1px var(--ink),
+    inset 0 0 0 1px var(--gold-lo);
 }
 .fe-join input:focus {
   box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold);
+    0 0 0 1px var(--ink),
+    inset 0 0 0 1px var(--gold);
 }
 .fe-join input.bad {
   box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) #d83030;
+    0 0 0 1px var(--ink),
+    inset 0 0 0 1px #d83030;
 }
-.fe-join button {
-  padding: 0 calc(10 * var(--px));
+.fe-board .mp-join {
+  height: calc(15 * var(--u));
+  padding: 0 calc(7 * var(--u));
+}
+.fe-board .start {
+  margin-left: auto;
+  min-width: calc(130 * var(--u));
+  height: calc(24 * var(--u));
+  font-size: calc(9.5 * var(--u));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---- the foot of the screen */
+.fe-keys,
+.fe-live,
+.fe > .build-tag {
+  position: absolute;
+  font-size: calc(5.5 * var(--u));
+  color: rgba(216, 204, 176, 0.62);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-keys {
+  right: calc(16 * var(--u));
+  bottom: calc(10 * var(--u));
+}
+.fe-live {
+  left: calc(214 * var(--u));
+  bottom: calc(10 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.fe-live i {
+  width: calc(4 * var(--u));
+  height: calc(4 * var(--u));
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.fe-live span {
+  color: var(--dim);
+  font-style: italic;
+}
+.fe > .build-tag {
+  right: calc(4 * var(--u));
+  bottom: calc(2 * var(--u));
+  font-size: calc(4 * var(--u));
+  color: rgba(216, 204, 176, 0.32);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==== hud type and fine layout (fx-hud) ======================================= */
+/* real type, crisp at any scale: Alegreya Sans for reading, Cinzel for names and titles */
+.hud {
+  font: 500 17px / 1.25 'Alegreya Sans', sans-serif;
+  /* Alegreya's default old-style figures sank a 4 and read a 0 as an o */
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.hud .name,
+.hud .modal h2,
+.hud .tut-tip h2 {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hud .name {
+  font-size: 20px;
+}
+.hud .owner {
+  font: 500 15px 'Alegreya Sans', sans-serif;
+  letter-spacing: 0;
+}
+.hud .topbar,
+.hud .stats,
+.hud .army b,
+.hud .chip b {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hud .cmd kbd,
+.hud .status kbd {
+  font: 700 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+.hud .blurb,
+.hud .status .desc {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.bar.hp span {
+  font: 700 14px / 1 'Alegreya Sans', sans-serif;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.sel-side small,
+.prod small {
+  font-size: 15px;
+}
+
+/* one selection, every width: each column keeps its own track (the side column was a fixed 360px
+   that slid over the health bar and stats once the bar narrowed, e.g. at 1280×720) */
+.single {
+  grid-template-columns: 116px minmax(170px, 600px) max-content minmax(150px, 1fr);
+}
+.single > .sel-side {
+  width: min(380px, 100%);
+  min-width: 0;
+}
+.sel-side small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the order in hand large, the queue behind it small, on one baseline */
+.queue {
+  align-items: flex-end;
+  gap: 4px;
+}
+.queue > img.q-next {
+  width: 32px;
+  height: 32px;
+}
+
+/* ==== command shortcut states (fx-hud art for the controls session's classes) ==== */
+/* a spell that casts by itself: a gold frame and slow gilt corners, like an enchanted slot */
+.cmd.auto::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.cmd.auto {
+  box-shadow:
+    inset 0 0 0 2px rgba(224, 196, 122, 0.55),
+    inset 0 0 14px rgba(224, 196, 122, 0.28);
+  animation: cmd-auto 1.6s ease-in-out infinite alternate;
+}
+@keyframes cmd-auto {
+  to {
+    box-shadow:
+      inset 0 0 0 2px rgba(224, 196, 122, 0.85),
+      inset 0 0 18px rgba(224, 196, 122, 0.4);
+  }
+}
+/* the type the card follows in a mixed selection (Tab): its chips lit in gold */
+.chip.active::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.chip.active {
+  background-color: color-mix(in srgb, var(--team-tint) 70%, #6a5424);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 0 0 12px rgba(224, 196, 122, 0.35);
+}
+/* the others step back while one type has the card */
+.multi:has(.chip.active) .chip:not(.active) > img {
+  opacity: 0.6;
+}
+
+/* ==== hud review fixes (fx-hud) ================================================ */
+/* the head line of a group in Alegreya: Cinzel's 1 reads as an I */
+.hud .multi-head {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the queue on one row at every width: the order in hand large while there's room, and on a narrow
+   bar every order small and overlapped like a fanned hand, so all of them can be seen and cancelled */
+.sel-side {
+  container-type: inline-size;
+}
+.queue {
+  flex-wrap: nowrap;
+}
+@container (max-width: 210px) {
+  .queue > img.q-now {
+    width: 32px;
+    height: 32px;
+  }
+  .queue > img + img {
+    margin-left: -10px;
+  }
+  .queue > img:hover {
+    position: relative;
+    z-index: 1;
+  }
+}
+/* hotkey tabs: small plates on the frame's corner, clear of the art */
+.hud .cmd kbd {
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.hud .cmd kbd.punct {
+  font-size: 20px;
+  line-height: 8px;
+  align-items: flex-start;
+}
+/* the count: a plate the numeral sits in */
+.cmd .count {
+  height: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  font: 700 13px / 16px 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+/* the tooltip clears the card wing's rivets */
+.status {
+  bottom: calc(var(--wing-h) + 10px);
+}
+/* ticks on the health bar: fine and faint */
+.who .bar.hp span {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), rgba(8, 6, 4, 0.25) calc(10% - 1px) 10%);
+}
+/* training held for supply: the bar goes amber and the label says why */
+.prog.stalled small {
+  color: #e0a050;
+}
+.prog.stalled .bar {
+  background: var(--gold-lo);
+}
+/* the production list's bars wear the slot frame like every other bar */
+.prod .bar {
+  height: 8px;
+  border: 3px solid transparent;
+  border-image: var(--hf-slot) 6 / 3px repeat;
+  background-clip: padding-box;
+  box-shadow: none;
 }

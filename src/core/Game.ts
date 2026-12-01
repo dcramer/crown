@@ -18,7 +18,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side } from './defs';
+import { isSeat, BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -48,7 +48,7 @@ export interface GameOptions {
   sides?: Faction[];
   /**
    * Where the expansions lie (veins, villages, ley stones, lairs): a seed of its own, the match `seed` when absent,
-   * so every match draws a fresh layout. 0 is the classic hand-placed map (the tutorial's). See world/mapgen.ts.
+   * so every match draws a fresh layout. 0 is the classic hand-placed map. See world/mapgen.ts.
    */
   layout?: number;
   /**
@@ -62,8 +62,6 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
-  /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
-  tutorial?: boolean;
   /**
    * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
    * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
@@ -170,7 +168,7 @@ export class Game {
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? (opts.tutorial ? 0 : this.seed));
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
@@ -210,7 +208,7 @@ export class Game {
         this.players[i].harvestBonus = bonus(d);
         this.ais.push(new AI(this, this.players[i], d));
       });
-    } else if (!opts.online && !opts.tutorial) {
+    } else if (!opts.online) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }
@@ -234,6 +232,7 @@ export class Game {
     }
     for (const o of m.oil) this.spawnBuilding('oilpatch', NEUTRAL, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
+    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)

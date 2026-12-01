@@ -1,12 +1,14 @@
 /**
  * The determinism check's staged game for the map's neutral homages (src/core/Pedlar.ts and its
  * neighbours): both sides march soldiers to the Pedlar's Wagon and buy from it through commands, and a
- * crowd of both stands in a ford until the eel takes some, and two sheep are pestered until they burst. Played once as each side; anything the sim
+ * crowd of both stands in a ford until the eel takes some, two sheep are pestered until they burst, and
+ * both sides send hurt soldiers to take the Wellwright ruins (one contested). Played once as each side; anything the sim
  * decides from this machine's view shows up as a mismatch.
  */
 import type { Game } from './core/Game';
 import { moveCmd, orderCmd } from './core/Commands';
 import { Unit } from './entities/Unit';
+import { Building } from './entities/Building';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 
@@ -17,6 +19,7 @@ export function stageHomages(g: Game) {
 export function driveHomages(g: Game) {
   const f = g.frameNo;
   if (f === 20 * 60) wadeIn(g);
+  if (f === 30 * 60) takeRuins(g);
   // a sheep is clicked once too often, by each side in turn
   if (f === 25 * 60 || f === 26 * 60) {
     const sheep = g.entities.find((e) => e instanceof Unit && e.key === 'critter' && !e.dead);
@@ -64,4 +67,16 @@ function wadeIn(g: Game) {
     band[t].push(g.spawnUnit('melee', t, g.players[t].faction, tc(x), tc(z)));
   }
   for (const t of [0, 1] as Team[]) g.apply(t, orderCmd(band[t], { type: 'standGround' }));
+}
+
+/** Side 0 takes one ruin of each kind, hurt (so the Mending House has work); side 1 contests the first. */
+function takeRuins(g: Game) {
+  const sites = g.entities.filter((e): e is Building => e instanceof Building && !!e.def.capturable && e.key !== 'village').slice(0, 3);
+  sites.forEach((r, i) => {
+    for (let k = 0; k < 3; k++) {
+      const u = g.spawnUnit('melee', 0, g.players[0].faction, r.cx - 3 + k * 1.5, r.cz + r.size + 1.5);
+      u.hp = Math.ceil(u.maxHp / 3);
+    }
+    if (i === 0) for (let k = 0; k < 2; k++) g.spawnUnit('melee', 1, g.players[1].faction, r.cx - 2 + k * 1.5, r.cz - r.size - 1.5);
+  });
 }
