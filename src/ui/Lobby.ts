@@ -166,9 +166,9 @@ export class Lobby {
       ? `Watching (${s.observers.length} of ${MAX_OBSERVERS}): ${s.observers.map((o) => (o.peer === s.self ? `${o.name} (you)` : o.name)).join(', ')}`
       : `Up to ${MAX_OBSERVERS} may watch`;
     this.$('[data-a=watch]').textContent = s.watching ? 'Take a seat' : 'Watch instead';
-    // the map the seats call for, with the host's layout
+    // the host's map if it holds the seats, else the one they call for, with the host's layout
     const n = s.seats.length;
-    const map = mapFor(Math.max(2, n));
+    const map = mapFor(Math.max(2, n), s.map);
     this.$('.fe-maptitle').textContent = map.name;
     this.$('.fe-cap').textContent = map.blurb;
     this.$('.fe-layout b').textContent = `#${s.layout}`;
@@ -176,7 +176,7 @@ export class Lobby {
     const key = `${map.id}:${n}:${s.layout}`;
     if (key !== this.mapKey) {
       this.mapKey = key;
-      const m = mapLayout(s.layout, Math.max(2, n));
+      const m = mapLayout(s.layout, Math.max(2, n), map.id);
       this.starts = m.starts;
       this.mapBase = valeBase(m);
     }

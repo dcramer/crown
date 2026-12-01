@@ -239,12 +239,7 @@ knight's horse was 26 px long. People stood as tall as trees and nearly a third 
   - up to five rows of bare haft from long weapons (`trimShaft`).
 
   The longbow is 13 rows. Heads stay big, so units still read at 1×.
-- **Mounts, siege, dragons and sheep.** `shrink34()` in `mw.ts` takes the full-size frame to three-quarter size:
-  - it strips the silhouette ink, drops every fourth row and column, then draws the ink back on;
-  - mounted units are drawn on the full doll and then shrunk, so the rider shrinks with the horse;
-  - the sheep drop a different row phase so their legs survive.
-
-  Ships and the scouts keep their size.
+- **Mounts, siege, dragons and sheep.** These used to be shrunk to three-quarter size (`shrink34()`, now removed). Every unit now stands at its full drawn size: the user chose to grow units a step because, shrunk, they were too small beside the buildings to tell apart. Champions are grown a further four thirds (`grow()` in `mwUnits.ts`).
 - **Trees.** New stamps in `src/pixel/trees.ts` are 26–28 px tall with crowns 18–22 px wide. They are not in the game yet (see Handoff).
 - **Buildings.** Unchanged: next to a 12 px man, a 2×2 farm (32 px) and a 4×4 hall (64 px) now read as buildings people live in. No bump needed.
 - **Props.** Bushes are 6–7 px (half a man), boulders and stumps smaller. Run through `gradeStamp()` they sit in the land.
@@ -290,7 +285,7 @@ blood, fire, magic), everything worn, no toy shapes. This is done on top of `mai
 
   Bright foliage no longer counts as a "glow" to keep.
 - **Units:**
-  - **Proportions.** Every figure is drawn on the full doll (about three heads tall) and shrunk whole to three-quarter size, so soldiers are lean and armoured instead of big-headed toys. Interior ink (eyes, visors, belts) survives the shrink.
+  - **Proportions.** Every figure is drawn on the full doll (about three heads tall) and shown at that size, so soldiers are lean and armoured instead of big-headed toys.
   - **Materials** (`doll.ts`): dull steel with a bright edge, weathered skin, undyed wool, tarnished brass, darker leather and fur. Orc skin is a sickly yellow-brown that stays out of the grade's foliage band.
   - **Lift.** Unit sprites are drawn 16% brighter before the grade, so armies read off the dark ground.
 - **Buildings** (`weather.ts`, applied to every building and neutral site):

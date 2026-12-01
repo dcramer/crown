@@ -19,7 +19,7 @@ Useful URLs on any server:
 | URL | What |
 |---|---|
 | `/` | Home: the match setup (seats, map, Start; an open seat opens an online room), a live battle behind it |
-| `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
+| `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs; `&map=winter` for another map, ids in `src/world/maps.ts`) |
 | `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
 | `/?audio=1` | Audio lab: every sound, call, score layer, ambience bed and battle to play by ear, metered offline against its loudness target (`tools/audio-mix.mjs` prints the same table; see `docs/AUDIO.md`) |
@@ -89,7 +89,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/core/Well.ts` | Wellwrought-only mechanics (the power grid, mending wrought, Overcharge, Ashlar) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
-| `src/world/` | `maps.ts` (the maps and the players each holds), `mapgen.ts` (the 256×256 Sundered Vale, two sides, with seeded layouts), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/world/` | `maps.ts` (the maps, the players each holds and its terrain theme), `duel.ts` (the two-sided generator: a 1v1 map is a `DuelSpec`), `mapgen.ts` (the Sundered Vale's spec), `winterfold.ts` (the Winterfold's), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
 | `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup) |
@@ -104,7 +104,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 - **Game design:** `docs/DESIGN-v2.md` is the current direction: Red Alert pace and asymmetry with Supreme Commander scale. It records the user's decisions: workers keep building; factions are asymmetric with no traditional superweapons; map twists; 20–35-minute games; a third faction (the Thornwild). `docs/DESIGN.md` records v1 and what was built from it.
 - **Art direction:** `docs/ART-DIRECTION.md` (grim, muted; saturation only for team colour, blood, fire and magic). Open issues are in `docs/ART-AUDIT.md`.
 - **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*, and openly an RTS parody (`docs/PARODY.md`: mock tropes with our own names, never another game's). Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.
-- **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`.
+- **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`, `docs/MAPS.md` (the maps, how one is built, and the plan for more).
 
 ## Don'ts
 

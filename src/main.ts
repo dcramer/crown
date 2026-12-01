@@ -22,6 +22,7 @@ import { loadMW } from './pixel/mw';
 import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
+import { mapById } from './world/maps';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -212,6 +213,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
         p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
         // the layout the home screen showed is the one the room plays
         if (p.layout) session.setLayout(p.layout);
+        if (p.map) session.setMap(p.map);
         return;
       }
       render(s);
@@ -236,6 +238,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       online: true,
       seed: s.seed,
       layout: s.layout,
+      map: s.map,
       localTeam: session.team,
     };
     void show({ to: 'play', opts, session });
@@ -268,7 +271,8 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate') } } : { to: 'title' });
+  const map = mapById(params.get('map') ?? undefined)?.id;
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }
