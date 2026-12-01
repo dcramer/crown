@@ -1150,16 +1150,20 @@ function researchDesc(k: ResearchKey) {
 }
 
 function buildingDesc(k: BuildingKey, f: Faction) {
+  // numbers come from the data, so the text can't drift from the balance
+  const mw = buildingDef(f, 'mineworks'),
+    lw = buildingDef(f, 'leywell');
+  const tax = buildingDef(f, 'hall').tax ?? 0;
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four soldiers (+4 supply).',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
-    leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
+    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
+    leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
-    hall: 'Seat of power: levies 6 gold a second in tolls. Trains workers.',
+    hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
     lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
@@ -1178,7 +1182,7 @@ function buildingDesc(k: BuildingKey, f: Faction) {
   };
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
-      hall: 'Seat of the wood: levies 6 gold a second. Trains Seedtenders and the Green Warden.',
+      hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
       farm: 'Feeds four.',
     };

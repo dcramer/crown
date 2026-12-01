@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import type { WarTable } from './WarTable';
-import { BUILDINGS, BUILDING_NAMES, UNITS, unitName, type BuildingKey, type Faction } from '../core/defs';
+import { isSeat, BUILDINGS, BUILDING_NAMES, UNITS, unitName, type BuildingKey, type Faction } from '../core/defs';
 import { Building } from '../entities/Building';
 import { N, TILE } from '../world/GameMap';
 import { Unit } from '../entities/Unit';
@@ -335,7 +335,7 @@ export class Tutorial {
     return this.game.players[this.game.localTeam];
   }
   private get hall() {
-    return this.me.buildings.find((b) => b.key === 'hall' || b.key === 'keep' || b.key === 'castle') ?? this.me.buildings[0];
+    return this.me.buildings.find((b) => isSeat(b.key)) ?? this.me.buildings[0];
   }
   get step(): Step | null {
     return this.steps[this.index] ?? null;

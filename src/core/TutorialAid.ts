@@ -1,3 +1,4 @@
+import { isSeat } from './defs';
 /**
  * The help the guided first game gives the player, as simulation: topping up the treasury, a few
  * veterans for the lair, a crumbling lair, an early dusk. `src/ui/Tutorial.ts` asks for each through a
@@ -21,7 +22,7 @@ export function tutorialAid(g: Game, team: Team, a: TutorialAid, n = 0, b?: numb
       return;
     case 'veterans': {
       // three riders and three foot soldiers ride out from the hall toward the lair
-      const hall = p.buildings.find((x) => !x.dead && (x.key === 'hall' || x.key === 'keep' || x.key === 'castle'));
+      const hall = p.buildings.find((x) => !x.dead && isSeat(x.key));
       if (!hall) return;
       const lair = b === undefined ? null : g.entityById(b);
       const toward = lair ? lair.pos : new THREE.Vector3(hall.cx, 0, hall.cz - 20);
