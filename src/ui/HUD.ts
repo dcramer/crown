@@ -464,9 +464,12 @@ export class HUD {
         )
           .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
           .join('')}</div>
-        <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
-          .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam)}"/><b>${n}</b></span>`)
-          .join('')}</div></div>`;
+        ${(() => {
+          // one row always: big icons for a small army, compact ones once it has many kinds
+          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>));
+          const compact = kinds.length > 5;
+          return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`).join('')}</div>`;
+        })()}</div>`;
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);

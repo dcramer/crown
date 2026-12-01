@@ -426,10 +426,10 @@ canvas.cur-build {
 }
 .army {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-content: center;
-  max-height: 100%;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
   overflow: hidden;
 }
 .army > span {
@@ -446,6 +446,14 @@ canvas.cur-build {
   width: 64px;
   height: 64px;
   image-rendering: pixelated;
+}
+.army.compact {
+  gap: 6px;
+}
+.army.compact > span > img {
+  /* the 32×32 icon at 1× */
+  width: 32px;
+  height: 32px;
 }
 .army b {
   font-weight: normal;
@@ -1205,9 +1213,13 @@ canvas.cur-build {
 .keyart .ka-hall {
   width: auto;
   height: 62vh;
+  /* the seat recedes into the dark so its champion reads in front of it */
+  filter: brightness(0.55) saturate(0.75) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
 }
 .keyart .ka-champ {
   z-index: 1;
+  /* a dark halo cut round the champion, so it stands clear of the busy hall behind */
+  filter: drop-shadow(3px 0 0 #0c0a08) drop-shadow(-3px 0 0 #0c0a08) drop-shadow(0 3px 0 #0c0a08) drop-shadow(0 -3px 0 #0c0a08) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
   width: auto;
   height: 26vh;
 }
