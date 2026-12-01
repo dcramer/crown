@@ -72,9 +72,10 @@ export const PALE_HAND: FigureSpec = {
   head: {
     // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
     // archer, singer and soldier, the five were one figure in a blind test)
-    down: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
-    up: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
-    side: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhqq.', '.hhhhqe.', '..hhqq..'),
+    // (the brim two pixels past the hood each side and in pale ice: narrow and in frost-violet, it was lost)
+    down: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hqqqqh..', '..heqqeh..', '...hqqh...'),
+    up: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
+    side: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhqq..', '..hhhhqe..', '...hhqq...'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
@@ -91,9 +92,9 @@ export const FROSTBITTEN: FigureSpec = {
   mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: GLOW },
   head: {
     // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
-    down: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
-    up: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(3, 6, '..ii....', '.iiii...', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
+    down: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
+    up: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
     down: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),

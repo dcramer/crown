@@ -221,8 +221,9 @@ const BALLOON = [
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
 // band round its middle, and a brass spyglass poking out of the basket
+// (mostly pale canvas, the darker cloths as patches: all mid grey and brown, it read as a boulder)
 const SPYGLASS = [
-  ['.....kkkkkk.....', '...kkcCCcchkk...', '..kcCCcchhhhck..', '.kcCCcchhhhccCk.', 'kccCcchhhhcccCCk', 'kTTTTTTTTTTTTTTk', 'kccCCccccCCchhck', '.kcCCccccCCchhk.', '..kcccCCccccck..', '...kkccCCcckk...', '.....kccccck....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkwCCwwhkk...', '..kwCCwwhhhhwk..', '.kwCCwwhhhhwwCk.', 'kwwCwwhhhhwwwCCk', 'kTTTTTTTTTTTTTTk', 'kwwCCwwwwCCwhhwk', '.kwCCwwwwCCwhhk.', '..kwwwCCwwwwwk..', '...kkwwCCwwkk...', '.....kwwwwwk....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns

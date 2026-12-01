@@ -42,7 +42,9 @@ const KIND: Partial<Record<Faction, Kind>> = {
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
   // every side it has flown for (PATCHES)
-  coin: { style: 'leather', body: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], wing: [0x2a2824, 0x403c34, 0x5a5448, 0x766e5e], head: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], beak: R.bone, belly: [0x988e78, 0xb0a68e] },
+  // a slate-blue hired beast over darker wings (in one grey-brown, body and wings were a muddy tangle, and
+  // every other people's flyer is tan, rust, green or violet)
+  coin: { style: 'leather', body: [0x343c44, 0x4e5862, 0x6c7884, 0x8c98a4], wing: [0x22262c, 0x343a42, 0x4a525c, 0x646e78], head: [0x343c44, 0x4e5862, 0x6c7884, 0x8c98a4], beak: R.bone, belly: [0x9ca4ac, 0xbcc2c8] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   // the Rime Wraith: no mount, a frost spirit (see wraith()): bone-white robe, frost-violet sleeves, ice talons
   // and icicle crown (head), and a black hollow where the face should be
