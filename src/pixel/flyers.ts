@@ -3,8 +3,8 @@
  * the walk frames (the art pack's dragons read as lumps with folded wings at this size). One body
  * plan, told apart by wing, head and tail: the Lionguard's grey hawk (splayed primaries, a hooked
  * beak, a fanned tail), the Tuskborn's drake (scalloped bat wings, a long horned neck, a barbed tail),
- * the Thornwild's moth (two-tone rounded wings with eye-spots, raised in a V side on), and the
- * Rimebound's frost drake.
+ * the Thornwild's moth (two-tone rounded wings with eye-spots, raised in a V side on), the
+ * Wellwrought's Kite Engine (a canvas diamond on bronze spars, see kite()), and the Rimebound's frost drake.
  *
  * Drawn on a 32px cell like the other mounts, ink-outlined, then shrunk to three-quarters with the
  * rest (mwUnits.ts). Team colour is the saddle cloth, the rider's plume and a patch on the wing.
@@ -17,13 +17,15 @@ import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
   // bark-brown wings and a dark mossy body: in olive it sat on the olive grass and vanished
   wild: { style: 'moth', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2e2418, 0x463626, 0x5e4a34, 0x786048], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
+  // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
+  well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
@@ -250,6 +252,56 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   return p;
 }
 
+/**
+ * The Kite Engine: a diamond of canvas on two crossed spars, a team ribbon streaming from the tail and
+ * the pilot slung under the crossing. Head-on (or from behind) the full diamond; side on, foreshortened
+ * and leaning into the wind. The beat ripples the ribbon and lifts the kite a pixel.
+ */
+function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix {
+  const p = new Pix(C, C);
+  const lift = [0, -1, 0, 1][beat];
+  const side = view === 'side';
+  // top, right, bottom, left points of the diamond, and the spar crossing
+  const T: [number, number] = side ? [19, 3 + lift] : [16, 2 + lift];
+  const Rt: [number, number] = side ? [24, 11 + lift] : [28, 10 + lift];
+  const B: [number, number] = side ? [13, 22 + lift] : [16, 22 + lift];
+  const L: [number, number] = side ? [9, 10 + lift] : [4, 10 + lift];
+  const X: [number, number] = side ? [17, 10 + lift] : [16, 10 + lift];
+  // the team ribbon first, behind the canvas: a wave of bows down and back from the tail
+  const wave = [0, 1, 0, -1];
+  for (let i = 0; i < 5; i++) {
+    const y = B[1] + 1 + i;
+    const x = B[0] - (side ? i + 1 : 0) + wave[(i + beat) % 4];
+    if (y >= C - 1) break;
+    p.set(x, y, R.team[2]);
+    if (i % 2) p.set(x + 1, y, R.team[1]);
+  }
+  // four canvas panels in two tones, lit top-left
+  p.poly([T, X, L], k.wing[back ? 1 : 3]);
+  p.poly([T, Rt, X], k.wing[2]);
+  p.poly([L, X, B], k.wing[1]);
+  p.poly([X, Rt, B], k.wing[back ? 2 : 0]);
+  // a team-dyed band across the upper panels, so the side reads from above
+  p.line(Math.round((T[0] + L[0]) / 2), Math.round((T[1] + L[1]) / 2), Math.round((T[0] + Rt[0]) / 2), Math.round((T[1] + Rt[1]) / 2), R.team[2]);
+  // the spars in bronze, and a bronze rim along the leading edges
+  p.line(T[0], T[1], B[0], B[1], k.body[2]);
+  p.line(L[0], L[1], Rt[0], Rt[1], k.body[1]);
+  p.line(T[0], T[1], L[0], L[1], k.body[3]);
+  p.line(T[0], T[1], Rt[0], Rt[1], k.body[2]);
+  // the pilot slung under the crossing on a short line: a bronze cap over a team chest
+  if (!back) {
+    const px = X[0] + (side ? 1 : 0),
+      py = X[1] + 3;
+    p.line(X[0], X[1], px, py - 1, k.body[0]);
+    p.rect(px - 1, py, 3, 2, k.body[2]);
+    p.set(px - 1, py, k.body[3]);
+    p.rect(px - 1, py + 2, 3, 2, R.team[2]);
+    p.set(px, py + 4, k.body[1]);
+  }
+  p.outline(INK);
+  return p;
+}
+
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
@@ -274,7 +326,8 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
-      const p = D === 'down' || D === 'up' ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      const ud = D === 'down' || D === 'up';
+      const p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);
