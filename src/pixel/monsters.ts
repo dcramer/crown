@@ -703,7 +703,8 @@ const WOOD_MATS: Mats = {
   // (a step lighter: at the closer zoom the Stoneroot's bulk sat at black, a dark slab with no material)
   r: [0x3a2e22, 0x564636, 0x74624c, 0x927e64], // bark
   m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
-  l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // leaves
+  // (a step lighter, near the map's own broadleaf crowns: darker, the Woken Oak's canopy was a black hole)
+  l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
   g: [0x4e4e4a, 0x6a6a64, 0x86867e, 0xa4a49a], // stone
   t: R.team,
