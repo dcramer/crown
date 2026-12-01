@@ -15,8 +15,10 @@ import { Pix, hash2, isTeam } from './Pix';
 import { heroFor } from './hero';
 import { WILD_HERO } from './hero/wild';
 import { RIME_HERO } from './hero/rime';
+import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { HEARTH_DARK } from './hero/horn';
+import { FLAME } from './hero/gags';
 import { bayer } from './palette';
 import { PPU } from '../render/Renderer';
 
@@ -50,7 +52,7 @@ const WARM = 1,
   HEARTH = 4,
   WISP = 5;
 /** The hero art's lamplight (also its gold, told apart by shape below), its pale window glint, the Thornwild's hearth. */
-const LAMP = new Set([0xe8c560, 0xfff0b0, 0xe0a048]);
+const LAMP = new Set<number>([0xe8c560, 0xfff0b0, 0xe0a048, ...FLAME]);
 /** Bone white is a flame's or forge's core only where it touches lamplight. */
 const CORE = 0xf4f4f4;
 /** The Thornwild's wisp-lantern glass, wild and team-painted (hero/wild.ts wisp()). */
@@ -73,7 +75,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 /** The building's art before weathering, where its lamplight is still lamplight. */
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall' || k === 'oilpatch') return null;
-  const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : undefined;
+  const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   if (k === 'farm') return farmSprite(f, links);
   return heroFor(f, k)?.draw() ?? null;
@@ -154,7 +156,8 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
       bw = x1 - x0 + 1,
       bh = y1 - y0 + 1;
     // gold trim is the same colour as lamplight: a window is a filled block, a forge or flame has a white core
-    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5)) continue;
+    // (and window-sized: ripe wheat and haystacks share the colour, and glowed like lamps at night)
+    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5 || n > 14 || bw > 5 || bh > 6)) continue;
     if (kind === PANE && (n < 4 || hash2(x0, y0, k.length) > 0.6)) continue;
     if (kind === MAGIC && n < 2) continue;
     if (kind === WISP && n > 9) continue;

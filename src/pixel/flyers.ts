@@ -1,11 +1,13 @@
 /**
  * The air units, drawn procedurally: a winged mount with a rider, wings spread and beating through
  * the walk frames (the art pack's dragons read as lumps with folded wings at this size). One body
- * plan for every faction, told apart by colour and head: the Lionguard's grey hawk with a hooked
- * beak, the Tuskborn's ember-bellied drake, the Thornwild's moss drake, the Rimebound's frost drake.
+ * plan, told apart by wing, head and tail: the Lionguard's grey hawk (splayed primaries, a hooked
+ * beak, a fanned tail), the Tuskborn's drake (scalloped bat wings, a long horned neck, a barbed tail),
+ * the Thornwild's moth (two-tone rounded wings with eye-spots, raised in a V side on), the
+ * Wellwrought's Kite Engine (a canvas diamond on bronze spars, see kite()), and the Rimebound's frost drake.
  *
  * Drawn on a 32px cell like the other mounts, ink-outlined, then shrunk to three-quarters with the
- * rest (mwUnits.ts). Team colour is the saddle cloth and the rider's plume, in the doll team ramp.
+ * rest (mwUnits.ts). Team colour is the saddle cloth, the rider's plume and a patch on the wing.
  */
 import type { Faction } from '../core/defs';
 import { Pix } from './Pix';
@@ -15,15 +17,24 @@ import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[] };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c] },
-  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040] },
-  wild: { body: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], wing: [0x24301e, 0x34442a, 0x4a5c38, 0x627448], head: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], beak: R.bone, belly: [0x6a7c50, 0x8a9a62] },
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
+  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
+  // bark-brown wings and a dark mossy body: in olive it sat on the olive grass and vanished
+  wild: { style: 'moth', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2e2418, 0x463626, 0x5e4a34, 0x786048], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
+  // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
+  well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
+  // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
+  // every side it has flown for (PATCHES)
+  coin: { style: 'leather', body: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], wing: [0x2a2824, 0x403c34, 0x5a5448, 0x766e5e], head: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], beak: R.bone, belly: [0x988e78, 0xb0a68e] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
+
+/** Old sides' cloth on a sellsword drake's saddle, muted (ochre, slate, moss), never a live team's colour. */
+const PATCHES = [0x8a7434, 0x56606a, 0x4e5a3a];
 
 /** Wing tip height (relative to the back) for a beat phase 0..3: raised, level, swept down, level. */
 const BEAT = [-12, -5, 7, -4];
@@ -31,11 +42,75 @@ const BEAT = [-12, -5, 7, -4];
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
   const w = dark ? k.wing.map((c) => c) : k.wing;
-  const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 2 : -2)];
+  // the moth: two pairs of rounded wings, fore and hind, not a pointed blade
+  if (k.style === 'moth') {
+    const fx = Math.round((root[0] + tip[0]) / 2),
+      fy = Math.round((root[1] + tip[1]) / 2);
+    const rx = Math.max(3, Math.abs(tip[0] - root[0]) / 2 + 1),
+      ry = Math.min(5, Math.max(2.5, Math.abs(tip[1] - root[1]) / 2 + 1.5));
+    // the hind pair dark and low, the fore pair lit with a pale eye-spot: two tones, so it is two wings
+    p.ellipse(Math.round((root[0] + back[0]) / 2), Math.round((root[1] + back[1]) / 2) + 2, rx * 0.65, ry * 0.75, w[0]);
+    p.ellipse(fx, fy, rx, ry, dark ? w[1] : w[2]);
+    if (!dark) {
+      p.ellipse(fx, fy - 1, rx - 1, ry - 1.5, w[3]);
+      p.rect(fx, fy, 2, 2, R.bone[2]);
+      p.set(fx, fy, INK);
+      p.set(Math.round((root[0] + fx) / 2), Math.round((root[1] + fy) / 2) + 1, R.team[2]);
+    }
+    return;
+  }
+  // the drake: a bat's wing, dark membrane between pale finger spars, the trailing edge cut into deep
+  // scallops between the finger tips (a straight edge read as the hawk's blade in another colour)
+  if (k.style === 'leather') {
+    const L = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const out = (q: [number, number], m: number): [number, number] => [root[0] + (q[0] - root[0]) * m, root[1] + (q[1] - root[1]) * m];
+    const f2 = out(L(tip, back, 0.4), 1.1),
+      f3 = out(L(tip, back, 0.75), 1.05);
+    const dip = (a: [number, number], b: [number, number]) => out(L(a, b, 0.5), 0.62);
+    const edge: [number, number][] = [root, tip, dip(tip, f2), f2, dip(f2, f3), f3, dip(f3, back), back];
+    p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[1] : w[2]);
+    // the leading spar in bone, the fingers a shade of the hide (all in bone they read as bare sticks)
+    for (const f of [f2, f3]) p.line(root[0], root[1], Math.round(f[0]), Math.round(f[1]), dark ? w[2] : w[3]);
+    p.line(root[0], root[1], tip[0], tip[1], dark ? w[3] : R.bone[1]);
+    // a clawed thumb at the wrist
+    if (!dark) p.set(Math.round(L(root, tip, 0.45)[0]), Math.round(L(root, tip, 0.45)[1]) - 1, R.bone[2]);
+    // team colour on the membrane by the body
+    if (!dark) p.poly([root, out(L(root, f2, 0.5), 1), out(L(root, f3, 0.5), 1)].map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), R.team[1]);
+    return;
+  }
+  // the hawk: a long blade ending in three splayed primaries with gaps between them
+  if (k.style === 'feather') {
+    const dx = Math.sign(tip[0] - root[0]) || 1;
+    const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 2 : -2)];
+    const hand: [number, number] = [tip[0] - dx * 4, tip[1] + (tip[1] < root[1] ? 2 : 0)];
+    p.poly([root, hand, mid, back], dark ? w[0] : w[1]);
+    p.line(root[0], root[1], hand[0], hand[1], dark ? w[1] : w[3]);
+    p.line(root[0], root[1] + 1, hand[0], hand[1] + 1, dark ? w[0] : w[2]);
+    // the primaries: three dark fingers fanning from the hand, a pixel apart
+    for (let i = 0; i < 3; i++) p.line(hand[0], hand[1] + i, tip[0] + dx * (i === 0 ? 0 : -i), tip[1] + i * 2, dark ? w[0] : i ? w[0] : w[1]);
+    // barred underwing
+    if (!dark) for (let t = 0.3; t < 0.8; t += 0.25) p.set(Math.round(root[0] + (mid[0] - root[0]) * t), Math.round(root[1] + (mid[1] - root[1]) * t), w[3]);
+    if (!dark) {
+      const bx = Math.round(root[0] + (hand[0] - root[0]) * 0.3),
+        by = Math.round(root[1] + (hand[1] - root[1]) * 0.3);
+      p.line(bx, by + 1, bx + Math.sign(back[0] - root[0]) * 2, by + 3, R.team[2]);
+    }
+    return;
+  }
+  const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 3 : -3)];
   p.poly([root, tip, mid, back], dark ? w[0] : w[1]);
+  // a doubled leading edge, so a wing seen level is still 2px thick (at 1px it flickered to nothing)
   p.line(root[0], root[1], tip[0], tip[1], dark ? w[1] : w[3]);
+  p.line(root[0], root[1] + 1, tip[0], tip[1] + 1, dark ? w[0] : w[2]);
   p.line(root[0], root[1], mid[0], mid[1], w[0]);
   p.line(tip[0], tip[1], mid[0], mid[1], dark ? w[1] : w[2]);
+  // a team band across the inner wing: the side reads from above, not just from the rider's plume
+  if (!dark) {
+    const bx = Math.round(root[0] + (tip[0] - root[0]) * 0.35),
+      by = Math.round(root[1] + (tip[1] - root[1]) * 0.35);
+    p.line(bx, by, bx + Math.sign(back[0] - root[0]) * 2, by + 2, R.team[2]);
+    p.line(bx + 1, by, bx + 1 + Math.sign(back[0] - root[0]) * 2, by + 2, R.team[1]);
+  }
 }
 
 /** Profile, facing right. */
@@ -44,44 +119,97 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   const cy = 18;
   // far wing first, a shade darker
   const t = BEAT[beat];
-  wingPoly(p, [17, cy - 2], [10, cy - 2 + Math.round(t * 0.8)], [13, cy], k, true);
-  // tail
-  p.line(9, cy, 2, cy + 2, k.body[1]);
-  p.line(9, cy + 1, 3, cy + 3, k.body[0]);
-  if (f === 'crown') for (let i = 0; i < 3; i++) p.line(4, cy + 2, 1, cy + i, k.wing[2]);
+  // the moth side on holds its two pairs up in a V over the back (spread level, it read as a brown lump)
+  const moth = k.style === 'moth';
+  const mb = [-2, 0, 2, 0][beat];
+  const mothWing = (near: boolean) => {
+    const m = (pts: [number, number][]): [number, number][] => pts.map(([x, y]) => [near ? x : 32 - x, y < cy - 4 ? y + mb : y]);
+    p.poly(m([[14, cy - 1], [8, cy - 6], [4, cy - 3], [9, cy + 1]]), k.wing[0]);
+    p.poly(m([[15, cy - 2], [12, cy - 13], [8, cy - 15], [4, cy - 12], [8, cy - 5]]), k.wing[near ? 2 : 1]);
+    if (!near) return;
+    p.poly(m([[13, cy - 4], [11, cy - 12], [8, cy - 13], [6, cy - 11], [9, cy - 6]]), k.wing[3]);
+    p.rect(8, cy - 11 + mb, 2, 2, R.bone[2]);
+    p.set(8, cy - 11 + mb, INK);
+    p.set(12, cy - 5, R.team[2]);
+  };
+  if (moth) mothWing(false);
+  else wingPoly(p, [17, cy - 2], [10, cy - 2 + Math.round(t * 0.8)], [13, cy], k, true);
+  // tail: the hawk's fan, the drake's long barbed lash, the moth's stub of abdomen
+  if (k.style === 'feather') {
+    for (let i = 0; i < 3; i++) p.line(9, cy + 1, 2, cy - 1 + i * 2, k.wing[2 - (i & 1)]);
+  } else if (k.style === 'moth') {
+    p.ellipse(8, cy + 1, 3, 1.8, k.body[1]);
+  } else {
+    p.line(9, cy, 4, cy + 2, k.body[1]);
+    p.line(9, cy + 1, 4, cy + 3, k.body[0]);
+    p.line(4, cy + 2, 1, cy + 1, k.body[1]);
+    p.poly([[0, cy - 1], [3, cy + 1], [0, cy + 3]], R.bone[1]);
+  }
   // body: lit back, pale belly
-  p.ellipse(15, cy, 7, 4, k.body[2]);
+  p.ellipse(15, cy, k.style === 'feather' ? 6 : 7, 4, k.body[2]);
   p.ellipse(15, cy - 2, 6, 1.6, k.body[3]);
   p.ellipse(15, cy + 2.5, 5, 1.3, k.belly[0]);
-  // tucked legs
+  if (k.style === 'feather') for (let x = 12; x <= 18; x += 2) p.set(x, cy + 2, k.belly[1]); // barred breast
+  // tucked legs (talons on the hawk)
   p.rect(13, cy + 3, 1, 2, k.body[0]);
   p.rect(17, cy + 3, 1, 2, k.body[0]);
-  // neck and head, lunging forward on the strike
-  const hx = 25 + lunge,
-    hy = cy - 5 + Math.round(lunge / 2);
-  p.line(20, cy - 1, hx - 1, hy + 1, k.body[2]);
-  p.line(20, cy, hx - 1, hy + 2, k.body[1]);
-  p.ellipse(hx, hy, 2.5, 2, k.head[2]);
-  p.set(hx - 1, hy - 1, k.head[3]);
-  p.set(hx + 1, hy - 1, INK); // eye
-  // beak (hawk) or snout with a bone tooth (drakes)
-  if (f === 'crown') {
-    p.rect(hx + 2, hy, 2, 1, k.beak[1]);
-    p.set(hx + 3, hy + 1, k.beak[0]);
+  if (k.style === 'feather') p.set(18, cy + 5, k.beak[1]);
+  // the head, lunging forward on the strike: the hawk's sits on the shoulders, the drake's rides a long
+  // raised neck, the moth's is a round knob under feathered antennae
+  if (k.style === 'feather') {
+    const hx = 23 + lunge,
+      hy = cy - 3 + Math.round(lunge / 2);
+    p.rect(19, cy - 3, hx - 19, 4, k.body[2]);
+    p.ellipse(hx, hy, 2.5, 2.2, k.head[2]);
+    p.set(hx - 1, hy - 1, k.head[3]);
+    p.set(hx + 1, hy - 1, INK);
+    // a hooked amber beak
+    p.rect(hx + 2, hy - 1, 2, 2, k.beak[1]);
+    p.set(hx + 4, hy, k.beak[1]);
+    p.set(hx + 4, hy + 1, k.beak[0]);
+  } else if (k.style === 'moth') {
+    const hx = 22 + lunge,
+      hy = cy - 1;
+    p.ellipse(hx, hy, 2, 2, k.head[2]);
+    p.set(hx + 1, hy - 1, INK);
+    // (pale, so they read against the far wing behind them)
+    p.line(hx, hy - 2, hx + 3, hy - 6, R.bone[1]);
+    p.line(hx + 1, hy - 2, hx + 5, hy - 5, R.bone[0]);
   } else {
+    const hx = 28 + lunge,
+      hy = cy - 7 + Math.round(lunge / 2);
+    p.line(20, cy - 1, 24, cy - 5, k.body[2]);
+    p.line(20, cy, 25, cy - 4, k.body[1]);
+    p.line(24, cy - 5, hx - 2, hy, k.body[2]);
+    p.line(25, cy - 4, hx - 2, hy + 1, k.body[1]);
+    p.ellipse(hx, hy, 2.5, 1.8, k.head[2]);
+    p.set(hx - 1, hy - 1, k.head[3]);
+    p.set(hx, hy - 1, INK);
     p.rect(hx + 2, hy, 2, 2, k.head[1]);
     p.set(hx + 3, hy + 1, k.beak[1]);
-    // horns back from the brow
-    p.line(hx - 1, hy - 2, hx - 3, hy - 4, R.bone[1]);
+    // horns swept back from the brow
+    p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]);
   }
-  // the rider: a team saddle cloth over the back and a helmed head with a team plume
+  // the rider: a team saddle cloth and a small dark helm with a team plume (a tall pale helm was the
+  // brightest thing on the sprite and read as a spike, not a rider)
   p.rect(13, cy - 4, 5, 2, R.team[2]);
   p.rect(13, cy - 4, 5, 1, R.team[3]);
-  p.rect(14, cy - 8, 3, 4, R.steel[2]);
-  p.set(14, cy - 8, R.steel[3]);
-  p.rect(15, cy - 10, 1, 2, R.team[1]);
+  p.rect(14, cy - 7, 3, 3, R.steel[1]);
+  p.set(14, cy - 7, R.steel[3]);
+  p.set(15, cy - 8, R.team[2]);
   // near wing over the body
-  wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
+  if (moth) mothWing(true);
+  else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
+  // the sellsword's string of old sides' pennants, streaming back from the saddle over the wing
+  if (f === 'coin') {
+    const sway = [0, 1, 0, -1][beat];
+    p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
+    PATCHES.forEach((c, i) => {
+      const x = 10 - i * 3,
+        y = Math.round(cy - 5 - ((13 - x) * (4 - sway)) / 11);
+      p.rect(x - 1, y + 1, 2, 2, c);
+    });
+  }
   p.outline(INK);
   return p;
 }
@@ -92,24 +220,122 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   const cy = 18,
     cx = 16;
   const t = BEAT[beat];
-  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 15, cy - 1 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
+  // tips raised (a dihedral) and the span short of the cell, so a flight in line leaves gaps between wings
+  // (the drake's trailing root sits far out and low, so the membrane has depth to scallop)
+  const lea = k.style === 'leather';
+  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * (lea ? 8 : 5), cy + (lea ? 6 : 3)], k);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
+  // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
   if (back) {
-    // tail trailing down toward the viewer's bottom edge
-    p.line(cx, cy + 5, cx, cy + 9, k.body[1]);
+    if (k.style === 'feather') p.poly([[cx - 4, cy + 10], [cx + 5, cy + 10], [cx, cy + 4]], k.wing[2]); // a fanned tail
+    else if (k.style === 'moth') p.ellipse(cx, cy + 6, 1.5, 2.5, k.body[1]); // the short abdomen
+    else {
+      p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb
+      p.poly([[cx - 2, cy + 9], [cx + 3, cy + 9], [cx, cy + 12]], R.bone[1]);
+    }
+  } else if (k.style === 'feather') {
+    p.ellipse(cx, cy + 5, 2.5, 2, k.head[2]);
+    p.set(cx - 1, cy + 4, INK);
+    p.set(cx + 1, cy + 4, INK);
+    p.rect(cx - 1, cy + 6, 2, 2, k.beak[1]); // a hooked amber beak
+    p.set(cx, cy + 8, k.beak[0]);
+    for (let x = cx - 2; x <= cx + 2; x += 2) p.set(x, cy + 2, k.belly[1]);
+  } else if (k.style === 'moth') {
+    p.ellipse(cx, cy + 5, 2.5, 2, k.head[2]);
+    p.set(cx - 1, cy + 5, INK);
+    p.set(cx + 1, cy + 5, INK);
+    // feathered antennae splayed forward
+    p.line(cx - 1, cy + 6, cx - 4, cy + 9, k.wing[3]);
+    p.line(cx + 1, cy + 6, cx + 4, cy + 9, k.wing[3]);
   } else {
-    p.ellipse(cx, cy - 3, 2.5, 2, k.head[2]);
-    p.set(cx - 1, cy - 3, INK);
-    p.set(cx + 1, cy - 3, INK);
-    p.rect(cx - 1, cy - 1, 2, 1, f === 'crown' ? k.beak[1] : k.head[1]);
+    // a neck reaching forward, a horned head with a bony snout
+    p.rect(cx - 1, cy + 4, 2, 3, k.body[2]);
+    p.ellipse(cx, cy + 8, 2.5, 1.8, k.head[2]);
+    p.set(cx - 1, cy + 7, INK);
+    p.set(cx + 1, cy + 7, INK);
+    p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
+    p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
+    p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
   }
-  // rider: cloth, helm, plume
+  // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
-  p.rect(cx - 1, cy - (back ? 6 : 7), 3, 3, R.steel[2]);
-  p.rect(cx, cy - (back ? 8 : 9), 1, 2, R.team[1]);
+  if (f === 'coin') PATCHES.forEach((c, i) => p.set(cx - 2 + i * 2, cy + (back ? 0 : 2), c));
+  p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
+  p.rect(cx - 1, cy - (back ? 7 : 6), 3, 2, R.steel[1]);
+  p.set(cx - 1, cy - (back ? 7 : 6), R.steel[3]);
+  p.set(cx, cy - (back ? 8 : 7), R.team[2]);
   p.outline(INK);
   return p;
+}
+
+/**
+ * The Kite Engine: a diamond of canvas on two crossed spars, a team ribbon streaming from the tail and
+ * the pilot slung under the crossing. Head-on (or from behind) the full diamond; side on, foreshortened
+ * and leaning into the wind. The beat ripples the ribbon and lifts the kite a pixel.
+ */
+function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix {
+  const p = new Pix(C, C);
+  const lift = [0, -1, 0, 1][beat];
+  const side = view === 'side';
+  // top, right, bottom, left points of the diamond, and the spar crossing
+  const T: [number, number] = side ? [19, 3 + lift] : [16, 2 + lift];
+  const Rt: [number, number] = side ? [24, 11 + lift] : [28, 10 + lift];
+  const B: [number, number] = side ? [13, 22 + lift] : [16, 22 + lift];
+  const L: [number, number] = side ? [9, 10 + lift] : [4, 10 + lift];
+  const X: [number, number] = side ? [17, 10 + lift] : [16, 10 + lift];
+  // the team ribbon first, behind the canvas: a wave of bows down and back from the tail
+  const wave = [0, 1, 0, -1];
+  for (let i = 0; i < 5; i++) {
+    const y = B[1] + 1 + i;
+    const x = B[0] - (side ? i + 1 : 0) + wave[(i + beat) % 4];
+    if (y >= C - 1) break;
+    p.set(x, y, R.team[2]);
+    if (i % 2) p.set(x + 1, y, R.team[1]);
+  }
+  // four canvas panels in two tones, lit top-left
+  p.poly([T, X, L], k.wing[back ? 1 : 3]);
+  p.poly([T, Rt, X], k.wing[2]);
+  p.poly([L, X, B], k.wing[1]);
+  p.poly([X, Rt, B], k.wing[back ? 2 : 0]);
+  // a team-dyed band across the upper panels, so the side reads from above
+  p.line(Math.round((T[0] + L[0]) / 2), Math.round((T[1] + L[1]) / 2), Math.round((T[0] + Rt[0]) / 2), Math.round((T[1] + Rt[1]) / 2), R.team[2]);
+  // the spars in bronze, and a bronze rim along the leading edges
+  p.line(T[0], T[1], B[0], B[1], k.body[2]);
+  p.line(L[0], L[1], Rt[0], Rt[1], k.body[1]);
+  p.line(T[0], T[1], L[0], L[1], k.body[3]);
+  p.line(T[0], T[1], Rt[0], Rt[1], k.body[2]);
+  // the pilot slung under the crossing on a short line: a bronze cap over a team chest
+  if (!back) {
+    const px = X[0] + (side ? 1 : 0),
+      py = X[1] + 3;
+    p.line(X[0], X[1], px, py - 1, k.body[0]);
+    p.rect(px - 1, py, 3, 2, k.body[2]);
+    p.set(px - 1, py, k.body[3]);
+    p.rect(px - 1, py + 2, 3, 2, R.team[2]);
+    p.set(px, py + 4, k.body[1]);
+  }
+  p.outline(INK);
+  return p;
+}
+
+/**
+ * A profile turned a quarter toward the camera (tilt 1: the head dips, nearer) or away (-1: the head
+ * rises), foreshortened a tenth: the three side facings each way were one frame. Sampled from the
+ * destination back, so the shear leaves no holes.
+ */
+function turned(src: Pix, tilt: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sx = Math.round(cx + (x - cx) / 0.9);
+      const sy = y - Math.round((sx - cx) * 0.2 * tilt);
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      const v = src.px[sy * src.w + sx];
+      if (v) out.px[y * src.w + x] = v;
+    }
+  return out;
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
@@ -136,7 +362,10 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
-      const p = D === 'down' || D === 'up' ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      const ud = D === 'down' || D === 'up';
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
+      if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);

@@ -12,6 +12,7 @@ import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { limestone } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 
@@ -149,7 +150,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     return { pix: stage === 'frame' ? halfRaised(full) : full, top: rimed.top };
   }
   // farms are drawn per plot: `links` picks one of three variants
-  const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  const hero = k === 'farm' && f !== 'coin' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
   if (hero && stage !== 'site') {
     let pix = teamed(hero.draw(), team);
     if (stage === 'frame') {
@@ -249,7 +250,8 @@ function bannerPix(f: Faction, team: number): Pix {
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
-  const out = teamed(wallSprite(f, links), team);
+  // the Wellwrought's Coping Wall is the Lionguard's stone run recut in limestone
+  const out = teamed(f === 'well' ? limestone(wallSprite('crown', links)) : wallSprite(f, links), team);
   return stage === 'built' ? out : tint(out, 0.75);
 }
 
@@ -272,7 +274,7 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);

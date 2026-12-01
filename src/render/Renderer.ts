@@ -60,9 +60,13 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
-  /** Night light: one byte per world unit (LIGHT_N²), 0 dark … 255 torchlit. Painted by Weather while it's dark. */
-  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N);
-  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RedFormat, THREE.UnsignedByteType);
+  /**
+   * Light on the ground, two bytes per world unit (LIGHT_N², interleaved): torchlight (0), seen only
+   * in the dark, and firelight (1), which warms the ground by day too. Painted by Weather.
+   */
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 2);
+  /** The light map as a texture (r torchlight, seen only in the dark; g firelight), sampled at xz / WORLD. */
+  readonly lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -182,25 +186,46 @@ export class GameRenderer {
           // (a touch above black: the grim grade already sits low, and armies must still read)
           // moonlight drains colour (eyes lose it in the dark) and lays a cold blue over what's left,
           // deepening shadows rather than lifting them into a flat teal wash
-          // (half the colour stays: at a quarter, meadow, road and stone all went one frosty blue-grey)
-          vec3 moon = pow(mix(vec3(lum), c, 0.5) * vec3(0.5, 0.56, 0.72), vec3(1.15));
+          // moonlight as a gradient map on value, not a flat blue multiply: shadows sink to indigo but
+          // never to black (dark hide and leather crushed there), mids go slate, highlights a cool silver;
+          // a third of each material's own colour rides on top so meadow, road and stone stay apart
+          vec3 grad = lum < 0.5 ? mix(vec3(0.055, 0.05, 0.1), vec3(0.2, 0.235, 0.33), lum * 2.0) : mix(vec3(0.2, 0.235, 0.33), vec3(0.5, 0.52, 0.58), lum * 2.0 - 1.0);
+          vec3 moon = grad * mix(vec3(1.0), c / max(lum, 0.04), 0.35);
+          // warm mid-tones (skin, leather, timber) keep a step more of their light
+          float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
+          moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
-          float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
+          vec2 lightRG = texture2D(uLight, world / ${WORLD.toFixed(1)}).rg;
+          float lit = max(lightRG.r, lightRG.g);
           // (twelve steps, so the dither between them is fine: fewer left a visible screen-door of warm and cold dots)
           lit = clamp(floor(lit * 12.0 + bayer(gl_FragCoord.xy / uPx)) / 12.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
-          vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
+          // (hotter and more orange toward a pool's core: one flat ochre read as a stain, not a fire)
+          vec3 lamp = mix(vec3(lum), c, 0.5) * mix(vec3(1.2, 0.95, 0.66), vec3(1.5, 1.02, 0.56), smoothstep(0.45, 0.95, lit));
           vec3 nightC = mix(moon, lamp, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
-          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.8, 0.0, 1.0));
+          // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
+          // blue team pixels also lift a value step: the moonlit ground is blue too, and steel-blue
+          // sank into it while oxblood stood out
+          // highlights (steel edges, bone, weapon tips, a lit rim) keep most of their day value, so unit
+          // types still read apart at night; foliage never counts as a highlight
+          float hiLite = smoothstep(0.5, 0.7, lum) * (1.0 - leafy * sat);
+          nightC = mix(nightC, mix(vec3(lum), c, 0.6) * 0.75, hiLite * 0.75);
+          float blueTeam = band(g2.x, 0.56, 0.7) * smoothstep(0.24, 0.46, g2.y);
+          // ...and red team pixels more (oxblood is dark: it fell below the moonlit ground and read black)
+          float redTeam = (step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.4, 0.6, g2.y);
+          nightC = mix(nightC, c * vec3(1.06, 1.0, 0.96) * (1.0 + 0.45 * blueTeam + 0.8 * redTeam), clamp(glow * 0.9 + team, 0.0, 1.0));
           c = mix(c, nightC, uNight);
+          // firelight by day: a burning building warms the ground and walls round it, in steps
+          float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
+          c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
           float dusk = 4.0 * uNight * (1.0 - uNight);
           // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
           float dl = dot(c, vec3(0.299, 0.587, 0.114));
-          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.9, 0.9, 1.02), vec3(1.14, 0.98, 0.8), smoothstep(0.08, 0.45, dl));
+          vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.94, 0.84, 1.08), vec3(1.16, 0.96, 0.76), smoothstep(0.08, 0.45, dl));
           c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)

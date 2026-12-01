@@ -1,8 +1,10 @@
 # The Free Companies (`coin`)
 
-Owner: the Free Companies builder session. Status: **base faction playable** (stage 1). Numbers live in `src/core/defs.ts` (`FACTION_UNITS.coin`, `FACTION_BUILDINGS.coin`) and `src/core/Companies.ts` (`BOUNTY`, `RANKS`, `PACK`, `SPELL`).
+Owner: the Free Companies builder session. Status: **playable, with both ultimates** (stage 2). Numbers live in `src/core/defs.ts` (`FACTION_UNITS.coin`, `FACTION_BUILDINGS.coin`) and `src/core/Companies.ts` (`BOUNTY`, `RANKS`, `PACK`, `SPELL`).
 
-**Built so far** (stage 1): bounty, weaker mines and tax, shares with rank pips, Pack Up / Unpack (commands `pack` and `unpack`), hiring the brood, strongboxes +50%, the full roster's stats (Arbalest armour-piercing, Outrider shooting on the move, Powder Cart unlimbering), the Lairbreaker, the Tallyman's three spells, Caltrops, the Watch Wagon, Captain Nell with Double Pay (no levels or items yet), and the AI plan (`src/ai/CompaniesAI.ts`). Sprites are stand-ins from the Lionguard's kit. **Not yet:** Nell's levels, skills and items; the Second Bridge Company; squads; the company's own art.
+**Built so far** (stage 1): bounty, weaker mines and tax, shares with rank pips, Pack Up / Unpack (commands `pack` and `unpack`), hiring the brood, strongboxes +50%, the full roster's stats (Arbalest armour-piercing, Outrider shooting on the move, Powder Cart unlimbering), the Lairbreaker, the Tallyman's three spells, Caltrops, the Watch Wagon, Captain Nell, and the AI plan (`src/ai/CompaniesAI.ts`). Sprites are stand-ins from the Lionguard's kit. 
+
+**Stage 2:** Captain Nell levels 1–10 from kills near her and picks one of two skills at each level (`skill` command; `src/core/Nell.ts`), carries up to three items (`src/core/items.ts`) and comes back to the camp 90 s after she falls; a company's strongboxes and relics become her items. The Second Bridge Company is called in from the Counting House (`callin` command): 2400 gold, once every 6 minutes, announced to every side 30 s ahead (`src/core/announce.ts`). **Not yet:** squads.
 
 > **Sellswords paid by the head: fast, greedy, and gone before you arrive.**
 
@@ -12,7 +14,7 @@ Owner: the Free Companies builder session. Status: **base faction playable** (st
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
 
 - **A chartered society of monster-hunters:** lairbreakers under Orm's charter, every kill witnessed and taxed by a tallyman. Ours are lairbreakers, never "adventurers".
 - **Monster cores:** bounty is paid on **heartstones**, cut out before the body is cold.
@@ -21,7 +23,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **The coin of the awakened:** they are paid in gold and ley crystal both, and argue about the exchange rate.
 - **Dry humour in dark places:** "That troll's worth sixty. Don't let it get away."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Company of Heroes and Red Alert 2** veterancy.
 - **Warcraft III's** levelling hero with items (Nell).
@@ -116,6 +118,17 @@ Its own plan file beside `src/ai/WildAI.ts`:
 - **Palette:** ochre and patched motley, mismatched captured gear, coin sigils on the banners. Faction colour ochre `0xc8802a`, accent leather `0x6a4a2a`.
 - **Silhouettes:** wagons, tents and pennants; everything looks as if it could be packed by sunset.
 - **Voice:** banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge. The player is the **Paymaster**, addressed "boss".
+
+## Balance log
+
+AI vs AI, normal, 24 games per set (`node tools/balance.mjs --games 24 --fa coin,<f> --max 50`, seeds 100–123); a game still going at 50 minutes counts as a timeout. The Companies' wins come first.
+
+| Build | Tuskborn | Lionguard | Thornwild | Wellwrought | Rimebound |
+|---|---|---|---|---|---|
+| Stage 2, bounty 15% (c2cfad0) | 6–9, 9 timeouts | 7–6, 11 | 9–13, 2 | 6–8, 10 | 24–0 (their AI stalled; fixed in 02314c5) |
+| **Now:** bounty 18% (8e122b8) | **8–10, 6** | **11–7, 6** | **9–10, 5** | **13–8, 3** | **11–2, 11** (after 02314c5) |
+
+Close to even against four of five within the noise of 24 games. The Rimebound matchup still leans to the Companies, which their builder is tuning. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
 
 ## Open questions
 

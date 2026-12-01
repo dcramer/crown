@@ -43,8 +43,9 @@ import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
+import { controls, controlsHtml } from './controls';
 
-export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world';
+export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world' | 'controls';
 
 /** Where to open: a section, a people for the per-people sections, and an entry's key. */
 export interface CodexTarget {
@@ -76,6 +77,7 @@ const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: bo
   { id: 'sites', title: 'Sites', blurb: 'Places on the map worth fighting over.' },
   { id: 'vale', title: 'The Vale', blurb: 'The Sundered Vale, by name.' },
   { id: 'world', title: 'The World', blurb: 'The Kiln, the ley, the gods and the Cold.' },
+  { id: 'controls', title: 'Controls', blurb: 'Every key and click a commander needs.' },
 ];
 
 /** The parked navy stays out of the codex until it sails again. */
@@ -141,10 +143,14 @@ function trainedAt(f: Faction, k: UnitKey): BuildingKey | undefined {
   return peopleBuildings(f).find((b) => buildingDef(f, b).trains?.includes(k));
 }
 
+const rides = (f: Faction) => peopleBuildings(f).includes('chapel');
+
 function peopleSpells(f: Faction): SpellKey[] {
   const out = [...FACTION_SPELLS[f]];
-  if (!out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
+  // riders learn their spell at the chapel: a people without one has no rider spell
+  if (rides(f) && !out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
   if (f === 'wild') out.push('awaken');
+  if (f === 'well') out.push('sluice', 'callstorm');
   return out;
 }
 
@@ -152,8 +158,9 @@ function peopleSpells(f: Faction): SpellKey[] {
 function casters(f: Faction, s: SpellKey) {
   const who: string[] = [];
   if (FACTION_SPELLS[f].includes(s)) who.push(link('units', f, 'caster', UNIT_NAMES[f].caster));
-  if (RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
+  if (rides(f) && RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
   if (s === 'awaken') who.push(link('units', f, 'warden', UNIT_NAMES[f].warden));
+  if (s === 'sluice' || s === 'callstorm') who.push(link('units', f, 'councillor', UNIT_NAMES[f].councillor));
   return who.join(', ');
 }
 
@@ -255,6 +262,7 @@ function spellEntry(f: Faction, s: SpellKey): Entry {
         ['Area', d.radius ? `${d.radius} tiles` : undefined],
         ['Target', { unit: 'a unit', enemy: 'an enemy', ally: 'an ally', ground: 'the ground' }[d.target]],
         ['Learned by', d.requires ? link('research', f, d.requires, RESEARCH_NAMES[f][d.requires]) : 'known from the start'],
+        ['Autocast', d.auto ? 'right-click its button to let it cast itself' : undefined],
       ]),
   };
 }
@@ -318,6 +326,8 @@ function entries(section: CodexSection, f: Faction): Entry[] {
       return places().map((p, i) => ({ key: String(i), title: p.name, sub: p.place, body: () => flav(p.flavour) }));
     case 'world':
       return worldSections().map((s, i) => ({ key: String(i), title: s.title, body: () => `<div class="cx-prose">${s.html}</div>` }));
+    case 'controls':
+      return controls().map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
   }
 }
 
@@ -389,7 +399,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     el.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => b.classList.toggle('sel', b.dataset.s === section));
     el.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.classList.toggle('sel', b.dataset.f === faction));
     el.querySelector<HTMLElement>('.cx-peoples')!.classList.toggle('off', !meta.perPeople);
-    el.classList.toggle('prose', section === 'world' || section === 'vale');
+    el.classList.toggle('prose', section === 'world' || section === 'vale' || section === 'controls');
     blurb.textContent = meta.blurb;
     list = entries(section, faction);
     grid.innerHTML = list

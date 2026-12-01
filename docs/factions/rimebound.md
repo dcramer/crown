@@ -1,6 +1,6 @@
 # The Rimebound (`rime`)
 
-Owner: the Rimebound builder session. Status: designed, not built. Numbers here are starting points, written before the pacing pass as the other overrides are; once built, `src/core/defs.ts` holds them.
+Owner: the Rimebound builder session. Status: **built** (first pass, balance in progress; see *As built* below). `src/core/defs.ts` holds the numbers; the design below is the intent.
 
 > **They freeze the map, bleed you slowly, and eat the magic you spend.**
 
@@ -10,7 +10,7 @@ Owner: the Rimebound builder session. Status: designed, not built. Numbers here 
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
 
 - **Outer powers pressing on the world:** the Cold, the Unfired and the Mouths behind the sky-skin (never "astral"). The Rimebound are what happens when a people opens the door from the inside.
 - **Power through a bargain with something greater:** they take no essences. Each rank is something more **given** to the Mouth: warm, frosted, rimed, hollowed, sunless, the Mouth's own. They are named for what they gave.
@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Gods at war with outer things:** Thurl's ley storms are his fight with the Cold, which is why storms burn them.
 - **Dry humour in dark places:** "Your fire is very bright. Thank you."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **StarCraft's Zerg creep** (rime).
 - **They Are Billions** attrition.
@@ -61,7 +61,7 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 | `wearer` (new) | Wearer | An Unfired wearing a dead troll: 500 hp, armour 4, slow. Rime forms under it (radius 2), so they can build forward. |
 | `air`, `scout`, `sapper` | Rime Wraith, White Crow, Cold Seed | Shared stats. |
 
-**Buildings and defences.** Barrow → Deep Barrow → Throne of Rime; Cairn (`farm`: the Mouth feeds them through it); Frost Pit (`mineworks`); Long Hall (`barracks`); Shard Cutter (`mill`); Cold Forge (`smith`); Hound Barrow (`stables`); Choir Stair (`arcane`); Wraith Roost (`aviary`); Maw Pit (`workshop`). No `leywell`, no `chapel`.
+**Buildings and defences.** Barrow → Deep Barrow → Throne of Rime; Cairn (`farm`: the Mouth keeps them through it); Frost Pit (`mineworks`); Long Hall (`barracks`); Shard Cutter (`mill`); Cold Forge (`smith`); Hound Barrow (`stables`); Choir Stair (`arcane`); Wraith Roost (`aviary`); Maw Pit (`workshop`). No `leywell`, no `chapel`.
 - **Rime Spire** (`tower`): spreads rime and fires a chilling bolt at range 6.
 - **Ice Wall** (`wall`): cheap and only buildable on rime; it loses hp in a storm.
 
@@ -102,6 +102,47 @@ Its own plan file beside `src/ai/WildAI.ts`:
 - **Palette:** bone-white and frost-violet, with black hollows where faces should be. Faction colour pale violet `0x8f8ac8`, accent ice `0xe6f0f5`.
 - **Silhouettes:** tall, thin and spiked; hooded figures with icicle crowns. Rime is a blue-white crust on the terrain.
 - **Voice:** quiet and slow, never cruel on purpose ("We are patient." "It is warmer there."). Clicked too often, a Pale Hand says "…" and then, on the tenth click, "We are patient. You are not." Names keep what they had and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names. The player is **the Speaker**.
+
+## As built
+
+Where it lives:
+- **Mechanics:** `src/core/Rime.ts` (the grid, chill and Frozen, the Thinning and favour, storms, Whiteout, the spells, the Hand, the Slap). Tunables are in its `RIME` table.
+- **Hooks:** `Game` (spawn, tick, state hash, deaths, placement, targeting, per-side vision, iced wells, hounds in pairs); `Unit` (chill and Frozen fields, speed, attack rate, `def.spells`); `Entity.damage`; `Building.updateTower`; `Combat.cast`; two commands (`callHand`, `slap`).
+- **AI:** `src/ai/RimeAI.ts`, hooked into `AI.ts` the way `WildAI` is.
+- **Art:** `src/pixel/rimeUnits.ts` and `src/pixel/hero/rime.ts`. The crust on the ground is `src/render/RimeOverlay.ts`, a plane over the terrain fed one texel per tile from the grid, so the terrain painter never repaints for rime.
+- **Shared:** `src/core/announce.ts` (the "seen by all" announcement).
+
+**The grid.** It's a per-tile cover count plus an owner. Each source grows or shrinks one ring of tiles per step, and a walker lays its disc down and leaves a 20 s thaw trail. Nothing scans the whole grid. Perf with 400 units fighting and two Rimebound bases of eight spires each spreading (headless, the dev box under heavy load): **1.2–1.7 ms a step on average**, against 1.7–2.0 ms for Lionguard vs Tuskborn with the same armies. `Rime.tick` itself costs **0.004–0.011 ms a step**.
+
+**Whiteout in the sim.** Nobody picks a target across a cloud's edge, and towers inside fall silent. In lockstep, per-side vision from inside a cloud is clipped to it, and nobody outside sees in unless they have someone inside.
+
+**Where it differs from the design above (balance, 2026-11-30):**
+- **The Thinning has a trickle from the rime itself:** 0.001 aether a second per tile of their rime, on top of spells and deaths on rime. AI foes rarely cast, so spells alone paid about 100 aether in 20 minutes and no level-2 upgrade was ever bought. With the trickle, on seed 4242 at 20 minutes, they draw 1460 aether against the AI (the Lionguard 2780) and 2160 against a foe whose four magi cast whenever they can (the Lionguard 2020). A casting human doesn't run their economy away. Research stays on aether.
+- **Tiers cost gold only:** Deep Barrow 2700 gold, Throne of Rime 4000 gold. The AI's 200-aether keep reserve froze its whole economy.
+- **Whitesinger:** 900 gold + 60 aether.
+- **A ley storm melts rime back to two rings around each standing source, not to nothing.** At one tile every 4 s, a raging storm melted a whole base in under half a minute, then burned everything at home, workers and 45-hp hounds included.
+- **Off rime in a storm they lose 0.5 hp/s, and never below 10 hp.** At 1 hp/s the storm killed most of the roster outright.
+- **Frostbitten speed 1.3** (1.2 in the design), still the slowest infantry.
+- **The Wearer costs 900 gold** and no aether, and it marches with the waves to carry the rime under them.
+- **The Cold Maw comes from the Maw Pit** (`workshop`), with the Wearer, so the Long Hall trains only Frostbitten, Rime Archers and Barrow Hounds. The Maw bites the living for a quarter of what it takes from walls.
+- **Barrow Hounds:** 500 gold a pair, 1 supply each.
+- **Rime Spire:** 750 gold, range 6, a 6/8 chilling bolt every 1.6 s.
+- **Ice Wall:** 40 gold.
+- **The Mouth's Hand's grasp is its blow,** every 5 s at melee reach (the design's 1.5 tiles is about one).
+- **The Slap:** +50% speed for 5 s, 5% hp, every 20 s per unit.
+- **The Rime Wraith** flies on the shared flyer art for now.
+
+**Balance log** (AI vs AI, normal, 24 games a matchup, `tools/balance.mjs --fa rime,<f> --max 50 --seed0 100`):
+
+| Step | vs Lionguard | vs Tuskborn | vs Thornwild | vs Wellwrought | vs Companies |
+|---|---|---|---|---|---|
+| First pass (storms melt to nothing) | 0–23, 1 timeout | | | | |
+| Storms melt to two rings; AI shelters at home | 0–23, 1 | 0–24, 0 | 1–19, 4 | 0–21, 3 | 0–22, 2 |
+| (diagnosis: about 100 aether in 20 min, so no level-2 upgrades; the AI waited to match 90% of a foe it never out-produces, so it never attacked; storm burn killed half its losses) | | | | | |
+| Research in gold, burn 0.5 hp/s to 10 hp, waves at 65% of the foe | 6–7, 11 | 6–11, 7 | | | |
+| **Now:** research back on aether with the rime trickle; Wearers gold-only and in the waves; more Cold Maws | **12–8, 4** | **13–9, 2** | **13–4, 7** | **9–8, 7** | **5–7, 12** |
+
+Each cell is Rimebound–foe, then timeouts. Still open: timeouts run above a quarter against the Thornwild, the Wellwrought and the Companies (both sides turtle on rime and Spillgates; the Companies' camps move), and the Thornwild matchup leans to the Rimebound.
 
 ## Open questions
 

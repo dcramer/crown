@@ -8,6 +8,8 @@
  * W=8); every run is patterned in world-aligned periods that divide 16, so neighbours
  * meet seamlessly in any combination.
  */
+import { flipX } from '../mw';
+import { feedsFour } from './gags';
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
 import { rimeWall } from './rime';
@@ -202,7 +204,9 @@ function cottage(p: Pix, x: number, w: number, roofKind: 'tile' | 'thatch', door
   timber(p, x + 1, F + 5, w - 2, 9, 5);
   sill(p, x + 1, F + 13, w - 2);
   const dx = door === 'left' ? x + 3 : x + w - 9;
-  plankDoor(p, dx, F + 7, 6, 10, roofKind === 'thatch');
+  // (soldier-sized, under a lintel beam: at 6×10 a knight stood as tall as the eaves)
+  plankDoor(p, dx, F + 3, 7, 14, roofKind === 'thatch');
+  p.rect(dx - 1, F + 2, 9, 1, T3);
   box(p, dx - 1, F + 16, 8, 2, S2);
   const wx = door === 'left' ? x + w - 8 : x + 4;
   window(p, wx, F + 7, true, roofKind === 'thatch');
@@ -349,7 +353,7 @@ function crownFarm(v: number): Pix {
     cottage(p, 15, 17, 'thatch', 'right', 2);
     scarecrow(p, 2, F + 7);
     fenceH(p, 0, F + 30, 32);
-  } else {
+  } else if (v === 2) {
     // a thatched cottage centred at the back, haystack beside it; ripe wheat and cabbages in front
     // (two of three slate roofs read as one sprite stamped round the hall)
     haystack(p, 4, F + 11, 9, 9);
@@ -359,8 +363,54 @@ function crownFarm(v: number): Pix {
     cottage(p, 10, 16, 'thatch', 'left', 11);
     scarecrow(p, 2, F + 14);
     fenceH(p, 0, F + 30, 32);
+  } else if (v === 3) {
+    // slate cottage back-right; a fallow plot fenced off on the left, a handcart by its gate
+    tilled(p, 1, F + 4, 14, 24);
+    fenceV(p, 15, F + 3, 28);
+    cottage(p, 16, 15, 'tile', 'left', 3);
+    handcart(p, 18, F + 22);
+    fenceH(p, 0, F + 30, 32);
+  } else if (v === 4) {
+    // thatched cottage back-left, a lean-to barn stacked with hay on the right, cabbages in front
+    cottage(p, 0, 16, 'thatch', 'right', 3);
+    leanTo(p, 17, F + 2, 14);
+    haystack(p, 24, F + 15, 9, 7);
+    field(p, 1, F + 20, 30, 10, 'cabbage', 8);
+    fenceH(p, 0, F + 30, 32);
+  } else {
+    // slate cottage centred, wheat on the left being carted in, a fallow strip on the right
+    field(p, 1, F + 18, 15, 12, 'wheat', 9);
+    tilled(p, 18, F + 19, 13, 10);
+    cottage(p, 8, 17, 'tile', 'right', 12);
+    handcart(p, 1, F + 13);
+    fenceV(p, 16, F + 17, 14);
+    fenceH(p, 0, F + 30, 32);
   }
   return p;
+}
+
+/** A two-wheeled handcart, shafts down, a load of sacks in its bed. */
+function handcart(p: Pix, x: number, y: number) {
+  layer(p, (l) => {
+    l.rect(x, y, 9, 4, T2);
+    l.rect(x, y, 9, 1, T1);
+    l.rect(x + 1, y - 2, 3, 2, S2);
+    l.rect(x + 4, y - 2, 3, 2, S1);
+    l.line(x + 9, y + 2, x + 12, y + 4, T3);
+    l.ellipse(x + 3, y + 5, 2, 2, T3);
+    l.set(x + 3, y + 5, T1);
+  });
+}
+
+/** A lean-to barn: a sloping plank roof on posts against the plot's back fence, open in front. */
+function leanTo(p: Pix, x: number, y: number, w: number) {
+  layer(p, (l) => {
+    l.poly([[x, y + 2], [x + w, y], [x + w, y + 4], [x, y + 6]], T3);
+    l.line(x, y + 2, x + w, y, T2);
+    l.rect(x + 1, y + 6, w - 2, 10, T5);
+    l.rect(x, y + 5, 2, 12, T3);
+    l.rect(x + w - 2, y + 3, 2, 14, T3);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -429,7 +479,7 @@ function hut(p: Pix, x: number, w: number, seed: number) {
   });
   hideDome(p, cx, 2, w / 2, 12, seed);
   layer(p, (l) => l.rect(Math.round(cx) - 2, 2, 4, 2, T5));
-  doorway(p, Math.round(cx) - 3, F + 4, 7, 9);
+  doorway(p, Math.round(cx) - 4, F + 2, 8, 12);
 }
 
 /** Pen floor: trampled earth with droppings and straw, no ink so it sits on the grass. */
@@ -617,7 +667,7 @@ function hornFarm(v: number): Pix {
     hut(p, 14, 18, 7);
     bone(p, 26, F + 22, true);
     stakeFence(p, 0, F + 25, 32, 6);
-  } else {
+  } else if (v === 2) {
     // hut centred, rack on the left; two goats penned in front
     penFloor(p, 0, F + 9, 32, 23, 7);
     hornHay(p, 0, F, 12, 10);
@@ -627,14 +677,45 @@ function hornFarm(v: number): Pix {
     trough(p, 6, F + 23, 8);
     bone(p, 18, F + 13, true);
     stakeFence(p, 0, F + 25, 32, 8);
+  } else if (v === 3) {
+    // hut back-left under a different hide, root plot on the right, a black goat tethered by it
+    penFloor(p, 0, F + 9, 32, 23, 10);
+    tilled(p, 17, F + 12, 14, 12);
+    hut(p, 0, 18, 13);
+    goat(p, 3, F + 15, true, 'black');
+    skullStake(p, 27, F - 3);
+    stakeFence(p, 0, F + 25, 32, 11);
+  } else if (v === 4) {
+    // hut back-right, hay stacked on the left, a white and a black goat sharing the trough
+    penFloor(p, 0, F + 9, 32, 23, 14);
+    hornHay(p, 1, F - 1, 11, 9);
+    hut(p, 14, 18, 17);
+    goat(p, 2, F + 14, false, 'black');
+    goat(p, 15, F + 17, true, 'white');
+    trough(p, 9, F + 24, 9);
+    stakeFence(p, 0, F + 25, 32, 15);
+  } else {
+    // hut centred, the pen empty but for bones and a trough, a skull post at the gate
+    penFloor(p, 0, F + 9, 32, 23, 18);
+    hut(p, 7, 18, 19);
+    stakeFenceV(p, 1, F + 12, 14, 20);
+    trough(p, 18, F + 13, 9);
+    bone(p, 9, F + 20);
+    bone(p, 22, F + 22, true);
+    skullStake(p, 28, F + 6);
+    stakeFence(p, 0, F + 25, 32, 21);
   }
   return p;
 }
 
 /** 32×(32+FARM_TOP) farm art for one of three variants. Reds are team colour. */
 export function farmSprite(f: Faction, variant: number): Pix {
-  const v = mod(variant, 3);
-  return f === 'crown' ? crownFarm(v) : hornFarm(v);
+  // (the Tuskborn draw six plots: with three, a base of goat pens repeated one hut and goat)
+  const p = f === 'crown' ? crownFarm(mod(variant, 6)) : hornFarm(mod(variant, 6));
+  // (PARODY.md: the sign post with four notches: it feeds four)
+  feedsFour(p, 0, FARM_TOP + 29);
+  // variants 6-11 are the same plots mirrored: a base of farms repeated the same few huts
+  return mod(variant, 12) >= 6 ? flipX(p) : p;
 }
 
 // ---------------------------------------------------------------------------

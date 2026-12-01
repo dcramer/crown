@@ -1,7 +1,7 @@
 /*
- * Crown UI. One sheet, by component. The game view is pixel art, so the in-game chrome is too:
- * flat fills, hard 2–3px bevels, a 2px ink outline, the 5×7 pixel font (src/ui/pixelFont.ts) for
- * every in-game word. The title screen keeps Cinzel and Alegreya Sans.
+ * Crown UI. One sheet, by component. The game view is 2× pixel art; the in-game chrome is the same
+ * palette and frame language a pixel scale finer (its art through Scale2x/3x, src/ui/fine.ts), with
+ * real type: Alegreya Sans for words, Cinzel for names and titles, as on the title screen.
  *
  * Layout at the bottom of the screen (1080p): a 156px bar with two raised wings, the minimap on
  * the left and the command card on the right; the info panel fills the bar between them.
@@ -60,25 +60,6 @@ button {
 }
 .hidden {
   display: none !important;
-}
-
-/* pixel-font text: one image per word, drawn at its own size, sitting on the baseline */
-/* the glyph image carries two descender rows below the caps, so its box sits 2px high of the
-   caps' centre: nudge it down so pixel text centres on icons and buttons like real text */
-.pxt {
-  display: inline;
-  white-space: normal;
-  position: relative;
-  top: 2px;
-}
-.pxt img {
-  display: inline-block;
-  vertical-align: -0.35em;
-  width: auto;
-  height: auto;
-  max-width: none;
-  image-rendering: pixelated;
-  pointer-events: none;
 }
 
 /* ==== cursors ============================================================== */
@@ -1024,309 +1005,6 @@ canvas.cur-build {
   margin-top: 16px;
 }
 
-/* ==== title screen ========================================================= */
-.title {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.78) 75%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.6));
-}
-.title > :not(.keyart):not(.foot) {
-  position: relative;
-  z-index: 1;
-}
-.logo {
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: clamp(72px, 10vw, 148px);
-  letter-spacing: 0.12em;
-  line-height: 1;
-  color: #c9a25a;
-  text-transform: uppercase;
-  text-shadow:
-    3px 0 0 #2a1606,
-    -3px 0 0 #2a1606,
-    0 3px 0 #2a1606,
-    0 -3px 0 #2a1606,
-    3px 3px 0 #2a1606,
-    -3px 3px 0 #2a1606,
-    3px -3px 0 #2a1606,
-    -3px -3px 0 #2a1606,
-    0 8px 0 #1a0c02;
-}
-.tagline {
-  margin-top: 14px;
-  font-family: 'Cinzel', serif;
-  font-weight: 600;
-  font-size: 22px;
-  letter-spacing: 0.4em;
-  color: #d8ccb0;
-  text-transform: uppercase;
-  text-shadow:
-    0 2px 0 #000,
-    0 0 10px rgba(0, 0, 0, 0.9);
-}
-/* the setup panel: a dark timber board in an ink border with gold bevels */
-.menu-panel {
-  margin-top: 34px;
-  width: min(880px, 96vw);
-  padding: 22px 26px;
-  background: #17161a;
-  border: 4px solid var(--ink);
-  color: #d8ccb0;
-  font-size: 17px;
-  line-height: 1.35;
-  box-shadow:
-    0 0 0 2px #6e4a1c,
-    inset 3px 3px 0 #8a6e3a,
-    inset -3px -3px 0 #6e4a1c,
-    inset 0 0 0 6px #3a2a1a,
-    0 8px 30px rgba(0, 0, 0, 0.6);
-}
-.factions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-.fcard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-  padding: 12px;
-  text-align: center;
-  cursor: pointer;
-  background: #241a10;
-  border: 3px solid #4a3622;
-  color: #d8c9a8;
-}
-.fcard:hover {
-  border-color: #8a6a3a;
-}
-.fcard.on {
-  background: #3e2e1a;
-  border-color: #8a6e3a;
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.fcard img {
-  flex: none;
-  width: 96px;
-  height: 72px;
-  object-fit: cover;
-  image-rendering: pixelated;
-  background: #1e1610;
-  border: 2px solid #4a3622;
-}
-.fcard h3 {
-  margin: 0 0 4px;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  color: #e0c890;
-}
-.fcard p {
-  margin: 0;
-  font-size: 15px;
-  color: #d8c9a8;
-}
-/* the skirmish's own choices, grouped with the button they feed */
-.skirmish {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  margin-top: 18px;
-}
-.sk-opts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.opts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: #d8c9a8;
-}
-.opts .lbl {
-  width: 6.4em;
-  text-align: right;
-  margin-right: 4px;
-}
-.menu-panel .opts button {
-  padding: 8px 14px;
-}
-/* everything else: one even row, under a rule */
-.menu-actions {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 16px;
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55), inset 0 3px 0 rgba(138, 110, 58, 0.25);
-}
-.menu-actions button {
-  padding: 9px 6px;
-  white-space: nowrap;
-  font-size: 14px;
-}
-.menu-panel button {
-  padding: 9px 18px;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: 'Cinzel', serif;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.05em;
-  background: #2a2016;
-  color: #d8c9a8;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    inset 3px 3px 0 #4e3e2a,
-    inset -3px -3px 0 #16100a;
-}
-.menu-panel button:hover {
-  color: #e0c890;
-}
-.menu-panel .opts button.sel,
-.skirmish .go {
-  background: #5e4420;
-  color: #f0e2c0;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    inset 3px 3px 0 #b8985a,
-    inset -3px -3px 0 #7a5414;
-}
-.skirmish .go:hover {
-  background: #6e5228;
-  color: #f0e2c0;
-}
-.skirmish .go {
-  align-self: stretch;
-  min-width: 170px;
-  padding: 10px 26px;
-  font-size: 21px;
-  line-height: 1.2;
-}
-/* short screens: a smaller title, so the panel and the footer line both fit */
-@media (max-height: 820px) {
-  .logo {
-    font-size: clamp(56px, 13vh, 120px);
-  }
-  .tagline {
-    margin-top: 8px;
-    font-size: 18px;
-  }
-  .menu-panel {
-    margin-top: 18px;
-    padding: 16px 22px;
-  }
-  .fcard {
-    padding: 8px 10px;
-    gap: 6px;
-  }
-  .fcard img {
-    height: 56px;
-  }
-  .fcard p {
-    font-size: 14px;
-  }
-  .skirmish,
-  .menu-actions {
-    margin-top: 12px;
-  }
-  .menu-actions {
-    padding-top: 12px;
-  }
-  .foot {
-    bottom: 6px;
-    font-size: 14px;
-  }
-}
-.foot {
-  position: fixed;
-  bottom: 14px;
-  z-index: 31;
-  font-size: 16px;
-  letter-spacing: 0.02em;
-  color: rgba(240, 225, 190, 0.6);
-}
-.loading {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-  font-family: 'Cinzel', serif;
-  font-size: 22px;
-  letter-spacing: 0.2em;
-  color: var(--gold);
-}
-/* key art: each faction's seat of power with its mounted champion */
-.keyart {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.keyart .side {
-  position: absolute;
-  bottom: 9%;
-  width: 34vw;
-  height: 70vh;
-}
-.keyart .crown {
-  left: 1vw;
-}
-.keyart .horn {
-  right: 1vw;
-}
-.keyart canvas {
-  position: absolute;
-  bottom: 0;
-  image-rendering: pixelated;
-  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-}
-.keyart .ka-hall {
-  width: auto;
-  height: 62vh;
-  /* the seat recedes into the dark so its champion reads in front of it */
-  filter: brightness(0.55) saturate(0.75) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-}
-.keyart .ka-champ {
-  z-index: 1;
-  /* a dark halo cut round the champion, so it stands clear of the busy hall behind */
-  filter: drop-shadow(3px 0 0 #0c0a08) drop-shadow(-3px 0 0 #0c0a08) drop-shadow(0 3px 0 #0c0a08) drop-shadow(0 -3px 0 #0c0a08) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
-  width: auto;
-  height: 26vh;
-}
-.keyart .crown .ka-hall {
-  left: 0;
-}
-.keyart .crown .ka-champ {
-  left: 13vw;
-}
-.keyart .horn .ka-hall {
-  right: 0;
-}
-.keyart .horn .ka-champ {
-  right: 13vw;
-  transform: scaleX(-1);
-}
-
 /* ==== balance sim report =================================================== */
 .sim {
   max-width: 980px;
@@ -1535,7 +1213,7 @@ canvas.cur-build {
   color: var(--gold-hi, #e0c890);
 }
 
-/* ==== tutorial and tips (src/ui/Tutorial.ts) ================================ */
+/* ==== tips (src/ui/Tips.ts) ================================================== */
 /* the shell-dialog card, docked at the right under the top bar instead of covering the field */
 .shell-modal.tut-dock {
   inset: auto;
@@ -1556,14 +1234,6 @@ canvas.cur-build {
   line-height: 1.45;
   font-size: 16px;
 }
-.shell-modal.tut-final {
-  top: 50%;
-  right: 50%;
-  transform: translate(50%, -50%);
-}
-.shell-modal.tut-final .panel {
-  width: 460px;
-}
 .tut-dock h2 {
   margin: 0 0 2px;
   font-family: 'Cinzel', serif;
@@ -1573,31 +1243,6 @@ canvas.cur-build {
 .tut-dock p {
   margin: 0;
 }
-.tut-dock p.tut-dim {
-  opacity: 0.7;
-  font-size: 14px;
-}
-.tut-dock .tut-hint {
-  display: block;
-  margin-top: 6px;
-  font-size: 14px;
-  color: #f0c890;
-}
-.tut-dock b {
-  color: var(--gold-hi, #e0c890);
-  font-weight: 700;
-}
-.tut-dock kbd {
-  display: inline-block;
-  min-width: 18px;
-  margin: 0 1px;
-  padding: 0 4px;
-  font: 700 12px/18px 'Alegreya Sans', sans-serif;
-  text-align: center;
-  color: var(--gold-hi, #e0c890);
-  background: rgba(10, 7, 4, 0.85);
-  box-shadow: 0 0 0 1px var(--gold-lo, #4e3a1c);
-}
 .tut-head {
   display: flex;
   justify-content: space-between;
@@ -1606,59 +1251,6 @@ canvas.cur-build {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold, #a8874a);
-}
-.modal .tut-head button.tut-skipstep {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--dim, #9a8e76);
-}
-.modal .tut-head button.tut-skipstep:hover {
-  color: var(--gold-hi, #e0c890);
-  box-shadow: none;
-}
-.tut-checks {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 15px;
-}
-.tut-checks li::before {
-  content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 8px;
-  vertical-align: 0;
-  box-shadow:
-    0 0 0 2px var(--ink, #0c0906),
-    inset 0 0 0 2px var(--gold-lo, #4e3a1c);
-}
-.tut-checks li.ok {
-  color: var(--dim, #9a8e76);
-  text-decoration: line-through;
-}
-.tut-checks li.ok::before {
-  background: var(--gold-hi, #e0c890);
-}
-.tut-pips {
-  display: flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-.tut-pips i {
-  flex: 1;
-  height: 4px;
-  background: rgba(10, 7, 4, 0.85);
-  box-shadow: 0 0 0 1px var(--ink, #0c0906);
-}
-.tut-pips i.done {
-  background: var(--gold, #a8874a);
-}
-.tut-pips i.now {
-  background: var(--gold-hi, #e0c890);
 }
 .tut-actions {
   display: flex;
@@ -1672,66 +1264,6 @@ canvas.cur-build {
 }
 .tut-dock .tut-actions button.back {
   color: var(--dim, #9a8e76);
-}
-
-/* the arrow over a spot on the field; on the screen edge it turns to point the way */
-.tut-arrow {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 3;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.tut-arrow i {
-  position: absolute;
-  left: -14px;
-  top: -34px;
-  width: 28px;
-  height: 30px;
-  background: #e8c560;
-  clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
-  filter: drop-shadow(0 0 0 #0c0906) drop-shadow(0 2px 0 #0c0906);
-  animation: tut-bob 0.9s ease-in-out infinite alternate;
-}
-.tut-arrow.edge i {
-  top: -30px;
-  animation: none;
-  opacity: 0.85;
-}
-@keyframes tut-bob {
-  to {
-    transform: translateY(-8px);
-  }
-}
-
-/* a command button the tutorial wants pressed */
-.cmd.tut-glow {
-  animation: tut-glow 0.8s ease-in-out infinite alternate;
-}
-@keyframes tut-glow {
-  from {
-    box-shadow:
-      0 0 0 2px var(--ink),
-      0 0 0 3px #e8c560;
-  }
-  to {
-    box-shadow:
-      0 0 0 2px var(--ink),
-      0 0 0 4px #ffe8a0,
-      0 0 14px 4px rgba(255, 220, 120, 0.7);
-  }
-}
-
-/* the main menu points first-timers at the tutorial */
-.menu-actions .tutorial-btn.fresh {
-  color: #f0e2c0;
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 3px #b8985a,
-    inset 3px 3px 0 #4e3e2a,
-    inset -3px -3px 0 #16100a;
 }
 
 /* ==== codex (src/ui/codex.ts) ============================================== */
@@ -2035,144 +1567,7 @@ canvas.cur-build {
   margin-top: 14px;
 }
 
-/* the title screen names its build in a corner, so a screenshot says which build it was.
-   `:not(.keyart)` matches the specificity of the title's own child rule. */
-.title > .build-tag:not(.keyart) {
-  position: fixed;
-  right: 12px;
-  bottom: 10px;
-  z-index: 31;
-  font-size: 12px;
-  color: rgba(240, 225, 190, 0.35);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------------------------------------------------------------- multiplayer: menu panel, lobby, net banner */
-.mp-panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.mp-panel.hidden {
-  display: none;
-}
-.mp-panel span {
-  opacity: 0.75;
-}
-.mp-panel input,
-.lobby input {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 2px var(--gold-lo);
-  padding: 6px 8px;
-}
-.mp-panel input {
-  width: 7em;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-}
-.mp-panel input.bad {
-  box-shadow: inset 0 0 0 2px #d83030;
-}
-.lobby .lobby-panel {
-  min-width: 520px;
-  max-height: 94vh;
-  overflow-y: auto;
-}
-/* rooms of more than four: seats in two columns */
-.lobby .seats.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.lobby .seats.two .seat .facs button {
-  padding: 2px 5px;
-}
-.lobby .sub .code {
-  letter-spacing: 0.2em;
-  color: var(--gold-hi);
-}
-.lobby .sub .bad {
-  color: #ff8a70;
-}
-.lobby .invite {
-  display: flex;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .invite input {
-  flex: 1;
-}
-.lobby .name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .seats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 10px 0;
-}
-.lobby .seat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  background: rgba(0, 0, 0, 0.3);
-}
-.lobby .seat.open {
-  opacity: 0.5;
-}
-.lobby .seat.me {
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
-.lobby .seat i {
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-.lobby .seat .who {
-  flex: 1;
-  text-align: left;
-}
-.lobby .seat small {
-  display: inline;
-  opacity: 0.6;
-  margin-left: 4px;
-  font-size: 0.8em;
-}
-.lobby .seat .facs {
-  display: flex;
-  gap: 4px;
-}
-.lobby .seat .facs button {
-  padding: 2px 8px;
-}
-.lobby .seat select {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
-  padding: 2px 4px;
-}
-.lobby .seat.closed {
-  opacity: 0.35;
-}
-.lobby .seat .facs button.sel {
-  color: var(--gold-hi);
-  box-shadow: inset 0 0 0 2px var(--gold-hi);
-}
-.lobby .row {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
+/* ---------------------------------------------------------------- multiplayer: the net banner (the room wears the War Council's look) */
 .net-banner {
   position: fixed;
   top: 52px;
@@ -2203,12 +1598,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   /* a visible brass thumb: a panel cut off mid-sentence must say that it scrolls */
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
-}
-.lobby .map-line {
-  margin: 4px 0 10px;
-  font-size: 0.9em;
-  opacity: 0.85;
-  text-align: left;
 }
 
 /* ==== field manual fit ======================================================== */
@@ -2253,7 +1642,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 3;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
 }
 /* the console's top edge: the plate's band alone, running the width of the screen */
 .console {
@@ -2269,7 +1658,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   border-color: transparent;
   border-width: 20px 0 0 0;
   border-image-source: var(--hf-plate);
-  border-image-slice: 10;
+  border-image-slice: 20;
   border-image-width: 20px 0 0 0;
   border-image-repeat: repeat;
 }
@@ -2313,7 +1702,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: 0;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side,
 .production {
@@ -2347,7 +1736,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .cmd kbd {
   z-index: 4;
@@ -2390,7 +1779,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .chip:hover {
   box-shadow: none;
@@ -2409,7 +1798,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 1;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side .bar::after {
   inset: -5px;
@@ -2442,7 +1831,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: 34px;
   padding: 0 8px 0 2px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(10, 7, 4, 0.7);
   background-clip: padding-box;
@@ -2505,7 +1894,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .msg {
   padding: 2px 8px 1px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(12, 10, 8, 0.88);
   background-clip: padding-box;
@@ -2527,6 +1916,1292 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   pointer-events: none;
   box-sizing: border-box;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
   image-rendering: pixelated;
+}
+
+/* ==== hud console shoulders and bars (fx-hud) ================================== */
+/* the wings step down into the bar on both sides: one console, no notch of playfield between */
+.shoulder {
+  position: absolute;
+  bottom: calc(var(--hud-h) - 6px);
+  width: 64px;
+  height: calc(var(--wing-h) - var(--hud-h) - 6px);
+  z-index: 1;
+  pointer-events: none;
+  /* the lip follows the steps: gold, then ink, traced by the filter around the clipped plate */
+  filter: drop-shadow(0 -2px 0 var(--gold-hi)) drop-shadow(var(--lip) 0 0 var(--gold)) drop-shadow(0 -2px 0 var(--ink)) drop-shadow(var(--lip) 0 0 var(--ink));
+}
+.shoulder::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--panel-tex, var(--board)) var(--board);
+  background-size: 128px 128px;
+  image-rendering: pixelated;
+}
+.shoulder.l {
+  --lip: 2px;
+  left: calc(var(--wing) - 2px);
+}
+.shoulder.l::before {
+  clip-path: polygon(0 0, 25% 0, 25% 25%, 50% 25%, 50% 50%, 75% 50%, 75% 75%, 100% 75%, 100% 100%, 0 100%);
+}
+.shoulder.r {
+  --lip: -2px;
+  right: calc(var(--wing) - 2px);
+}
+.shoulder.r::before {
+  clip-path: polygon(100% 0, 75% 0, 75% 25%, 50% 25%, 50% 50%, 25% 50%, 25% 75%, 0 75%, 0 100%, 100% 100%);
+}
+/* health reads in tenths: a lit top row, a shaded bottom row, a notch every tenth */
+.who .bar.hp i {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+.who .bar.hp span {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 2px), rgba(8, 6, 4, 0.45) calc(10% - 2px) 10%);
+}
+
+/* ==== front end: the home screen is the match setup (src/ui/title.ts) =========== */
+/* Lengths and type are in --u (the screen as 640×360 units), so words stay crisp at any size; the
+   HUD's plate and slot frames show 1:1; the menu's own pixel art sits at whole pixels, --px.
+   Three shapes of control: the cycler (one slot-framed field, its value between ‹ and ›), the
+   secondary button (the same field, a word), and the one primary button. Two faces: Cinzel small caps
+   for names and labels, Alegreya for prose (italic for flavour) and every digit. */
+.fe {
+  --u: 2px;
+  --px: 1px;
+  --field-h: calc(16 * var(--u));
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  font-size: max(12px, calc(6.2 * var(--u)));
+}
+.fe img,
+.fe canvas {
+  image-rendering: pixelated;
+}
+/* key hints: the HUD's hotkey chip */
+.fe kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin: 0 2px;
+  padding: 0 4px;
+  font: 700 13px/18px 'Alegreya Sans', sans-serif;
+  text-align: center;
+  color: var(--gold-hi);
+  background: #0c0a08;
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    inset 0 -2px 0 #1c1712;
+}
+.fe .lbl {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+}
+/* digits in the text face: Cinzel's 1 and 0 read as I and O */
+.fe .num,
+.fe-layout b {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* the battle stays in view: dark under the words, a light vignette elsewhere */
+.fe-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0, rgba(5, 4, 3, 0.78) calc(190 * var(--u)), rgba(5, 4, 3, 0.2) calc(260 * var(--u))),
+    radial-gradient(ellipse 80% 75% at 55% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ---- the left column: the crown, your people, the small entries */
+.fe-side {
+  position: absolute;
+  left: calc(16 * var(--u));
+  top: calc(12 * var(--u));
+  bottom: calc(12 * var(--u));
+  width: calc(180 * var(--u));
+  display: flex;
+  flex-direction: column;
+}
+.fe-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
+.fe-crest {
+  width: calc(44 * var(--px));
+  height: calc(30 * var(--px));
+}
+.fe .logo {
+  margin: calc(1 * var(--u)) 0 0;
+  line-height: 0;
+}
+.fe-word {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+}
+.fe-word:not([src]) {
+  visibility: hidden;
+}
+.fe-rule {
+  width: calc(128 * var(--px));
+  height: calc(9 * var(--px));
+  margin-top: calc(2 * var(--u));
+}
+.fe .tagline {
+  margin-top: calc(3 * var(--u));
+  font: 600 calc(4.6 * var(--u)) 'Cinzel', serif;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-people {
+  display: flex;
+  gap: calc(8 * var(--u));
+  align-items: flex-start;
+  margin-top: calc(16 * var(--u));
+}
+.fe-banner {
+  flex: none;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+.fe-banner.any {
+  filter: grayscale(1) brightness(0.55);
+}
+.fe-who h3 {
+  margin: calc(2 * var(--u)) 0 calc(3 * var(--u));
+  font: 800 calc(9 * var(--u)) / 1.05 'Cinzel', serif;
+  letter-spacing: 0.03em;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-who .motto {
+  margin: 0 0 calc(3 * var(--u));
+  font-style: italic;
+  color: var(--gold);
+  line-height: 1.25;
+}
+.fe-who .line {
+  margin: 0;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.fe-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: calc(22 * var(--u));
+}
+.fe-more button {
+  position: relative;
+  padding: calc(2 * var(--u)) 0 calc(2 * var(--u)) calc(11 * var(--u));
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  background: none;
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-more button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: calc(9 * var(--px));
+  height: calc(9 * var(--px));
+  margin-top: calc(-4.5 * var(--px));
+  background: var(--pip) center / 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+.fe-more button:focus,
+.fe-more button:hover {
+  color: var(--gold-hi);
+}
+.fe-more button:focus::before {
+  opacity: 1;
+}
+
+/* ---- the war council: a board in the HUD's plate, as tall as what it holds */
+.fe-board {
+  position: absolute;
+  right: calc(16 * var(--u));
+  top: calc(14 * var(--u));
+  width: calc(410 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+  background:
+    linear-gradient(180deg, rgba(14, 11, 8, 0.72), rgba(8, 6, 4, 0.86)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 calc(4 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+.fe-board::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  border: 20px solid transparent;
+  border-image: var(--fe-plate) 20 / 20px repeat;
+  image-rendering: pixelated;
+}
+.fe-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+  padding-bottom: calc(5 * var(--u));
+  margin-bottom: calc(7 * var(--u));
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% 1px no-repeat;
+}
+.fe-head h2 {
+  margin: 0;
+  font: 800 calc(11 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-status {
+  color: var(--dim);
+  font-style: italic;
+}
+.fe-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: calc(12 * var(--u));
+}
+.fe-left {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+/* one field: the HUD's slot round a flat fill. A cycler is this field with its arrows inside; a
+   secondary button is this field with a word; both light (the hot slot) under the hand. */
+.fe-cycle,
+.fe-board .sec,
+.fe-board input {
+  height: var(--field-h);
+  border: 6px solid transparent;
+  border-image: var(--fe-slot) 6 / 6px repeat;
+  background: var(--slot) padding-box;
+  image-rendering: pixelated;
+}
+.fe-cycle {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.fe-cycle button,
+.fe-board .sec {
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+.fe-cycle button {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.fe-cycle .val {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-cycle .prev,
+.fe-cycle .next {
+  flex: none;
+  width: calc(10 * var(--u));
+  font-size: calc(8 * var(--u));
+  color: var(--gold);
+}
+.fe-cycle:hover,
+.fe-cycle:focus-within,
+.fe-board .sec:hover,
+.fe-board .sec:focus,
+.fe-board input:focus {
+  border-image-source: var(--fe-slot-hot);
+  background-color: #2e2318;
+}
+.fe-cycle:focus-within .val,
+.fe-cycle:hover .val,
+.fe-cycle .prev:hover,
+.fe-cycle .next:hover,
+.fe-board .sec:hover,
+.fe-board .sec:focus {
+  color: var(--gold-hi);
+}
+/* a fixed value (your own seat, a map's only count): the same field, quiet, no arrows */
+.fe-cycle.fixed {
+  border-image-source: var(--fe-slot);
+  background-color: rgba(20, 16, 12, 0.6);
+}
+.fe-cycle.fixed .prev,
+.fe-cycle.fixed .next {
+  visibility: hidden;
+}
+.fe-cycle.fixed .val {
+  cursor: default;
+  color: var(--gold-hi);
+}
+.fe-board .sec {
+  padding: 0 calc(7 * var(--u));
+}
+.fe-board .sec:active,
+.fe-cycle button:active {
+  transform: translateY(1px);
+}
+.fe-board input {
+  min-width: 0;
+  padding: 0 calc(3 * var(--u));
+  outline: none;
+  font: 700 max(12px, calc(5.6 * var(--u))) 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+}
+.fe-board input::placeholder {
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: none;
+  font-style: italic;
+  font-weight: 500;
+}
+.fe-board input.bad {
+  border-image: none;
+  border-color: #a83020;
+}
+/* the one primary button */
+.fe-board .go {
+  height: calc(24 * var(--u));
+  min-width: calc(128 * var(--u));
+  border: 6px solid transparent;
+  border-image: var(--fe-slot-hot) 6 / 6px repeat;
+  border-radius: 0;
+  cursor: pointer;
+  outline: none;
+  font: 800 calc(9.5 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f6ead0;
+  background: linear-gradient(180deg, #6e5228 0 50%, #5a4019 50%) padding-box;
+  text-shadow: 0 1px 0 #1a0e02;
+  image-rendering: pixelated;
+}
+.fe-board .go:not([disabled]):hover,
+.fe-board .go:not([disabled]):focus {
+  background: linear-gradient(180deg, #84632f 0 50%, #6c4e1f 50%) padding-box;
+  box-shadow: 0 0 calc(8 * var(--u)) rgba(224, 200, 144, 0.25);
+}
+.fe-board .go:not([disabled]):active {
+  transform: translateY(1px);
+}
+.fe-board .go[disabled] {
+  cursor: default;
+  color: var(--dim);
+  background: var(--slot) padding-box;
+  border-image-source: var(--fe-slot);
+}
+
+/* rows on one grid, so the headers stand over their fields */
+.fe-grid {
+  display: grid;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+.fe-seat,
+.fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(64 * var(--u));
+}
+.fe-mapsel {
+  grid-template-columns: auto 1fr auto calc(48 * var(--u));
+}
+.fe-cols {
+  padding-bottom: calc(1 * var(--u));
+}
+.fe-cols span {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: center;
+}
+.fe-seat[hidden] {
+  display: none;
+}
+.fe-seat .chip {
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+/* the seats sit in a recessed well of the board's own stone, which fills down to the map's foot */
+.fe-well {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  padding: calc(5 * var(--u)) calc(6 * var(--u));
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 30%, rgba(10, 7, 4, 0.2), rgba(10, 7, 4, 0.6)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px var(--gold-lo),
+    0 1px 0 rgba(255, 230, 180, 0.06);
+}
+
+/* a closed seat: its colour and its people and team stand empty */
+.fe-seat.closed .chip,
+.fe-seat.closed .fe-cycle[data-k='f'],
+.fe-seat.closed .fe-cycle[data-k='team'] {
+  visibility: hidden;
+}
+.fe-seat.closed .fe-cycle[data-k='who'] .val {
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* the map: the war table's parchment by lamplight; under the seats, what kind of map it is and its layout */
+.fe-map {
+  margin: 0;
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    0 0 0 2px var(--ink),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+.fe-map canvas {
+  display: block;
+  width: calc(160 * var(--px));
+  height: calc(160 * var(--px));
+  filter: brightness(0.74) sepia(0.2);
+}
+/* the room's map column (src/ui/Lobby.ts): the parchment, its description and layout stacked under it */
+.fe-mapcol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  width: calc(160 * var(--px));
+}
+.fe-mapcol .fe-cap {
+  text-align: center;
+}
+.fe-maptitle {
+  margin: 0;
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+.fe-notes {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+.fe-cap {
+  flex: 1;
+  margin: 0;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.fe-layout {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  color: var(--text);
+}
+
+/* the foot: join a room by its code, and the one big button */
+.fe-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  margin-top: calc(9 * var(--u));
+  padding-top: calc(8 * var(--u));
+  background: linear-gradient(90deg, transparent, var(--gold-lo) 20%, var(--gold-lo) 80%, transparent) top / 100% 1px no-repeat;
+}
+.fe-foot input {
+  width: calc(54 * var(--u));
+}
+.fe-foot .lbl {
+  margin-right: calc(2 * var(--u));
+}
+.fe-foot .start {
+  margin-left: auto;
+}
+
+/* ---- the foot of the screen */
+.fe-keys,
+.fe > .build-tag {
+  position: absolute;
+  color: rgba(216, 204, 176, 0.62);
+  text-shadow: 0 1px 0 #000;
+}
+.fe-keys {
+  right: calc(16 * var(--u));
+  bottom: calc(10 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+/* each word stands clear of its chips and of the next */
+.fe-keys span {
+  margin: 0 10px 0 2px;
+}
+.fe > .build-tag {
+  right: calc(4 * var(--u));
+  bottom: calc(2 * var(--u));
+  font-size: 11px;
+  color: rgba(216, 204, 176, 0.32);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==== hud type and fine layout (fx-hud) ======================================= */
+/* real type, crisp at any scale: Alegreya Sans for reading, Cinzel for names and titles */
+.hud {
+  font: 500 17px / 1.25 'Alegreya Sans', sans-serif;
+  /* Alegreya's default old-style figures sank a 4 and read a 0 as an o */
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.hud .name,
+.hud .modal h2,
+.hud .tut-tip h2 {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hud .name {
+  font-size: 20px;
+}
+.hud .owner {
+  font: 500 15px 'Alegreya Sans', sans-serif;
+  letter-spacing: 0;
+}
+.hud .topbar,
+.hud .stats,
+.hud .army b,
+.hud .chip b {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hud .cmd kbd,
+.hud .status kbd {
+  font: 700 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+.hud .blurb,
+.hud .status .desc {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.bar.hp span {
+  font: 700 14px / 1 'Alegreya Sans', sans-serif;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.sel-side small,
+.prod small {
+  font-size: 15px;
+}
+
+/* one selection, every width: each column keeps its own track (the side column was a fixed 360px
+   that slid over the health bar and stats once the bar narrowed, e.g. at 1280×720) */
+.single {
+  grid-template-columns: 116px minmax(170px, 600px) max-content minmax(150px, 1fr);
+}
+.single > .sel-side {
+  width: min(380px, 100%);
+  min-width: 0;
+}
+.sel-side small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the order in hand large, the queue behind it small, on one baseline */
+.queue {
+  align-items: flex-end;
+  gap: 4px;
+}
+.queue > img.q-next {
+  width: 32px;
+  height: 32px;
+}
+
+/* ==== command shortcut states (fx-hud art for the controls session's classes) ==== */
+/* a spell that casts by itself: a gold frame and slow gilt corners, like an enchanted slot */
+.cmd.auto::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.cmd.auto {
+  box-shadow:
+    inset 0 0 0 2px rgba(224, 196, 122, 0.55),
+    inset 0 0 14px rgba(224, 196, 122, 0.28);
+  animation: cmd-auto 1.6s ease-in-out infinite alternate;
+}
+@keyframes cmd-auto {
+  to {
+    box-shadow:
+      inset 0 0 0 2px rgba(224, 196, 122, 0.85),
+      inset 0 0 18px rgba(224, 196, 122, 0.4);
+  }
+}
+/* the type the card follows in a mixed selection (Tab): its chips lit in gold */
+.chip.active::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.chip.active {
+  background-color: color-mix(in srgb, var(--team-tint) 70%, #6a5424);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 0 0 12px rgba(224, 196, 122, 0.35);
+}
+/* the others step back while one type has the card */
+.multi:has(.chip.active) .chip:not(.active) > img {
+  opacity: 0.6;
+}
+
+/* ==== hud review fixes (fx-hud) ================================================ */
+/* the head line of a group in Alegreya: Cinzel's 1 reads as an I */
+.hud .multi-head {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the queue on one row at every width: the order in hand large while there's room, and on a narrow
+   bar every order small and overlapped like a fanned hand, so all of them can be seen and cancelled */
+.sel-side {
+  container-type: inline-size;
+}
+.queue {
+  flex-wrap: nowrap;
+}
+@container (max-width: 210px) {
+  .queue > img.q-now {
+    width: 32px;
+    height: 32px;
+  }
+  .queue > img + img {
+    margin-left: -10px;
+  }
+  .queue > img:hover {
+    position: relative;
+    z-index: 1;
+  }
+}
+/* hotkey tabs: small plates on the frame's corner, clear of the art */
+.hud .cmd kbd {
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.hud .cmd kbd.punct {
+  font-size: 20px;
+  line-height: 8px;
+  align-items: flex-start;
+}
+/* the count: a plate the numeral sits in */
+.cmd .count {
+  height: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  font: 700 13px / 16px 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+/* the tooltip clears the card wing's rivets */
+.status {
+  bottom: calc(var(--wing-h) + 10px);
+}
+/* ticks on the health bar: fine and faint */
+.who .bar.hp span {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), rgba(8, 6, 4, 0.25) calc(10% - 1px) 10%);
+}
+/* training held for supply: the bar goes amber and the label says why */
+.prog.stalled small {
+  color: #e0a050;
+}
+.prog.stalled .bar {
+  background: var(--gold-lo);
+}
+/* the production list's bars wear the slot frame like every other bar */
+.prod .bar {
+  height: 8px;
+  border: 3px solid transparent;
+  border-image: var(--hf-slot) 6 / 3px repeat;
+  background-clip: padding-box;
+  box-shadow: none;
+}
+
+/* ==== end screen tabs and graphs (src/ui/endGraphs.ts) ========================= */
+/* tabs and panes wear the HUD's slot rim (the frame kit: --hf-slot, --hf-slot-hot) */
+.end-tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.modal .end-tabs button {
+  position: relative;
+  padding: 6px 16px;
+  font: 600 15px / 1.2 'Alegreya Sans', sans-serif;
+  color: var(--dim);
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.end-tabs button::after,
+.end-pane::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+}
+.modal .end-tabs button:hover,
+.modal .end-tabs button[aria-selected='true'] {
+  color: var(--gold-hi);
+  background: #3a2c1c;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.end-tabs button:hover::after,
+.end-tabs button[aria-selected='true']::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.end-pane {
+  position: relative;
+}
+/* the tally's table already sits in a dark well; the graph gets the same, at about its height */
+.end-graph {
+  padding: 12px 14px 10px;
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow: 0 0 0 2px var(--ink);
+  text-align: left;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.eg-plot {
+  position: relative;
+}
+.end-graph canvas {
+  display: block;
+  width: 100%;
+  height: 250px;
+  cursor: crosshair;
+}
+.eg-labels span {
+  position: absolute;
+  font: 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--dim);
+  pointer-events: none;
+}
+.eg-labels .v {
+  transform: translateY(-50%);
+}
+.eg-labels .t {
+  transform: translateX(-50%);
+}
+.eg-tip {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  font: 600 13px / 1.3 'Alegreya Sans', sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(8, 6, 4, 0.92);
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    0 0 0 3px var(--ink);
+}
+.eg-tip b {
+  color: var(--gold-hi);
+}
+.eg-tip em {
+  font-style: normal;
+  color: var(--text);
+}
+.eg-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.eg-head b {
+  font: 600 16px 'Cinzel', serif;
+  color: var(--gold-hi);
+}
+.eg-head span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.eg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: center;
+  font-size: 14px;
+}
+.eg-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* ==== hud panel material (fx-hud) =============================================== */
+/* the info well is the faction's own material (dressed stone, charred planks, bark) under a dark
+   wash that deepens to the edges: a recessed panel of the same stuff as the frame, not a black slab */
+.info {
+  background:
+    radial-gradient(ellipse 70% 90% at 45% 40%, rgba(10, 7, 4, 0.18), rgba(10, 7, 4, 0.62)),
+    var(--panel-tex, none) var(--board);
+  background-size: auto, 128px 128px;
+}
+
+/* ==== settings: interface size, keys (src/ui/dialogs.ts, src/ui/keybinds.ts) ===== */
+/* the interface size scales the chrome, never the field: the bar, the top strip, messages, the tooltip, the docked tip and the HUD's dialogs, together so the tooltip and plates stay on the wings */
+.hud > .console,
+.hud > .topbar,
+.hud > .messages,
+.hud > .status,
+.hud > .modal > .panel,
+.shell-modal.tut-dock {
+  zoom: var(--ui-scale, 1);
+}
+.shell-modal.settings .panel {
+  width: min(860px, 96vw);
+}
+.set-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  text-align: left;
+}
+.shell-modal .set-row.choice,
+.shell-modal .set-row.key-row {
+  grid-template-columns: 1fr auto;
+}
+.shell-modal .seg {
+  display: flex;
+  gap: 4px;
+}
+.shell-modal .seg button,
+.shell-modal button.key {
+  padding: 3px 10px;
+  font-size: 14px;
+  color: var(--dim, #9a8e76);
+}
+.shell-modal .seg button[aria-pressed='true'] {
+  background: #5a4218;
+  color: var(--gold-hi, #e0c890);
+  box-shadow:
+    0 0 0 2px var(--ink, #0c0906),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+.shell-modal button.key {
+  min-width: 64px;
+  font: 600 14px / 1.4 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi, #e0c890);
+}
+.shell-modal .key-row {
+  font-size: 14px;
+}
+/* the card's slots as the card lays them out */
+.key-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  justify-content: end;
+  margin: 2px 0 6px;
+}
+.shell-modal .set-note.warn {
+  color: #e0a050;
+  opacity: 1;
+}
+.shell-modal .key-reset {
+  align-self: flex-end;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.key-capture {
+  z-index: 45;
+}
+.key-capture .panel {
+  min-width: 340px;
+}
+@media (max-width: 760px) {
+  .set-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==== replays (src/replay/) ===================================================== */
+.replay-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 15px;
+}
+.replay-bar button,
+.replay-bar select {
+  min-width: 34px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--board-hi);
+  border: 1px solid var(--gold-lo);
+  cursor: pointer;
+}
+.replay-bar button:hover,
+.replay-bar select:hover {
+  border-color: var(--gold);
+}
+.replay-bar .rp-speeds {
+  display: flex;
+  gap: 2px;
+}
+.replay-bar .rp-speeds .sel {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+}
+/* the timeline: every side's army over the match, with the seek control laid invisibly over it */
+.replay-bar .rp-tl {
+  position: relative;
+  width: 300px;
+  height: 34px;
+  background: var(--board-lo);
+  border: 1px solid var(--gold-lo);
+}
+.replay-bar .rp-tl canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.replay-bar .rp-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.replay-bar .rp-tl:focus-within {
+  border-color: var(--gold);
+}
+/* the observer panel: every side's economy and army, as SC2's observers see it */
+.replay-obs {
+  position: fixed;
+  z-index: 30;
+  right: 10px;
+  top: 104px;
+  padding: 4px 8px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 14px;
+  pointer-events: none;
+}
+.replay-obs th {
+  padding: 0 6px;
+  font-weight: 500;
+  color: #a8987a;
+  text-align: right;
+}
+.replay-obs td {
+  padding: 1px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.replay-obs td:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+.replay-obs tr.out {
+  opacity: 0.45;
+}
+.replay-bar .rp-time {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar.seeking .rp-time::after {
+  content: ' seeking…';
+  color: var(--gold);
+}
+.replay-bar .rp-note:empty {
+  display: none;
+}
+/* the result sits under the bar, so the bar keeps its width */
+.replay-bar .rp-note {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+}
+.replay-bar .rp-note.ok {
+  color: var(--gold-hi);
+}
+.replay-bar .rp-note.bad {
+  color: #d0705a;
+}
+/* the command card has nothing to command in a replay */
+.hud.replaying .card {
+  visibility: hidden;
+}
+.archive .panel {
+  width: min(720px, 92vw);
+}
+.archive .ar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.archive .ar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #3a2e22;
+}
+.archive .ar-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.archive .ar-what small {
+  color: #a8987a;
+}
+.archive .ar-what .ar-old,
+.archive .ar-empty.bad {
+  color: #d0705a;
+}
+.archive .ar-empty {
+  color: #a8987a;
+  text-align: center;
+}
+
+/* ==== hud while replaying (fx-hud) ============================================== */
+/* the card wing is hidden in a replay: its shoulder would step down into nothing */
+.hud.replaying .shoulder.r {
+  display: none;
+}
+
+/* ---- the online room (src/ui/Lobby.ts): the War Council board, centred on a dark field */
+.fe.room {
+  background: #050403;
+}
+.fe.room .fe-shade {
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.fe.room .fe-board {
+  right: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.fe.room .code {
+  font-style: normal;
+  letter-spacing: 0.2em;
+  color: var(--gold-hi);
+}
+.fe-seat.me .fe-cycle[data-k='who'] .val {
+  color: var(--gold-hi);
+}
+.fe-watchers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--dim);
+  font-style: italic;
+}
+.fe-room-foot input {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.fe-room-foot [data-a='name'] {
+  width: calc(70 * var(--u));
+}
+.fe-room-foot {
+  flex-wrap: wrap;
+  row-gap: calc(6 * var(--u));
+}
+.fe-room-foot [data-a='link'] {
+  flex: 1;
+  min-width: calc(110 * var(--u));
+}
+.fe-room-foot .start {
+  margin-left: auto;
+}
+.fe.room .fe-maptitle {
+  margin: 0 0 calc(3 * var(--u));
+  text-align: center;
+  color: var(--gold-hi);
+}
+
+/* ==== group panel (fx-hud) ===================================================== */
+/* a group fills the bar like WC3's: its chips on the left (one row of full chips while they fit,
+   else two rows of small ones), the group well on the right in three columns: pooled health and
+   aether, what it is made of, and its blows a round and average armour */
+.multi-wrap {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  column-gap: 16px;
+}
+.multi-main {
+  min-width: 0;
+  overflow: hidden;
+}
+.multi-head {
+  margin-bottom: 4px;
+}
+.multi.compact {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 6px;
+}
+.multi.compact .chip {
+  width: 40px;
+  padding: 2px 2px 3px;
+}
+.multi.compact .chip > img {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+}
+.chip .chip-mana {
+  height: 3px;
+  margin: 2px 2px 0;
+}
+.chip .chip-mana i {
+  background: #3a6ad8;
+}
+.group-sum {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, max-content) max-content;
+  align-items: center;
+  gap: 0 14px;
+  padding: 8px 12px;
+  overflow: hidden;
+  background: rgba(10, 7, 4, 0.45);
+}
+.group-sum::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+  image-rendering: pixelated;
+}
+.gs-bars small {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.gs-bars .bar {
+  height: 8px;
+  margin: 0 2px 8px;
+}
+.group-sum > .stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gs-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--dim);
+}
+.gs-kinds span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gs-kinds img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.gs-kinds b {
+  color: var(--text);
+}
+.gs-kinds .more {
+  height: 18px;
+  line-height: 18px;
+  font-size: 14px;
 }

@@ -10,7 +10,7 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's 
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/LIONGUARD.md](../lore/LIONGUARD.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/LIONGUARD.md](../lore/LIONGUARD.md).
 
 - **Essences and awakening:** a *grace* swallowed at a dawn **kindling**. The houses match their children's essences like marriages, hoping for a **wedding**: the royal line's Lion and Oath wed into **Throne**.
 - **Ranks with a cost:** a Silver knight is "Ser" even if born a serf. Dame Isolde Varrow, the Lion Knight, is Gold rank and chose to forget her mother's face.
@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Diamond saints:** the Colossus carries the bones of Saint Oswy the Builder, one of the Burning. The Lionguard believe he is still in there.
 - **Dry humour in dark places:** clicked too often, a Serf says "My lord has a great many fingers."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Red Alert's Allies:** a spy (the Herald), a commando (the Lion Knight), gadgets over brute force.
 - **Age of Empires:** walls, towers and the monk (the Chapel Friar).

@@ -24,6 +24,10 @@ export interface Model {
   emitters: { obj: THREE.Object3D; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
   animate: (dt: number, a: Anim) => void;
   setProgress?: (p: number) => void;
+  /** A one-frame hit flash (presentation only; unit models). */
+  flash?: () => void;
+  /** Local selection, for posture only (unit models; view state, never read by the sim). */
+  setSelected?: (on: boolean) => void;
   flying?: boolean;
 }
 

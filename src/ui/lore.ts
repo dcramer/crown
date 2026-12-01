@@ -12,6 +12,9 @@ import WORLD from '../../docs/lore/WORLD.md?raw';
 import LIONGUARD from '../../docs/lore/LIONGUARD.md?raw';
 import TUSKBORN from '../../docs/lore/TUSKBORN.md?raw';
 import THORNWILD from '../../docs/lore/THORNWILD.md?raw';
+import WELLWROUGHT from '../../docs/lore/WELLWROUGHT.md?raw';
+import RIMEBOUND from '../../docs/lore/RIMEBOUND.md?raw';
+import FREE_COMPANIES from '../../docs/lore/FREE-COMPANIES.md?raw';
 
 /** Whose row a flavour line is: a people's, or everyone's (the wilds, the Vale's sites). */
 export type LoreOwner = Faction | 'any';
@@ -50,6 +53,9 @@ const OWNER: [RegExp, LoreOwner][] = [
   [/lionguard/i, 'crown'],
   [/tuskborn/i, 'horn'],
   [/thornwild/i, 'wild'],
+  [/wellwrought/i, 'well'],
+  [/rimebound/i, 'rime'],
+  [/free compan/i, 'coin'],
 ];
 
 /** Flavour by table and owner: `flavour.unit.crown.cavalry`, `flavour.unit.crown['cavalry+paladin']`. */
@@ -213,7 +219,7 @@ export function worldSections(): LoreSection[] {
 }
 
 // the newer peoples have no lore file yet: their page is empty until one lands
-const PEOPLE: Partial<Record<Faction, string>> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD };
+const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD, well: WELLWROUGHT, rime: RIMEBOUND, coin: FREE_COMPANIES };
 
 /** A people's file as one page: its motto, then who they are, what they believe and want, and their notables. */
 export function peopleLore(f: Faction): { motto: string; html: string } {

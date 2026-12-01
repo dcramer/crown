@@ -14,6 +14,9 @@ import { dhypot } from './dmath';
 
 export type Phase = 'day' | 'dusk' | 'night' | 'dawn';
 
+/** Slots for passing lights (Weather.addLight). */
+const FLASHES = 64;
+
 /** Six minutes of light, dusk, three minutes of night, dawn (10.5 minutes in all). */
 export const DAY = { day: 360, dusk: 45, night: 180, dawn: 45 };
 const CYCLE = DAY.day + DAY.dusk + DAY.night + DAY.dawn;
@@ -45,6 +48,14 @@ export class Weather {
   private flash = 0;
   private boltT = 0;
   private lightT = 0;
+  /** Passing lights from effects: x, z, r, k, end time per slot (addLight). */
+  private flashes = new Float32Array(FLASHES * 5);
+  private flashLife = new Float32Array(FLASHES);
+  private flashNext = 0;
+  /** Presentation clock (seconds of frames drawn), for the passing lights. */
+  private viewT = 0;
+  /** The light map holds something (cleared to nothing once, then left alone through the day). */
+  private lightsOn = true;
 
   /** Built right after the sim is seeded: the first storm's timing is the stream's first draw. */
   constructor(private g: Game) {
@@ -88,16 +99,48 @@ export class Weather {
     }
   }
 
+  /** Councillor Ashlar opens the valves: a calm sky gathers a storm that breaks in `s` seconds. */
+  hasten(s: number) {
+    if (this.storm !== 'calm') return false;
+    this.storm = 'gathering';
+    this.stormT = s;
+    for (const t of this.g.teams()) this.g.notify(t, `The Undrunk call the storm: a ley storm breaks in ${s} seconds`, 'warn');
+    return true;
+  }
+
   /** Presentation only: the night grade, the storm's cast easing in and out, lightning near the camera. */
+  /**
+   * A passing light on the ground, for effects (a blast, a burning wreck, a spell): at world (x, z),
+   * `r` world units across, strength `k` 0..1, fading out over `seconds`. Seen by day and night.
+   * Presentation only: a no-op when headless, never read by the sim, and nothing allocated per call
+   * (a fixed ring of slots; the oldest gives way when it is full).
+   */
+  addLight(x: number, z: number, r: number, k: number, seconds: number) {
+    if (this.g.opts.headless) return;
+    const i = this.flashNext;
+    this.flashNext = (i + 1) % FLASHES;
+    const f = this.flashes;
+    f[i * 5] = x;
+    f[i * 5 + 1] = z;
+    f[i * 5 + 2] = r;
+    f[i * 5 + 3] = Math.max(0, Math.min(1, k));
+    f[i * 5 + 4] = this.viewT + Math.max(0.05, seconds);
+    this.flashLife[i] = Math.max(0.05, seconds);
+    this.lightT = Math.min(this.lightT, 0.05);
+  }
+
   frame(dt: number) {
     const g = this.g;
+    this.viewT += dt;
     g.renderer.setNight(1 - this.light);
     // windows light up through dusk, ahead of the dark
     const n = 1 - this.light;
     GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);
     SHADE.value = 1 - n * 0.65;
-    if (this.light < 1 && (this.lightT -= dt) <= 0) {
-      this.lightT = 0.5;
+    // (by day too: fire lights the ground at any hour)
+    if ((this.lightT -= dt) <= 0) {
+      // (quicker while passing lights fade, so they don't step)
+      this.lightT = this.flashesLive() ? 0.08 : this.light < 1 ? 0.2 : 0.5;
       this.paintLights();
     }
     const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
@@ -123,10 +166,14 @@ export class Weather {
    * front of each lit window and forge (pixel/lighting.ts), and a big one where it burns.
    */
   private paintLights() {
+    // by day with nothing burning, an empty map stays empty: skip the clear and the upload
+    const fire = this.flashesLive() || this.g.players.some((p) => p.buildings.some((b) => !b.dead && b.hp < b.def.hp * 0.5));
+    if (this.light >= 1 && !fire && !this.lightsOn) return;
+    this.lightsOn = this.light < 1 || fire;
     const map = this.g.renderer.lightMap;
     map.fill(0);
     const T = TILE / 2; // world units per light texel
-    const pool = (cx: number, cz: number, r: number, peak: number) => {
+    const pool = (cx: number, cz: number, r: number, peak: number, ch = 0, max = false) => {
       const x0 = Math.max(0, Math.floor(cx - r)),
         x1 = Math.min(LIGHT_N - 1, Math.ceil(cx + r));
       const z0 = Math.max(0, Math.floor(cz - r)),
@@ -136,8 +183,9 @@ export class Weather {
           const d = dhypot(x + 0.5 - cx, z + 0.5 - cz) / r;
           if (d >= 1) continue;
           // a smooth falloff, added so pools that overlap brighten the ground between them
-          const i = z * LIGHT_N + x;
-          map[i] = Math.min(255, map[i] + peak * (1 - d) * (1 - d));
+          const i = (z * LIGHT_N + x) * 2 + ch;
+          const v = peak * (1 - d) * (1 - d);
+          map[i] = max ? Math.max(map[i], v) : Math.min(255, map[i] + v);
         }
     };
     for (const p of this.g.players)
@@ -146,12 +194,33 @@ export class Weather {
         const cx = b.cx / T,
           cz = b.cz / T;
         const burning = b.hp < b.def.hp * 0.5;
-        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 230);
+        // firelight, flickering from one paint to the next (presentation only)
+        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, 1);
+        if (this.light >= 1) continue;
         const lights = b.built ? (b.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
         if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90);
       }
+    // every soldier carries a little light at night (a torch, a lantern), so a night fight in the
+    // open isn't a melee of silhouettes; repainted often, so the pools keep up with the march
+    // (the brightest one wins where they overlap: summed, a big fight burned orange)
+    if (this.light < 1)
+      for (const p of this.g.players)
+        // (only units this player can see: a torch in the fog would give its bearer away)
+        for (const u of p.units) if (!u.dead && u.model.root.visible) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, 0, true);
+    // passing lights from effects: the fire channel, so they show by day too, fading as they go
+    const f = this.flashes;
+    for (let i = 0; i < FLASHES; i++) {
+      const left = f[i * 5 + 4] - this.viewT;
+      if (left <= 0) continue;
+      pool(f[i * 5] / T, f[i * 5 + 1] / T, f[i * 5 + 2] / T, 255 * f[i * 5 + 3] * (left / this.flashLife[i]), 1);
+    }
     this.g.renderer.lightsChanged();
+  }
+
+  private flashesLive() {
+    for (let i = 0; i < FLASHES; i++) if (this.flashes[i * 5 + 4] > this.viewT) return true;
+    return false;
   }
 }

@@ -59,6 +59,8 @@ export class GameMap {
   readonly heights = new Float32Array(VS * VS);
   /** Terrain level per tile: 0 lowland, 1 high ground (cliffs ring it, ramps climb it). */
   readonly level = new Uint8Array(N * N);
+  /** The level sight reads per tile: what stands on high ground is hidden from below, but the cliff faces show. */
+  readonly sightLevel = new Uint8Array(N * N);
   /** River crossings in tile units: centre, unit vector across the river, half-width, half-length. */
   readonly crossings: { x: number; z: number; ux: number; uz: number; hw: number; len: number; kind: 'bridge' | 'ford'; broken?: boolean; tiles?: number[] }[] = [];
   /** Road tiles: quicker going. */
@@ -91,6 +93,14 @@ export class GameMap {
    */
   constructor(seed = 7, sides = 2, layout = 0) {
     this.generate(seed, sides, layout);
+    for (let i = 0; i < N * N; i++) this.sightLevel[i] = this.level[i] && this.ground[i] !== Ground.Cliff ? 1 : 0;
+  }
+
+  /** The terrain level under a world point (0 lowland, 1 high ground). */
+  levelAt(x: number, z: number) {
+    const tx = Math.floor(x / TILE),
+      tz = Math.floor(z / TILE);
+    return this.inBounds(tx, tz) ? this.level[tz * N + tx] : 0;
   }
 
   idx(tx: number, tz: number) {

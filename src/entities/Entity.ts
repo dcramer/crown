@@ -107,6 +107,7 @@ export abstract class Entity {
   setSelected(s: boolean) {
     this.selected = s;
     this.ring.visible = s && !this.dead;
+    this.model.setSelected?.(s);
     if (s && this.kind === 'unit') this.ring.geometry = unitRingGeometry();
   }
 
@@ -122,8 +123,11 @@ export abstract class Entity {
   damage(amount: number, from: Entity | null) {
     if (this.dead) return;
     amount = this.game.rime.hit(this, amount, from);
+    // Captain Nell's Last Contract: no one beside her falls
+    if (this.hp - amount < 1 && this.game.companies.nell.unbreakable(this)) amount = Math.max(0, this.hp - 1);
     this.hp -= amount;
     this.lastHitTime = this.game.time;
+    this.model.flash?.();
     if (from && !this.game.allied(from.team, this.team)) this.lastAttacker = from;
     this.onDamaged(from);
     if (this.hp <= 0) {

@@ -11,13 +11,20 @@
  *    against two there (alliances), replayed as side 3.
  *    And a staged fight where hiding matters (Thornwild in a wood, soldiers marching in), played once as
  *    each side: detection asked about by render code must never change what the sim decides.
+ *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
+ *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
+ *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
- * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
- *    and animation (`GameOptions.headless`) must not move the sim.
+ * 2b. **Single-player replay.** A scripted player against the AI, recorded, then replayed from its log as
+ *    a replay (src/replay/) watched through the AI's sight, drawn, a frame every few steps: the sim keeps
+ *    the player's own fog (it picks their soldiers' targets) whatever the viewer draws, and drawing a frame
+ *    (which snaps sprites to the pixel grid) must not move a shot's start.
+ * 3. **Headless vs drawn.** The same AI game with `headless: false`, drawing a frame every few steps:
+ *    skipping effects, terrain painting and animation (`GameOptions.headless`) must not move the sim.
  *
  * `seed=<n>` picks the seed. The result is left on `window.determinismResult`, and each check's full hash
  * sequence on `window.determinismHashes`, so runs in different browser engines can be compared.
@@ -25,9 +32,13 @@
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
 import { moveCmd, orderCmd, type Stamped } from './core/Commands';
+import { Building } from './entities/Building';
+import { chained } from './core/Well';
+import type { Unit } from './entities/Unit';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
+import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 
 interface Run {
@@ -46,6 +57,30 @@ export interface DeterminismResult {
 }
 
 const HASH_EVERY = 60;
+/**
+ * Drawing must hand the sim back exactly what it found: every model root where it was (a shot leaves from a
+ * model's muzzle, so a root left snapped to the pixel grid made machines that draw at different rates drift,
+ * rarely and late; 9addae8). Every drawn frame below checks it, which catches that whole class of bug cheaply,
+ * where comparing hashes would need many minutes of drawing to see the drift.
+ */
+const drawLeaks = { frames: 0, first: null as number | null, what: '' };
+function drawChecked(g: Game) {
+  const before = g.entities.map((e) => [e, e.model.root.position.x, e.model.root.position.y, e.model.root.position.z] as const);
+  g.frame(Game.STEP);
+  drawLeaks.frames++;
+  if (drawLeaks.first !== null) return;
+  for (const [e, x, y, z] of before) {
+    const p = e.model.root.position;
+    if (p.x !== x || p.y !== y || p.z !== z) {
+      drawLeaks.first = g.frameNo;
+      drawLeaks.what = `${e.kind} ${e.id} moved from ${x},${y},${z} to ${p.x},${p.y},${p.z}`;
+      console.error(`[determinism] drawing moved a model root at frame ${g.frameNo}: ${drawLeaks.what}`);
+      return;
+    }
+  }
+}
+/** A drawn run draws a frame every `n` steps, as the frame loop does between them (sparingly: drawing is slow in CI). */
+const drawEvery = (n: number) => (g: Game) => g.frameNo % n === 3 && drawChecked(g);
 
 async function play(host: HTMLElement, opts: GameOptions, frames: number, drive: (g: Game) => void, record: boolean, status: (s: string) => void, setup?: (g: Game) => void): Promise<Run & { log: Stamped[] }> {
   const t0 = performance.now();
@@ -158,14 +193,20 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
   const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
-  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops and a tallyman
-  // prices a foe
+  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops, a tallyman
+  // prices a foe, Captain Nell levels and picks skills, and the Second Bridge Company is called in
   const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
   const muster = (g: Game) => {
     const h = g.players[0].buildings[0];
     for (let i = 0; i < 10; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'coin', h.cx + 12 + (i % 5) * 1.5, h.cz + Math.floor(i / 5) * 1.5);
     g.spawnUnit('caster', 0, 'coin', h.cx + 10, h.cz + 4).mana = 200;
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'melee' : 'ranged', 1, 'crown', h.cx + 26 + (i % 4) * 1.5, h.cz + Math.floor(i / 4) * 1.5);
+    // Captain Nell rides with them, carrying Old Colours; a Counting House stands to call in the Second Bridge Company
+    const nell = g.spawnUnit('captain', 0, 'coin', h.cx + 11, h.cz + 2);
+    g.companies.trained(nell, h);
+    g.items.give(nell, 'colours');
+    g.spawnBuilding('castle', 0, 'coin', h.tx + 10, h.tz + 10, true);
+    g.players[0].gold += 3000;
   };
   const contract = (g: Game) => {
     const p = g.players[0];
@@ -178,6 +219,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 40 && tally && foe) g.apply(0, orderCmd([tally], { type: 'cast', spell: 'appraise', target: foe }));
     if (g.frameNo === 50 && worker && foe) g.apply(0, orderCmd([worker], { type: 'cast', spell: 'caltrops', x: foe.pos.x, z: foe.pos.z }));
     if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
+    if (g.frameNo === 70 && foe) g.apply(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z });
+    const offer = g.companies.nell.offer(0);
+    if (offer && g.frameNo % 120 === 0) g.apply(0, { k: 'skill', s: offer[g.frameNo % 240 ? 0 : 1] });
     if (g.frameNo === 600) {
       const w = p.units.find((u) => !u.dead && u.key === 'camp');
       if (!w) return;
@@ -189,13 +233,17 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const co0 = await play(host, company, fight, contract, false, say('companies: as side 0'), muster);
   const co1 = await play(host, { ...company, localTeam: 1 }, fight, contract, false, say('companies: as side 1'), muster);
   // 1e: the Rimebound at home: Lionguard soldiers march onto the rime (slowed, chilled, frozen), a Whitesinger
-  // drops a whiteout over the fight and Hild calls the Long Winter. Watched as either side: who sees into the
+  // drops a whiteout over the fight, Hild calls the Long Winter, the Speaker calls the Mouth's Hand and slaps. Watched as either side: who sees into the
   // whiteout is per-side vision in the sim, never this machine's fog.
   const rimeGame: GameOptions = { ...online, faction: 'rime', enemyFaction: 'crown' };
   const frost = (g: Game) => {
     const hall = g.players[0].buildings.find((b) => b.key === 'hall')!;
-    const x = hall.cx,
-      z = hall.cz + 7 * 2;
+    // toward the middle of the map, where the ground between them is open
+    const d0 = dhypot(256 - hall.cx, 256 - hall.cz),
+      ux = (256 - hall.cx) / d0,
+      uz = (256 - hall.cz) / d0;
+    const x = hall.cx + ux * 14,
+      z = hall.cz + uz * 14;
     g.players[0].researched.add('spell2');
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 0, 'rime', x + ((i % 4) - 1.5) * 2, z + Math.floor(i / 4) * 2);
     const singer = g.spawnUnit('caster', 0, 'rime', x, z - 3);
@@ -203,7 +251,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     g.spawnUnit('wearer', 0, 'rime', x + 6, z);
     const hild = g.spawnUnit('hild', 0, 'rime', x - 6, z);
     hild.mana = 200;
-    for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ((i % 5) - 2) * 2, z + 24 + Math.floor(i / 5) * 2);
+    // a spire to call the Mouth's Hand down over, with the favour already full
+    g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
+    g.rime.favour[0] = 100;
+    for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ux * 26 + ((i % 5) - 2) * 2, z + uz * 26 + Math.floor(i / 5) * 2);
   };
   const thaw = (g: Game) => {
     const own = g.players[0].units.filter((u) => !u.dead && !u.isWorker);
@@ -213,6 +264,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       wearer = own.find((u) => u.key === 'wearer');
     if (g.frameNo === 60 && wearer) g.apply(0, moveCmd([wearer], wearer.pos.x + 12, wearer.pos.z + 8, 'move'));
     if (g.frameNo === 420 && singer) g.apply(0, orderCmd([singer], { type: 'cast', spell: 'whiteout', x: singer.pos.x, z: singer.pos.z + 6 }));
+    const spire = g.players[0].buildings.find((b) => b.key === 'tower');
+    if (g.frameNo === 90 && spire) g.apply(0, { k: 'callHand', b: spire.id });
+    if (g.frameNo === 150) g.apply(0, { k: 'slap', u: own.filter((u) => u.key === 'melee').map((u) => u.id) });
     if (g.frameNo === 540 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'longwinter', x: hild.pos.x, z: hild.pos.z }));
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
@@ -245,6 +299,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   };
   const nf0 = await play(host, online, fight, nightCharge, false, say('night fight: as side 0'), night);
   const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightCharge, false, say('night fight: as side 1'), night);
+  // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
+  const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
+  const grid = gridStage();
+  // (three minutes: long enough to see the grid come back after Ashlar's blackout)
+  const gridLen = Math.min(frames, 3 * 3600);
+  const grid0 = await play(host, wellOpts, gridLen, grid.drive, false, say('grid: as side 0'), grid.setup);
+  const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, gridLen, grid.drive, false, say('grid: as side 1'), grid.setup);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -252,15 +313,102 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // the AIs take longer to come to blows, so they get twice as long
   const ai1 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: first'));
   const ai2 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: second'));
+  // 2b: single player against the AI, replayed as a replay watched from the AI's side
+  const solo: GameOptions = { faction: 'crown', enemyFaction: 'wild', difficulty: 'normal', spectate: false, seed };
+  const soloBot = new ScriptBot(0, seed);
+  // with the ambush staged, so the player's soldiers pick targets by their own sight
+  const soloRec = await play(host, solo, frames, (g) => (soloBot.update(g, (c) => g.issue(c)), charge(g)), true, say('single player: recording'), ambush);
+  const soloLog = new Map<number, Stamped[]>();
+  for (const s of soloRec.log) soloLog.get(s.f)?.push(s) ?? soloLog.set(s.f, [s]);
+  const soloRep = await play(host, { ...solo, replay: true, headless: false }, frames, (g) => (soloLog.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), drawEvery(120)(g)), false, say('single player: replaying'), (g) => (ambush(g), g.setView(1)));
   // 3: headless (no effects, terrain painting or animation) must not change the sim
-  const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
+  const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+      name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
+      ok: drawLeaks.frames > 0 && drawLeaks.first === null,
+      frames: drawn.hashes.length * HASH_EVERY,
+      firstMismatch: drawLeaks.first,
+      a: strip(drawn),
+      b: strip(drawn),
+    }];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
   progress.textContent = result.ok ? 'PASS' : 'FAIL';
   report.textContent = JSON.stringify(result, null, 2);
   console.log('determinismResult', JSON.stringify(result));
+}
+
+/**
+ * The staged grid fight (check 1d): a conduit out from the Wellhouse powers a barracks the hall can't
+ * reach; it trains while Lionguard knights cut the conduit (production pauses), then a Tender raises
+ * the conduit again (it resumes). Ashlar calls the storm early, and a hurt Pier Guard is mended.
+ */
+function gridStage() {
+  let conduit: Building | null = null;
+  let spot: [number, number] = [0, 0];
+  let barracks: Building | null = null;
+  let knights: Unit[] = [];
+  const free = (g: Game, key: 'conduit' | 'barracks', tx: number, tz: number) => g.canPlace(0, key, tx, tz);
+  const setup = (g: Game) => {
+    conduit = barracks = null;
+    knights = [];
+    const p = g.players[0];
+    p.gold = p.oil = 20000;
+    const hall = p.buildings.find((b) => b.key === 'hall')!;
+    // a live conduit toward the middle, and a barracks in its reach that the hall can't reach
+    const gap2 = (a: Building, bx: number, bz: number, bs: number) => {
+      const gx = Math.max(bx - (a.tx + a.size), a.tx - (bx + bs), 0),
+        gz = Math.max(bz - (a.tz + a.size), a.tz - (bz + bs), 0);
+      return gx * gx + gz * gz;
+    };
+    const dx = Math.sign(128 - hall.tx),
+      dz = Math.sign(128 - hall.tz);
+    for (let r = 5; r < 12 && !barracks; r++) {
+      const tx = hall.tx + 2 + dx * r,
+        tz = hall.tz + 2 + dz * r;
+      if (!free(g, 'conduit', tx, tz) || !chained(g, 0, tx, tz)) continue;
+      conduit = g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      spot = [tx, tz];
+      for (let j = -7; j <= 7 && !barracks; j++)
+        for (let i = -7; i <= 7 && !barracks; i++) {
+          const bx = tx + i,
+            bz = tz + j;
+          if (gap2(hall, bx, bz, 3) > 49 && g.canPlace(0, 'barracks', bx, bz)) barracks = g.spawnBuilding('barracks', 0, 'well', bx, bz, true);
+        }
+      if (!barracks) {
+        conduit.damage(conduit.hp + 1, null);
+        conduit = null;
+      }
+    }
+    if (!conduit || !barracks) return;
+    knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
+    const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
+    guard.hp = 40;
+  };
+  const drive = (g: Game) => {
+    if (!conduit || !barracks) return;
+    const p = g.players[0];
+    const f = g.frameNo;
+    if (f === 10) for (let i = 0; i < 4; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    const ashlar = p.units.find((u) => u.key === 'councillor');
+    if (f === 20 && ashlar) g.apply(0, orderCmd([ashlar], { type: 'cast', spell: 'callstorm', x: ashlar.pos.x, z: ashlar.pos.z }));
+    const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
+    const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
+    if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // the knights ride in and cut the conduit while the barracks is training
+    if (f === 600) g.apply(1, orderCmd(knights.filter((k) => !k.dead), { type: 'attack', target: conduit }));
+    // and once they have moved on, a Tender raises it again
+    if (f === 2400) {
+      g.apply(1, moveCmd(knights.filter((k) => !k.dead), conduit.cx + 60, conduit.cz, 'move'));
+      const t = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle') ?? tender;
+      if (t) g.apply(0, orderCmd([t], { type: 'build', key: 'conduit', tx: spot[0], tz: spot[1] }));
+    }
+    // with the grid whole again and the barracks busy, Ashlar falls: she shatters and the grid goes dark for 90 s
+    if (f === 3500) for (let i = 0; i < 3; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    if (f === 3600 && ashlar) ashlar.damage(ashlar.hp + 1, knights.find((k) => !k.dead) ?? null);
+  };
+  return { setup, drive };
 }

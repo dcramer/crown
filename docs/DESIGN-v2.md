@@ -31,25 +31,33 @@ The first three split the clock (day, night, twilight); the three new peoples ea
 
 The user, after the ultimates: "we can do the parody for more than just these ultimate units". So affectionate parody of classic RTS games is a deliberate layer across the whole game.
 
-**The hard rule** (the user: lore from *He Who Fights with Monsters*, systems parodied): parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice (`docs/lore/STYLE.md`); the joke is in the design. Which game is being parodied is for us to know, never for the UI to say.
+**The rule** (the user, replacing "systems only": Crown is openly an RTS parody, the way slag is a platformer parody, inside the same grim world): parody openly, in mechanics *and* text, by trope and spoof: never another game's names, quotes, characters, art, music or maps. Never explain the joke; fair first. The only game named in the game is Warcraft II, once, in the About credits. Rules and the full sheet: [docs/PARODY.md](PARODY.md). The premise that makes it belong is [lore/WORLD.md §0](lore/WORLD.md#0-the-premise-the-vale-is-a-board). Which game is being parodied is for us to know, never for the UI to say.
 
 Each people's own homages are in its file under [docs/factions/](factions/README.md).
 
 ### The map and neutrals (owner: map, routed by the coordinator)
 
-- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands.
+- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands. *Built:* `src/core/Pedlar.ts`, the `buy` command, wares in defs `WARES`. It rolls in at 3:00, trades 45 s at each village in turn, and each side has its own restocking stock.
 - **Wellwright ruins** (Red Alert 2 tech buildings). Neutral ruins that change hands by presence, like villages:
   - the **Pumphouse** (+0.4 aether/s);
   - the **Old Watchfire** (sight 14);
   - the **Mending House** (allies within 5 tiles heal 2 hp/s).
-- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly.
-- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one.
-- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see.
+
+  *Built:* `Sites.tendVillages` tends every capturable site; placement is `map.ruins` from mapgen; art in `src/pixel/hero/ruins.ts`.
+- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly. *Built:* `src/core/Eel.ts`.
+- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one. *Built:* `src/core/Sheep.ts`.
+- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see. *Hooks only, not built.* When it is built:
+  - **Site:** mapgen and realm add `map.crown` (one 4×4 site at the river's heart, the Ring's lake shore on three or more sides), placed from the layout like every other site. The multiplayer session owns that.
+  - **Data:** a `crownwell` building in defs (buildable only on that site, very costly, long to raise, high hp, not capturable), and its name and line from `docs/lore/`.
+  - **Rule:** one module, `src/core/CrownWell.ts`, ticked from `Sites.tick` like the Pedlar and the eel. Raising one, and its completion, go through `announce()` (`src/core/announce.ts`) with `reveal`, so every side sees it. A completed well starts a 10-minute hold; razing it stops the clock, and a new well starts over.
+  - **Win:** `Game.checkEnd` asks `CrownWell` for a winning alliance before its standing-sides test. That is the only change to the win rule.
+  - **View:** the countdown reads from `CrownWell` in the HUD's top bar (fx-hud's), and the minimap marks the site.
+  - **AI:** `src/ai/neutralsAI.ts` sends every army at a foe's well and starts one only when well ahead. Determinism gets a staged case that raises a well and plays out the clock.
 
 ### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
 
 - **Acknowledgements when clicked too often**, in each people's own voice (STYLE.md), never quoting another game. A Serf: "My lord has a great many fingers." A Drudge: "Still here. Still a drudge." A Pale Hand: "…" (then, on the tenth click, "We are patient. You are not.").
-- **Codex field notes**, written entirely in-world: what a Vale soldier, priest or tallyman would set down about the thing, drawn from `docs/lore/`. On the Colossus: "Saint Oswy's bones are in the bell-chamber. The engineers say he hums when it walks." Codex entries never nod to other games: the parody lives in the mechanics, not the words.
+- **Codex field notes**, written entirely in-world: what a Vale soldier, priest or tallyman would set down about the thing, drawn from `docs/lore/`. On the Colossus: "Saint Oswy's bones are in the bell-chamber. The engineers say he hums when it walks." Codex entries may mock the genre's tropes (the Rules of the Vale) in the people's own voice; they never name another game.
 - **Tooltips that underplay**, as the house style already does. On the Great Tusker: "Mind the fire. It does."
 
 

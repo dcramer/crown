@@ -15,12 +15,15 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { RimeOverlay } from '../render/RimeOverlay';
+import { announce } from './announce';
 
 /** The numbers, in one place for the balance passes. */
 export const RIME = {
   /** Seconds per tile of spread (and of melt once a source is gone); in a raging storm, seconds per tile of melt. */
   step: 2,
   stormStep: 4,
+  /** A storm melts a standing source's rime back to this many rings, not to nothing: the heart of a base holds. */
+  stormFloor: 2,
   /** How far each building spreads rime beyond its footprint, in tiles. */
   reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1 } as Partial<Record<string, number>>,
   reachOther: 3,
@@ -30,20 +33,27 @@ export const RIME = {
   trail: 20,
   slow: 0.75,
   regen: 1,
-  /** Off rime in a raging storm, a Rimebound unit loses this a second; an Ice Wall loses this share of its hp. */
-  stormBurn: 1,
+  /** Off rime in a raging storm, a Rimebound unit loses this a second, down to `stormLeaves` hp (the storm weakens, it doesn't finish); an Ice Wall loses `wallBurn` of its hp. */
+  stormBurn: 0.5,
+  stormLeaves: 10,
   wallBurn: 0.02,
   chill: { max: 3, per: 0.1, dur: 4 },
   freeze: 2,
   /** The Thinning: share of every spell's cost, and aether per unit dying on rime. */
   castShare: 0.3,
   deathPay: 3,
+  /** And a trickle from the rime itself, the sky thinning over the frost: aether a second for each tile of their rime. */
+  perTile: 0.001,
   /** The Cold Maw bites the living for a quarter of what it takes from walls. */
   mawOnUnits: 0.25,
   whiteout: 12,
   sky: { dur: 6, dps: 15 },
   stealWarmth: { drain: 30, heal: 20, reach: 2.5 },
   longWinter: 3,
+  /** The Mouth's Hand: favour fills to 100 (1 per 10 aether spent on spells, 1 per death on rime). */
+  hand: { favour: 100, perAether: 0.1, perDeath: 1, delay: 5, take: 150, tear: 80, offRime: 25, storm: 15 },
+  /** The Speaker's Slap: a burst of speed for a little blood. */
+  slap: { speed: 1.5, dur: 5, cost: 0.05, cooldown: 20 },
 };
 
 type Source = { b: Building | null; u: Unit | null; team: Team; r: number; cx: number; cz: number };
@@ -57,6 +67,8 @@ export class Rime {
   /** Per tile: how many sources cover it, and whose rime it is (team + 1; 0 for none). */
   readonly cover = new Uint16Array(N * N);
   readonly owner = new Uint8Array(N * N);
+  /** Tiles of rime each side holds (kept at the front as tiles freeze and thaw). */
+  readonly tiles: number[];
   /** Bumped whenever a tile freezes or thaws (the overlay redraws from `owner`). */
   version = 0;
   /** Any Rimebound side in the match: everything here is skipped when not. */
@@ -72,11 +84,17 @@ export class Rime {
   private meltT = RIME.stormStep;
   private effT = 0;
   private acc = 0x811c9dc5;
+  /** Each side's favour (the Thinning, 0–100): only the Rimebound's ever fills. Shown to every player. */
+  readonly favour: number[];
+  private hands: { team: Team; x: number; z: number; at: number }[] = [];
+  private slaps = new Map<Unit, { until: number; ready: number }>();
   /** The crust drawn over the terrain (view only, built on the first drawn tick). */
   private overlay: RimeOverlay | null = null;
 
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'rime');
+    this.favour = game.players.map(() => 0);
+    this.tiles = game.players.map(() => 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -93,6 +111,7 @@ export class Rime {
   private inc(i: number, team: Team) {
     if (this.cover[i]++ === 0) {
       this.owner[i] = team + 1;
+      this.tiles[team]++;
       this.version++;
       this.acc = Math.imul(this.acc ^ (i * 2 + 1), 0x01000193);
     }
@@ -100,6 +119,7 @@ export class Rime {
   private dec(i: number) {
     if (this.cover[i] === 0) return;
     if (--this.cover[i] === 0) {
+      this.tiles[this.owner[i] - 1]--;
       this.owner[i] = 0;
       this.version++;
       this.acc = Math.imul(this.acc ^ (i * 2), 0x01000193);
@@ -192,7 +212,7 @@ export class Rime {
         if (grow) this.shrink(s);
         if (s.r < 0) this.sources.splice(i, 1);
       } else if (!b.built) continue;
-      else if (melt && s.r > 0) this.shrink(s);
+      else if (melt && s.r > RIME.stormFloor) this.shrink(s);
       else if (grow && !storm && s.r < this.reachOf(b)) this.grow(s);
     }
     while (this.trailHead < this.trailAt.length && this.trailAt[this.trailHead] <= g.time) this.dec(this.trailTile[this.trailHead++]);
@@ -202,6 +222,13 @@ export class Rime {
       this.trailHead = 0;
     }
     for (let i = this.clouds.length - 1; i >= 0; i--) if (this.clouds[i].until <= g.time) this.clouds.splice(i, 1);
+    for (let i = this.hands.length - 1; i >= 0; i--) {
+      const h = this.hands[i];
+      if (!g.opts.headless && Math.random() < dt * 25) g.fx.iceShard(h.x + (Math.random() - 0.5) * 4, h.z + (Math.random() - 0.5) * 4); // determinism: view (the sky splitting)
+      if (h.at > g.time) continue;
+      this.hands.splice(i, 1);
+      if (!g.players[h.team].defeated) g.spawnUnit('hand', h.team, 'rime', h.x, h.z);
+    }
     this.tickSkies(dt);
     this.effT -= dt;
     if (this.effT <= 0) {
@@ -240,9 +267,12 @@ export class Rime {
       for (const u of p.units) {
         if (u.dead || u.hidden || u.domain === 'sea') continue;
         const o = this.under(u);
+        // the Hand stands only on rime, and a storm burns it anywhere
+        if (u.key === 'hand') u.damage(((o === mine ? 0 : RIME.hand.offRime) + (storm ? RIME.hand.storm : 0)) * dt, null);
+        if (u.dead) continue;
         if (o === mine) {
           if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + RIME.regen * dt);
-        } else if (storm && !o && u.domain === 'land') u.damage(RIME.stormBurn * dt, null);
+        } else if (storm && !o && u.domain === 'land' && u.hp > RIME.stormLeaves) u.damage(Math.min(RIME.stormBurn * dt, u.hp - RIME.stormLeaves), null);
       }
       if (storm) for (const b of p.buildings) if (b.key === 'wall' && !b.dead && b.built) b.damage(b.maxHp * RIME.wallBurn * dt, null);
     }
@@ -257,6 +287,7 @@ export class Rime {
     const t = this.game.time;
     if (u.frozenUntil > t) return 0;
     let m = u.chillUntil > t ? 1 - RIME.chill.per * u.chill : 1;
+    if (this.slaps.size && (this.slaps.get(u)?.until ?? -1) > t) m *= RIME.slap.speed;
     if (u.domain === 'land') {
       const o = this.under(u);
       if (o && o - 1 !== u.team) m *= RIME.slow;
@@ -273,6 +304,12 @@ export class Rime {
     if (!this.active) return amount;
     const t = this.game.time;
     const cold = !!from && from.faction === 'rime' && from.team !== NEUTRAL && from.team !== target.team;
+    // the Hand's grasp: anything small is taken whole (and feeds it), anything else torn
+    if (cold && from instanceof Unit && from.key === 'hand') {
+      const whole = target instanceof Unit && target.hp <= RIME.hand.take;
+      if (whole) from.hp = Math.min(from.maxHp, from.hp + target.hp);
+      return whole ? target.hp + 1 : RIME.hand.tear;
+    }
     if (target instanceof Unit) {
       if (target.frozenUntil > t) amount *= 0.5;
       if (cold && !(from instanceof Unit && from.isWorker)) {
@@ -308,23 +345,65 @@ export class Rime {
   /** Whenever anyone casts, every Rimebound side takes a share of what was spent. */
   onCast(sp: SpellDef) {
     if (!this.active) return;
-    const paid = this.game.manaCost(sp.mana) * RIME.castShare;
+    const spent = this.game.manaCost(sp.mana);
     for (const p of this.game.players) {
       if (p.faction !== 'rime' || p.defeated) continue;
-      p.oil += paid;
-      p.stats.oil += paid;
+      p.oil += spent * RIME.castShare;
+      p.stats.oil += spent * RIME.castShare;
+      this.addFavour(p.team, spent * RIME.hand.perAether);
     }
+  }
+
+  /** The Thinning's own trickle for a side, aether a second: the sky thins over their frost. */
+  trickle(team: Team) {
+    return this.active && this.game.players[team].faction === 'rime' ? this.tiles[team] * RIME.perTile : 0;
   }
 
   /** A unit dying on rime feeds the side whose rime it is. */
   onDeath(e: Entity) {
     if (!this.active || !(e instanceof Unit) || e.def.lifetime) return;
+    this.slaps.delete(e);
     const o = this.under(e);
     if (!o) return;
     const p = this.game.players[o - 1];
     if (p.faction !== 'rime') return;
     p.oil += RIME.deathPay;
     p.stats.oil += RIME.deathPay;
+    this.addFavour(p.team, RIME.hand.perDeath);
+  }
+
+  private addFavour(team: Team, n: number) {
+    const was = this.favour[team];
+    this.favour[team] = Math.min(RIME.hand.favour, was + n);
+    if (was < RIME.hand.favour && this.favour[team] >= RIME.hand.favour) this.game.notify(team, "The sky is thin enough: call the Mouth's Hand over a Rime Spire", 'good');
+  }
+
+  // ---------------------------------------------------------------------------
+  // The Mouth's Hand and the Speaker's Slap (commands)
+
+  /** Call the Hand down over one of our Rime Spires: the favour empties, the sky splits for all to see, then it comes. */
+  callHand(team: Team, spire: Building): string | null {
+    const g = this.game;
+    if (g.players[team].faction !== 'rime' || spire.key !== 'tower' || !spire.built || spire.dead) return null;
+    if (this.favour[team] < RIME.hand.favour) return 'The sky is not thin enough yet';
+    this.favour[team] = 0;
+    this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
+    // every side sees the split sky, and the ground under it, until the Hand is through
+    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Mouth's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
+    return null;
+  }
+
+  /** The Speaker slaps their own: half again as fast for a few seconds, for a little of its blood. */
+  slap(u: Unit) {
+    const t = this.game.time;
+    if (u.faction !== 'rime' || u.dead || u.hidden || u.domain !== 'land') return;
+    const s = this.slaps.get(u);
+    if (s && s.ready > t) return;
+    u.hp = Math.max(1, u.hp - u.maxHp * RIME.slap.cost);
+    this.slaps.set(u, { until: t + RIME.slap.dur, ready: t + RIME.slap.cooldown });
+  }
+  slapReady(u: Unit) {
+    return (this.slaps.get(u)?.ready ?? -1) <= this.game.time;
   }
 
   /** Rimebound buildings other than mine works stand only on their own rime. */
@@ -439,7 +518,9 @@ export class Rime {
 
   /** Folded into Game.stateHash. */
   hash() {
-    return (this.acc ^ (this.clouds.length * 31 + this.skies.length)) >>> 0;
+    let f = 0;
+    for (const v of this.favour) f = Math.imul(f, 131) + Math.floor(v * 16);
+    return (this.acc ^ (this.clouds.length * 31 + this.skies.length + this.hands.length * 7) ^ f) >>> 0;
   }
 
   /** Presentation: whiteout mist where someone can see it. */

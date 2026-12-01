@@ -6,14 +6,18 @@
  *   npx vite --port 5204 &            # any dev server
  *   CROWN_URL=http://localhost:5204 node tools/shell-test.mjs [--gpu]
  *
- * Part 1 plays title → Begin Skirmish → F10 → Quit → title three times. After each return the
+ * Part 1 plays home → Start Battle → F10 → Quit → home three times, the first time by keyboard
+ * alone (left and right change a seat's people, up and down walk the controls, Enter starts). After each return the
  * title must have exactly what the first one had: one live AudioContext, the same window
  * listeners, one game canvas and one frame loop, about the same frame rate, no page load and no
  * page error.
  *
  * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
- * menu can't pause); Tab with the codex open doesn't open the war table.
+ * menu can't pause); the war-table key (`) with the codex open doesn't open it.
+ *
+ * Part 4 sets up the Crowned Ring for four (you and three computers, two teams) and starts a
+ * two-against-two.
  */
 import { chromium } from 'playwright-core';
 
@@ -86,9 +90,25 @@ const fps = async () => {
   return page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => (++n, performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n / 2)); requestAnimationFrame(f); }));
 };
 const atTitle = async () => {
-  await page.waitForSelector('.title .go', { timeout: 120000 });
+  await page.waitForSelector('.title .start', { timeout: 120000 });
   await page.waitForTimeout(1500);
 };
+const focused = () => page.evaluate(() => { const a = document.activeElement; const c = a?.closest('.fe-cycle'); return c ? `${c.closest('.fe-seat')?.dataset.i ?? '-'}:${c.dataset.k}` : a?.className; });
+const seats = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').seats ?? []);
+/** The same, by keyboard: change your people with left and right, walk down a control, Enter starts. */
+const beginByKeys = async () => {
+  await page.focus('.fe-seat[data-i="0"] .fe-cycle[data-k=f] .val');
+  const f0 = (await seats())[0]?.f;
+  await page.keyboard.press('ArrowRight');
+  const f1 = (await seats())[0].f;
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  const down = await focused();
+  check('left and right change your people; down walks to the next control', f1 !== f0 && (await seats())[0].f === f0 && down === '0:team', `${f0} → ${f1}, focus ${down}`);
+  await page.keyboard.press('Enter');
+};
+/** Home → Start Battle. */
+const begin = () => page.click('.title .start');
 const inGame = async () => {
   await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.loading-card'), null, { timeout: 120000 });
   await page.waitForTimeout(800);
@@ -116,7 +136,7 @@ const rates = [await fps()];
 console.log(`  title   ${JSON.stringify(first)} · ${rates[0]} fps`);
 check('the first title has one audio context, one game canvas and one frame loop', first.audio === 1 && first.gameCanvases === 1 && first.loops === 1);
 for (let round = 1; round <= 3; round++) {
-  await page.click('.title .go');
+  await (round === 1 ? beginByKeys() : begin());
   await inGame();
   await page.keyboard.press('F10');
   await page.click('[data-a=quit]');
@@ -132,7 +152,7 @@ check('the title frame rate holds over three returns', rates[3] >= Math.max(rate
 check('one page load in all', (await probe()).loads === 1);
 
 console.log('Part 2: keys and layers');
-await page.click('.title .go');
+await begin();
 await inGame();
 await page.evaluate(() => input.setSelection(game.players[game.localTeam].units.slice(0, 1)));
 await page.keyboard.press('F10');
@@ -163,13 +183,73 @@ check('control: a held D with no dialog moves the camera', Math.hypot(f2.x - f1.
 await page.keyboard.press('F10');
 await page.click('[data-a=codex]');
 await page.waitForSelector('.codex .cx-card');
-await page.keyboard.press('Tab');
-check('Tab with the codex open leaves the war table shut', !(await page.evaluate(() => table.open)));
+await page.keyboard.press('Backquote');
+check('` with the codex open leaves the war table shut', !(await page.evaluate(() => table.open)));
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
-await page.keyboard.press('Tab');
-check('control: Tab with no dialog opens the war table', await page.evaluate(() => table.open));
+await page.keyboard.press('Backquote');
+check('control: ` with no dialog opens the war table', await page.evaluate(() => table.open));
 
+console.log('Part 3: HUD layout');
+// a narrow screen and a full queue: the selection panel's columns must not slide over each other
+// (the queue column once covered the health bar and stats at 1280×720)
+await page.keyboard.press('Backquote');
+await page.setViewportSize({ width: 1280, height: 720 });
+await page.evaluate(() => {
+  const me = game.players[game.localTeam];
+  me.gold = me.oil = 50000;
+  Object.defineProperty(me, 'foodCap', { get: () => 200 });
+  const hall = me.buildings.find((b) => b.key === 'hall');
+  const b = game.spawnBuilding('barracks', game.localTeam, me.faction, hall.tx + 6, hall.tz + 1, true);
+  for (let i = 0; i < 5; i++) b.enqueue('unit', 'melee');
+  input.setSelection([b]);
+});
+await page.waitForTimeout(600);
+const clash = await page.evaluate(() => {
+  const r = (sel) => document.querySelector(`.single > ${sel}`)?.getBoundingClientRect();
+  const parts = ['.portrait', '.who', '.stats', '.sel-side'].map((s) => [s, r(s)]).filter(([, b]) => b);
+  const bad = [];
+  for (let i = 0; i < parts.length; i++)
+    for (let j = i + 1; j < parts.length; j++) {
+      const [a, A] = parts[i],
+        [b, B] = parts[j];
+      if (A.left < B.right - 1 && B.left < A.right - 1 && A.top < B.bottom - 1 && B.top < A.bottom - 1) bad.push(`${a}/${b}`);
+    }
+  const queued = document.querySelectorAll('.queue img').length;
+  return { bad, queued, parts: parts.length };
+});
+check('1280×720, a barracks with a full queue: no panel column overlaps another', clash.parts === 4 && !clash.bad.length && clash.queued >= 5, JSON.stringify(clash));
+
+console.log('Part 4: a two-against-two with computer seats');
+if (await page.evaluate(() => table.open)) await page.keyboard.press('Backquote');
+await page.keyboard.press('F10');
+await page.click('[data-a=quit]');
+await page.click('.shell-modal.confirm .yes');
+await atTitle();
+await page.evaluate(() =>
+  localStorage.setItem(
+    'crown.match',
+    JSON.stringify({
+      map: 'ring',
+      n: 4,
+      seats: [
+        { who: 'you', f: 'crown', team: 1 },
+        { who: 'easy', f: 'horn', team: 2 },
+        { who: 'normal', f: 'wild', team: 1 },
+        { who: 'hard', f: 'any', team: 2 },
+        ...Array.from({ length: 4 }, () => ({ who: 'normal', f: 'any', team: 0 })),
+      ],
+    }),
+  ),
+);
+await page.reload();
+await atTitle();
+const label = await page.textContent('.title .start');
+await begin();
+await inGame();
+await page.evaluate(() => game.simulate(20));
+const m = await page.evaluate(() => ({ sides: game.players.length, ais: game.ais.length, allies: game.alliance.join(',') }));
+check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,102,101,102', JSON.stringify(m));
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');

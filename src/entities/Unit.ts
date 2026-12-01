@@ -13,7 +13,9 @@ import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
 import { lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, nightCloaked } from '../core/Tuskborn';
+import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
+import { autocastTarget, knowsSpell } from '../core/Autocast';
 
 export type Order =
   | { type: 'idle' }
@@ -31,7 +33,40 @@ export type Order =
   | { type: 'board'; transport: Unit }
   | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
-  | { type: 'staff'; target: Building };
+  | { type: 'staff'; target: Building }
+  /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
+  | { type: 'mend'; target: Unit }
+  /** Keep close behind a friendly unit. */
+  | { type: 'follow'; target: Unit };
+
+/** Where an order sends its unit, for queued formation moves and the waypoint lines. */
+export function orderPoint(o: Order): { x: number; z: number } | null {
+  switch (o.type) {
+    case 'move':
+    case 'attackMove':
+    case 'attackGround':
+    case 'unload':
+      return o;
+    case 'patrol':
+      return { x: o.bx, z: o.bz };
+    case 'attack':
+    case 'repair':
+    case 'staff':
+    case 'follow':
+    case 'mend':
+      return o.target.pos;
+    case 'board':
+      return o.transport.pos;
+    case 'build':
+      return { x: (o.tx + 1) * TILE, z: (o.tz + 1) * TILE };
+    case 'cast':
+      return o.target ? o.target.pos : o.x !== undefined && o.z !== undefined ? { x: o.x, z: o.z } : null;
+    case 'gather':
+      return o.source?.pos ?? null;
+    default:
+      return null;
+  }
+}
 
 type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
@@ -66,6 +101,9 @@ export class Unit extends Entity {
   readonly anim: Anim = newAnim();
   /** Orders queued with shift (e.g. a line of walls). */
   orderQueue: Order[] = [];
+  /** Spells this caster casts by itself (Autocast.ts). */
+  autocast = new Set<SpellKey>();
+  private autoT = 0;
   private cooldown = srand() * 0.3;
   private attackT = -1;
   private attackFor: Entity | null = null;
@@ -74,6 +112,8 @@ export class Unit extends Entity {
   private repathT = 0;
   /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
   flow: FlowField | null = null;
+  /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
+  pace = 0;
   private stuckT = 0;
   private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
@@ -95,6 +135,9 @@ export class Unit extends Entity {
   frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Wellwrought Ward: damage soaked before health, until spent or this time passes. */
+  ward = 0;
+  wardUntil = -1;
   /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
   kills = 0;
   rank = 0;
@@ -176,7 +219,8 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
-    if (this.key === 'captain') return ['doublepay'];
+    if (this.key === 'councillor') return ['sluice', 'callstorm'];
+    if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.isWorker && this.faction === 'coin') return ['caltrops'];
     if (this.def.spells) return this.def.spells;
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
@@ -203,9 +247,10 @@ export class Unit extends Entity {
     if (this.dead || this.hidden) return;
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
-    // a group move hands the field over just before commanding; any other order drops it
-    if (o.type !== 'move' && o.type !== 'attackMove') this.flow = null;
+    // a group move hands the field over just before commanding; any other order (or a queued one) drops it
+    if (fromQueue || (o.type !== 'move' && o.type !== 'attackMove')) this.flow = null;
     this.order = o;
+    this.pace = 0;
     this.repathT = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
     switch (o.type) {
@@ -240,12 +285,23 @@ export class Unit extends Entity {
         break;
       case 'build':
       case 'repair':
+      case 'mend':
       case 'cast':
       case 'board':
       case 'unload':
+      case 'follow':
         this.path = [];
         break;
     }
+  }
+
+  /** Where this unit will be once its current and queued orders are done. */
+  lastWaypoint(): { x: number; z: number } {
+    for (let i = this.orderQueue.length - 1; i >= -1; i--) {
+      const p = orderPoint(i < 0 ? this.order : this.orderQueue[i]);
+      if (p) return p;
+    }
+    return this.pos;
   }
 
   stop() {
@@ -363,9 +419,13 @@ export class Unit extends Entity {
 
   // ---------------------------------------------------------------------------
 
+  override damage(amount: number, from: Entity | null) {
+    super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+  }
+
   protected override onDamaged(from: Entity | null) {
     if (this.dead || !from) return;
-    if (this.team === this.game.localTeam) this.game.alertAttack(this);
+    if (this.team === this.game.localTeam) this.game.alertAttack(this, from);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
       const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
@@ -400,6 +460,7 @@ export class Unit extends Entity {
     } else if (this.def.domain === 'sea' || this.key === 'siege') {
       this.aimPoint(tmp);
       g.fx.explosion(tmp, 1.2);
+      if (this.key === 'siege' && g.isVisible(this)) g.fx.wreck(tmp);
     }
     // the faction's own death: a shaft of light, embers, or seed (presentation only)
     else if (this.team !== NEUTRAL && this.key !== 'critter' && g.isVisible(this)) g.fx.death(this.pos, this.faction);
@@ -444,6 +505,8 @@ export class Unit extends Entity {
       return;
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
+    if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
       case 'idle':
@@ -465,6 +528,7 @@ export class Unit extends Entity {
       case 'patrol':
         this.acquire(dt, this.seeing * TILE, this.sight * TILE);
         if (this.target) {
+          this.pace = 0;
           if (!this.engage(dt, true)) {
             this.target = null;
             this.resumeMove();
@@ -496,6 +560,9 @@ export class Unit extends Entity {
       case 'repair':
         this.updateRepair(dt);
         break;
+      case 'mend':
+        mend(this, dt);
+        break;
       case 'cast':
         this.updateCast(dt);
         break;
@@ -507,6 +574,9 @@ export class Unit extends Entity {
         break;
       case 'unload':
         this.updateUnload(dt);
+        break;
+      case 'follow':
+        this.updateFollow(dt);
         break;
     }
     this.updateAttack(dt);
@@ -620,6 +690,14 @@ export class Unit extends Entity {
     return true;
   }
 
+  /** Stunned (Captain Nell's charge): no moving and no striking for a while. */
+  stun(seconds: number) {
+    this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
+    this.cooldown = Math.max(this.cooldown, seconds);
+    this.attackT = -1;
+    this.path = [];
+  }
+
   /** An Outrider shoots whatever is in reach without breaking stride. */
   private fireOnTheMove(dt: number) {
     this.acquire(dt, this.stats.range * TILE);
@@ -669,10 +747,13 @@ export class Unit extends Entity {
     const s = this.stats;
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
     const t = this.attackFor;
+    // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.strikeMul(this, t);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a foe Captain Nell fought dirty misses its next blow
+    if (g.companies.nell.misses(this)) return;
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
@@ -689,6 +770,8 @@ export class Unit extends Entity {
       }
       return;
     }
+    // the Spout's jet scalds a whole line
+    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen)), this.def.splash ?? 0);
@@ -927,8 +1010,8 @@ export class Unit extends Entity {
         this.sync(0);
       }
     } else if (this.order.type === 'build') {
-      // constructing: handled by building progress
-      b.construct(dt);
+      // constructing: handled by building progress (Ashlar raises it four times as fast)
+      b.construct(this.key === 'councillor' ? dt * ASHLAR.build : dt);
       if (b.built) {
         b.builder = null;
         this.ejectFrom(b);
@@ -1089,6 +1172,38 @@ export class Unit extends Entity {
     this.guard.copy(this.pos);
   }
 
+  /** Cast an autocast spell if one has a target, then carry on with what it was doing. */
+  private tryAutocast() {
+    this.autoT = 0.5;
+    const t = this.order.type;
+    if (t !== 'idle' && t !== 'attackMove' && t !== 'patrol' && t !== 'standGround' && t !== 'follow') return;
+    for (const sk of this.autocast) {
+      if (this.mana < this.game.manaCost(SPELLS[sk].mana) || !knowsSpell(this, sk)) continue;
+      const target = autocastTarget(this, sk);
+      if (!target) continue;
+      if (t !== 'idle') this.orderQueue.unshift(this.order);
+      this.command({ type: 'cast', spell: sk, target }, true);
+      return;
+    }
+  }
+
+  /** Stay a stride behind the unit being followed. */
+  private updateFollow(dt: number) {
+    const t = (this.order as Extract<Order, { type: 'follow' }>).target;
+    if (t.dead || t.hidden) return this.idle();
+    const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    if (d < this.radius + t.radius + TILE) {
+      this.path = [];
+      return;
+    }
+    this.repathT -= dt;
+    if (this.repathT <= 0 && (dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z) > 2 || !this.moving)) {
+      this.repathT = 0.7;
+      this.chaseGoal.copy(t.pos);
+      this.goTo(t.pos.x, t.pos.z);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Transports
 
@@ -1180,7 +1295,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
     if (this.moving) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
@@ -1195,7 +1310,8 @@ export class Unit extends Entity {
         const diff = Math.abs(angleDiff(this.heading, h));
         const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
         this.heading = rotateTowards(this.heading, h, turn * dt);
-        want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
+        const t = this.order.type;
+        want = (this.pace && (t === 'move' || t === 'attackMove') ? this.pace : this.def.speed) * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
         // roads hurry soldiers along; fords and bog slow them
         if (this.def.domain === 'land') want *= this.game.map.speedAt(toTile(this.pos.x), toTile(this.pos.z));
         if (this.woods && g.map.hasTree(toTile(this.pos.x), toTile(this.pos.z))) want *= 0.7;

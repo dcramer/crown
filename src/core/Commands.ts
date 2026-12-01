@@ -13,7 +13,8 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
-import { tutorialAid, type TutorialAid } from './TutorialAid';
+import { SKILLS, type Skill } from './Nell';
+import { pester } from './Sheep';
 
 /** An `Order` with its entity references replaced by ids. */
 export type WireOrder =
@@ -31,28 +32,39 @@ export type WireOrder =
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
-  | { type: 'staff'; target: number };
+  | { type: 'staff'; target: number }
+  | { type: 'mend'; target: number }
+  | { type: 'follow'; target: number };
 
 export type Command =
   /** Give each unit an order; `q` shift-queues it. */
   | { k: 'order'; u: number[]; o: WireOrder; q?: 1 }
-  /** A group move in formation (Game.issueMove). */
-  | { k: 'move'; u: number[]; x: number; z: number; m: 'move' | 'attackMove' | 'patrol' }
+  /** A group move in formation (Game.issueMove); `q` shift-queues it. */
+  | { k: 'move'; u: number[]; x: number; z: number; m: 'move' | 'attackMove' | 'patrol'; q?: 1 }
   | { k: 'stop'; u: number[] }
   | { k: 'explode'; u: number[] }
   | { k: 'rally'; b: number; x: number; z: number }
-  | { k: 'queue'; b: number; kind: 'unit' | 'research' | 'upgrade'; key: UnitKey | ResearchKey | BuildingKey }
+  /** Train or research at `b`, or at whichever of `b` and `alt` has the shortest queue (several selected barracks). */
+  | { k: 'queue'; b: number; kind: 'unit' | 'research' | 'upgrade'; key: UnitKey | ResearchKey | BuildingKey; alt?: number[] }
+  /** Turn a spell's autocast on or off for these casters. */
+  | { k: 'autocast'; u: number[]; s: SpellKey; on: 0 | 1 }
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
   | { k: 'release'; b: number }
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
   | { k: 'pack'; b: number }
+  /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
+  | { k: 'skill'; s: Skill }
+  | { k: 'callin'; x: number; z: number }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
+  /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
+  | { k: 'callHand'; b: number }
+  | { k: 'slap'; u: number[] }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
-  /** The guided first game helping the player along (src/core/TutorialAid.ts); ignored in any other game. */
-  | { k: 'tutorial'; a: TutorialAid; n?: number; b?: number };
+  /** Click a sheep once too often (src/core/Sheep.ts). */
+  | { k: 'pester'; s: number };
 
 /** A command as the lockstep stream carries it: who gave it and the frame it applies on. */
 export interface Stamped {
@@ -61,9 +73,9 @@ export interface Stamped {
   c: Command;
 }
 
-/** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
+/** What a peer may send. */
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend']);
 
 /**
  * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
@@ -78,10 +90,15 @@ export function validCommand(v: unknown): v is Command {
   const nums = (...xs: unknown[]) => xs.every((x) => typeof x === 'number' && Number.isFinite(x));
   if ('u' in c && !ints(c.u)) return false;
   if ('b' in c && !Number.isSafeInteger(c.b)) return false;
+  if ('alt' in c && !ints(c.alt)) return false;
+  if (c.k === 'autocast' && (typeof c.s !== 'string' || !Object.hasOwn(SPELLS, c.s) || (c.on !== 0 && c.on !== 1))) return false;
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
+  if (c.k === 'pester' && !Number.isSafeInteger(c.s)) return false;
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
+  if (c.k === 'skill' && !(typeof c.s === 'string' && Object.hasOwn(SKILLS, c.s))) return false;
+  if (c.k === 'callin' && !nums(c.x, c.z)) return false;
   if (c.k === 'queue') {
     const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
     if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
@@ -102,6 +119,8 @@ export function toWire(o: Order): WireOrder {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mend':
+    case 'follow':
       return { ...o, target: o.target.id };
     case 'gather':
       return { type: 'gather', res: o.res, source: o.source?.id, tile: o.tile };
@@ -122,8 +141,10 @@ export function orderCmd(units: Unit[], o: Order, queue = false): Command {
 }
 
 /** A formation move for these units. */
-export function moveCmd(units: Unit[], x: number, z: number, m: 'move' | 'attackMove' | 'patrol'): Command {
-  return { k: 'move', u: units.map((u) => u.id), x, z, m };
+export function moveCmd(units: Unit[], x: number, z: number, m: 'move' | 'attackMove' | 'patrol', queue = false): Command {
+  const c: Command = { k: 'move', u: units.map((u) => u.id), x, z, m };
+  if (queue) c.q = 1;
+  return c;
 }
 
 function fromWire(g: Game, o: WireOrder): Order | null {
@@ -147,9 +168,17 @@ function fromWire(g: Game, o: WireOrder): Order | null {
       if (o.target !== undefined && (!t || t.dead)) return null;
       return { type: 'cast', spell: o.spell, target: t, x: o.x, z: o.z };
     }
+    case 'mend': {
+      const t = ent(o.target);
+      return t instanceof Unit && !t.dead ? { type: 'mend', target: t } : null;
+    }
     case 'board': {
       const t = ent(o.transport);
       return t instanceof Unit && !t.dead ? { type: 'board', transport: t } : null;
+    }
+    case 'follow': {
+      const t = ent(o.target);
+      return t instanceof Unit && !t.dead ? { type: 'follow', target: t } : null;
     }
     default:
       return o;
@@ -179,7 +208,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     }
     case 'move':
-      g.issueMove(units(c.u), c.x, c.z, c.m);
+      g.issueMove(units(c.u), c.x, c.z, c.m, !!c.q);
       return null;
     case 'stop':
       for (const u of units(c.u)) u.stop();
@@ -192,8 +221,20 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       if (b) b.rally = new THREE.Vector3(c.x, g.map.heightAt(c.x, c.z), c.z);
       return null;
     }
-    case 'queue':
-      return own(c.b, Building)?.enqueue(c.kind, c.key) ?? null;
+    case 'queue': {
+      const bs = [c.b, ...(c.alt ?? [])].map((id) => own(id, Building)).filter((b): b is Building => !!b);
+      // the shortest queue that will take it; ties go to the first named
+      const free = bs.filter((b) => !b.queueError(c.kind, c.key));
+      const b = free.length ? free.reduce((a, x) => (x.queue.length < a.queue.length ? x : a)) : bs[0];
+      return b?.enqueue(c.kind, c.key) ?? null;
+    }
+    case 'autocast':
+      for (const u of units(c.u)) {
+        if (!SPELLS[c.s].auto || !u.spellList().includes(c.s)) continue;
+        if (c.on) u.autocast.add(c.s);
+        else u.autocast.delete(c.s);
+      }
+      return null;
     case 'unqueue':
       own(c.b, Building)?.cancelQueue(c.i);
       return null;
@@ -203,6 +244,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'release':
       own(c.b, Building)?.releaseCrew();
       return null;
+    case 'skill':
+      return g.companies.nell.learn(team, c.s);
+    case 'callin':
+      return g.companies.callin(team, c.x, c.z);
     case 'pack': {
       const b = own(c.b, Building);
       return b ? g.companies.pack(b) : null;
@@ -211,13 +256,20 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       const w = units(c.u).find((u) => u.key === 'camp');
       return w ? g.companies.unpack(w, c.tx, c.tz) : null;
     }
+    case 'callHand': {
+      const b = own(c.b, Building);
+      return b ? g.rime.callHand(team, b) : null;
+    }
+    case 'slap':
+      for (const u of units(c.u)) g.rime.slap(u);
+      return null;
     case 'surrender':
       g.surrender(team);
       return null;
+    case 'pester':
+      pester(g, team, c.s);
+      return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
-    case 'tutorial':
-      tutorialAid(g, team, c.a, c.n, c.b);
-      return null;
   }
 }

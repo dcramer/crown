@@ -1,6 +1,8 @@
 import type { BuildingKey, Faction, UnitKey, Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
+import { crop, upscale } from './fine';
+import { unitBust } from '../pixel/busts';
 
 const cache = new Map<string, string>();
 
@@ -65,22 +67,41 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
  *   of sitting at 1×. If even 1× is too big, it is shrunk smoothly.
  *
  * | size | box     | unit scale | used for                       |
- * | `lg` | 64×64   | 4×         | command buttons, chips, roster |
- * | `xl` | 112×104 | 6×         | the selection portrait         |
+ * | `lg` | 64×64   | 3×         | command buttons, chips, roster |
+ * | `xl` | 112×104 | 4×         | the selection portrait         |
  * | `sm` | 32×32   | 2×         | production list, cargo         |
  *
  * CSS shows these at their own size, never stretched.
  */
 const iconCache = new Map<string, string>();
 const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> = {
-  lg: { w: 64, h: 64, unit: 4 },
-  xl: { w: 112, h: 104, unit: 6 },
+  // smoothed by Scale3x/2x (fine.ts): 3× and 4× read finer than the field's 2× (4× and 6× by
+  // nearest neighbour read chunkier than the world itself)
+  lg: { w: 64, h: 64, unit: 3 },
+  xl: { w: 112, h: 104, unit: 4 },
   sm: { w: 32, h: 32, unit: 2 },
 };
 export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
+  // a unit with a bust (src/pixel/busts.ts: every doll, flyer and siege engine) shows it, at 1×, 2× or 3×
+  // through Scale2x/3x: a head and shoulders reads where an enlarged field sprite was a blur of armour
+  const bust = kind === 'unit' ? unitBust(faction, key as UnitKey, team) : null;
+  if (bust) {
+    const box = ICON[size];
+    const k = size === 'sm' ? 1 : size === 'lg' ? 2 : 3;
+    const art = upscale(bust[0].toCanvas(team), k);
+    const out = document.createElement('canvas');
+    out.width = box.w;
+    out.height = box.h;
+    const o = out.getContext('2d')!;
+    o.drawImage(art, Math.round((box.w - art.width) / 2), box.h - art.height);
+    gradeCanvas(out);
+    const url = out.toDataURL('image/png');
+    iconCache.set(id, url);
+    return url;
+  }
   const src = portraitCanvas(kind, key, faction, team);
   const d = src.getContext('2d')!.getImageData(0, 0, src.width, src.height).data;
   let x0 = src.width,
@@ -123,7 +144,9 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
     const dx = Math.round((W - dw) / 2);
     // units: on the floor when they fit, else keep the head (top 2px margin); buildings: centred
     const dy = kind === 'unit' ? (dh <= H - 2 ? H - dh - 2 : 2) : Math.round((H - dh) / 2);
-    o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);
+    // whole scales go through Scale2x/3x (src/ui/fine.ts): the HUD reads a step finer than the world
+    if (s >= 2 && Number.isInteger(s)) o.drawImage(upscale(crop(src, x0, y0, bw, bh), s), dx, dy);
+    else o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);
     const od = o.getImageData(0, 0, W, H);
     for (let i = 0; i < W * H; i++) {
       if (!od.data[i * 4 + 3]) continue;
@@ -151,11 +174,13 @@ const scroll = (seal: string, mark: string) =>
   `<path d="M10 30h34v22H10z" fill="#d8ccaa" stroke="#3a2a18" stroke-width="2"/><ellipse cx="10" cy="41" rx="5" ry="11" fill="#b8a880" stroke="#3a2a18" stroke-width="2"/><ellipse cx="44" cy="41" rx="5" ry="11" fill="#c8bc96" stroke="#3a2a18" stroke-width="2"/><path d="M16 36h22M16 42h18M16 48h20" stroke="#8a7a5a" stroke-width="2"/><circle cx="27" cy="54" r="6" fill="${seal}" stroke="#1a1410" stroke-width="2"/>${mark}`;
 
 const G: Record<string, string> = {
-  move: `<defs>${metal('m')}</defs><path d="M22 10c6 0 10 4 10 10v14h6l4 8H18c-4 0-6-3-6-6v-4l8-4V16c0-3 0-6 2-6z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M14 46h30" stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"/>`,
+  // an armoured sabaton striding, plates and a gilt spur, with motion chevrons behind it
+  move: `<defs>${metal('m')}${goldG('g')}</defs><path d="M4 30l8-6 0 12zM10 22l8-6 0 12z" fill="#c8b070" opacity=".75"/><path d="M28 6h14v22l4 6 12 4c3 1 4 4 4 7v5H24l-4-6V14c0-5 3-8 8-8z" fill="url(#m)" stroke="#16181c" stroke-width="2"/><path d="M26 18h16M26 26h17M30 34l14 0M44 38l6 2" stroke="#3a3e46" stroke-width="2" fill="none"/><path d="M30 10h8" stroke="#eef0f2" stroke-width="2"/><path d="M22 50h40" stroke="#16181c" stroke-width="3"/><circle cx="20" cy="42" r="4" fill="url(#g)" stroke="#2a1c08" stroke-width="1.5"/>`,
   stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#3a5584" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
   attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
   patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
-  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#8a2a22" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
+  // a banner planted fast: pale ash pole driven between stones, a swallowtail standard with a gilt bar
+  stand: `<defs>${goldG('g')}<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0402e"/><stop offset="1" stop-color="#6a1810"/></linearGradient></defs><path d="M18 6v46" stroke="#1e140a" stroke-width="7" stroke-linecap="round"/><path d="M18 6v46" stroke="#c8a870" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="6" r="4" fill="url(#g)" stroke="#2a1c08" stroke-width="1.5"/><path d="M21 10h32l-7 10 7 10H21z" fill="url(#r)" stroke="#2a0a06" stroke-width="2"/><path d="M21 17h27" stroke="url(#g)" stroke-width="3"/><path d="M6 56c2-5 7-7 12-7s10 2 12 7z" fill="#6a6258" stroke="#1e1a16" stroke-width="2"/><path d="M10 54l4-2M22 52l4 2" stroke="#9a9286" stroke-width="2"/>`,
   harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
   return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
@@ -184,6 +209,12 @@ const G: Record<string, string> = {
   entangle: `<g fill="none" stroke-linecap="round"><path d="M10 58c4-14 14-14 12-28s10-16 8-26" stroke="#5a4028" stroke-width="6"/><path d="M54 58c-6-12-16-10-14-24s-8-14-4-28" stroke="#6a4c30" stroke-width="5"/><path d="M14 40c10-2 26 6 36-4M18 24c8 4 22 0 28 8" stroke="#7a9a40" stroke-width="3"/></g><g fill="#c8d870"><path d="M22 22l4-3-1 5zM40 36l4 1-3 3zM30 48l-4 2 1-4z"/></g>`,
   thicket: `<g stroke="#2a1c10" stroke-width="1.5"><path d="M6 58l6-26 6 26zM18 58l7-34 7 34zM32 58l7-30 7 30zM44 58l7-24 7 24z" fill="#4a5a2a"/></g><g stroke="#c8b080" stroke-width="2" stroke-linecap="round"><path d="M12 40l-4-3M25 34l4-3M25 46l-4-2M39 38l4-3M51 44l4-2M39 50l-4-2"/></g>`,
   wildgrowth: `<defs><radialGradient id="wg" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e8ffb0"/><stop offset=".55" stop-color="#7ab040"/><stop offset="1" stop-color="#2a4a18"/></radialGradient></defs><circle cx="32" cy="34" r="24" fill="url(#wg)" opacity=".4"/><path d="M32 58V30" stroke="#5a4028" stroke-width="4"/><path d="M32 34c-14 0-20-10-18-22 12 0 18 8 18 22zM32 30c12 0 18-8 16-18-10 0-16 6-16 18z" fill="url(#wg)" stroke="#1e3010" stroke-width="2"/>`,
+  // the Wellwrought's: a warding skin, a draw of aether, a pull to the centre, a storm called, a jet of ley
+  ward: `<path d="M32 6l22 8v16c0 14-10 24-22 28C20 54 10 44 10 30V14z" fill="#2e5a3e" stroke="#0e1e14" stroke-width="3"/><path d="M32 14l14 5v11c0 9-6 16-14 19-8-3-14-10-14-19V19z" fill="none" stroke="#5adcb0" stroke-width="3"/>`,
+  siphon: `<path d="M12 12c10 10 30 10 40 0" fill="none" stroke="#5adcb0" stroke-width="4"/><path d="M32 18v28" stroke="#5adcb0" stroke-width="5"/><path d="M22 40l10 12 10-12z" fill="#5adcb0" stroke="#0e2a20" stroke-width="2"/><circle cx="32" cy="58" r="4" fill="#a8f4d8"/>`,
+  undertow: `<g fill="none" stroke-linecap="round"><path d="M32 32m-22 0a22 22 0 1 1 44 0" stroke="#2aa880" stroke-width="4"/><path d="M32 32m-14 0a14 14 0 1 1 28 0" stroke="#5adcb0" stroke-width="4"/><path d="M32 32m-6 0a6 6 0 1 1 12 0" stroke="#a8f4d8" stroke-width="4"/></g><path d="M8 36l6-6 6 6M44 36l6-6 6 6" fill="none" stroke="#a8f4d8" stroke-width="3"/>`,
+  callstorm: `<path d="M14 30c-6 0-8-10 0-12 0-8 12-12 18-6 6-6 18-2 16 6 8 2 6 12-2 12z" fill="#3a3f4a" stroke="#14161c" stroke-width="2"/><path d="M34 30l-8 14h8l-6 14 16-20h-8l6-8z" fill="#5adcb0" stroke="#0e2a20" stroke-width="2"/>`,
+  sluice: `<path d="M8 22h14v20H8z" fill="#7e6640" stroke="#2a1e10" stroke-width="2"/><path d="M22 26h36v12H22z" fill="#5adcb0"/><path d="M22 29h36v6H22z" fill="#a8f4d8"/><path d="M56 22l6 10-6 10" fill="none" stroke="#a8f4d8" stroke-width="3"/>`,
   awaken: `<path d="M22 60V34c-8-2-14-10-12-20 6 6 10 6 12 2-4-6-2-12 4-14 0 6 4 8 6 8 2-4 6-6 10-4-4 4-2 8 2 10 4-2 8 0 10 4-6 2-8 8-12 12v32z" fill="#5a4630" stroke="#1e140a" stroke-width="2"/><circle cx="28" cy="30" r="3" fill="#c8f070"/><circle cx="38" cy="30" r="3" fill="#c8f070"/><path d="M27 40q6 4 12 0" stroke="#1e140a" stroke-width="2.5" fill="none"/>`,
   // the Pedlar's wares: a rolled scroll on its wax seal, the mark of what it does beside it
   ware_farsight: scroll('#4a6a9a', `<circle cx="46" cy="18" r="9" fill="#e8e0c8" stroke="#222" stroke-width="2"/><circle cx="46" cy="18" r="4" fill="#3a5a8a"/>`),
@@ -193,6 +224,10 @@ const G: Record<string, string> = {
   whiteout: `<g fill="#dfe6ea" stroke="#77838c" stroke-width="2"><circle cx="20" cy="36" r="12"/><circle cx="36" cy="28" r="15"/><circle cx="46" cy="40" r="11"/><path d="M10 44h46v8H10z" stroke="none"/></g><path d="M14 30c8-6 20 4 30-2M18 44c10 4 22-4 32 2" stroke="#9ca8b0" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="30" cy="38" r="3" fill="#7a4ad0"/><circle cx="40" cy="38" r="3" fill="#7a4ad0"/>`,
   opensky: `<rect x="6" y="6" width="52" height="20" fill="#1e1a28"/><path d="M8 18l10-6 6 6 8-10 6 8 8-6 10 6" fill="none" stroke="#e0c8ff" stroke-width="3" stroke-linejoin="bevel"/><path d="M18 18l-6 40M32 14v44M46 18l6 40" stroke="#b080ff" stroke-width="4" opacity=".8"/><path d="M25 16l-3 42M39 16l3 42" stroke="#7a4ad0" stroke-width="2"/>`,
   longwinter: `<g stroke="#dae6ec" stroke-width="5" stroke-linecap="round"><path d="M32 4v56M8 18l48 28M8 46l48-28"/></g><g stroke="#56646e" stroke-width="2" stroke-linecap="round"><path d="M32 12l-6-6M32 12l6-6M32 52l-6 6M32 52l6 6M14 22l-8 0M50 42l8 0M14 42l-8 0M50 22l8 0"/></g><circle cx="32" cy="32" r="7" fill="#b080ff" stroke="#302842" stroke-width="2"/>`,
+  // the Mouth's Hand: a great pale hand walking on its fingers under a split sky
+  hand: `<path d="M8 6l10 10M56 6L46 16" stroke="#8f8ac8" stroke-width="3" stroke-linecap="round"/><path d="M20 22c0-6 24-6 24 0v8c0 4-2 6-4 8l-2 18h-4l-1-16-2 16h-4l-1-16-2 16h-4l-2-18c-2-2-4-4-4-8z" fill="#d8dce6" stroke="#2a2838" stroke-width="2" stroke-linejoin="round"/><path d="M44 28l8 8-2 4-8-6" fill="#c8ccd8" stroke="#2a2838" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="26" r="2.5" fill="#6a5aa8"/>`,
+  // the Speaker's Slap: an open palm and the sting of it
+  slap: `<path d="M18 50l-6-22c-1-4 4-5 5-1l4 12V14c0-4 5-4 5 0v18-22c0-4 5-4 5 0v22-20c0-4 5-4 5 0v20-14c0-4 5-4 5 0v22c0 8-4 14-12 14h-6c-3 0-4-1-5-4z" fill="#d8dce6" stroke="#2a2838" stroke-width="2" stroke-linejoin="round"/><path d="M50 18l8-4M52 28l9 0M50 38l8 4" stroke="#e8c060" stroke-width="3" stroke-linecap="round"/>`,
   hull: `<defs>${woodG('w')}${metal('m')}</defs><path d="M6 30h52l-8 18H14z" fill="url(#w)" stroke="#3a2412" stroke-width="2"/><path d="M10 38h44" stroke="url(#m)" stroke-width="4"/><path d="M30 6v24M30 8l16 14H30" fill="#eee" stroke="#555"/>`,
   // the Free Companies: a priced tag, a coin purse, a sealed writ, two coins, iron spikes, a packed bundle
   appraise: `<path d="M10 30L30 10h20v20L30 50z" fill="#b08848" stroke="#2a1c10" stroke-width="2.5"/><circle cx="42" cy="18" r="4" fill="#2a1c10"/><path d="M22 34h12M26 28h12" stroke="#5a3a18" stroke-width="3"/>`,
@@ -200,12 +235,17 @@ const G: Record<string, string> = {
   writ: `<rect x="12" y="8" width="34" height="46" rx="3" fill="#cfc2a0" stroke="#2a1c10" stroke-width="2.5"/><path d="M18 18h22M18 26h22M18 34h14" stroke="#5a4a30" stroke-width="3"/><circle cx="42" cy="48" r="8" fill="#a83020" stroke="#3a0a08" stroke-width="2"/>`,
   doublepay: `<circle cx="24" cy="36" r="14" fill="#c8a040" stroke="#4a3010" stroke-width="2.5"/><circle cx="40" cy="26" r="14" fill="#e0bc58" stroke="#4a3010" stroke-width="2.5"/><path d="M36 20h8M36 26h8M36 32h8" stroke="#6a4a14" stroke-width="2.5"/>`,
   caltrops: `<g stroke="#1a1a1e" stroke-width="2" fill="#8a8a90"><path d="M14 44l8-14 8 14z"/><path d="M34 52l8-14 8 14z"/><path d="M28 28l8-14 8 14z"/></g><path d="M22 30v-8M42 38v-8M36 14V6" stroke="#c8c8cc" stroke-width="3"/>`,
+  callin: `<path d="M10 54V14l20 8-20 8" fill="#b08848" stroke="#2a1c10" stroke-width="2.5"/><path d="M10 14v44" stroke="#3a2a1a" stroke-width="4"/><g fill="#5a4632" stroke="#1e140a" stroke-width="2"><circle cx="40" cy="44" r="9"/><circle cx="52" cy="36" r="6"/></g><path d="M34 40l12 8M48 32l8 8" stroke="#c8c0a8" stroke-width="2"/>`,
+  skill: `<path d="M32 6l7 16 17 2-13 11 4 17-15-9-15 9 4-17L8 24l17-2z" fill="#d8b040" stroke="#4a3010" stroke-width="2.5"/>`,
+  charge: `<path d="M6 44c10-2 16-12 26-14l14-14 6 6-12 14c-2 10-12 16-14 26z" fill="#6a5440" stroke="#1e140a" stroke-width="2.5"/><path d="M40 10l14-4-4 14" fill="none" stroke="#c8c8cc" stroke-width="3.5"/>`,
+  watch: `<g stroke="#1e140a" stroke-width="2.5"><path d="M8 30h26" stroke="#5a4632" stroke-width="5"/><path d="M30 18c6 4 6 20 0 24" fill="none" stroke="#9a9aa0" stroke-width="4"/></g><circle cx="48" cy="20" r="7" fill="#c8a040" stroke="#4a3010" stroke-width="2"/><path d="M42 40l14 14M56 40L42 54" stroke="#c8c8cc" stroke-width="3"/>`,
+  last: `<rect x="14" y="8" width="36" height="48" rx="3" fill="#cfc2a0" stroke="#2a1c10" stroke-width="2.5"/><path d="M20 18h24M20 26h24M20 34h16" stroke="#5a4a30" stroke-width="3"/><path d="M22 46l8 6 14-14" fill="none" stroke="#a83020" stroke-width="4"/>`,
   pack: `<path d="M8 40l24-28 24 28z" fill="#8a7e64" stroke="#2a1c10" stroke-width="2.5"/><rect x="10" y="40" width="44" height="8" fill="#5a4632" stroke="#2a1c10" stroke-width="2"/><circle cx="18" cy="52" r="6" fill="#3a2a1a" stroke="#1a1008" stroke-width="2"/><circle cx="46" cy="52" r="6" fill="#3a2a1a" stroke="#1a1008" stroke-width="2"/><path d="M32 12v-6M32 6h10l-4 3 4 3H32" fill="#b08848" stroke="#2a1c10" stroke-width="1.5"/>`,
 };
 
 const baked = new Map<string, string>();
 
-/** Turn the painted SVG glyphs into 32px pixel art (posterized, graded, ink-outlined), drawn 2× (64px, the icon box). */
+/** Turn the painted SVG glyphs into 64px pixel art (posterized, graded, ink-outlined), the icon box's own size. */
 export async function bakeGlyphs(): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const name of Object.keys(G))
@@ -214,8 +254,8 @@ export async function bakeGlyphs(): Promise<void> {
         new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
-            // (32px, drawn 2×: at 21px drawn 3× the glyphs were coarse blobs beside the fine building icons)
-            const N = 32;
+            // baked at the icon box's full 64px: the HUD runs a pixel scale finer than the world
+            const N = 64;
             const c = document.createElement('canvas');
             c.width = c.height = N;
             const ctx = c.getContext('2d')!;
@@ -246,12 +286,7 @@ export async function bakeGlyphs(): Promise<void> {
               a[k * 4 + 3] = 255;
             }
             ctx.putImageData(d, 0, 0);
-            const big = document.createElement('canvas');
-            big.width = big.height = N * 2;
-            const b = big.getContext('2d')!;
-            b.imageSmoothingEnabled = false;
-            b.drawImage(c, 0, 0, N * 2, N * 2);
-            baked.set(`${name}:${level}`, big.toDataURL());
+            baked.set(`${name}:${level}`, c.toDataURL());
             res();
           };
           img.onerror = () => res();
@@ -269,4 +304,19 @@ function svgGlyph(name: string, level?: number): string {
   const body = G[name] ?? G.move;
   const pips = level ? [...Array(level)].map((_, i) => `<rect x="${4 + i * 9}" y="54" width="7" height="7" fill="#ffd86a" stroke="#5a3a10"/>`).join('') : '';
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}${pips}</svg>`)}`;
+}
+
+/** The world grade, applied to finished HUD art so it sits with the field it stands for. */
+export function gradeCanvas(c: HTMLCanvasElement) {
+  const ctx = c.getContext('2d')!;
+  const id = ctx.getImageData(0, 0, c.width, c.height);
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const [r, g, b] = grade(d[i], d[i + 1], d[i + 2]);
+    d[i] = r;
+    d[i + 1] = g;
+    d[i + 2] = b;
+  }
+  ctx.putImageData(id, 0, 0);
 }

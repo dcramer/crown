@@ -10,7 +10,7 @@ Owner: the asymmetry session until another session takes it (the balance session
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/THORNWILD.md](../lore/THORNWILD.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/THORNWILD.md](../lore/THORNWILD.md).
 
 - **Essences and awakening:** a *seed* pressed into the palm and left to take (**rooting**). Their bearers don't burn, they grow: the same cost, paid slowly.
 - **Ranks with a cost:** unrooted, sapling, greenwood, oakheart, old growth, heartwood. A heartwood druid hasn't left his glade in a century; the Green Warden gave her name to the Hush for the title.
@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **A world that grew, not fired:** they reject the Kiln story, and the Wellwrights were their kin who chose stone over root.
 - **Dry humour in dark places:** "They have cut down a tree. It will be remembered. For a very long time."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Warcraft III's night elves:** hidden in the trees, buildings that heal, ancients that eat trees (Eat a Tree).
 - **StarCraft II's Protoss Mothership:** a cloak field and recall (Old Rowan).

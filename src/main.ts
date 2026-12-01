@@ -1,5 +1,6 @@
 import '@fontsource/cinzel/600.css';
-import { installUiSounds, openSettings, showLoading } from './ui/dialogs';
+import { installUiSounds, showLoading } from './ui/dialogs';
+import { mountTitle, type RoomPreset } from './ui/title';
 import { clearLayers, pushLayer } from './ui/layer';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -10,14 +11,17 @@ import './style.css';
 import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
-import { portrait } from './ui/icons';
 import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
 import { buildTag } from './build';
 import { NetSession } from './net/session';
 import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
-import { Lobby, newRoomCode, playerName } from './ui/Lobby';
+import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
+import { loadMW } from './pixel/mw';
+import { bakeGlyphs } from './ui/icons';
+import { keepReplay, Playback } from './replay/log';
+import { get as getReplay, type Stored } from './replay/store';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -28,7 +32,9 @@ const params = new URLSearchParams(location.search);
 // The query string still names the screen (`?play=…`, `?room=…`), so a refresh or a shared link
 // lands in the same place, and the test tools enter through it.
 
-type Screen = { to: 'title' } | { to: 'play'; opts: GameOptions; session?: NetSession } | { to: 'room'; code: string };
+/** `replay`: watch a kept replay (src/replay/) from frame `at`. */
+type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number } };
+type Screen = { to: 'title' } | Play | { to: 'room'; code: string; preset?: RoomPreset };
 type Unmount = () => void;
 
 let unmount: Unmount = () => {};
@@ -41,8 +47,9 @@ function urlFor(s: Screen) {
   if (s.to === 'title') return location.pathname;
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
+  if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${o.tutorial ? '&tutorial=1' : ''}${keep}`;
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
 async function show(next: Screen) {
@@ -56,7 +63,7 @@ async function show(next: Screen) {
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? mountTitle() : next.to === 'room' ? mountRoom(next.code) : await mountPlay(next.opts, next.session, my);
+    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next, my);
   } catch (e) {
     console.error(e);
     return showBroken(e);
@@ -78,10 +85,27 @@ function showBroken(e: unknown) {
 }
 
 shell.toTitle = () => void show({ to: 'title' });
+
+const title = () =>
+  mountTitle(app, {
+    play: (opts) => void show({ to: 'play', opts }),
+    room: (code, preset) => void show({ to: 'room', code, preset }),
+    started: (game) => {
+      installUiSounds(() => game.sound);
+      unlockSound(game);
+    },
+  });
 // the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
 shell.again = () => void show(last.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' });
+/** A kept replay by id, or the title when it's gone. */
+async function watch(id: number, at = 0) {
+  const rec = await getReplay(id).catch(() => undefined);
+  void show(rec ? { to: 'play', opts: rec.opts, replay: { rec, at } } : { to: 'title' });
+}
+shell.watch = (id, at = 0) => void watch(id, at);
 
-async function mountPlay(opts: GameOptions, session: NetSession | undefined, my: number): Promise<Unmount> {
+async function mountPlay(screen: Play, my: number): Promise<Unmount> {
+  const { opts, session, replay } = screen;
   // the card paints before the (blocking) generation starts
   const card = showLoading();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -89,36 +113,48 @@ async function mountPlay(opts: GameOptions, session: NetSession | undefined, my:
     card.done();
     return () => session?.close();
   }
-  const game = new Game(app, opts);
+  const game = new Game(app, replay ? { ...opts, replay: true } : opts);
   session?.attach(game);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
   hud.warTable = table;
+  // a replay re-runs its commands from the seed, without drawing, up to where it's watched from
+  const pb = replay ? new Playback(game, replay.rec.log) : null;
+  if (pb && replay) {
+    const to = Math.min(replay.at, replay.rec.frames);
+    const bar = [...document.querySelectorAll<HTMLElement>('.loading-card .bar i')].pop();
+    if (bar) bar.style.animation = 'none';
+    if (!(await pb.catchUp(to, (f) => bar && (bar.style.width = `${(100 * f) / Math.max(1, to)}%`), () => my !== token))) return () => (card.done(), game.dispose());
+  }
+  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } })) : null;
+  // every match is kept as a replay
+  const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
   const bot = params.has('bot') ? new ScriptBot(game.localTeam, game.localTeam + 1) : null;
   game.run((dt) => {
     table.update(dt);
     bot?.update(game, (c) => game.issue(c));
+    kept?.update();
   });
   const banner = session ? netBanner(session) : null;
   installUiSounds(() => game.sound);
   setTimeout(() => card.done(), 300);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
-  // a guided first game, or one-time tips in an ordinary one
-  void import('./ui/Tutorial').then((m) => {
-    if (game.life.signal.aborted) return;
-    if (opts.tutorial) m.startTutorial(game, input, table);
-    else m.startTips(game);
+  // one-time tips: the game's onboarding (not while watching a replay)
+  void import('./ui/Tips').then((m) => {
+    if (!game.life.signal.aborted && !replay) m.startTips(game);
   });
   return () => {
     card.done();
+    kept?.finish();
+    viewer?.();
     banner?.remove();
     session?.close();
     game.dispose();
-    for (const k of ['game', 'input', 'hud', 'table', 'tutorial', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
+    for (const k of ['game', 'input', 'hud', 'table', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
   };
 }
 
@@ -161,11 +197,26 @@ function netBanner(session: NetSession) {
   return el;
 }
 
-/** `/?room=<CODE>`: the lobby, then the networked match. */
-function mountRoom(code: string): Unmount {
+/** `/?room=<CODE>`: the lobby, then the networked match. A `preset` (the home screen's seats) is laid out once this machine hosts. */
+function mountRoom(code: string, preset?: RoomPreset): Unmount {
   const t = params.get('net') === 'bc' ? new BroadcastTransport(code) : new WebRtcTransport(code);
   const session = new NetSession(t, code, { name: playerName(), faction: (localStorage.getItem('crown.faction') as Faction) ?? 'crown' });
   const lobby = new Lobby(session, () => shell.toTitle());
+  if (preset) {
+    const render = session.onLobby;
+    session.onLobby = (s) => {
+      if (preset && s.isHost && s.slots.length) {
+        const p = preset;
+        preset = undefined;
+        session.pick(p.me);
+        p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
+        // the layout the home screen showed is the one the room plays
+        if (p.layout) session.setLayout(p.layout);
+        return;
+      }
+      render(s);
+    };
+  }
   Object.assign(window, { net: session });
   /** Set when the session moves on to the battle, which then owns it. */
   let handedOff = false;
@@ -180,7 +231,8 @@ function mountRoom(code: string): Unmount {
       // computer seats run on every machine alike (lockstep)
       ai: s.seats.map((x) => x.ai ?? null),
       difficulty: 'normal',
-      spectate: false,
+      // a watcher sees everything and commands nothing
+      spectate: session.observer,
       online: true,
       seed: s.seed,
       layout: s.layout,
@@ -197,164 +249,15 @@ function mountRoom(code: string): Unmount {
   };
 }
 
-function mountTitle(): Unmount {
-  // living backdrop: the AIs fight it out behind the title
-  const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
-  game.rig.zoom = 70;
-  let t = 0;
-  // drift slowly over the land around the first seat of power: revealed (fog-of-war static made a
-  // black backdrop) and in the part of the map the terrain paints first
-  game.revealMap(true);
-  const seat = game.players[0].buildings[0];
-  const cx = seat ? seat.cx + 30 : 256,
-    cz = seat ? seat.cz - 10 : 256;
-  game.run((dt) => {
-    t += dt;
-    game.rig.lookAt(cx + Math.sin(t * 0.03) * 40, cz + Math.cos(t * 0.021) * 30);
-  });
-  installUiSounds(() => game.sound);
-  unlockSound(game);
-  game.simulate(60);
-  const el = document.createElement('div');
-  el.className = 'title';
-  let faction: Faction = 'crown';
-  let diff: GameOptions['difficulty'] = 'normal';
-  /** The opponent: a named people, or any of the others. */
-  let foe: Faction | 'any' = 'any';
-  const card = (f: Faction, blurb: string) =>
-    `<div class="fcard${f === faction ? ' on' : ''}" data-f="${f}"><img src="${portrait('building', f === 'crown' ? 'castle' : 'hall', f, f === 'horn' ? 1 : 0)}"/><div><h3>${FACTIONS[f].name}</h3><p>${blurb}</p></div></div>`;
-  el.innerHTML = `
-    <div class="keyart"><div class="side crown"></div><div class="side horn"></div></div>
-    <div class="logo">Crown</div>
-    <div class="tagline">The War for the Sundered Vale</div>
-    <div class="menu-panel">
-      <div class="factions">
-        ${card('crown', 'The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.')}
-        ${card('horn', 'The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.')}
-        ${card('wild', 'The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.')}
-        ${card('well', "The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink.")}
-        ${card('rime', 'The White Stair clans, who gave their warmth to the Cold: patient, quiet, and the ground freezes where they stand.')}
-        ${card('coin', "Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset.")}
-      </div>
-      <div class="skirmish">
-        <div class="sk-opts">
-          <div class="opts"><span class="lbl">Against</span>
-            <button data-e="any" class="sel">Either</button>${ALL_FACTIONS.map((f) => `<button data-e="${f}">${FACTIONS[f].short}</button>`).join('')}
-          </div>
-          <div class="opts"><span class="lbl">Difficulty</span>
-            <button data-d="easy">Easy</button><button data-d="normal" class="sel">Normal</button><button data-d="hard">Hard</button>
-          </div>
-        </div>
-        <button class="go">Begin<br/>Skirmish</button>
-      </div>
-      <div class="menu-actions">
-        <button class="mp">Multiplayer</button>
-        <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
-        <button class="watch" title="Two AIs fight it out, with these peoples and this difficulty">Watch a Battle</button>
-        <button class="codex-btn" title="Every people, unit, building and spell, and the lore of the Vale">Codex</button>
-        <button class="settings-btn">Settings</button>
-        <button class="about-btn" title="Credits and build">About</button>
-      </div>
-      <div class="mp-panel hidden">
-        <button class="mp-new">Create a Game</button>
-        <span>or join</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false"/><button class="mp-join">Join</button>
-      </div>
-    </div>
-    <div class="build-tag">${buildTag}</div>
-    <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
-  document.body.appendChild(el);
-  // key art: each faction's seat of power with its champion, drawn from the game's own sprites
-  void Promise.all([import('./pixel/sprites'), import('./pixel/palette')]).then(([sp, pal]) => {
-    // same colour grade as the game view, so team cyan reads as Crown blue
-    const graded = (c: HTMLCanvasElement) => {
-      const ctx = c.getContext('2d')!;
-      const d = ctx.getImageData(0, 0, c.width, c.height);
-      for (let i = 0; i < d.data.length; i += 4) {
-        if (!d.data[i + 3]) continue;
-        const [r, g, b] = pal.grade(d.data[i], d.data[i + 1], d.data[i + 2]);
-        d.data[i] = r;
-        d.data[i + 1] = g;
-        d.data[i + 2] = b;
-      }
-      ctx.putImageData(d, 0, 0);
-      return c;
-    };
-    const put = (side: string, f: Faction, team: number, hall: string, champ: string) => {
-      const host = el.querySelector(`.keyart .${side}`)!;
-      const b = graded(sp.portraitCanvas('building', hall, f, team));
-      const u = graded(sp.portraitCanvas('unit', champ, f, team));
-      b.className = 'ka-hall';
-      u.className = 'ka-champ';
-      host.append(b, u);
-    };
-    put('crown', 'crown', 0, 'castle', 'cavalry');
-    put('horn', 'horn', 1, 'castle', 'cavalry');
-  });
-
-  el.querySelectorAll<HTMLElement>('.fcard').forEach((c) => {
-    c.onclick = () => {
-      faction = c.dataset.f as Faction;
-      el.querySelectorAll('.fcard').forEach((x) => x.classList.toggle('on', x === c));
-    };
-  });
-  el.querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => {
-    b.onclick = () => {
-      foe = b.dataset.e as Faction | 'any';
-      el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  });
-  el.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {
-    b.onclick = () => {
-      diff = b.dataset.d as GameOptions['difficulty'];
-      el.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  });
-  const go = (spectate: boolean) => {
-    const others = ALL_FACTIONS.filter((f) => f !== faction);
-    const enemy: Faction = foe !== 'any' ? foe : others[Math.floor(Math.random() * others.length)];
-    void show({ to: 'play', opts: { faction, enemyFaction: enemy, difficulty: diff, spectate } });
-  };
-  el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
-  el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
-  el.querySelector<HTMLButtonElement>('.mp')!.onclick = () => el.querySelector('.mp-panel')!.classList.toggle('hidden');
-  const toRoom = (code: string) => {
-    localStorage.setItem('crown.faction', faction);
-    void show({ to: 'room', code });
-  };
-  el.querySelector<HTMLButtonElement>('.mp-new')!.onclick = () => toRoom(newRoomCode());
-  const codeIn = el.querySelector<HTMLInputElement>('.mp-code')!;
-  const join = () => {
-    const c = codeIn.value.trim().toUpperCase();
-    if (ROOM_RE.test(c)) toRoom(c);
-    else codeIn.classList.add('bad');
-  };
-  el.querySelector<HTMLButtonElement>('.mp-join')!.onclick = join;
-  codeIn.onkeydown = (e) => e.key === 'Enter' && join();
-  el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
-  // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
-  const codex = (link = '') => void import('./ui/codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction }));
-  const about = () => void import('./ui/about').then((m) => m.openAbout({ permalink: true }));
-  el.querySelector<HTMLButtonElement>('.codex-btn')!.onclick = () => codex();
-  el.querySelector<HTMLButtonElement>('.about-btn')!.onclick = about;
-  if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
-  else if (location.hash === '#about') about();
-  el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
-    // the guide is written for the Lionguard and the Tuskborn: the other peoples learn it as the Lionguard
-    const f: Faction = faction === 'horn' ? 'horn' : 'crown';
-    void show({ to: 'play', opts: { faction: f, enemyFaction: f === 'crown' ? 'horn' : 'crown', difficulty: 'easy', spectate: false, tutorial: true } });
-  };
-  return () => {
-    game.dispose();
-    el.remove();
-  };
-}
-
-const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
+// the sprite sheets, then the glyphs baked from them (both modules are in the main chunk: Game and the HUD use them)
+const ready = loadMW().then(bakeGlyphs);
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
 } else if (params.has('room')) {
   const code = params.get('room')!.toUpperCase();
   void show(ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' });
+} else if (params.has('replay')) {
+  void watch(Number(params.get('replay')), Number(params.get('at')) || 0);
 } else if (params.has('determinism')) {
   ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {
@@ -363,7 +266,7 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), tutorial: params.has('tutorial') } } : { to: 'title' });
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate') } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }

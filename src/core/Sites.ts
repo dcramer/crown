@@ -5,13 +5,14 @@
  */
 import * as THREE from 'three';
 import type { Game } from './Game';
-import { BUILDINGS, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
+import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
 import { Pedlar } from './Pedlar';
+import { Eel } from './Eel';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -21,11 +22,14 @@ export class Sites {
 
   /** The Pedlar's Wagon and its round (Pedlar.ts). */
   readonly pedlar: Pedlar;
+  /** The Sunder's eel, under the fords (Eel.ts). */
+  readonly eel: Eel;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
   constructor(private g: Game) {
     this.pedlar = new Pedlar(g);
+    this.eel = new Eel(g);
   }
 
   /** Every tick: bring back razed sites whose footprint is clear. */
@@ -45,9 +49,11 @@ export class Sites {
   /** Once a second: villages, treasure, bridges being rebuilt. */
   tick(step: number) {
     this.tendVillages(step);
+    this.mend(step);
     this.tendPickups(step);
     this.mendBridges();
     this.pedlar.tick();
+    this.eel.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 
@@ -60,7 +66,7 @@ export class Sites {
   private tendPickups(step: number) {
     if (this.revealUntil > 0 && this.g.time > this.revealUntil) {
       this.revealUntil = -1;
-      if (!this.g.opts.spectate) this.g.fog.revealAll = false;
+      if (!this.g.opts.spectate) this.g.sight.revealAll = false;
     }
     for (const b of [...this.g.entities]) {
       if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
@@ -106,7 +112,10 @@ export class Sites {
         if (s) this.g.spawnUnit(k, t, p.faction, s.x, s.z);
       }
     };
-    if (b.def.pickup === 'relic') {
+    // a Free Company's finds go to Captain Nell as items (Companies.ts)
+    const item = this.g.companies.loot(team, b.def.pickup!);
+    if (item) text = item;
+    else if (b.def.pickup === 'relic') {
       if (r < 0.3) {
         p.gold += 2000;
         text = "A drake's hoard: 2,000 gold";
@@ -137,7 +146,7 @@ export class Sites {
       } else {
         text = "A seer's glass: the whole Vale is revealed for 30 seconds";
         if (team === this.g.localTeam && !this.g.opts.spectate) {
-          this.g.fog.revealAll = true;
+          this.g.sight.revealAll = true;
           this.revealUntil = this.g.time + 30;
         }
         this.g.revealed[team] = this.g.time + 30;
@@ -169,7 +178,8 @@ export class Sites {
   private tendVillages(step: number) {
     const R = 5 * TILE;
     for (const v of [...this.g.entities]) {
-      if (!(v instanceof Building) || v.key !== 'village' || v.dead || v.removed) continue;
+      // villages and the Wellwright ruins alike
+      if (!(v instanceof Building) || !v.def.capturable || v.dead || v.removed) continue;
       let st = this.villageState.get(v);
       if (!st) {
         st = { who: -1, prog: 0, tribute: 25 };
@@ -187,7 +197,7 @@ export class Sites {
           continue;
         }
         if (e.team === NEUTRAL || v.distTo(e.pos.x, e.pos.z) > R) continue;
-        if (e.faction === 'wild') wild[e.team]++;
+        if (e.faction === 'wild' && v.key === 'village') wild[e.team]++;
         else near[e.team]++;
       }
       // one alliance alone takes it (allies stand together without contesting); two or more contest it
@@ -218,7 +228,7 @@ export class Sites {
           continue;
         }
       } else st.prog = Math.max(0, st.prog - step * 2);
-      if (v.team !== NEUTRAL) {
+      if (v.team !== NEUTRAL && v.key === 'village') {
         st.tribute -= step;
         if (st.tribute <= 0) {
           st.tribute = 45;
@@ -257,11 +267,34 @@ export class Sites {
     v.setSelected(false);
     v.dispose();
     this.villageState.delete(v);
-    const nv = this.g.spawnBuilding('village', team, team === NEUTRAL ? 'crown' : this.g.players[team].faction, tx, tz, true);
+    const nv = this.g.spawnBuilding(v.key, team, team === NEUTRAL ? 'crown' : this.g.players[team].faction, tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
+    if (v.key !== 'village') return this.ruinTaken(v.key, was, team, by);
     if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');
     else this.g.notify(team, 'A village swears fealty', 'good');
     if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
+  }
+
+  private ruinTaken(k: BuildingKey, was: Side, team: Side, by: Team) {
+    const name = BUILDING_NAMES.crown[k];
+    const boon = k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second` : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it` : 'our soldiers heal beside it';
+    if (team === NEUTRAL) this.g.notify(by, `The ${name} is freed from the foe`, 'good');
+    else this.g.notify(team, `The ${name} is ours: ${boon}`, 'good');
+    if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? `We no longer hold the ${name}` : `The enemy holds the ${name}`, 'bad');
+  }
+
+  /** Each Mending House heals its holder's side (and allies) standing near it. */
+  private mend(step: number) {
+    const g = this.g;
+    for (const e of g.entities) {
+      if (!(e instanceof Building) || e.key !== 'mendinghouse' || e.team === NEUTRAL || e.dead) continue;
+      const R = MENDING.reach * TILE + e.size;
+      for (const u of g.spatial.query(e.cx, e.cz, R)) {
+        if (!(u instanceof Unit) || u.dead || u.hidden || !g.allied(u.team, e.team) || u.hp >= u.maxHp || e.distTo(u.pos.x, u.pos.z) > MENDING.reach * TILE) continue;
+        u.hp = Math.min(u.maxHp, u.hp + MENDING.hp * step);
+        g.fx.magicBurst(u.pos.clone().setY(0.8), [0.5, 1.2, 0.6], 2);
+      }
+    }
   }
 
   private sendTribute(v: Building) {

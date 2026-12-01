@@ -20,6 +20,7 @@ import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
 import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
 import { MAX_PLAYERS } from './signal-protocol';
+import { mapFor } from '../world/maps';
 import type { LinkStatus, Transport } from './transport';
 
 type Difficulty = GameOptions['difficulty'];
@@ -49,6 +50,13 @@ export interface SlotChange {
 /** Alliance ids for "on their own": every slot's own index; teams are TEAM_BASE + n, shared. */
 export const TEAM_BASE = 100;
 
+/** People watching a room rather than playing: they get the seed and the command stream, and see everything. */
+export const MAX_OBSERVERS = 4;
+export interface Observer {
+  peer: string;
+  name: string;
+}
+
 export interface LobbyState {
   room: string;
   status: LinkStatus;
@@ -61,6 +69,11 @@ export interface LobbyState {
   seats: Seat[];
   /** Whether the host could start now (two sides or more, and more than one alliance), or why not. */
   ready: true | string;
+  /** Who is watching (at most MAX_OBSERVERS), and whether this machine is one of them. */
+  observers: Observer[];
+  watching: boolean;
+  /** The layout the host has chosen (GameOptions.layout): every machine's preview shows it, and the match plays it. */
+  layout: number;
   /** Seats the game can hold now. */
   max: number;
   /** Turned away: the room is full or already playing. */
@@ -70,6 +83,8 @@ export interface LobbyState {
 export interface MatchStart {
   seed: number;
   seats: Seat[];
+  /** Who watches: they play no side and are never waited on. */
+  observers?: Observer[];
   /** Where the expansions lie (GameOptions.layout); absent, the seed's own. */
   layout?: number;
 }
@@ -78,9 +93,10 @@ export interface MatchStart {
 type Msg =
   | { t: 'hello'; name: string; faction: Faction }
   | { t: 'pick'; faction?: Faction; alliance?: number }
-  | { t: 'lobby'; slots: Slot[] }
+  | { t: 'watch'; on: boolean }
+  | { t: 'lobby'; slots: Slot[]; observers?: Observer[]; layout?: number }
   | { t: 'refuse'; why: string }
-  | { t: 'start'; seed: number; seats: Seat[]; layout?: number }
+  | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
   | { t: 'h'; f: number; h: number }
@@ -113,6 +129,12 @@ export class NetSession implements Lockstep {
   seats: Seat[] = [];
   /** The lobby's slots (the host's word goes; guests mirror them). */
   slots: Slot[] = [];
+  /** Who watches instead of playing. */
+  observers: Observer[] = [];
+  /** This machine watches the match: it simulates every frame, sees everything, and gives no orders. */
+  observer = false;
+  /** Where the expansions lie: the host's pick (a home screen's reroll, or the room's), mirrored to guests. */
+  layout = 1 + Math.floor(Math.random() * 9999);
   game: Game | null = null;
   team: Team = 0;
   private status: LinkStatus = 'connecting';
@@ -149,7 +171,10 @@ export class NetSession implements Lockstep {
       status: (s, d) => {
         this.status = s;
         this.detail = d ?? '';
-        if (s === 'open' && this.isHost() && !this.slots.length) this.slots = Array.from({ length: this.max }, (_, i): Slot => (i ? { kind: 'open' } : { kind: 'human', peer: t.self, ...this.me, alliance: 0 }));
+        // a fresh room is a one-against-one on the Vale, as the home screen's default: the host and one open seat;
+        // the host opens more ("+ Add a seat"), and the map follows the count. Joiners past the open seats watch.
+        if (s === 'open' && this.isHost() && !this.slots.length)
+          this.slots = Array.from({ length: this.max }, (_, i): Slot => (i === 0 ? { kind: 'human', peer: t.self, ...this.me, alliance: 0 } : i < mapFor(2).max ? { kind: 'open' } : { kind: 'closed' }));
         if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
         this.lobby();
       },
@@ -200,7 +225,21 @@ export class NetSession implements Lockstep {
   }
 
   private lobby() {
-    this.onLobby({ room: this.room, status: this.status, detail: this.detail, isHost: this.isHost(), self: this.t.self, slots: this.slots, seats: this.filled(), ready: this.readiness(), max: this.max, refused: this.refused || undefined });
+    this.onLobby({
+      room: this.room,
+      status: this.status,
+      detail: this.detail,
+      isHost: this.isHost(),
+      self: this.t.self,
+      slots: this.slots,
+      seats: this.filled(),
+      ready: this.readiness(),
+      observers: this.observers,
+      watching: this.observers.some((o) => o.peer === this.t.self),
+      layout: this.layout,
+      max: this.max,
+      refused: this.refused || undefined,
+    });
   }
 
   private mySlot() {
@@ -216,6 +255,39 @@ export class NetSession implements Lockstep {
       if (sl) Object.assign(sl, c.faction ? { faction: c.faction } : {}, Number.isSafeInteger(c.alliance) ? { alliance: c.alliance } : {});
       this.pushLobby();
     } else this.post({ t: 'pick', ...c });
+  }
+
+  /**
+   * Watch rather than play (`on`), giving up this machine's slot; or take an open slot again. A room holds at most
+   * MAX_OBSERVERS watchers, and someone who joins a room with no open slot watches if there's room for that.
+   */
+  watch(on: boolean) {
+    if (this.isHost()) this.setWatching(this.t.self, this.me.name, on);
+    else this.post({ t: 'watch', on });
+  }
+
+  /** The host moves a peer between the slots and the watchers. */
+  private setWatching(peer: string, name: string, on: boolean) {
+    if (this.game) return;
+    const i = this.slots.findIndex((sl) => sl.kind === 'human' && sl.peer === peer);
+    const watching = this.observers.some((o) => o.peer === peer);
+    if (on && !watching && this.observers.length < MAX_OBSERVERS) {
+      if (i >= 0) this.slots[i] = { kind: 'open' };
+      this.observers.push({ peer, name });
+    } else if (!on && watching) {
+      const open = this.slots.findIndex((sl) => sl.kind === 'open');
+      if (open < 0) return;
+      this.observers = this.observers.filter((o) => o.peer !== peer);
+      this.slots[open] = { kind: 'human', peer, name, faction: peer === this.t.self ? this.me.faction : 'crown', alliance: open };
+    } else return;
+    this.pushLobby();
+  }
+
+  /** The host picks the layout the room will play (a reroll); guests see it in their preview. */
+  setLayout(layout: number) {
+    if (!this.isHost() || this.game || !Number.isSafeInteger(layout) || layout < 1) return;
+    this.layout = layout;
+    this.pushLobby();
   }
 
   /** This player renames themself in the lobby. */
@@ -252,14 +324,17 @@ export class NetSession implements Lockstep {
   start(layout?: number) {
     if (!this.isHost() || this.readiness() !== true || this.game) return;
     const seed = (Math.random() * 4294967296) >>> 0;
-    const s: MatchStart = { seed, seats: this.filled(), ...(Number.isSafeInteger(layout) ? { layout } : {}) };
+    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout };
     this.post({ t: 'start', ...s });
     this.begin(s);
   }
 
   private begin(s: MatchStart) {
     this.seats = s.seats;
-    this.team = s.seats.findIndex((x) => x.peer === this.t.self) as Team;
+    this.observers = s.observers ?? [];
+    this.observer = !s.seats.some((x) => x.peer === this.t.self);
+    // a watcher draws side 0's screen with everything revealed (main builds it as a spectator)
+    this.team = (this.observer ? 0 : s.seats.findIndex((x) => x.peer === this.t.self)) as Team;
     const now = performance.now();
     for (const x of s.seats) if (!x.ai) this.heard.set(x.peer, now);
     this.onStart(s);
@@ -273,7 +348,7 @@ export class NetSession implements Lockstep {
   }
 
   private pushLobby() {
-    this.post({ t: 'lobby', slots: this.slots });
+    this.post({ t: 'lobby', slots: this.slots, observers: this.observers, layout: this.layout });
     this.lobby();
   }
 
@@ -289,6 +364,9 @@ export class NetSession implements Lockstep {
         changed = true;
         return { kind: 'open' };
       });
+      const watchers = this.observers.length;
+      this.observers = this.observers.filter((o) => o.peer === this.t.self || peers.includes(o.peer));
+      if (this.observers.length !== watchers) changed = true;
       if (changed) this.pushLobby();
     }
   }
@@ -308,14 +386,17 @@ export class NetSession implements Lockstep {
         const name = String(m.name).slice(0, 24);
         const faction = ALL_FACTIONS.includes(m.faction) ? m.faction : 'crown';
         const seat = this.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === from);
+        const watcher = this.observers.find((o) => o.peer === from);
         if (seat) Object.assign(seat, { name, faction });
+        else if (watcher) watcher.name = name;
         else {
           const i = this.slots.findIndex((sl) => sl.kind === 'open');
-          if (i < 0) {
+          // no seat left: watch, if there's room for that
+          if (i < 0 && this.observers.length < MAX_OBSERVERS) this.observers.push({ peer: from, name });
+          else if (i < 0) {
             this.post({ t: 'refuse', why: 'The room is full' }, from);
             return;
-          }
-          this.slots[i] = { kind: 'human', peer: from, name, faction, alliance: i };
+          } else this.slots[i] = { kind: 'human', peer: from, name, faction, alliance: i };
         }
         this.pushLobby();
         return;
@@ -328,9 +409,17 @@ export class NetSession implements Lockstep {
         this.pushLobby();
         return;
       }
+      case 'watch': {
+        if (!host || typeof m.on !== 'boolean') return;
+        const name = this.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === from)?.name ?? this.observers.find((o) => o.peer === from)?.name ?? 'Watcher';
+        this.setWatching(from, name, m.on);
+        return;
+      }
       case 'lobby':
         if (!host && Array.isArray(m.slots)) {
           this.slots = m.slots;
+          this.observers = Array.isArray(m.observers) ? m.observers : [];
+          if (Number.isSafeInteger(m.layout)) this.layout = m.layout!;
           this.lobby();
         }
         return;
@@ -341,7 +430,8 @@ export class NetSession implements Lockstep {
         }
         return;
       case 'start':
-        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats, ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}) });
+        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && (m.seats.some((s) => s.peer === this.t.self) || m.observers?.some((o) => o.peer === this.t.self)))
+          this.begin({ seed: m.seed, seats: m.seats, observers: Array.isArray(m.observers) ? m.observers : [], ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}) });
         return;
       case 'c': {
         // the host stamps a guest's commands for that guest's own side, whatever they say
@@ -363,6 +453,13 @@ export class NetSession implements Lockstep {
         this.acks.set(from, Math.max(this.acks.get(from) ?? 0, m.f));
         const mine = this.hashes.get(m.f);
         if (mine !== undefined && mine !== m.h && !this.view.desync) {
+          const watcher = this.observers.find((o) => o.peer === from);
+          // a watcher out of step only loses its own view: the players play on
+          if (watcher) {
+            console.error(`[net] observer ${watcher.name} out of step at frame ${m.f}`);
+            this.post({ t: 'desync', f: m.f, who: watcher.name }, from);
+            return;
+          }
           const who = this.seats.find((s) => s.peer === from)?.name ?? from;
           console.error(`[net] desync with ${who} at frame ${m.f}: host ${mine}, guest ${m.h}`);
           this.post({ t: 'desync', f: m.f, who });
@@ -414,6 +511,7 @@ export class NetSession implements Lockstep {
 
   /** A command from this machine's player (Lockstep). */
   send(c: Command) {
+    if (this.observer) return; // a watcher gives no orders
     if (this.isHost()) this.pending.push({ f: 0, t: this.team, c });
     else this.outbox.push(c);
   }
