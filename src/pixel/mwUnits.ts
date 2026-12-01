@@ -180,14 +180,16 @@ function sheepFrames(): MWFrames {
 const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, o: 0x2a1e10, y: 0xd8b448 };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
+// (the wing canvas in team colour, the scout's largest area: with team only on two struts it carried none)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTcck..kccTk..', '...kkTckkcTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kcccckk..kkcccck', 'kTTTcckbbkccTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '.k............k.', 'kTk..........kTk', 'kTTk........kTTk', '.kTTk......kTTk.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kTTTTTkbbkTTTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
+// (team-dyed panels between the seams and a bone skull on the front: a brown bag with a thin band carried no side)
 const BALLOON = [
-  ['....kkkkkkkk....', '..kkhHhhhhHhkk..', '.khhHhhHhhhHhhk.', '.khHhhhHhhhhHhk.', 'khhHhhhHhhhhHhhk', 'khhHhhhHhhhhHhhk', 'nkrrrrrrrrrrrrkn', '.nHhHhhHhhhHhHn.', '..kHHhHhhHhHHk..', '...kkHHHHHHkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+  ['....kkkkkkkk....', '..kkhThhhhThkk..', '.khhThnnnnhThhk.', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.nThThhThhhThTn.', '..kTThThhThTTk..', '...kkTTTTTTkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: a lantern-eyed owl seen head-on, a team band across its
@@ -205,7 +207,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
   const a = mk(rows[0]),
     b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
   const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.62, 64), tint(a, 0.7), tint(a, 0.5)]);
+  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
