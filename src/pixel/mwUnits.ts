@@ -230,7 +230,7 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
+          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
         }
       }
     frames.push(row);
@@ -253,7 +253,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -270,7 +270,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -366,7 +366,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
           // death: a hit-flash, then the body keeled over, then a little darker (not a dark slab: the
           // tabard's scrap of team colour stays readable on the fallen)
           const body = strip(d.walk[D], 0);
-          if (i === 0) row.push(tint(body, 0.7, 40));
+          if (i === 0) row.push(tint(body, 0.92, 14));
           else {
             const foot = d.foot ?? C - 1;
             row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.76));
@@ -436,6 +436,9 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         shadeEdge[y * W + x] = 1;
       }
     }
+  // the inner ink lines in the warm brown-black, never pure black (at night the grade crushed them to
+  // 0 and a melee went black)
+  for (let i = 0; i < q.px.length; i++) if (q.px[i] && isInk(q.px[i])) q.px[i] = 0x1000000 | 0x2a2018;
   // three tones inside the line: a rim of light along the lit edge, a step of shadow along the
   // shaded one (the living only; the fallen stay dull)
   if (!dead)
