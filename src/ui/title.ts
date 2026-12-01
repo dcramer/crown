@@ -78,6 +78,7 @@ const PLAY: Record<Faction, string> = {
 
 const MORE: { m: string; label: string; hint: string }[] = [
   { m: 'watch', label: 'Watch a Battle', hint: 'Two computer generals fight it out while you watch' },
+  { m: 'replays', label: 'Replays', hint: 'Watch your past battles again' },
   { m: 'codex', label: 'Codex', hint: 'Every people, unit, building and spell, and the lore of the Vale' },
   { m: 'settings', label: 'Settings', hint: 'Sound and camera' },
   { m: 'about', label: 'About', hint: 'Credits and build' },
@@ -373,6 +374,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const b = seats[1].f === 'any' || seats[1].f === a ? randomOf(ALL_FACTIONS.filter((x) => x !== a)) : seats[1].f;
       hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
+    replays: () => void import('../replay/archive').then((m) => m.openArchive()),
     codex: () => codex(),
     settings: () => openSettings(),
     about,
