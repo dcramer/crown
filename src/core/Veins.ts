@@ -8,7 +8,7 @@ import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { GameMap } from '../world/GameMap';
 import type { Stage } from '../pixel/mwBuildings';
-import { NEUTRAL, VEIN, type Team } from './defs';
+import { BUILDINGS, NEUTRAL, VEIN, type Team } from './defs';
 import { dhypot } from './dmath';
 
 /** The gold each of the map's veins starts with (in `m.mines` order): a hall's own vein `home`, the rest by richness. */
@@ -46,7 +46,9 @@ export const spent = (b: Building) => b.key === 'goldmine' && b.gold <= 0;
 /**
  * Take `rate` gold a second for `step` seconds from what `b` draws on, and say what it really paid per second
  * (less once the vein runs low, nothing once it is spent). A works that empties collapses. A Thornwild grove
- * feeds on a vein's life, not its ore: it pays while the vein beside it holds gold, and takes none.
+ * feeds on a vein's life, not its ore: it pays while the vein beside it holds gold, and takes none. A vein gives
+ * up gold at the same pace whoever works it: a people whose works pay less (the Free Companies' Claims) waste
+ * the rest, or the vein would hold more for them.
  */
 export function drawGold(g: Game, b: Building, rate: number, step: number): number {
   if (rate <= 0) return 0;
@@ -54,12 +56,15 @@ export function drawGold(g: Game, b: Building, rate: number, step: number): numb
   if (b.key !== 'mineworks') return rate;
   const s = b;
   if (s.gold <= 0) return 0;
+  const base = BUILDINGS.mineworks,
+    n = Math.min(s.inside, base.crew ?? 0);
+  const pace = (base.yields?.gold ?? 0) + (base.crewYield?.gold ?? 0) * n;
   const before = s.gold;
-  const take = Math.min(rate * step, before);
+  const take = Math.min(pace * step, before);
   s.gold = before - take;
   if (before > VEIN.warn && s.gold <= VEIN.warn) tell(g, s, `The ${s.name} is running thin: ${Math.round(s.gold)} gold left`, 'warn');
   if (s.gold <= 0) collapse(g, s);
-  return take / step;
+  return (rate * take) / (pace * step);
 }
 
 /** A works worked out: its crew walk to the nearest works with room, it falls in, and a spent vein is left. */
