@@ -15,6 +15,7 @@ import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
 import { limestone } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
+import { framed, siteSprite } from './hero/construction';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -151,33 +152,13 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   }
   // farms are drawn per plot: `links` picks one of three variants
   const hero = k === 'farm' && f !== 'coin' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
-  if (hero && stage !== 'site') {
-    let pix = teamed(hero.draw(), team);
-    if (stage === 'frame') {
-      // half-raised: only the lower half stands, wrapped in scaffold planks
-      pix = pix.clone();
-      const cut = Math.floor(pix.h * 0.55);
-      for (let y = 0; y < cut; y++) for (let x = 0; x < pix.w; x++) pix.px[y * pix.w + x] = 0;
-      const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
-      for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
-      pix = tint(pix, 0.85);
-    }
-    return { pix, top: hero.top };
+  if (hero) {
+    if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
+    const pix = teamed(hero.draw(), team);
+    return { pix: stage === 'frame' ? framed(pix, size, hero.top) : pix, top: hero.top };
   }
-  // hero-only buildings (no pack recipe) still need a staked-out plot at the site stage
-  const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: hero?.top ?? 0, pieces: [] });
-  if (stage === 'site') {
-    // staked-out plot: plank floor and a few crates. As tall as the finished art: the sheet's cell is
-    // sized from this frame, and a shorter site (the old pack recipe's top) clipped every hero
-    // building's foot and shifted its anchor.
-    const top = hero?.top ?? r.top;
-    const pix = new Pix(S, S + top);
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) if (hash2(x, y, 3) < 0.55) pix.blit(crop(sheet('red-docks'), 16, 0, 16, 16), x * 16, top + y * 16);
-    pix.blit(crop(sheet('chests'), 0, 0, 16, 16), S - 16, top + S - 16);
-    pix.blit(crop(sheet('signs'), 0, 0, 16, 16), 0, top + S - 16);
-    return { pix, top };
-  }
+  const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: 0, pieces: [] });
+  if (stage === 'site') return { pix: siteSprite(f, size, r.top), top: r.top };
   const pix = new Pix(S, S + r.top);
   if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
   r.pieces.forEach((p, i) => {
@@ -192,14 +173,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     pix.blit(flag, 0, Math.max(0, r.top - 6));
     if (size >= 4 || hash2(size, k.length, 5) > 0.5) pix.blit(flipX(flag), S - flag.w, Math.max(0, r.top - 4));
   }
-  if (stage === 'frame') {
-    // half-raised: the upper part is still bare scaffolding
-    const cut = Math.floor(pix.h * 0.5);
-    const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
-    for (let y = 0; y < cut; y++) for (let x = 0; x < pix.w; x++) pix.px[y * pix.w + x] = 0;
-    for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
-    return { pix: tint(pix, 0.85), top: r.top };
-  }
+  if (stage === 'frame') return { pix: framed(pix, size, r.top), top: r.top };
   return { pix, top: r.top };
 }
 

@@ -26,6 +26,8 @@ const hsv = (c: number): [number, number, number] => {
   return [(((h / 6) % 1) + 1) % 1, mx ? d / mx : 0, mx];
 };
 const scale = (c: number, k: number, tint = 0, t = 0) => {
+  // the team placeholder (Pix TEAM_KEY) is swapped later: shading it would leave plain magenta
+  if ((c & 0xfffff0) === 0xff00f0) return 0x1000000 | c;
   const ch = (sh: number) => {
     const v = ((c >> sh) & 255) * k;
     return Math.max(0, Math.min(255, Math.round(v + (((tint >> sh) & 255) - v) * t)));
