@@ -103,6 +103,124 @@ Cheap bodies, blood, and the night.
 
 Each stage teaches the AI in small marked additions in `AI.ts`. Art asks: Lion Knight, Old Tusk, Herald and Borrowed Dead (art-audit); Wardstone and Storm Totem (terrain-light); the dome, chain lightning, lantern glow and buttons (fx-hud).
 
+## Six peoples (design, 2026-11-30)
+
+The user: "no less than 6 factions". The three above split the clock (day, night, twilight). The three new peoples each own something else the map already has: **the ley storm**, **spent magic**, and **the lairs and the dead's pay**. Each is written so a fresh session can build it alone, on the Thornwild pattern: shared unit and building keys with overrides in `FACTION_UNITS`/`FACTION_BUILDINGS`, new keys only for what's truly new, mechanics in one module (`src/core/<Faction>.ts`), surgical hooks, an AI plan beside `WildAI.ts`, its own sprite files. Numbers are starting points, written before the pacing pass (as the other overrides are), and are for the balance sims to move.
+
+### The matrix
+
+| | Lionguard `crown` | Tuskborn `horn` | Thornwild `wild` | Wellwrought `well` | Rimebound `rime` | Free Companies `coin` |
+|---|---|---|---|---|---|---|
+| **Plays as** | Turtle, then a day push | Swarm and brawl | Ambush and guerrilla | Tech and magic: few elite machines | Attrition and area denial | Mobile raiders, mercenaries |
+| **Owns** | The day | The night | Twilight and the woods | Ley storms | Spent magic (the Thinning) | Lairs, bounties, loot |
+| **Base** | Stone; the best towers | Timber; cheap palisades | Planted, grows and heals | Must sit on a power grid | Must sit on rime it spreads | Packs into wagons and moves |
+| **Economy twist** | (shared) | (shared) | Groves; no villages | Aether-heavy; supply from wells, no farms | No ley wells; aether from every spell cast and every death on rime | Gold for every kill; weaker mines and tax |
+| **Army** | Few, armoured | Many, cheap, self-healing | Quick, hidden in trees | Very few, very tough, never self-heal | Slow, chill on hit, regenerate on rime | Fast, fragile, gain rank with kills |
+| **Magic** | Learned (magi) | Given (blood, the dead) | Grown (roots) | Engineered (wards, siphons) | Taken (warmth, the open sky) | Bought (gold for healing, writs) |
+| **Champion** | Lion Knight | Old Tusk | Green Warden | Councillor Ashlar | Hild Who Gave the Sun | Captain Nell Fourteen-Shares |
+| **Signature** | Wardstone, Herald | Storm Totem, Borrowed Dead | Briar Ward, Woken Oak | Cistern Golem, Ley Lance | Wearer, Rime Spire | Outrider, Lairbreaker |
+| **Weak to** | Night raids | Wardstones, daylight sight | Detection, open ground | Cutting the grid | Ley storms | A real fight at a bad time |
+
+### The Wellwrought: few, costly stone machines on a ley power grid
+
+**Fantasy.** The Wellwrights' own constructs, still keeping the wells six hundred years after their makers drank the Crown, led by the handful of Wellwrights who refused to drink.
+
+**Lore hook.** When the last council drank the Crown (WORLD §7), a few apprentices refused. They are the **Undrunk**. They bound themselves into the ley stones to wait, and their **wrought** (stone-and-bronze constructs built to tend the wells) kept walking the empty Vale for six centuries, mending stones nobody used. The Swell woke the Undrunk. They want every well in the Vale sealed and drawn properly, which is the Chapel of Light's aim too, so the Lionguard hate them most. They think everyone else is a plumbing disaster.
+
+**Mechanics** (`src/core/Well.ts`):
+1. **The grid.** Wellwrought buildings other than the hall, mine works, ley wells and conduits must be placed within 6 tiles of a **powered node**. Nodes are halls, ley wells and **Conduits** (a new 1×1 building: 150 gold, 120 hp). A conduit is powered when it is within 8 tiles of another powered node, chaining back to a hall or a ley well. The grid is a flood fill, recomputed only when a node is built or dies, never per frame. An unpowered building pauses its production and research, and its weapon falls silent. Cutting a conduit line is how you beat them.
+2. **Wrought, not born.** Combat units are constructs. They take supply from power, not food: there are **no farms**. Each hall gives 6 supply and each ley well 8. Wrought never heal on their own; Tenders repair them like buildings (a new repair-a-unit order). They leave no corpses for necromancy.
+3. **Overcharge.** During a ley storm, Wellwrought units move and strike 25% harder, their towers never misfire, and their wells pay ×3 instead of ×2. Their champion can call the next storm early.
+
+**Economy.** Units cost about half the usual gold plus a lot of aether. Ley wells pay +50% for them. They want many wells, which are also their grid, so every well is a target.
+
+**Roster** (key: name, role):
+- `worker` **Tender**: an apprentice in a leather apron. Builds, and repairs buildings and wrought (wrought at 2× speed).
+- `melee` **Pier Guard**: a slow stone soldier. 140 hp, armour 6, speed 1.1, 350 gold + 40 aether. The line that doesn't move.
+- `ranged` **Spout**: spits scalding ley-water that hits every foe in a 3-tile line. Range 4, slow.
+- `cavalry` **Strider**: a long-legged bronze walker. Speed 2.2, hits air and ground, light armour; their only fast unit.
+- `siege` **Ley Lance**: a beam engine with range 8. Its damage climbs from ×1 to ×3 over 4 s on one target and resets when it switches. It kills buildings and big units, and is poor against swarms.
+- `caster` **Undrunk**: a living Wellwright sage. **Ward** (allies in 1.5 tiles absorb the next 60 damage), **Siphon** (spell2: drains 50 aether from each foe caster in 2 tiles into its own pool), **Undertow** (spell3: drags every foe in 2.5 tiles to the centre).
+- `golem` (new) **Cistern Golem**: 600 hp, armour 8, slow, from the Golem Pit. A walking powered node: buildings within 6 tiles of it count as powered, and it refills nearby Undrunk's aether from its 200-aether store.
+- `air` **Kite Engine**, `scout` **Sounding Kite**, `sapper` **Burst Cistern**: shared stats.
+- Champion `councillor` (new) **Councillor Ashlar**, last of the Undrunk council, Blaze rank, ranged. Wrought within 5 tiles of her repair 3 hp/s. **Call the Storm**: the next ley storm begins in 20 s (announced to all as usual). Once per 8 minutes.
+
+**Defences.** The **Spillgate** (`tower`): a 2×2 beam tower with range 8 that spends 1 aether a shot, and goes dark unpowered or dry. The **Coping Wall** (`wall`): stone wall that carries power, so a wall run counts as a conduit chain.
+
+**Buildings.** Wellhouse → Undercroft → Council Seat (`hall`/`keep`/`castle`), Conduit (new), Cistern (`leywell`), Sluice Works (`mineworks`), Wrighting Floor (`barracks`), Mason's Lodge (`mill`), Bronze Kiln (`smith`), Strider Gantry (`stables`), Undrunk Cloister (`arcane`), Kite Loft (`aviary`), Golem Pit (`workshop`), Spillgate, Coping Wall. No `farm`, no `chapel`.
+
+**Night.** Neutral. **Look.** Pale limestone and verdigris bronze, cyan aether in the seams. Square, arched and symmetrical; wrought are blocky with a glowing slot for a face. Faction colour verdigris `0x2f9c8f`, accent pale stone `0xd8d0b8`.
+
+### The Rimebound: they freeze the map, bleed you slowly, and eat the magic you spend
+
+**Fantasy.** A people who traded their warmth to the Cold to survive. They are patient, quiet and slow, and the ground freezes where they stand.
+
+**Lore hook.** Above the Gnash's Cold Stair the sky-skin is thinnest (WORLD §6). In the third winter of a famine, the clans of the **White Stair** let a Mouth in. It kept them alive by taking the warmth whose loss would have killed them. They don't eat, sleep or hurry. The Tuskborn knew them as cousins, and now leave a coin for Kesk when they pass the Stair. The Rimebound want the Vale's aether *spent*: every spell thins the sky, and their Mouth is waiting.
+
+**Mechanics** (`src/core/Rime.ts`):
+1. **Rime.** Each Rimebound building spreads rime one tile every 2 s out to a radius (hall 7, Rime Spire 6, others 3). Rimebound buildings other than mine works may only be placed on rime. On rime, foes move ×0.75 and Rimebound units regenerate 1 hp/s. When its source dies, the rime melts back one tile every 2 s. It is a sim-side `Uint8Array` N×N grid updated at the spreading front only, never a full scan; the terrain painter draws it.
+2. **Chill.** Rimebound attacks chill: up to 3 stacks, each −10% move and attack speed, lasting 4 s. A foe at three stacks standing on rime is **Frozen** for 2 s: it can't move or attack, and takes half damage.
+3. **The Thinning** (economy). They can't build ley wells. Their aether comes from magic being spent: whenever **anyone** casts a spell, they gain 30% of its cost, and every unit that dies on rime gives them 3. A ley well under their rime is **iced** and pays no one.
+
+**Map twist.** A ley storm is Thurl fighting the Cold, so storms hurt them. Rime stops spreading and melts one tile every 4 s, and Rimebound units off rime lose 1 hp/s. Foes should time their attacks to storms.
+
+**Roster:**
+- `worker` **Pale Hand**: builds, never hurries (speed −10%), can't staff wells.
+- `melee` **Frostbitten**: slow (1.2), 85 hp, armour 2, 400 gold, chills.
+- `ranged` **Rime Archer**: range 4; its arrows chill.
+- `cavalry` **Barrow Hounds**: two hounds per training (45 hp each, speed 2.4), bites chill.
+- `siege` **Cold Maw**: a crawling Unfired mouth that eats buildings. Melee, 25 damage a second to buildings, and heals by what it eats. Slow.
+- `caster` **Whitesinger**: **Steal Warmth** (drains 30 hp from a foe and heals allies near the singer), **Whiteout** (spell2: a 3-tile cloud for 12 s; nobody inside sees out or is seen, and towers inside fall silent; per-side vision, sim-side), **Open the Sky** (spell3: for 6 s the sky splits over 2 tiles and everything inside takes 15 a second, except Rimebound, who heal).
+- `wearer` (new) **Wearer**: an Unfired wearing a dead troll. 500 hp, armour 4, slow. Rime forms under it wherever it walks (radius 2), so they can build forward.
+- `air` **Rime Wraith**, `scout` **White Crow**, `sapper` **Cold Seed**: shared stats.
+- Champion `hild` (new) **Hild Who Gave the Sun**, Blaze rank. She is a walking rime source (radius 3). **Long Winter**: every foe within 3 tiles is Frozen for 3 s.
+
+**Defences.** The **Rime Spire** (`tower`): spreads rime and fires a chilling bolt at range 6. The **Ice Wall** (`wall`): cheap and only buildable on rime; it loses hp in a storm.
+
+**Buildings.** Barrow → Deep Barrow → Throne of Rime, Cairn (`farm`: the Mouth feeds them through it), Frost Pit (`mineworks`), Long Hall (`barracks`), Shard Cutter (`mill`), Cold Forge (`smith`), Hound Barrow (`stables`), Choir Stair (`arcane`), Wraith Roost (`aviary`), Maw Pit (`workshop`), Rime Spire, Ice Wall. No `leywell`, no `chapel`.
+
+**Night.** Neutral (the dark is no colder than they are). **Look.** Bone-white and frost-violet, with black hollows where faces should be. Tall, thin and spiked; rime is a blue-white crust on the terrain. Faction colour pale violet `0x8f8ac8`, accent ice `0xe6f0f5`.
+
+### The Free Companies: sellswords paid by the head
+
+**Fantasy.** Lairbreaker companies chartered by Orm's tallymen: fast, greedy, never in one place, and better every fight they survive.
+
+**Lore hook.** The lairbreakers (WORLD §8) came for the Swell's relics and essences. Each company is a joint venture with shares, a contract and a tallyman to count. Their contract is with Orm, which in the Vale means they work for themselves. They'll take the Crown if nobody else is holding it, and sell it back.
+
+**Mechanics** (`src/core/Companies.ts`):
+1. **Bounty.** Every foe they kill pays them 15% of its cost in gold. A monster pays 60, a razed lair 600 on top of its relic, and an enemy tribute wagon its full 400. Their own mine works and hall tax pay 30% less, so they must fight to eat.
+2. **The camp moves.** Any of their buildings except mine works and wells can **Pack Up** (a new command) into a slow camp wagon (a land unit, speed 0.9) and **Unpack** anywhere legal, taking 10 s. It keeps its hp and pauses its queue. A packed hall still counts as alive. They build no stone walls.
+3. **Shares** (veterancy). Their soldiers rank up with kills: Spark at 2 (+15% hp and damage), Ember at 5 (+30%, +1 armour), Brand at 10 (+50%, regenerates). Rank pips show over the unit. No other people ranks.
+
+**Map twist.** Lairs and loot. When they raze a lair they **hire the brood**: trolls and wargs become trainable at their Muster Post for gold. Strongboxes pay them +50%.
+
+**Roster:**
+- `worker` **Camp Hand**: builds, repairs, packs and unpacks. Quick (1.6).
+- `melee` **Sellsword**: cheap (350), 55 hp; ranks fast.
+- `ranged` **Arbalest**: a heavy crossbow. Slow (cooldown 2.2), piercing 12, range 5, ignores 3 armour.
+- `cavalry` **Outrider**: a horse archer who shoots on the move. Range 4, speed 2.5, 60 hp. The signature raider.
+- `siege` **Powder Cart**: fast for siege (1.3), but must unlimber for 2 s before it fires. Range 8.
+- `caster` **Tallyman**: **Appraise** (marks a foe for 15 s: it takes +25% damage and pays double bounty), **Pay the Wounded** (spell2: spends 150 gold to heal allies in 2 tiles by 50), **Writ of Seizure** (spell3: takes an enemy building under 30% hp that isn't a seat).
+- `lairbreaker` (new) **Lairbreaker**: an elite hunter with 160 hp who does double damage to monsters, champions and summoned units. Trained at Spark rank.
+- `troll`, `warg`: hireable after a lair falls.
+- `air` **Hired Drake**, `scout` **Spyglass Balloon**, `sapper` **Petardier**: shared stats.
+- Champion `captain` (new) **Captain Nell Fourteen-Shares**, Blaze rank, mounted. Units trained near her start at Spark. **Double Pay**: for 15 s, allies within 5 tiles attack 30% faster and earn double bounty.
+
+**Defences.** The **Watch Wagon** (`tower`): an arrow tower that packs up like any building. **Caltrops**: Camp Hands scatter a 3×3 field (100 gold) that slows foes ×0.6 for 60 s.
+
+**Buildings.** Company Camp → Fortified Camp → Counting House, Cook Tent (`farm`), Claim (`mineworks`), Ley Tap (`leywell`), Muster Post (`barracks`), Bolt Yard (`mill`), Armourer's Wagon (`smith`), Remount Lines (`stables`), Tallyhouse (`arcane`), Drake Pens (`aviary`), Powder Store (`workshop`), Watch Wagon. No `wall`.
+
+**Night.** Neutral. **Look.** Ochre and patched motley, mismatched captured gear, coin sigils on the banners. Wagons, tents and pennants; everything looks as if it could be packed by sunset. Faction colour ochre `0xc8802a`, accent leather `0x6a4a2a`.
+
+### Build order
+
+0. **Plumbing first, in one small commit:** add `well`, `rime` and `coin` to `Faction`/`ALL_FACTIONS`, fill every `Record<Faction, …>` table (names from `NAMES.md`, shared stats), list them in the menu, and fall back to the shared AI. The builders then work in parallel without fighting over `defs.ts`.
+1. **Free Companies:** reuses lairs, strongboxes, wagons and kills. Adds veterancy (gap #13) and pack-up.
+2. **Wellwrought:** the power grid, which is also the design's ley-grid idea, proven on one people first.
+3. **Rimebound:** the rime grid and its terrain overlay carry the most art and the most sim cost. It needs a perf check on the spreading front.
+
+Each builder: its module, overrides in `defs.ts`, its own AI plan file, its own sprite files, per-side vision for anything that hides or reveals, a determinism case, and 24-game balance runs against all five others.
+
 ## The target
 
 > **Red Alert's pace and personality, Supreme Commander's scale, a dark medieval world where magic is industry.**
