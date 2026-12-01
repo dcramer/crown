@@ -1,6 +1,6 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
-import { mapFor } from './maps';
+import { mapFor, type MapId, type Theme } from './maps';
 import { dhypot } from '../core/dmath';
 
 export const N = 256;
@@ -21,6 +21,8 @@ export const enum Ground {
   Bridge = 7,
   /** Boggy lowland: walkable, slow, no building. */
   Marsh = 8,
+  /** A frozen mere (src/core/Thaw.ts): walkable, no building; water again by day. */
+  Ice = 9,
 }
 
 /** Walking speed on each ground (roads add their own bonus). */
@@ -46,8 +48,8 @@ export const TERRAIN_SEED = 7;
  * is the match's (its seed, unless chosen apart); every machine and every preview of it draws the same map.
  * Read `starts`, `mines` (with `gold`), `leys`, `villages`, `lairs`, and `ground`/`trees` for the land.
  */
-export function mapLayout(layout: number, sides = 2): GameMap {
-  return new GameMap(TERRAIN_SEED, sides, layout);
+export function mapLayout(layout: number, sides = 2, id?: MapId): GameMap {
+  return new GameMap(TERRAIN_SEED, sides, layout, id);
 }
 
 export class GameMap {
@@ -80,6 +82,10 @@ export class GameMap {
    * side's share of the map holds one of each, out in the contested ground between home and the middle.
    */
   readonly ruins: { tx: number; tz: number; kind: 0 | 1 | 2 }[] = [];
+  /** Tiles of a mere that freezes by night (src/core/Thaw.ts); water at the start. Empty on most maps. */
+  readonly ice: number[] = [];
+  /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
+  theme: Theme = 'forest';
   minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;
@@ -90,11 +96,11 @@ export class GameMap {
   readonly shore = new Float32Array(N * N);
 
   /**
-   * `seed` shapes the terrain; `sides` picks the map (maps.ts: two play the Vale, three to eight the Ring); `layout`
-   * places the expansions (veins, villages, ley stones, lairs) from a seed of their own, 0 being the classic map.
+   * `seed` shapes the terrain; `id` picks the map, or else `sides` does (maps.ts `mapFor`); `layout` places the
+   * expansions (veins, villages, ley stones, lairs) from a seed of their own, 0 being the classic map.
    */
-  constructor(seed = 7, sides = 2, layout = 0) {
-    this.generate(seed, sides, layout);
+  constructor(seed = 7, sides = 2, layout = 0, id?: MapId) {
+    this.generate(seed, sides, layout, id);
     for (let i = 0; i < N * N; i++) this.sightLevel[i] = this.level[i] && this.ground[i] !== Ground.Cliff ? 1 : 0;
   }
 
@@ -117,7 +123,7 @@ export class GameMap {
   }
   isLandTile(tx: number, tz: number) {
     const g = this.groundAt(tx, tz);
-    return g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh;
+    return g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice;
   }
   /** Firm, level ground a building can stand on. */
   buildable(tx: number, tz: number) {
@@ -136,14 +142,14 @@ export class GameMap {
     if (!this.inBounds(tx, tz)) return false;
     const i = tz * N + tx;
     const g = this.ground[i];
-    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh) && this.trees[i] === 0 && this.occupied[i] === 0;
+    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice) && this.trees[i] === 0 && this.occupied[i] === 0;
   }
   /** Forest walkers (the Thornwild) can stand here: open land or woods, but no buildings or water. */
   woodFree(tx: number, tz: number) {
     if (!this.inBounds(tx, tz)) return false;
     const i = tz * N + tx;
     const g = this.ground[i];
-    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh) && this.occupied[i] === 0;
+    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice) && this.occupied[i] === 0;
   }
   /** Ships can sail here. */
   seaFree(tx: number, tz: number) {
@@ -156,8 +162,10 @@ export class GameMap {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;
   }
 
-  private generate(seed: number, sides: number, layout: number) {
-    mapFor(sides).generate(this, seed, sides, layout);
+  private generate(seed: number, sides: number, layout: number, id?: MapId) {
+    const info = mapFor(sides, id);
+    this.theme = info.theme;
+    info.generate(this, seed, sides, layout);
     const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
       nB = createNoise2D(rng),
