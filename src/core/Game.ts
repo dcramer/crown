@@ -57,6 +57,8 @@ export interface HudLike {
 export class Game {
   /** Fixed sim step for lockstep play and the headless runs (single player steps by the frame). */
   static readonly STEP = 1 / 60;
+  /** Sides a game can hold (src/net/session.ts caps a lobby's seats at this). */
+  static readonly MAX_SIDES = 2;
   time = 0;
   /** Ticks simulated so far: the lockstep clock. */
   frameNo = 0;
@@ -1405,7 +1407,8 @@ export class Game {
   }
 
   setPaused(p: boolean) {
-    if (this.state === 'won' || this.state === 'lost') return;
+    // a networked match pauses only for a missing player (src/net/session.ts)
+    if (this.state === 'won' || this.state === 'lost' || this.lockstep) return;
     this.state = p ? 'paused' : 'playing';
   }
 

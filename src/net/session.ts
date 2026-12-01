@@ -1,0 +1,445 @@
+/**
+ * A networked match: the lobby, then host-sequenced lockstep. The design is slag's (docs/MULTIPLAYER.md):
+ *
+ * - **Star around the host.** Guests talk only to the host (src/net/transport.ts).
+ * - **The sim is a function of (seed, commands).** Only commands cross the wire. Every machine runs the
+ *   whole game; nobody sends state.
+ * - **The host sequences.** A guest sends its player's commands to the host as they're given. The host
+ *   stamps each with the next frame it simulates, applies it there, and sends every guest a bundle per
+ *   step it takes: "frames up to F, with these commands". A guest simulates a frame only once a bundle
+ *   has covered it, so it can never run ahead and nothing is ever rolled back. The host plays with no
+ *   input delay; a guest's own orders take a round trip.
+ * - **Desync detection.** Every second of game time each guest reports its state hash; the host compares.
+ *   A mismatch ends the match for everyone (Crown has no snapshot to resync from, unlike slag).
+ * - **Disconnects.** A peer not heard from for 2.5 s pauses the match for everyone (the host stops
+ *   stepping, so the guests stop too). Back within a minute, play resumes; otherwise the host drops it
+ *   (a surrender command, sequenced like any other) and the rest play on. A guest that loses the host
+ *   for a minute has lost the match: there is no host migration yet.
+ */
+import { Game, type Lockstep } from '../core/Game';
+import { validCommand, type Command, type Stamped } from '../core/Commands';
+import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
+import { MAX_PLAYERS } from './signal-protocol';
+import type { LinkStatus, Transport } from './transport';
+
+export interface Seat {
+  peer: string;
+  name: string;
+  faction: Faction;
+}
+
+export interface LobbyState {
+  room: string;
+  status: LinkStatus;
+  detail?: string;
+  isHost: boolean;
+  self: string;
+  seats: Seat[];
+  /** Seats the game can hold now. */
+  max: number;
+  /** Turned away: the room is full or already playing. */
+  refused?: string;
+}
+
+export interface MatchStart {
+  seed: number;
+  seats: Seat[];
+}
+
+/** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
+type Msg =
+  | { t: 'hello'; name: string; faction: Faction }
+  | { t: 'pick'; faction: Faction }
+  | { t: 'lobby'; seats: Seat[] }
+  | { t: 'refuse'; why: string }
+  | { t: 'start'; seed: number; seats: Seat[] }
+  | { t: 'c'; c: Command[] }
+  | { t: 'b'; f: number; c: Stamped[] }
+  | { t: 'h'; f: number; h: number }
+  | { t: 'a'; f: number }
+  | { t: 'wait'; who: string[]; left: number }
+  | { t: 'desync'; f: number; who: string }
+  | { t: 'ping' };
+
+/** Silence that pauses the match. */
+const SILENT_MS = 2500;
+/** How long a silent player is waited for before being dropped. */
+const DROP_MS = 60_000;
+/** Steps a machine may take in one update while catching up. */
+const MAX_STEPS = 8;
+/** The host stops this many frames ahead of the slowest guest's ack (3 s). */
+const MAX_LEAD = 180;
+const HASH_EVERY = 60;
+
+export interface NetView {
+  /** Who the match is waiting for, and how long until they're dropped. */
+  waiting: { who: string[]; left: number } | null;
+  desync: { f: number; who: string } | null;
+  /** The host has been lost for good (a guest's view). */
+  hostLost: boolean;
+  ping: number;
+}
+
+export class NetSession implements Lockstep {
+  readonly isHost: () => boolean;
+  seats: Seat[] = [];
+  game: Game | null = null;
+  team: Team = 0;
+  private status: LinkStatus = 'connecting';
+  private detail = '';
+  private refused = '';
+  private heard = new Map<string, number>();
+  private acks = new Map<string, number>();
+  private dropped = new Set<string>();
+  private acc = 0;
+  /** Host: commands waiting for the next frame. Guest: frames covered by bundles, and their commands. */
+  private pending: Stamped[] = [];
+  private confirmed = 0;
+  private byFrame = new Map<number, Stamped[]>();
+  private outbox: Command[] = [];
+  private hashes = new Map<number, number>();
+  private lastSent = 0;
+  private lastAck = 0;
+  private waitSince = new Map<string, number>();
+  view: NetView = { waiting: null, desync: null, hostLost: false, ping: 0 };
+  onLobby: (s: LobbyState) => void = () => {};
+  onStart: (s: MatchStart) => void = () => {};
+  /** Something about the match changed that the screen shows (waiting, desync). */
+  onView: (v: NetView) => void = () => {};
+
+  constructor(
+    readonly t: Transport,
+    readonly room: string,
+    private me: { name: string; faction: Faction },
+    /** Seats the game supports. */
+    readonly max = Math.min(MAX_PLAYERS, Game.MAX_SIDES),
+  ) {
+    this.isHost = () => t.host === t.self;
+    t.start({
+      status: (s, d) => {
+        this.status = s;
+        this.detail = d ?? '';
+        if (s === 'open' && this.isHost() && !this.seats.length) this.seats = [{ peer: t.self, ...this.me }];
+        if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
+        this.lobby();
+      },
+      links: (peers) => this.onLinks(peers),
+      message: (from, data) => this.onMessage(from, data),
+    });
+    setInterval(() => this.keepAlive(), 500);
+    // a hidden tab gets no animation frames: a worker's timer keeps the match moving (as slag does)
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
+      w.onmessage = () => {
+        if (this.game && document.hidden) this.update(0.05);
+      };
+    } catch {
+      // no workers: a hidden tab stalls the match until it's shown
+    }
+  }
+
+  private post(m: Msg, to?: string) {
+    this.t.send(m, to);
+  }
+
+  private lobby() {
+    this.onLobby({ room: this.room, status: this.status, detail: this.detail, isHost: this.isHost(), self: this.t.self, seats: this.seats, max: this.max, refused: this.refused || undefined });
+  }
+
+  /** This player picks a faction in the lobby. */
+  pick(faction: Faction) {
+    this.me.faction = faction;
+    if (this.isHost()) {
+      const s = this.seats.find((x) => x.peer === this.t.self);
+      if (s) s.faction = faction;
+      this.pushLobby();
+    } else this.post({ t: 'pick', faction });
+  }
+
+  /** This player renames themself in the lobby. */
+  rename(name: string) {
+    this.me.name = name;
+    if (this.isHost()) {
+      const s = this.seats.find((x) => x.peer === this.t.self);
+      if (s) s.name = name;
+      this.pushLobby();
+    } else this.post({ t: 'hello', ...this.me });
+  }
+
+  /** The host starts the match. */
+  start() {
+    if (!this.isHost() || this.seats.length < 2 || this.game) return;
+    const seed = (Math.random() * 2 ** 32) >>> 0;
+    this.post({ t: 'start', seed, seats: this.seats });
+    this.begin({ seed, seats: this.seats });
+  }
+
+  private begin(s: MatchStart) {
+    this.seats = s.seats;
+    this.team = s.seats.findIndex((x) => x.peer === this.t.self) as Team;
+    const now = performance.now();
+    for (const x of s.seats) this.heard.set(x.peer, now);
+    this.onStart(s);
+  }
+
+  /** Main hands over the game it built from `onStart`. */
+  attach(g: Game) {
+    this.game = g;
+    g.lockstep = this;
+    Object.assign(window, { net: this });
+  }
+
+  private pushLobby() {
+    this.post({ t: 'lobby', seats: this.seats });
+    this.lobby();
+  }
+
+  private onLinks(peers: string[]) {
+    if (!this.isHost()) return;
+    const now = performance.now();
+    for (const p of peers) if (!this.heard.has(p)) this.heard.set(p, now);
+    // in the lobby, a guest whose link is gone gives up its seat
+    if (!this.game) {
+      const before = this.seats.length;
+      this.seats = this.seats.filter((s) => s.peer === this.t.self || peers.includes(s.peer));
+      if (this.seats.length !== before) this.pushLobby();
+    }
+  }
+
+  private onMessage(from: string, raw: unknown) {
+    const m = raw as Msg;
+    if (typeof m !== 'object' || m === null || typeof m.t !== 'string') return;
+    this.heard.set(from, performance.now());
+    const host = this.isHost();
+    switch (m.t) {
+      case 'hello': {
+        if (!host) return;
+        if (this.game) {
+          if (!this.seats.some((s) => s.peer === from)) this.post({ t: 'refuse', why: 'This match has already begun' }, from);
+          return;
+        }
+        const name = String(m.name).slice(0, 24);
+        const faction = ALL_FACTIONS.includes(m.faction) ? m.faction : 'crown';
+        const seat = this.seats.find((s) => s.peer === from);
+        if (seat) Object.assign(seat, { name, faction });
+        else if (this.seats.length >= this.max) {
+          this.post({ t: 'refuse', why: `The room is full (${this.max} players)` }, from);
+          return;
+        } else this.seats.push({ peer: from, name, faction });
+        this.pushLobby();
+        return;
+      }
+      case 'pick': {
+        const seat = this.seats.find((s) => s.peer === from);
+        if (host && seat && !this.game && ALL_FACTIONS.includes(m.faction)) {
+          seat.faction = m.faction;
+          this.pushLobby();
+        }
+        return;
+      }
+      case 'lobby':
+        if (!host && Array.isArray(m.seats)) {
+          this.seats = m.seats;
+          this.lobby();
+        }
+        return;
+      case 'refuse':
+        if (!host) {
+          this.refused = String(m.why);
+          this.lobby();
+        }
+        return;
+      case 'start':
+        if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && m.seats.some((s) => s.peer === this.t.self)) this.begin({ seed: m.seed, seats: m.seats });
+        return;
+      case 'c': {
+        // the host stamps a guest's commands for that guest's own side, whatever they say
+        const team = this.seats.findIndex((s) => s.peer === from);
+        if (!host || team < 0 || !Array.isArray(m.c) || this.dropped.has(from)) return;
+        for (const c of m.c.slice(0, 64)) if (validCommand(c)) this.pending.push({ f: 0, t: team as Team, c });
+        return;
+      }
+      case 'b':
+        if (host || !Number.isSafeInteger(m.f) || !Array.isArray(m.c)) return;
+        for (const s of m.c) if (validCommand(s.c) && Number.isSafeInteger(s.f) && s.f >= this.confirmed) this.byFrame.get(s.f)?.push(s) ?? this.byFrame.set(s.f, [s]);
+        this.confirmed = Math.max(this.confirmed, m.f);
+        return;
+      case 'a':
+        if (host && Number.isSafeInteger(m.f)) this.acks.set(from, Math.max(this.acks.get(from) ?? 0, m.f));
+        return;
+      case 'h': {
+        if (!host) return;
+        this.acks.set(from, Math.max(this.acks.get(from) ?? 0, m.f));
+        const mine = this.hashes.get(m.f);
+        if (mine !== undefined && mine !== m.h && !this.view.desync) {
+          const who = this.seats.find((s) => s.peer === from)?.name ?? from;
+          console.error(`[net] desync with ${who} at frame ${m.f}: host ${mine}, guest ${m.h}`);
+          this.post({ t: 'desync', f: m.f, who });
+          this.view.desync = { f: m.f, who };
+          this.onView(this.view);
+        }
+        return;
+      }
+      case 'wait':
+        if (!host && Array.isArray(m.who)) {
+          this.hostWait = m.who.length ? { who: m.who.map(String), left: Number(m.left) } : null;
+          this.showWait();
+        }
+        return;
+      case 'desync':
+        if (!host && !this.view.desync) {
+          console.error(`[net] desync at frame ${m.f} (${m.who})`);
+          this.view.desync = { f: m.f, who: m.who };
+          this.onView(this.view);
+        }
+        return;
+    }
+  }
+
+  private keepAlive() {
+    this.post({ t: 'ping' });
+    if (!this.game || this.isHost() || this.view.hostLost) return;
+    const host = this.t.host;
+    const quiet = host ? performance.now() - (this.heard.get(host) ?? 0) : 0;
+    if (quiet > DROP_MS) {
+      this.view.hostLost = true;
+      this.view.waiting = null;
+      this.onView(this.view);
+      return;
+    }
+    this.hostQuiet = quiet > SILENT_MS ? { who: [this.seats[0]?.name ?? 'the host'], left: Math.ceil((DROP_MS - quiet) / 1000) } : null;
+    this.showWait();
+  }
+
+  /** A guest waits on the host itself, or on whoever the host says the match waits for. */
+  private hostQuiet: NetView['waiting'] = null;
+  private hostWait: NetView['waiting'] = null;
+  private showWait() {
+    const w = this.hostQuiet ?? this.hostWait;
+    if (JSON.stringify(w) === JSON.stringify(this.view.waiting)) return;
+    this.view.waiting = w;
+    this.onView(this.view);
+  }
+
+  /** A command from this machine's player (Lockstep). */
+  send(c: Command) {
+    if (this.isHost()) this.pending.push({ f: 0, t: this.team, c });
+    else this.outbox.push(c);
+  }
+
+  private stopped() {
+    const g = this.game!;
+    return !!this.view.desync || this.view.hostLost || g.state === 'won' || g.state === 'lost';
+  }
+
+  update(dt: number) {
+    const g = this.game;
+    if (!g) return;
+    if (this.isHost()) this.hostUpdate(g, dt);
+    else this.guestUpdate(g, dt);
+  }
+
+  private hostUpdate(g: Game, dt: number) {
+    const now = performance.now();
+    // who are we waiting for?
+    const silent: string[] = [];
+    let left = DROP_MS;
+    for (const s of this.seats) {
+      if (s.peer === this.t.self || this.dropped.has(s.peer)) continue;
+      const quiet = now - (this.heard.get(s.peer) ?? now);
+      if (quiet > SILENT_MS) {
+        const since = this.waitSince.get(s.peer) ?? now - quiet;
+        this.waitSince.set(s.peer, since);
+        if (now - since > DROP_MS) {
+          // gone for good: their side surrenders, on every machine at the same frame
+          this.dropped.add(s.peer);
+          this.pending.push({ f: 0, t: this.seats.indexOf(s) as Team, c: { k: 'surrender' } });
+          g.hud?.message(`${s.name} has left the battle`, 'warn');
+          continue;
+        }
+        silent.push(s.name);
+        left = Math.min(left, DROP_MS - (now - since));
+      } else this.waitSince.delete(s.peer);
+    }
+    const waiting = silent.length ? { who: silent, left: Math.ceil(left / 1000) } : null;
+    if (JSON.stringify(waiting) !== JSON.stringify(this.view.waiting)) {
+      this.view.waiting = waiting;
+      this.post({ t: 'wait', who: waiting?.who ?? [], left: waiting?.left ?? 0 });
+      this.onView(this.view);
+    }
+    if (waiting || this.stopped()) {
+      this.acc = 0;
+      return;
+    }
+    // don't run away from a guest that's falling behind (a slow machine, a stalled tab)
+    let slowest = g.frameNo;
+    for (const s of this.seats) if (s.peer !== this.t.self && !this.dropped.has(s.peer)) slowest = Math.min(slowest, this.acks.get(s.peer) ?? 0);
+    this.acc = Math.min(this.acc + dt, MAX_STEPS * Game.STEP);
+    const out: Stamped[] = [];
+    let n = 0;
+    while (this.acc >= Game.STEP && n < MAX_STEPS && g.frameNo - slowest < MAX_LEAD && g.state === 'playing') {
+      this.acc -= Game.STEP;
+      n++;
+      const f = g.frameNo;
+      for (const s of this.pending) {
+        s.f = f;
+        g.apply(s.t, s.c);
+        out.push(s);
+      }
+      this.pending = [];
+      g.step();
+      if (g.frameNo % HASH_EVERY === 0) {
+        this.hashes.set(g.frameNo, g.stateHash());
+        this.hashes.delete(g.frameNo - HASH_EVERY * 120);
+      }
+    }
+    if (n || now - this.lastSent > 250) {
+      this.lastSent = now;
+      this.post({ t: 'b', f: g.frameNo, c: out });
+    }
+  }
+
+  private guestUpdate(g: Game, dt: number) {
+    if (this.outbox.length) {
+      this.post({ t: 'c', c: this.outbox.splice(0, 64) });
+    }
+    if (this.stopped()) return;
+    this.acc = Math.min(this.acc + dt, MAX_STEPS * Game.STEP);
+    let steps = Math.floor(this.acc / Game.STEP);
+    const behind = this.confirmed - g.frameNo;
+    // keep a frame or two of slack; catch up faster when further behind
+    if (behind > 6) steps = Math.max(steps, Math.ceil(behind / 3));
+    steps = Math.min(steps, behind, MAX_STEPS);
+    if (steps <= 0) {
+      this.acc = Math.min(this.acc, Game.STEP);
+      return;
+    }
+    this.acc = Math.max(0, this.acc - steps * Game.STEP);
+    for (let i = 0; i < steps && g.state === 'playing'; i++) {
+      const f = g.frameNo;
+      for (const s of this.byFrame.get(f) ?? []) g.apply(s.t, s.c);
+      this.byFrame.delete(f);
+      g.step();
+      if (g.frameNo % HASH_EVERY === 0) {
+        const h = g.stateHash();
+        this.hashes.set(g.frameNo, h);
+        this.hashes.delete(g.frameNo - HASH_EVERY * 120);
+        this.post({ t: 'h', f: g.frameNo, h });
+      }
+    }
+    const now = performance.now();
+    if (now - this.lastAck > 100) {
+      this.lastAck = now;
+      this.post({ t: 'a', f: g.frameNo });
+    }
+  }
+
+  /** This machine's state hash at a frame of the last two minutes (tests compare machines with it). */
+  hashAt(f: number): number | undefined {
+    return this.hashes.get(f);
+  }
+
+  close() {
+    this.t.close();
+  }
+}
