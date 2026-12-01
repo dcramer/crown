@@ -657,7 +657,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'treant') return outlined(woodFrames('oak', team), team);
   // the Wellwrought (wellUnits.ts): the golem recut from the troll, the Ley Lance drawn as its own engine
   // (the Kite Engine is drawn in flyers.ts, the Sounding Kite with the other hand-drawn scouts)
-  if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
+  // (a size step up, like the champions: at the troll's size the heavy unit read small and crouched)
+  if (k === 'golem') return outlined(grow(monsterFrames('troll', team, golemFrom)), team);
   // the Great Tusker: a war mammoth under a fortified howdah (monsters.ts)
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
