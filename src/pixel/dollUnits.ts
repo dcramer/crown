@@ -383,7 +383,8 @@ export const MARAUDER: FigureSpec = {
     // (tusks three rows tall from the jaw corners up past the cheeks: shorter, under the helm and band, the
     // Marauder read as a tanned Viking)
     down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', 'nookookoon', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
-    up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
+    // (a topknot over the helm from behind: with his head sunk in his shoulders, the back view was a barrel)
+    up: P(5, 7, '.n..ff..n.', '.nnhffhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
     side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin, a team mantle and a team-dyed kilt
@@ -393,7 +394,8 @@ export const MARAUDER: FigureSpec = {
     // leather belt (his head sank into an olive chest, a headless box; a sash slung corner to corner read
     // on the red side as sword cuts)
     down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
-    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    // (from behind, hide across the shoulders and only the kilt in team: three bands stacked, he was a barrel)
+    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhaaaaaaaahhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttta.', 'hhhhaaaaa.', '.aaaaaaaa.', '.abbbbbba.', '.tttttttt.'),
   },
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour

@@ -389,13 +389,15 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
       if (v) (y < waist && Math.abs(x - cx) <= 6 ? rider : beast).px[y * W + x] = v;
     }
   const out = new Pix(W, H);
-  // bottom rows first, so the barrel lands over the folded legs
+  // on its side: the body and head squashed onto the ground, the legs (the rows under the belly) laid out
+  // sideways from it, stiff (squashed whole, four planted legs stayed under it and it seemed to stand)
+  const belly = foot - 7;
   for (let y = H - 1; y >= 0; y--)
     for (let x = 0; x < W; x++) {
       const v = beast.px[y * W + x];
-      // (0.6 of its standing height, not 0.45: crushed flatter, the head sank into the barrel and a dead horse
-      // read as half a horse)
-      if (v) out.set(x, foot - Math.round((foot - y) * 0.6), v);
+      if (!v) continue;
+      if (y > belly) out.set(Math.min(W - 2, x + Math.round((y - belly) * 1.4)), foot - 1 - Math.round((y - belly) * 0.3), v);
+      else out.set(x, foot - 2 - Math.round((belly - y) * 0.55), v);
     }
   const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)
