@@ -136,6 +136,20 @@ export class Game {
     for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', 2, 'crown', v.tx, v.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', 2, 'crown', l.tx, l.tz, true);
+    // packs guard what is worth taking far from either start: contested villages, distant ley stones,
+    // rich far veins (the map is mirrored, so both sides face the same guards)
+    const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => Math.hypot(s.tx + 2 - tx, s.tz + 2 - tz)));
+    const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
+      kinds.forEach((k, i) => {
+        const a = (i / kinds.length) * Math.PI * 2 + 0.4;
+        this.spawnUnit(k, 2, 'horn', cx + Math.cos(a) * 4, cz + Math.sin(a) * 4);
+      });
+    for (const v of m.villages) {
+      const d = far(v.tx + 1.5, v.tz + 1.5);
+      if (d > 70) pack(tc(v.tx) + 2, tc(v.tz) + 2, d > 110 ? ['troll', 'warg', 'warg'] : ['warg', 'warg']);
+    }
+    for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
+    for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
       const lair = this.spawnBuilding('lair', 2, 'horn', l.tx, l.tz, true);
@@ -386,12 +400,18 @@ export class Game {
         this.villageState.set(v, st);
       }
       const near = [0, 0];
-      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
-        if (v.distTo(e.pos.x, e.pos.z) > R) continue;
+      let guarded = false;
+      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
+        // a village's monster guards must fall before anyone can claim it
+        if (e.def.monster) {
+          if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
+          continue;
+        }
+        if (e.team === 2 || v.distTo(e.pos.x, e.pos.z) > R) continue;
         near[e.team]++;
       }
-      const holder = near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
+      const holder = guarded ? -1 : near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
       if (holder >= 0 && holder !== v.team) {
         if (st.who !== holder) {
           st.who = holder;

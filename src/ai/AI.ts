@@ -208,43 +208,80 @@ export class AI {
     return (
       this.game.entities
         .filter((e): e is Building => e instanceof Building && e.key === key && !e.dead && e.team === 2)
-        .filter((b) => ok(b) && !threats.some((t) => t.distTo(b.cx, b.cz) < 30) && foeArmy.filter((u) => b.distTo(u.pos.x, u.pos.z) < 20).length < 3)
+        .filter((b) => ok(b) && !threats.some((t) => t.distTo(b.cx, b.cz) < 30) && foeArmy.filter((u) => b.distTo(u.pos.x, u.pos.z) < 20).length < 3 && !this.monstersNear(b.cx, b.cz, 18))
         .filter((b) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size))
         .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0] ?? null
     );
   }
 
-  /** Send small squads of idle soldiers to claim the nearest villages we don't hold. */
+  /** Live monsters within `r` of a point. */
+  private monstersNear(x: number, z: number, r: number) {
+    return this.game.spatial.query(x, z, r).filter((e) => e instanceof Unit && !e.dead && !!e.def.monster && Math.hypot(e.pos.x - x, e.pos.z - z) < r).length;
+  }
+
+  /**
+   * Squads of idle soldiers go after objectives: villages we don't hold, veins and ley stones
+   * with monster guards, monster lairs (for their relics) once the army can spare a dozen.
+   * Each squad is sized to what guards the place and released when the job is done.
+   */
   private claimVillages() {
     const p = this.player;
+    const g = this.game;
     const hall = this.hall();
     if (!hall) return;
+    const done = (b: Building) => b.dead || (b.key === 'village' ? b.team === p.team : b.key === 'lair' ? false : this.monstersNear(b.cx, b.cz, 18) === 0);
     for (const [k, sq] of this.squads) {
-      const v = this.game.entities.find((e): e is Building => e instanceof Building && e.key === 'village' && !e.dead && `${e.tx},${e.tz}` === k);
+      const b = g.entities.find((e): e is Building => e instanceof Building && `${e.key}:${e.tx},${e.tz}` === k);
       const alive = sq.filter((u) => !u.dead);
-      if (!v || v.team === p.team || !alive.length || this.game.time - (this.squadT.get(k) ?? 0) > 120) {
+      if (!b || done(b) || !alive.length || g.time - (this.squadT.get(k) ?? 0) > 150) {
         this.squads.delete(k);
         continue;
       }
-      // keep them standing in the square until it swears fealty
-      for (const u of alive) if (u.order.type === 'idle' && v.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: v.cx + (Math.random() - 0.5) * 6, z: v.cz + v.size + 2 });
+      // keep them at it: a lair is struck down, other places are held until taken or cleared
+      for (const u of alive)
+        if (u.order.type === 'idle') {
+          if (b.key === 'lair') u.command({ type: 'attack', target: b });
+          else if (b.distTo(u.pos.x, u.pos.z) > 7) u.command({ type: 'attackMove', x: b.cx + (Math.random() - 0.5) * 6, z: b.cz + b.size + 2 });
+        }
+    }
+    // treasure: the nearest idle soldier fetches a chest close to home
+    for (const c of g.entities) {
+      if (!(c instanceof Building) || c.key !== 'crate' && c.key !== 'relic' || c.dead) continue;
+      if (c.distTo(hall.cx, hall.cz) > 140 || this.monstersNear(c.cx, c.cz, 16)) continue;
+      if (p.units.some((u) => !u.dead && u.order.type === 'move' && Math.hypot(u.order.x - c.cx, u.order.z - c.cz) < 2)) continue;
+      const u = p.units
+        .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
+        .sort((a, b) => c.distTo(a.pos.x, a.pos.z) - c.distTo(b.pos.x, b.pos.z))[0];
+      if (u && c.distTo(u.pos.x, u.pos.z) < 90) u.command({ type: 'move', x: c.cx, z: c.cz });
     }
     if (this.squads.size >= (this.diff === 'easy' ? 1 : 2)) return;
-    const size = this.diff === 'easy' ? 2 : this.diff === 'hard' ? 4 : 3;
-    const idle = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter' && u.key !== 'wagon' && u.order.type === 'idle' && !this.attackers.has(u) && ![...this.squads.values()].some((s) => s.includes(u)));
-    if (idle.length < size + 2) return;
-    const foe = this.game.players[1 - p.team];
-    const v = this.game.entities
-      .filter((e): e is Building => e instanceof Building && e.key === 'village' && !e.dead && e.team !== p.team && !this.squads.has(`${e.tx},${e.tz}`))
-      .filter((b) => foe.units.filter((u) => !u.dead && !u.isWorker && b.distTo(u.pos.x, u.pos.z) < 16).length < size)
-      .filter((b) => this.game.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size))
-      .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-    if (!v) return;
-    const sq = idle.sort((a, b) => v.distTo(a.pos.x, a.pos.z) - v.distTo(b.pos.x, b.pos.z)).slice(0, size);
-    const k = `${v.tx},${v.tz}`;
+    const busy = new Set([...this.squads.values()].flat());
+    const idle = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter' && u.key !== 'wagon' && u.order.type === 'idle' && !this.attackers.has(u) && !busy.has(u));
+    const base = this.diff === 'easy' ? 2 : this.diff === 'hard' ? 4 : 3;
+    const foe = g.players[1 - p.team];
+    const reach = (b: Building) => g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size);
+    type Job = { b: Building; need: number };
+    const jobs: Job[] = [];
+    for (const e of g.entities) {
+      if (!(e instanceof Building) || e.dead || this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
+      const guards = this.monstersNear(e.cx, e.cz, 18);
+      if (e.key === 'village' && e.team !== p.team) {
+        if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
+        jobs.push({ b: e, need: base + guards * 2 });
+      } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
+      else if (e.key === 'lair' && idle.length >= 16) jobs.push({ b: e, need: 12 });
+    }
+    const job = jobs
+      .filter((j) => j.need <= idle.length - 2 && reach(j.b))
+      .sort((a, b) => a.b.distTo(hall.cx, hall.cz) - b.b.distTo(hall.cx, hall.cz))[0];
+    if (!job) return;
+    const v = job.b;
+    const sq = idle.sort((a, b) => v.distTo(a.pos.x, a.pos.z) - v.distTo(b.pos.x, b.pos.z)).slice(0, job.need);
+    const k = `${v.key}:${v.tx},${v.tz}`;
     this.squads.set(k, sq);
-    this.squadT.set(k, this.game.time);
-    this.game.issueMove(sq, v.cx, v.cz + v.size + 2, 'attackMove');
+    this.squadT.set(k, g.time);
+    if (v.key === 'lair') for (const u of sq) u.command({ type: 'attack', target: v });
+    else g.issueMove(sq, v.cx, v.cz + v.size + 2, 'attackMove');
   }
 
   /** Retarget fighters onto the most wounded enemy unit in (or near) their reach. */
