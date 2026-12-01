@@ -42,16 +42,32 @@ export class Player {
     private game: Game,
   ) {}
 
+  // supply is read by every waiting producer each tick and by the HUD each frame, so it's worked out
+  // once per game tick; starting a unit's training marks it stale (see Building)
+  private foodAt = -1;
+  private foodCache = { cap: 0, used: 0 };
+  foodStale = true;
+  private food() {
+    if (this.foodStale || this.foodAt !== this.game.time) {
+      let cap = 0,
+        used = 0;
+      for (const b of this.buildings) {
+        if (b.dead) continue;
+        if (b.built && b.def.food) cap += b.def.food;
+        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += UNITS[q.key as UnitKey].food;
+      }
+      for (const u of this.units) if (!u.dead && !u.removed) used += u.def.food;
+      this.foodCache = { cap: Math.min(200, cap), used };
+      this.foodAt = this.game.time;
+      this.foodStale = false;
+    }
+    return this.foodCache;
+  }
   get foodCap() {
-    let f = 0;
-    for (const b of this.buildings) if (!b.dead && b.built && b.def.food) f += b.def.food;
-    return Math.min(200, f);
+    return this.food().cap;
   }
   get foodUsed() {
-    let f = 0;
-    for (const u of this.units) if (!u.dead && !u.removed) f += u.def.food;
-    for (const b of this.buildings) if (!b.dead) for (const q of b.queue) if (q.kind === 'unit' && q.started) f += UNITS[q.key as UnitKey].food;
-    return f;
+    return this.food().used;
   }
 
   has(req: BuildingKey | ResearchKey): boolean {

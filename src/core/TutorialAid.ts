@@ -5,7 +5,7 @@
  * tutorial game, so a forged command can't hand anyone gold in a real match.
  */
 import type { Game } from './Game';
-import type { Team } from './defs';
+import { isSeat, type Team } from './defs';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
 
@@ -21,7 +21,7 @@ export function tutorialAid(g: Game, team: Team, a: TutorialAid, n = 0, b?: numb
       return;
     case 'veterans': {
       // three riders and three foot soldiers ride out from the hall toward the lair
-      const hall = p.buildings.find((x) => !x.dead && (x.key === 'hall' || x.key === 'keep' || x.key === 'castle'));
+      const hall = p.buildings.find((x) => !x.dead && isSeat(x.key));
       if (!hall) return;
       const lair = b === undefined ? null : g.entityById(b);
       const toward = lair ? lair.pos : new THREE.Vector3(hall.cx, 0, hall.cz - 20);

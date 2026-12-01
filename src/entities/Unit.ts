@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
+import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
@@ -365,7 +365,7 @@ export class Unit extends Entity {
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== 2) {
-      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
+      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
       if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
         this.command({ type: 'move', x: home.cx, z: home.cz + home.size });
         return;
@@ -986,7 +986,7 @@ export class Unit extends Entity {
       return this.idle();
     }
     // a bridge is mended from whichever bank is nearer: its middle may be open water
-    const end = b.key === 'bridge' ? g.bridgeEnd(b, this.pos.x, this.pos.z) : null;
+    const end = b.key === 'bridge' ? g.sites.bridgeEnd(b, this.pos.x, this.pos.z) : null;
     const near = end ? Math.hypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
     if (!near) {
       if (!this.moving) {
@@ -1265,21 +1265,8 @@ export class Unit extends Entity {
   sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
-    if (false as boolean) {
-      this.game.map.heightAt(this.pos.x, this.pos.z);
-      nrm.set(0, 1, 0);
-      const e = 0.8;
-      const m = this.game.map;
-      nrm.set(m.heightAt(this.pos.x - e, this.pos.z) - m.heightAt(this.pos.x + e, this.pos.z), 2 * e, m.heightAt(this.pos.x, this.pos.z - e) - m.heightAt(this.pos.x, this.pos.z + e)).normalize();
-      q1.setFromUnitVectors(UP, nrm);
-      q2.setFromAxisAngle(UP, this.heading);
-      q1.multiply(q2);
-      if (dt === 0) this.tilt.copy(q1);
-      else this.tilt.slerp(q1, Math.min(1, dt * 8));
-      root.quaternion.copy(this.tilt);
-    } else {
-      root.rotation.set(0, this.heading, 0);
-    }
+    root.rotation.set(0, this.heading, 0);
+
     const sea = this.def.domain === 'sea';
     this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
     this.anim.carry = this.carry;

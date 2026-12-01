@@ -252,7 +252,7 @@ export class Combat {
       const r = this.runes[i];
       r.life -= dt;
       r.mesh.rotation.y += dt;
-      let boom = r.life <= 0 ? false : false;
+      let boom = false;
       if (r.life > 0)
         for (const e of g.spatial.query(r.x, r.z, 3)) {
           if (e.team === r.team || e.team === 2 || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
