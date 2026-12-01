@@ -460,8 +460,9 @@ export class Effects {
       // the feet scuffle: a low kick of dust under the blow
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
+      // (a step darker: through the grade it read coral)
       for (let i = 0; i < 6; i++)
-        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.38, 0.48), g: 0.12, b: 0.08, a: 1, gravity: 16 });
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.3, 0.38), g: 0.08, b: 0.06, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
     }

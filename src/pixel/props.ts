@@ -448,7 +448,7 @@ export interface Doodad {
 export function ventStamp(): Doodad {
   // (two tiles across and nearly as tall: a low mound read as a hat)
   const p = new Pix(32, 28);
-  rockHeap(p, [[16, 20, 13, 6, 81], [16, 14, 9, 6, 84], [16, 9, 6, 4, 85], [7, 22, 6, 3, 82], [25, 22.5, 6, 3, 83]], -0.2, PROP_EDGE);
+  rockHeap(p, [[16, 20, 10, 6, 81], [16, 14, 8, 6, 84], [16, 9, 6, 4, 85], [9, 22, 4, 2.5, 82], [23, 22.5, 4, 2.5, 83]], -0.1, PROP_EDGE);
   // gullies running down the flanks
   for (const [x0, x1] of [[12, 8], [20, 24], [15, 13]] as const) for (let y = 9; y < 22; y++) {
     const x = Math.round(x0 + ((x1 - x0) * (y - 9)) / 13);
@@ -470,7 +470,8 @@ export function wheelStamp(): Doodad {
   const p = new Pix(96, 72);
   const LIMEW = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
   const BR = [0x4a340c, 0x7a5612, 0xa8761e, 0xd0943a];
-  const TIMB = [0x2e2219, 0x4a3624, 0x6a4e36, 0x8a6a48];
+  // warm timber, so the wheel stands off the stone
+  const TIMB = [0x3a2414, 0x5e3a1e, 0x845428, 0xa8743a];
   // the pier's coping ring: dressed blocks, lit along its upper-left edge, a dark inner wall
   layer(p, (q) =>
     q.ellipse(48, 52, 44, 18, (x, y, nx, ny) => {
@@ -489,7 +490,6 @@ export function wheelStamp(): Doodad {
     for (const x of [22, 68]) {
       q.rect(x, 24, 6, 26, LIMEW[2]);
       q.rect(x, 24, 2, 26, LIMEW[3]);
-      q.rect(x, 22, 6, 3, BR[2]);
     }
   });
   // the wheel, face on: rim, eight spokes to a bronze hub, paddles all round its rim, its foot
@@ -511,14 +511,16 @@ export function wheelStamp(): Doodad {
     }),
   );
   p.set(47, 31, BR[3]);
-  // foam where the paddles bite
-  for (const [x, y] of [[34, 50], [38, 49], [41, 51], [55, 50], [58, 49], [62, 51], [48, 51]] as const) p.set(x, y, 0xa8bcc0);
+  // white water churned where the wheel's foot bites the race
+  p.ellipse(48, 51, 7, 1.6, (x, y) => (hash2(x, y, 93) < 0.7 ? 0xa8bcc0 : 0x7a9498));
   // sluice gates at each end of the race
   layer(p, (q) => {
+    // dark plank gates in stone frames (bronze stripes read as hay bales)
     for (const x of [8, 82]) {
-      q.rect(x, 44, 6, 12, BR[2]);
-      q.rect(x, 44, 6, 1, BR[3]);
-      for (let y = 47; y < 56; y += 3) q.rect(x, y, 6, 1, BR[0]);
+      q.rect(x - 1, 42, 8, 15, LIMEW[2]);
+      q.rect(x - 1, 42, 8, 1, LIMEW[3]);
+      q.rect(x, 44, 6, 12, TIMB[0]);
+      for (let xx = x + 1; xx < x + 6; xx += 2) q.rect(xx, 44, 1, 12, TIMB[1]);
     }
   });
   return { pix: p, ax: 48, ay: 60 };

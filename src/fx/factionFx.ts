@@ -490,9 +490,18 @@ export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
   m.scale.set(8 / PPU, 8 / PPU, 1);
   m.renderOrder = 25;
-  m.userData.frames = 1;
-  return m;
+  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
+  // not as a stone lying in the grass
+  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
+  sh.scale.set(6 / PPU, 3 / PPU, 1);
+  sh.renderOrder = -3;
+  const g = new THREE.Group();
+  g.add(m, sh);
+  g.userData.frames = 1;
+  g.userData.shadow = sh;
+  return g as unknown as THREE.Mesh;
 }
+const shotShadowMat = new THREE.MeshBasicMaterial({ color: 0x0a0c0a, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
 const shotGeo = new THREE.PlaneGeometry(1, 1);
 
 /**
@@ -534,6 +543,14 @@ export function boltSprite(faction: Faction): THREE.Mesh {
   const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
   m.scale.set(8 / PPU, 8 / PPU, 1);
   m.renderOrder = 25;
-  m.userData.frames = 1;
-  return m;
+  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
+  // not as a stone lying in the grass
+  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
+  sh.scale.set(6 / PPU, 3 / PPU, 1);
+  sh.renderOrder = -3;
+  const g = new THREE.Group();
+  g.add(m, sh);
+  g.userData.frames = 1;
+  g.userData.shadow = sh;
+  return g as unknown as THREE.Mesh;
 }

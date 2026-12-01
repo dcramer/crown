@@ -76,3 +76,69 @@ Built art is a `Hero` painter (`src/pixel/hero/<people>.ts`), baked through `mwB
 Effects belong to `src/render/` and the fx module (unowned since the effects/HUD session was
 archived): arrows, bolts, cannon shot, spell bursts, fire, smoke, scorch, the explosion strip
 (`props.ts`), rubble.
+
+## Status (closing pass)
+
+Every item is **fixed** (with the critique section, `CRITIQUE.md`) or **accepted** (with the
+reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the bar with nits).
+
+### Buildings
+
+| Item | Status | Last score |
+|---|---|---|
+| Lionguard hall, keep, castle, barracks, tower and the rest | Accepted: they read, with light shown by corner shading (§9) | 4 |
+| Tuskborn hall, barracks, tower and the rest | Fixed: door flaps, solid team hem (§7, §9) | 3.5 |
+| Thornwild heart oak, lodge, briar ward, hedge | Fixed: oak crown, lodge trunk, briar ward (§7, §9, §22) | 3.5–4 |
+| Wellwrought, every building | Fixed: their own architecture (§Batch 9) | 4 |
+| Rimebound | Accepted: their own art and distinctive. The pale ring under them is the frost overlay, a mechanic | 3.5 |
+| Free Companies | Fixed: tents lit in folds (§7). Hall and barracks share the tent form by design: a camp of tents | 3.5 |
+| Farms, Lionguard and Tuskborn | Fixed (§5) | — |
+| Construction sites and frames | Fixed (§2, §12), the Wellwrought's in bronze | 3.5 |
+| Damaged stage | Fixed: roofline breaks, beams, debris (§19) | 4 |
+| Walls | Fixed: Thornwild hedge (§22), Wellwrought coping (§Batch 9) | — |
+
+### Neutral sites
+
+| Item | Status |
+|---|---|
+| Gold mine and mine works, with thin and spent veins | Fixed (§1, §8, §18) |
+| Ley stones, ley well | Fixed (§14, §18, closing pass) |
+| Village | Fixed (§13, closing pass) |
+| Lair, chest | Fixed (§21) |
+| Relic | Accepted: it reads (§21) |
+| Bridge posts | Accepted: small posts beside a painted deck that read as a bridge; not raised in review |
+| The Pedlar, the tribute wagon | Accepted: units in motion, owned by the unit-art pass |
+| Ruins, milestones | Accepted: low doodads in the terrain's own style; not raised in review |
+
+### Terrain
+
+| Item | Status |
+|---|---|
+| Trees, every theme | Fixed (§3, §6, §17, §24). No chunk seams; plateau trees not too dark (closing review) |
+| Wood floor | Fixed (§11, §17) |
+| Rocks, scrub | Fixed (§4) |
+| Grass detail, yards | Fixed (§15) |
+| Cliffs | Fixed (§20) |
+| Water | Accepted: the river and lake painter reads as water; winter water slate (closing pass). Glints are animated streaks |
+| Roads | Accepted: worn earth with ruts and verges, not raised in any review |
+
+### Map twists
+
+| Item | Status |
+|---|---|
+| Hearthmouth pit | Fixed: lava (§23) |
+| Winterfold mere, the Long Ice | Fixed: slate water (closing pass). The ice sheet is the frost painter's |
+| Wheelfen island | Fixed: the Wellwrights' Wheel on its pier (closing pass) |
+| Cinderwaste vents | Fixed: a cinder cone with a fire in its throat (closing pass) |
+| Mirefields bog lights | Fixed: brighter motes (closing pass). Still an effect, not an object, by design: they drift |
+| Drowned March fords | Accepted: stepping stones in pale shallows at low water. High water repaints them as river, which is the rule |
+| Sherds' sliding canyons | Accepted: the canyon is cliff and ground painted by the cliff painter (§20). A slide repaints it |
+| Tithe Wall | Accepted: reads as a long rock wall (§23) |
+| Hollowcrown, the Moot | Accepted: their twists are a hill (cliffs) and burning woods (fire effects) |
+
+### Effects
+
+| Item | Status |
+|---|---|
+| Shadows | Fixed: two hard steps (§16) |
+| Projectiles, impacts, fire, smoke, blood | See the closing review below |

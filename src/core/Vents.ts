@@ -48,7 +48,7 @@ export class Vents {
     // a thread of smoke over every vent now and then, so the ground says where they are
     if (Math.floor(g.time) % 4 === 0) for (const v of vents) g.fx.steam(at.set(tc(v.tx), 0.3, tc(v.tz)));
     // a low fire in every vent's throat, so the cone reads as live (presentation only: a no-op headless)
-    for (const v of vents) g.fx.flame(at.set(tc(v.tx), 1.4, tc(v.tz)), 0.3);
+    for (const v of vents) g.fx.flame(at.set(tc(v.tx), 0.9, tc(v.tz)), 0.22);
     if (this.pair < 0) {
       if (g.time < this.next) return;
       this.pair = Math.floor(srand() * (vents.length / 2));
