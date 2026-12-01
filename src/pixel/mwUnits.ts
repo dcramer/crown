@@ -402,6 +402,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
   };
   const tr = TEAM_RAMPS[team % TEAM_RAMPS.length].map(steel);
   const q = dropIslands(p.clone());
+  const rim = new Uint8Array(q.w * q.h);
   for (let y = 0; y < q.h; y++)
     for (let x = 0; x < q.w; x++) {
       const v = q.px[y * q.w + x];
@@ -411,8 +412,21 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       const edge = lit || !q.has(x + 1, y) || !q.has(x, y + 1);
       // lit from the upper left: the mid step there, a step darker on the shaded side (one flat
       // saturated line all round read as a sticker)
-      if (edge) q.px[y * q.w + x] = 0x1000000 | (dead ? tr[0] : lit ? tr[2] : tr[1]);
+      if (!edge) continue;
+      q.px[y * q.w + x] = 0x1000000 | (dead ? tr[0] : lit ? tr[2] : tr[1]);
+      if (lit) rim[y * q.w + x] = 1;
     }
+  // a rim of light just inside the lit outline: the figure turns toward the light instead of reading
+  // as flat ramps (the living only; the fallen stay dull)
+  if (!dead)
+    for (let y = 1; y < q.h; y++)
+      for (let x = 1; x < q.w; x++) {
+        const i = y * q.w + x,
+          v = q.px[i];
+        if (!v || rim[i] || (v & 0xffffff) === 0x171717 || !(rim[i - 1] || rim[i - q.w])) continue;
+        const up = (c: number) => Math.min(255, Math.round(c * 1.2 + 10));
+        q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
+      }
   return q;
 }
 
