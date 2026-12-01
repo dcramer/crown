@@ -345,9 +345,10 @@ export const ROWAN_CELL = 40;
 const ROWAN_FOOT = 38;
 
 const ROWAN_MATS: Mats = {
-  r: [0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], // old bark
-  m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
-  l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // fern and sapling leaf
+  // (bark, moss and leaf a step lighter, like the Woken Oak's: darker, he was a pillar near the ground's value)
+  r: [0x3a2e22, 0x564636, 0x74624c, 0x927e64], // old bark
+  m: [0x34422a, 0x4a5c36, 0x627848, 0x7c925a], // moss
+  l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // fern and sapling leaf
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes deep in the knots
   // rowan berries: a dark, old red, kept at r <= 90 so the team swap never takes them for team cloth
   b: [0x3a0e0a, 0x4a1410, 0x5a1a12, 0x5a2216],
@@ -382,7 +383,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
   }
   // roots for legs, trailing and dragged in turn
-  const roots = side ? [[-4, -6 - step * 2], [3, 6 + step * 2], [0, 1]] : [[-4, -9 + step], [-1, -3], [2, 3], [4, 9 - step]];
+  // (splayed wide of the trunk: tucked under it, he stood on a post)
+  const roots = side ? [[-4, -9 - step * 2], [3, 9 + step * 2], [0, 1]] : [[-4, -12 + step], [-1, -5], [2, 5], [4, 12 - step]];
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
   const hw = side ? 4.5 : 6;
