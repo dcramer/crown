@@ -7,7 +7,7 @@
  * sends it to the host, which stamps it with a frame; both machines apply it at the start of that frame,
  * so both run the same simulation. Entities cross the wire by id.
  */
-import { BUILDINGS, RESEARCH, SPELLS, UNITS, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, SPELLS, UNITS, WARES, type WareKey, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
@@ -49,6 +49,8 @@ export type Command =
   | { k: 'pack'; b: number }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
   | { k: 'surrender' }
+  /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
+  | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
   /** The guided first game helping the player along (src/core/TutorialAid.ts); ignored in any other game. */
   | { k: 'tutorial'; a: TutorialAid; n?: number; b?: number };
 
@@ -60,7 +62,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
 
 /**
@@ -78,6 +80,7 @@ export function validCommand(v: unknown): v is Command {
   if ('b' in c && !Number.isSafeInteger(c.b)) return false;
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
+  if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
   if (c.k === 'queue') {
     const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
@@ -211,6 +214,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'surrender':
       g.surrender(team);
       return null;
+    case 'buy':
+      return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
     case 'tutorial':
       tutorialAid(g, team, c.a, c.n, c.b);
       return null;

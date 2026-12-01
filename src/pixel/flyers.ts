@@ -1,8 +1,8 @@
 /**
  * The air units, drawn procedurally: a winged mount with a rider, wings spread and beating through
  * the walk frames (the art pack's dragons read as lumps with folded wings at this size). One body
- * plan for all three factions, told apart by colour and head: the Lionguard's grey hawk with a
- * hooked beak, the Tuskborn's ember-bellied drake, the Thornwild's moss drake.
+ * plan for every faction, told apart by colour and head: the Lionguard's grey hawk with a hooked
+ * beak, the Tuskborn's ember-bellied drake, the Thornwild's moss drake, the Rimebound's frost drake.
  *
  * Drawn on a 32px cell like the other mounts, ink-outlined, then shrunk to three-quarters with the
  * rest (mwUnits.ts). Team colour is the saddle cloth and the rider's plume, in the doll team ramp.
@@ -21,6 +21,8 @@ const KIND: Partial<Record<Faction, Kind>> = {
   crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c] },
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040] },
   wild: { body: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], wing: [0x24301e, 0x34442a, 0x4a5c38, 0x627448], head: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], beak: R.bone, belly: [0x6a7c50, 0x8a9a62] },
+  // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
+  rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
 
 /** Wing tip height (relative to the back) for a beat phase 0..3: raised, level, swept down, level. */

@@ -4,17 +4,20 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
-import { cmdIcon, glyph, portrait } from './icons';
+import { cmdIcon, glyph } from './icons';
+import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
+import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
 import { moveCmd, orderCmd } from '../core/Commands';
+import { pedlarCmds, pedlarSide } from './pedlarCard';
 
-interface Cmd {
+export interface Cmd {
   icon: string;
   title: string;
   key: string;
@@ -24,6 +27,8 @@ interface Cmd {
   reason?: string;
   run: () => void;
   level?: number;
+  /** A count badge (idle workers, army size). */
+  count?: number;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
@@ -70,6 +75,11 @@ export class HUD {
   private miniT = 0;
   private miniDrag = false;
   private hoverCmd: Cmd | null = null;
+  private portrait = new LivePortrait();
+  /** When the last attack alert landed, for the minimap frame's red flash. */
+  private alertSeen = 0;
+  private alertFlash = 0;
+  private mmFrame!: HTMLDivElement;
   textLayer: HTMLDivElement;
 
   constructor(
@@ -79,6 +89,14 @@ export class HUD {
     const faction = game.players[game.localTeam].faction;
     document.body.classList.add(`theme-${faction}`);
     document.body.style.setProperty('--panel-tex', `url(${panelTexture(faction)})`);
+    // the one frame language (./hudArt.ts): a plate for boards, a slot for buttons and cells
+    for (const [k, v] of [
+      ['--hf-plate', plateFrame(faction)],
+      ['--hf-slot', slotFrame(faction)],
+      ['--hf-slot-hot', slotFrame(faction, true)],
+      ['--hf-crest', crest(faction)],
+    ])
+      document.body.style.setProperty(k, `url(${v})`);
     this.root = h('div', 'hud');
     document.body.appendChild(this.root);
     pixelizeHud(this.root);
@@ -89,7 +107,7 @@ export class HUD {
 
     // left console
     const con = h('div', 'console');
-    const mmFrame = h('div', 'mm-frame');
+    const mmFrame = (this.mmFrame = h('div', 'mm-frame'));
     this.mini = h('canvas', 'minimap');
     this.mini.width = this.mini.height = 256;
     this.mctx = this.mini.getContext('2d')!;
@@ -197,6 +215,8 @@ export class HUD {
     const p = this.me;
     const sel = g.selection.filter((e) => !e.dead);
     const out: (Cmd | null)[] = Array(9).fill(null);
+    if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -375,6 +395,65 @@ export class HUD {
     this.renderCard();
   }
 
+  private idleWorkerAt = 0;
+  /**
+   * Nothing selected: the card holds the town-wide shortcuts (WC3's idle-worker button, SC2's select
+   * army). Each only selects and looks, which is this player's own view, not a command to the sim.
+   */
+  private idleCmds(out: (Cmd | null)[]): (Cmd | null)[] {
+    const g = this.game,
+      p = this.me,
+      f = p.faction;
+    const idle = p.units.filter((u) => !u.dead && !u.hidden && u.isWorker && u.order.type === 'idle');
+    const army = p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && !u.def.tanker && u.key !== 'critter');
+    const seat = p.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall'));
+    const look = (list: Entity[]) => {
+      this.input.setSelection(list);
+      this.input.centerOn(list);
+    };
+    const workerName = unitName(f, 'worker', p.researched);
+    out[0] = {
+      icon: cmdIcon('unit', 'worker', f, g.localTeam),
+      title: `Idle ${workerName}`,
+      key: 'I',
+      desc: idle.length ? `${idle.length} idle. Selects the next one and looks at it.` : `Every ${workerName.toLowerCase()} is at work.`,
+      enabled: idle.length > 0,
+      reason: 'No idle workers',
+      count: idle.length,
+      run: () => look([idle[this.idleWorkerAt++ % idle.length]]),
+    };
+    out[1] = {
+      icon: cmdIcon('unit', 'melee', f, g.localTeam),
+      title: 'Select army',
+      key: 'R',
+      desc: army.length ? `All ${army.length} of your fighting units.` : 'You have no army yet.',
+      enabled: army.length > 0,
+      reason: 'No army yet',
+      count: army.length,
+      run: () => look(army),
+    };
+    if (seat)
+      out[2] = {
+        icon: cmdIcon('building', seat.key, f, g.localTeam),
+        title: `Select ${seat.name}`,
+        key: 'H',
+        desc: 'Your seat: train workers and raise its tier here.',
+        enabled: true,
+        run: () => look([seat]),
+      };
+    const alert = g.alerts[g.alerts.length - 1];
+    out[3] = {
+      icon: glyph('ground'),
+      title: 'Last alert',
+      key: 'X',
+      desc: alert ? 'Look where you were last attacked.' : 'No attacks lately.',
+      enabled: !!alert,
+      reason: 'No attacks lately',
+      run: () => alert && g.rig.lookAt(alert.x, alert.z),
+    };
+    return out;
+  }
+
   /** Idle command card: everything your town is producing right now. */
   private renderProduction() {
     const g = this.game;
@@ -412,7 +491,7 @@ export class HUD {
   private renderCard() {
     this.renderProduction();
     this.cmds = this.buildCmds();
-    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
+    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
     this.card.classList.toggle('idle', this.cmds.every((c) => !c));
@@ -428,7 +507,7 @@ export class HUD {
       b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
-      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;
+      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}`;
     });
     if (this.hoverCmd) {
       const idx = this.cardBtns.findIndex((b) => b.matches(':hover'));
@@ -481,7 +560,7 @@ export class HUD {
         return;
       }
       this.infoKey = key;
-      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
+      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction} crest"></div>
         <div class="ledger">${(
           [
             ['Seat', tierName],
@@ -558,24 +637,24 @@ export class HUD {
     const own = e.team === g.localTeam;
     const hpF = e.hp / e.maxHp;
     // `extra` goes under the name (stats, blurb); `side` is the right-hand column (progress, queue, mana, cargo)
-    let img: string,
-      extra = '',
+    let extra = '',
+      stats = '',
       side = '';
     if (e instanceof Unit) {
-      img = cmdIcon('unit', e.key, e.faction, e.team as Side, 'xl');
       const s = e.stats;
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
-        extra += `<div class="stats"><span>Armour <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
+        stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', 'Armour', s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
+      if (e.key === 'pedlar') side += pedlarSide(g);
+      if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
-      img = cmdIcon('building', b.key, b.faction, b.team as Side, 'xl');
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
@@ -595,16 +674,20 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
-      if (b.team !== NEUTRAL && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
-      if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
+      if (b.team !== NEUTRAL && b.built) {
+        const w = b.def.weapon;
+        stats = `<div class="stats">${w ? stat('damage', 'Damage', `${Math.round((w.basic + w.piercing) / 2)}-${w.basic + w.piercing}`) : ''}${stat('armour', 'Armour', b.def.armor)}${w ? stat('range', 'Range', w.range) : ''}${stat('sight', 'Sight', b.def.sight)}${stat('size', 'Size', `${b.size}×${b.size}`)}${b.def.food ? stat('supply', 'Supply', `+${b.def.food}`) : ''}</div>`;
+      }
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
-    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
+    const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
     const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].name}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.portrait.show(e);
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
         this.game.issue({ k: 'unqueue', b: e.id, i: Number(im.dataset.i) });
@@ -673,8 +756,12 @@ export class HUD {
   private drawMinimap() {
     const g = this.game;
     const ctx = this.mctx;
+    // one canvas pixel per screen pixel, so pings and the view box land crisp
+    const want = Math.round(this.mini.clientWidth * Math.min(window.devicePixelRatio, 2)) || 256;
+    if (this.mini.width !== want) this.mini.width = this.mini.height = want;
     const S = this.mini.width;
     const k = S / WORLD;
+    const px = Math.max(1, Math.round(S / 214));
     const ver = g.map.version * 4096 + g.terrain.painted;
     if (ver !== this.terrainVer) {
       this.terrainVer = ver;
@@ -714,13 +801,27 @@ export class HUD {
       this.fogCanvas.getContext('2d')!.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
+    // attack pings: red corner brackets that pulse in, and a square ring that runs out from them
     for (const a of g.alerts) {
-      const t = (g.time - a.t) % 1;
-      ctx.strokeStyle = `rgba(255,70,50,${1 - t})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(a.x * k, a.z * k, 4 + t * 14, 0, Math.PI * 2);
-      ctx.stroke();
+      if (a.t > this.alertSeen) {
+        this.alertSeen = a.t;
+        this.alertFlash = 1.4;
+      }
+      const age = g.time - a.t;
+      const t = (age % 0.8) / 0.8;
+      const x = Math.round(a.x * k),
+        y = Math.round(a.z * k);
+      const r = (age < 0.3 ? 22 - age * 40 : 10 + (t < 0.5 ? 1 : 0)) * px;
+      brackets(ctx, x, y, Math.round(r), px, '#0c0a08', 2);
+      brackets(ctx, x, y, Math.round(r), px, age % 0.4 < 0.2 ? '#ff5a3a' : '#c02a1a', 0);
+      if (age < 2.4) {
+        const rr = Math.round((10 + t * 18) * px);
+        ctx.globalAlpha = 1 - t;
+        squareRing(ctx, x, y, rr, px, '#ff6a4a');
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#ffd0a0';
+      ctx.fillRect(x - px, y - px, px * 2, px * 2);
     }
     const pts: { x: number; z: number }[] = [];
     for (const [x, y] of [
@@ -733,13 +834,27 @@ export class HUD {
       if (p) pts.push({ x: p.x, z: p.z });
     }
     if (pts.length === 4) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      pts.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.z * k) : ctx.moveTo(p.x * k, p.z * k)));
-      ctx.closePath();
-      ctx.stroke();
+      // the view box: a crisp white line with an ink rim, on whole pixels
+      let x0 = S,
+        y0 = S,
+        x1 = 0,
+        y1 = 0;
+      for (const p of pts) {
+        x0 = Math.min(x0, p.x * k);
+        x1 = Math.max(x1, p.x * k);
+        y0 = Math.min(y0, p.z * k);
+        y1 = Math.max(y1, p.z * k);
+      }
+      const rx = Math.round(x0),
+        ry = Math.round(y0),
+        rw = Math.round(x1) - rx,
+        rh = Math.round(y1) - ry;
+      ctx.fillStyle = 'rgba(12,10,8,0.85)';
+      box(ctx, rx - px, ry - px, rw + px * 2, rh + px * 2, px * 3);
+      ctx.fillStyle = '#e8e0cc';
+      box(ctx, rx, ry, rw, rh, px);
     }
+    this.mmFrame.classList.toggle('alert', this.alertFlash > 0 && this.alertFlash % 0.35 > 0.12);
   }
 
   // ---------------------------------------------------------------------------
@@ -765,10 +880,24 @@ export class HUD {
       if (crowd && f >= 0.999 && e !== this.input.hovered) continue;
       const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       const bh = crowd ? 2 : 4;
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(s.x - w / 2 - 1, s.y - bh / 2 - 1, w + 2, bh + 2);
+      // whole pixels, an ink rim, the lost part in dark blood so a wound reads at a glance
+      const bx = Math.round(s.x - w / 2),
+        by = Math.round(s.y - bh / 2),
+        bw = Math.round(w),
+        fw = Math.max(1, Math.round(bw * f));
+      ctx.fillStyle = '#0c0a08';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = '#3a120c';
+      ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = hpColor(f);
-      ctx.fillRect(s.x - w / 2, s.y - bh / 2, w * f, bh);
+      ctx.fillRect(bx, by, fw, bh);
+      if (!crowd) {
+        ctx.fillStyle = 'rgba(255,240,210,0.28)';
+        ctx.fillRect(bx, by, fw, 1);
+        // quarter ticks, so a big building's bar still says how much is left
+        ctx.fillStyle = 'rgba(12,10,8,0.7)';
+        for (let q = 1; q < 4; q++) ctx.fillRect(bx + Math.round((bw * q) / 4), by, 1, bh);
+      }
       if (e instanceof Unit && e.maxMana && e.team === g.localTeam) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);
@@ -1085,11 +1214,13 @@ export class HUD {
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
       else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
     }
+    this.alertFlash -= dt;
     this.miniT -= dt;
     if (this.miniT <= 0) {
       this.miniT = 1 / 12;
       this.drawMinimap();
     }
+    this.portrait.update(dt);
     this.drawOverlay();
   }
 }
@@ -1116,31 +1247,23 @@ function panelTexture(f: Faction) {
     return v - Math.floor(v);
   };
   if (f === 'crown') {
-    ctx.fillStyle = '#1c1d21';
+    // dressed stone: courses of blocks, offset by row, a lit top edge, dark mortar, chips and stains
+    ctx.fillStyle = '#141311';
     ctx.fillRect(0, 0, S, S);
-    // iron plates, 32×16, offset by row; a lit top and left edge, a dark seam
     for (let r = 0; r < 4; r++) {
-      const off = (r & 1) * 16;
-      for (let x = -off; x < S; x += 32) {
-        const base = h(x, r) < 0.5 ? '#26272c' : '#2a2b30';
-        ctx.fillStyle = base;
-        ctx.fillRect(x + 1, r * 16 + 1, 31, 15);
-        ctx.fillStyle = '#35363c';
-        ctx.fillRect(x + 1, r * 16 + 1, 31, 1);
-        ctx.fillRect(x + 1, r * 16 + 1, 1, 15);
-        ctx.fillStyle = '#121316';
-        ctx.fillRect(x, r * 16, 32, 1);
-        ctx.fillRect(x, r * 16, 1, 16);
-        // rivets in the corners
-        for (const [rx, ry] of [[3, 3], [29, 3], [3, 13], [29, 13]]) {
-          px(x + rx, r * 16 + ry, '#4a4b52');
-          px(x + rx + 1, r * 16 + ry + 1, '#101114');
-        }
-        // pitting and rust
-        for (let k = 0; k < 6; k++) {
-          const xx = x + 4 + Math.floor(h(x + k, r * 5) * 24),
-            yy = r * 16 + 4 + Math.floor(h(r + k, x) * 9);
-          px(xx, yy, h(xx, yy) < 0.3 ? '#3a2a20' : '#222327');
+      const off = (r & 1) * 12;
+      for (let x = -off; x < S; x += 24) {
+        const v = h(x, r);
+        ctx.fillStyle = v < 0.33 ? '#24231f' : v < 0.66 ? '#282622' : '#2c2a25';
+        ctx.fillRect(x + 1, r * 16 + 1, 23, 15);
+        ctx.fillStyle = '#36342e';
+        ctx.fillRect(x + 1, r * 16 + 1, 23, 1);
+        ctx.fillStyle = '#1b1a17';
+        ctx.fillRect(x + 1, r * 16 + 15, 23, 1);
+        for (let k = 0; k < 7; k++) {
+          const xx = x + 3 + Math.floor(h(x + k, r * 5) * 19),
+            yy = r * 16 + 3 + Math.floor(h(r + k, x) * 10);
+          px(xx, yy, h(xx, yy) < 0.4 ? '#1e1d1a' : '#33312b');
         }
       }
     }
@@ -1211,6 +1334,71 @@ function pixelImage(text: string, color: string) {
     labelImgs.set(k, im);
   }
   return im;
+}
+
+/** What a unit is doing, for the selection panel. */
+function doing(u: Unit): string {
+  const o = u.order;
+  const t = u.target && !u.target.dead ? u.target.name : '';
+  switch (o.type) {
+    case 'idle':
+      return t ? `Fighting ${t}` : 'Idle';
+    case 'move':
+      return 'Moving';
+    case 'attackMove':
+      return t ? `Fighting ${t}` : 'Advancing';
+    case 'patrol':
+      return t ? `Fighting ${t}` : 'Patrolling';
+    case 'standGround':
+      return t ? `Holding against ${t}` : 'Holding ground';
+    case 'attack':
+      return `Attacking ${o.target.name}`;
+    case 'attackGround':
+      return 'Bombarding';
+    case 'gather':
+      return o.res === 'gold' ? 'Mining gold' : o.res === 'oil' ? 'Drawing aether' : 'Gathering';
+    case 'return':
+      return 'Carrying back';
+    case 'build':
+      return `Building ${BUILDING_NAMES[u.faction][o.key]}`;
+    case 'repair':
+      return `Repairing ${o.target.name}`;
+    case 'cast':
+      return `Casting ${SPELL_NAMES[o.spell]}`;
+    default:
+      return o.type === 'staff' ? 'Working' : 'Busy';
+  }
+}
+
+/** An outline of whole-pixel rects (no antialiasing): x, y, w, h and the line width. */
+function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lw: number) {
+  ctx.fillRect(x, y, w, lw);
+  ctx.fillRect(x, y + h - lw, w, lw);
+  ctx.fillRect(x, y, lw, h);
+  ctx.fillRect(x + w - lw, y, lw, h);
+}
+function squareRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, px: number, col: string) {
+  ctx.fillStyle = col;
+  box(ctx, x - r, y - r, r * 2, r * 2, px * 2);
+}
+/** Four corner brackets around a point; `grow` thickens them (for an ink rim drawn first). */
+function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, px: number, col: string, grow: number) {
+  const lw = px * 2 + grow * px,
+    len = Math.max(3 * px, Math.round(r * 0.55)) + grow * px,
+    o = r + (grow * px) / 2;
+  ctx.fillStyle = col;
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      const cx = sx < 0 ? x - o : x + o - lw,
+        cy = sy < 0 ? y - o : y + o - lw;
+      ctx.fillRect(sx < 0 ? cx : cx - len + lw, cy, len, lw);
+      ctx.fillRect(cx, sy < 0 ? cy : cy - len + lw, lw, len);
+    }
+}
+
+/** A framed stat cell: glyph and value, the name on hover. */
+function stat(glyphName: string, label: string, v: string | number) {
+  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
 }
 
 function hpColor(f: number) {
@@ -1316,6 +1504,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Attack ground';
     case 'rally':
       return 'Set rally point';
+    case 'scroll':
+      return `Read ${WARE_NAMES[m.ware]}`;
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }

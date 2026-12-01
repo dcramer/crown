@@ -563,6 +563,8 @@ export class Building extends Entity {
     const w = this.def.weapon!;
     const g = this.game;
     this.cooldown -= dt;
+    // inside a whiteout a tower falls silent
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {
