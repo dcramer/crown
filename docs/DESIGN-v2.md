@@ -8,6 +8,21 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Every playable faction is asymmetric.** There are **no traditional superweapons**: the Doom Comet, Waygate and Bloodrage Drum below are out as superweapons. Each faction instead gets signature units, defences, a hero, and its own relation to night and magic (Lanterns, Nightsight, Necromancy, Heralds, Storm Totems, Wardstones).
 - **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
 - **Pace: 20–35-minute games.**
+- **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
+- **A third faction, also asymmetric** (2026-12-01). See below.
+
+## The third people (proposal): the Thornwild
+
+The Lionguard own the day and the Tuskborn own the night. The Thornwild own **the woods**.
+
+- **A living base.** Buildings are grown, not built: a seed is planted by a worker, then grows by itself, faster near trees. A grown building slowly heals itself.
+- **Forest walkers.** Thornwild units pass through forest tiles (slowed), and are hidden there until they attack. Every wood on the map is their road and their ambush.
+- **Roots.** Their signature defence, the **Briar Ward**, sends roots that hold enemies in place. Their druids can grow a short-lived thicket that blocks a path or a bridge.
+- **Twilight.** At dusk and dawn they move faster and see further; full day and full night are neutral for them.
+- **Hero: the Green Warden**, who calls the forest awake: trees within reach fight for a short time.
+- **Economy twist:** instead of taking villages by presence, they can plant groves beside veins and ley stones that pay less, but can't be captured.
+
+**Open questions:** what their tier-I units are (dryads, thorn archers, boar-riding wildmen?), how forest stealth reads on screen, and whether the AI can use woods well enough.
 
 ## The target
 
