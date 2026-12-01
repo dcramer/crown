@@ -325,6 +325,78 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   return d.render({ volume: true });
 }
 
+/** The Mouth's Hand palette: pale dead skin, ice-blue knuckles and nails, the dark seam of the palm, a violet eye in it. */
+const HAND_MATS: Mats = { f: BONEW, n: ICE, q: HOLLOW, e: GLOW, t: R.team };
+export const HAND_CELL = 40;
+
+/**
+ * The Mouth's Hand: a great pale hand that walks on its fingers, palm down, the wrist ending in a ragged
+ * stump of sky. To take something it rears up and the fingers close.
+ */
+function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = HAND_CELL;
+  const d = new Doll(W, W);
+  const g = new Grid(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  const rear = swing < 0 ? 0 : swing === 0 ? 3 : swing === 1 ? 5 : 1;
+  const curl = swing === 2 ? 4 : 0;
+  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const py = 17 - rear + (act === 'walk' && frame % 2 ? 1 : 0);
+  if (view === 'side') {
+    // four fingers and a thumb as legs: up from the palm to a knuckle, then down to the nail
+    for (let i = 0; i < 4; i++) {
+      const bx = 14 + i * 4,
+        s = (i & 1 ? 1 : -1) * step,
+        kx = bx + 5 + s - curl,
+        ky = py - 4 + (i % 2);
+      g.line(bx, py + 2, kx, ky, 'f', 2.6, 2.2);
+      g.line(kx, ky, kx + 2 - curl, 37 - (curl ? 4 : 0), 'f', 2.2, 1.6);
+      g.set(kx, ky, 'n');
+      g.set(kx + 2 - curl, 37 - (curl ? 4 : 0), 'n');
+    }
+    g.line(12, py + 3, 9 - step, 36, 'f', 2.6, 1.8);
+    // the back of the hand, and the wrist trailing off into a torn stump
+    g.ellipse(18, py + 2, 10, 5, 'f', 0.5, 7);
+    g.line(9, py + 1, 2, py - 3, 'f', 5, 3);
+    for (let y = py - 6; y <= py; y++) if (hash2(1, y, 9) < 0.6) g.set(1, y, 'q');
+    // the team strap of the Mouth's chosen, round the wrist
+    g.rect(7, py - 2, 2, 5, 't');
+    g.set(20, py, 'e');
+  } else {
+    const front = view === 'down';
+    // the domed back of the hand, high over its fingers
+    g.ellipse(20, py, 10, 6, 'f', 0.4, 7);
+    // four fingers fanned out, each arching up from the knuckle and down to a nail on the ground
+    for (let i = 0; i < 4; i++) {
+      const spread = (i - 1.5) * 3.2,
+        bx = 20 + (i - 1.5) * 4.2,
+        s = (i & 1 ? 1 : -1) * step,
+        kx = bx + spread * 0.4,
+        ky = py - 4 - (i === 1 || i === 2 ? 1 : 0),
+        tx = bx + spread + s,
+        ty = 37 - (curl ? 5 : 0);
+      g.line(bx, py + 2, kx, ky, 'f', 3, 2.6);
+      g.line(kx, ky, tx, ty, 'f', 2.6, 1.8);
+      g.set(Math.round(kx), ky, 'n');
+      if (front) g.set(Math.round(tx), ty, 'n');
+    }
+    // the thumb, low on one side
+    g.line(10, py + 3, 5 - step, 34 - (curl ? 4 : 0), 'f', 2.8, 2);
+    if (front) {
+      // the seam of the palm opens on a single violet eye
+      g.ellipse(20, py + 2, 3.5, 1.4, 'q');
+      g.set(20, py + 2, 'e');
+    } else {
+      // the wrist, torn off into a stump of sky, with the Mouth's team band
+      g.ellipse(20, py - 4, 4, 3, 'f');
+      g.rect(17, py - 4, 6, 2, 't');
+      for (let x = 17; x <= 23; x++) if (hash2(x, 2, 11) < 0.5) g.set(x, py - 7, 'q');
+    }
+  }
+  d.put(g.part(), 0, 0, HAND_MATS, 1);
+  return d.render({ volume: true });
+}
+
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
 const VIEW8: ('down' | 'side' | 'up')[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
 const SETS: FrameSet[] = [
@@ -336,12 +408,12 @@ const SETS: FrameSet[] = [
 
 /**
  * Frames for the Rimebound beasts in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings):
- * the Barrow Hound (cavalry), the Cold Maw (siege) and the Wearer. Null for anything else.
+ * the Barrow Hound (cavalry), the Cold Maw (siege), the Wearer and the Mouth's Hand. Null for anything else.
  */
 export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i)) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i)) : k === 'siege' ? mawFrame : null;
+  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i)) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i)) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
   if (!draw) return null;
-  const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : MAW_CELL;
+  const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const view = VIEW8[dir];

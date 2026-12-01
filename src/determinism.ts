@@ -28,6 +28,7 @@ import { moveCmd, orderCmd, type Stamped } from './core/Commands';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
+import { dhypot } from './core/dmath';
 
 interface Run {
   hashes: number[];
@@ -185,13 +186,17 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const co0 = await play(host, company, fight, contract, false, say('companies: as side 0'), muster);
   const co1 = await play(host, { ...company, localTeam: 1 }, fight, contract, false, say('companies: as side 1'), muster);
   // 1e: the Rimebound at home: Lionguard soldiers march onto the rime (slowed, chilled, frozen), a Whitesinger
-  // drops a whiteout over the fight and Hild calls the Long Winter. Watched as either side: who sees into the
+  // drops a whiteout over the fight, Hild calls the Long Winter, the Speaker calls the Mouth's Hand and slaps. Watched as either side: who sees into the
   // whiteout is per-side vision in the sim, never this machine's fog.
   const rimeGame: GameOptions = { ...online, faction: 'rime', enemyFaction: 'crown' };
   const frost = (g: Game) => {
     const hall = g.players[0].buildings.find((b) => b.key === 'hall')!;
-    const x = hall.cx,
-      z = hall.cz + 7 * 2;
+    // toward the middle of the map, where the ground between them is open
+    const d0 = dhypot(256 - hall.cx, 256 - hall.cz),
+      ux = (256 - hall.cx) / d0,
+      uz = (256 - hall.cz) / d0;
+    const x = hall.cx + ux * 14,
+      z = hall.cz + uz * 14;
     g.players[0].researched.add('spell2');
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 0, 'rime', x + ((i % 4) - 1.5) * 2, z + Math.floor(i / 4) * 2);
     const singer = g.spawnUnit('caster', 0, 'rime', x, z - 3);
@@ -199,7 +204,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     g.spawnUnit('wearer', 0, 'rime', x + 6, z);
     const hild = g.spawnUnit('hild', 0, 'rime', x - 6, z);
     hild.mana = 200;
-    for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ((i % 5) - 2) * 2, z + 24 + Math.floor(i / 5) * 2);
+    // a spire to call the Mouth's Hand down over, with the favour already full
+    g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
+    g.rime.favour[0] = 100;
+    for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ux * 26 + ((i % 5) - 2) * 2, z + uz * 26 + Math.floor(i / 5) * 2);
   };
   const thaw = (g: Game) => {
     const own = g.players[0].units.filter((u) => !u.dead && !u.isWorker);
@@ -209,6 +217,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       wearer = own.find((u) => u.key === 'wearer');
     if (g.frameNo === 60 && wearer) g.apply(0, moveCmd([wearer], wearer.pos.x + 12, wearer.pos.z + 8, 'move'));
     if (g.frameNo === 420 && singer) g.apply(0, orderCmd([singer], { type: 'cast', spell: 'whiteout', x: singer.pos.x, z: singer.pos.z + 6 }));
+    const spire = g.players[0].buildings.find((b) => b.key === 'tower');
+    if (g.frameNo === 90 && spire) g.apply(0, { k: 'callHand', b: spire.id });
+    if (g.frameNo === 150) g.apply(0, { k: 'slap', u: own.filter((u) => u.key === 'melee').map((u) => u.id) });
     if (g.frameNo === 540 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'longwinter', x: hild.pos.x, z: hild.pos.z }));
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
