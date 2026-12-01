@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings } from './dialogs';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
@@ -38,6 +39,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: s
   return el;
 };
 
+/** The Thinning: a split in a pale sky. */
+const THIN_ICON = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#c8ccdc" stroke="#2a2838" stroke-width="2"/><path d="M14 5l4 7-3 4 4 6-3 6" fill="none" stroke="#5a3a9a" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const RES_ICON = {
   gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
   lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
@@ -66,6 +69,8 @@ export class HUD {
   private cardBtns: HTMLButtonElement[] = [];
   private tbClock!: HTMLElement;
   private res: Record<'gold' | 'lumber' | 'oil' | 'food', HTMLSpanElement> = {} as never;
+  /** The Thinning (the Rimebound's favour), shown to every player while a Rimebound side plays. */
+  private thin: HTMLSpanElement | null = null;
   private status: HTMLDivElement;
   private msgs: HTMLDivElement;
   private menuEl: HTMLDivElement;
@@ -147,6 +152,13 @@ export class HUD {
       cell.appendChild(v);
       cell.title = k === 'gold' ? 'Gold, from mine works, hall tolls and village tribute (per second)' : k === 'oil' ? 'Aether, raw magic drawn from ley wells (per second)' : 'Supply: soldiers fed, out of soldiers you can feed';
       this.res[k] = v;
+      top.appendChild(cell);
+    }
+    if (this.game.rime.active) {
+      const cell = h('div', 'res res-thin', `<i>${THIN_ICON}</i>`);
+      this.thin = h('span', 'v', '0');
+      cell.appendChild(this.thin);
+      cell.title = "The Thinning: the Rimebound's favour, fed by every spell cast and every death on their rime. At 100 they can call the Mouth's Hand.";
       top.appendChild(cell);
     }
     // game clock at the left of the bar (WC2 leaves this strip bare; a clock earns the space)
@@ -281,6 +293,11 @@ export class HUD {
       }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
+      // a Rime Spire is where the Speaker calls the Mouth's Hand down
+      if (!out[7] && b.faction === 'rime' && b.key === 'tower') {
+        const fav = Math.floor(g.rime.favour[p.team]);
+        out[7] = { icon: glyph('hand'), title: "Call the Mouth's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
+      }
       if (b.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: b.id, i: b.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
       if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
@@ -337,6 +354,8 @@ export class HUD {
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
+    // the Speaker's Slap: the Rimebound hurry, for a little blood
+    if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
     if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
     // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
@@ -1222,6 +1241,10 @@ export class HUD {
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
       [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}${this.game.storm === 'raging' ? ' Storm' : ''}`],
     ];
+    if (this.thin) {
+      const g = this.game;
+      vals.push([this.thin, g.players.filter((q) => q.faction === 'rime').map((q) => `${Math.floor(g.rime.favour[q.team])}/100`).join(' · ')]);
+    }
     for (const [el, v] of vals)
       if (el.dataset.v !== v) {
         el.dataset.v = v;
@@ -1508,6 +1531,16 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     };
     if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
     return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
+  }
+  if (f === 'rime') {
+    const reach = RIME.reach[k] ?? RIME.reachOther;
+    const r: Partial<Record<BuildingKey, string>> = {
+      tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Mouth's Hand down over a spire.`,
+      wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
+      farm: 'The Mouth feeds four through it.',
+    };
+    if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
   }
   return d[k] ?? '';
 }

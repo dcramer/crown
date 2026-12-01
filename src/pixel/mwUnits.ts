@@ -365,7 +365,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
-  if (rb) return outlined(k === 'wearer' ? rb : small(rb), team);
+  if (rb) return outlined(k === 'wearer' || k === 'hand' ? rb : small(rb), team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
