@@ -36,9 +36,10 @@ const ELKC = [0x2e2419, 0x463828, 0x5e4c38, 0x78644c];
 /** A knotted club studded with thorns: raised, mid-swing, struck. */
 const club: [Part, Part, Part] = [
   // (a head a row wider each side, so it breaks the outline: the Briarkin passed for the Druid)
-  P(3, 9, 'n.n.n.n', 'nwwwwwn', '.wwwww.', 'nwwwwwn', '.wwwww.', '...d...', '...d...', '...d...', '...d...', '...d...'),
-  P(1, 5, '...n.n.', '...wwwn', '..nwww.', '..dwn..', '..d....', '.d.....', 'd......'),
-  P(0, 1, '......n.n.', 'ddddddwwww', '......n.n.'),
+  // (the head in dark living bark under pale thorns: in pale ash the thorns vanished into it)
+  P(3, 9, 'n.n.n.n', 'nrrrrrn', '.rrrrr.', 'nrrrrrn', '.rrrrr.', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  P(1, 5, '...n.n.', '...rrrn', '..nrrr.', '..drn..', '..d....', '.d.....', 'd......'),
+  P(0, 1, '......n.n.', 'ddddddrrrr', '......n.n.'),
 ];
 /** A short hooked sickle for the Seedtender's work. */
 const sickle: [Part, Part, Part] = [
@@ -153,9 +154,10 @@ export const DRUID: FigureSpec = {
   head: {
     // an antlered hood over a pale, bearded face
     // (branched tines, two pixels apart: single-pixel antlers vanished at three-quarters)
-    down: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
-    up: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, 'n.n.n.n.', '.nn.nn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
+    // (a sprig of leaf at the hood's peak, not bone antlers: antlered, the Druid was the Green Warden's double)
+    down: P(4, 6, '...hh...', '..h..h..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 6, '...hh...', '..h..h..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 6, '..hh....', '.h..h...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
     // a mantle of leaves jutting past the shoulders, points down: the Druid's own shoulder line
@@ -176,8 +178,9 @@ export const GREEN_WARDEN: FigureSpec = {
     // bark antlers budding leaf at the tips, the face narrow in its leaf hood over a moss beard (a wide
     // pale face under white antlers read as a cow's skull)
     // (the rack wider than the head: at the Druid's width the champion was the Druid a few pixels taller)
-    down: P(5, 6, 'ld......dl', '.dd.dd.dd.', '..dddddd..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
-    up: P(5, 6, 'ld......dl', '.dd.dd.dd.', '..dddddd..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
+    // (tines branching outward in a V each side: a level row of points read as battlements, a rook)
+    down: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
+    up: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
     side: P(4, 6, '.l.d.l..', '..ddd...', '..ccd...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..chhh..'),
   },
   torso: {
@@ -199,7 +202,7 @@ export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
   // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x3e3222, 0x5a4a32, 0x786446, 0x96805c], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x4a5222, 0x687432, 0x889646, 0xa8b45c], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
