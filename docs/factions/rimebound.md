@@ -130,7 +130,7 @@ Where it lives:
 - **Ice Wall:** 40 gold.
 - **The Mouth's Hand's grasp is its blow,** every 5 s at melee reach (the design's 1.5 tiles is about one).
 - **The Slap:** +50% speed for 5 s, 5% hp, every 20 s per unit.
-- **The Rime Wraith** flies on the shared flyer art for now.
+- **The Rime Wraith** is its own figure (`src/pixel/flyers.ts` `wraith()`): a frost spirit with no mount, an icicle crown over a black hollow of a face, frost-violet sleeves for wings, a robe trailing to wisps.
 
 **Balance log** (AI vs AI, normal, 24 games a matchup, `tools/balance.mjs --fa rime,<f> --max 50 --seed0 100`):
 
