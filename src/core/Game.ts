@@ -396,28 +396,25 @@ export class Game {
     }
   }
 
-  /** Can `team` see this (possibly stealthed) unit? */
+  /**
+   * Can `team` see this (possibly stealthed) unit? Uncached on purpose: render, audio and UI ask about the local
+   * side at moments the sim doesn't, so a shared memo would hand the two machines of a lockstep match different
+   * answers mid-tick (docs/MULTIPLAYER.md).
+   */
   detected(u: Unit, team: number): boolean {
     if (u.team === team) return true;
     const hid = u.concealed;
     if (!u.def.stealth && !hid) return true;
-    // the answer holds for a moment: hidden Thornwild are asked about by every nearby searcher
-    const memo = this.detectMemo.get(u);
-    if (memo && memo.team === team && this.time - memo.t < 0.25) return memo.v;
-    let v = false;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (e.team !== team || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
-      if (det && d <= e.sight * TILE) v = true;
+      if (det && d <= e.sight * TILE) return true;
       // someone in the woods is found by a foe who walks right up to them
-      else if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) v = true;
-      if (v) break;
+      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) return true;
     }
-    this.detectMemo.set(u, { team, t: this.time, v });
-    return v;
+    return false;
   }
-  private detectMemo = new WeakMap<Unit, { team: number; t: number; v: boolean }>();
   /** Hidden from enemy eyes: stealth (submarines) or Thornwild in the woods. */
   private veiled(e: Entity): e is Unit {
     return e instanceof Unit && (!!e.def.stealth || e.concealed);
