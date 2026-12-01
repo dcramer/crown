@@ -207,7 +207,8 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
     const b = e === 0 ? 2 : e === 1 ? 3 : e <= 3 ? 4 : 5;
     const st = pull ? Math.round((Math.abs(r - (n - 1) / 2) / ((n - 1) / 2)) * 2) : 2;
     const row = Array(8).fill('.');
-    if (e > 0) row[st] = 'c';
+    // the string only when drawn: at rest its 1–2px gap to the stave filled with ink, a black bar down the archer
+    if (e > 0 && pull) row[st] = 'c';
     row[b] = 'd';
     if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
@@ -310,15 +311,16 @@ export const SERF: FigureSpec = {
 
 export const LONGBOWMAN: FigureSpec = {
   build: 'lean',
-  mats: { h: R.green, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, c: R.cloth, n: R.bone },
+  // grey-brown wool, not dark leather: in leather under the grade the archer read as a black column
+  mats: { h: R.green, t: R.team, b: R.cloth, l: R.cloth, s: R.skin, w: R.steel, d: R.wood, c: R.cloth, n: R.bone },
   head: {
     down: P(3, 5, '..hh..', '.hhhh.', 'hhsshh', 'hksskh', 'hssssh', '.hhhh.'),
     up: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhhhhhhhhb', 'bbkttttkbb', 'bbkbbbbkbb', 'sskttttkss', '..tttttt..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhhhhhbbhh', 'bbkttbbkbb', 'bbkbbbbkbb', 'sskttttkss', '..tttttt..'),
+    down: P(5, 0, '.hhhhhhhh.', 'bhhhhhhhhb', 'bbdttttdbb', 'bbdbbbbdbb', 'ssdttttdss', '..tttttt..'),
+    up: P(5, 0, '.hhhhhnnh.', 'hhhhhhbbhh', 'bbdttbbdbb', 'bbdbbbbdbb', 'ssdttttdss', '..tttttt..'),
     side: P(3, 0, 'nhhh...', 'bhhhhh.', 'bbtttt.', '.btttt.', '.bbbbb.', '.tttt..'),
   },
   arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),

@@ -165,7 +165,8 @@ export class GameRenderer {
           float leafy = band(g2.x, 0.15, 0.45);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
-          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep));
+          // foliage and grass lose a little more colour (the meadow outshone the armies), not value
+          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep) * (1.0 - 0.14 * leafy * sat));
           // foliage and grass sit lower still: the land is darker than what stands on it
           c *= 1.0 - 0.05 * leafy * sat;
           // a lower midtone curve: the world lives in the bottom half of the range

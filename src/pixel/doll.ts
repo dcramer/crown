@@ -171,7 +171,8 @@ export type Build = 'lean' | 'normal' | 'stout';
 
 /** Front/back legs, 5 rows: hips, thighs, shins, boots planted apart. */
 const LEGS_FRONT: Record<Build, string[]> = {
-  lean: ['..llll..', '.ll..ll.', '.ll..ll.', '.bb..bb.', '.bb..bb.'],
+  // (thighs together: a gap from the hips down filled with ink and read as a black column at 1×)
+  lean: ['.llllll.', '.llllll.', '.ll..ll.', '.bb..bb.', '.bb..bb.'],
   normal: ['.llllll.', '.ll..ll.', '.ll..ll.', '.bb..bb.', 'bbb..bbb'],
   stout: ['.llllllll.', '.lll..lll.', '.lll..lll.', '.bbb..bbb.', 'bbbb..bbbb'],
 };

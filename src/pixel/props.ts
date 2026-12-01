@@ -235,6 +235,9 @@ function blob(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u:
     }
 }
 
+/** Explosions are edged in a dark ember, not black ink: a black-lined fireball read as a cartoon. */
+const EMBER = 0x3a1c10;
+
 /** Dark flecks of debris flung out radially; `t` is how far they have flown (0–1). */
 function debris(p: Pix, ox: number, t: number, n = 9) {
   for (let i = 0; i < n; i++) {
@@ -242,16 +245,15 @@ function debris(p: Pix, ox: number, t: number, n = 9) {
     const d = 6 + t * (8 + hash2(i, 2, 77) * 6);
     const x = Math.round(ox + 16 + Math.cos(a) * d),
       y = Math.round(16 + Math.sin(a) * d * 0.85 + t * t * 3);
-    if (x < ox + 1 || x > ox + 30 || y < 1 || y > 30) continue;
+    // only outside the fire: black specks inside the fireball read as holes punched in it
+    if (x < ox + 1 || x > ox + 30 || y < 1 || y > 30 || p.has(x, y)) continue;
     const big = hash2(i, 3, 77) < 0.4;
-    p.set(x, y, i % 3 === 0 ? F2 : i % 3 === 1 ? MUD : INK);
-    if (big) p.set(x + 1, y, INK);
+    p.set(x, y, i % 3 === 0 ? F2 : i % 3 === 1 ? MUD : EMBER);
+    if (big && !p.has(x + 1, y)) p.set(x + 1, y, EMBER);
   }
 }
 
 /** Five 32×32 frames of a blast: flash, fireball, peak with a smoke ring, burn-out, drifting smoke. */
-/** Explosions are edged in a dark ember, not black ink: a black-lined fireball read as a cartoon. */
-const EMBER = 0x3a1c10;
 
 export function explosionStrip(): Pix {
   const out = new Pix(160, 32);

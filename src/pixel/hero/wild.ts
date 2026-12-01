@@ -144,13 +144,20 @@ function bower(p: Pix, x: number, base: number, w: number, h: number, seed: numb
     }, false);
 }
 
-/** A ribbon of team cloth tied to a branch or post, hanging from (x,y). */
+/**
+ * A pennant of team cloth tied to a branch or post, hanging from (x,y): three pixels wide, lit on its
+ * left, swallow-tailed (a 1–2px ribbon read as a stray speck, not as whose this is).
+ */
 function ribbon(p: Pix, x: number, y: number, len = 6) {
+  len += 2;
   layer(p, (q) => {
+    q.rect(x - 1, y - 1, 5, 1, B[2]);
     for (let j = 0; j < len; j++) {
-      const sway = Math.round(Math.sin(j * 0.9) * 0.8);
-      q.set(x + sway, y + j, TK[j < 1 ? 4 : 2 + (j & 1)]);
-      if (j > 1 && j < len - 1) q.set(x + sway + 1, y + j, TK[1]);
+      const sway = Math.round(Math.sin(j * 0.7) * 0.8);
+      const tail = j === len - 1;
+      q.set(x + sway, y + j, TK[4]);
+      if (!tail) q.set(x + sway + 1, y + j, TK[j & 1 ? 2 : 3]);
+      q.set(x + sway + 2, y + j, TK[1]);
     }
   });
 }
@@ -251,13 +258,21 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
     q.ellipse(cx + 3, gy - 18 - grand * 2, 1.5, 2, INK);
     q.set(cx + 3, gy - 18 - grand * 2, HEARTH[2]);
   }, false);
-  // the crown of the great tree
+  // the crown of the great tree, carried on thick boughs into three lobes (one round cap on a
+  // straight column read as a lollipop)
   const crY = F - 12 - grand * 6;
-  canopy(p, cx, crY, S / 2 - 1 + grand, 17 + grand * 3, 21 + grand);
-  if (grand >= 1) {
-    canopy(p, cx - S / 3, crY + 10, 10, 9, 31);
-    canopy(p, cx + S / 3, crY + 9, 10, 9, 33);
-  }
+  layer(p, (q) => {
+    for (const sd of [-1, 1]) {
+      const x0 = cx + sd * 4,
+        y0 = F + 8,
+        x1 = cx + sd * (S / 2 - 10),
+        y1 = crY + 22;
+      for (let k = -1; k <= 1; k++) q.line(x0 + k, y0, x1 + k, y1, k < 0 ? B[3] : k > 0 ? B[1] : B[2]);
+    }
+  });
+  canopy(p, cx, crY - 2, S / 2 - 3 + grand, 13 + grand * 3, 21 + grand, LOW);
+  canopy(p, cx - (S / 2 - 9), crY + 18, 9 + grand, 8, 31, LOW);
+  canopy(p, cx + (S / 2 - 9), crY + 17, 9 + grand, 8, 33, LOW);
   // a bower or two at its feet
   bower(p, 2, gy + 3, 14, 8, 41 + grand);
   bower(p, S - 16, gy + 4, 14, 7, 43 + grand);

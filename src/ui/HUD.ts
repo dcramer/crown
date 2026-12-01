@@ -264,7 +264,7 @@ export class HUD {
         const d = buildingDef(f, k);
         const missing = p.missing(d.requires);
         out[i] = {
-          icon: k === 'wall' ? glyph('wall') : cmdIcon('building', k, f, g.localTeam),
+          icon: cmdIcon('building', k, f, g.localTeam),
           title: `Build ${BUILDING_NAMES[f][k]}`,
           key: hotkeyFor(BUILDING_NAMES[f][k], out),
           cost: d.cost,
