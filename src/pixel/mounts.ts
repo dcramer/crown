@@ -171,9 +171,9 @@ const BOAR_FRONT_BODY = [
   '..........ffffffffffff..........', // 25
 ];
 const boarFront = frontGait(5, 9, 21).map((g) => onCanvas(17, ...BOAR_FRONT_BODY, ...frontLegs(5, g, 'f', 'q')));
-/** The boar's head-on face over the rider's lap: ears, small eyes, a broad snout, tusks curling up. */
+/** The boar's head-on face below the rider's lap (two rows lower than his lap hid it): ears, small eyes, a broad snout, tusks curling up. */
 const boarHeadFront = onCanvas(
-  17,
+  19,
   '...........ff......ff...........', // 17 ears
   '...........ffffffffff...........', // 18
   '............fkffffkf............', // 19 eyes
