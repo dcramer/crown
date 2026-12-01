@@ -9,17 +9,18 @@ section ends with the fix and an after capture taken at the same spot.
 | # | Problem | Where | Status |
 | --- | --- | --- | --- |
 | 1 | Horses and boars don't read as animals | `src/pixel/mounts.ts` (new) | Fixed |
-| 2 | Infantry too big for the tiles and buildings | `src/pixel/doll.ts`, `dollUnits.ts` | Fixed |
+| 2 | Infantry too big for the tiles and buildings | `src/pixel/doll.ts`, `dollUnits.ts` | Fixed (superseded by #13) |
 | 3 | Command card: tiny icons, giant hotkeys, invisible disabled buttons | `HUD.ts`, `icons.ts`, `style.css` | Fixed |
 | 4 | Info panel: empty slab, mismatched group counts, clipped queue | `HUD.ts`, `style.css` | Fixed |
 | 5 | Two type systems; cheap mustard menu buttons; stale help text | `pixelFont.ts`, `style.css`, `HUD.ts` | Fixed |
 | 6 | Alerts and tooltips unreadable over the map | `style.css` | Fixed |
 | 7 | Death is a white flash and a sprite turned on its side | `mw.ts`, `mwUnits.ts` | Fixed |
 | 8 | Crown scout (ornithopter) reads as a "+" | `mwUnits.ts` | Fixed |
-| 9 | Terrain still cartoony (DESIGN §6) | `PixelTerrain.ts` | Partly fixed (colour and outlines) |
+| 9 | Terrain still cartoony (DESIGN §6) | `terrainPalette.ts` (new) | Palette ready; awaits wiring (see Handoff) |
 | 10 | Map letterboxed in black at 1× | `Renderer.ts`, map size | Open (256-map work on `main` fixes it) |
 | 11 | Only four views; diagonals reuse the side view | `mwUnits.ts` | Open |
 | 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Fixed |
+| 13 | Units out of scale with the map: soldiers as tall as trees | `dollUnits.ts`, `mwUnits.ts`, `mw.ts`, `trees.ts` | Fixed (trees await wiring) |
 
 ---
 
@@ -175,7 +176,9 @@ Units and buildings compete with the ground instead of standing on it.
 
 ![Terrain at 3×](art-audit/09-terrain-before.png)
 
-**Fix (partial).** The land gets a grade at the pixel write, `terrainGrade()` in `PixelTerrain.ts`, so the terrain's structure doesn't change:
+**Fix (partial, now a handoff).** `PixelTerrain.ts` belongs to the terrain rewrite on `main`, so this
+branch leaves it as it was and the grade lives in `src/pixel/terrainPalette.ts` (see Handoff below).
+The after capture was taken with the grade applied at the pixel write, `terrainGrade()`:
 
 - greens lean to olive and moss and lose a third of their saturation;
 - earth leans to umber;
@@ -213,9 +216,85 @@ blurs, next to pixel-crisp HP bars.
 
 **Fix.** Hover names are pixel-font images drawn on whole pixels.
 
+## 13. Units out of scale with the map
+
+At 1× a soldier was about 15–17 px tall, the height of a tree (one 16 px tile) and half a farm. The
+knight's horse was 26 px long. People stood as tall as trees and nearly a third of a house.
+
+**Fix.** Targets: a soldier about 12 px, a mount 18–20 px long, and a tree about twice a man.
+
+- **Infantry.** `figure()` builds infantry from the full doll minus:
+  - a head row (the helmet or hat row);
+  - two body rows, plus matching rows from the arm, robe and shield;
+  - the thigh and shin rows;
+  - up to five rows of bare haft from long weapons (`trimShaft`).
+
+  The longbow is 13 rows. Heads stay big, so units still read at 1×.
+- **Mounts, siege, dragons and sheep.** `shrink34()` in `mw.ts` takes the full-size frame to three-quarter size:
+  - it strips the silhouette ink, drops every fourth row and column, then draws the ink back on;
+  - mounted units are drawn on the full doll and then shrunk, so the rider shrinks with the horse;
+  - the sheep drop a different row phase so their legs survive.
+
+  Ships and the scouts keep their size.
+- **Trees.** New stamps in `src/pixel/trees.ts` are 26–28 px tall with crowns 18–22 px wide. They are not in the game yet (see Handoff).
+- **Buildings.** Unchanged: next to a 12 px man, a 2×2 farm (32 px) and a 4×4 hall (64 px) now read as buildings people live in. No bump needed.
+- **Props.** Bushes are 6–7 px (half a man), boulders and stumps smaller. Run through `gradeStamp()` they sit in the land.
+
+Sizes at 1× (opaque bounding box with outline; `node tools/audit/measure.mjs`):
+
+| Unit | Before (front / side) | After |
+| --- | --- | --- |
+| Footman / marauder | about 17 tall (15 after #2) | 18×14 / 21×16 (helm crest and horns above a 12 px body) |
+| Archer, worker, sapper | 15–17 tall | 12×14, 13×13, 13×12 |
+| Magus, hexer | 21–23 tall with staff | 12×19 (staff tip above the head) |
+| Knight / Tusk Rider, side | 29×30 / 28×28 | 22×23 / 21×21 (horse body about 20 long) |
+| Mangonel, side | 30×30 | 23×22 |
+| Dragon, side | 31×17 | 24×14 |
+| Sheep, side | 14×11 | 10×9 |
+
+Proportions gallery (`/?gallery=pixel&proportions`). From left: footman, longbowman, serf, knight, marauder, Tusk Rider, mangonel; the old pack tree, then the new trees (three broadleaf, autumn, two conifers, dead) and a 5×3-tile wood; bush, bush, boulder, stump; farm, town hall, Horn farm, barracks. The tile grid is 16 px.
+
+![Proportions at 2×, before](art-audit/13-proportions-2x-before.png)
+![Proportions at 2×, after](art-audit/13-proportions-2x-after.png)
+![Proportions at 1× (shown 2×), before](art-audit/13-proportions-1x-before.png)
+![Proportions at 1× (shown 2×), after](art-audit/13-proportions-1x-after.png)
+
+The same scene in game (`scale-1x/2x/3x` in `capture.mjs`): a soldier and a knight by a farm and the town hall. The trees here are still the old pack trees, because the terrain renderer doesn't use `trees.ts` yet. For the old in-game sizes, see the lineup capture in #2.
+
+![In game at 3×](art-audit/13-scale-3x-after.png)
+![In game at 2×](art-audit/13-scale-2x-after.png)
+![In game at 1× (shown 3×)](art-audit/13-scale-1x-after.png)
+
+## Handoff to the terrain renderer
+
+Nothing below is wired in on this branch (`PixelTerrain.ts` is untouched relative to `b58198d`).
+
+**`src/pixel/trees.ts`**
+- `treeStamps(): Stamp[]`: standalone trees, each a `Pix` of 28×32 with anchor `(ax 14, ay 29)` on the centre of the tree's tile at the foot of the trunk.
+  - Order: broadleaf oak, ash and elm; autumn oak; two conifers; a dead tree.
+  - Art is about 22 px wide and 26–28 px tall, and includes a dithered cast shadow to the lower right.
+  - There is no black outline. Stamps overlap neighbouring tiles, so a repaint after felling a tree must redraw about a tile around it.
+- `crownStamps(): Stamp[]`: the three broadleaf crowns and a conifer, with no trunk or shadow, same size and anchor.
+  - Use them for tiles inside a wood: stamp one per forest tile in north→south order, so crowns overlap into a canopy.
+  - Use `treeStamps()` on the wood's south edge and for lone trees.
+  - Suggested mix: conifers on the heights, broadleaf in the vales, the odd dead tree and clearing.
+
+**`src/pixel/terrainPalette.ts`**
+- `GROUND` gives 4-step dark→light ramps: `meadow`, `moss`, `heath` (ochre dry grass), `litter` (leaf litter), `dirt` (umber roads), `mud`, `sand`, `wetSand`, `scree` and `snow`.
+- `WATER.depth`: shallow→deep bands. `WATER.foam`: a soft lip and clumps that replace the white outline. `WATER.reeds`: stem and head colours.
+- `CANOPY`: `broadleaf`, `conifer`, `autumn`, `dead`, `bark` (used by `trees.ts`).
+- `terrainGrade(c, isWater)`: pulls any existing colour (pack tiles, the old tree stamps) into the muted look.
+  - Greens lean to olive at about two-thirds saturation, and earth leans to umber.
+  - Water loses some glare.
+  - Neutral black ink becomes a deep shadow-green.
+  - The cheapest wiring is to call it inside `put()`. That is exactly what the #9 after capture shows: `const [r, g, b] = terrainGrade(c, water)` in place of `rgb(c)`.
+- `gradeStamp(p)`: the same grade for a whole stamp (bushes, boulders, stumps from `props.ts`).
+
+**HUD**: the minimap paints woods as `grade(70, 104, 56)` (`HUD.ts`, `renderTerrain`) to match the canopy olive.
+
 ## Still open, next most severe
 
-1. **Terrain**: the structural half of §9, listed above.
+1. **Terrain**: wire in `trees.ts` and `terrainPalette.ts` (Handoff), then the structural half of §9.
 2. **Four views** (#11): ¾ views for every unit.
 3. **Building portraits at 1×**: in the portrait and on the command card, buildings over 52 px tall fall to 1× in their box (barracks, castles), so they look small next to units drawn at 3–6×.
 4. **Building scale**: the hall and keep dwarf the 3×3 production buildings. Worth a pass once the 256-map spacing is in.

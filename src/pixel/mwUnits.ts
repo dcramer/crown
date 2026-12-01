@@ -4,7 +4,7 @@
  */
 import type { Faction, UnitKey } from '../core/defs';
 import { Pix } from './Pix';
-import { cell, fallen, flipX, sheet, teamed, tint } from './mw';
+import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -220,16 +220,23 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
     frames.push(row);
   }
   const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
+  const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
+  // a mounted unit is drawn on the full doll, then brought down to three-quarter size
+  return outlined(spec.mount ? small(out) : out, team);
 }
 
+/** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
+function small(m: MWFrames, phase = 1): MWFrames {
+  const frames = m.frames.map((r) => r.map((p) => shrink34(p, undefined, phase)));
+  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: shrunkIndex(m.ax, phase), ay: shrunkIndex(m.ay, phase) };
+}
+const outlined = (m: MWFrames, team: number): MWFrames => ({ ...m, frames: m.frames.map((r) => r.map((p) => teamOutline(p, team))) });
+
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
-  if (k === 'critter') return sheepFrames();
+  // the sheep loses a back row, not a leg row
+  if (k === 'critter') return small(sheepFrames(), 3);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
-  if (engine) {
-    const s = siegeFrames(engine, team);
-    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
-  }
+  if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
     const s = shipFrames(f, k, team);
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
@@ -279,7 +286,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     }
     frames.push(row);
   }
-  return { frames: frames.map((r) => r.map((p) => teamOutline(p, team))), w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+  const out = { frames, w: C, h: C, ax: C / 2, ay: d.foot ?? C - 1, sets };
+  // dragons are big beasts, but not three soldiers tall
+  return outlined(k === 'air' ? small(out) : out, team);
 }
 
 /** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */

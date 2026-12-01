@@ -142,6 +142,33 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   return out;
 }
 
+/**
+ * Pixel art at three-quarter size: every fourth row and column (index ≡ 1 mod 4) is dropped, after
+ * stripping the silhouette's ink so a dropped edge can't leave a gap, and the ink is drawn back on
+ * around the new silhouette. Internal ink lines and 2px details survive as 1–2px. Used to bring
+ * mounts, siege, dragons and critters into proportion with 12px infantry.
+ */
+export const shrinkKeep = (i: number, phase = 1) => i % 4 !== phase;
+/** Where row/column `i` of the source lands after `shrink34` (for anchors). */
+export const shrunkIndex = (i: number, phase = 1) => i - Math.floor((i + 3 - phase) / 4);
+/** `phase` picks which row of every four goes (move it to save a detail, e.g. a sheep's legs). */
+export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
+  const q = src.clone();
+  const has = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && !!src.px[y * q.w + x];
+  // strip the outline: ink pixels touching transparency
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const v = src.px[y * q.w + x];
+      if (v && (v & 0xffffff) === ink && (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1))) q.px[y * q.w + x] = 0;
+    }
+  const xs = [...Array(q.w).keys()].filter((i) => shrinkKeep(i, phase)),
+    ys = [...Array(q.h).keys()].filter((i) => shrinkKeep(i, phase));
+  const out = new Pix(xs.length, ys.length);
+  ys.forEach((sy, y) => xs.forEach((sx, x) => (out.px[y * out.w + x] = q.px[sy * q.w + sx])));
+  out.outline(ink);
+  return out;
+}
+
 /** Swap the red team colours for cyan ones. */
 export function toCyan(src: Pix): Pix {
   const p = src.clone();

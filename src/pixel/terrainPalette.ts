@@ -9,6 +9,7 @@
  * `terrainGrade(c, isWater)`.
  */
 import { rgb } from './palette';
+import type { Pix } from './Pix';
 
 /** Ground families, each a 4-step ramp dark→light. */
 export const GROUND = {
@@ -94,4 +95,19 @@ export function terrainGrade(c: number, water: boolean): [number, number, number
     [v, p, q],
   ][i % 6];
   return [Math.round(R * 255), Math.round(G * 255), Math.round(B * 255)];
+}
+
+/**
+ * A terrain prop (bush, boulder, stump, a pack tile) pulled into the terrain palette: every pixel
+ * through `terrainGrade`, so its black outline becomes shadow-green and its greens go olive.
+ */
+export function gradeStamp(p: Pix): Pix {
+  const q = p.clone();
+  for (let i = 0; i < q.px.length; i++) {
+    const v = q.px[i];
+    if (!v) continue;
+    const [r, g, b] = terrainGrade(v & 0xffffff, false);
+    q.px[i] = 0x1000000 | (r << 16) | (g << 8) | b;
+  }
+  return q;
 }

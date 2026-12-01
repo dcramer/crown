@@ -51,11 +51,16 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   const cx = size / 2;
   const foot = size - 2;
-  // infantry stand a row shorter in the legs and the body than the full doll (riders keep it)
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, mounted ? (s.squat ? 1 : 0) : s.squat ? 2 : 1);
+  // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
+  // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
+  // Riders keep the full doll; the whole mounted frame is shrunk afterwards (mwUnits.ts).
+  const leg = legs(view, act === 'walk' ? frame : 0, s.build, mounted ? (s.squat ? 1 : 0) : s.squat ? 3 : 2);
   const legY = foot - (leg.rows.length - 1);
-  const torso = mounted ? s.torso[view] : shorter(s.torso[view], 3, 6);
-  const arm = mounted ? s.arm : shorter(s.arm, 2, 5);
+  const small = !mounted;
+  const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
+  const arm = small ? shorter(s.arm, [2], 5) : s.arm;
+  const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
+  const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
@@ -65,7 +70,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     d.put(poses[act === 'walk' ? frame % poses.length : 0], cx, size - 1, m, 0);
   }
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const weapon = s.weapon?.[swing < 0 ? 0 : swing];
+  const weaponP = s.weapon?.[swing < 0 ? 0 : swing];
+  const weapon = weaponP && small ? trimShaft(weaponP, 5) : weaponP;
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
   const handY = torsoY + arm.ay;
@@ -76,13 +82,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
 
   // back-most first
   // seen from behind, the weapon is the front view's mirror image
-  if (view === 'up' && s.weapon) d.put(s.weapon[0], handB.x, handB.y, m, 0, true);
+  if (view === 'up' && s.weapon) d.put(small ? trimShaft(s.weapon[0], 5) : s.weapon[0], handB.x, handB.y, m, 0, true);
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
-  if (view === 'side' && s.shield) d.put(s.shield.side, cx - 3, torsoY + 1, m, 0);
+  if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(shorter(s.robe, 1, 5), cx, foot, m, 1);
+  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
   else d.put(leg, cx, legY, m, 1);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
@@ -92,9 +98,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'down') {
     d.put(arm, handF.x, handF.y, m, 3);
     if (weapon) d.put(weapon, handF.x, handF.y, m, 3);
-    if (s.shield) d.put(s.shield.front, cx - hx, torsoY + 1, m, 4);
+    if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
-    if (s.shield) d.put(s.shield.front, cx + hx - 1, torsoY + 1, m, 4);
+    if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the
@@ -104,26 +110,46 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
-  d.put(s.head[view], cx, neck, m, 5);
+  d.put(headP, cx, neck, m, 5);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
   return d.render({ volume: true });
 }
 
 /**
- * A part with row `drop` removed, if it has at least `min` rows (the anchor row moves up with it
- * when it sat below the cut). Used to take a row out of infantry bodies, arms and robes.
+ * A part with the `drop` rows removed, if it has at least `min` rows (the anchor row moves up by
+ * the rows cut above it). Used to take rows out of infantry heads, bodies, arms, robes and shields.
  */
 const shortCache = new WeakMap<Part, Map<string, Part>>();
-function shorter(p: Part, drop: number, min: number): Part {
+function shorter(p: Part, drop: number[], min: number): Part {
   if (p.rows.length < min) return p;
   let m = shortCache.get(p);
   if (!m) shortCache.set(p, (m = new Map()));
-  const k = `${drop}`;
+  const k = drop.join(',');
   let r = m.get(k);
   if (!r) {
-    r = part(p.ax, p.ay > drop ? p.ay - 1 : p.ay, ...p.rows.filter((_, j) => j !== drop));
+    r = part(p.ax, p.ay - drop.filter((j) => j < p.ay).length, ...p.rows.filter((_, j) => !drop.includes(j)));
     m.set(k, r);
+  }
+  return r;
+}
+
+/**
+ * A long weapon cut down by up to `n` rows of bare haft (rows that are a single pixel wide),
+ * taken from below the grip first, so spears, staves and bows suit a 12px soldier.
+ */
+const shaftCache = new WeakMap<Part, Part>();
+function trimShaft(p: Part, n: number): Part {
+  if (p.rows.length < 10) return p;
+  let r = shaftCache.get(p);
+  if (!r) {
+    const bare = (row: string) => row.replace(/\./g, '').length === 1;
+    const below = p.rows.map((row, j) => j).filter((j) => j > p.ay && bare(p.rows[j]));
+    const above = p.rows.map((row, j) => j).filter((j) => j < p.ay - 1 && bare(p.rows[j])).reverse();
+    // keep a pixel or two of haft below the hand, take the rest from the middle of the upper haft
+    const cut = [...below.slice(1), ...above.slice(Math.floor(above.length / 3))].slice(0, n);
+    r = part(p.ax, p.ay - cut.filter((j) => j < p.ay).length, ...p.rows.filter((_, j) => !cut.includes(j)));
+    shaftCache.set(p, r);
   }
   return r;
 }
@@ -166,24 +192,24 @@ const spear: [Part, Part, Part] = [
   P(5, 1, '...........w.', 'dddddddddttww', '...........w.'),
 ];
 /**
- * A longbow taller than its archer (18 rows), in profile facing right: wood bowed forward, string
+ * A longbow as tall as its archer (13 rows), in profile facing right: wood bowed forward, string
  * behind. `pull` draws the string back to the chest; `arrow` nocks one. The rest pose is mirrored so
  * the wood faces outward in the front view (profile views mirror it back).
  */
 function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
-  const n = 18;
+  const n = 13;
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
     const b = e === 0 ? 2 : e === 1 ? 3 : e <= 3 ? 4 : 5;
-    const st = pull ? Math.round((Math.abs(r - 9) / 9) * 2) : 2;
+    const st = pull ? Math.round((Math.abs(r - (n - 1) / 2) / ((n - 1) / 2)) * 2) : 2;
     const row = Array(8).fill('.');
     if (e > 0) row[st] = 'c';
     row[b] = 'd';
-    if (arrow && r === 9) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
+    if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 11, ...rows);
+  return P(mirror ? 2 : 5, 8, ...rows);
 }
 const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */

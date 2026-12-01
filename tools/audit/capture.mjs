@@ -56,11 +56,13 @@ const galleries = [
   ['units-idle-3x', '/?gallery=pixel&f=both&u=all&all8&scale=3'],
   ['units-idle-1x', '/?gallery=pixel&f=both&u=all&all8&scale=1'],
   ['buildings', '/?gallery=pixel&f=both&b=all&stages&scale=2'],
+  // units, trees (old pack tree, new trees.ts stamps, a wood), props and buildings on one ground line at 1×/2×/3×
+  ['proportions', '/?gallery=pixel&proportions'],
 ];
 for (const [name, path] of galleries) {
   if (!want(name)) continue;
   const p = await page(path);
-  await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 4, null, { timeout: 60000 });
+  await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 2, null, { timeout: 60000 });
   // the game stylesheet pins the page to the viewport: let it grow, then size the viewport to fit
   const size = await p.evaluate(() => {
     for (const el of [document.documentElement, document.body, document.getElementById('app')]) el.style.cssText += ';overflow:visible;height:auto;position:static';
@@ -133,6 +135,9 @@ function installHelpers() {
 
 const gameScenes = [
   'game-idle',
+  'scale-1x',
+  'scale-2x',
+  'scale-3x',
   'lineup-1x',
   'lineup-2x',
   'lineup-3x',
@@ -167,6 +172,38 @@ if (gameScenes.some(want)) {
     game.revealMap(true);
     game.simulate(0.2);
   });
+  // proportions in game: a soldier and a knight beside a farm, the town hall and the nearest trees
+  if (['scale-1x', 'scale-2x', 'scale-3x'].some(want)) {
+    await p.evaluate(() => {
+      const me = game.players[game.localTeam];
+      const hall = me.buildings.find((b) => b.key === 'hall');
+      // the open spot nearest the hall that also borders a tree
+      let spot = null;
+      for (let r = 4; r < 20 && !spot; r++)
+        for (let dz = -r; dz <= r && !spot; dz++)
+          for (let dx = -r; dx <= r && !spot; dx++) {
+            const tx = hall.tx + dx,
+              tz = hall.tz + dz;
+            let ok = true;
+            for (let z = 0; z < 2 && ok; z++) for (let x = 0; x < 5 && ok; x++) ok = game.map.landFree(tx + x, tz + z);
+            if (ok && (game.map.hasTree(tx + 5, tz) || game.map.hasTree(tx + 5, tz + 1))) spot = { tx, tz };
+          }
+      spot ??= audit.openArea(5, 2);
+      const farm = game.spawnBuilding('farm', 0, 'crown', spot.tx, spot.tz, true);
+      const u1 = game.spawnUnit('melee', 0, 'crown', (spot.tx + 2) * 2 + 1, (spot.tz + 1) * 2 + 1, 0);
+      const u2 = game.spawnUnit('cavalry', 0, 'crown', (spot.tx + 3) * 2 + 2, (spot.tz + 1) * 2 + 1, Math.PI / 2);
+      for (const u of [u1, u2]) u.command({ type: 'standGround' });
+      game.simulate(0.2);
+      window.__scale = { x: (spot.tx + hall.tx) + 3, z: (spot.tz + hall.tz) + 3, farm, us: [u1, u2] };
+      game.setPaused(true);
+    });
+    for (const s of [1, 2, 3])
+      await step(`scale-${s}x`, `game.rig.r.setScale(${s}); game.rig.zoom = ${s}; game.rig.jumpTo(__scale.x, __scale.z);`);
+    await p.evaluate(() => {
+      for (const u of __scale.us) u.dispose();
+      game.setPaused(false);
+    });
+  }
   // the same lineup at every zoom level
   await p.evaluate(() => {
     game.revealMap(true);
