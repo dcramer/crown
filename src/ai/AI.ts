@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type ResearchKey, type UnitKey } from '../core/defs';
+import { BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -61,6 +61,10 @@ export class AI {
       this.attackers.delete(e);
       this.rigTanker.delete(e);
     }
+  }
+
+  private bdef(k: BuildingKey) {
+    return buildingDef(this.player.faction, k);
   }
 
   private hall(): Building | undefined {
@@ -196,7 +200,7 @@ export class AI {
     const tierUp: BuildingKey | null = hall.key === 'hall' && p.has('barracks') && this.game.time > (this.diff === 'hard' ? 240 : 320) ? 'keep' : hall.key === 'keep' && p.meets(BUILDINGS.castle.requires) && this.game.time > 560 ? 'castle' : null;
     // save for the next tier only once an army stands (or the clock says it's high time)
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
-    if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...BUILDINGS[tierUp].cost };
+    if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
   }
 
@@ -361,7 +365,7 @@ export class AI {
         if (this.count(k) >= n) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
-        const def = BUILDINGS[k];
+        const def = this.bdef(k);
         if (!p.meets(def.requires)) continue;
         want = k;
         break;
@@ -373,12 +377,12 @@ export class AI {
       for (const t of p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
           const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
-          if (p.meets(BUILDINGS[to].requires) && this.canSpend(BUILDINGS[to].cost)) t.enqueue('upgrade', to);
+          if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
         }
       }
       return;
     }
-    const def = BUILDINGS[want];
+    const def = this.bdef(want);
     if (want === 'farm' ? !p.canAfford(def.cost) : !this.canSpend(def.cost)) {
       this.blocked = { ...def.cost };
       return;
@@ -412,7 +416,7 @@ export class AI {
   /** Spiral search for a valid footprint that keeps mines & halls accessible. */
   private findSpot(key: BuildingKey, x: number, z: number, minR: number, maxR: number): [number, number] | null {
     const g = this.game;
-    const size = BUILDINGS[key].size;
+    const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
     const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || e.key === 'hall' || e.key === 'keep' || e.key === 'castle') && Math.hypot(e.cx - x, e.cz - z) < 50);
@@ -517,7 +521,7 @@ export class AI {
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         const k = spick(opts);
-        if (p.gold - UNITS[k].cost.gold > reserve && p.lumber - this.reserve.lumber - this.blocked.lumber >= UNITS[k].cost.lumber) b.enqueue('unit', k);
+        if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
       } else if (b.key === 'aviary' && this.units('air').length < 4 + Math.floor(this.wave / 3)) {

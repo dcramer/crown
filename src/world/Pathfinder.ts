@@ -28,7 +28,14 @@ export class Pathfinder {
   private heap = new Int32Array(N * N * 8);
   private heapSize = 0;
 
-  constructor(private free: (tx: number, tz: number) => boolean) {}
+  /**
+   * `stepCost`, if given, weighs entering a tile (1 = open ground): forest walkers pay more to
+   * push through woods, so they take a wood when it saves real distance, not for every corner.
+   */
+  constructor(
+    private free: (tx: number, tz: number) => boolean,
+    readonly stepCost?: (i: number) => number,
+  ) {}
 
   blocked(tx: number, tz: number) {
     return !this.free(tx, tz);
@@ -159,7 +166,7 @@ export class Pathfinder {
         if (dx !== 0 && dz !== 0 && (this.blocked(cx + dx, cz) || this.blocked(cx, cz + dz))) continue;
         const ni = nz * N + nx;
         if (this.closed[ni] === gen) continue;
-        const ng = this.g[cur] + cost;
+        const ng = this.g[cur] + (this.stepCost ? cost * this.stepCost(ni) : cost);
         if (this.gen[ni] === gen && ng >= this.g[ni]) continue;
         this.gen[ni] = gen;
         this.g[ni] = ng;
