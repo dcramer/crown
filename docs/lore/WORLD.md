@@ -144,7 +144,7 @@ patience, a troll's bone-deep stubbornness), it sometimes condenses into a small
 that *is* that nature. That stone is an essence.
 
 - Essences are named for their **aspect**: Lion, Tusk, Thorn, Ash, Bell, Salt, Frost, Wolf,
-  Ember, Bone, Moth, Oath, Iron, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
+  Cinder, Bone, Moth, Oath, Anvil, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
 - They form where aether pools: deep in monster lairs, under old ley stones, and in battlefields
   where much blood soaked into ley ground. **That is why everyone wants the Vale.**
 - Each people calls them something different (Lionguard: *graces*; Tuskborn: *teeth*; Thornwild:
@@ -186,16 +186,22 @@ year, battle after battle. The more they burn, the more they can hold, and the b
 hold it. Every people recognises the same five steps; the names below are the common ones the UI
 uses. (Each people's own names for them are in their files.)
 
+The common names are **metals**, because burning is a forge. Each rank is the body tempered
+harder by the fire it has spent: iron first, then bronze, silver, gold, and last diamond, which is
+what is left when everything else in a person has burned away. In text, always write the top
+ranks as "Gold rank" or "a gold-ranker", never bare "gold", so nobody mistakes a champion for the
+treasury.
+
 | Rank | What it means | Typical bearer | Cost |
 |---|---|---|---|
 | **Unlit** | Never awakened. | Serfs, drudges, villagers, most line soldiers. | None. You just die like anyone else. |
-| **Spark** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
-| **Ember** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
-| **Brand** | A champion. One Brand can turn a skirmish. | Paladins, Bloodsworn Riders, Wild Hunters; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
-| **Blaze** | A living legend. Ages slowly. Kingdoms bargain for them. | The Green Warden; the Lion Knight and the Old Tusk *(planned)*. | You forget something important every year, and you get to choose which. |
-| **Pyre** | A handful in any age. Barely a person; more a standing fire. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Pyre who spends everything at once goes out, and takes a hillside with them. |
+| **Iron** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
+| **Bronze** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
+| **Silver** | A champion. One Silver can turn a skirmish. | Paladins, Bloodsworn Riders, Wild Hunters; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
+| **Gold** | A living legend. Ages slowly. Kingdoms bargain for them. | The Green Warden; the Lion Knight and the Old Tusk *(planned)*. | You forget something important every year, and you get to choose which. |
+| **Diamond** | A handful in any age. Barely a person: hard, clear and cold, with the fire all inside. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Diamond who spends everything at once goes out, and takes a hillside with them. |
 
-Ranks are the shared ladder for people *and* monsters: "an Ember-rank troll" means the same
+Ranks are the shared ladder for people *and* monsters: "a Bronze-rank troll" means the same
 thing to a Lionguard captain and a Tuskborn chief. Use rank names in tooltips, lore and any
 future veterancy system (see GLOSSARY).
 
@@ -214,11 +220,11 @@ whatever is around it (beasts, stones, bones, the dead, fear) and makes it *more
 thing that has drunk too much of the world's heat.
 
 - **Quickened beasts** drank from a pool: a wolf that lapped at sour ley water for a winter
-  becomes a **warg** (`warg`): faster, larger, cleverer, always hungry. Wargs are Spark rank.
+  becomes a **warg** (`warg`): faster, larger, cleverer, always hungry. Wargs are Iron rank.
 - **Stoneborn** are made, not changed: hill earth soaked in old blood and sour aether until it got
   up. **Hill trolls** (`troll`) are stoneborn. They hit like rockfalls and, unlike the trolls in
   nursery tales, **they don't mend**. Whatever cut them stays cut. Vale folk say the Sundering
-  burned the mending out of them. Trolls are Ember rank.
+  burned the mending out of them. Trolls are Bronze rank.
 - Wargs run with trolls the way crows follow wolves: the trolls kill more than they can eat.
 - *(Future)*: **wyverns** in the high passes, **barrow-wights** where the old Wellwrights are
   buried, **bog-hags** in the river marsh, **gloamcats** in the woods. Each should come from a
@@ -450,7 +456,7 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
   mean it, sincerely, until the next army arrives.
 - **Lairbreakers** are sellswords, scholars and fortune-hunters who clear lairs for the relics and
   essences inside. They're chartered by Orm's tallymen, which means every lair broken is
-  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. In the Swell they have
+  witnessed, weighed and taxed. Most are Iron or Bronze rank. Most die. In the Swell they have
   come to the Vale in whole companies: see the **Free Companies** ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
@@ -489,7 +495,7 @@ inspiration's concepts to ours; use it when writing anything new.
 |---|---|---|
 | Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimebound's **giving** | §3, each people's file |
 | Confluence (essences combining into another) | **wedding**: two aspects that set a third inside the bearer | §3 |
-| The rank ladder | **Spark, Ember, Brand, Blaze, Pyre**, each with a cost; every people has its own names for it. (Our own names, not the books' metals.) | §3 |
+| The rank ladder | **Iron, Bronze, Silver, Gold, Diamond**: the books' metals, by the user's choice, with our own costs, our own forge reading (§3) and every people's own names for them. | §3 |
 | Spirit coins | **ley crystal**, priced by the chip and the slab | §2 |
 | Monster cores | **heartstones** (and the runt **pennyweights**) | §4 |
 | The adventurers and their society | **lairbreakers** under **Orm's charter**, audited by **tallymen**; at war, the **Free Companies** | §8, FREE-COMPANIES.md |

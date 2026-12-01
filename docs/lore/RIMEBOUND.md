@@ -125,11 +125,11 @@ give, the more they hold. They count rank by **how much has been given**:
 | Common | Rimebound |
 |---|---|
 | Unlit | **warm** (said with pity) |
-| Spark | **frosted** |
-| Ember | **rimed** |
-| Brand | **hollowed** |
-| Blaze | **sunless** (Hild is the only one) |
-| Pyre | **the Mouth's own**: one the Mouth speaks through directly. None yet. |
+| Iron | **frosted** |
+| Bronze | **rimed** |
+| Silver | **hollowed** |
+| Gold | **sunless** (Hild is the only one) |
+| Diamond | **the Mouth's own**: one the Mouth speaks through directly. None yet. |
 
 - There is no awakening rite. There is **the giving**: the Rimebound climbs to the top of the Stair,
   names what they will give, and the Mouth takes it.
@@ -138,7 +138,7 @@ give, the more they hold. They count rank by **how much has been given**:
 ## Heroes and notable people
 
 - **Hild Who Gave the Sun** (champion, `hild`): the chief who climbed the Stair and asked. Sunless
-  (Blaze) rank, the only one. She cannot see daylight; to her the world is always a moonless dusk,
+  (Gold) rank, the only one. She cannot see daylight; to her the world is always a moonless dusk,
   and she finds her way by the warmth of the living, which she can see very clearly. Rime spreads
   from her wherever she walks, and her **Long Winter** freezes everything around her solid. She
   feels responsible for every one of her people, and is the only Rimebound who still seems sad.
