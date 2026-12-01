@@ -8,6 +8,8 @@
  *    means the sim is not a function of (seed, commands).
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
+ * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
+ *    and animation (`GameOptions.headless`) must not move the sim.
  *
  * `seed=<n>` picks the seed. The result is left on `window.determinismResult`.
  */
@@ -35,7 +37,7 @@ const HASH_EVERY = 60;
 
 async function play(host: HTMLElement, opts: GameOptions, frames: number, drive: (g: Game) => void, record: boolean, status: (s: string) => void): Promise<Run & { log: Stamped[] }> {
   const t0 = performance.now();
-  const g = new Game(host, { ...opts, headless: true });
+  const g = new Game(host, { headless: true, ...opts });
   if (record) g.commandLog = [];
   const hashes: number[] = [];
   let dead = 0;
@@ -97,9 +99,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // the AIs take longer to come to blows, so they get twice as long
   const ai1 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: first'));
   const ai2 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: second'));
+  // 3: headless (no effects, terrain painting or animation) must not change the sim
+  const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('AI vs AI', ai1, ai2)];
+  const checks = [compare('command log replay', recorded, replayed), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
   progress.textContent = result.ok ? 'PASS' : 'FAIL';

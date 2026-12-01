@@ -26,6 +26,8 @@ Useful URLs on any server:
 
 Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.
 
+**`GameOptions.headless`** (`new Game(host, { ...opts, headless: true })`) is for anything that steps the sim without showing it: the balance sim, the determinism check, benchmarks and future tools. Effects and terrain painting become no-ops (`src/core/headless.ts`) and models skip their animation, which makes a step about 30% cheaper. It must never change the sim. A headless game's `stateHash()` sequence has to match a drawn game's on the same seed. So headless guards may only skip presentation, and any rules code you add must not read from `game.fx` or `game.terrain`, or from a model beyond its root position.
+
 The shell is **zsh**: quote globs (`--include='*.ts'`).
 
 ## Working alongside other agents
