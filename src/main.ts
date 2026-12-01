@@ -10,20 +10,32 @@ import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
 import { portrait } from './ui/icons';
 import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
+import { NetSession } from './net/session';
+import { BroadcastTransport, WebRtcTransport } from './net/transport';
+import { ROOM_RE } from './net/signal-protocol';
+import { Lobby, newRoomCode, playerName } from './ui/Lobby';
+import { ScriptBot } from './core/ScriptBot';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
 
-async function startGame(opts: GameOptions) {
+async function startGame(opts: GameOptions, session?: NetSession) {
   // the card paints before the (blocking) generation starts
   const card = showLoading();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const game = new Game(app, opts);
+  session?.attach(game);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
-  game.run((dt) => table.update(dt));
+  // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
+  const bot = params.has('bot') ? new ScriptBot(game.localTeam, game.localTeam + 1) : null;
+  game.run((dt) => {
+    table.update(dt);
+    bot?.update(game, (c) => game.issue(c));
+  });
+  if (session) netBanner(game, session);
   installUiSounds(() => game.sound);
   setTimeout(() => card.done(), 300);
   const unlock = () => {
@@ -35,6 +47,42 @@ async function startGame(opts: GameOptions) {
   window.addEventListener('keydown', unlock);
   Object.assign(window, { game, input, hud, table });
   return game;
+}
+
+/** The match's network state on screen: who it's waiting for, or why it has ended. */
+function netBanner(game: Game, session: NetSession) {
+  const el = document.createElement('div');
+  el.className = 'net-banner hidden';
+  document.body.appendChild(el);
+  const fmt = (f: number) => `${Math.floor(f / 3600)}:${String(Math.floor(f / 60) % 60).padStart(2, '0')}`;
+  session.onView = (v) => {
+    if (v.desync || v.hostLost) {
+      el.remove();
+      const m = document.createElement('div');
+      m.className = 'modal';
+      m.innerHTML = `<div class="panel"><h2>${v.desync ? 'Out of Step' : 'The Host Is Gone'}</h2><p>${
+        v.desync ? `This battle fell out of step with ${v.desync.who} at ${fmt(v.desync.f)}, and can't go on. Sorry.` : 'The host has left the battle, so it is over.'
+      }</p><div class="row"><button data-a="menu">Main Menu</button></div></div>`;
+      m.querySelector<HTMLButtonElement>('button')!.onclick = () => (location.href = location.pathname);
+      document.body.appendChild(m);
+      return;
+    }
+    el.classList.toggle('hidden', !v.waiting);
+    if (v.waiting) el.textContent = `Waiting for ${v.waiting.who.join(', ')}… ${v.waiting.left}s`;
+  };
+  void game;
+}
+
+/** `/?room=<CODE>`: the lobby, then the networked match. */
+function room(code: string) {
+  const t = params.get('net') === 'bc' ? new BroadcastTransport(code) : new WebRtcTransport(code);
+  const session = new NetSession(t, code, { name: playerName(), faction: (localStorage.getItem('crown.faction') as Faction) ?? 'crown' });
+  const lobby = new Lobby(session);
+  Object.assign(window, { net: session });
+  session.onStart = (s) => {
+    lobby.close();
+    void startGame({ faction: s.seats[0].faction, enemyFaction: s.seats[1].faction, difficulty: 'normal', spectate: false, online: true, seed: s.seed, localTeam: session.team }, session);
+  };
 }
 
 function menu() {
@@ -87,8 +135,13 @@ function menu() {
       </div>
       <div class="menu-actions">
         <button class="go">Begin Skirmish</button>
+        <button class="mp">Multiplayer</button>
         <button class="watch">Watch the AI Battle</button>
         <button class="settings-btn">Settings</button>
+      </div>
+      <div class="mp-panel hidden">
+        <button class="mp-new">Create a Game</button>
+        <span>or join</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false"/><button class="mp-join">Join</button>
       </div>
     </div>
     <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
@@ -146,12 +199,30 @@ function menu() {
   };
   el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
+  el.querySelector<HTMLButtonElement>('.mp')!.onclick = () => el.querySelector('.mp-panel')!.classList.toggle('hidden');
+  const toRoom = (code: string) => {
+    localStorage.setItem('crown.faction', faction);
+    location.search = `?room=${code}`;
+  };
+  el.querySelector<HTMLButtonElement>('.mp-new')!.onclick = () => toRoom(newRoomCode());
+  const codeIn = el.querySelector<HTMLInputElement>('.mp-code')!;
+  const join = () => {
+    const c = codeIn.value.trim().toUpperCase();
+    if (ROOM_RE.test(c)) toRoom(c);
+    else codeIn.classList.add('bad');
+  };
+  el.querySelector<HTMLButtonElement>('.mp-join')!.onclick = join;
+  codeIn.onkeydown = (e) => e.key === 'Enter' && join();
   el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
+} else if (params.has('room')) {
+  const code = params.get('room')!.toUpperCase();
+  if (!ROOM_RE.test(code)) location.search = '';
+  else ready.then(() => room(code));
 } else if (params.has('determinism')) {
   ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {

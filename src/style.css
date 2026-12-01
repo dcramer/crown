@@ -1432,3 +1432,124 @@ canvas.cur-build {
 .shell-modal .set-row b {
   color: var(--gold-hi, #e0c890);
 }
+
+/* ---------------------------------------------------------------- multiplayer: menu panel, lobby, net banner */
+.mp-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mp-panel.hidden {
+  display: none;
+}
+.mp-panel span {
+  opacity: 0.75;
+}
+.mp-panel input,
+.lobby input {
+  font: inherit;
+  color: var(--gold-hi);
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--gold-lo);
+  padding: 6px 8px;
+}
+.mp-panel input {
+  width: 7em;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.mp-panel input.bad {
+  box-shadow: inset 0 0 0 2px #d83030;
+}
+.lobby .lobby-panel {
+  min-width: 520px;
+}
+.lobby .sub .code {
+  letter-spacing: 0.2em;
+  color: var(--gold-hi);
+}
+.lobby .sub .bad {
+  color: #ff8a70;
+}
+.lobby .invite {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.lobby .invite input {
+  flex: 1;
+}
+.lobby .name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.lobby .seats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0;
+}
+.lobby .seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.3);
+}
+.lobby .seat.open {
+  opacity: 0.5;
+}
+.lobby .seat.me {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.lobby .seat i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.lobby .seat .who {
+  flex: 1;
+  text-align: left;
+}
+.lobby .seat small {
+  display: inline;
+  opacity: 0.6;
+  margin-left: 4px;
+  font-size: 0.8em;
+}
+.lobby .seat .facs {
+  display: flex;
+  gap: 4px;
+}
+.lobby .seat .facs button {
+  padding: 2px 8px;
+}
+.lobby .seat .facs button.sel {
+  color: var(--gold-hi);
+  box-shadow: inset 0 0 0 2px var(--gold-hi);
+}
+.lobby .row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.net-banner {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  background: rgba(20, 12, 6, 0.85);
+  box-shadow: inset 0 0 0 2px #c08a30;
+  color: #ffd27a;
+  z-index: 50;
+  pointer-events: none;
+}
+.net-banner.hidden {
+  display: none;
+}
