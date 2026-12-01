@@ -301,7 +301,9 @@ must describe the game as it is.)
 
 ## 8. Borrowed words to avoid
 
-Crown takes its feel from *He Who Fights with Monsters*, not its vocabulary. So that our text
+Crown takes its ideas from *He Who Fights with Monsters* (every concept recast in our own words: see
+WORLD §10 for the map), never its vocabulary. RTS games are parodied only in mechanics, never in
+text. So that our text
 doesn't read as a copy, keep these out of names, UI and lore:
 
 - rank names built on the metal ladder (iron, bronze, silver, gold, diamond **as ranks**): ours
