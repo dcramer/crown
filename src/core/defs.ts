@@ -610,13 +610,13 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
-  pedlar: 'Sells scrolls to anyone with a soldier alongside. Nobody robs a pedlar twice.',
+  pedlar: 'Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice.',
 };
 
 // ---------------------------------------------------------------------------
 // The Pedlar's Wagon (src/core/Pedlar.ts): wares any side may buy while it trades at a village.
 
-export type WareKey = 'farsight' | 'mending' | 'stride';
+export type WareKey = 'farsight' | 'mending' | 'stride' | 'lairbreaker';
 
 export interface WareDef {
   key: WareKey;
@@ -626,12 +626,15 @@ export interface WareDef {
   restock: number;
   /** A ware read over a spot the buyer picks; the rest act around the wagon. */
   ground?: boolean;
+  /** A hireling rather than a scroll: this unit signs on beside the wagon, in its own people's make. */
+  hire?: { unit: UnitKey; faction: Faction };
 }
 
 export const WARES: Record<WareKey, WareDef> = {
   farsight: { key: 'farsight', cost: C(150), stock: 2, restock: 60, ground: true },
   mending: { key: 'mending', cost: C(300, 0, 25), stock: 1, restock: 90 },
   stride: { key: 'stride', cost: C(200), stock: 1, restock: 60 },
+  lairbreaker: { key: 'lairbreaker', cost: C(950), stock: 1, restock: 150, hire: { unit: 'lairbreaker', faction: 'coin' } },
 };
 
 /** Reach (tiles) of a ware read at the wagon, and of a soldier who can trade with it. */
@@ -641,12 +644,14 @@ export const WARE_NAMES: Record<WareKey, string> = {
   farsight: 'Scroll of Far Sight',
   mending: 'Scroll of Mending',
   stride: 'Scroll of the Long Road',
+  lairbreaker: 'Lairbreaker',
 };
 
 export const WARE_DESC: Record<WareKey, string> = {
   farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
   mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
   stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
+  lairbreaker: 'A lairbreaker signs on with you: double damage to monsters, champions and summoned things. Paid up front.',
 };
 
 /** One line for the end screen, by the player's people. */
