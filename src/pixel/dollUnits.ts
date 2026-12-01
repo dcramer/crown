@@ -126,6 +126,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     d.put(reach(arm), cx - 4, handY, m, 0.4, true);
     if (weapon) d.put(weapon, cx - 4, handY, m, 0.4);
   }
+  // an archer's draw in profile goes behind the body, so the tabard stays in view (drawn over it, the arm
+  // blanked the team colour on every shot); the bow still reaches out past the outline
+  const bowDraw = view === 'side' && swing >= 0 && (s.weapon === bow || s.weapon === shortbow);
+  if (bowDraw) {
+    d.put(reach(arm), cx + 3, handY, m, 0.4);
+    if (weapon) d.put(weapon, cx + 3, handY, m, 0.4);
+  }
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
@@ -149,7 +156,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the
   // front view, so it is mirrored here to face forward
   const front = swing >= 0;
-  if (view === 'side' && !farArm) {
+  if (view === 'side' && !farArm && !bowDraw) {
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
@@ -332,10 +339,11 @@ export const MARAUDER: FigureSpec = {
   // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
-    // tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
-    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
-    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
-    side: P(3, 6, '.n........', '.nnhhh....', '..hhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
+    // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
+    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
+    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
+    side: P(3, 6, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
