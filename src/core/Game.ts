@@ -35,6 +35,7 @@ import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
+import { tickCorpses } from '../pixel/corpses';
 
 export interface GameOptions {
   faction: Faction;
@@ -1164,6 +1165,7 @@ export class Game {
   frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
+    tickCorpses(this.scene, this.state === 'paused' ? 0 : dt * this.speed);
     this.fx.night(this);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
     this.fogView?.refresh();

@@ -16,6 +16,7 @@ import { dayBlind, nightCloaked } from '../core/Tuskborn';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
+import { leaveCorpse } from '../pixel/corpses';
 
 export type Order =
   | { type: 'idle' }
@@ -1473,7 +1474,12 @@ export class Unit extends Entity {
     if (!this.game.opts.headless) this.model.animate(dt, a);
     if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
-      if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);
+      // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
+      const bones = this.def.domain === 'land' && this.key !== 'siege';
+      if (!this.game.opts.headless && this.def.domain !== 'sea') {
+        const at = this.pos.clone();
+        leaveCorpse(this.game.scene, this.model.root, this.model.body as THREE.Mesh, bones ? () => this.game.fx.bones(at) : null);
+      } else if (bones) this.game.fx.bones(this.pos);
       this.dispose();
     }
   }
