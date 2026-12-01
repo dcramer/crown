@@ -546,7 +546,8 @@ export const DRUDGE: FigureSpec = {
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
 // a team-dyed quiver of javelins, the points standing out of it (a bare bundle of three read as a pitchfork)
 // (only the points over the rim: tall tips over a bare bundle read as a pitchfork, even in a quiver)
-const JAVELINS = ['w.w.w', 'd.d.d', 'ttttt', 'tbbbt', 'tbtbt', 'tbbbt', 'tbtbt', 'tbbbt', '.ttt.'];
+// (a hide quiver with the team on its strap: all red with pale ticks, it read as a red box)
+const JAVELINS = ['w.w.w', 'w.w.w', 'd.d.d', 'bbbbb', 'bdbdb', 'ttttt', 'bdbdb', 'bbbbb', '.bbb.'];
 export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
