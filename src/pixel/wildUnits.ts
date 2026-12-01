@@ -69,8 +69,9 @@ export const BRIARKIN: FigureSpec = {
     side: P(3, 5, '.n.....', 'nhhhh..', 'hhhhhh.', 'hhhhskh', 'hhhssss', '.hhsss.'),
   },
   torso: {
-    down: P(5, 0, '.hhbbbbhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    // bark pauldrons across the full shoulder line, thorned in bone: the Briarkin's warrior bulk
+    down: P(5, 0, 'nbbbbbbbbn', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    up: P(5, 0, 'nbbbbbbbbn', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
     side: P(3, 0, '..hhh..', '.htttbb', 'bbtttbb', '.btttb.', '.ittti.', '.bbbbb.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
@@ -81,9 +82,10 @@ export const THORN_ARCHER: FigureSpec = {
   build: 'lean',
   mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone },
   head: {
-    down: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
-    up: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
+    // a tall peaked hood: the archer's head line, apart from the Briarkin's thorns and the Druid's antlers
+    down: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
+    up: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
     down: P(5, 0, '.cccccccc.', 'bcttttttcb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
