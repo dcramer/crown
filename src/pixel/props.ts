@@ -371,7 +371,8 @@ export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: P
 // (dull, half sunk in the grass: brighter bone outshone everything round the lair)
 const BONE = [0x3e3a30, 0x5c5748, 0x7a7461, 0x958d76];
 /** Weathered timber, grey-brown, shade → lit. */
-const TIM = [0x2e2620, 0x46392c, 0x5e4c3a, 0x76624a];
+// (a step lighter than the yard's earth, or a cart on the road read as a black cut-out)
+const TIM = [0x3a3028, 0x56473a, 0x6e5c48, 0x8a765c];
 /** Rag cloth, faded oxblood: old enough that it no longer counts as a team colour. */
 const RAG = [0x3a2624, 0x4e322c, 0x623e34];
 
