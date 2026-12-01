@@ -86,9 +86,13 @@ function routeOf(q: URLSearchParams): Route | null {
     const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
     const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
     const map = mapById(q.get('map') ?? undefined)?.id;
-    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map } } : { to: 'title' };
+    // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating)
+    const n = Math.min(8, Number(q.get('n')) || 2);
+    const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
+    const more = many ? { sides: many, ai: many.map((_, i) => (i || q.has('spectate') ? d : null)) } : {};
+    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map, ...more } } : { to: 'title' };
   }
-  return ['sim', 'determinism', 'gallery', 'audio'].some((k) => q.has(k)) ? null : { to: 'title' };
+  return ['sim', 'determinism', 'gallery', 'audio', 'hd'].some((k) => q.has(k)) ? null : { to: 'title' };
 }
 const go = (r: Route, nav: Nav) => (r.to === 'replay' ? void watch(r.id, r.at, nav) : void show(r, nav));
 
@@ -394,5 +398,6 @@ else {
   if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
   else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
   else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
+  else if (params.has('hd')) ready.then(() => import('./pixel/hd/lab')).then((m) => m.hdLab(app));
   else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }

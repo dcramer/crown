@@ -17,7 +17,8 @@ export const R = {
   skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
   // a grey-green olive: orc hide (yellow-brown khaki read as tanned men, Vikings, not orcs), kept greyed
   // and a step lighter than the grass so the Horn don't sink into the field
-  orc: [0x484a2e, 0x666c42, 0x868e58, 0xa6ae72],
+  // (a step lighter again: in a crowd the darker hide read as near-black bodies with red stripes)
+  orc: [0x545a38, 0x767e50, 0x989e68, 0xb8be84],
   // dark hide trousers/boots: separates orc legs from skin by value
   // (a step lighter again: a Tuskborn crowd in hide near-black, outlined in ink over dark ring fills, was
   // one tar blob)
