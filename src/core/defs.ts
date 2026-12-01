@@ -671,11 +671,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
-  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield.',
-  melee: 'Sturdy front-line infantry. Holds the line so others can kill.',
+  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield. Answers every order. Every one.',
+  melee: 'Sturdy front-line infantry. Comes in dozens; leaves in dozens.',
   ranged: 'Strikes from afar, and can hit fliers.',
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
-  siege: 'Wrecks buildings from long range. Cannot hit fliers.',
+  siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
   caster: 'Spends aether on battle-spells. Fragile.',
   air: 'Flies over everything. Breathes fire.',
   tanker: 'Builds oil platforms and hauls oil.',
@@ -683,7 +683,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   transport: 'Carries up to six land units across water.',
   battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
   sapper: 'Bursts against the enemy, wrecking walls and buildings. Single use.',
-  scout: 'Fast unarmed flier. Sees what hides.',
+  scout: 'Fast unarmed flier. Sees what hides. Does not fight; do not ask it to.',
   submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
   wagon: "Carries a village's tribute to the nearest hall. Easy prey for raiders.",
@@ -695,7 +695,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
-  camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
+  camp: 'A company building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',

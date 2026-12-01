@@ -10,7 +10,7 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nights
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/TUSKBORN.md](../lore/TUSKBORN.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/TUSKBORN.md](../lore/TUSKBORN.md).
 
 - **Essences and awakening:** a *tooth*, cut into the chest over the heart by **biting**. The best teeth come from monster jaws, so the clans hunt lairs for meat and for rank at once.
 - **Monster cores:** warriors burn **heartstones** at the feast after a hunt, which is why a Tuskborn veteran likes his meat rare.
