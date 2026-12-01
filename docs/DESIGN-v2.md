@@ -37,14 +37,22 @@ Each people's own homages are in its file under [docs/factions/](factions/README
 
 ### The map and neutrals (owner: map, routed by the coordinator)
 
-- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands.
+- **The Pedlar's Wagon** (Warcraft III's goblin merchant and tavern). A neutral wagon wanders between villages. Anyone beside it can buy a one-off scroll (sight over an area, a quick mend, a burst of speed) or hire a lairbreaker. Purchases are commands. *Built:* `src/core/Pedlar.ts`, the `buy` command, wares in defs `WARES`. It rolls in at 3:00, trades 45 s at each village in turn, and each side has its own restocking stock.
 - **Wellwright ruins** (Red Alert 2 tech buildings). Neutral ruins that change hands by presence, like villages:
   - the **Pumphouse** (+0.4 aether/s);
   - the **Old Watchfire** (sight 14);
   - the **Mending House** (allies within 5 tiles heal 2 hp/s).
-- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly.
-- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one.
-- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see.
+
+  *Built:* `Sites.tendVillages` tends every capturable site; placement is `map.ruins` from mapgen; art in `src/pixel/hero/ruins.ts`.
+- **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly. *Built:* `src/core/Eel.ts`.
+- **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one. *Built:* `src/core/Sheep.ts`.
+- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see. *Hooks only, not built.* When it is built:
+  - **Site:** mapgen and realm add `map.crown` (one 4×4 site at the river's heart, the Ring's lake shore on three or more sides), placed from the layout like every other site. The multiplayer session owns that.
+  - **Data:** a `crownwell` building in defs (buildable only on that site, very costly, long to raise, high hp, not capturable), and its name and line from `docs/lore/`.
+  - **Rule:** one module, `src/core/CrownWell.ts`, ticked from `Sites.tick` like the Pedlar and the eel. Raising one, and its completion, go through `announce()` (`src/core/announce.ts`) with `reveal`, so every side sees it. A completed well starts a 10-minute hold; razing it stops the clock, and a new well starts over.
+  - **Win:** `Game.checkEnd` asks `CrownWell` for a winning alliance before its standing-sides test. That is the only change to the win rule.
+  - **View:** the countdown reads from `CrownWell` in the HUD's top bar (fx-hud's), and the minimap marks the site.
+  - **AI:** `src/ai/neutralsAI.ts` sends every army at a foe's well and starts one only when well ahead. Determinism gets a staged case that raises a well and plays out the clock.
 
 ### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
 
