@@ -282,7 +282,7 @@ function front(st: Style, wheel: number, arm: number): Doll {
   // the team panel across the front of the frame (see `side`)
   if (!wreck) fr.fill(10, 16, 12, 2, 't');
   if (H) {
-    fr.stamp(4, 16, ['n..', 'n..', 'nn.', '.nn', '..n']).stamp(25, 16, ['..n', '..n', '.nn', 'nn.', 'n..']);
+    // (the skull alone: tusks either side as well made the engine head-on read as a throne)
     fr.stamp(13, 20, SKULL);
   }
   if (!wreck) banner(fr, H, 20, 0, false);
