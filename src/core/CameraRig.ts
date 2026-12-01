@@ -35,9 +35,23 @@ export class CameraRig {
   shake(amount: number) {
     this.shakeAmt = Math.min(1.2, this.shakeAmt + amount);
   }
+  /** Called when the wheel rolls back past the widest zoom (opens the war table). */
+  onZoomPast?: () => void;
+
+  setZoom(z: number) {
+    z = clamp(z, this.minZoom, this.maxZoom);
+    if (z !== this.r.scale) this.r.setScale(z);
+    this.zoom = z;
+  }
+
   zoomBy(delta: number) {
     this.wheel += delta;
     if (Math.abs(this.wheel) < 80) return;
+    if (this.wheel > 0 && this.r.scale <= this.minZoom && this.onZoomPast) {
+      this.wheel = 0;
+      this.onZoomPast();
+      return;
+    }
     const z = clamp(this.r.scale + (this.wheel > 0 ? -1 : 1), this.minZoom, this.maxZoom);
     this.wheel = 0;
     if (z !== this.r.scale) {
