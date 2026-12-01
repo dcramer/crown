@@ -9,6 +9,9 @@
  * The Cinderwaste's vents (src/core/Vents.ts): a band of each side stands round the vents on its own half and
  * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it.
  *
+ * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
+ * both halves; lightning strikes beside them, and the fire burns through the wood and those in it.
+ *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
  * road a little way round from each den, and the packs run into them.
  */
@@ -105,4 +108,40 @@ export const wargStage = {
     }
   },
   drive() {},
+};
+
+/** The wooded tile nearest the map's middle on the south-west half with wood all round it. */
+function deepWood(g: Game) {
+  const m = g.map;
+  let best = -1,
+    bd = 1e9;
+  for (let z = 8; z < N - 8; z++)
+    for (let x = 8; x < z; x++) {
+      let n = 0;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) n += m.trees[(z + dz) * N + x + dx];
+      const d = dhypot(x - 128, z - 128);
+      if (n === 25 && d < bd) (bd = d), (best = z * N + x);
+    }
+  return best;
+}
+
+export const fireStage = {
+  setup(g: Game) {
+    const w = deepWood(g);
+    if (w < 0) return;
+    for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) {
+      const x = tc(i % N),
+        z = tc((i / N) | 0);
+      for (let k = 0; k < 4; k++) g.spawnUnit('ranged', 1, 'wild', x + (k - 1.5) * 2, z + 2);
+      for (let k = 0; k < 4; k++) {
+        const p = g.landNear(x + (k - 1.5) * 2, z - 10, 6);
+        if (p) g.spawnUnit('melee', 0, 'crown', p.x, p.z);
+      }
+    }
+  },
+  drive(g: Game) {
+    if (g.frameNo !== 2 * 60) return;
+    const w = deepWood(g);
+    if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
+  },
 };

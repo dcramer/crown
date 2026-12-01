@@ -28,7 +28,8 @@ const LIVEBARK = [0x4c3a28, 0x6a5238, 0x8a6e4c, 0xa88c64];
 const AMBER = [0x6a4a18, 0x986a20, 0xc08c30, 0xe0b048];
 const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
 const WISPR = [0x4e6a3a, 0x7a9a50, 0xa8c878, 0xd4ec9a];
-const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
+// (a step darker than the rider's tan: in one tan, rider and stag ran together)
+const ELKC = [0x2e2419, 0x463828, 0x5e4c38, 0x78644c];
 
 /** A knotted club studded with thorns: raised, mid-swing, struck. */
 const club: [Part, Part, Part] = [

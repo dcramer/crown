@@ -16,6 +16,7 @@ import { Eel } from './Eel';
 import { Shifts } from './Shifts';
 import { Vents } from './Vents';
 import { Wargs } from './Wargs';
+import { Wildfire } from './Wildfire';
 import { Spill } from './Spill';
 
 export class Sites {
@@ -34,6 +35,8 @@ export class Sites {
   vents: Vents | null | undefined;
   /** Hollowcrown's warg run (Wargs.ts); null on a map without a run. */
   wargs: Wargs | null | undefined;
+  /** The Moot's dry woods (Wildfire.ts); null on a map without them. */
+  fire: Wildfire | null | undefined;
   /** The Hearthmouth's pit, spilling at nightfall (Spill.ts); null on a map without one, undefined until the first tick. */
   spill: Spill | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
@@ -71,6 +74,8 @@ export class Sites {
     this.vents?.tick();
     if (this.wargs === undefined) this.wargs = this.g.map.run.length ? new Wargs(this.g) : null;
     this.wargs?.tick();
+    if (this.fire === undefined) this.fire = this.g.map.wildfire ? new Wildfire(this.g) : null;
+    this.fire?.tick();
     if (this.spill === undefined) this.spill = this.g.map.spill ? new Spill(this.g) : null;
     this.spill?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);

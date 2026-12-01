@@ -1512,11 +1512,19 @@ export class PixelTerrain {
   }
 
   fell(tile: number) {
-    this.felled[tile] = 1;
+    this.fellMany([tile]);
+  }
+
+  /** Several trees gone at once (a wood burning): the canopy outline is rebuilt once, not per tree. */
+  fellMany(tiles: number[]) {
+    if (!tiles.length) return;
+    for (const t of tiles) this.felled[t] = 1;
     this.soft.wood = this.softMap((_g, i) => (this.map.trees[i] && !this.felled[i] ? 1 : 0));
-    const tx = tile % N,
-      tz = Math.floor(tile / N);
-    this.touch(tx, tz, tx, tz);
+    for (const t of tiles) {
+      const tx = t % N,
+        tz = Math.floor(t / N);
+      this.touch(tx, tz, tx, tz);
+    }
   }
   hit(_tile: number) {}
 

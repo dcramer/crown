@@ -51,7 +51,7 @@ function png(path, w, h, rgb) {
 /** The walk between the first two halls (octile steps, trees ignored), with the mere open water or frozen. */
 function walk(g, N, frozen) {
   const ok = (i) => (iceSet(g).has(i) ? frozen : g.isLandTile(i % N, (i / N) | 0));
-  const s = g.starts[0], t = g.starts[1];
+  const s = g.starts[0], t = g.starts[g.starts.length >> 1];
   const a = (s.tz + 5) * N + s.tx + 1, b = (t.tz - 2) * N + t.tx + 1;
   const dist = new Float64Array(N * N).fill(Infinity);
   // a bucket queue on tenths of a tile is plenty for a check
