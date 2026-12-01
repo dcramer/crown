@@ -222,5 +222,87 @@ const winter: Tone = (r, g, b, kind) => {
   return [clamp8(r - 2), g, clamp8(b + 5)];
 };
 
+/** Blend two colours. */
+const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+  clamp8(a[0] + (b[0] - a[0]) * t),
+  clamp8(a[1] + (b[1] - a[1]) * t),
+  clamp8(a[2] + (b[2] - a[2]) * t),
+];
+
+/** Stubble by the value of the green it replaces: the fields after the harvest, straw over dun earth. */
+const STUBBLE: [number, number][] = [
+  [30, 0x2e2a1c],
+  [70, 0x5a5232],
+  [100, 0x7a6e40],
+  [125, 0x92844e],
+  [150, 0xa29258],
+  [190, 0xb0a066],
+];
+/** Turned leaves, dark to light: oxblood in the shade, rust, then old gold on the lit side. Muted, never orange. */
+const LEAF: [number, number][] = [
+  [30, 0x2c1a14],
+  [60, 0x4c2a1a],
+  [85, 0x6e3c20],
+  [105, 0x8a5426],
+  [125, 0x9c7032],
+  [160, 0xaa8a44],
+];
+
+/**
+ * Autumn: the Tithefields after the harvest. Grass to stubble and straw, woods turned to rust and oxblood, earth a wetter brown, water a little peatier. Value kept, as winter keeps it.
+ */
+const autumn: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return [clamp8(r * 1.02 + 4), clamp8(g * 0.98), clamp8(b * 0.9)];
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) return along(LEAF, lum + 4);
+  if (green) {
+    const s = along(STUBBLE, lum + 2);
+    // the greener the source, the more of a late green left in the stubble
+    return mix(s, [clamp8(lum * 0.8), clamp8(lum * 0.98), clamp8(lum * 0.62)], Math.max(0, Math.min(0.25, sat - 0.35)));
+  }
+  if (sat > 0.12) return [clamp8(r * 0.96 + 2), clamp8(g * 0.9), clamp8(b * 0.8)];
+  return [clamp8(r + 2), g, clamp8(b - 3)];
+};
+
+/** Ash by the value of the green it replaces: grey-brown, cold in the hollows. */
+const ASH: [number, number][] = [
+  [30, 0x22201e],
+  [70, 0x3e3a36],
+  [100, 0x56504a],
+  [125, 0x6a625a],
+  [150, 0x7a7068],
+  [190, 0x8a8076],
+];
+/** The Hearth's melt, dark crust to the glow at its hottest. Saturated: it is fire (ART-DIRECTION). */
+const MELT: [number, number][] = [
+  [20, 0x1e0c08],
+  [50, 0x4a160c],
+  [80, 0x7c2410],
+  [110, 0xa83c12],
+  [140, 0xd0661c],
+  [180, 0xe89838],
+];
+
+/**
+ * Volcanic: the Hearthmouth, where the Deep Hearth leaks up. Grass to ash, woods burnt to black snags with a
+ * little grey left on them, earth to red cinder, rock to near-black basalt, and its water the Hearth's own melt.
+ */
+const volcanic: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return along(MELT, lum * 1.15);
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) return [clamp8(lum * 0.42 + 6), clamp8(lum * 0.4 + 4), clamp8(lum * 0.4 + 2)];
+  if (green) return along(ASH, lum);
+  if (sat > 0.12) return [clamp8(lum * 0.9 + (r - lum) * 0.9 + 8), clamp8(lum * 0.78 + (g - lum) * 0.3), clamp8(lum * 0.7 + (b - lum) * 0.2)];
+  return [clamp8(r * 0.72), clamp8(g * 0.72), clamp8(b * 0.76)];
+};
+
 /** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
-export const THEMES: Record<Theme, Tone | null> = { forest: null, winter };
+export const THEMES: Record<Theme, Tone | null> = { forest: null, winter, autumn, volcanic };
