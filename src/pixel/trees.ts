@@ -88,9 +88,11 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
       }
       if (best < 0) continue;
       const bz = Math.sqrt(Math.max(0, 1 - bx * bx - by * by));
-      let v = 0.18 + 0.82 * Math.max(0, bx * lx + by * ly + bz * lz);
+      let v = 0.24 + 0.76 * Math.max(0, bx * lx + by * ly + bz * lz);
       // self-shadow toward the bottom of the whole crown, leaf speckle, a dark rim
-      v *= 1 - 0.35 * ((y - cy0) / Math.max(1, cy1 - cy0));
+      v *= 1 - 0.25 * ((y - cy0) / Math.max(1, cy1 - cy0));
+      // a sunlit rim on the clump's upper-left edge, so each crown is picked out from the mass
+      if (best < 0.3 && bx < -0.2 && by < -0.1) v = Math.max(v, 0.92);
       v += (hash2(x >> 1, y, seed + 3) - 0.5) * 0.22;
       if (best < 0.14 * (6 / br)) v = Math.min(v, 0.12);
       lit.set(x, y, step(ramp, Math.max(0, Math.min(1, v)), x, y));
@@ -111,8 +113,10 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
     for (let x = Math.floor(cx - w); x <= Math.ceil(cx + w); x++) {
       const u = (x + 0.5 - cx) / Math.max(1, w);
       if (Math.abs(u) > 1 || (Math.abs(u) > 0.8 && hash2(x, y, seed) < 0.4)) continue;
-      let v = 0.62 - u * 0.42 - tt * 0.28 + (hash2(x, y >> 1, seed + 1) - 0.5) * 0.18;
-      if (Math.abs(u) > 0.86 || tt > 0.9) v = Math.min(v, 0.14);
+      let v = 0.7 - u * 0.42 - tt * 0.26 + (hash2(x, y >> 1, seed + 1) - 0.5) * 0.18;
+      // the sunlit left edge of each tier, then its dark rim
+      if (u < -0.6 && u > -0.86 && tt < 0.8) v = Math.max(v, 0.95);
+      else if (Math.abs(u) > 0.86 || tt > 0.9) v = Math.min(v, 0.14);
       p.set(x, y, step(ramp, Math.max(0, Math.min(1, v)), x, y));
     }
   }
@@ -212,6 +216,11 @@ export function crownStamps(): Stamp[] {
   const p = new Pix(W, H);
   conifer(p, AX, 4, AY - 2, 9, CANOPY.conifer, 71);
   out.push(p);
+  // [4..6]: the odd crown of another green, olive and rust broadleaf and an olive pine
+  out.push(broadleaf(1, CANOPY.olive, { trunk: false, shadow: false }), broadleaf(2, CANOPY.autumn, { trunk: false, shadow: false }));
+  const q = new Pix(W, H);
+  conifer(q, AX, 5, AY - 2, 8, CANOPY.olivePine, 73);
+  out.push(q);
   crowns = out.map((pix) => ({ pix, ax: AX, ay: AY }));
   return crowns;
 }
