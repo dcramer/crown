@@ -16,6 +16,7 @@ import { Eel } from './Eel';
 import { Shifts } from './Shifts';
 import { Vents } from './Vents';
 import { Wargs } from './Wargs';
+import { Wildfire } from './Wildfire';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -33,6 +34,8 @@ export class Sites {
   vents: Vents | null | undefined;
   /** Hollowcrown's warg run (Wargs.ts); null on a map without a run. */
   wargs: Wargs | null | undefined;
+  /** The Moot's dry woods (Wildfire.ts); null on a map without them. */
+  fire: Wildfire | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
@@ -68,6 +71,8 @@ export class Sites {
     this.vents?.tick();
     if (this.wargs === undefined) this.wargs = this.g.map.run.length ? new Wargs(this.g) : null;
     this.wargs?.tick();
+    if (this.fire === undefined) this.fire = this.g.map.wildfire ? new Wildfire(this.g) : null;
+    this.fire?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 

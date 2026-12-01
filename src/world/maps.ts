@@ -14,8 +14,9 @@ import { generateWinterfold } from './winterfold';
 import { generateDrownedMarch } from './drownedmarch';
 import { generateCinderwaste } from './cinderwaste';
 import { generateHollowcrown } from './hollowcrown';
+import { generateMoot } from './moot';
 
-export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring';
+export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'moot';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
 export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland';
 
@@ -89,6 +90,16 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'forest',
     generate: (map, seed, sides, layout) => generateRealm(map, seed, sides, layout),
+  },
+  {
+    id: 'moot',
+    name: 'The Moot',
+    blurb: 'Two against two on an open field round the Moot Hill: allies share a back pocket, and the dry woods catch fire.',
+    min: 4,
+    max: 4,
+    sides: 2,
+    theme: 'forest',
+    generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },
 ];
 

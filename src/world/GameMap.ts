@@ -89,6 +89,8 @@ export class GameMap {
   readonly vents: { tx: number; tz: number }[] = [];
   /** A road a warg pack runs laps of (src/core/Wargs.ts), a closed loop of tiles. Empty on most maps. */
   readonly run: { tx: number; tz: number }[] = [];
+  /** Lightning sets the woods alight now and then (src/core/Wildfire.ts). */
+  wildfire = false;
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */
