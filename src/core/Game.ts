@@ -29,6 +29,8 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
+import { LANTERN_GLOW, lanternLit } from './Lionguard';
+import { NIGHT_SPOTTED, bloodBack } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -91,6 +93,8 @@ export interface HudLike {
   /** `watch`: the match goes on without this player, who may stay and watch it. */
   showEnd(won: boolean, watch?: boolean): void;
   update(dt: number): void;
+  /** A side pinged the map (a `ping` command): presentation only, never read back by the sim. */
+  ping?(team: Team, x: number, z: number): void;
 }
 
 export class Game {
@@ -501,13 +505,15 @@ export class Game {
     if (this.allied(u.team, team)) return true;
     const hid = u.concealed;
     if (!u.def.stealth && !hid) return true;
+    // under the trees a foe must all but tread on you; in the dark, only come close
+    const near = (u.inWoods ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
-      // someone in the woods is found by a foe who walks right up to them
-      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) return true;
+      // someone hiding is found by a foe who walks up to them
+      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
   }
@@ -671,12 +677,15 @@ export class Game {
     return (e instanceof Unit && !!e.def.monster) || (e instanceof Building && !!e.def.monster);
   }
 
-  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean): Entity | null {
+  /** `lit`: how far a foe's lantern is noticed after dark (a soldier's full daytime sight); defaults to `range`. */
+  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
+    // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
+    const shooter = !(a instanceof Unit) || a.def.range > 1;
     const x = a.pos.x,
       z = a.pos.z;
-    for (const e of this.spatial.query(x, z, range + 6)) {
+    for (const e of this.spatial.query(x, z, Math.max(range, lit) + 6)) {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
       if (this.allied(e.team, a.team) || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
@@ -684,16 +693,16 @@ export class Game {
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
       const d = e.distTo(x, z);
-      if (d > range) continue;
+      if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
-      // threats first: whoever is fighting this side, then archers and casters, before the nearest body
+      // threats first: whoever is fighting this side, before the nearest body
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit) {
         const armed = e.def.basic + e.def.piercing > 0;
         if (e.target && !e.target.dead && this.allied(e.target.team, a.team)) s -= 2 * TILE;
-        if ((armed && e.def.range > 1) || e.maxMana) s -= 1.5 * TILE;
+        if (shooter && ((armed && e.def.range > 1) || e.maxMana)) s -= 1.5 * TILE;
         else if (!armed) s += 4;
       }
       if (s < bs) {
@@ -766,6 +775,7 @@ export class Game {
       }
       if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
     }
+    bloodBack(e, killer);
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     if (e instanceof Building) powerChanged(this, e);
@@ -1057,10 +1067,13 @@ export class Game {
     }
     vis.fill(0);
     for (const e of this.entities) {
-      if (e.team !== team || e.dead) continue;
+      // a foe's lantern shows where it walks
+      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
+      if (!glow && (e.team !== team || e.dead)) continue;
       if (e instanceof Unit && e.hidden) continue;
+      const r = glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, (e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5) + 0.55), this.eyeLevel(e));
+      this.seeAround(vis, e.pos.x, e.pos.z, glow ? r + 0.55 : this.rime.sightCap(e, r + 0.55), glow ? 2 : this.eyeLevel(e));
     }
     for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55, 2);
   }
@@ -1105,10 +1118,11 @@ export class Game {
   private visionSources(team: Team) {
     const out: { x: number; z: number; r: number; lv?: number }[] = [];
     for (const e of this.entities) {
-      if (!this.allied(e.team, team) || e.dead) continue;
+      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
+      if (!glow && (!this.allied(e.team, team) || e.dead)) continue;
       if (e instanceof Unit && e.hidden) continue;
-      // at night units see less; buildings keep their torches lit
-      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5, lv: this.eyeLevel(e) });
+      // at night units see less; buildings keep their torches lit; a foe's lantern gives it away
+      out.push({ x: e.pos.x, z: e.pos.z, r: glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5, lv: glow ? 2 : this.eyeLevel(e) });
     }
     for (const s of this.sites.sights) if (this.allied(s.team, this.localTeam)) out.push(s);
     return out;
@@ -1150,6 +1164,7 @@ export class Game {
   frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
+    this.fx.night(this);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
     this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes

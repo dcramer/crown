@@ -107,6 +107,7 @@ export abstract class Entity {
   setSelected(s: boolean) {
     this.selected = s;
     this.ring.visible = s && !this.dead;
+    this.model.setSelected?.(s);
     if (s && this.kind === 'unit') this.ring.geometry = unitRingGeometry();
   }
 

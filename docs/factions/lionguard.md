@@ -1,6 +1,6 @@
 # The Lionguard (`crown`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) is being built, and stages 2–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) is built, and stages 2–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day, hp and the Mangonel's reach, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A wall of steel that wins by day and builds better than anyone.**
 
@@ -37,8 +37,8 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Core mechanics
 
-1. **Sun's Watch.** In full day, Lionguard units have +1 armour (`src/core/Lionguard.ts`).
-2. **Lanterns.** At night they keep 85% of their sight (others 60%), but every foe sees a 1.5-tile glow around each Lionguard soldier after dark. They can't sneak. This lives in the sim's per-side vision.
+1. **Sun's Watch.** In full day, Halberdiers and Knights have +1 armour (`src/core/Lionguard.ts`).
+2. **Lanterns.** At night they keep 85% of their sight (others 60%), but they carry light. After dark every foe sees a 1.5-tile glow around each Lionguard soldier, and notices them from its full daytime sight rather than its shortened night sight. They can't sneak. Both live in the sim (per-side vision and target acquisition), so the AI pays the price too.
 3. **Engineering.** Only they keep the tower line (Watchtower → Bow Tower / Bombard Tower). Stone Walls have 1.5× hp, and Serfs repair 50% faster (stage 2).
 
 **Economy:** the shared flow economy (works, wells, villages, tribute). **Night:** their weak hours. **Magic:** magi (Ashby's Fire, Frostfall, Shepherding) and paladins (Sun's Mercy). **Map twists:** they take and hold villages and bridges.
@@ -48,10 +48,10 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Serf | Builds, repairs (faster, stage 2), staffs works and wells. |
-| `melee` | Halberdier | The line: 70 hp, armour 3, slower, 500 gold. |
-| `ranged` | Longbowman → Wick Ranger | Range 5, the longest bow in the Vale. |
-| `cavalry` | Knight → Paladin | 100 hp, armour 5, 700 gold. Paladins cast Sun's Mercy. |
-| `siege` | Mangonel | Range 9. |
+| `melee` | Halberdier | The line: 70 hp, slower (1.3). |
+| `ranged` | Longbowman → Wick Ranger | Shared stats; Wick Rangers add +1 range. |
+| `cavalry` | Knight → Paladin | 100 hp, slower (1.95). Paladins cast Sun's Mercy. |
+| `siege` | Mangonel | Range 9, slower. |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
 | new | **Herald** (stage 4) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. |
@@ -70,7 +70,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Counters and weaknesses
 
-- **Night raids:** their lanterns give them away. Tuskborn hide until 3 tiles off.
+- **Night raids:** their lanterns give them away. Tuskborn hide until 2.5 tiles off.
 - **Slow, expensive armies** lose a war of attrition.
 - **The Colossus** is announced to every side when its stone is laid, the scaffold is fragile, it is too heavy for bridges, and its fists can't hit fliers.
 - **The Lion Knight** falls to massed arrows and towers.
