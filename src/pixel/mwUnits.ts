@@ -372,7 +372,8 @@ function mountFallen(src: Pix, seat: number, pool: boolean): Pix {
 
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
-  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' }, { action: 'sit', n: 1 });
+  // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
+  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -390,7 +391,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
         else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
         else if (s.action === 'attack') {
-          const p = figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o);
+          // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
+          const p = figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
           row.push(fx(swing && i === 2 ? smear(p, view) : p));
         }
         else {
