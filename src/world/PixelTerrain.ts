@@ -894,7 +894,16 @@ export class PixelTerrain {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
           // outcrop reads as a jumble rather than rows of identical stones
           const hr = hash2(sx, sz, 61);
-          if (hr < 0.5) {
+          // foothills: next to the massif, now and then a low crag so the range rises out of them
+          // (jittered well off the tile grid, so the range's edge is ragged, not a ruled line)
+          if (!(sx & 1) && !(sz & 1) && this.rockDist[i] > 0.9 && hash2(tx, tz, 66) < 0.55) {
+            const C = cragStamps().crags;
+            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 16), tz * TPX + 10 + Math.floor(hash2(tx, tz, 70) * 12), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
+            continue;
+          }
+          // boulders gather in clusters with open scree between (an even ring of them read as a row)
+          const cluster = this.noise(this.noiseB, sx * 9 + 400, sz * 9);
+          if (hr < 0.08 + Math.max(0, cluster - 0.45) * 1.1) {
             const jx = Math.floor((hash2(sx, sz, 62) - 0.5) * 8),
               jy = Math.floor((hash2(sx, sz, 63) - 0.5) * 5);
             const bx = sx * 8 + 4 + jx,
