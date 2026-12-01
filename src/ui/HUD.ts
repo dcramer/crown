@@ -566,7 +566,7 @@ export class HUD {
       const g = m.ground[i];
       // sample the painted map so the minimap matches the world's colours
       let col = grade(...this.game.terrain.tileColor(i % N, Math.floor(i / N)));
-      // woods in the terrain's muted olive (see terrainGrade in PixelTerrain.ts)
+      // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts)
       if (m.trees[i]) col = grade(70, 104, 56);
       void g;
       const v = 1;
