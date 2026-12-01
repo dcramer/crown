@@ -1628,7 +1628,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Mouth's Hand down over a spire.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
-      farm: 'The Mouth feeds four through it.',
+      farm: 'The Mouth keeps four more of them going through it.',
     };
     if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
     return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
