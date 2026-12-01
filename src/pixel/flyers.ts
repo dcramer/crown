@@ -335,7 +335,15 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   }
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
-  if (f === 'coin') PATCHES.forEach((c, i) => p.set(cx - 2 + i * 2, cy + (back ? 0 : 2), c));
+  if (f === 'coin') {
+    PATCHES.forEach((c, i) => p.set(cx - 2 + i * 2, cy + (back ? 0 : 2), c));
+    // saddlebags slung either flank, the hired beast's own outline (with the Ember Drake's leather wings and
+    // nothing else, the two drakes differed only in colour)
+    for (const s of [-1, 1]) {
+      p.rect(cx + s * 5 - 1, cy + 2, 3, 4, 0x6a5030);
+      p.rect(cx + s * 5 - 1, cy + 2, 3, 1, 0x8a6a3a);
+    }
+  }
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
   p.rect(cx - 1, cy - (back ? 7 : 6), 3, 2, R.steel[1]);
   p.set(cx - 1, cy - (back ? 7 : 6), R.steel[3]);

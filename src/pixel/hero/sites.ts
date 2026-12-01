@@ -8,7 +8,7 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
-import { goldMine, orePile, TIMBER } from './neutral';
+import { goldMine, orePile, TIMBER, type Vein } from './neutral';
 
 const IRON = [0x26282c, 0x44474c, 0x6c7076];
 
@@ -216,9 +216,9 @@ function leyWell(p: Pix, F: number) {
  * winding wheel turning a cable down the shaft, rails out of the mouth to an ore cart heaped with
  * gold, and the owner's banner planted on the shoulder.
  */
-function mineWorks(p: Pix, F: number, S: number) {
+function mineWorks(p: Pix, F: number, S: number, vein: Vein = 'rich') {
   const base = new Pix(S, S + 18);
-  goldMine(base, 18, S, true);
+  goldMine(base, 18, S, true, vein);
   p.blit(base, 0, F - 18);
   const T = TIMBER,
     y0 = F - 18; // the mine's own canvas top
@@ -283,7 +283,8 @@ function mineWorks(p: Pix, F: number, S: number) {
   // the ore cart on the siding: an iron-banded tub heaped with gold, on two small wheels
   const cx = 33,
     cy = F + 32;
-  orePile(p, cx + 6, cy + 2, 6, 4, 9);
+  if (vein === 'rich') orePile(p, cx + 6, cy + 2, 6, 4, 9);
+  else if (vein === 'thin') orePile(p, cx + 6, cy + 2, 3, 2, 9);
   layer(p, (q) => {
     q.poly(
       [
@@ -466,6 +467,13 @@ function bridgePost(p: Pix, F: number) {
     q.rect(11, F - 7, 2, 2, 0xffd860);
     q.rect(11, F - 9, 3, 1, G3);
   });
+}
+
+/** The mine works over a vein in a given state (the `thin` and `spent` stages). */
+export function mineWorksVein(vein: Vein): Pix {
+  const p = new Pix(48, 48 + 30);
+  mineWorks(p, 30, 48, vein);
+  return p;
 }
 
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {

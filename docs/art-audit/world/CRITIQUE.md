@@ -223,6 +223,34 @@ Scores: trees 3, tents 3.5, limestone 3.5, Tuskborn hall 3, briar ward 2, Liongu
    lollipops.
 7. **The Rimebound's pale snow ring** reads as a selection halo.
 
+## Batch 3: depleted mines, then the batch 2 review's leftovers
+
+### 8. A gold vein running thin and worked out (`hero/neutral.ts`, `hero/sites.ts`, `mwBuildings.ts`)
+
+Mines now run dry (a user decision; the rule belongs to the gold-mines-run-dry session). The mine
+and the mine works each gain two sprite stages (`vein-stages.png`):
+
+- **thin:** one seam left, the mouth's glow sunk low and dim, a few lumps at the far end, a light
+  cart;
+- **spent:** the seams cut out to dark scars, the lintel dropped onto a cracked post, the mouth
+  choked with fallen props and rubble, the lamp out, a grey spoil heap, an empty cart.
+
+The hook is `veinStage(gold, start)` (thin at a quarter, spent at zero), called from view code by
+the rule's session. The cast shadow and the HUD portrait now use the `built` cell rather than the
+sheet's last.
+
+### 9. Buildings (`halls-b3-*`, `b3-ingame-*`)
+
+1. **Stone had no shaded side.** Weathering now lights every stone or plaster mass down its left
+   edge and shades its right-hand corner two pixels deep, so towers and walls show the light.
+2. **The Tuskborn's team ridge** followed each dome's curved top and broke into dashes, like
+   stitching. Hide roofs now keep a solid team band at the eave instead.
+3. **The briar ward** was barely twice a soldier's height. It now stands as tall as the other
+   peoples' towers, with its ribbon hung from a thorn.
+4. **The Thornwild lodge's tree** floated over its roof. It now has a stretch of trunk.
+5. **The heart oak's low lobes** sat on straight boughs like lollipops. They now overlap the crown.
+6. **The Rimebound's pale ring** is the frost overlay, a game mechanic, not building art. Left.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded

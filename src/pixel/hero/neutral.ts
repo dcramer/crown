@@ -178,6 +178,22 @@ function seam(p: Pix, pts: [number, number][]) {
   pts.forEach(([x, y], i) => ore(p, x - 1, y - 1, i === 0 || i === pts.length - 1));
 }
 
+/** Where a seam was cut out: a dark gouge along the polyline, chipped pale at its lip. */
+function scar(p: Pix, pts: [number, number][]) {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i],
+      [x1, y1] = pts[i + 1];
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n),
+        y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (!isRock(p, x, y)) continue;
+      p.set(x, y, ROCK[0]);
+      if (isRock(p, x, y - 1)) p.set(x, y - 1, ROCK[4]);
+    }
+  }
+}
+
 /** A heap of ore on the ground: nuggets piled into a mound, lit on the upper left. */
 export function orePile(p: Pix, cx: number, by: number, hw: number, h: number, seed: number) {
   layer(p, (q) =>
@@ -253,8 +269,13 @@ export const MINE_ROCK = (F: number): Boulder[] => [
  * showing through the stone, a trodden apron and scree at its foot. `worked` leaves the apron
  * clear for the mine works' rails and cart.
  */
-export function goldMine(p: Pix, F: number, S: number, worked = false) {
+/** How much is left in a vein: rich, running thin, or worked out. */
+export type Vein = 'rich' | 'thin' | 'spent';
+
+export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich') {
   void S;
+  const spent = vein === 'spent',
+    thin = vein === 'thin';
   // trodden apron and ruts at the mouth (no ink: it is ground)
   p.ellipse(24, F + 42, 16, 5, (x, y) => {
     const v = hash2(x, y, 4);
@@ -269,9 +290,14 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
 
   // ore showing through the stone: a seam running down the crag to the mouth, and pockets beside it
   // (single pockets spread evenly over the face read as rivets: the gold runs in seams)
-  seam(p, [[30, F - 14], [26, F - 8], [22, F - 4], [19, F + 2]]);
-  seam(p, [[5, F + 6], [9, F + 10], [12, F + 15]]);
-  seam(p, [[42, F + 8], [38, F + 12], [36, F + 16]]);
+  const seams: [number, number][][] = [
+    [[30, F - 14], [26, F - 8], [22, F - 4], [19, F + 2]],
+    [[5, F + 6], [9, F + 10], [12, F + 15]],
+    [[42, F + 8], [38, F + 12], [36, F + 16]],
+  ];
+  // a thin vein keeps one seam; a spent one shows only the scars where the seams were cut out
+  if (spent) for (const sm of seams) scar(p, sm);
+  else seams.forEach((sm, i) => (thin && i > 0 ? scar(p, sm) : seam(p, sm)));
   // the mouth: a dark adit cut into the heap, the light of the gold deep inside
   const mx = 17,
     my = F + 17,
@@ -283,7 +309,9 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
       // the far end is a warm glow low down, ringed by darkness
       const dx = Math.abs(x + 0.5 - (mx + mw / 2)) / (mw / 2);
       const g = t - dx * 0.35 + (hash2(x, y, 11) - 0.5) * 0.12;
-      p.set(x, y, g > 0.86 ? ORE[1] : g > 0.72 ? ORE[0] : g > 0.58 ? 0x3a2410 : g > 0.44 ? 0x24170c : VOID);
+      // (thin: the glow sinks lower and dimmer; spent: no light at all)
+      const k = spent ? -1 : thin ? g - 0.14 : g;
+      p.set(x, y, k > 0.86 ? ORE[1] : k > 0.72 ? ORE[0] : k > 0.58 ? 0x3a2410 : k > 0.44 ? 0x24170c : VOID);
     }
   // the receding props of the gallery, lit from below
   layer(
@@ -299,26 +327,45 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
     p.set(mx + 3, y, ORE[0]);
     p.set(mx + mw - 4, y, ORE[0]);
   }
-  // gold heaped at the far end, and the lamp that lights it
-  for (const [x, y, c] of [[mx + 5, my + mh - 3, ORE[2]], [mx + 6, my + mh - 4, ORE[3]], [mx + 7, my + mh - 3, ORE[2]], [mx + 8, my + mh - 3, ORE[1]], [mx + 7, my + mh - 5, ORE[4]], [mx + 9, my + mh - 2, ORE[2]]] as const)
-    p.set(x, y, c);
-  p.set(mx + 8, my + 9, 0xe0a048);
-  p.set(mx + 8, my + 10, 0xfff0b0);
+  // gold heaped at the far end (a few lumps when thin), and the lamp that lights it
+  if (!spent) {
+    for (const [x, y, c] of [[mx + 5, my + mh - 3, ORE[2]], [mx + 6, my + mh - 4, ORE[3]], [mx + 7, my + mh - 3, ORE[2]], [mx + 8, my + mh - 3, ORE[1]], [mx + 7, my + mh - 5, ORE[4]], [mx + 9, my + mh - 2, ORE[2]]] as const)
+      if (!thin || x < mx + 7) p.set(x, y, c);
+    p.set(mx + 8, my + 9, 0xe0a048);
+    p.set(mx + 8, my + 10, 0xfff0b0);
+  }
 
   // the portal: two heavy posts and a lintel of logs, cut ends showing
   layer(p, (q) => {
     post(q, mx - 3, my - 1, 4, mh + 1);
     post(q, mx + mw - 1, my - 1, 4, mh + 1);
   });
-  layer(p, (q) => {
-    post(q, mx - 5, my - 5, mw + 10, 5);
-  });
-  logEnd(p, mx - 4, my - 4);
-  logEnd(p, mx + mw + 2, my - 4);
+  if (spent) {
+    // the lintel has dropped at its right end onto a cracked post, the mouth half choked with
+    // fallen props and spoil
+    layer(p, (q) => {
+      for (let i = 0; i < mw + 10; i++) {
+        const y = my - 5 + Math.round((i / (mw + 9)) * 7);
+        q.rect(mx - 5 + i, y, 1, 4, i % 4 === 0 ? TIMBER[1] : TIMBER[2]);
+        q.set(mx - 5 + i, y, TIMBER[3]);
+      }
+    });
+    layer(p, (q) => {
+      q.line(mx + 2, my + mh - 2, mx + mw - 3, my + mh - 9, TIMBER[2]);
+      q.line(mx + 4, my + mh - 8, mx + mw - 2, my + mh - 3, TIMBER[1]);
+    });
+    rockHeap(p, [[mx + 4, my + mh - 3, 5, 4, 51], [mx + mw - 4, my + mh - 2, 5, 3.5, 52], [mx + 7, my + mh - 6, 3, 2.5, 56]], 0.2);
+  } else {
+    layer(p, (q) => {
+      post(q, mx - 5, my - 5, mw + 10, 5);
+    });
+    logEnd(p, mx - 4, my - 4);
+    logEnd(p, mx + mw + 2, my - 4);
+  }
   // the posts' inner faces in shadow, so the frame has depth
-  p.rect(mx, my, 1, mh, TIMBER[0]);
-  p.rect(mx + mw - 1, my, 1, mh, TIMBER[0]);
-  p.rect(mx, my, mw, 1, TIMBER[0]);
+  p.rect(mx, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);
+  p.rect(mx + mw - 1, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);
+  if (!spent) p.rect(mx, my, mw, 1, TIMBER[0]);
   // iron spikes in the lintel
   p.set(mx - 1, my - 3, IRON[2]);
   p.set(mx + mw, my - 3, IRON[2]);
@@ -326,18 +373,24 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
   // a lantern hung from the lintel's left end
   const lx = mx - 3,
     ly = my;
+  // (spent: the lamp is out)
   layer(p, (q) => {
     q.rect(lx, ly + 1, 3, 1, IRON[1]);
-    q.rect(lx, ly + 2, 3, 3, 0xe0a048);
+    q.rect(lx, ly + 2, 3, 3, spent ? IRON[0] : 0xe0a048);
     q.rect(lx, ly + 5, 3, 1, IRON[1]);
   });
-  p.set(lx + 1, ly + 3, 0xfff0b0);
+  if (!spent) p.set(lx + 1, ly + 3, 0xfff0b0);
   p.set(lx, ly, INK);
 
   // scree at the foot of the heap
   for (const [x, y, w] of [[2, F + 42, 3], [6, F + 44, 2], [43, F + 42, 3], [40, F + 45, 2], [14, F + 45, 2]] as const) scree(p, x, y, w);
 
-  if (worked) return;
+  if (spent) {
+    // spoil: a grey heap of waste rock tipped out on the apron, nothing worth carrying in it
+    rockHeap(p, [[36, F + 43, 6, 3, 53], [31, F + 44, 4, 2, 54], [40, F + 45, 3, 2, 55]], -0.05);
+    return;
+  }
+  if (worked || thin) return;
   // spilled ore by the mouth, shadowed on the apron, and a pick left in the rock
   p.rect(33, F + 45, 9, 1, EARTH[0]);
   orePile(p, 36, F + 45, 4, 3, 12);
@@ -346,6 +399,13 @@ export function goldMine(p: Pix, F: number, S: number, worked = false) {
     q.rect(12, F + 38, 4, 1, IRON[2]);
     q.set(11, F + 39, IRON[1]);
   });
+}
+
+/** The gold mine drawn for a vein in a given state (the `thin` and `spent` stages). */
+export function goldMineVein(vein: Vein): Pix {
+  const p = new Pix(48, 48 + 18);
+  goldMine(p, 18, 48, false, vein);
+  return p;
 }
 
 export const NEUTRAL_HERO: Partial<Record<BuildingKey, Hero>> = {

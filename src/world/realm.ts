@@ -23,7 +23,8 @@ type P = [number, number];
  */
 export function generateRealm(map: GameMap, seed: number, n: number, layout = 0) {
   const M = N - 1;
-  const C = M / 2;
+  // the turn's centre: tile x spans [x, x + 1), so the half turn takes x to N - x for a point, M - x for a tile index
+  const C = N / 2;
   const rng = mulberry32(seed * 31 + n);
   const nA = createNoise2D(rng),
     nB = createNoise2D(rng),
@@ -43,8 +44,8 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
   const angleOf = (k: number) => a0 + k * sector;
   /** Noise every sector sees alike: sampled at the point's angle folded into half a sector. */
   const sym = (noise: (x: number, y: number) => number, x: number, z: number, f: number) => {
-    const dx = x - C,
-      dz = z - C;
+    const dx = x + 0.5 - C,
+      dz = z + 0.5 - C;
     const r = dhypot(dx, dz);
     let a = (((datan2(dz, dx) - a0) % sector) + sector) % sector;
     if (a > sector / 2) a = sector - a;
@@ -184,7 +185,12 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const w = dsin(t * Math.PI) * 2;
-        stampRoad(ax + (bx - ax) * t + nC(t * 2.5 + s * 7, 1.3) * w, az + (bz - az) * t + nC(1.3, t * 2.5 + s * 7) * w);
+        // the wander turns with the sector, so every hall's road wanders alike
+        const ox = nC(t * 2.5 + s * 7, 1.3) * w,
+          oz = nC(1.3, t * 2.5 + s * 7) * w;
+        const c = dcos(k * sector),
+          sn = dsin(k * sector);
+        stampRoad(ax + (bx - ax) * t + ox * c - oz * sn, az + (bz - az) * t + ox * sn + oz * c);
       }
     }
   }
@@ -194,12 +200,11 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
     for (let x = 0; x < N; x++) {
       const i = at(x, z);
       if (ground[i] !== Ground.Grass) continue;
-      const edge = Math.min(x, z, M - x, M - z);
       const r = dhypot(x + 0.5 - C, z + 0.5 - C);
-      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x + 40, z, 0.16) * 0.3 - 0.05;
-      d += clamp(1 - edge / 8, 0, 1) * 0.8;
-      // the corners beyond the ring are deep forest
-      d += clamp((r - 122) / 10, 0, 1) * 0.6;
+      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x, z, 0.17) * 0.3 - 0.05;
+      // beyond the ring it's deep forest, by distance from the middle alone, so a hall facing an edge and one facing
+      // a corner have the same woods at their backs (the whole border lies past it)
+      d += clamp((r - 120) / 7, 0, 1) * 1.1;
       if (clearings.some((c) => dhypot(x + 0.5 - c.x, z + 0.5 - c.z) < c.r)) continue;
       if (d > 0.14) trees[i] = 1;
     }

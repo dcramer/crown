@@ -245,12 +245,12 @@ const G: Record<string, string> = {
 const baked = new Map<string, string>();
 
 /** Turn the painted SVG glyphs into 64px pixel art (posterized, graded, ink-outlined), the icon box's own size. */
-export async function bakeGlyphs(): Promise<void> {
-  const jobs: Promise<void>[] = [];
+export async function bakeGlyphs(gently = false): Promise<void> {
+  const jobs: (() => Promise<void>)[] = [];
   for (const name of Object.keys(G))
     for (const level of [0, 1, 2, 3])
       jobs.push(
-        new Promise<void>((res) => {
+        () => new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
             // baked at the icon box's full 64px: the HUD runs a pixel scale finer than the world
@@ -292,7 +292,9 @@ export async function bakeGlyphs(): Promise<void> {
           img.src = svgGlyph(name, level || undefined);
         }),
       );
-  await Promise.all(jobs);
+  // gently, one at a time (behind the title): all at once, their SVGs rasterise in one long task that stalls a frame
+  if (gently) for (const job of jobs) await job();
+  else await Promise.all(jobs.map((job) => job()));
 }
 
 export function glyph(name: string, level?: number): string {
