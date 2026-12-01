@@ -640,7 +640,9 @@ export class Game {
       const b = e;
       this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
     }
-    if (e.team !== NEUTRAL) {
+    // summoned things (woken trees) and thickets come and go: they are no one's losses or kills
+    const fleeting = (e instanceof Unit && !!e.def.lifetime) || (e instanceof Building && e.key === 'thicket');
+    if (e.team !== NEUTRAL && !fleeting) {
       const p = this.players[e.team];
       if (e instanceof Building) p.stats.buildingsLost++;
       else p.stats.unitsLost++;
