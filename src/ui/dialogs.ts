@@ -49,20 +49,31 @@ function modal(inner: string, cls = '') {
 
 let settingsOpen: (() => void) | null = null;
 
-/** The chrome's size follows the setting (style.css scales the HUD by --ui-scale). */
-const scaleUi = () => document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale));
-scaleUi();
-onSettings(scaleUi);
+/**
+ * The chrome's size as drawn (style.css zooms the HUD by --ui-scale): the setting, held down so the
+ * console always lays out at least 1280 px wide, or its centre panel crowds and overlaps.
+ */
+let drawnScale = 1;
+export const uiScale = () => drawnScale;
+const scaleUi = () => {
+  drawnScale = Math.max(UI_SIZES[0], Math.min(settings.uiScale, window.innerWidth / 1280));
+  document.documentElement.style.setProperty('--ui-scale', String(drawnScale));
+};
 
 /** The palette is fixed at load (pixel/palette.ts), so the dialog says when a change waits for the next one. */
 const cbAtLoad = settings.colourBlind;
+/** The frame art is pixel art: 100% and 150% land its pixels whole; 85% and 125% soften it a little. */
+const UI_SIZES = [0.85, 1, 1.25, 1.5];
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+scaleUi();
+onSettings(scaleUi);
+window.addEventListener('resize', scaleUi);
 
 /** Settings: sound, camera, the interface and the keys, saved between visits. One at a time. */
 export function openSettings(onClose?: () => void) {
   if (settingsOpen) return;
-  const slider = (k: keyof Settings, label: string, max = 1, step = 0.05, min = 0) =>
-    `<label class="set-row"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" data-k="${k}" value="${settings[k]}"/><b data-v="${k}"></b></label>`;
+  const slider = (k: keyof Settings, label: string, max = 1, step = 0.05) =>
+    `<label class="set-row"><span>${label}</span><input type="range" min="0" max="${max}" step="${step}" data-k="${k}" value="${settings[k]}"/><b data-v="${k}"></b></label>`;
   const check = (k: keyof Settings, label: string) => `<label class="set-row check"><span>${label}</span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}/></label>`;
   const choice = (name: string, label: string, opts: [string, string][], on: string) =>
     `<div class="set-row choice"><span>${label}</span><div class="seg" data-seg="${name}">${opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div></div>`;
@@ -80,7 +91,8 @@ export function openSettings(onClose?: () => void) {
       ${check('edgeScroll', 'Scroll at the screen edge')}
     </div>
     <div class="set-group"><h3>Interface</h3>
-      ${slider('uiScale', 'Interface size', 1.3, 0.05, 0.8)}
+      ${choice('uiScale', 'Interface size', UI_SIZES.map((v) => [String(v), pct(v)]), String(UI_SIZES.reduce((a, b) => (Math.abs(b - settings.uiScale) < Math.abs(a - settings.uiScale) ? b : a))))}
+      <p class="set-note size-note hidden"></p>
       ${choice('healthBars', 'Health bars', [['selected', 'Selected'], ['damaged', 'Wounded'], ['always', 'Always']], settings.healthBars)}
       ${check('colourBlind', 'Colour-blind side colours')}
       <p class="set-note cb-note${settings.colourBlind === cbAtLoad ? ' hidden' : ''}">Side colours change the next time Crown loads.</p>
@@ -125,6 +137,16 @@ export function openSettings(onClose?: () => void) {
       };
     });
   seg('healthBars', (v) => setSetting('healthBars', v as Settings['healthBars']));
+  const sizeNote = () => {
+    const n = el.querySelector<HTMLElement>('.size-note')!;
+    n.textContent = `Held at ${pct(uiScale())} on a screen this narrow.`;
+    n.classList.toggle('hidden', uiScale() >= settings.uiScale - 0.001);
+  };
+  sizeNote();
+  seg('uiScale', (v) => {
+    setSetting('uiScale', Number(v));
+    sizeNote();
+  });
   seg('grid', (v) => {
     setGridKeys(v === 'grid');
     drawKeys();
