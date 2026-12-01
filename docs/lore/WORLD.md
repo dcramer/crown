@@ -348,7 +348,9 @@ had a council of wells, and they were very, very good at plumbing.
 
 ### The Sundering (about six hundred years ago)
 
-Under the middle of the Vale ran the greatest ley crossing in the known world. The last
+Under the middle of the Vale ran the greatest ley crossing in the known world. The Wellwrights
+called it **the Crown**, because a dozen lines met there like the points of one. It is still there,
+under the river, and it is what the game is named for: whoever holds the Vale wears the Crown. The last
 Wellwright council, the story goes, decided to stop drawing it off and **drink it all**: to burn
 the whole pool at once and make themselves into gods. (The Lionguard tell this as a lesson in
 pride. The Tuskborn tell it as a lesson in sharing. The Thornwild don't tell it; they were there.)
