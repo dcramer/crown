@@ -9,11 +9,14 @@ export class FogOfWar {
   readonly visible = new Float32Array(N * N);
   readonly explored = new Uint8Array(N * N);
   revealAll = false;
+
+  /** `levels` is the map's sight level per tile (GameMap.sightLevel): a source sees no tile above its own level. */
+  constructor(private readonly levels: Uint8Array) {}
   /** Bumped by every update(), so the view (src/render/FogView.ts) knows when to redraw. */
   version = 0;
 
   /** The sim's half: what each tile shows now and what has ever been seen. Cheap enough for every sight tick. */
-  update(sources: { x: number; z: number; r: number }[]) {
+  update(sources: { x: number; z: number; r: number; lv?: number }[]) {
     const vis = this.visible;
     // everything seen (spectating, the balance sim): the sources can't change the result
     if (this.revealAll) {
@@ -23,10 +26,12 @@ export class FogOfWar {
       return;
     }
     vis.fill(0);
+    const levels = this.levels;
     for (const s of sources) {
       const cx = s.x / TILE,
         cz = s.z / TILE,
-        r = s.r;
+        r = s.r,
+        lv = s.lv ?? 2;
       const x0 = Math.max(0, Math.floor(cx - r - 1)),
         x1 = Math.min(N - 1, Math.ceil(cx + r + 1));
       const z0 = Math.max(0, Math.floor(cz - r - 1)),
@@ -37,10 +42,10 @@ export class FogOfWar {
         for (let x = x0; x <= x1; x++) {
           const ex = x + 0.5 - cx,
             ez = z + 0.5 - cz;
-          if (ex * ex + ez * ez > far) continue;
+          const i = z * N + x;
+          if (ex * ex + ez * ez > far || levels[i] > lv) continue;
           const d = Math.hypot(ex, ez);
           const v = Math.min(1, Math.max(0, (r - d) / 2.2 + 0.6));
-          const i = z * N + x;
           if (v > vis[i]) vis[i] = v;
           if (v > 0.3) this.explored[i] = 1;
         }

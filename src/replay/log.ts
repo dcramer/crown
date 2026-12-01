@@ -25,6 +25,8 @@ export interface Recording {
   result: 'won' | 'lost' | 'unfinished';
   /** Wall-clock time it was taken (ms since the epoch). */
   at: number;
+  /** The match's army and income per side (src/core/Timeline.ts samples), for the viewer's timeline. */
+  timeline?: { t: number[]; army: number[][]; income: number[][] };
 }
 
 /** The options that decide the sim, and nothing of this machine's (headless, a replay's own flag). */
@@ -73,6 +75,7 @@ export function snapshot(g: Game): Recording | null {
     hash: g.stateHash(),
     result: g.state === 'won' ? 'won' : g.state === 'lost' ? 'lost' : 'unfinished',
     at: Date.now(),
+    timeline: { t: g.timeline.t.slice(), army: g.timeline.v.army.map((r) => r.slice()), income: g.timeline.v.income.map((r) => r.slice()) },
   };
 }
 

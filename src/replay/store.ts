@@ -81,7 +81,13 @@ export async function fromFile(f: Blob): Promise<Recording> {
   if (o.layout !== undefined) opts.layout = o.layout;
   if (o.alliances) opts.alliances = o.alliances;
   if (o.ai) opts.ai = o.ai;
-  return { v: 1, build: r.build, opts, log: r.log.map((s) => ({ f: s.f, t: s.t, c: s.c })), frames: r.frames, hash: r.hash, result: r.result, at: r.at };
+  const out: Recording = { v: 1, build: r.build, opts, log: r.log.map((s) => ({ f: s.f, t: s.t, c: s.c })), frames: r.frames, hash: r.hash, result: r.result, at: r.at };
+  const tl = r.timeline;
+  // only drawn, never simulated: kept when it's the right shape, dropped otherwise
+  const nums = (a: unknown): a is number[] => Array.isArray(a) && a.length === tl!.t.length && a.every(Number.isFinite);
+  const rows = (a: unknown): a is number[][] => Array.isArray(a) && a.length <= MAX_SIDES && a.every(nums);
+  if (tl && Array.isArray(tl.t) && tl.t.length <= 10000 && tl.t.every(Number.isFinite) && rows(tl.army) && rows(tl.income)) out.timeline = { t: tl.t, army: tl.army, income: tl.income };
+  return out;
 }
 
 /** A file is someone else's data: the shape playback relies on, with every command as a peer's would be checked. */
