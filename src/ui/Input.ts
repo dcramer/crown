@@ -339,7 +339,7 @@ export class Input {
     }
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
     });
     if (p && movers.length) {
       const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));

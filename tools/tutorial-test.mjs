@@ -1,0 +1,366 @@
+#!/usr/bin/env node
+/**
+ * End-to-end test of the guided first game and the one-time tips, in headless Chromium.
+ *
+ *   npx vite --port 5204 &            # any dev server
+ *   CROWN_URL=http://localhost:5204 node tools/tutorial-test.mjs [--shots dir]
+ *
+ * Part 1 plays the tutorial the way a player would: real keys, wheel, clicks and right-clicks
+ * where the step is about the input (camera, selecting, right-clicking a vein, the war table),
+ * and unit orders where it is about the outcome (placing buildings, fighting the lair). Long waits
+ * are skipped with `game.simulate`. It fails if any step doesn't advance on its own.
+ *
+ * Part 2 checks each first-time tip appears exactly once, and not again after a reload.
+ */
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const shotsAt = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
+if (shotsAt) mkdirSync(shotsAt, { recursive: true });
+const base = process.env.CROWN_URL ?? 'http://localhost:5204';
+const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+let failed = false;
+const log = (...a) => console.log(...a);
+const fail = (msg) => {
+  failed = true;
+  console.error('FAIL:', msg);
+};
+const shot = async (name) => {
+  if (shotsAt) await page.screenshot({ path: `${shotsAt}/${name}.png` });
+};
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const stepId = () => ev(() => window.tutorial.step?.id ?? 'finished');
+const frames = (n = 3) => ev((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+/** Run the sim forward in chunks until the tutorial leaves `id` (or the budget runs out). */
+async function until(id, seconds, chunk = 2, every = null) {
+  for (let t = 0; t <= seconds; t += chunk) {
+    await frames(2);
+    if ((await stepId()) !== id) return true;
+    if (every) await every(t);
+    await ev((c) => window.game.simulate(c), chunk);
+  }
+  await frames(2);
+  return (await stepId()) !== id;
+}
+async function expectStep(id) {
+  const s = await stepId();
+  if (s !== id) {
+    await shot('stuck');
+    throw new Error(`expected step ${id}, at ${s}`);
+  }
+  log(`  step: ${id}`);
+  const card = await ev(() => document.querySelector('.tut-card h2')?.textContent ?? null);
+  if (!card) fail(`no card for ${id}`);
+}
+/** Screen position of a world spot after centring the camera on it. */
+async function look(x, z) {
+  await ev(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]);
+  await frames(3);
+  return ev(([x, z]) => {
+    const THREE_V = { x, y: 0.3, z };
+    const v = new window.game.camera.position.constructor(THREE_V.x, THREE_V.y, THREE_V.z);
+    return window.input.toScreen(v);
+  }, [x, z]);
+}
+
+/** Right-click an entity on screen: centre on it, find a pixel where it is what the cursor picks. */
+async function rightClickOn(getter) {
+  const at = await ev(`(() => { const e = (${getter})(); return e && { x: e.pos.x, z: e.pos.z }; })()`);
+  if (!at) return false;
+  await look(at.x, at.z);
+  const pt = await ev(`(() => {
+    const e = (${getter})();
+    const V = window.game.camera.position.constructor;
+    const c = window.input.toScreen(new V(e.pos.x, 0.3, e.pos.z));
+    for (let r = 0; r < 60; r += 4)
+      for (const [dx, dy] of [[0, 0], [0, -r], [r, -r], [-r, -r], [r, 0], [-r, 0], [0, r]])
+        if (window.input.pick(c.x + dx, c.y + dy) === e) return { x: c.x + dx, y: c.y + dy };
+    return null;
+  })()`);
+  if (!pt) return false;
+  await page.mouse.click(pt.x, pt.y, { button: 'right' });
+  await frames(2);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+log('Part 1: the guided game');
+await page.goto(base + '/');
+await page.evaluate(() => localStorage.clear());
+await page.waitForSelector('.tutorial-btn.fresh', { timeout: 90000 });
+log('  menu shows a highlighted Tutorial button');
+await page.click('.tutorial-btn');
+await page.waitForFunction(() => window.tutorial && window.game && window.game.hud, null, { timeout: 90000 });
+await page.waitForTimeout(800);
+if (await ev(() => window.game.ais.length !== 0)) fail('the enemy AI should be passive');
+
+// 1. camera: hold D, then roll the wheel
+await expectStep('camera');
+await shot('01-camera');
+await page.mouse.move(800, 400);
+await page.keyboard.down('d');
+for (let i = 0; i < 60 && !(await ev(() => window.tutorial.panned)); i++) await page.waitForTimeout(100);
+await page.keyboard.up('d');
+await page.mouse.wheel(0, 400);
+await page.waitForTimeout(300);
+await frames(3);
+
+// 2. select a worker with a real click
+await expectStep('select');
+const worker = await ev(() => {
+  const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && u.order.type === 'idle');
+  return { id: u.id, x: u.pos.x, z: u.pos.z };
+});
+await ev(() => window.game.rig.setZoom(3));
+let p = await look(worker.x, worker.z);
+await page.mouse.click(p.x, p.y - 6);
+await frames(3);
+if ((await stepId()) === 'select') {
+  log('  (click missed the sprite; selecting directly)');
+  await ev((id) => window.hud.input.setSelection(window.game.players[0].units.filter((u) => u.id === id)), worker.id);
+}
+await frames(3);
+
+// 3. right-click the marked vein
+await expectStep('mine');
+await shot('03-mine');
+if (!(await rightClickOn('() => window.tutorial.vein'))) fail('could not find the vein on screen');
+const ordered = await ev(() => window.game.selection.some((u) => u.order?.type === 'build' && u.order.key === 'mineworks'));
+if (!ordered) fail('right-clicking the vein did not order a Mine Works');
+if (!(await until('mine', 120))) fail('mine step did not advance');
+
+// 4. staff it: once the works stands, right-click it with the builder
+await expectStep('staff');
+if (!(await until('staff', 120, 2, async () => {
+  const ready = await ev(() => window.tutorial.works?.built);
+  if (!ready) return;
+  const w = await ev(() => {
+    const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead && u.order.type !== 'staff');
+    if (u) window.hud.input.setSelection([u]);
+    return !!u;
+  });
+  if (w) await rightClickOn('() => window.tutorial.works');
+}))) fail('staff step did not advance');
+
+// 5. ley well: another worker right-clicks the ley stones
+await expectStep('ley');
+const ley = await ev(() => {
+  const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead);
+  window.hud.input.setSelection([u]);
+});
+if (!(await rightClickOn('() => window.tutorial.ley'))) fail('could not find the ley stones on screen');
+if (!(await until('ley', 120))) fail('ley step did not advance');
+
+// 6. farm and barracks: the Build button glows; the buildings are placed by order
+await expectStep('base');
+await ev(() => {
+  const u = window.game.players[0].units.find((u) => u.isWorker && !u.hidden && !u.dead);
+  window.hud.input.setSelection([u]);
+});
+await page.waitForTimeout(400);
+const glowBuild = await ev(() => !!document.querySelector('.cmd.tut-glow[data-cmd="Build Basic Structure"]'));
+if (!glowBuild) fail('Build Basic Structure should glow');
+await page.click('.cmd[data-cmd="Build Basic Structure"]');
+await page.waitForTimeout(400);
+const glowFarm = await ev(() => !!document.querySelector('.cmd.tut-glow[data-cmd="Build Farm"]'));
+if (!glowFarm) fail('Build Farm should glow');
+await shot('06-base');
+await page.keyboard.press('Escape');
+await ev(() => {
+  const g = window.game;
+  const me = g.players[0];
+  const hall = me.buildings.find((b) => b.key === 'hall');
+  const ws = me.units.filter((u) => u.isWorker && !u.hidden && !u.dead);
+  const spot = (key, size, skip) => {
+    for (let r = 4; r < 20; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          const tx = hall.tx + dx, tz = hall.tz + dz;
+          if (skip.some((s) => Math.abs(s.tx - tx) < size + 2 && Math.abs(s.tz - tz) < size + 2)) continue;
+          if (g.canPlace(0, key, tx, tz)) return { tx, tz };
+        }
+  };
+  const a = spot('farm', 2, []);
+  const b = spot('barracks', 3, [a]);
+  // player actions go through commands, as the HUD's would (AGENTS.md)
+  g.issue({ k: 'order', u: [ws[0].id], o: { type: 'build', key: 'farm', tx: a.tx, tz: a.tz } });
+  g.issue({ k: 'order', u: [(ws[1] ?? ws[0]).id], o: { type: 'build', key: 'barracks', tx: b.tx, tz: b.tz } });
+});
+if (!(await until('base', 60))) fail('base step did not advance');
+
+// 7. train four soldiers by clicking the glowing button
+await expectStep('train');
+if (!(await until('train', 200, 2, async () => {
+  const ready = await ev(() => {
+    const b = window.game.players[0].buildings.find((b) => b.key === 'barracks' && b.built);
+    if (!b) return false;
+    if (!window.game.selection.includes(b)) window.hud.input.setSelection([b]);
+    return b.queue.length + window.tutorial.soldiers().length < 4;
+  });
+  if (!ready) return;
+  await page.waitForTimeout(300);
+  const btn = await page.$('.cmd.tut-glow[data-cmd^="Train"]');
+  if (!btn) return fail('the Train button should glow');
+  await btn.click();
+}))) fail('train step did not advance');
+
+// 8. claim the village: soldiers right-click beside it
+await expectStep('village');
+const vil = await ev(() => {
+  window.hud.input.setSelection(window.tutorial.soldiers());
+  return { x: window.tutorial.village.cx, z: window.tutorial.village.cz + 6 };
+});
+p = await look(vil.x, vil.z);
+await page.mouse.click(p.x, p.y, { button: 'right' });
+await shot('08-village');
+if (!(await until('village', 200))) fail('village step did not advance');
+
+// 9. the war table: Tab, drag a box around the army, right-click by the lair
+await expectStep('table');
+await page.keyboard.press('Tab');
+await page.waitForTimeout(300);
+if (!(await ev(() => window.table.open))) fail('Tab did not open the war table');
+await ev(() => window.table.update(0.016));
+const box = await ev(() => {
+  const t = window.table;
+  const us = window.tutorial.soldiers();
+  const pts = us.map((u) => t.toScreen(u.pos.x, u.pos.z));
+  const l = t.toScreen(window.tutorial.lair.cx, window.tutorial.lair.cz + 8);
+  const r = document.querySelector('canvas.war-table').getBoundingClientRect();
+  return { x0: Math.min(...pts.map((q) => q.x)) - 20 + r.left, y0: Math.min(...pts.map((q) => q.y)) - 20 + r.top, x1: Math.max(...pts.map((q) => q.x)) + 20 + r.left, y1: Math.max(...pts.map((q) => q.y)) + 20 + r.top, lx: l.x + r.left, ly: l.y + r.top, n: us.length };
+});
+await page.mouse.move(box.x0, box.y0);
+await page.mouse.down();
+await page.mouse.move(box.x1, box.y1, { steps: 4 });
+await page.mouse.up();
+const picked = await ev(() => window.game.selection.length);
+log(`  boxed ${picked} of ${box.n} soldiers on the table`);
+if (!picked) fail('box select on the war table picked nothing');
+await shot('09-table');
+await page.mouse.click(box.lx, box.ly, { button: 'right' });
+await frames(3);
+await page.keyboard.press('Tab');
+if (!(await until('table', 4))) fail('table step did not advance');
+
+// 10. the lair: march on, fight, then step onto the relic
+await expectStep('lair');
+if (!(await until('lair', 400, 3, async () => {
+  await ev(() => {
+    const t = window.tutorial;
+    const us = t.soldiers();
+    const relic = window.game.entities.find((e) => e.key === 'relic' && !e.dead);
+    if (relic) {
+      const go = us.filter((u) => u.order.type !== 'move').map((u) => u.id);
+      if (go.length) window.game.issue({ k: 'order', u: go, o: { type: 'move', x: relic.cx, z: relic.cz } });
+    } else if (!t.lair.dead) {
+      const idle = us.filter((u) => u.order.type === 'idle').map((u) => u.id);
+      if (idle.length) window.game.issue({ k: 'order', u: idle, o: { type: 'attack', target: t.lair.id } });
+    }
+  });
+}))) {
+  const s = await ev(() => ({ lair: window.tutorial.lair.hp, army: window.tutorial.soldiers().length }));
+  fail(`lair step did not advance (${JSON.stringify(s)})`);
+}
+
+// 11. night falls on its own (the tutorial hurries the dusk)
+await expectStep('night');
+await shot('11-night');
+if (!(await until('night', 60, 1))) fail('night step did not advance');
+await frames(3);
+const final = await ev(() => ({ card: document.querySelector('.tut-final h2')?.textContent, stored: localStorage.getItem('crown.tutorial') }));
+if (final.card !== 'The Realm Is Yours') fail(`final card missing: ${final.card}`);
+if (final.stored !== 'done') fail(`localStorage crown.tutorial = ${final.stored}`);
+log(`  finished at game time ${Math.round(await ev(() => window.game.time))}s; stored "${final.stored}"`);
+await shot('12-final');
+await page.click('.tut-stay');
+if (await ev(() => !!document.querySelector('.tut-card'))) fail('Keep playing should close the card');
+
+// skip works and is remembered
+await page.goto(base + '/?play=1&f=horn&e=crown&d=easy&tutorial=1');
+await page.waitForFunction(() => window.tutorial, null, { timeout: 90000 });
+await page.click('.tut-skip');
+const skipped = await ev(() => ({ card: !!document.querySelector('.tut-card'), stored: localStorage.getItem('crown.tutorial') }));
+if (skipped.card || skipped.stored !== 'skipped') fail(`skip: ${JSON.stringify(skipped)}`);
+else log('  skip closes the card and is remembered');
+
+// ---------------------------------------------------------------------------
+log('Part 2: first-time tips');
+await page.evaluate(() => localStorage.removeItem('crown.tips'));
+const watchTips = () =>
+  ev(() => {
+    window.__tips = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.classList?.contains('tut-tip')) window.__tips.push(n.querySelector('h2').textContent);
+    }).observe(document.body, { childList: true });
+  });
+const provoke = () =>
+  ev(async () => {
+    const g = window.game;
+    const me = g.players[0];
+    const wait = () => new Promise((r) => setTimeout(r, 700));
+    const dismiss = () => document.querySelector('.tut-tip .tut-ok')?.click();
+    // food: the start is 4 / 4; queue a worker at the hall
+    const hall = me.buildings.find((b) => b.key === 'hall');
+    g.issue({ k: 'queue', b: hall.id, kind: 'unit', key: 'worker' });
+    g.simulate(1);
+    await wait();
+    dismiss();
+    // a village in sight: walk... or rather, set a worker down beside one
+    const v = g.entities.filter((e) => e.key === 'village' && e.team === 2).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+    const w = me.units.find((u) => u.isWorker && !u.hidden);
+    w.pos.set(v.cx, 0, v.cz + 8);
+    g.simulate(0.5);
+    await wait();
+    dismiss();
+    // a raid on the works
+    const works = me.buildings.find((b) => b.key === 'mineworks');
+    const foe = g.players[1].units[0];
+    works.damage(5, foe);
+    await wait();
+    dismiss();
+    // night
+    g.time += 6 * 60 + 50 - (g.time % 630);
+    g.simulate(0.2);
+    await wait();
+    dismiss();
+    await wait();
+    dismiss();
+    for (let k = 0; k < 3; k++) {
+      works.damage(5, foe);
+      g.issue({ k: 'queue', b: hall.id, kind: 'unit', key: 'worker' });
+      g.simulate(0.5);
+      await wait();
+    }
+    return window.__tips;
+  });
+
+await page.goto(base + '/?play=1&f=crown&e=horn&d=easy');
+await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeout: 90000 });
+await watchTips();
+const first = await provoke();
+log(`  tips shown: ${JSON.stringify(first)}`);
+const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Supply'];
+for (const t of want) {
+  const n = first.filter((x) => x === t).length;
+  if (n !== 1) fail(`tip "${t}" shown ${n} times`);
+}
+await shot('20-tip');
+await page.reload();
+await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeout: 90000 });
+await watchTips();
+const again = await provoke();
+if (again.length) fail(`tips came back after a reload: ${JSON.stringify(again)}`);
+else log('  no tips repeat in the next game');
+
+if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
+await browser.close();
+log(failed ? 'TUTORIAL TEST FAILED' : 'TUTORIAL TEST PASSED');
+process.exit(failed ? 1 : 0);

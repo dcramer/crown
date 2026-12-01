@@ -13,7 +13,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -36,6 +36,8 @@ export interface GameOptions {
   localTeam?: Team;
   /** Both sides are people on two machines (a lockstep match): no AI, and each side's sight is simulated. */
   online?: boolean;
+  /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
+  tutorial?: boolean;
 }
 
 /** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
@@ -151,7 +153,7 @@ export class Game {
     this.players = [new Player(0, opts.faction, this), new Player(1, opts.enemyFaction, this)];
     this.setup();
     const diff = opts.difficulty;
-    if (!opts.online) {
+    if (!opts.online && !opts.tutorial) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }
@@ -288,16 +290,16 @@ export class Game {
     if (this.storm === 'calm') {
       this.storm = 'gathering';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute wells pay double and spells cost half', 'info');
+      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
     } else if (this.storm === 'gathering') {
       this.storm = 'raging';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks', 'warn');
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
       this.sound.play('thunder');
     } else {
       this.storm = 'calm';
       this.stormT = 360 + srand() * 120;
-      for (const t of [0, 1] as Team[]) this.notify(t, 'The storm passes', 'info');
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm passes', 'info');
     }
   }
   /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
@@ -334,7 +336,7 @@ export class Game {
     const night = this.light < 0.5;
     if (night !== this.nightSaid) {
       this.nightSaid = night;
-      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks', 'info');
+      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks: sight returns', 'info');
     }
   }
 
@@ -446,30 +448,30 @@ export class Game {
     if (b.def.pickup === 'relic') {
       if (r < 0.3) {
         p.gold += 2000;
-        text = 'A dragon’s hoard: 2,000 gold';
+        text = "A drake's hoard: 2,000 gold";
       } else if (r < 0.6) {
         p.bannerUntil = this.time + 180;
         text = 'A war banner: your army strikes harder for three minutes';
       } else if (r < 0.8) {
         for (const x of p.units) if (!x.dead) x.hp = x.maxHp;
         for (const x of p.buildings) if (!x.dead && x.built) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * 0.5);
-        text = 'A healing spring: your army is made whole';
+        text = 'A mending stone: your army is made whole and your buildings half-mended';
       } else {
         near('troll', 2, team);
-        text = 'The lair’s beasts bend the knee: two trolls join you';
+        text = 'The brood bends the knee: two hill trolls join you';
       }
     } else {
       if (r < 0.4) {
         p.gold += 500;
-        text = 'A chest of gold: 500';
+        text = 'A strongbox of gold: 500';
       } else if (r < 0.6) {
         p.oil += 150;
         text = 'A cache of ley crystals: 150 aether';
       } else if (r < 0.85) {
         near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
-        text = 'Two veterans answer the call';
+        text = 'Two lost veterans were guarding it: they join you';
       } else {
-        text = 'A seer’s glass: the whole vale is revealed for 30 seconds';
+        text = "A seer's glass: the whole Vale is revealed for 30 seconds";
         if (team === this.localTeam && !this.opts.spectate) {
           this.fog.revealAll = true;
           this.revealUntil = this.time + 30;
@@ -583,7 +585,7 @@ export class Game {
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
     if (team === 2) this.notify(by, 'A village is freed from the foe', 'good');
     else this.notify(team, 'A village swears fealty', 'good');
-    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village has slipped from our grasp' : 'A village has been taken', 'bad');
+    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
   }
 
   private sendTribute(v: Building) {
@@ -633,7 +635,7 @@ export class Game {
     this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
     this.sound.play('collapse', b.pos);
     for (let i = 0; i < 6; i++) this.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
-    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge has burned', 'warn');
+    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge burns: the crossing is cut', 'warn');
   }
 
   private mendBridges() {
@@ -647,7 +649,7 @@ export class Game {
       this.map.version++;
       const r = Math.ceil(c.len + 2);
       this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
-      this.notify(this.localTeam, 'A bridge stands again', 'info');
+      this.notify(this.localTeam, 'A bridge stands again: the crossing is open', 'info');
     }
   }
 
@@ -948,7 +950,7 @@ export class Game {
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
       this.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
-      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair falls: claim its relic', 'good');
+      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
@@ -999,7 +1001,7 @@ export class Game {
   depleteMine(b: Building) {
     if (b.dead) return;
     const near = this.players[this.localTeam].buildings.some((h) => (h.key === 'hall' || h.key === 'keep' || h.key === 'castle') && h.distTo(b.cx, b.cz) < 30);
-    if (near) this.notify(this.localTeam, 'Gold mine depleted', 'warn');
+    if (near) this.notify(this.localTeam, 'A gold vein runs thin', 'warn');
     b.damage(b.hp + 1, null);
   }
 
@@ -1028,7 +1030,7 @@ export class Game {
     if (d < this.rig.currentZoom * 0.45) return;
     this.lastAlert = this.time;
     this.sound.play('horn');
-    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack!' : 'Our forces are under attack!', 'bad');
+    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack' : 'Our soldiers are under attack', 'bad');
     this.speak('attacked', true);
   }
 
@@ -1036,7 +1038,7 @@ export class Game {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
     const f = this.players[team].faction;
-    this.notify(team, `Not enough food. ${f === 'wild' ? 'Plant' : 'Build'} more ${BUILDING_NAMES[f].farm}s.`, 'warn');
+    this.notify(team, `Not enough supply: ${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s or claim a village`, 'warn');
     this.speak('lowFood', true);
   }
 
@@ -1044,23 +1046,15 @@ export class Game {
     if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
   }
 
-  /** Speak a faction voice line (recorded clips, speech synthesis as a fallback). */
+  /** Speak a faction voice line (recorded clips, or wordless faction calls). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
     if (!this.voice || this.sound.muted) return;
     const now = performance.now();
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
-    if (this.sound.voice(f, kind)) return;
-    if (!('speechSynthesis' in window)) return;
-    const v = VOICE[f];
-    const pickLine = (l: string[]) => l[Math.floor(Math.random() * l.length)];
-    const text = kind === 'select' ? pickLine(v.select) : kind === 'ack' ? pickLine(v.ack) : v[kind];
-    const u = new SpeechSynthesisUtterance(text);
-    u.pitch = VOICE_PARAMS[f].pitch;
-    u.rate = VOICE_PARAMS[f].rate;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    // recorded clips, or the faction's wordless calls where it has none; never speech synthesis
+    this.sound.voice(f, kind);
   }
 
   say(u: Unit, kind: 'select' | 'ack' | 'workDone') {
@@ -1423,10 +1417,5 @@ export class Game {
   }
 }
 
-const VOICE_PARAMS: Record<Faction, { pitch: number; rate: number }> = {
-  crown: { pitch: 1.0, rate: 1.0 },
-  horn: { pitch: 0.2, rate: 0.82 },
-  wild: { pitch: 1.3, rate: 0.88 },
-};
 
 export type { SoundName };

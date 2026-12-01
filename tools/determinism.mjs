@@ -4,7 +4,7 @@
  * replays a recorded command log on the same seed and plays AI against AI twice, comparing state
  * hashes every second. Exits non-zero on any mismatch.
  *
- *   node tools/determinism.mjs [--minutes 5] [--seed 12345] [--url http://localhost:5206]
+ *   node tools/determinism.mjs [--minutes 5] [--seed 12345] [--url http://localhost:5206] [--f wild --e crown]
  *
  * Needs a server: `npx vite --port 5206 --strictPort` (or `npm run preview`).
  */
@@ -18,6 +18,8 @@ const flag = (name, dflt) => {
 const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5206');
 const minutes = flag('--minutes', '5');
 const seed = flag('--seed', '12345');
+// peoples for the AI-vs-AI half, e.g. --f wild --e crown
+const fe = ['--f', '--e'].map((k) => flag(k, '')).map((v, i) => (v ? `&${'fe'[i]}=${v}` : '')).join('');
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -27,7 +29,7 @@ page.on('console', (m) => {
   if (m.type() === 'error') console.error(`[console] ${m.text()}`);
 });
 const t0 = Date.now();
-await page.goto(`${base}/?determinism=${minutes}&seed=${seed}`);
+await page.goto(`${base}/?determinism=${minutes}&seed=${seed}${fe}`);
 let last = '';
 const timer = setInterval(async () => {
   const s = await page

@@ -45,7 +45,7 @@ function castShadow(p: Pix, cx: number, cy: number, rx: number, ry: number) {
 }
 
 /** A trunk from the foot up into the crown, with a root flare; lit on its left. */
-function trunk(p: Pix, cx: number, foot: number, h: number, w: number, bark: Ramp) {
+export function trunk(p: Pix, cx: number, foot: number, h: number, w: number, bark: Ramp) {
   for (let y = foot - h; y <= foot; y++) {
     const flare = y >= foot - 1 ? 1 : 0;
     for (let x = cx - Math.floor(w / 2) - flare; x <= cx + Math.ceil(w / 2) - 1 + flare; x++) {
@@ -59,7 +59,7 @@ function trunk(p: Pix, cx: number, foot: number, h: number, w: number, bark: Ram
  * A broadleaf crown: a union of round leaf clumps, each lit as a sphere from the upper left, with
  * a leafy speckle, darker underneath, its edge on the darkest step.
  */
-function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
+export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
   const L = [-0.55, -0.7, 0.45];
   const n = Math.hypot(...L);
   const [lx, ly, lz] = L.map((v) => v / n);

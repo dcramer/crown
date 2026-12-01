@@ -400,6 +400,9 @@ canvas.cur-build {
 .emblem.crown {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72' shape-rendering='crispEdges'><path d='M6 4h52v34c0 16-14 26-26 32C20 64 6 54 6 38z' fill='%232f62d8' stroke='%23e3b955' stroke-width='3'/><path d='M16 40l4-16 8 8 4-12 4 12 8-8 4 16z' fill='%23e3b955'/></svg>");
 }
+.emblem.wild {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72' shape-rendering='crispEdges'><path d='M6 4h52v34c0 16-14 26-26 32C20 64 6 54 6 38z' fill='%233a5a2a' stroke='%23b8a070' stroke-width='3'/><path d='M30 58V34h4v24z' fill='%236a5038'/><path d='M32 36c-10 0-16-6-16-14 0-6 5-10 9-10 2-4 5-5 7-5s5 1 7 5c4 0 9 4 9 10 0 8-6 14-16 14z' fill='%237a9a4a'/><path d='M20 16l-4-8M18 13l-6-2M44 16l4-8M46 13l6-2' stroke='%23d8cca8' stroke-width='2.5'/></svg>");
+}
 .emblem.horn {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 72' shape-rendering='crispEdges'><path d='M6 4h52v34c0 16-14 26-26 32C20 64 6 54 6 38z' fill='%23a42020' stroke='%23d8b072' stroke-width='3'/><path d='M24 34c-8-2-14-10-12-22 3 8 8 12 14 13zM40 34c8-2 14-10 12-22-3 8-8 12-14 13z' fill='%23f0e4c4'/><path d='M22 30h20v10c0 8-4 14-10 14s-10-6-10-14z' fill='%23f0e4c4'/><circle cx='27' cy='38' r='3' fill='%23300'/><circle cx='37' cy='38' r='3' fill='%23300'/><path d='M29 46h6l-3 4z' fill='%23300'/></svg>");
 }
@@ -426,10 +429,10 @@ canvas.cur-build {
 }
 .army {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-content: center;
-  max-height: 100%;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
   overflow: hidden;
 }
 .army > span {
@@ -446,6 +449,14 @@ canvas.cur-build {
   width: 64px;
   height: 64px;
   image-rendering: pixelated;
+}
+.army.compact {
+  gap: 6px;
+}
+.army.compact > span > img {
+  /* the 32×32 icon at 1× */
+  width: 32px;
+  height: 32px;
 }
 .army b {
   font-weight: normal;
@@ -1205,9 +1216,13 @@ canvas.cur-build {
 .keyart .ka-hall {
   width: auto;
   height: 62vh;
+  /* the seat recedes into the dark so its champion reads in front of it */
+  filter: brightness(0.55) saturate(0.75) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
 }
 .keyart .ka-champ {
   z-index: 1;
+  /* a dark halo cut round the champion, so it stands clear of the busy hall behind */
+  filter: drop-shadow(3px 0 0 #0c0a08) drop-shadow(-3px 0 0 #0c0a08) drop-shadow(0 3px 0 #0c0a08) drop-shadow(0 -3px 0 #0c0a08) drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
   width: auto;
   height: 26vh;
 }
@@ -1431,6 +1446,199 @@ canvas.cur-build {
 }
 .shell-modal .set-row b {
   color: var(--gold-hi, #e0c890);
+}
+
+/* ==== tutorial and tips (src/ui/Tutorial.ts) ================================ */
+/* the shell-dialog card, docked at the right under the top bar instead of covering the field */
+.shell-modal.tut-dock {
+  inset: auto;
+  top: 54px;
+  right: 14px;
+  z-index: 35;
+  display: block;
+  background: none;
+  pointer-events: none;
+}
+.shell-modal.tut-dock .panel {
+  pointer-events: auto;
+  width: 360px;
+  min-width: 0;
+  padding: 18px 22px 16px;
+  gap: 6px;
+  text-align: left;
+  line-height: 1.45;
+  font-size: 16px;
+}
+.shell-modal.tut-final {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+}
+.shell-modal.tut-final .panel {
+  width: 460px;
+}
+.tut-dock h2 {
+  margin: 0 0 2px;
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+}
+.tut-dock p {
+  margin: 0;
+}
+.tut-dock p.tut-dim {
+  opacity: 0.7;
+  font-size: 14px;
+}
+.tut-dock b {
+  color: var(--gold-hi, #e0c890);
+  font-weight: 700;
+}
+.tut-dock kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin: 0 1px;
+  padding: 0 4px;
+  font: 700 12px/18px 'Alegreya Sans', sans-serif;
+  text-align: center;
+  color: var(--gold-hi, #e0c890);
+  background: rgba(10, 7, 4, 0.85);
+  box-shadow: 0 0 0 1px var(--gold-lo, #4e3a1c);
+}
+.tut-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold, #a8874a);
+}
+.modal .tut-head button.tut-skipstep {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--dim, #9a8e76);
+}
+.modal .tut-head button.tut-skipstep:hover {
+  color: var(--gold-hi, #e0c890);
+  box-shadow: none;
+}
+.tut-checks {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 15px;
+}
+.tut-checks li::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  vertical-align: 0;
+  box-shadow:
+    0 0 0 2px var(--ink, #0c0906),
+    inset 0 0 0 2px var(--gold-lo, #4e3a1c);
+}
+.tut-checks li.ok {
+  color: var(--dim, #9a8e76);
+  text-decoration: line-through;
+}
+.tut-checks li.ok::before {
+  background: var(--gold-hi, #e0c890);
+}
+.tut-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.tut-pips i {
+  flex: 1;
+  height: 4px;
+  background: rgba(10, 7, 4, 0.85);
+  box-shadow: 0 0 0 1px var(--ink, #0c0906);
+}
+.tut-pips i.done {
+  background: var(--gold, #a8874a);
+}
+.tut-pips i.now {
+  background: var(--gold-hi, #e0c890);
+}
+.tut-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.tut-dock .tut-actions button {
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.tut-dock .tut-actions button.back {
+  color: var(--dim, #9a8e76);
+}
+
+/* the arrow over a spot on the field; on the screen edge it turns to point the way */
+.tut-arrow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tut-arrow i {
+  position: absolute;
+  left: -14px;
+  top: -34px;
+  width: 28px;
+  height: 30px;
+  background: #e8c560;
+  clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
+  filter: drop-shadow(0 0 0 #0c0906) drop-shadow(0 2px 0 #0c0906);
+  animation: tut-bob 0.9s ease-in-out infinite alternate;
+}
+.tut-arrow.edge i {
+  top: -30px;
+  animation: none;
+  opacity: 0.85;
+}
+@keyframes tut-bob {
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+/* a command button the tutorial wants pressed */
+.cmd.tut-glow {
+  animation: tut-glow 0.8s ease-in-out infinite alternate;
+}
+@keyframes tut-glow {
+  from {
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 0 0 3px #e8c560;
+  }
+  to {
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 0 0 4px #ffe8a0,
+      0 0 14px 4px rgba(255, 220, 120, 0.7);
+  }
+}
+
+/* the main menu points first-timers at the tutorial */
+.menu-actions .tutorial-btn.fresh {
+  color: #f0e2c0;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px #b8985a,
+    inset 3px 3px 0 #4e3e2a,
+    inset -3px -3px 0 #16100a;
 }
 
 /* ---------------------------------------------------------------- multiplayer: menu panel, lobby, net banner */

@@ -8,7 +8,7 @@ lore behind each term see [WORLD.md](WORLD.md); for how to write with them see
 
 - **Keep**: the current in-game word is right. Use it everywhere, and don't invent synonyms.
 - **Rename**: the current word is wrong or legacy. The table gives the new word and where the old
-  one appears. These are proposals for the gameplay sessions; this lore session changes no code.
+  one appears. The renames have been applied to the game (see [NAMES.md](NAMES.md) for every name).
 - **Lore**: a world word for flavour text, the manual, names and future features. Don't put it on a
   button or a resource counter.
 
@@ -90,10 +90,10 @@ mechanic's name unless a building or spell is already named for them.
 
 | Name | Who | In game |
 |---|---|---|
-| **Aurel, the Sworn Sun** | Lionguard god of light and oaths. | Chapel of Light, Holy Light, Paladin Order. |
+| **Aurel, the Sworn Sun** | Lionguard god of light and oaths. | Chapel of Light, Sun's Mercy, Paladin Order. |
 | **Saint Wenna of the Wick** | Lionguard saint of lanterns and night watches. | Lanterns *(planned)*. |
 | **Ghura, the Red Mother** | Tuskborn mother-god of blood and kin. | Altar of Blood, Blood Oath, Bloodrage. |
-| **Kesk, the Lender** | God of death and debts; patron of hexers. | Hex Bolt, Plague Swarm, necromancy *(planned)*. |
+| **Kesk, the Lender** | God of death and debts; patron of hexers. | Hex Bolt, Kesk's Flies, necromancy *(planned)*. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
 | **The Gloaming Hart** | The Thornwild's not-a-god of dusk and dawn. | Twilight bonus, Standing Stones. |
@@ -126,7 +126,7 @@ these need changing:
 | `BUILDING_NAMES.*.crate` | Treasure Chest | **Strongbox** | Tone (§2). |
 | `BUILDING_NAMES.wild.mill` | Bowyer’s Glade (curly apostrophe) | **Bowyer's Glade** (straight) | The pixel font has no `’` glyph (STYLE §5). |
 | `UNIT_DESC.caster` | "Wields spells. Requires mana." | "Spends aether on battle-spells. Fragile." | Mana → aether. |
-| `HUD.ts` upgrade desc, keep | "Unlocks stables, rangers and battleships." | Faction names: "Unlocks Stables, Warden Training and the Tinker's Workshop." | The navy is parked; "rangers" is the wrong name. |
+| `HUD.ts` upgrade desc, keep | "Unlocks stables, rangers and battleships." | Faction names: "Unlocks the Stables, the Tinker's Workshop and The Wick's Watch." | The navy is parked; "rangers" is the wrong name. |
 | `HUD.ts` upgrade desc, castle | "Unlocks mages and flyers." | "Unlocks the Arcanum and the Eyrie." (Tuskborn: "the Hex Altar and the Drake Roost.") | "Mages" is wrong (magi, hexers); use the buildings' names. |
 | Worker command card | "Harvest Lumber / Mine Gold" | **"Staff"**, with desc "Send workers into mine works or a ley well to raise its yield." | Lumber is retired; staffing is what the order does now. Check the `harvest` input mode before renaming. |
 

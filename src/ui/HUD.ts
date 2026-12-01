@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, BUILD_MENU, buildingDef, unitDef } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -120,7 +120,7 @@ export class HUD {
       const cell = h('div', `res res-${k}`, `<i>${RES_ICON[k]}</i>`);
       const v = h('span', 'v', '0');
       cell.appendChild(v);
-      cell.title = k === 'gold' ? 'Gold (income per second)' : k === 'oil' ? 'Aether, from ley wells (per second)' : 'Supply';
+      cell.title = k === 'gold' ? 'Gold, from mine works, hall tolls and village tribute (per second)' : k === 'oil' ? 'Aether, raw magic drawn from ley wells (per second)' : 'Supply: soldiers fed, out of soldiers you can feed';
       this.res[k] = v;
       top.appendChild(cell);
     }
@@ -234,7 +234,7 @@ export class HUD {
           title: `Upgrade to ${BUILDING_NAMES[f][uk]}`,
           key: hotkeyFor(BUILDING_NAMES[f][uk], out),
           cost: d.cost,
-          desc: uk === 'keep' ? 'Unlocks stables, rangers and battleships.' : uk === 'castle' ? 'Unlocks mages and flyers.' : d.weapon ? `Range ${d.weapon.range}, ${d.weapon.hitsAir ? 'hits air' : 'ground only'}` : '',
+          desc: uk === 'keep' ? `Unlocks the ${BUILDING_NAMES[f].stables}, the ${BUILDING_NAMES[f].workshop} and ${RESEARCH_NAMES[f].ranger}.` : uk === 'castle' ? `Unlocks the ${BUILDING_NAMES[f].arcane}, the ${BUILDING_NAMES[f].aviary} and the ${BUILDING_NAMES[f].chapel}.` : d.weapon ? `Range ${d.weapon.range}, ${d.weapon.hitsAir ? 'hits air' : 'ground only'}` : '',
           enabled: missing.length === 0 && b.queue.length === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : b.queue.length ? 'Busy' : undefined,
           run: () => this.queue(b, 'upgrade', uk),
@@ -281,7 +281,7 @@ export class HUD {
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
-      out[4] = { icon: glyph('harvest'), title: 'Harvest Lumber / Mine Gold', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
+      out[4] = { icon: glyph('harvest'), title: 'Raise Works', key: 'H', enabled: true, desc: 'Pick a gold vein or ley stones to raise mine works or a well there.', run: () => this.input.setMode({ kind: 'harvest' }) };
       if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => g.issue(orderCmd(workers.filter((w) => w.carry), { type: 'return' })) };
       out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
       out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
@@ -295,7 +295,7 @@ export class HUD {
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -305,9 +305,9 @@ export class HUD {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),
-          desc: `${SPELL_DESC[sk]} (${g.manaCost(sp.mana)} mana)`,
+          desc: `${SPELL_DESC[sk]} (${g.manaCost(sp.mana)} aether)`,
           enabled: learned && caster.mana >= g.manaCost(sp.mana),
-          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < g.manaCost(sp.mana) ? 'Not enough mana' : undefined,
+          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < g.manaCost(sp.mana) ? 'Too drained' : undefined,
           run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
         };
       });
@@ -401,8 +401,11 @@ export class HUD {
       if (!c) {
         b.className = 'cmd empty';
         b.innerHTML = '';
+        delete b.dataset.cmd;
         return;
       }
+      // the tutorial finds buttons by title
+      b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
       b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;
@@ -456,14 +459,17 @@ export class HUD {
             ['Workers', workers],
             ['Warriors', army],
             ['Buildings', blds],
-            ['Food', `${p.foodUsed} / ${p.foodCap}`],
+            ['Supply', `${p.foodUsed} / ${p.foodCap}`],
           ] as [string, string | number][]
         )
           .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
           .join('')}</div>
-        <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
-          .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam)}"/><b>${n}</b></span>`)
-          .join('')}</div></div>`;
+        ${(() => {
+          // one row always: big icons for a small army, compact ones once it has many kinds
+          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>));
+          const compact = kinds.length > 5;
+          return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`).join('')}</div>`;
+        })()}</div>`;
       return;
     }
     if (sel.length === 1) return this.renderSingle(sel[0]);
@@ -531,9 +537,9 @@ export class HUD {
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
-        extra += `<div class="stats"><span>Armor <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
+        extra += `<div class="stats"><span>Armour <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
       }
-      if (e.maxMana) side += `<div class="mana"><small>Mana ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
+      if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
@@ -559,15 +565,15 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
-      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
+      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
-    const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Workers carry gold from here to your hall.' : '');
+    const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === 2 ? 'Neutral' : FACTIONS[g.players[e.team].faction].name;
+    const owner = e.team === 2 ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
@@ -839,10 +845,10 @@ export class HUD {
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
-      <button data-a="help">How to Play</button>
+      <button data-a="help">Field Manual</button>
       </div>
       <div class="menu-group danger-group">
-      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Scenario</button>'}
+      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -900,16 +906,19 @@ export class HUD {
       <div><h3>Command</h3><dl>
       <dt>Left click / drag</dt><dd>Select units</dd>
       <dt>Double click</dt><dd>Select all of a type on screen</dd>
-      <dt>Right click</dt><dd>Move, attack, mine gold, chop trees, repair, board ships</dd>
+      <dt>Right click</dt><dd>Move, attack, raise works on a vein or ley stones, staff works and wells, repair</dd>
       <dt>Command card</dt><dd>Buttons and their hotkeys (shown on each button)</dd>
       <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
       <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
       <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
-      <div><h3>Economy</h3><p>Gold flows in by the second: raise <em>Mine Works</em> on gold veins (right-click a vein with a worker), and every hall levies a small tax. Right-click a works or well with workers to staff it: each worker inside raises its yield. <em>Aether</em> comes from <em>Ley Wells</em> on ley stones and pays for magic, fliers and tier upgrades.</p>
-      <p>Park soldiers by a <em>village</em> to claim it: it adds supply and sends tribute wagons to your nearest hall. Wagons can be raided.</p>
-      <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
+      <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and every hall levies 6 gold a second in tolls besides. Right-click a works or a well with workers to staff it: each one inside raises the yield.</p>
+      <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
+      <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
+      <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
+      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. Sight shrinks to just over half until dawn; buildings keep their torches lit. A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
+      <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
-      <h3>Victory</h3><p>Destroy every enemy building and worker.</p></div></div>
+      <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div></div>
       <button class="close">Close</button></div>`;
     el.querySelector<HTMLButtonElement>('.close')!.onclick = () => el.classList.add('hidden');
     return el;
@@ -921,8 +930,8 @@ export class HUD {
     const me = g.players[g.localTeam],
       foe = g.players[1 - g.localTeam];
     const rows: [string, number, number][] = [
-      ['Units trained', a.stats.unitsTrained, b.stats.unitsTrained],
-      ['Units lost', a.stats.unitsLost, b.stats.unitsLost],
+      ['Troops mustered', a.stats.unitsTrained, b.stats.unitsTrained],
+      ['Troops lost', a.stats.unitsLost, b.stats.unitsLost],
       ['Enemies slain', a.stats.kills, b.stats.kills],
       ['Buildings raised', a.stats.buildingsBuilt, b.stats.buildingsBuilt],
       ['Buildings razed', a.stats.razed, b.stats.razed],
@@ -932,7 +941,7 @@ export class HUD {
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}` : `${FACTIONS[me.faction].name} have fallen.`} Time ${m}:${String(s).padStart(2, '0')}</p>
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${won ? `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}` : `${FACTIONS[me.faction].name} have fallen.`} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
       <table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
       ${rows.map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`).join('')}
       </table><div class="row"><button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
@@ -1130,27 +1139,32 @@ function researchGlyph(k: ResearchKey, f: Faction) {
 
 function researchDesc(k: ResearchKey) {
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
-  if (k.startsWith('armor')) return '+2 armor for infantry and cavalry.';
+  if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
   if (k === 'ranger') return 'Ranged troops gain +1 range and +3 sight.';
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k.startsWith('ship')) return '+5 damage for warships.';
-  if (k.startsWith('hull')) return '+5 armor for all ships.';
-  if (k === 'paladin') return 'Cavalry become holy riders with mana and a spell.';
+  if (k.startsWith('hull')) return '+5 armour for all ships.';
+  if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   return 'Teaches casters a new spell.';
 }
 
 function buildingDesc(k: BuildingKey, f: Faction) {
   const d: Partial<Record<BuildingKey, string>> = {
-    farm: 'Feeds four units.',
+    farm: 'Feeds four soldiers (+4 supply).',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
     mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
     leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
-    village: 'Claimed by standing troops nearby. Adds supply and sends tribute wagons.',
-    smith: 'Researches weapons and armor. Needed for siege.',
-    tower: 'Lookout post. Upgrade into a guard or cannon tower.',
-    hall: 'Seat of power: levies 6 gold a second. Trains workers.',
+    village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
+    smith: 'Researches weapons and armour. Needed for siege.',
+    tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
+    hall: 'Seat of power: levies 6 gold a second in tolls. Trains workers.',
+    leystone: 'Old standing stones where aether pools. Raise a well on them.',
+    lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
+    relic: "Steeped in a lair's aether. The first to reach it claims its power.",
+    crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
+    bridge: 'Timber on old stone piers. It burns; workers can repair it.',
     shipyard: 'Must be built on the coast. Builds ships, accepts oil.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,

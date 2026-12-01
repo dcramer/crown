@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { onSettings, settings } from '../core/settings';
 import { Ambience } from './ambience';
+import { CALL_VARIANTS, wordlessCall } from './calls';
 import { Score } from './music';
 import { emptyScene, readScene, type AudioScene } from './scene';
 import { pick, rand, Synth } from './synth';
@@ -71,6 +72,13 @@ const RATE: Partial<Record<SoundName, [perSec: number, burst: number]>> = {
 /** Melee and missile sounds that thin out as the battle bed swells. */
 const CROWD = new Set<SoundName>(['clang', 'chop', 'thud', 'bow', 'thunk', 'throw', 'death', 'growl']);
 
+/**
+ * Play the recorded packs in public/voices/. Off while the clips say the old lines (the script in
+ * VOICE, src/core/defs.ts, was rewritten): every faction uses its wordless calls until they are
+ * re-recorded. Flip back on once the new clips are in the manifest.
+ */
+const RECORDED_VOICES = false;
+
 /** Voice kinds, most important first: a higher one may cut a lower one off. */
 const VOICE_PRIORITY: Record<string, number> = { attacked: 5, lowFood: 4, ready: 3, built: 3, ack: 2, workDone: 1, select: 1 };
 /** Minimum seconds between two lines of the same kind. */
@@ -106,6 +114,9 @@ export class Sound {
   private voiceLast = new Map<string, number>();
   private voiceAt = new Map<string, number>();
   voicesLoaded = 0;
+  /** The voice manifest has been read (or failed): factions missing from it use wordless calls. */
+  private voicesReady = false;
+  private callBus!: GainNode;
   listener = { x: 0, z: 0, zoom: 60 };
 
   init() {
@@ -141,7 +152,11 @@ export class Sound {
     this.voiceBus = ctx.createGain();
     this.voiceBus.gain.value = 1.1;
     this.voiceBus.connect(this.master);
-    void this.loadVoices();
+    this.callBus = ctx.createGain();
+    this.callBus.gain.value = 4;
+    this.callBus.connect(this.voiceBus);
+    if (RECORDED_VOICES) void this.loadVoices();
+    else this.voicesReady = true;
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = 0.22;
     this.musicBus.connect(this.master);
@@ -226,9 +241,11 @@ export class Sound {
           );
         }
       }
+      this.voicesReady = true;
       await Promise.all(jobs);
     } catch {
-      // voices are optional; the game falls back to speech synthesis
+      // voices are optional: factions without a pack use their wordless calls
+      this.voicesReady = true;
     }
   }
 
@@ -250,39 +267,49 @@ export class Sound {
   }
 
   /**
-   * Play a recorded voice line. Returns false if it is not available. Lines vary, never repeat
-   * back to back, and are throttled: a big selection or fifty workers finishing at once speak once.
+   * Speak a faction voice line: a recorded clip, or the faction's wordless call when it has no
+   * recorded pack. Never speech synthesis. Lines vary, never repeat back to back, and are
+   * throttled: a big selection or fifty workers finishing at once speak once.
    */
-  voice(faction: string, kind: string, index?: number): boolean {
+  voice(faction: string, kind: string, index?: number) {
     const ctx = this.ctx;
+    if (!ctx || this.muted) return;
+    // the recordings are still loading: stay quiet rather than speak in a stand-in voice
+    if (!this.voicesReady && !this.voices[faction]) return;
     const list = this.voices[faction]?.[kind];
-    if (!ctx || !list?.length) return false;
-    if (this.muted) return true;
+    // a recorded pack whose clips are still decoding stays quiet too
+    const recorded = !!list;
+    if (recorded ? !list.some(Boolean) : !CALL_VARIANTS[kind]) return;
     const now = ctx.currentTime;
-    // handled (silently) when the same kind spoke a moment ago
-    if (now - (this.voiceAt.get(kind) ?? -99) < (VOICE_GAP[kind] ?? 0.8)) return true;
+    // skipped when the same kind spoke a moment ago
+    if (now - (this.voiceAt.get(kind) ?? -99) < (VOICE_GAP[kind] ?? 0.8)) return;
     // never cut off a more important line that is still being spoken
     const pri = VOICE_PRIORITY[kind] ?? 1;
-    if (now < this.voiceNow.until && (VOICE_PRIORITY[this.voiceNow.kind] ?? 1) > pri) return true;
+    if (now < this.voiceNow.until && (VOICE_PRIORITY[this.voiceNow.kind] ?? 1) > pri) return;
     const key = `${faction}:${kind}`;
-    const buf = list[index ?? this.nextVoice(key, list.length)] ?? list.find(Boolean);
-    if (!buf) return false;
-    try {
-      this.voiceSrc?.stop();
-    } catch {
-      /* already stopped */
+    let dur: number;
+    if (list) {
+      const buf = list[index ?? this.nextVoice(key, list.length)] ?? list.find(Boolean);
+      if (!buf) return;
+      try {
+        this.voiceSrc?.stop();
+      } catch {
+        /* already stopped */
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      // a touch of pitch so repeated lines don't sound pasted
+      src.playbackRate.value = rand(0.97, 1.03);
+      src.connect(this.voiceBus);
+      src.start();
+      this.voiceSrc = src;
+      dur = buf.duration;
+    } else {
+      dur = wordlessCall(this.synth, this.callBus, ctx.currentTime + 0.01, faction, kind, index ?? this.nextVoice(key, CALL_VARIANTS[kind]));
     }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    // a touch of pitch so repeated lines don't sound pasted
-    src.playbackRate.value = rand(0.97, 1.03);
-    src.connect(this.voiceBus);
-    src.start();
-    this.voiceSrc = src;
     this.voiceAt.set(kind, now);
-    this.voiceNow = { kind, until: now + buf.duration };
-    this.score.duckFor(buf.duration);
-    return true;
+    this.voiceNow = { kind, until: now + dur };
+    this.score.duckFor(dur);
   }
 
   /** RMS level of the current output (0..1). */

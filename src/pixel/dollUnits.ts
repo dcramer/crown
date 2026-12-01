@@ -189,7 +189,7 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
-const spear: [Part, Part, Part] = [
+export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
   P(3, 5, '........w', '.......ww', '......tt.', '.....d...', '....d....', '...d.....', '..d......', '.d.......', 'd........'),
   P(5, 1, '...........w.', 'dddddddddttww', '...........w.'),
@@ -214,9 +214,9 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
   }
   return P(mirror ? 2 : 5, 8, ...rows);
 }
-const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
+export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
-const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
+export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
   P(1, 13, ...top, '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
   P(1, 6, ...top.map((r) => '...' + r), '....d.', '...d..', '...d..', '..d...', '.d....', '.d....'),
   P(3, 2, '.........' + top[0], '.........' + top[1], 'ddddddddd' + top[2], '.........' + top[3]),
@@ -229,13 +229,13 @@ const skullStaff: [Part, Part, Part] = [
   P(3, 2, ...SKULL.map((r, j) => (j === 2 ? 'ddddddddd' : '.........') + r)),
 ];
 /** A miner's pick held upright, its curved head at face height. */
-const pick: [Part, Part, Part] = [
+export const pick: [Part, Part, Part] = [
   P(2, 7, '.www.', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 4, '...ww', '..dw.', '..d.w', '.d...', '.d...', 'd....'),
   P(0, 1, '......w', 'ddddddw', '......w'),
 ];
 /** Haul on the back: a gold sack or a bundle of logs. */
-const carry = {
+export const carry = {
   gold: P(3, 2, '..bb..', '.bbbb.', 'bbggbb', 'bggggb', '.bbbb.'),
   lumber: P(4, 1, 'dddddddd', 'dddddddd', '.dddddd.'),
 };
@@ -326,7 +326,7 @@ export const LONGBOWMAN: FigureSpec = {
 };
 
 export const MAGUS: FigureSpec = {
-  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xffffff], n: R.bone },
+  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
   head: {
     down: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..', '...nn...'),
     up: P(4, 6, '.....h..', '....hh..', '..hhhh..', '.tttttt.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),

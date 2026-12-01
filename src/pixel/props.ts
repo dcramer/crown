@@ -250,6 +250,9 @@ function debris(p: Pix, ox: number, t: number, n = 9) {
 }
 
 /** Five 32×32 frames of a blast: flash, fireball, peak with a smoke ring, burn-out, drifting smoke. */
+/** Explosions are edged in a dark ember, not black ink: a black-lined fireball read as a cartoon. */
+const EMBER = 0x3a1c10;
+
 export function explosionStrip(): Pix {
   const out = new Pix(160, 32);
   const fire = (u: number) => (u < 0.22 ? WHITE : u < 0.42 ? F0 : u < 0.62 ? F1 : u < 0.82 ? F2 : F3);
@@ -257,12 +260,12 @@ export function explosionStrip(): Pix {
   const frames: ((p: Pix, ox: number) => void)[] = [
     // 0: white-hot flash
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 17, 6, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)));
+      layer(p, (q) => blob(q, ox + 16, 17, 6, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)), EMBER);
       for (const [dx, dy] of [[-9, 0], [9, 0], [0, -8], [0, 9]]) p.set(ox + 16 + dx, 17 + dy, F0);
     },
     // 1: the fireball swells
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 16, 10, 2, fire));
+      layer(p, (q) => blob(q, ox + 16, 16, 10, 2, fire), EMBER);
       debris(p, ox, 0.25);
     },
     // 2: peak: fireball inside a dark smoke ring
@@ -270,7 +273,7 @@ export function explosionStrip(): Pix {
       layer(p, (q) => {
         blob(q, ox + 16, 16, 12.5, 3, smoke);
         blob(q, ox + 16, 15.5, 9.5, 4, (u) => (u < 0.18 ? WHITE : u < 0.38 ? F0 : u < 0.6 ? F1 : u < 0.8 ? F2 : F3));
-      });
+      }, EMBER);
       debris(p, ox, 0.55);
     },
     // 3: burning out: embers in a billowing cloud
@@ -278,7 +281,7 @@ export function explosionStrip(): Pix {
       layer(p, (q) => {
         blob(q, ox + 16, 15, 12.5, 5, smoke);
         blob(q, ox + 16, 15, 8, 6, (u) => (u < 0.3 ? F1 : u < 0.6 ? F2 : u < 0.85 ? F3 : F4));
-      });
+      }, EMBER);
       debris(p, ox, 0.85);
     },
     // 4: the smoke ring thins and breaks, a last glow at its heart
@@ -290,7 +293,7 @@ export function explosionStrip(): Pix {
           blob(q, ox + 16 + Math.cos(a) * 8.5, 14 + Math.sin(a) * 7, 3 + hash2(i, 4, 8) * 1.5, i, (u) => (u < 0.5 ? G3 : G4));
         }
         blob(q, ox + 16, 15, 4, 8, (u) => (u < 0.5 ? F3 : F4));
-      });
+      }, EMBER);
       debris(p, ox, 1, 6);
     },
   ];
