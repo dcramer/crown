@@ -423,8 +423,9 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       for (let x = 1; x < q.w; x++) {
         const i = y * q.w + x,
           v = q.px[i];
-        if (!v || rim[i] || (v & 0xffffff) === 0x171717 || !(rim[i - 1] || rim[i - q.w])) continue;
-        const up = (c: number) => Math.min(255, Math.round(c * 1.2 + 10));
+        // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
+        if (!v || rim[i] || (v & 0xffffff) === 0x171717 || (v & 0xfffff0) === 0xff00f0 || !(rim[i - 1] || rim[i - q.w])) continue;
+        const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.2 + 10));
         q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
       }
   return q;
