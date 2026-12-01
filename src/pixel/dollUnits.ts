@@ -36,6 +36,8 @@ export interface FigureSpec {
   mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
+  /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
+  pack?: Record<View, Part>;
 }
 
 /** Infantry cell. */
@@ -64,7 +66,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const small = !!opts?.compact && !mounted;
   const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
-  const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
+  // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
+  // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
+  const tq = view === 'side' && opts?.turn && !mounted ? s.torso[opts.turn] : null;
+  const body = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
+  const torso = small ? shorter(body, body.rows.length >= 6 ? [2, 3] : [2], 5) : body;
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const hv = view === 'side' && opts?.turn ? opts.turn : view;
   const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
@@ -90,7 +96,12 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
 
   // back-most first
   // seen from behind, the weapon is the front view's mirror image
-  if (view === 'up' && s.weapon) d.put(small ? trimShaft(s.weapon[0], 5) : s.weapon[0], handB.x, handB.y, m, 0, true);
+  // a blow struck up-screen: the weapon heaved up over the head, then brought down (drawn at rest it
+  // never moved; the swing frames' diagonals hid behind the back)
+  if (view === 'up' && s.weapon) {
+    const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
+    d.put(w0, handB.x, handB.y + (swing === 1 ? -4 : swing === 2 ? 1 : 0), m, 0, true);
+  }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
@@ -98,6 +109,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     /* legs hidden by the mount */
   } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
   else d.put(leg, cx, legY, m, 1);
+  // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
+  if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
   if (fore) d.put(fore, cx, size - 1, m, 2.5);
@@ -120,6 +133,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
   d.put(headP, cx, neck, m, 5);
+  if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
   return d.render({ volume: true });
@@ -196,11 +210,14 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
-/** A halberd: spike and axe blade high on a long shaft, held upright at rest; a chop, then a thrust. */
+/** A halberd: spike and axe blade high on a long shaft, held upright at rest; raised, then chopped down. */
 const halberd: [Part, Part, Part] = [
   P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
-  P(3, 5, '.......ww', '......www', '.....wwdw', '....d.ww.', '...d.....', '..d......', '.d.......', 'd........'),
-  P(5, 2, '..........ww.', '..........www', 'ddddddddddwww', '..........ww.'),
+  // the windup: heaved up and back over the shoulder at full length (a short diagonal read as a sword)
+  P(11, 10, 'ww..........', 'www.........', 'wwdw........', '.ww.d.......', '.....d......', '......d.....', '.......d....', '........d...', '.........d..', '..........d.', '...........d'),
+  // the strike: a full-length chop forward and down at 45° (a level thrust hid half its shaft behind
+  // the body and read as a 6px stub)
+  P(3, 3, 'd..........', '.d.........', '..d........', '...d.......', '....d......', '.....d.....', '......d.ww.', '.......dwww', '........ww.', '.........w.'),
 ];
 export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
@@ -212,8 +229,9 @@ export const spear: [Part, Part, Part] = [
  * behind. `pull` draws the string back to the chest; `arrow` nocks one. The rest pose is mirrored so
  * the wood faces outward in the front view (profile views mirror it back).
  */
+/** A longbow taller than the archer, its upper limb past his head: at 13 rows it hid in his outline. */
 function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
-  const n = 13;
+  const n = 17;
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
@@ -227,7 +245,7 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
     if (arrow && r === (n - 1) / 2) for (let i = st + 1; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 8, ...rows);
+  return P(mirror ? 2 : 5, 11, ...rows);
 }
 /** Fuse fire, kept under the red→team swap's test (an orange past it turned a Lionguard fuse cyan). */
 export const FIRE = [0x96681c, 0xc8902c, 0xe8b040, 0xffd870];
@@ -310,16 +328,18 @@ export const MARAUDER: FigureSpec = {
 
 export const SERF: FigureSpec = {
   squat: true,
-  mats: { h: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  // a team-dyed hood over an undyed tunic and a leather apron: the worker's own read, not a soldier's
+  // tabard (in the team tunic he was the same grey-blue figure as the halberdier and the bowman)
+  mats: { h: R.team, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
   head: {
     down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
     side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    side: P(3, 0, '.cccc..', 'cctttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
+    down: P(5, 0, '..tttttt..', '.cccccccc.', 'cccbbbbccc', 'cccbbbbccc', 'cccbbbbccc', 'sscbbbbcss'),
+    up: P(5, 0, '..tttttt..', '.cccccccc.', 'cccccccccc', 'cccccccccc', 'cbbbbbbbbc', 'sscccccccs'),
+    side: P(3, 0, '.tttt..', 'cccccc.', 'cccbbb.', '.ccbbb.', '.cccbb.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
@@ -362,6 +382,12 @@ export const MAGUS: FigureSpec = {
   weapon: staff(['geg', 'eee', 'geg', '.g.']),
 };
 
+/** A keg on the back (v pale stave, w band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
+const KEG_PACK: Record<View, Part> = {
+  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
+  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'wvvvw..', 'vvvvv..', 'wvvvw..', 'vvvvv..'),
+  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
+};
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -382,10 +408,14 @@ export const SAPPER: FigureSpec = {
   // a powder keg held at the hip, lit fuse
   weapon: [
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'vvvvvvv..', 'wvwvwvwff', 'vvvvvvv..', '.vvvvv...'),
+    // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
+    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvv...', 'tvtvtvt..', 'vvvvvvvff', 'tvtvtvt..', '.vvvvv...'),
   ],
+  // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
+  // (the keg at his hip hid his chest and read as a beard)
+  pack: KEG_PACK,
 };
 
 // ---------------------------------------------------------------------------
@@ -458,7 +488,8 @@ export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
   // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: FIRE },
+  // (a team-dyed hood over dull brass goggles: bright gold goggles under a hide cap read as a gold dome)
+  mats: { o: R.orc, h: R.team, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: [0x4e4028, 0x6a5834, 0x867044, 0xa08a56], f: FIRE, v: ASH },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
@@ -477,6 +508,7 @@ export const BLASTKIN: FigureSpec = {
     P(3, 9, '..f....', '..f....', '...d...', '.wwwww.', 'wwwwwww', 'wnwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '...o...'),
     P(0, 3, '.wwwww...', 'wwwwwww..', 'wnwwwwwdf', 'wwwwwww..', '.wwwww...'),
   ],
+  pack: KEG_PACK,
 };
 
 // ---------------------------------------------------------------------------

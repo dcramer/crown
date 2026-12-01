@@ -3,7 +3,7 @@
  * the walk frames (the art pack's dragons read as lumps with folded wings at this size). One body
  * plan, told apart by wing, head and tail: the Lionguard's grey hawk (splayed primaries, a hooked
  * beak, a fanned tail), the Tuskborn's drake (scalloped bat wings, a long horned neck, a barbed tail),
- * the Thornwild's moth (two-tone rounded wings with eye-spots, raised in a V side on), the
+ * the Thornwild's Moss Drake (leaf-shaped wings with a pale midrib, a drake's neck and tail), the
  * Wellwrought's Kite Engine (a canvas diamond on bronze spars, see kite()), and the Rimebound's frost drake.
  *
  * Drawn on a 32px cell like the other mounts, ink-outlined, then shrunk to three-quarters with the
@@ -17,13 +17,15 @@ import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
-  // bark-brown wings and a dark mossy body: in olive it sat on the olive grass and vanished
-  wild: { style: 'moth', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2e2418, 0x463626, 0x5e4a34, 0x786048], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
+  // the Moss Drake: a drake's neck and tail on wings shaped like two great leaves, a pale midrib down
+  // each (as a moth it read as a bat or a hedgehog, and its name said drake); the leaves a dark moss
+  // with bark-brown edges, so they don't sink into the grass
+  wild: { style: 'leaf', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2a2a18, 0x3c4226, 0x526036, 0x9a9a72], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
   // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
@@ -76,6 +78,27 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
     if (!dark) p.set(Math.round(L(root, tip, 0.45)[0]), Math.round(L(root, tip, 0.45)[1]) - 1, R.bone[2]);
     // team colour on the membrane by the body
     if (!dark) p.poly([root, out(L(root, f2, 0.5), 1), out(L(root, f3, 0.5), 1)].map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), R.team[1]);
+    return;
+  }
+  // the Moss Drake: a pointed leaf from shoulder to tip, a pale midrib and two veins
+  if (k.style === 'leaf') {
+    const nx = -(tip[1] - root[1]),
+      ny = tip[0] - root[0];
+    const n = Math.hypot(nx, ny) || 1;
+    const wd = 4;
+    const at = (t: number, o: number): [number, number] => [Math.round(root[0] + (tip[0] - root[0]) * t + (nx / n) * o), Math.round(root[1] + (tip[1] - root[1]) * t + (ny / n) * o)];
+    p.poly([root, at(0.35, wd), at(0.7, wd * 0.8), tip, at(0.7, -wd * 0.6), at(0.35, -wd * 0.7)], dark ? w[0] : w[1]);
+    p.poly([root, at(0.35, wd - 1), at(0.7, wd * 0.8 - 1), tip], dark ? w[1] : w[2]);
+    p.line(root[0], root[1], tip[0], tip[1], dark ? w[2] : w[3]);
+    if (!dark) {
+      for (const t of [0.35, 0.6]) {
+        const a = at(t, 0),
+          b = at(t + 0.15, wd - 1);
+        p.line(a[0], a[1], b[0], b[1], w[3]);
+      }
+      const tb = at(0.2, 1);
+      p.rect(tb[0], tb[1], 2, 1, R.team[2]);
+    }
     return;
   }
   // the hawk: a long blade ending in three splayed primaries with gaps between them
@@ -319,10 +342,29 @@ function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix
   return p;
 }
 
+/**
+ * A profile turned a quarter toward the camera (tilt 1: the head dips, nearer) or away (-1: the head
+ * rises), foreshortened a tenth: the three side facings each way were one frame. Sampled from the
+ * destination back, so the shear leaves no holes.
+ */
+export function turned(src: Pix, tilt: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sx = Math.round(cx + (x - cx) / 0.9);
+      const sy = y - Math.round((sx - cx) * 0.2 * tilt);
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      const v = src.px[sy * src.w + sx];
+      if (v) out.px[y * src.w + x] = v;
+    }
+  return out;
+}
+
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
-function downed(src: Pix, pool: boolean): Pix {
+export function downed(src: Pix, pool: boolean): Pix {
   const out = new Pix(src.w, src.h);
   const foot = src.h - 4;
   if (pool) out.ellipse(src.w / 2, foot, 9, 1.6, 0x40201a);
@@ -344,7 +386,9 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
       const ud = D === 'down' || D === 'up';
-      const p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
+      if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);
