@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/**
+ * The AI behaviour harness (docs/AI.md, "Measuring it"): plays the scenario sims (src/scenarios.ts) headless in
+ * Node and judges every AI side against the targets: idle workers, soldiers idle over 20 s outside a hold, the
+ * first soldier, banked gold, time at the supply cap, and each scenario's outcome (an AI the rush or the turtle
+ * beat fails). Prints one line per game and a verdict per scenario; exits 1 if any fails.
+ *
+ *   node tools/ai-report.mjs [--scenario duel,turtle,…|all] [--games 6] [--max 30] [--d normal] [--seed0 100]
+ *                            [--json out.json] [--timeline] [--trace] [--quick]
+ *
+ * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
+ * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
+ * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
+ * champion and the ultimate came. `--quick` is the CI gate: duel, turtle and rush, 2 games each, 12 minutes,
+ * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
+ */
+import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
+
+const args = process.argv.slice(2);
+const flag = (name, dflt) => {
+  const i = args.indexOf(name);
+  return i < 0 ? dflt : args[i + 1];
+};
+const quick = args.includes('--quick');
+const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
+const want = flag('--scenario', quick ? 'duel,turtle,rush' : 'all');
+const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
+const games = Number(flag('--games', quick ? 2 : 6));
+const max = Number(flag('--max', quick ? 12 : 30));
+const diff = flag('--d', 'normal');
+const seed0 = Number(flag('--seed0', 100));
+const timeline = args.includes('--timeline');
+const trace = args.includes('--trace');
+const json = flag('--json', null);
+const jobs = Math.min(names.length * games, Number(flag('--jobs', defaultJobs(availableParallelism()))));
+
+const pool = await createPool({ jobs, label: 'ai-report' });
+const t0 = Date.now();
+const out = [];
+const r1 = (x) => (x === null || x === undefined ? '-' : Math.round(x * 10) / 10);
+let failed = 0;
+await Promise.all(
+  names.map(async (name) => {
+    const sc = sim.SCENARIOS.find((s) => s.name === name);
+    if (!sc) throw new Error(`no scenario ${name}`);
+    const ai = sim.aiSeats(sc);
+    const fails = [];
+    await Promise.all(
+      Array.from({ length: games }, async (_, i) => {
+        const r = await pool.run(sim.scenarioSpec(sc, i, seed0, max, diff, { timeline, trace }));
+        const problems = ai.flatMap((t) => sim.judge(r, t).map((p) => `${r.sides[t].faction}: ${p}`));
+        // the outcome only counts in a full-length game (the quick gate judges idling alone)
+        const bad = !quick && sc.outcome ? sc.outcome(r, ai) : null;
+        if (bad) problems.push(bad);
+        if (problems.length) fails.push(i);
+        const who = r.sides.map((s, t) => `${s.faction}${sc.seats[t] ? `(${sc.seats[t]})` : ''}`).join(' v ');
+        const side = (t) => {
+          const x = r.sides[t].idle;
+          return `${r.sides[t].faction} W${x.workers} S${x.soldiers}/hold${x.held} >20s${Math.round(x.idleLong * 100)}% 1st${r1(x.firstSoldier)} contact${r1(x.events.contact)} champ${r1(x.events.champion)} ult${r1(x.events.ultimate)} gold${x.goldLate} cap${Math.round(x.capped * 100)}%`;
+        };
+        const end = r.winner ? `${r.sides.filter((s) => s.won).map((s) => s.faction).join('+')} won ${r1(r.minutes)}m` : `time limit ${r1(r.minutes)}m`;
+        process.stdout.write(`${problems.length ? 'FAIL' : 'ok  '} ${name.padEnd(6)} #${i} seed ${r.seed} · ${who} · ${end} · ${ai.map(side).join(' · ')}${problems.length ? ` · ${problems.join('; ')}` : ''}\n`);
+        out.push({ scenario: name, i, seed: r.seed, minutes: r.minutes, winner: r.winner, problems, sides: r.sides.map((s, t) => ({ faction: s.faction, bot: sc.seats[t] ?? null, won: s.won, defeated: s.defeated, report: s.idle })) });
+      }),
+    );
+    if (fails.length) failed++;
+    process.stderr.write(`${fails.length ? 'FAIL' : 'PASS'} ${name}: ${games - fails.length} of ${games} games within the targets${fails.length ? ` (failed: #${fails.join(', #')})` : ''} · ${sc.about}\n`);
+  }),
+);
+await pool.close();
+if (json) writeFileSync(json, JSON.stringify(out, null, 1));
+process.stderr.write(`${failed ? `ai-report FAILED: ${failed} of ${names.length} scenarios` : `ai-report passed: ${names.length} scenarios`} · ${Math.round((Date.now() - t0) / 1000)} s · targets ${JSON.stringify(sim.TARGETS)}\n`);
+process.exit(failed ? 1 : 0);

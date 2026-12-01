@@ -7,6 +7,7 @@ import { Game, type GameOptions } from './core/Game';
 import { isSeat, type Faction } from './core/defs';
 import type { MapId } from './world/maps';
 import { IdleSampler, type IdleReport } from './simIdle';
+import type { BotKind } from './core/StyleBot';
 
 export type Difficulty = GameOptions['difficulty'];
 
@@ -25,6 +26,10 @@ export interface GameSpec {
   idle?: boolean;
   /** With `idle`: a line every 30 s per side on what it holds and what its AI is doing. */
   trace?: boolean;
+  /** With `idle`: a row per minute per side (src/simIdle.ts `Minute`). */
+  timeline?: boolean;
+  /** Scripted players by seat (src/core/StyleBot.ts): a seat with a bot has no AI. */
+  bots?: (BotKind | null)[];
 }
 
 export interface SideResult {
@@ -83,17 +88,17 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const { sides, difficulties: ds } = spec;
   // two lone sides take the original path (AI on side 1 made first), so results recorded before this
   // module still replay; anything bigger seats an AI per side in side order
-  const duel = sides.length === 2 && !spec.alliances;
+  const duel = sides.length === 2 && !spec.alliances && !spec.bots;
   const opts: GameOptions = duel
     ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map }
-    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map };
+    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map };
   const game = new Game(host, opts);
   const trained: Record<string, number>[] = game.players.map(() => ({}));
   game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
   const seatFell: (number | null)[] = game.players.map(() => null);
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
-  const sampler = spec.idle ? new IdleSampler(game, !!spec.trace) : null;
+  const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
   // a duel ends when either side falls (as /?sim always did); a bigger match when one alliance stands
   const over = duel ? () => game.players.some((p) => p.defeated) : () => new Set(game.players.filter((p) => !p.defeated).map((p) => game.alliance[p.team])).size <= 1;
   while (game.frameNo < frames && !over()) {

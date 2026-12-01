@@ -223,6 +223,7 @@ export class PixelTerrain {
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
   ) {
     this.tone = THEMES[map.theme];
+    this.lava = map.theme === 'volcanic';
     [this.noiseA, this.noiseB] = noiseFields();
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
@@ -438,6 +439,52 @@ export class PixelTerrain {
   /** The map's theme (terrainPalette THEMES), null for the forest; its colours memoised (by the colour it is given). */
   private tone: Tone | null = null;
   private toned = new Map<number, number>();
+  /** The Hearth's melt stands where water would (the volcanic theme). */
+  private lava = false;
+  /**
+   * Melt, drawn for itself rather than as recoloured water (whose depth ramp and ripple dashes made
+   * an orange lake with white specks): plates of dark crust, each lit along its upper-left edge,
+   * melt glowing only in the cracks between them, in the odd open pool, and at the shore.
+   */
+  private lavaAt(px: number, py: number, shore: boolean): [number, number, number] {
+    const CRUST = [0x231c19, 0x2e2520, 0x3c3029, 0x4e3f34];
+    const GLOW = [0x5a1a0c, 0x9a3412, 0xd0661c, 0xe89838];
+    if (shore) return rgb(GLOW[hash2(px >> 1, py >> 1, 71) < 0.5 ? 2 : 3]);
+    // (large plates: small even ones tiled into a snakeskin)
+    const u = px / 17,
+      v = py / 12;
+    const cu = Math.floor(u),
+      cv = Math.floor(v);
+    let d1 = 9,
+      d2 = 9,
+      id = 0,
+      ox = 0,
+      oy = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const gx = cu + i,
+          gy = cv + j;
+        const qx = gx + hash2(gx, gy, 72),
+          qy = gy + hash2(gx, gy, 73);
+        const dd = (u - qx) ** 2 + (v - qy) ** 2;
+        if (dd < d1) {
+          d2 = d1;
+          d1 = dd;
+          id = gx * 7919 + gy;
+          ox = u - qx;
+          oy = v - qy;
+        } else if (dd < d2) d2 = dd;
+      }
+    const gap = Math.sqrt(d2) - Math.sqrt(d1);
+    // an open pool now and then: a plate that has melted through
+    if (hash2(id, 1, 74) < 0.1) return rgb(gap < 0.1 ? GLOW[1] : GLOW[2]);
+    // cracks: bright in the middle, dull red at their lips
+    if (gap < 0.045) return rgb(GLOW[gap < 0.022 ? 3 : 2]);
+    if (gap < 0.09) return rgb(GLOW[gap < 0.065 ? 1 : 0]);
+    // crust: lit toward its upper left, a little texture
+    const lit = -ox * 0.8 - oy * 0.9 + (hash2(px >> 1, py >> 1, 75) - 0.5) * 0.4;
+    return rgb(CRUST[lit > 0.45 ? 3 : lit > 0.05 ? 2 : lit > -0.4 ? 1 : 0]);
+  }
   /** What the next pixels are part of, for the theme: open ground, or (while a tree is stamped) a crown. */
   private kind: ToneKind = 0;
   /** Write a colour from the dark terrain palette as is (it is already graded). */
@@ -470,7 +517,8 @@ export class PixelTerrain {
       g = Math.min(255, g * (1 + this.lift * 0.22) + this.lift * 3);
       b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
     }
-    if (this.tone) {
+    if (water && this.lava) [r, g, b] = this.lavaAt(px, py, foam);
+    else if (this.tone) {
       // last, so the theme sees the plateau's light and the cliff's shadow as value, not as a warmer green
       const kind = water ? 1 : this.kind;
       const key = (((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) * 4 + kind;
@@ -487,7 +535,8 @@ export class PixelTerrain {
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
-    this.data[o + 3] = foam ? 244 : water ? 250 : 255;
+    // (melt is not water to the shader: no surf, sway or glints over the crust)
+    this.data[o + 3] = water && this.lava ? 255 : foam ? 244 : water ? 250 : 255;
   }
 
   private pick(r: Ramp, v: number, x: number, y: number) {
@@ -664,6 +713,13 @@ export class PixelTerrain {
           // (not across a ramp, which has no edge: worn ground there is the way up)
           if (h0 >= 0.5 && h0 < 0.59 && this.wear[tz * N + tx] < 0.5) {
             // the lit rim along the top of every edge, with grass hanging over it in clumps
+            // (a continuous pale line read as an outline drawn round the plateau: grass from the top
+            // hangs over it in 2px clumps)
+            if (hash2(x >> 1, y >> 1, 66) < 0.3) {
+              this.lift = 1;
+              this.put(x, y, GRASS[0][h0 < 0.535 ? 2 : 1]);
+              continue;
+            }
             this.lift = 0;
             this.putRaw(x, y, HIGH.cliffLip[h0 < 0.535 ? 1 : 0]);
             continue;
@@ -832,19 +888,20 @@ export class PixelTerrain {
           worn = wear > road;
           dirt = Math.max(road, wear) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         }
-        const hb = hash2(x, y, 77);
+        const hb = hash2(x, y, 77),
+          hc = hash2(x >> 1, y >> 1, 77);
         if (worn && dirt > 0.36 && dirt < 0.58) {
           // the yard's edge: grass trampled thin and yellow with earth showing through in 2px scuffs,
           // thicker toward the yard (no hard rim)
           const t = (dirt - 0.36) / 0.22;
           const scuff = hash2(x >> 1, y >> 1, 82) * 0.75 + bayer(x, y) * 0.25;
           if (scuff < t * t) {
-            this.put(x, y, hb < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
+            this.put(x, y, hc < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
             continue;
           }
           if (t > 0.25) {
             // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
-            this.put(x, y, hb < 0.5 ? 0x7c9a58 : 0x86a05e);
+            this.put(x, y, hc < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
@@ -865,9 +922,10 @@ export class PixelTerrain {
           }
           if (!worn && dirt < 0.53) c = DIRT[0];
           else if (!worn && dirt < 0.58) c = DIRT[1];
-          // (sparse: at one pixel in seven the earth read as a sandpaper speckle)
-          else if (hb < 0.03) c = DIRT[1];
-          else if (hb > 0.975) c = DIRT[3];
+          // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
+          // 3× read as errors, so grit lies in rare 2px clumps)
+          else if (hc < 0.012) c = DIRT[1];
+          else if (hc > 0.99) c = DIRT[3];
           // wheel ruts: a contour of the road field just inside each edge, darker and broken
           if (!worn && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
           // small pebbles: a light pixel with a dark one beneath, thicker along a road's verges
@@ -882,10 +940,12 @@ export class PixelTerrain {
         // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
         if (nf & F.trees) {
           const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
-          if (wood > 0.55) {
+          // (the floor's rim breaks up into the sward in 2px clumps and steps lighter toward it: a hard edge on the
+          // darkest litter read as a raised black slab under the outer crowns)
+          if (wood > 0.55 && (wood > 0.7 || hash2(x >> 1, y >> 1, 94) < (wood - 0.55) / 0.15)) {
             const L = GROUND.litter;
             const hl = hash2(x >> 1, y >> 1, 93);
-            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : 1]);
+            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : wood > 0.68 ? 1 : 2]);
             continue;
           }
         }
@@ -939,12 +999,13 @@ export class PixelTerrain {
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
         const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
-        const fdens = meadow > 0.62 ? 0.09 : meadow > 0.56 ? 0.025 : 0.002;
-        if (fl < fdens && (x & 3) === 1 && (y & 3) === 1) {
-          const hue = hash2(x >> 5, y >> 5, 92);
-          // dull heath flowers (no white pinpricks): ochre, faded heather, dried blood
-          const petal = hue < 0.4 ? 0xa88a3c : hue < 0.75 ? 0x7a5a78 : 0x8a3e34;
-          c = petal;
+        // (at the default 3× zoom, lone single-pixel flecks read as pixel errors and the red as
+        // blood: fewer of them, each a two-pixel bloom lit on its left, ochre or faded heather)
+        const fdens = meadow > 0.62 ? 0.04 : meadow > 0.56 ? 0.01 : 0;
+        if (fl < fdens && ((x & 3) === 1 || (x & 3) === 2) && (y & 3) === 1) {
+          const heath = hash2(x >> 5, y >> 5, 92) >= 0.45;
+          const lit = (x & 3) === 1;
+          c = heath ? (lit ? 0x8a6a88 : 0x6a4e68) : lit ? 0xb4964a : 0x8e7232;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
@@ -1450,14 +1511,15 @@ export class PixelTerrain {
       }
     // seams between slabs: the darkest rock, near-black only where two slabs meet deep in the face
     const gap = Math.sqrt(d2) - Math.sqrt(d1);
-    if (gap < 0.06) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
+    if (gap < 0.045) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
     const nx = hash2(id, 3, 43) * 2 - 1,
       ny = hash2(id, 5, 44);
     const t = Math.min(1, d / faceH);
     // each slab rounds away from the sun: lit on its left, shaded on its right
     // (side 1: the plateau lies east, so the slope faces west, into the sun)
     // three broad bands down the face (lit brow, mid, dark foot) carry the height; facets only vary them
-    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // (no per-pixel dither: at 3× it read as a busy crackle over the slabs)
+    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9;
     // the brow just under the lip catches the light
     if (d <= 3) lv += 1.2;
     // strata: a faint darker course every so often across the face

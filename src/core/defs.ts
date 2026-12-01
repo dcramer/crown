@@ -675,6 +675,12 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   coin: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
 };
 
+/**
+ * The Wellwrought's Refine (docs/factions/wellwrought.md): a Cistern set to refine turns gold into aether at a
+ * deliberately poor rate, so gold is never dead and aether stays the scarce thing. Per Cistern, per second.
+ */
+export const REFINE = { gold: 4, aether: 1 };
+
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
 export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };

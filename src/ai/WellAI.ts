@@ -9,7 +9,7 @@ import { buildingDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/de
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { ashlarReady, canMend, chained, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
+import { ashlarReady, canMend, chained, isRefining, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
 import { srand } from '../core/rng';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, type Pt } from './People';
@@ -48,6 +48,7 @@ export class WellPlan extends Plan {
   override economy() {
     const hall = this.core.hall();
     if (!hall) return;
+    this.refine();
     this.extendGrid(hall);
     this.mend(hall);
     // Ashlar is the Commander: she clears the pack off the next ley stone (her lance takes two wargs at once),
@@ -60,6 +61,14 @@ export class WellPlan extends Plan {
       if (ashlar.order.type !== 'move' && far) ashlar.command({ type: 'move', x: hall.cx, z: hall.cz + hall.size * TILE * 0.5 + 4 });
     } else if (site && ashlar.hp > ashlar.maxHp * 0.8 && ashlar.order.type === 'idle' && site.distTo(hall.cx, hall.cz) < 70 * TILE) ashlar.command({ type: 'attackMove', x: site.cx, z: site.cz });
     else if (ashlar.order.type === 'idle' && far) ashlar.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 6, z: hall.cz + hall.size * TILE * 0.5 + 4 });
+  }
+
+  /** Gold over what's held back is refined into aether at every Cistern; below it, they stop. */
+  private refine() {
+    const p = this.p;
+    const surplus = p.gold > 1500 && this.core.canSpend({ gold: 1500, lumber: 0, oil: 0 });
+    for (const b of p.buildings)
+      if (!b.dead && b.built && b.key === 'leywell' && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
   }
 
   private ashlar() {

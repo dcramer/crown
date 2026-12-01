@@ -57,6 +57,11 @@ Journeys walk real player paths by clicking real controls:
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
 | `watch` | Title → Watch a Battle → spectating two computers |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
+| `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
+| `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
+| `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
+| `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
+| `room` | Title → seat 2 to Open seat → Open the Room → browser Back → title |
 
 Stable handles they use:
 - `.go.start` (Start Battle);
