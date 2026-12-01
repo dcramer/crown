@@ -4,7 +4,9 @@
  * hall, a point on the crease, and, on a map with ground that comes and goes (map.shifts), that ground both ways.
  * `--at x,z` (tiles, repeatable as x,z;x,z) adds close-ups.
  *
- *   node tools/audit/map.mjs outDir [--map winter] [--layout 0] [--scale 1]
+ *   node tools/audit/map.mjs outDir [--map winter] [--layout 0] [--scale 1] [--n 8]
+ *
+ * `--n` plays that many sides (a map for many players), every one an AI.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -14,12 +16,13 @@ const out = args[0] ?? 'audit/map';
 const map = flag('--map', 'winter');
 const layout = flag('--layout', '0');
 const scale = Number(flag('--scale', '1'));
+const n = flag('--n', '2');
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('pageerror', (e) => console.error('pageerror', e.message));
-await p.goto(`${process.env.CROWN_URL ?? 'http://localhost:5201'}/?play=1&f=crown&e=horn&d=normal&spectate=1&map=${map}&layout=${layout}`);
+await p.goto(`${process.env.CROWN_URL ?? 'http://localhost:5201'}/?play=1&f=crown&e=horn&d=normal&spectate=1&map=${map}&layout=${layout}&n=${n}`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });
 const t0 = Date.now();
 const spots = await p.evaluate(() => {
