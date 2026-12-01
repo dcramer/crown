@@ -134,13 +134,14 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   // centre the body on the cell, as the standing figure was
   const dx = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0;
   if (pool) {
-    // an irregular pool spreading from the chest end, not a slab under the whole body
+    // an irregular pool spreading from the chest end, not a slab under the whole body; a fresh core in a
+    // darker rim (kept under the red→team swap's r > 90 test, the unit shader lifts it by value)
     const cx = (src.w - 1) / 2 + (x1 - x0 + 1) / 4,
       rx = (x1 - x0 + 1) / 3;
     for (let y = foot - 1; y <= foot + 2; y++)
       for (let x = 0; x < src.w; x++) {
         const d = ((x - cx) / rx) ** 2 + ((y - foot - 0.5) / 1.5) ** 2;
-        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, (x + y) % 3 ? 0x4a1c16 : 0x5a2218);
+        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a1410 : (x + y) % 3 ? 0x3c100c : 0x4a140e);
       }
   }
   // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel
