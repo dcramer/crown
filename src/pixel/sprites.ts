@@ -20,7 +20,8 @@ interface UnitSpriteSpec {
   ay: number;
   frames?: FrameSet[];
 }
-import { crop, sealed, sheet as mwSheet, toTeamHue } from './mw';
+import { crop, sealed, sheet as mwSheet, toTeamHue, LIGHT_CYAN } from './mw';
+import { R } from './doll';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
 import { P, TEAM_RAMPS } from './palette';
@@ -291,7 +292,7 @@ function teamNight(team: number): THREE.Color | null {
   let tc: THREE.Color | null = null;
   if (team < TEAM_RAMPS.length) {
     const hsl = { h: 0, s: 0, l: 0 };
-    tc = new THREE.Color().setHex(TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
+    tc = new THREE.Color().setHex(team === 0 ? LIGHT_CYAN[3] : team === 1 ? R.team[3] : TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
     tc.getHSL(hsl, THREE.LinearSRGBColorSpace);
     for (let l = 0.7; l > 0.3; l -= 0.02) {
       tc.setHSL(hsl.h, Math.min(Math.max(hsl.s, 0.55), 0.7), l, THREE.LinearSRGBColorSpace);
@@ -306,20 +307,22 @@ function teamNight(team: number): THREE.Color | null {
 function unitShadow(w: number, team: number) {
   let tex = unitShadowTexs.get(team);
   if (!tex) {
-    const p = new Pix(14, 6);
-    const ramp = TEAM_RAMPS[team] ?? TEAM_RAMPS[0];
-    // a dark edge outside a bright team band, the shadow inside it: the band reads by contrast on
-    // grass and dirt alike (a lone mid-tone band matched the grass's value, 1.05:1)
+    let p = new Pix(14, 6);
+    // an ink edge outside a band in the side's own cloth colour (the units' cyan or red, sides 2-7 re-hued
+    // from cyan), the shadow inside it: the band reads by contrast on grass and dirt alike (a lone
+    // mid-tone band matched the grass's value, 1.05:1; edged in the team's own dark, the red ring sank
+    // into brown dirt, and the steel-blue band was not the cyan the units wore)
     if (team !== NEUTRAL) {
-      p.ellipse(7, 3, 7, 3, ramp[1]);
-      p.ellipse(7, 3, 6.4, 2.5, ramp[4]);
+      p.ellipse(7, 3, 7, 3, 0x1a1612);
+      p.ellipse(7, 3, 6.4, 2.5, team === 1 ? R.team[2] : LIGHT_CYAN[2]);
     }
     // (a dark green-brown, not near-black: feet and the base merged into one black slab)
     p.ellipse(7, 3, team !== NEUTRAL ? 5.2 : 7, team !== NEUTRAL ? 1.7 : 3, 0x24301e);
+    if (team !== NEUTRAL && team > 1) p = toTeamHue(p, team);
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);
   }
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
   // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
   // (fully over, at 70%, it glowed neon while the graded bodies went grey)
   // (originally: the same as the rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's

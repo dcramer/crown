@@ -18,7 +18,7 @@ import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -283,6 +283,9 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   coin: COIN_DOLLS,
 };
 
+/** The peoples' champions: drawn a size up (dollFrames `full`). */
+const CHAMPIONS = new Set<UnitKey>(['lionknight', 'oldtusk', 'warden', 'councillor', 'hild', 'captain']);
+
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
 export const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
@@ -394,7 +397,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   return out;
 }
 
-function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL): MWFrames {
+function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
@@ -441,8 +444,10 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
   }
   const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
-  // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size
-  return outlined(small(out), team);
+  // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size;
+  // a champion keeps the full doll, a size step over the line (at line size the Lion Knight was a knight
+  // on a grey horse and the Old Tusk a Marauder)
+  return outlined(full ? out : small(out), team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
@@ -563,7 +568,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
-  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)

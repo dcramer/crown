@@ -768,3 +768,46 @@ export const BORROWED: FigureSpec = {
     P(6, 4, '.....rrr....', '....rnnnn...', '.nn.nknkn.n.', 'nnnnnttnnnnn', '.n.nnttttn.n'),
   ],
 };
+
+// ---------------------------------------------------------------------------
+// Lionguard Chapel Friar: round and earnest, tonsured, in a coarse undyed habit belted with rope and a
+// small team scapular down the front. The handbell in one hand, an open hymnal in the other; his "attack"
+// is the hymn: the bell rung overhead, mouth open in song.
+
+const HABIT = [0x3e342a, 0x5a4c3c, 0x76664e, 0x928062];
+const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
+
+/** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
+const handbell: [Part, Part, Part] = [
+  P(1, 1, '.d.', '.d.', '.g.', 'ggg', 'ggg', 'gkg'),
+  P(1, 7, '.g.', 'ggg', 'ggg', 'gkg', '.d.', '.d.', '.d.', '.d.'),
+  P(1, 6, '..gg', '.ggg', 'gggk', 'gg..', '.d..', '.d..', 'd...'),
+];
+
+export const FRIAR: FigureSpec = {
+  build: 'stout',
+  handX: -5,
+  mats: { c: HABIT, y: ROPE, t: R.team, s: R.skin, h: R.leather, g: R.gold, d: R.wood, n: R.bone, b: R.leather, l: HABIT },
+  head: {
+    // the tonsure: a bald crown over a fringe of hair; the mouth open in song
+    down: P(3, 5, '.ssss.', 'hhhhhh', 'hksskh', 'hssssh', '.skks.', '..ss..'),
+    up: P(3, 5, '.ssss.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.', '..ss..'),
+    side: P(3, 5, '.sss...', 'hhhhh..', 'hhhsks.', 'hhsssss', '.hsskk.', '..sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccc' + 'tt' + 'cccc', 'sccccccccs'),
+    up: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccccccccc', 'sccccccccs'),
+    // (the scapular over the shoulder too: in profile the bell arm hid its front)
+    side: P(3, 0, '.cttc..', 'ccttct.', 'cccctt.', 'yyyyyy.', 'cccctt.', '.ccccc.'),
+  },
+  // the habit to the ankles, the rope's end hanging at the front
+  // (sandals under the hem, not a dark band across it: with one he knelt on a plinth)
+  robe: P(5, 4, '.ccccycc..', '.ccccycc..', '.cccccccc.', '.cccccccc.', '.bb....bb.'),
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  weapon: handbell,
+  // the open hymnal in the off hand
+  shield: {
+    front: P(3, 0, 'nnnnnn', 'nknnkn', 'nnbbnn'),
+    side: P(1, 0, 'nn', 'nn', 'bn'),
+  },
+};

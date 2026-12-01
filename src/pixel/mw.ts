@@ -72,7 +72,7 @@ export async function loadMW(): Promise<void> {
 }
 
 /** The doll team ramp as side 0 wears it (see the swap above). */
-const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
+export const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
 
 export function sheet(name: string): Pix {
   const s = sheets.get(name);
@@ -149,7 +149,11 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   const out = new Pix(src.w, src.h);
   if (y1 < 0) return out;
   const hh = y1 - y0 + 1;
-  const nh = Math.max(3, Math.round(hh * 0.62));
+  // (foreshortened to 0.8 of the standing width: at 0.62, after the shrink, a body was a 2-3px brown line
+  // and the fallen read as debris)
+  // (capped, so a broad brute lies no taller than a man: uncapped, a Marauder's banded body stood on its
+  // side like a striped crate)
+  const nh = Math.max(3, Math.min(9, Math.round(hh * 0.8)));
   // centre the body on the cell, as the standing figure was
   const dx = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0;
   if (pool) {
