@@ -324,7 +324,7 @@ function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix
  * rises), foreshortened a tenth: the three side facings each way were one frame. Sampled from the
  * destination back, so the shear leaves no holes.
  */
-function turned(src: Pix, tilt: number): Pix {
+export function turned(src: Pix, tilt: number): Pix {
   const out = new Pix(src.w, src.h);
   const cx = src.w / 2;
   for (let y = 0; y < src.h; y++)
@@ -341,7 +341,7 @@ function turned(src: Pix, tilt: number): Pix {
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
-function downed(src: Pix, pool: boolean): Pix {
+export function downed(src: Pix, pool: boolean): Pix {
   const out = new Pix(src.w, src.h);
   const foot = src.h - 4;
   if (pool) out.ellipse(src.w / 2, foot, 9, 1.6, 0x40201a);

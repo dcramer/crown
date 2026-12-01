@@ -7,7 +7,7 @@ import { wagonFrames } from './wagon';
 import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { flyerFrames } from './flyers';
+import { downed, flyerFrames } from './flyers';
 import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -226,7 +226,8 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const [a, b] = side && dir % 4 ? pair(side, dir > 4) : pair(rows);
-    frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
+    // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
+    frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
@@ -278,25 +279,27 @@ const SEATS: Partial<Record<Faction, [number[], number[]]>> = {
 const BARREL: [number[], number[]] = [R.wood, R.iron];
 
 /**
- * A worker sat down on a barrel or stump (parody: idle for a minute, he takes a seat): the head-on
- * figure lowered three rows onto the seat, the shins hanging over its front. Drawn on the full doll,
- * ink-bordered like the rest, before the shrink.
+ * A worker sat down on a barrel or stump (parody: idle for a minute, he takes a seat): the figure
+ * lowered three rows onto the seat, the shins hanging over its front. With no seat, a man dropped to
+ * his knees (the first death frame). Drawn on the full doll before the shrink.
  */
-function seated(src: Pix, seat: [number[], number[]]): Pix {
+function seated(src: Pix, seat: [number[], number[]] | null): Pix {
   const out = new Pix(src.w, src.h);
   const W = src.w,
     cx = W / 2,
     foot = src.h - 2,
     cut = foot - 6;
-  const [body, band] = seat;
   // the seat: an ink-bordered drum, its top lit, a band across it
   // (wider than the man and a step light, so it shows either side of him after the shrink)
-  out.rect(cx - 8, foot - 6, 16, 7, INK_DOLL);
-  out.rect(cx - 7, foot - 5, 14, 5, body[2]);
-  out.rect(cx - 7, foot - 5, 14, 1, band[3]);
-  out.rect(cx - 7, foot - 3, 14, 1, band[2]);
-  out.rect(cx - 7, foot - 5, 1, 5, body[3]);
-  out.rect(cx + 6, foot - 5, 1, 5, body[1]);
+  if (seat) {
+    const [body, band] = seat;
+    out.rect(cx - 8, foot - 6, 16, 7, INK_DOLL);
+    out.rect(cx - 7, foot - 5, 14, 5, body[2]);
+    out.rect(cx - 7, foot - 5, 14, 1, band[3]);
+    out.rect(cx - 7, foot - 3, 14, 1, band[2]);
+    out.rect(cx - 7, foot - 5, 1, 5, body[3]);
+    out.rect(cx + 6, foot - 5, 1, 5, body[1]);
+  }
   // the figure from the hips up, lowered onto it
   for (let y = 0; y <= cut; y++)
     for (let x = 0; x < W; x++) {
@@ -337,7 +340,9 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
-          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
+          // struck: he drops to his knees (the seated pose, no seat), then falls (mounts just stagger)
+          const knees = spec.mount ? tint(body, 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
         }
       }
     frames.push(row);
@@ -452,7 +457,11 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
+  if (k === 'scout') {
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON;
+    // (the balloon fills its cell top to bottom: a bob cut off its basket)
+    return handFrames(grid, team, grid !== BALLOON, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
+  }
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;

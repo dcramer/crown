@@ -6,6 +6,7 @@
  */
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
+import { turned } from './flyers';
 import { ASH } from './dollUnits';
 import { flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -355,7 +356,12 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
-    const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
+    // the diagonals turned a quarter toward the camera or away (one profile served all three each way)
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? turned(p, tilt) : p;
+      return teamed(D === 'left' ? flipX(q) : q, team);
+    };
     const row: Pix[] = [];
     for (const s of SETS)
       for (let i = 0; i < s.n; i++) {
