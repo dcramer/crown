@@ -2084,35 +2084,53 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 
 /* ==== front end: the home screen is the match setup (src/ui/title.ts) =========== */
 /* Lengths and type are in --u (the screen as 640×360 units), so words stay crisp at any size; the
-   pixel art (crest, wordmark, banners, the HUD's plate and slot frames) sits at whole pixels, --px,
-   finer than the battle's 2×. */
+   HUD's plate and slot frames show 1:1; the menu's own pixel art sits at whole pixels, --px.
+   Three shapes of control: the cycler (one slot-framed field, its value between ‹ and ›), the
+   secondary button (the same field, a word), and the one primary button. Two faces: Cinzel small caps
+   for names and labels, Alegreya for prose (italic for flavour) and every digit. */
 .fe {
   --u: 2px;
   --px: 1px;
+  --field-h: calc(16 * var(--u));
   position: fixed;
   inset: 0;
   z-index: 30;
   overflow: hidden;
-  font-size: calc(6.5 * var(--u));
+  font-size: max(12px, calc(6.2 * var(--u)));
 }
 .fe img,
 .fe canvas {
   image-rendering: pixelated;
 }
+/* key hints: the HUD's hotkey chip */
 .fe kbd {
   display: inline-block;
-  min-width: calc(7 * var(--u));
-  margin: 0 calc(0.5 * var(--u));
-  padding: 0 calc(1.5 * var(--u));
-  font: 700 calc(5 * var(--u)) / calc(7 * var(--u)) 'Alegreya Sans', sans-serif;
+  min-width: 18px;
+  margin: 0 2px;
+  padding: 0 4px;
+  font: 700 13px/18px 'Alegreya Sans', sans-serif;
   text-align: center;
   color: var(--gold-hi);
-  background: rgba(20, 16, 12, 0.9);
+  background: #0c0a08;
   box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 -1px 0 var(--gold-lo);
+    0 0 0 1px var(--gold-lo),
+    inset 0 -2px 0 #1c1712;
 }
-/* the battle stays in view: dark under the words, a light wash and vignette elsewhere */
+.fe .lbl {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+}
+/* digits in the text face: Cinzel's 1 and 0 read as I and O */
+.fe .num,
+.fe-layout b {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* the battle stays in view: dark under the words, a light vignette elsewhere */
 .fe-shade {
   position: absolute;
   inset: 0;
@@ -2197,34 +2215,8 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-who .line {
   margin: 0;
-  font-size: calc(6 * var(--u));
   line-height: 1.3;
   color: var(--dim);
-}
-/* four of your people's soldiers, as they are drawn in battle, on a strip of ground */
-.fe-army {
-  display: flex;
-  align-items: flex-end;
-  gap: calc(3 * var(--u));
-  margin-top: calc(6 * var(--u));
-  padding: 0 calc(2 * var(--u));
-  background: linear-gradient(180deg, transparent calc(100% - 8 * var(--u)), rgba(60, 70, 40, 0.35) calc(100% - 8 * var(--u)), rgba(30, 34, 20, 0.5));
-  box-shadow: inset 0 -1px 0 var(--gold-lo);
-}
-.fe-army figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-}
-.fe-army canvas {
-  width: calc(var(--w) * var(--px));
-  height: calc(var(--h) * var(--px));
-}
-.fe-army figcaption {
-  font-size: max(11px, calc(4.6 * var(--u)));
-  color: var(--dim);
-  white-space: nowrap;
 }
 .fe-more {
   display: flex;
@@ -2264,15 +2256,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   opacity: 1;
 }
 
-/* ---- the war council: a board in the HUD's plate */
+/* ---- the war council: a board in the HUD's plate, as tall as what it holds */
 .fe-board {
   position: absolute;
   right: calc(16 * var(--u));
   top: calc(14 * var(--u));
   width: calc(410 * var(--u));
-  display: flex;
-  flex-direction: column;
-  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
   background:
     linear-gradient(180deg, rgba(14, 11, 8, 0.72), rgba(8, 6, 4, 0.86)),
     var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
@@ -2294,7 +2284,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   align-items: baseline;
   gap: calc(8 * var(--u));
   padding-bottom: calc(5 * var(--u));
-  margin-bottom: calc(6 * var(--u));
+  margin-bottom: calc(7 * var(--u));
   background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% 1px no-repeat;
 }
 .fe-head h2 {
@@ -2309,177 +2299,204 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   font-style: italic;
 }
 .fe-body {
-  flex: 1;
   display: grid;
-  grid-template-columns: 1fr calc(130 * var(--u));
+  grid-template-columns: 1fr auto;
   gap: calc(12 * var(--u));
 }
-/* a pixel button: the HUD's slot frame round a flat fill, lit (the hot slot) under the hand */
-.fe-board button {
+.fe-left {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+/* one field: the HUD's slot round a flat fill. A cycler is this field with its arrows inside; a
+   secondary button is this field with a word; both light (the hot slot) under the hand. */
+.fe-cycle,
+.fe-board .sec,
+.fe-board input {
+  height: var(--field-h);
   border: 6px solid transparent;
   border-image: var(--fe-slot) 6 / 6px repeat;
-  border-radius: 0;
-  cursor: pointer;
-  outline: none;
-  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
-  letter-spacing: 0.04em;
-  color: var(--text);
   background: var(--slot) padding-box;
   image-rendering: pixelated;
 }
-.fe-board button:not([disabled]):hover,
-.fe-board button:not([disabled]):focus {
-  color: var(--gold-hi);
-  background: #33271a padding-box;
-  border-image-source: var(--fe-slot-hot);
+.fe-cycle {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
 }
-.fe-board button:not([disabled]):active {
+.fe-cycle button,
+.fe-board .sec {
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+.fe-cycle button {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.fe-cycle .val {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-cycle .prev,
+.fe-cycle .next {
+  flex: none;
+  width: calc(10 * var(--u));
+  font-size: calc(8 * var(--u));
+  color: var(--gold);
+}
+.fe-cycle:hover,
+.fe-cycle:focus-within,
+.fe-board .sec:hover,
+.fe-board .sec:focus,
+.fe-board input:focus {
+  border-image-source: var(--fe-slot-hot);
+  background-color: #2e2318;
+}
+.fe-cycle:focus-within .val,
+.fe-cycle:hover .val,
+.fe-cycle .prev:hover,
+.fe-cycle .next:hover,
+.fe-board .sec:hover,
+.fe-board .sec:focus {
+  color: var(--gold-hi);
+}
+/* a fixed value (your own seat, a map's only count): the same field, quiet, no arrows */
+.fe-cycle.fixed {
+  border-image-source: var(--fe-slot);
+  background-color: rgba(20, 16, 12, 0.6);
+}
+.fe-cycle.fixed .prev,
+.fe-cycle.fixed .next {
+  visibility: hidden;
+}
+.fe-cycle.fixed .val {
+  cursor: default;
+  color: var(--gold-hi);
+}
+.fe-board .sec {
+  padding: 0 calc(7 * var(--u));
+}
+.fe-board .sec:active,
+.fe-cycle button:active {
   transform: translateY(1px);
 }
-.fe-board button[disabled] {
-  cursor: default;
+.fe-board input {
+  min-width: 0;
+  padding: 0 calc(3 * var(--u));
+  outline: none;
+  font: 700 max(12px, calc(5.6 * var(--u))) 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
 }
+.fe-board input::placeholder {
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: none;
+  font-style: italic;
+  font-weight: 500;
+}
+.fe-board input.bad {
+  border-image: none;
+  border-color: #a83020;
+}
+/* the one primary button */
 .fe-board .go {
+  height: calc(24 * var(--u));
+  min-width: calc(128 * var(--u));
+  border: 6px solid transparent;
+  border-image: var(--fe-slot-hot) 6 / 6px repeat;
+  border-radius: 0;
+  cursor: pointer;
+  outline: none;
+  font: 800 calc(9.5 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: #f6ead0;
   background: linear-gradient(180deg, #6e5228 0 50%, #5a4019 50%) padding-box;
-  border-image-source: var(--fe-slot-hot);
   text-shadow: 0 1px 0 #1a0e02;
+  image-rendering: pixelated;
 }
 .fe-board .go:not([disabled]):hover,
 .fe-board .go:not([disabled]):focus {
   background: linear-gradient(180deg, #84632f 0 50%, #6c4e1f 50%) padding-box;
   box-shadow: 0 0 calc(8 * var(--u)) rgba(224, 200, 144, 0.25);
 }
+.fe-board .go:not([disabled]):active {
+  transform: translateY(1px);
+}
 .fe-board .go[disabled] {
+  cursor: default;
   color: var(--dim);
   background: var(--slot) padding-box;
   border-image-source: var(--fe-slot);
 }
 
-/* the seats: a colour, then who, their people and their team, each a ‹ value › selector */
-.fe-seats {
-  display: flex;
-  flex-direction: column;
-  gap: calc(3 * var(--u));
-}
-.fe-seat {
+/* rows on one grid, so the headers stand over their fields */
+.fe-grid {
   display: grid;
-  grid-template-columns: calc(7 * var(--u)) 1fr 1fr calc(62 * var(--u));
   align-items: center;
   gap: calc(4 * var(--u));
-  height: calc(17 * var(--u));
+}
+.fe-seat,
+.fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(64 * var(--u));
+}
+.fe-mapsel {
+  grid-template-columns: auto 1fr auto calc(48 * var(--u));
+}
+.fe-cols {
+  padding-bottom: calc(1 * var(--u));
+}
+.fe-cols span {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: center;
 }
 .fe-seat[hidden] {
   display: none;
 }
-.fe-cols {
-  height: auto;
-  font: 800 max(11px, calc(4.6 * var(--u))) 'Cinzel', serif;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.fe-cols span:not(:first-child) {
-  padding-left: calc(12 * var(--u));
-}
 .fe-seat .chip {
-  width: calc(7 * var(--u));
-  height: calc(7 * var(--u));
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
   box-shadow:
     0 0 0 1px var(--ink),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.fe-seat.closed .chip {
-  visibility: hidden;
-}
-.fe-spin {
-  display: flex;
-  gap: calc(1 * var(--u));
-  height: 100%;
-  min-width: 0;
-}
-.fe-spin .val {
+/* the seats sit in a recessed well of the board's own stone, which fills down to the map's foot */
+.fe-well {
   flex: 1;
-  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   gap: calc(3 * var(--u));
-  white-space: nowrap;
-  overflow: hidden;
-}
-.fe-spin .val img {
-  width: calc(9 * var(--px));
-  height: calc(11 * var(--px));
-}
-.fe-board .fe-spin .prev,
-.fe-board .fe-spin .next {
-  flex: none;
-  width: max(24px, calc(12 * var(--u)));
-  padding: 0;
-  font-size: calc(9 * var(--u));
-  color: var(--gold-hi);
-}
-/* your own seat: you are you, so a plain gilt name, no frame */
-.fe-seat[data-i='0'] .fe-spin[data-k='who'] {
-  opacity: 1;
-}
-.fe-seat[data-i='0'] .fe-spin[data-k='who'] .val {
-  border-image: none;
-  border-color: transparent;
-  background: none;
-  justify-content: flex-start;
-  color: var(--gold-hi);
-  font-size: calc(7 * var(--u));
-}
-/* the add-a-seat row is one ghost button across the row, not a seat */
-.fe-seat.closed .fe-spin[data-k='f'],
-.fe-seat.closed .fe-spin[data-k='team'],
-.fe-seat.closed .fe-spin[data-k='who'] .prev {
-  display: none;
-}
-.fe-seat.closed .fe-spin[data-k='who'] {
-  grid-column: 2 / -1;
-}
-.fe-board .fe-seat.closed .fe-spin[data-k='who'] .val,
-.fe-board .fe-seat.closed .fe-spin[data-k='who'] .next {
-  border: 1px dashed var(--gold-lo);
-  border-image: none;
-  background: rgba(0, 0, 0, 0.25);
-}
-.fe-seat.closed .fe-spin[data-k='who'] .next {
-  display: none;
-}
-.fe-spin.off {
-  opacity: 0.45;
-}
-.fe-spin.off .prev,
-.fe-spin.off .next {
-  visibility: hidden;
-}
-.fe-seat.closed .fe-spin[data-k='who'] .val {
-  font-style: italic;
-  color: var(--dim);
-}
-/* digits in the text face: Cinzel's 1 and 0 read as I and O */
-.fe .num,
-.fe-layout b {
-  font-family: 'Alegreya Sans', sans-serif;
-  font-weight: 700;
-  font-variant-numeric: lining-nums tabular-nums;
+  padding: calc(5 * var(--u)) calc(6 * var(--u));
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 30%, rgba(10, 7, 4, 0.2), rgba(10, 7, 4, 0.6)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px var(--gold-lo),
+    0 1px 0 rgba(255, 230, 180, 0.06);
 }
 
-/* the map: the war table's parchment by lamplight, its name, its layout */
+/* the map: the war table's parchment by lamplight, what kind of map it is, its layout */
 .fe-mapcol {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-.fe-maptitle {
-  margin: 0 0 calc(4 * var(--u));
-  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
-  letter-spacing: 0.06em;
-  color: var(--text);
+  width: calc(160 * var(--px));
 }
 .fe-map {
   margin: 0;
@@ -2490,15 +2507,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-map canvas {
   display: block;
-  width: calc(192 * var(--px));
-  height: calc(192 * var(--px));
-  max-width: calc(128 * var(--u));
-  max-height: calc(128 * var(--u));
+  width: calc(160 * var(--px));
+  height: calc(160 * var(--px));
   filter: brightness(0.74) sepia(0.2);
 }
 .fe-cap {
-  margin: calc(4 * var(--u)) 0;
-  font-size: max(12px, calc(5.5 * var(--u)));
+  margin: calc(5 * var(--u)) 0;
+  font-style: italic;
   line-height: 1.3;
   color: var(--dim);
   text-align: center;
@@ -2506,92 +2521,45 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-layout {
   display: flex;
   align-items: center;
-  gap: calc(5 * var(--u));
-  font-size: max(12px, calc(5.5 * var(--u)));
-  color: var(--dim);
-}
-.fe-layout b {
+  gap: calc(4 * var(--u));
   color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.fe-board .reroll {
-  height: calc(14 * var(--u));
-  padding: 0 calc(6 * var(--u));
 }
 
-/* the foot: join a friend's room, and the one big button */
+/* the foot: join a room by its code, and the one big button */
 .fe-foot {
   display: flex;
   align-items: center;
-  gap: calc(10 * var(--u));
-  margin-top: calc(8 * var(--u));
+  gap: calc(4 * var(--u));
+  margin-top: calc(9 * var(--u));
   padding-top: calc(8 * var(--u));
   background: linear-gradient(90deg, transparent, var(--gold-lo) 20%, var(--gold-lo) 80%, transparent) top / 100% 1px no-repeat;
 }
-.fe-join {
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--u));
-  color: var(--dim);
+.fe-foot input {
+  width: calc(54 * var(--u));
 }
-.fe-join span {
-  font-style: italic;
+.fe-foot .lbl {
   margin-right: calc(2 * var(--u));
 }
-.fe-join input {
-  width: calc(52 * var(--u));
-  height: calc(15 * var(--u));
-  padding: 0 calc(4 * var(--u));
-  border: 0;
-  outline: none;
-  font: 700 calc(6 * var(--u)) 'Alegreya Sans', sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.5);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px var(--gold-lo);
-}
-.fe-join input:focus {
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px var(--gold);
-}
-.fe-join input.bad {
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px #d83030;
-}
-.fe-board .mp-join {
-  height: calc(15 * var(--u));
-  padding: 0 calc(7 * var(--u));
-}
-.fe-board .start {
+.fe-foot .start {
   margin-left: auto;
-  min-width: calc(130 * var(--u));
-  height: calc(24 * var(--u));
-  font-size: calc(9.5 * var(--u));
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* ---- the foot of the screen */
 .fe-keys,
 .fe > .build-tag {
   position: absolute;
-  font-size: calc(5.5 * var(--u));
   color: rgba(216, 204, 176, 0.62);
   text-shadow: 0 1px 0 #000;
 }
 .fe-keys {
   right: calc(16 * var(--u));
   bottom: calc(10 * var(--u));
+  font-size: 13px;
 }
 .fe > .build-tag {
   right: calc(4 * var(--u));
   bottom: calc(2 * var(--u));
-  font-size: calc(4 * var(--u));
+  font-size: 11px;
   color: rgba(216, 204, 176, 0.32);
   font-variant-numeric: tabular-nums;
 }
@@ -2852,4 +2820,105 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     radial-gradient(ellipse 70% 90% at 45% 40%, rgba(10, 7, 4, 0.18), rgba(10, 7, 4, 0.62)),
     var(--panel-tex, none) var(--board);
   background-size: auto, 128px 128px;
+}
+
+/* ==== replays (src/replay/) ===================================================== */
+.replay-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 15px;
+}
+.replay-bar button,
+.replay-bar select {
+  min-width: 34px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--board-hi);
+  border: 1px solid var(--gold-lo);
+  cursor: pointer;
+}
+.replay-bar button:hover,
+.replay-bar select:hover {
+  border-color: var(--gold);
+}
+.replay-bar .rp-speeds {
+  display: flex;
+  gap: 2px;
+}
+.replay-bar .rp-speeds .sel {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+}
+.replay-bar .rp-seek {
+  width: 280px;
+  accent-color: var(--gold);
+}
+.replay-bar .rp-time {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar.seeking .rp-time::after {
+  content: ' seeking…';
+  color: var(--gold);
+}
+.replay-bar .rp-note:empty {
+  display: none;
+}
+.replay-bar .rp-note.ok {
+  color: var(--gold-hi);
+}
+.replay-bar .rp-note.bad {
+  color: #d0705a;
+}
+/* the command card has nothing to command in a replay */
+.hud.replaying .card {
+  visibility: hidden;
+}
+.archive .panel {
+  width: min(720px, 92vw);
+}
+.archive .ar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.archive .ar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #3a2e22;
+}
+.archive .ar-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.archive .ar-what small {
+  color: #a8987a;
+}
+.archive .ar-what .ar-old,
+.archive .ar-empty.bad {
+  color: #d0705a;
+}
+.archive .ar-empty {
+  color: #a8987a;
+  text-align: center;
 }

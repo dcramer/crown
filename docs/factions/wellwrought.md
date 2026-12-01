@@ -10,7 +10,7 @@ Owner: the Wellwrought builder session. Status: **built and playable** (first pa
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
 
 - **Reaching for godhood, and refusing:** the Wellwright council drank the Crown to become gods and broke the world. The Undrunk are the apprentices who said no; their whole ethic is "draw, don't drink".
 - **Magic as infrastructure:** the ley as a utility grid, wells as plumbing, conduits as hand-laid ley lines.
@@ -114,7 +114,7 @@ Where it lives:
 - **Hooks:** `Game` (spawn, building complete, deaths and Ashlar's shattering, placement, the wells' pay, the supply warning, Ashlar at the start); `Unit` (the `mend` order, Ward's soak, Overcharge on speed and blows, the Spout's jet, Ashlar's 4× building, her and the golem's tick); `Building` (no power, no work and no weapon; the Spillgate's aether; no storm misfire; Ashlar's re-waking delay); `Weather.hasten` (Call the Storm); `Combat.cast`; one new order on the wire (`mend`).
 - **AI:** `src/ai/WellAI.ts`, hooked into `AI.ts` the way `WildAI` is.
 - **Art:** `src/pixel/wellUnits.ts` (figures on the doll kit; the golem recut from the troll's frame; the Ley Lance, Kite Engine and Sounding Kite recast from the shared engines in stone and bronze) and `src/pixel/hero/well.ts` (the Conduit, the Cistern and the Spillgate drawn by hand; the other buildings and the Coping Wall are the Lionguard's recut in limestone under verdigris copper). The grid's reach in placement mode is `src/ui/PowerOverlay.ts`, view only.
-- **Determinism:** `src/determinism.ts` check 1d: a barracks powered only through a conduit trains while Lionguard knights cut the conduit (production stops), then a Tender raises it again (it resumes), with Ashlar calling the storm and a Tender mending a wrought, watched from either side. It passes in Chromium and Firefox.
+- **Determinism:** `src/determinism.ts` check 1d: a barracks powered only through a conduit trains while Lionguard knights cut the conduit (production stops), then a Tender raises it again (it resumes), with Ashlar calling the storm and a Tender mending a wrought; then Ashlar falls and shatters, and the barracks stands dark for exactly 90 s before it works again. Watched from either side, three minutes long. It passes in Chromium and Firefox.
 
 **The grid in the sim.** Nodes are seats of power and Cisterns (always live) and conduits and Coping Walls (live within 8 tiles of a live node, by footprint gap). The live set is a flood fill run only when a node is spawned, completes or dies, and each building's coverage is cached against it. A Cistern Golem powers what stands within 6 tiles of it, checked only for buildings the grid misses. Unpowered: production, research and upgrades pause, a tower's weapon stops, and its smoke and sparks go out. Mine works, Cisterns, conduits and walls never need power.
 

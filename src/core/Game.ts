@@ -70,6 +70,11 @@ export interface GameOptions {
    * sim: the `stateHash()` sequence matches a drawn game's step for step.
    */
   headless?: boolean;
+  /**
+   * A replay (src/replay/): the drawn fog follows whichever side the viewer picks, while the sim keeps
+   * the recorded player's own `sight`, as the original game did.
+   */
+  replay?: boolean;
 }
 
 /** Drives a lockstep match: owns the clock, and carries this machine's commands to the other. */
@@ -88,7 +93,7 @@ export interface HudLike {
 }
 
 export class Game {
-  /** Fixed sim step for lockstep play and the headless runs (single player steps by the frame). */
+  /** Fixed sim step: every game steps by it, so a game is a function of its seed and its command log (replays, saves). */
   static readonly STEP = 1 / 60;
   /** Sides a game can hold (src/net/session.ts caps a lobby's seats at this). */
   static readonly MAX_SIDES = MAX_SIDES;
@@ -110,7 +115,19 @@ export class Game {
   readonly terrain: PixelTerrain;
   readonly forest: PixelTerrain;
   readonly decor: PixelTerrain;
+  /** The fog as drawn and as the view asks it (`isVisible`). */
   readonly fog: FogOfWar;
+  /**
+   * The local side's sight as the sim reads it (single-player targeting, the seer's glass). The same
+   * object as `fog`, except in a replay, where the viewer moves the drawn fog between sides.
+   */
+  readonly sight: FogOfWar;
+  /** Whose sight the drawn fog shows: the local side, except when a replay's viewer picks another. */
+  viewTeam: Team;
+  /** A replay viewer showing everything, veiled units included. */
+  private viewAll = false;
+  /** Sim time owed to single-player play: it steps by the fixed `STEP`, as many as the frame has earned. */
+  private owed = 0;
   /** The fog as drawn (null when headless). */
   private readonly fogView: FogTexture | null;
   readonly landPath: Pathfinder;
@@ -163,6 +180,7 @@ export class Game {
   constructor(container: HTMLElement, opts: GameOptions) {
     this.opts = opts;
     this.localTeam = opts.localTeam ?? 0;
+    this.viewTeam = this.localTeam;
     // the whole sim is a function of this seed and the players' commands
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
     resetEntityIds();
@@ -174,6 +192,7 @@ export class Game {
     this.camera = this.renderer.camera;
     this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
     this.fog = new FogOfWar();
+    this.sight = opts.replay ? new FogOfWar() : this.fog;
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
@@ -223,13 +242,15 @@ export class Game {
       this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[0], d0));
       this.fog.revealAll = true;
+      this.sight.revealAll = true;
     }
     // someone watching an online match sees all of it (the sim's own sight is per side, so this is view only)
     if (opts.spectate && opts.online) this.fog.revealAll = true;
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
     const s = this.map.starts[this.localTeam];
     this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
-    this.fog.update(this.visionSources());
+    this.fog.update(this.visionSources(this.viewTeam));
+    if (this.sight !== this.fog) this.sight.update(this.visionSources(this.localTeam));
   }
 
   private setup() {
@@ -592,15 +613,29 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Queries
 
+  /** Whether this machine's view shows `e`. View code only: the sim asks `sight` (see findTarget). */
   isVisible(e: Entity): boolean {
-    if (this.veiled(e) && !this.allied(e.team, this.localTeam) && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
+    return this.seenIn(this.fog, this.viewTeam, this.viewAll, e);
+  }
+
+  private seenIn(fog: FogOfWar, team: Team, all: boolean, e: Entity): boolean {
+    if (this.veiled(e) && !this.allied(e.team, team) && !all && !this.opts.spectate && !this.detected(e, team)) return false;
     // inside a whiteout, seen only by those inside with it
-    if (!this.opts.spectate && !this.fog.revealAll && !this.rime.seenBy(e, this.localTeam)) return false;
-    if (this.fog.revealAll || this.allied(e.team, this.localTeam)) return true;
+    if (!all && !this.opts.spectate && !fog.revealAll && !this.rime.seenBy(e, team)) return false;
+    if (fog.revealAll || this.allied(e.team, team)) return true;
     // a side whose last building has fallen is revealed, so its stragglers can be hunted down
     if (e instanceof Unit && e.team !== NEUTRAL && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
-    if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
-    return this.fog.isVisible(e.pos.x, e.pos.z);
+    if (e instanceof Building) return fog.visibleTile(e.tx + 1, e.tz + 1) || fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || fog.isVisible(e.cx, e.cz);
+    return fog.isVisible(e.pos.x, e.pos.z);
+  }
+
+  /** A replay's viewer picks whose sight to draw, or everything (`null`). The sim keeps to `sight`. */
+  setView(team: Team | null) {
+    if (this.sight === this.fog) return;
+    this.viewAll = team === null;
+    this.viewTeam = team ?? this.localTeam;
+    this.fog.revealAll = this.viewAll;
+    this.fog.update(this.visionSources(this.viewTeam));
   }
 
   targetable(e: Entity) {
@@ -644,7 +679,7 @@ export class Game {
       const d = e.distTo(x, z);
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
-      if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.isVisible(e)) continue;
+      if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
       else if (e instanceof Unit && !(e.def.basic + e.def.piercing)) s += 4;
@@ -1021,10 +1056,10 @@ export class Game {
     return at(toTile(e.pos.x), toTile(e.pos.z));
   }
 
-  private visionSources() {
+  private visionSources(team: Team) {
     const out: { x: number; z: number; r: number }[] = [];
     for (const e of this.entities) {
-      if (!this.allied(e.team, this.localTeam) || e.dead) continue;
+      if (!this.allied(e.team, team) || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
       // at night units see less; buildings keep their torches lit
       out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
@@ -1042,7 +1077,14 @@ export class Game {
       this.lastFrame = now;
       // a lockstep match keeps to the real clock in fixed steps (and catches up after a stall)
       if (this.lockstep) this.lockstep.update(Math.min(0.25, real));
-      else if (this.state === 'playing') this.tick(dt * this.speed);
+      else if (this.state === 'playing') {
+        // fixed steps, not the frame's dt: a game must be a function of its seed and commands
+        this.owed += dt * this.speed;
+        while (this.owed >= Game.STEP && this.state === 'playing') {
+          this.owed -= Game.STEP;
+          this.tick(Game.STEP);
+        }
+      }
       this.frame(dt);
       onFrame?.(dt);
     };
@@ -1055,7 +1097,11 @@ export class Game {
     this.raf = 0;
   }
 
-  private frame(dt: number) {
+  /** Root positions as the sim left them, while `frame` draws them snapped to the pixel grid. */
+  private unsnapped = new Float64Array(0);
+
+  /** Draw one frame: the frame loop's, and the determinism check's (drawing must never move the sim). */
+  frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
@@ -1068,9 +1114,16 @@ export class Game {
       for (const e of this.selection) e.setSelected(true);
     }
     this.rig.update(dt, this.state !== 'paused');
-    // land every sprite on a whole art pixel so nothing shimmers
-    for (const e of this.entities) {
-      const p = e.model.root.position;
+    // land every sprite on a whole art pixel so nothing shimmers, for this render only: a shot leaves
+    // from its unit's muzzle, under the root, so the sim must find the root where it left it
+    const drawn = this.entities;
+    if (this.unsnapped.length < drawn.length * 3) this.unsnapped = new Float64Array(drawn.length * 6);
+    const u = this.unsnapped;
+    for (let i = 0; i < drawn.length; i++) {
+      const p = drawn[i].model.root.position;
+      u[i * 3] = p.x;
+      u[i * 3 + 1] = p.y;
+      u[i * 3 + 2] = p.z;
       p.set(Math.round(p.x * PPU) / PPU, Math.round(p.y * PPU) / PPU, Math.round(p.z * PPU) / PPU);
     }
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
@@ -1080,6 +1133,7 @@ export class Game {
     this.sound.update(this, dt);
     this.hud?.update(dt);
     this.renderer.render(dt);
+    for (let i = 0; i < drawn.length; i++) drawn[i].model.root.position.set(u[i * 3], u[i * 3 + 1], u[i * 3 + 2]);
   }
 
   /** Optional observer for every unit a building finishes training (used by the balance sim). */
@@ -1128,11 +1182,12 @@ export class Game {
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;
-      this.fog.update(this.visionSources());
+      this.fog.update(this.visionSources(this.viewTeam));
+      if (this.sight !== this.fog) this.sight.update(this.visionSources(this.localTeam));
       if (this.vision) for (const t of this.teams()) this.updateVision(t);
     }
     for (const e of this.entities) {
-      if (e.team === this.localTeam || e.removed) continue;
+      if (e.team === this.viewTeam || e.removed) continue;
       if (e instanceof Unit) {
         if (!e.hidden) e.model.root.visible = this.isVisible(e);
       } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
@@ -1210,6 +1265,7 @@ export class Game {
       this.toldDefeat = true;
       this.sound.play('defeat');
       this.fog.revealAll = true;
+      this.sight.revealAll = true;
       this.hud?.showEnd(false, true);
     }
   }

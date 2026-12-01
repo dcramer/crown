@@ -32,7 +32,7 @@ The user wants every faction to have one or two "ultimate" units, each working t
 
 | # | Gap | Today | Size |
 |---|---|---|---|
-| 7 | **Replays** | None. The deterministic command log already exists in `determinism.ts`, so this is cheap. | M |
+| 7 | ~~**Replays**~~ Done (`src/replay/`): every match is kept from its seed and command log (last 20, in IndexedDB), with export and import as a gzipped file, 1×–8×, seeking, and each side's sight or all. A replay checks its end state hash against the recording. | | M |
 | 8 | ~~**Teams and alliances**, and AI for 3–8 sides~~ | **Done:** alliances, shared vision, team victory and lobby slots for people or AI with teams (2f9a292). The AI fights `game.pickFoe()` across any number of sides (c18ad4c). | — |
 | 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
 | 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |

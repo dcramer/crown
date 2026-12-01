@@ -204,7 +204,7 @@ note, like a bell in a well). Their humour is a professional's despair.
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **Reaching for godhood, and refusing it.** The books are full of beings who want to become something greater, and of what that costs everyone near them. The Wellwright council's drink is ours; the Undrunk are the ones who said no.
 - **Magic as infrastructure.** Magic as something a society builds systems on, not just something heroes cast, taken literally: the ley as a utility grid, wells as plumbing.

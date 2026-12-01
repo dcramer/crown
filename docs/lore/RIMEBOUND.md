@@ -184,7 +184,7 @@ as "we".
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **Outer powers pressing on the world.** Vast things beyond reality and a membrane they push against: our Cold, its Mouths and the sky-skin. The Rimebound are what happens when a people opens the door from the inside.
 - **Power through a bargain with something greater.** What you owe the power that made you strong, with the terms written down: the giving.

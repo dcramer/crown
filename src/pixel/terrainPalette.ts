@@ -55,7 +55,7 @@ export const HIGH = {
   cliffCrack: 0x2a2724,
   /** Rock facets on a cliff face, shade → sunlit: cold in the dark, warm where the light falls. */
   face: [0x2c2a27, 0x3c3934, 0x4e4a43, 0x625d54, 0x787166, 0x8e8676],
-  cliffLip: [0x8a8274, 0xa49c8a],
+  cliffLip: [0x9a9282, 0xb8ae98],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)

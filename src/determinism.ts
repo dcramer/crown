@@ -12,15 +12,19 @@
  *    And a staged fight where hiding matters (Thornwild in a wood, soldiers marching in), played once as
  *    each side: detection asked about by render code must never change what the sim decides.
  *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
- *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended),
- *    played once as each side.
+ *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
+ *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
- * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
- *    and animation (`GameOptions.headless`) must not move the sim.
+ * 2b. **Single-player replay.** A scripted player against the AI, recorded, then replayed from its log as
+ *    a replay (src/replay/) watched through the AI's sight, drawn, a frame every few steps: the sim keeps
+ *    the player's own fog (it picks their soldiers' targets) whatever the viewer draws, and drawing a frame
+ *    (which snaps sprites to the pixel grid) must not move a shot's start.
+ * 3. **Headless vs drawn.** The same AI game with `headless: false`, drawing a frame every few steps:
+ *    skipping effects, terrain painting and animation (`GameOptions.headless`) must not move the sim.
  *
  * `seed=<n>` picks the seed. The result is left on `window.determinismResult`, and each check's full hash
  * sequence on `window.determinismHashes`, so runs in different browser engines can be compared.
@@ -53,6 +57,8 @@ export interface DeterminismResult {
 }
 
 const HASH_EVERY = 60;
+/** A drawn run draws a frame every `n` steps, as the frame loop does between them (sparingly: drawing is slow in CI). */
+const drawEvery = (n: number) => (g: Game) => g.frameNo % n === 3 && g.frame(Game.STEP);
 
 async function play(host: HTMLElement, opts: GameOptions, frames: number, drive: (g: Game) => void, record: boolean, status: (s: string) => void, setup?: (g: Game) => void): Promise<Run & { log: Stamped[] }> {
   const t0 = performance.now();
@@ -246,8 +252,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
   const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
   const grid = gridStage();
-  const grid0 = await play(host, wellOpts, fight, grid.drive, false, say('grid: as side 0'), grid.setup);
-  const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, fight, grid.drive, false, say('grid: as side 1'), grid.setup);
+  // (three minutes: long enough to see the grid come back after Ashlar's blackout)
+  const gridLen = Math.min(frames, 3 * 3600);
+  const grid0 = await play(host, wellOpts, gridLen, grid.drive, false, say('grid: as side 0'), grid.setup);
+  const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, gridLen, grid.drive, false, say('grid: as side 1'), grid.setup);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -255,11 +263,19 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // the AIs take longer to come to blows, so they get twice as long
   const ai1 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: first'));
   const ai2 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: second'));
+  // 2b: single player against the AI, replayed as a replay watched from the AI's side
+  const solo: GameOptions = { faction: 'crown', enemyFaction: 'wild', difficulty: 'normal', spectate: false, seed };
+  const soloBot = new ScriptBot(0, seed);
+  // with the ambush staged, so the player's soldiers pick targets by their own sight
+  const soloRec = await play(host, solo, frames, (g) => (soloBot.update(g, (c) => g.issue(c)), charge(g)), true, say('single player: recording'), ambush);
+  const soloLog = new Map<number, Stamped[]>();
+  for (const s of soloRec.log) soloLog.get(s.f)?.push(s) ?? soloLog.set(s.f, [s]);
+  const soloRep = await play(host, { ...solo, replay: true, headless: false }, frames, (g) => (soloLog.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), drawEvery(120)(g)), false, say('single player: replaying'), (g) => (ambush(g), g.setView(1)));
   // 3: headless (no effects, terrain painting or animation) must not change the sim
-  const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
+  const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Wellwrought grid cut mid-production, either side watching', grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
@@ -333,6 +349,9 @@ function gridStage() {
       const t = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle') ?? tender;
       if (t) g.apply(0, orderCmd([t], { type: 'build', key: 'conduit', tx: spot[0], tz: spot[1] }));
     }
+    // with the grid whole again and the barracks busy, Ashlar falls: she shatters and the grid goes dark for 90 s
+    if (f === 3500) for (let i = 0; i < 3; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    if (f === 3600 && ashlar) ashlar.damage(ashlar.hp + 1, knights.find((k) => !k.dead) ?? null);
   };
   return { setup, drive };
 }
