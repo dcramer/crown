@@ -1,11 +1,11 @@
 /**
- * The AI and the map's neutral homages (the Pedlar's Wagon, and later the ruins and the eel): small,
+ * The AI and the map's neutral homages (the Pedlar's Wagon, the Wellwright ruins, the eel): small,
  * self-contained habits called once per think from AI.ts. Owned by the map-homages work; the balance
  * session owns AI.ts itself.
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { PEDLAR_REACH, WARES } from '../core/defs';
+import { PEDLAR_REACH, WARES, isSeat } from '../core/defs';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { Building } from '../entities/Building';
@@ -13,6 +13,32 @@ import { Building } from '../entities/Building';
 export function useNeutrals(g: Game, p: Player) {
   pedlar(g, p);
   eel(g, p);
+  ruins(g, p);
+}
+
+const nextRuin = new WeakMap<Player, number>();
+
+/**
+ * Every so often three idle soldiers go to take a Wellwright ruin on our side of the map that we don't
+ * hold. They stand there until something else needs them: holding is presence, like a village.
+ */
+function ruins(g: Game, p: Player) {
+  if (g.time < (nextRuin.get(p) ?? 150)) return;
+  nextRuin.set(p, g.time + 20);
+  const seat = p.buildings.find((b) => !b.dead && isSeat(b.key));
+  const foe = g.foes(p.team)[0];
+  const foeSeat = foe === undefined ? null : g.players[foe].buildings.find((b) => !b.dead && isSeat(b.key));
+  if (!seat) return;
+  const want = g.entities
+    .filter((e): e is Building => e instanceof Building && !!e.def.capturable && e.key !== 'village' && !e.dead && !g.allied(e.team, p.team))
+    .filter((r) => !foeSeat || r.distTo(seat.cx, seat.cz) < r.distTo(foeSeat.cx, foeSeat.cz))
+    .sort((a, b) => a.distTo(seat.cx, seat.cz) - b.distTo(seat.cx, seat.cz))[0];
+  if (!want) return;
+  // someone already on the way
+  if (p.units.some((u) => !u.dead && u.order.type === 'move' && want.distTo(u.order.x, u.order.z) < 6)) return;
+  const idle = p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && u.domain === 'land' && u.order.type === 'idle' && u.def.basic + u.def.piercing > 0);
+  if (idle.length < 6) return;
+  for (const u of idle.sort((a, b) => a.distTo(want.cx, want.cz) - b.distTo(want.cx, want.cz)).slice(0, 3)) u.command({ type: 'move', x: want.cx + 2, z: want.cz + want.size + 2 });
 }
 
 /** When a ford ripples, everyone of ours standing in it heads for the nearer bank. */
