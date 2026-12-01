@@ -95,8 +95,8 @@ function cutUnit(f: Faction, k: UnitKey, team: number): Cut | null {
         }
     const bw = x1 - x0 + 1,
       bh = y1 - y0 + 1;
-    // the 'xl' icon rule (icons.ts): 6×, stepping down a whole scale until a tall rider fits
-    let s = 6;
+    // the 'xl' icon rule (icons.ts): 4×, stepping down a whole scale until a tall rider fits
+    let s = 4;
     while (s > 1 && bh * s > H - 4) s--;
     const dw = bw * s,
       dh = bh * s;

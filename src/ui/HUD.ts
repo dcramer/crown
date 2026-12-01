@@ -576,7 +576,7 @@ export class HUD {
       b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}${c.auto ? ' auto' : ''}`;
-      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}`;
+      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd${c.key.length === 1 && !/\w/.test(c.key) ? ' class="punct"' : ''}>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}`;
     });
     if (this.hoverCmd) {
       const idx = this.cardBtns.findIndex((b) => b.matches(':hover'));
@@ -746,8 +746,10 @@ export class HUD {
       }
       else if (own && b.queue.length) {
         const q = b.queue[0];
-        const label = q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
-        side += `<div class="prog"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
+        // the sim holds a unit that hasn't started while there's no supply for it (Building.updateQueue): say so
+        const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
+        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
+        side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
           // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
@@ -1532,7 +1534,8 @@ function lift(c: [number, number, number]): [number, number, number] {
 }
 
 function hpColor(f: number) {
-  return f > 0.6 ? '#3f8a3e' : f > 0.3 ? '#a8822a' : '#a8302a';
+  // a muted field green while healthy (the brightest thing on the bar was the HP); loud only when it matters
+  return f > 0.6 ? '#4a7a3a' : f > 0.3 ? '#a8822a' : '#b8342a';
 }
 
 /** Camera keys: never handed out as command hotkeys. */

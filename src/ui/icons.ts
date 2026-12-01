@@ -66,16 +66,18 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
  *   of sitting at 1×. If even 1× is too big, it is shrunk smoothly.
  *
  * | size | box     | unit scale | used for                       |
- * | `lg` | 64×64   | 4×         | command buttons, chips, roster |
- * | `xl` | 112×104 | 6×         | the selection portrait         |
+ * | `lg` | 64×64   | 3×         | command buttons, chips, roster |
+ * | `xl` | 112×104 | 4×         | the selection portrait         |
  * | `sm` | 32×32   | 2×         | production list, cargo         |
  *
  * CSS shows these at their own size, never stretched.
  */
 const iconCache = new Map<string, string>();
 const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> = {
-  lg: { w: 64, h: 64, unit: 4 },
-  xl: { w: 112, h: 104, unit: 6 },
+  // smoothed by Scale3x/2x (fine.ts): 3× and 4× read finer than the field's 2× (4× and 6× by
+  // nearest neighbour read chunkier than the world itself)
+  lg: { w: 64, h: 64, unit: 3 },
+  xl: { w: 112, h: 104, unit: 4 },
   sm: { w: 32, h: 32, unit: 2 },
 };
 export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {

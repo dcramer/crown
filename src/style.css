@@ -2866,14 +2866,14 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 /* real type, crisp at any scale: Alegreya Sans for reading, Cinzel for names and titles */
 .hud {
   font: 500 17px / 1.25 'Alegreya Sans', sans-serif;
+  /* Alegreya's default old-style figures sank a 4 and read a 0 as an o */
+  font-variant-numeric: lining-nums tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 .hud .name,
-.hud .multi-head,
 .hud .modal h2,
-.hud .tut-tip h2,
-.hud .menu-btn {
+.hud .tut-tip h2 {
   font-family: 'Cinzel', serif;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -2959,4 +2959,87 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .chip.active {
   background-color: color-mix(in srgb, var(--team-tint) 70%, #6a5424);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 0 0 12px rgba(224, 196, 122, 0.35);
+}
+/* the others step back while one type has the card */
+.multi:has(.chip.active) .chip:not(.active) > img {
+  opacity: 0.6;
+}
+
+/* ==== hud review fixes (fx-hud) ================================================ */
+/* the head line of a group in Alegreya: Cinzel's 1 reads as an I */
+.hud .multi-head {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the queue on one row at every width: the order in hand large while there's room, and on a narrow
+   bar every order small and overlapped like a fanned hand, so all of them can be seen and cancelled */
+.sel-side {
+  container-type: inline-size;
+}
+.queue {
+  flex-wrap: nowrap;
+}
+@container (max-width: 210px) {
+  .queue > img.q-now {
+    width: 32px;
+    height: 32px;
+  }
+  .queue > img + img {
+    margin-left: -10px;
+  }
+  .queue > img:hover {
+    position: relative;
+    z-index: 1;
+  }
+}
+/* hotkey tabs: small plates on the frame's corner, clear of the art */
+.hud .cmd kbd {
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.hud .cmd kbd.punct {
+  font-size: 20px;
+  line-height: 8px;
+  align-items: flex-start;
+}
+/* the count: a plate the numeral sits in */
+.cmd .count {
+  height: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  font: 700 13px / 16px 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+/* the tooltip clears the card wing's rivets */
+.status {
+  bottom: calc(var(--wing-h) + 10px);
+}
+/* ticks on the health bar: fine and faint */
+.who .bar.hp span {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), rgba(8, 6, 4, 0.25) calc(10% - 1px) 10%);
+}
+/* training held for supply: the bar goes amber and the label says why */
+.prog.stalled small {
+  color: #e0a050;
+}
+.prog.stalled .bar {
+  background: var(--gold-lo);
+}
+/* the production list's bars wear the slot frame like every other bar */
+.prod .bar {
+  height: 8px;
+  border: 3px solid transparent;
+  border-image: var(--hf-slot) 6 / 3px repeat;
+  background-clip: padding-box;
+  box-shadow: none;
 }
