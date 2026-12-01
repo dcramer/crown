@@ -7,7 +7,7 @@ import { wagonFrames } from './wagon';
 import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { downed, flyerFrames } from './flyers';
+import { downed, flyerFrames, turned } from './flyers';
 import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -228,7 +228,8 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   for (let dir = 0; dir < 8; dir++) {
     const [a, b] = side && dir % 4 ? pair(side, dir > 4) : pair(rows);
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
-    frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
+    // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
+    frames.push([a, a, b, a, b, b, a, b, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
@@ -379,7 +380,12 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const D = DIR8[dir];
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
-    const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
+    // (the diagonals turned a quarter toward or away from the camera, like the flyers and engines)
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? turned(p, tilt) : p;
+      return neutralRags(teamed(flip ? flipX(q) : q, team), team);
+    };
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];

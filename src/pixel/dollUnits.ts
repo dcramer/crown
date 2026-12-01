@@ -66,7 +66,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const small = !!opts?.compact && !mounted;
   const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
-  const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
+  // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
+  // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
+  const tq = view === 'side' && opts?.turn && !mounted ? s.torso[opts.turn] : null;
+  const body = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
+  const torso = small ? shorter(body, body.rows.length >= 6 ? [2, 3] : [2], 5) : body;
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const hv = view === 'side' && opts?.turn ? opts.turn : view;
   const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
