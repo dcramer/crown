@@ -211,13 +211,6 @@ export class GameRenderer {
 
   render(_dt: number) {
     const r = this.renderer;
-    // Keep three.js's cached UNPACK_FLIP_Y in step with the GL context. A raw gl.pixelStorei call
-    // (the terrain's partial texture upload) left the flag off while three still believed it on,
-    // so every sprite sheet uploaded afterwards came out upside down. Setting both to one known
-    // value each frame lets three set it correctly for the next upload.
-    const gl = r.getContext();
-    r.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     r.info.autoReset = false;
     r.info.reset();
     r.setRenderTarget(this.rt);
