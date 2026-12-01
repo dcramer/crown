@@ -5,7 +5,7 @@
  * Every draw function works in canvas pixels; `F` is the y of the footprint's top
  * row (= the hero's `top`), so `F + n` is n pixels into the footprint.
  */
-import { AETHER, goldSlot, roofFire } from './gags';
+import { AETHER, FLAME, goldSlot, roofFire } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { box, roof, windowPx } from '../hero';
@@ -784,6 +784,189 @@ function wardstone(p: Pix, F: number) {
     if (k % 3 === 1) p.set(cx - 1, y + 2, AETHER);
   }
   ring(true);
+}
+
+/**
+ * The Colossus of Saint Oswy, being raised. The site is all anyone sees of it as a building (on
+ * completion it walks off as a unit), so this is the last stage of the build: a great foundation
+ * stone with the saint's reliquary on it, the lower courses of a pale bell-tower standing hollow
+ * and ragged inside a cage of timber scaffolding, a hoist swinging a block up, the bell waiting on
+ * its chocks. It should look fragile: it holds a quarter of the walker's health.
+ */
+function colossusSite(p: Pix, F: number) {
+  const LS = [0x5e5a50, 0x868070, 0xaaa290, 0xcbc4ae]; // limestone, shade → lit
+  const POLE = 0x3e3226,
+    POLE_LIT = 0x6a5844,
+    PLANK = 0x5a4a38,
+    ROPE = 0x9a8c6c,
+    HOLLOW = 0x2a2620;
+  // trodden earth, chips and spoil
+  layer(
+    p,
+    (q) =>
+      q.ellipse(24, F + 34, 24, 14, (x, y) => {
+        const h = (x * 7 + y * 13) % 17;
+        return h === 0 ? LS[1] : h === 5 ? 0x463a2c : 0x54463a;
+      }),
+    false,
+  );
+  // back scaffold poles, seen over the tower's ragged top
+  for (const [x, top] of [
+    [20, 6],
+    [40, 3],
+  ])
+    p.rect(x, top, 1, F - top, POLE);
+  // the foundation stone: one great dressed slab, its front carved with the saint's sun, worn
+  layer(p, (q) => {
+    q.rect(4, F + 20, 40, 13, LS[2]);
+    q.rect(4, F + 20, 40, 1, LS[3]);
+    for (let x = 4; x < 44; x++) if ((x - 4) % 10 === 9) q.rect(x, F + 21, 1, 12, LS[1]);
+    q.rect(4, F + 33, 40, 8, LS[1]);
+    q.rect(4, F + 39, 40, 2, LS[0]);
+    for (let x = 4; x < 44; x++) if ((x - 9) % 10 === 9) q.rect(x, F + 33, 1, 6, LS[0]);
+  });
+  p.ellipse(24, F + 36, 3, 2, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.45 ? LS[0] : null));
+  // the tower: the front wall and east wall stand to uneven courses, hollow behind
+  const TX = 19,
+    TW = 22,
+    base = F + 30;
+  // each wall's top per 4 px of blocks, left → right: laid to different courses, so ragged
+  const tops = [F - 2, F - 2, F + 2, F + 6, F + 6, F + 14];
+  const backs = [F - 10, F - 12, F - 8, F - 6, F - 2, F + 4];
+  layer(p, (q) => {
+    // east wall receding up and right, in shade
+    const eTop = tops[tops.length - 1];
+    for (let i = 0; i < 5; i++) for (let y = eTop - i - 4 + (i & 1) * 3; y < base - i; y++) q.set(TX + TW + i, y, (y - base) % 4 === 0 ? LS[0] : i === 0 ? LS[1] : LS[0]);
+    for (let x = TX; x < TX + TW; x++) {
+      const b = Math.min(tops.length - 1, ((x - TX) / 4) | 0);
+      const ft = tops[b];
+      // the back wall's inner face over the hollow, and its top
+      const bt = backs[b];
+      q.set(x, bt, LS[2]);
+      for (let y = bt + 1; y < ft; y++) q.set(x, y, y - bt < 3 ? LS[0] : HOLLOW);
+      // the front wall, coursed, lit on the left
+      const u = (x - TX) / TW;
+      for (let y = ft; y < base; y++) {
+        const row = ((base - y) / 4) | 0;
+        let c = u < 0.25 ? LS[3] : u > 0.8 ? LS[1] : LS[2];
+        if ((base - y) % 4 === 0 || (x - TX + (row & 1) * 3) % 7 === 0) c = LS[1];
+        if (y === ft) c = LS[3];
+        q.set(x, y, c);
+      }
+    }
+  });
+  // the door arch at its foot, and a fallen block lying on the slab
+  layer(p, (q) => {
+    q.rect(28, base - 10, 6, 10, HOLLOW);
+    q.rect(29, base - 11, 4, 1, HOLLOW);
+  }, false);
+  layer(p, (q) => {
+    q.rect(15, F + 25, 5, 3, LS[2]);
+    q.rect(15, F + 25, 5, 1, LS[3]);
+  });
+  // the saint's reliquary on the slab, a candle burning at each end (they glow at night)
+  layer(p, (q) => {
+    q.rect(6, F + 26, 8, 4, 0x4e3a22);
+    q.rect(6, F + 26, 8, 1, 0x8a6418);
+    q.rect(7, F + 24, 6, 2, 0x6a4c1c);
+    q.rect(9, F + 23, 2, 1, 0x8a6418);
+    q.set(9, F + 28, 0xb08820);
+    q.set(10, F + 28, 0xb08820);
+  });
+  for (const x of [5, 15]) {
+    p.rect(x, F + 27, 1, 3, 0xd8d0bc);
+    p.set(x, F + 26, FLAME[1]);
+  }
+  // the scaffold: standards, ledgers at each lift, braces, and plank decks
+  const standards: [number, number][] = [
+    [18, 4],
+    [30, 1],
+    [44, 7],
+  ];
+  for (const [x, top] of standards) {
+    p.rect(x, top, 1, F + 32 - top, POLE);
+    p.rect(x + 1, top + 1, 1, F + 31 - top, POLE_LIT);
+  }
+  for (const [y, x0, x1] of [
+    [F + 18, 16, 47],
+    [F + 6, 16, 47],
+    [F - 6, 16, 46],
+    [F - 16, 17, 33],
+  ]) {
+    p.rect(x0, y, x1 - x0, 1, POLE);
+    for (const [x] of standards) if (x > x0 && x < x1) p.set(x, y - 1, ROPE);
+  }
+  p.line(19, F + 17, 29, F + 7, POLE);
+  p.line(31, F + 5, 43, F - 5, POLE);
+  p.line(45, F + 17, 45, F + 7, POLE);
+  p.line(31, F + 17, 43, F + 7, POLE);
+  for (const [y, x0, x1] of [
+    [F + 4, 16, 31],
+    [F - 8, 30, 46],
+  ]) {
+    p.rect(x0, y, x1 - x0, 2, PLANK);
+    p.rect(x0, y, x1 - x0, 1, POLE_LIT);
+  }
+  // a ladder up the first lift
+  for (let y = F + 8; y < F + 30; y += 3) p.rect(11, y, 4, 1, POLE_LIT);
+  p.line(11, F + 30, 12, F + 6, POLE);
+  p.line(14, F + 30, 15, F + 6, POLE);
+  // the hoist: a jib off the top of the middle standard, a block swinging up on its rope
+  p.line(30, 2, 9, 7, POLE);
+  p.line(30, 9, 13, 7, POLE);
+  p.line(10, 8, 10, F + 2, ROPE);
+  layer(p, (q) => {
+    q.rect(7, F + 2, 7, 5, LS[2]);
+    q.rect(7, F + 2, 7, 1, LS[3]);
+    q.rect(12, F + 3, 2, 4, LS[1]);
+  });
+  p.line(30, 3, 46, F + 34, ROPE);
+  // team pennants on the standards' heads
+  for (const [x, top] of standards) {
+    p.rect(x + 1, top, 4, 2, C.roof);
+    p.rect(x + 1, top + 1, 3, 1, C.roofDk);
+    p.set(x + 5, top, C.roof);
+    p.set(x + 4, top + 2, C.roofDk);
+  }
+  // the bell, waiting on its chocks: dark bronze gone green in streaks, a bright worn lip
+  const bx = 8,
+    by = F + 32;
+  const flare = [1, 3, 4, 4, 4, 4, 4, 5, 5, 6, 6];
+  layer(p, (q) => {
+    q.rect(bx - 6, by + 12, 4, 3, PLANK);
+    q.rect(bx + 2, by + 12, 4, 3, PLANK);
+    flare.forEach((hw, i) => {
+      for (let x = bx - hw; x < bx + hw; x++) {
+        const u = (x - (bx - hw) + 0.5) / (hw * 2);
+        q.set(x, by + i, i === 0 ? 0x30240e : u < 0.3 ? 0x8a6a20 : u > 0.72 ? 0x30240e : 0x5a4620);
+      }
+    });
+    q.rect(bx - 6, by + 11, 12, 1, 0x9a7a28);
+    q.rect(bx - 5, by + 12, 10, 1, 0x1a140c);
+  });
+  for (const [x, y] of [
+    [bx - 1, by + 3],
+    [bx - 1, by + 4],
+    [bx + 2, by + 6],
+    [bx + 2, by + 7],
+    [bx + 2, by + 8],
+    [bx - 3, by + 8],
+    [bx - 3, by + 9],
+  ])
+    p.set(x, y, 0x5f7a66);
+  p.rect(bx - 4, by + 4, 8, 1, 0x30240e);
+  // the windlass that works the hoist, and dressed blocks stacked for the next courses
+  layer(p, (q) => {
+    q.rect(40, F + 38, 7, 5, 0x5a4a38);
+    q.rect(41, F + 37, 5, 1, POLE_LIT);
+    q.rect(42, F + 39, 3, 3, ROPE);
+    q.rect(20, F + 42, 8, 4, LS[2]);
+    q.rect(20, F + 42, 8, 1, LS[3]);
+    q.rect(28, F + 43, 7, 4, LS[1]);
+    q.rect(28, F + 43, 7, 1, LS[2]);
+    q.rect(23, F + 39, 7, 3, LS[2]);
+    q.rect(23, F + 39, 7, 1, LS[3]);
+  });
 }
 
 function guardtower(p: Pix, F: number) {
