@@ -202,6 +202,12 @@ const BALLOON = [
   ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
 ];
 
+// The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
+// band round its middle, and a brass spyglass poking out of the basket
+const SPYGLASS = [
+  ['.....kkkkkk.....', '...kkcCCcchkk...', '..kcCCcchhhhck..', '.kcCCcchhhhccCk.', 'kccCcchhhhcccCCk', 'kTTTTTTTTTTTTTTk', 'kccCCccccCCchhck', '.kcCCccccCCchhk.', '..kcccCCccccck..', '...kkccCCcckk...', '.....kccccck....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
+];
+
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
 // made a cartoon face), a team band across its
 // breast (a top-down V of wings read as a bat)
@@ -452,7 +458,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
