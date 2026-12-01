@@ -74,7 +74,8 @@ export class Plan {
     const out: [UnitKey, number][] = [['melee', 4]];
     if (p.has('mill')) out.push(['ranged', 3]);
     if (p.has('stables')) out.push(['cavalry', 2]);
-    if (p.has('smith') && this.count('siege') < 2 + this.core.pushes) out.push(['siege', 1]);
+    // siege to break what the line can't: more as the war drags on (a defended gate, a ring of towers)
+    if (p.has('smith') && this.count('siege') < 2 + Math.floor(this.g.time / 240)) out.push(['siege', 1 + Math.floor(this.g.time / 900)]);
     return out;
   }
 

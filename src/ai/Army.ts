@@ -396,6 +396,8 @@ export class Army {
   private startPush(gr: Group, mine: number) {
     gr.job = 'push';
     gr.since = this.g.time;
+    // (during a push, `until` is when it last chose its target)
+    gr.until = this.g.time;
     gr.target = this.pushTarget(gr);
     this.pushStrength = mine;
     this.pushes++;
@@ -429,7 +431,10 @@ export class Army {
 
   /** Keep the push moving: a fallen target gives way to the next, and idle soldiers rejoin it. */
   private pressPush(gr: Group) {
+    // a target still standing after four minutes is stuck behind something: pick the nearest one again
+    if (gr.target && !gr.target.dead && this.g.time - gr.until > 240) gr.target = null;
     if (!gr.target || gr.target.dead) {
+      gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
       const at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
       gr.at = at;

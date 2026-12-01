@@ -894,9 +894,10 @@ const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
 /** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
 const handbell: [Part, Part, Part] = [
   // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
-  P(1, 4, '.g.', 'ggg', 'ggg', 'gkg', '.d.'),
-  P(1, 7, '.g.', 'ggg', 'ggg', 'gkg', '.d.', '.d.', '.d.', '.d.'),
-  P(1, 6, '..gg', '.ggg', 'gggk', 'gg..', '.d..', '.d..', 'd...'),
+  // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
+  P(2, 6, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..'),
+  P(2, 9, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
 ];
 
 export const FRIAR: FigureSpec = {
