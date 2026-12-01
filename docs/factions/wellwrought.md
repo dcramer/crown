@@ -122,7 +122,7 @@ Where it lives:
 - **Tenders take no supply:** they are apprentices, not wrought. Supply is for fighting machines, from halls (6) and Cisterns (8), plus villages.
 - **Pier Guard:** 125 hp, armour 5, 375 gold + 60 aether (design: 140 hp, armour 6, 350 + 40). At the design's numbers they won about 70% of games against every people.
 - **Spout:** 70 hp, armour 2, range 4, a 2 s jet, 290 gold + 70 aether. Its line runs from a tile short of the target to two beyond, about a tile wide, and hits everything on the ground in it.
-- **Strider:** 110 hp, armour 1, speed 2.2, range 3, hits air and ground, 340 gold + 90 aether. Drawn as a wrought rider on a bronze horse for now.
+- **Strider:** 110 hp, armour 1, speed 2.2, range 3, hits air and ground, 340 gold + 90 aether. A wrought rides in the seat of a bronze walker carried high on four thin jointed legs, splayed like a water-strider's.
 - **Ley Lance:** 160 hp, armour 4, range 8, a 22/6 beam every 1.5 s that climbs ×1 → ×3 over 4 s on one target (the lock drops after 3 s without a shot), 400 gold + 160 aether.
 - **Undrunk:** 80 hp, 450 gold + 200 aether. Ward costs 60 aether and lasts up to 30 s; Siphon costs 20; Undertow costs 110 and pulls each foe three-quarters of the way in, onto open ground only.
 - **Cistern Golem:** 600 hp, armour 8, 700 gold + 300 aether, 3 supply. Its store gives 4 aether a second to each Undrunk within 3 tiles and refills at 2 a second while it stands on the grid.
@@ -142,9 +142,9 @@ Where it lives:
 | Halfway (350 + 70, 275 + 80, 325 + 100, 400 + 175) | 8–16 | 9–15 | 7–13, 4 | 14–0, 10 | 12–10, 2 |
 | **Now** (375 + 60, 290 + 70, 340 + 90, 400 + 160) | **11–12, 1** | **11–12, 1** | **12–11, 1** | **20–3, 1** | **10–12, 2** |
 
-The Rimebound lose most matchups in their own first pass, so 20–3 says as much about them as about the Wellwrought. A sim step with Wellwrought on the field costs the same as without them (0.21–0.34 ms against 0.22–0.38 ms for Lionguard–Tuskborn, 160–210 units, headless at minute 18).
+Against the Rimebound after their own retune (2026-12-01): **14–6, 4 timeouts** (seeds 100–123) and **12–4, 8 timeouts** (seeds 200–223). With Ashlar never calling the storm the first set goes 12–8, so Call the Storm is worth about two games in 24 against them: the designed counter (the Rimebound are weak to ley storms), not an accident. The 20–3 above was their first pass. A sim step with Wellwrought on the field costs the same as without them (0.21–0.34 ms against 0.22–0.38 ms for Lionguard–Tuskborn, 160–210 units, headless at minute 18).
 
-**Not built yet:** the Drawer (homage); the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings, the Strider's walker, the Ley Lance and the fliers.
+**Not built yet:** the Drawer (homage); the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings and the Ley Lance; the Kite Engine's kite (the art session offered to add a kite style to `flyers.ts`).
 
 ## Open questions
 
