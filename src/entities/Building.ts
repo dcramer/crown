@@ -13,6 +13,7 @@ import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
+import { veinLook } from '../core/Veins';
 
 export interface QueueItem {
   kind: 'unit' | 'research' | 'upgrade';
@@ -65,6 +66,8 @@ export class Building extends Entity {
   rally: THREE.Vector3 | null = null;
   gold = 0;
   inside = 0;
+  /** The vein look last shown (thin, spent), so the sheet cell only changes when it does. */
+  private look = '';
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
@@ -526,6 +529,11 @@ export class Building extends Entity {
       }
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
+      // a vein (or its works, once built) shows how much is left, as last seen
+      if (this.key === 'goldmine' || (this.key === 'mineworks' && this.built)) {
+        const look = veinLook(this.gold);
+        if (look !== this.look) this.sprite.setStage((this.look = look));
+      }
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {

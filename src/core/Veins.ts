@@ -7,6 +7,7 @@
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { GameMap } from '../world/GameMap';
+import type { Stage } from '../pixel/mwBuildings';
 import { NEUTRAL, VEIN, type Team } from './defs';
 import { groveSite } from './Wild';
 import { dhypot } from './dmath';
@@ -33,6 +34,12 @@ export function veinGolds(m: GameMap): number[] {
 export function veinGold(b: Building): number | null {
   return b.key === 'goldmine' || b.key === 'mineworks' ? Math.max(0, b.gold) : null;
 }
+
+/**
+ * How a vein or its works looks (view only, src/pixel/mwBuildings.ts stages): thin from the moment its owner is
+ * told it is running thin, spent when empty.
+ */
+export const veinLook = (gold: number): Stage => (gold <= 0 ? 'spent' : gold <= VEIN.warn ? 'thin' : 'built');
 
 /** A vein that has been worked out. */
 export const spent = (b: Building) => b.key === 'goldmine' && b.gold <= 0;
