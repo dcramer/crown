@@ -883,6 +883,12 @@ export class PixelTerrain {
           if (hs < (rf - 0.12) * 1.4) c = hs < (rf - 0.12) * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
         }
         this.put(x, y, c);
+        // a broad, low-contrast drift across the meadow, warmer here and cooler there over tens of
+        // tiles: red and blue trade places, so the value holds (a flat green field read as one sheet)
+        const drift = (this.noise(this.noiseA, x * 0.012 + 1500, y * 0.012 + 700) - 0.5) * 0.16;
+        const o = (y * SIZE + x) * 4;
+        this.data[o] = Math.min(255, this.data[o] * (1 + drift));
+        this.data[o + 2] = Math.min(255, this.data[o + 2] * (1 - drift));
       }
     for (let y = R.y0 >> 1; y < R.y1 >> 1; y++) this.canopy.fill(0, y * CS + (R.x0 >> 1), y * CS + (R.x1 >> 1));
     this.foot = new Int16Array((R.x1 - R.x0) * (R.y1 - R.y0)).fill(-1);
