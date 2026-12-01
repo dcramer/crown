@@ -167,9 +167,11 @@ export const DRUID: FigureSpec = {
 export const GREEN_WARDEN: FigureSpec = {
   mats: { h: MOSSY, t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
   head: {
-    down: P(4, 6, 'n.n..n.n', '.nn..nn.', '..nccn..', '.cccccc.', 'cssssssc', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 6, 'n.n..n.n', '.nn..nn.', '..nccn..', '.cccccc.', 'cccccccc', '.cccccc.', '.cccccc.', '..cccc..'),
-    side: P(4, 6, '.n.n.n..', '..nnn...', '..ccn...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..csss..'),
+    // bark antlers budding leaf at the tips, the face narrow in its leaf hood over a moss beard (a wide
+    // pale face under white antlers read as a cow's skull)
+    down: P(4, 6, 'l.d..d.l', '.dd..dd.', '..dccd..', '.cccccc.', 'ccsssscc', '.cksskc.', '.cssssc.', '..hhhh..'),
+    up: P(4, 6, 'l.d..d.l', '.dd..dd.', '..dccd..', '.cccccc.', 'cccccccc', '.cccccc.', '.cccccc.', '..cccc..'),
+    side: P(4, 6, '.l.d.l..', '..ddd...', '..ccd...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..chhh..'),
   },
   torso: {
     down: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'cctttttthc', 'sssttttsss', '.chhhhhhc.'),
