@@ -1,3 +1,8 @@
 node_modules
 dist
 /audit/
+
+# local secrets (e.g. TRIPO_STUDIO_COOKIE); never commit
+.env
+.env.*
+!.env.example
