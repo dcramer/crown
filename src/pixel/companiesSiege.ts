@@ -25,16 +25,19 @@ const SETS: FrameSet[] = [
 ];
 const DIR8: ('down' | 'up' | 'right' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
-/** A spoked wheel seen side-on, drawn over what is behind it; `turn` shifts the spokes a half step. */
-function wheel(p: Pix, cx: number, cy: number, r: number, turn: number) {
+/**
+ * A spoked wheel seen side-on, drawn over what is behind it; `turn` shifts the spokes a half step, `sx`
+ * narrows it to an ellipse for the three-quarter views.
+ */
+function wheel(p: Pix, cx: number, cy: number, r: number, turn: number, sx = 1) {
   for (let y = cy - r; y <= cy + r; y++)
-    for (let x = cx - r; x <= cx + r; x++) {
-      const d = Math.hypot(x - cx, y - cy);
+    for (let x = Math.floor(cx - r * sx); x <= Math.ceil(cx + r * sx); x++) {
+      const d = Math.hypot((x - cx) / sx, y - cy);
       if (d > r + 0.3) continue;
       if (d > r - 1.2) p.set(x, y, x + y < cx + cy ? WOOD[3] : WOOD[1]);
       else if (d < 1.5) p.set(x, y, IRON[3]);
       else {
-        const a = Math.atan2(y - cy, x - cx) + (turn ? Math.PI / 6 : 0);
+        const a = Math.atan2(y - cy, (x - cx) / sx) + (turn ? Math.PI / 6 : 0);
         const k = ((a / (Math.PI / 3)) % 1 + 1) % 1;
         // spokes over the dark of the carriage behind
         p.set(x, y, k < 0.18 || k > 0.82 ? WOOD[2] : 0x1e1812);
@@ -48,11 +51,16 @@ function keg(p: Pix, x: number, y: number) {
   p.rect(x, y + 1, 4, 1, IRON[1]);
 }
 
-/** Facing right: trail to the left on the ground, barrel over the axle pointing right. */
-function side(turn: number, recoil: number, fire: number): Pix {
+/**
+ * Facing right: trail to the left on the ground, barrel over the axle pointing right. Three-quarter on
+ * (`tq`), the near wheel narrows to an ellipse and the far one shows behind the carriage (one wheel seen
+ * flat under a profile barrel read as a wheel facing the camera).
+ */
+function side(turn: number, recoil: number, fire: number, tq = false): Pix {
   const p = new Pix(32, 32);
   const ax = 13 - recoil,
     ay = 21;
+  if (tq) wheel(p, ax + 4, ay, 6, turn, 0.5);
   // trail and keg
   p.line(ax - 2, ay - 1, 2, 28, WOOD[1]);
   p.line(ax - 2, ay, 3, 28, WOOD[2]);
@@ -72,7 +80,7 @@ function side(turn: number, recoil: number, fire: number): Pix {
   p.rect(ax - 8, ay - 10, 2, 3, BRONZE[1]);
   p.rect(ax + 12, ay - 13, 1, 5, BRONZE[3]);
   p.rect(ax + 4, ay - 12, 1, 5, BRONZE[3]);
-  wheel(p, ax, ay + 2, 7, turn);
+  wheel(p, ax, ay + 2, 7, turn, tq ? 0.55 : 1);
   p.outline(INK);
   if (fire === 1) {
     p.rect(ax + 14, ay - 13, 4, 4, FLASH[1]);
@@ -131,8 +139,8 @@ function back(turn: number, recoil: number, fire: number): Pix {
   return p;
 }
 
-function draw(view: 'side' | 'down' | 'up', turn: number, recoil: number, fire: number): Pix {
-  return (view === 'side' ? side : view === 'down' ? front : back)(turn, recoil, fire);
+function draw(view: 'side' | 'down' | 'up', turn: number, recoil: number, fire: number, tq = false): Pix {
+  return view === 'side' ? side(turn, recoil, fire, tq) : (view === 'down' ? front : back)(turn, recoil, fire);
 }
 
 /** All frames for the Powder Cart. */
@@ -142,14 +150,15 @@ export function powderCartFrames(team: number): MWFrames {
     const D = DIR8[dir];
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
+    const tq = dir % 2 === 1;
     const row: Pix[] = [];
     for (const s of SETS)
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(fx(draw(view, 0, 0, 0)));
-        else if (s.action === 'walk') row.push(fx(draw(view, i % 2, 0, 0)));
-        else if (s.action === 'attack') row.push(fx(draw(view, 0, [0, 1, 1, 0][i], [0, 1, 2, 0][i])));
+        if (s.action === 'idle') row.push(fx(draw(view, 0, 0, 0, tq)));
+        else if (s.action === 'walk') row.push(fx(draw(view, i % 2, 0, 0, tq)));
+        else if (s.action === 'attack') row.push(fx(draw(view, 0, [0, 1, 1, 0][i], [0, 1, 2, 0][i], tq)));
         else {
-          const body = fx(draw(view, 0, 0, 0));
+          const body = fx(draw(view, 0, 0, 0, tq));
           row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.85 : 0.6));
         }
       }

@@ -725,9 +725,10 @@ const greatsword: [Part, Part, Part] = [
 ];
 /** A keg with a ribbon bow (docs/PARODY.md): the Lion Knight's Breaching Charge, slung behind the saddle. */
 const RIBBON_KEG: Record<View, Part> = {
-  down: P(-3, 4, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
-  side: P(8, 4, '.g.g..', '..g...', 'vvvv..', 'uvvu..', 'vvvv..'),
-  up: P(1, 3, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
+  // (down at the saddle: slung at the rider's shoulder, the keg read as a second head)
+  down: P(-3, -2, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
+  side: P(8, -2, '.g.g..', '..g...', 'vvvv..', 'uvvu..', 'vvvv..'),
+  up: P(1, -2, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
 };
 
 /**
@@ -779,9 +780,11 @@ export const OLD_TUSK: FigureSpec = {
   // tusks two pixels thick curving up and out from the jaw corners, a red ring round each, a gap of air
   // between them and the mantle (one-pixel tusks on the jaw's edge merged into the mantle's bone studs)
   head: {
-    down: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hoyooyoh.nn', 'rr.hooooooh.rr', '.nnoOOOOOOonn.', '..nnoooooonn..', '....oooooo....'),
-    up: P(7, 5, '....hhhhhh....', '...hhhhhhhh...', 'nn.hhhhhhhh.nn', 'rr.hhhhhhhh.rr', '.nnhhhhhhhhnn.', '..nnoooooonn..', '....oooooo....'),
-    side: P(4, 5, '.hhhhh.....', 'hhhhhhh....', 'hhhhhoy..nn', 'hhhooooo.rr', 'hhoooOOonn.', '.hoooonnn..', '..oooo.....'),
+    // long white hair round a lined face, the tusks plain bone (red rings either side of the face read as a
+    // second pair of eyes, and a dark hood over a boxy body left no old woman at all)
+    down: P(7, 5, '....yyyyyy....', '...yyyyyyyy...', 'nn.yoyooyoy.nn', 'nn.yooooooy.nn', '.nnyOOOOOOynn.', '..nnyooooynn..', '....yooooy....'),
+    up: P(7, 5, '....yyyyyy....', '...yyyyyyyy...', 'nn.yyyyyyyy.nn', 'nn.yyyyyyyy.nn', '.nnyyyyyyyynn.', '..nnyyyyyynn..', '....yyyyyy....'),
+    side: P(4, 5, '.yyyyy.....', 'yyyyyyy....', 'yyyyyoy..nn', 'yyyooooo.nn', 'yyoooOOonn.', '.yoooonnn..', '..oooo.....'),
   },
   torso: {
     // the mantle: hide studded with bone across her shoulders, over the oxblood sash
@@ -824,9 +827,11 @@ export const HERALD: FigureSpec = {
     // a team band round the cap, seen from every side (the breast patch hid behind his arm in profile)
     // (the band on the crown of the cap, a brim row of leather under it: at the brim, right over the eyes,
     // it read as a blindfold)
-    down: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.ssssss.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '..pppp...', '.tttttt..', 'ppppppppp', '..ssssss.', '..ssssks.', '...ssss..'),
+    // a tall-crowned, wide-brimmed hat, the band round its crown (a band on a low cap read as the Serf's
+    // and the Sapper's headband: the three were one figure in a blind test)
+    down: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '..ssssss..', '..ssssss..', '...ssss...'),
+    side: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '....ssssss', '....ssssks', '.....ssss.'),
   },
   // the satchel strap across the smock, a team patch sewn on the breast
   torso: {
@@ -889,9 +894,10 @@ const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
 /** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
 const handbell: [Part, Part, Part] = [
   // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
-  P(1, 4, '.g.', 'ggg', 'ggg', 'gkg', '.d.'),
-  P(1, 7, '.g.', 'ggg', 'ggg', 'gkg', '.d.', '.d.', '.d.', '.d.'),
-  P(1, 6, '..gg', '.ggg', 'gggk', 'gg..', '.d..', '.d..', 'd...'),
+  // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
+  P(2, 6, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..'),
+  P(2, 9, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
 ];
 
 export const FRIAR: FigureSpec = {

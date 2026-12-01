@@ -54,7 +54,8 @@ const crook = staff(['.e.', 'eee', 'nee', 'n..']);
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
 
 /** Plaited straw, weathered (kept under the red→team swap's threshold). */
-const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
+// (a warm straw yellow: grey-brown, the hat read as the Rotbloom's hood)
+const STRAW = [0x5a4a26, 0x7e6a34, 0xa08a48, 0xc0aa60];
 
 export const SEEDTENDER: FigureSpec = {
   squat: true,
@@ -99,9 +100,11 @@ export const BRIARKIN: FigureSpec = {
     // a clump of leaves in two greens over the helm, the eyes amber in dark knots, bark marks on the cheek
     // (a team band round the helm under the leaves: a chest dot alone, on olive grass, left red and blue
     // Briarkin one army)
-    down: P(3, 6, '.eeye.', 'yeyyey', 'ytttty', 'hssssh', 'kaskas', 'ssksss', '.ssss.'),
-    up: P(3, 6, '.eeye.', 'yeyyey', 'ytttty', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, '..eey..', '.yeyye.', '.ytttt.', 'hhssss.', 'hhskas.', 'hhsksss', '.hhsss.'),
+    // (a dark bark face, the leaves a row taller: with a birch-pale face he was the Seedtender's twin in a
+    // blind test at 3x)
+    down: P(3, 7, 'y.ey.y', '.eeye.', 'yeyyey', 'ytttty', 'hbbbbh', 'kabkab', 'bbkbbb', '.bbbb.'),
+    up: P(3, 7, 'y.ey.y', '.eeye.', 'yeyyey', 'ytttty', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 7, '.y.ey..', '..eey..', '.yeyye.', '.ytttt.', 'hhbbbb.', 'hhbkab.', 'hhbkbbb', '.hhbbb.'),
   },
   torso: {
     // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk
@@ -165,12 +168,14 @@ export const DRUID: FigureSpec = {
 
 /** The Green Warden: taller, cloaked in leaves, a crown of young antlers, a living branch for a staff. */
 export const GREEN_WARDEN: FigureSpec = {
-  mats: { h: MOSSY, t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
+  // (the mantle in a living moss a step lighter than the Druid's: in dark moss the robe was a wardrobe)
+  mats: { h: [0x46543a, 0x5e7048, 0x788c5a, 0x92a86e], t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
   head: {
     // bark antlers budding leaf at the tips, the face narrow in its leaf hood over a moss beard (a wide
     // pale face under white antlers read as a cow's skull)
-    down: P(4, 6, 'l.d..d.l', '.dd..dd.', '..dccd..', '.cccccc.', 'ccsssscc', '.cksskc.', '.cssssc.', '..hhhh..'),
-    up: P(4, 6, 'l.d..d.l', '.dd..dd.', '..dccd..', '.cccccc.', 'cccccccc', '.cccccc.', '.cccccc.', '..cccc..'),
+    // (the rack wider than the head: at the Druid's width the champion was the Druid a few pixels taller)
+    down: P(5, 6, 'ld......dl', '.dd.dd.dd.', '..dddddd..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
+    up: P(5, 6, 'ld......dl', '.dd.dd.dd.', '..dddddd..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
     side: P(4, 6, '.l.d.l..', '..ddd...', '..ccd...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..chhh..'),
   },
   torso: {

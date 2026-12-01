@@ -4,7 +4,7 @@
  *   on the ground about a tile and a half across and a point of flame at hand height. It is the cue
  *   for "foes see you from afar after dark", so it reads across the screen, dim, in the grim grade;
  * - a Tuskborn hidden by the dark shows only a pair of eye-glints (your own, and a foe's once seen).
- * Fixed pools of quads, placed each frame; nothing allocated per frame.
+ * Instanced quads placed each frame, at most N of each; nothing allocated per frame.
  */
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
@@ -12,9 +12,9 @@ import { PPU } from '../render/Renderer';
 import { Unit } from '../entities/Unit';
 import { lanternLit } from '../core/Lionguard';
 import type { Game } from '../core/Game';
+import { QuadBatch } from '../render/QuadBatch';
 
 const N = 160;
-const QUAD = new THREE.PlaneGeometry(1, 1);
 
 function tex(p: Pix) {
   const t = new THREE.CanvasTexture(p.toCanvas());
@@ -63,26 +63,55 @@ function eyesTex() {
   return tex(p);
 }
 
+const VERT = /* glsl */ `
+attribute vec4 aPos; // x, y, z; opacity
+uniform vec2 uSize;
+varying vec2 vUv;
+varying float vOpacity;
+void main() {
+  gl_Position = projectionMatrix * viewMatrix * vec4(aPos.xyz + vec3(position.xy * uSize, 0.0), 1.0);
+  vUv = uv;
+  vOpacity = aPos.w;
+}`;
+const FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform float uAlphaTest;
+varying vec2 vUv;
+varying float vOpacity;
+void main() {
+  vec4 c = vec4(1.0, 1.0, 1.0, vOpacity) * texture2D(map, vUv);
+  if (c.a < uAlphaTest) discard;
+  gl_FragColor = c;
+}`;
+
+/** One instanced quad for every light of a kind (an army's worth of lanterns is three draws, not 480). */
 function pool(scene: THREE.Scene, map: THREE.Texture, w: number, h: number, additive: boolean, order: number) {
-  const out: THREE.Mesh[] = [];
-  for (let i = 0; i < N; i++) {
-    const m = new THREE.Mesh(QUAD, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: additive ? 0 : 0.5, depthTest: false, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
-    m.scale.set(w / PPU, h / PPU, 1);
-    m.renderOrder = order;
-    m.visible = false;
-    m.frustumCulled = false;
-    scene.add(m);
-    out.push(m);
-  }
-  return out;
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    uniforms: { map: { value: map }, uSize: { value: new THREE.Vector2(w / PPU, h / PPU) }, uAlphaTest: { value: additive ? -1 : 0.5 } },
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const b = new QuadBatch(scene, mat, [['aPos', 4]]);
+  b.mesh.renderOrder = order;
+  return b;
 }
 
+const put = (b: QuadBatch, x: number, y: number, z: number, opacity: number) => {
+  const o = b.next() * 4;
+  b.d[o] = x;
+  b.d[o + 1] = y;
+  b.d[o + 2] = z;
+  b.d[o + 3] = opacity;
+};
+
 export class Lanterns {
-  private pools: THREE.Mesh[];
-  private flames: THREE.Mesh[];
-  private eyes: THREE.Mesh[];
-  private used = 0;
-  private eyesUsed = 0;
+  private pools: QuadBatch;
+  private flames: QuadBatch;
+  private eyes: QuadBatch;
 
   constructor(scene: THREE.Scene) {
     // on the ground under the shadows and team marks
@@ -93,37 +122,28 @@ export class Lanterns {
   }
 
   update(g: Game) {
-    let n = 0,
-      e = 0;
+    this.pools.begin();
+    this.flames.begin();
+    this.eyes.begin();
     if (g.phase === 'night') {
       const t = performance.now() / 1000;
       for (const p of g.players)
         for (const u of p.units) {
           if (!u.model.root.visible) continue;
-          if (n < N && lanternLit(u)) {
+          if (this.pools.n < N && lanternLit(u)) {
             const fl = 0.8 + 0.2 * Math.sin(t * 9 + u.id * 1.7) * Math.sin(t * 3.3 + u.id);
-            const pm = this.pools[n];
-            pm.visible = true;
-            pm.position.set(snap(u.pos.x), 0.04, snap(u.pos.z) + 0.02);
-            (pm.material as THREE.MeshBasicMaterial).opacity = fl;
-            const fm = this.flames[n++];
-            fm.visible = true;
+            put(this.pools, snap(u.pos.x), 0.04, snap(u.pos.z) + 0.02, fl);
             // carried low at the side, swinging a pixel with the stride
-            fm.position.set(snap(u.pos.x + 0.4 + (u.anim.moving ? Math.sin(t * 8 + u.id) * 0.06 : 0)), snap(u.pos.y + 0.75), u.pos.z + 0.03);
+            put(this.flames, snap(u.pos.x + 0.4 + (u.anim.moving ? Math.sin(t * 8 + u.id) * 0.06 : 0)), snap(u.pos.y + 0.75), u.pos.z + 0.03, 1);
           }
-          if (e < N && u.faction === 'horn' && u.domain === 'land' && u.concealed && (u.team === g.localTeam || g.isVisible(u as Unit))) {
-            const em = this.eyes[e++];
-            em.visible = true;
-            em.position.set(snap(u.pos.x), snap(u.pos.y + 1.2), u.pos.z + 0.03);
+          if (this.eyes.n < N && u.faction === 'horn' && u.domain === 'land' && u.concealed && (u.team === g.localTeam || g.isVisible(u as Unit)))
             // a slow blink now and then (a quarter second in every nine)
-            (em.material as THREE.MeshBasicMaterial).opacity = (t + u.id * 1.3) % 9 < 0.25 ? 0 : 1;
-          }
+            put(this.eyes, snap(u.pos.x), snap(u.pos.y + 1.2), u.pos.z + 0.03, (t + u.id * 1.3) % 9 < 0.25 ? 0 : 1);
         }
     }
-    for (let i = n; i < this.used; i++) this.pools[i].visible = this.flames[i].visible = false;
-    for (let i = e; i < this.eyesUsed; i++) this.eyes[i].visible = false;
-    this.used = n;
-    this.eyesUsed = e;
+    this.pools.finish();
+    this.flames.finish();
+    this.eyes.finish();
   }
 }
 

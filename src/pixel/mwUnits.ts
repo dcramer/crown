@@ -221,8 +221,9 @@ const BALLOON = [
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
 // band round its middle, and a brass spyglass poking out of the basket
+// (mostly pale canvas, the darker cloths as patches: all mid grey and brown, it read as a boulder)
 const SPYGLASS = [
-  ['.....kkkkkk.....', '...kkcCCcchkk...', '..kcCCcchhhhck..', '.kcCCcchhhhccCk.', 'kccCcchhhhcccCCk', 'kTTTTTTTTTTTTTTk', 'kccCCccccCCchhck', '.kcCCccccCCchhk.', '..kcccCCccccck..', '...kkccCCcckk...', '.....kccccck....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkwCCwwhkk...', '..kwCCwwhhhhwk..', '.kwCCwwhhhhwwCk.', 'kwwCwwhhhhwwwCCk', 'kTTTTTTTTTTTTTTk', 'kwwCCwwwwCCwhhwk', '.kwCCwwwwCCwhhk.', '..kwwwCCwwwwwk..', '...kkwwCCwwkk...', '.....kwwwwwk....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
@@ -428,7 +429,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   return out;
 }
 
-function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false): MWFrames {
+function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false, scale = 4 / 3): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
@@ -482,7 +483,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
   // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
   // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
   // was a knight on a grey horse and the Old Tusk a Marauder)
-  return outlined(full ? grow(out) : out, team);
+  return outlined(full ? grow(out, scale) : out, team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
@@ -619,14 +620,14 @@ function skylit(m: MWFrames): MWFrames {
 }
 
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
-function grow(m: MWFrames): MWFrames {
+function grow(m: MWFrames, k = 4 / 3): MWFrames {
   const up = (p: Pix) => {
-    const q = new Pix(Math.ceil((p.w * 4) / 3), Math.ceil((p.h * 4) / 3));
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) q.px[y * q.w + x] = p.px[Math.floor((y * 3) / 4) * p.w + Math.floor((x * 3) / 4)];
+    const q = new Pix(Math.ceil(p.w * k - 1e-9), Math.ceil(p.h * k - 1e-9));
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) q.px[y * q.w + x] = p.px[Math.floor(y / k + 1e-9) * p.w + Math.floor(x / k + 1e-9)];
     return q;
   };
   const frames = m.frames.map((r) => r.map(up));
-  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: Math.round((m.ax * 4) / 3), ay: Math.round((m.ay * 4) / 3) };
+  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: Math.round(m.ax * k), ay: Math.round(m.ay * k) };
 }
 const outlined = (m: MWFrames, team: number): MWFrames => {
   // the falling and the fallen keep only a dark team trace: a bright outline made corpses read as living men
@@ -681,7 +682,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team);
   const doll = DOLLS[f]?.[k];
-  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
+  // (the Green Warden a further step: on foot in a robe at the champions' 4/3 he was the Druid a few pixels taller)
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' ? 1.6 : 4 / 3);
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)

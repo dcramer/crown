@@ -8,7 +8,9 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
-import { goldMine } from './neutral';
+import { goldMine, orePile, TIMBER } from './neutral';
+
+const IRON = [0x26282c, 0x44474c, 0x6c7076];
 
 const INK = 0x171717;
 const W1 = 0xd3a061; // timber lit
@@ -209,31 +211,109 @@ function leyWell(p: Pix, F: number) {
   stones(p, F, true);
 }
 
-/** The gold vein's hill with a timber headframe, winding wheel and the owner's banner above it. */
+/**
+ * The worked vein: the gold mine's heap with a headframe seated over a shaft on its crag, its
+ * winding wheel turning a cable down the shaft, rails out of the mouth to an ore cart heaped with
+ * gold, and the owner's banner planted on the shoulder.
+ */
 function mineWorks(p: Pix, F: number, S: number) {
   const base = new Pix(S, S + 18);
-  goldMine(base, 18, S);
+  goldMine(base, 18, S, true);
   p.blit(base, 0, F - 18);
+  const T = TIMBER,
+    y0 = F - 18; // the mine's own canvas top
+  // the shaft collar on the crag: a square of squared timbers round a black hole
+  const cy0 = y0 + 13;
   layer(p, (q) => {
-    // two raking legs and a cross beam
-    q.line(27, F + 10, 31, 2, W3);
-    q.line(28, F + 10, 32, 2, W2);
-    q.line(41, F + 12, 37, 2, W3);
-    q.line(30, 7, 39, 7, W2);
-    q.line(29, 12, 40, 12, W3);
-    q.rect(30, 1, 9, 2, W2);
+    q.rect(20, cy0, 14, 4, T[2]);
+    q.rect(20, cy0, 14, 1, T[3]);
+    q.rect(20, cy0 + 3, 14, 1, T[1]);
+    q.rect(23, cy0 + 1, 8, 2, 0x140f0c);
+  });
+  // the headframe: an open trestle of two raking legs on the collar's ends, a cross-tie and a cap,
+  // each timber inked on its own so the gaps between them stay open
+  const top = y0 - 6;
+  const beam = (fn: (q: Pix) => void) => layer(p, fn);
+  beam((q) => {
+    q.line(19, cy0 + 1, 24, top, T[3]);
+    q.line(20, cy0 + 1, 25, top, T[2]);
+  });
+  beam((q) => {
+    q.line(35, cy0 + 1, 30, top, T[2]);
+    q.line(34, cy0 + 1, 29, top, T[1]);
+  });
+  beam((q) => {
+    q.rect(22, top + 8, 11, 1, T[2]);
+  });
+  beam((q) => {
+    q.rect(23, top, 9, 2, T[2]);
+    q.rect(23, top, 9, 1, T[3]);
+  });
+  // the winding wheel on the cap: an open rim with four spokes and an iron hub, so it reads as a wheel
+  const wx = 27,
+    wy = top - 3;
+  const wheel = new Pix(p.w, p.h);
+  wheel.ellipse(wx, wy, 4.6, 4.6, (x, y, nx, ny) => {
+    const r = Math.hypot(nx, ny);
+    if (r > 0.72) return -nx - ny > 0.4 ? T[3] : r > 0.9 ? T[1] : T[2];
+    if (x === wx || y === wy) return T[2];
+    return null;
+  });
+  wheel.outline(INK);
+  p.blit(wheel, 0, 0);
+  p.set(wx, wy, IRON[2]);
+  // the cable from the wheel's rim down the shaft
+  for (let y = wy + 3; y < cy0 + 2; y++) if (y < top || y > top + 1) p.set(wx + 3, y, IRON[2]);
+
+  // rails out of the mouth, bending away to the right along the foot of the heap
+  const ry = F + 43;
+  layer(
+    p,
+    (q) => {
+      for (let x = 22; x <= 46; x += 3) q.rect(x, ry - 2, 1, 4, T[1]);
+      q.rect(20, F + 40, 1, 2, IRON[2]);
+      q.rect(27, F + 40, 1, 1, IRON[2]);
+      q.rect(27, ry - 2, 21, 1, IRON[2]);
+      q.rect(20, ry + 1, 28, 1, IRON[2]);
+      q.set(21, ry, IRON[2]);
+      q.set(28, ry - 3, IRON[2]);
+    },
+    false,
+  );
+  // the ore cart on the siding: an iron-banded tub heaped with gold, on two small wheels
+  const cx = 33,
+    cy = F + 32;
+  orePile(p, cx + 6, cy + 2, 6, 4, 9);
+  layer(p, (q) => {
+    q.poly(
+      [
+        [cx, cy + 1],
+        [cx + 13, cy + 1],
+        [cx + 12, cy + 8],
+        [cx + 1, cy + 8],
+      ],
+      T[2],
+    );
+    q.rect(cx, cy + 1, 13, 1, IRON[2]);
+    q.rect(cx + 1, cy + 2, 11, 1, T[3]);
+    q.rect(cx + 1, cy + 5, 11, 1, IRON[1]);
+    q.rect(cx + 1, cy + 7, 11, 1, T[1]);
+    for (const x of [cx + 1, cx + 11]) q.rect(x, cy + 2, 1, 6, IRON[1]);
   });
   layer(p, (q) => {
-    // the winding wheel, spokes catching the light
-    q.ellipse(34, 4, 4, 4, W4);
-    q.ellipse(34, 4, 3, 3, W1);
-    q.line(31, 4, 37, 4, W3);
-    q.line(34, 1, 34, 7, W3);
-    q.set(34, 4, G4);
+    for (const x of [cx + 3, cx + 9]) {
+      q.ellipse(x, cy + 9, 1.6, 1.6, IRON[0]);
+      q.set(x - 1, cy + 8, IRON[2]);
+    }
   });
-  // the cable down into the shaft
-  for (let y = 8; y < F + 12; y++) p.set(34, y, G3);
-  banner(p, 45, F + 8, 26);
+  // a sack of ore and a pick by the cart
+  layer(p, (q) => {
+    q.ellipse(46, F + 36, 2, 3, 0x6a5a42);
+    q.set(45, F + 34, 0x8a7656);
+  });
+
+  banner(p, 10, F + 20, 20);
+  banner(p, 46, F + 24, 18);
 }
 
 /** A treasure chest: iron-bound oak, a glint of gold under the lid. */

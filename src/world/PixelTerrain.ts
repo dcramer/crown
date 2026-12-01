@@ -11,7 +11,7 @@ import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
-import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
+import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -1037,14 +1037,15 @@ export class PixelTerrain {
           const pick = hash2(tx, tz, 54);
           const inside = tz + 1 < N && m.trees[(tz + 1) * N + tx];
           const T = treeStamps(),
-            C = crownStamps();
+            C = woodStamps();
+          const of = (a: Stamp[], k = pick) => a[Math.floor(k * a.length)];
           let st;
           if (m.ground[i] === Ground.Marsh || (!inside && pick < 0.04)) st = T[6]; // snags in the bog, the odd dead tree
           // (about one crown in eight is another green: olive, rust, an olive pine)
           else if (inside) {
             const odd = hash2(tx, tz, 60);
             // (rust only now and then: at one crown in twenty-five every wood was polka-dotted)
-            st = odd < 0.012 && !pine ? C[5] : odd < 0.12 ? C[pine ? 6 : 4] : pine ? C[3] : C[Math.floor(pick * 3)];
+            st = odd < 0.012 && !pine ? of(C.rust) : odd < 0.12 ? of(pine ? C.olivePine : C.olive) : of(pine ? C.pine : C.broad);
           }
           else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
           // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
@@ -1062,8 +1063,14 @@ export class PixelTerrain {
           const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
           if (inside && pine) {
             // conifer crowns are narrow: two staggered per tile close a pinewood
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade, true);
-            this.stamp(st, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true, shade * 0.96, true);
+            // each pine its own value and a little off the lattice, so the stand isn't a tiled carpet
+            const v1 = 1 + (hash2(tx, tz, 56) - 0.5) * 0.16,
+              v2 = 1 + (hash2(tx, tz, 57) - 0.5) * 0.16;
+            const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
+            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade * v1, true);
+            // (its own pine, not the same one twice)
+            const st2 = st === T[6] ? st : of(hash2(tx, tz, 60) < 0.12 ? C.olivePine : C.pine, hash2(tx, tz, 58));
+            this.stamp(st2, tx * TPX + 12 + jx + j2, tz * TPX + 15 + jy - j2, R, h < 0.5, true, shade * 0.96 * v2, true);
           } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade, true);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 0.6) {
           // a range: the height field draws it (mountains()), nothing is stamped on it

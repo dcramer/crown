@@ -72,9 +72,12 @@ export const PALE_HAND: FigureSpec = {
   head: {
     // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
     // archer, singer and soldier, the five were one figure in a blind test)
-    down: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
-    up: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
-    side: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhqq.', '.hhhhqe.', '..hhqq..'),
+    // (the brim two pixels past the hood each side and in pale ice: narrow and in frost-violet, it was lost)
+    // a dead grey face under the brim, not the soldiers' black hollow: the labourer was the one thing the
+    // Mouth left a face
+    down: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hssssh..', '..hksskh..', '...hssh...'),
+    up: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
+    side: P(5, 5, '...wwww...', '...wwww...', 'wwwwwwwwww', '..hhhhss..', '..hhhhsk..', '...hhss...'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
@@ -88,16 +91,18 @@ export const PALE_HAND: FigureSpec = {
 
 /** Melee: a spiked frost-violet helm with a hollow visor, spiked pauldrons, rime on the rags, an ice blade. */
 export const FROSTBITTEN: FigureSpec = {
+  // (stout under broad ice pauldrons: at a hooded worker's build only the helm told him apart)
+  build: 'stout',
   mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: GLOW },
   head: {
     // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
-    down: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
-    up: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(3, 6, '..ii....', '.iiii...', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
+    down: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
+    up: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
-    down: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),
-    up: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),
+    down: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
+    up: P(6, 0, 'ii.hhhhhh.ii', 'iihhtttthhii', '.iipttttppi.', '..ppttttpp..', '..ipttttpi..', '..sspbbpss..'),
     side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
   },
   arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
@@ -144,7 +149,9 @@ export const WHITESINGER: FigureSpec = {
 
 /** Hild Who Gave the Sun: tall, a crown of ice spikes over a hollow, a violet mantle, cold light in ice. */
 export const HILD: FigureSpec = {
-  mats: { h: FROST, c: BONEW, t: R.team, g: ICE, i: ICE, s: DEAD, d: HOLLOW, e: COLD, q: HOLLOW },
+  // her mantle a step lighter than the soldiers' frost-violet (in it, mantle, arm and staff merged into one
+  // dark board beside her)
+  mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], c: BONEW, t: R.team, g: ICE, i: ICE, s: DEAD, d: HOLLOW, e: COLD, q: HOLLOW },
   head: {
     down: P(4, 7, 'i..ii..i', 'ii.ii.ii', '.iiiiii.', '.cccccc.', 'cqqqqqqc', 'cqeqqeqc', '.cqqqqc.', '..cqqc..'),
     up: P(4, 7, 'i..ii..i', 'ii.ii.ii', '.iiiiii.', '.cccccc.', 'cccccccc', 'cccccccc', '.cccccc.', '..cccc..'),
@@ -335,7 +342,8 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const gape = swing < 0 ? 0 : swing === 0 ? 1 : swing === 1 ? 3 : 2;
+  // (the maw held open even at rest: a slit of a mouth left a grey slab on legs, a beast or a table)
+  const gape = swing < 0 ? 2 : swing === 0 ? 3 : swing === 1 ? 5 : 4;
   const lunge = swing === 2 ? 2 : 0;
   const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
   const by = 19 + bob;

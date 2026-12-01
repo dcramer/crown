@@ -80,11 +80,13 @@ export const CAMP_HAND: FigureSpec = {
 
 export const SELLSWORD: FigureSpec = {
   // a kettle hat and mismatched sleeves (one ochre, one slate), a buckler: patched motley
-  mats: { h: R.iron, i: R.steel, t: R.team, o: OCHRE, q: SLATE, b: R.leather, l: SLATE, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: R.iron, i: R.steel, t: R.team, o: OCHRE, q: SLATE, b: R.leather, l: SLATE, s: R.skin, w: R.steel, d: R.wood, g: R.gold, n: R.bone },
+  // a wide slashed mercenary's hat with a plume (under an iron dome like the Arbalest's, the two were twins
+  // in a blind test)
   head: {
-    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hksskh.', '..ssss..', '..ssss..'),
-    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..hhhh..', '..ssss..', '..ssss..'),
-    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '...hssk.', '...ssss.', '...sss..'),
+    down: P(5, 6, '.......nn.', '..oooooon.', '.oooooooo.', 'oooooooooo', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 6, '.nn.......', '.noooooo..', '.oooooooo.', 'oooooooooo', '..bbbbbb..', '..ssssss..', '...ssss...'),
+    side: P(5, 6, '.nn.......', '.noooooo..', '.oooooooo.', 'oooooooooo', '....sssss.', '....sssks.', '.....sss..'),
   },
   torso: {
     down: P(5, 0, '.ootttqq..', 'oottttttqq', '.ottttttq.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
@@ -99,6 +101,7 @@ export const SELLSWORD: FigureSpec = {
   },
 };
 
+const PAVISE = ['.wwwwwwwwww.', 'wttttttttttw', 'wttttnnttttw', 'wttnnnnnnttw', 'wttttnnttttw', 'wttttnnttttw', 'wttttttttttw', 'wttttttttttw', 'wttttttttttw', 'wttttttttttw', '.wwwwwwwwww.'];
 export const ARBALEST: FigureSpec = {
   build: 'stout',
   // a brimmed iron sallet and a padded gambeson; the heavy crossbow is the silhouette
@@ -115,6 +118,12 @@ export const ARBALEST: FigureSpec = {
   },
   arm: P(1, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
   weapon: crossbow,
+  // a tall pavise in the company's paint slung on the back, over the head: the crossbowman's outline
+  pack: {
+    down: P(6, 10, ...PAVISE),
+    side: P(7, 10, ...PAVISE.map((r) => r.slice(0, 3))),
+    up: P(6, 10, ...PAVISE),
+  },
 };
 
 export const TALLYMAN: FigureSpec = {
@@ -140,9 +149,10 @@ export const PETARDIER: FigureSpec = {
   squat: true,
   mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
-    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
-    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
-    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..sssss.', '..ssskss', '...ssss.'),
+    // an iron morion, crested, its brim turned up (in the felt hat he was the Camp Hand's twin)
+    down: P(4, 5, '...ii...', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '.skssks.', '..ssss..'),
+    up: P(4, 5, '...ii...', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..ii....', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '..ssskss', '...ssss.'),
   },
   torso: {
     down: P(5, 0, '.cccccccc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..bbbbbb..'),

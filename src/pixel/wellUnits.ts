@@ -79,7 +79,8 @@ export const TENDER: FigureSpec = {
 /** Pier Guard: a broad stone soldier behind a slab shield rimmed in bronze, a stone maul in the other hand. */
 export const PIER_GUARD: FigureSpec = {
   build: 'stout',
-  mats: { h: STONE, v: VERDI, o: GLOW, t: R.team, s: STONE, l: STONE, b: VERDI, w: STONE, d: BRONZE },
+  // (the slab in pale dressed limestone: in the body's own stone it vanished into him)
+  mats: { h: STONE, v: VERDI, o: GLOW, t: R.team, s: STONE, l: STONE, b: VERDI, w: STONE, p: [0x8a8676, 0xa8a492, 0xc4bfaa, 0xd8d3be], d: BRONZE },
   head: wroughtHead,
   torso: {
     down: P(5, 0, 'vvhhhhhhvv', 'hhtttttthh', 'hhtttttthh', 'vhtttttthv', 'hhhhhhhhhh', '.vvvvvvvv.'),
@@ -90,8 +91,10 @@ export const PIER_GUARD: FigureSpec = {
   weapon: maul,
   // a slab of dressed stone taller than its torso: the line that doesn't move
   shield: {
-    front: P(3, 1, 'vvvvvvv', 'vwwwwwv', 'vwwtwwv', 'vwtttwv', 'vwwtwwv', 'vwwwwwv', 'vwwwwwv', 'vwwwwwv', '.vvvvv.'),
-    side: P(1, 1, 'vv', 'wv', 'wv', 'tv', 'wv', 'wv', 'wv', 'wv', '.v'),
+    // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
+    // the thing a blind test saw, a mace, and the slab was lost)
+    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
+    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', '.v'),
   },
 };
 
@@ -152,25 +155,34 @@ export const ASHLAR: FigureSpec = {
 };
 
 /** Burst Cistern: a squat wrought hauling a big pale stone jar of raw ley, aether at the stopper. */
+const CISTERN_JAR = ['..fff..', '..vvv..', '.vvvvv.', 'vvvvvvv', 'vfffffv', 'vvvvvvv', 'vvvvvvv', '.vvvvv.', '..vvv..'];
 export const BURST_CISTERN: FigureSpec = {
   ...SAPPER,
-  mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], f: AETH, g: VERDI, o: GLOW },
+  // (a plain stone jar, its hoops in the jar's own stone: banded, it was the Lionguard's powder keg)
+  mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], u: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], f: AETH, g: VERDI, o: GLOW },
   head: wroughtHead,
+  // (empty-handed: the sapper's banded keg in its hands read as the Lionguard's powder keg)
+  weapon: undefined,
+  // its own stone jar on the back, a seam of raw aether glowing round it (it carried the sapper's banded keg:
+  // a blind test read it as the Pier Guard and the Drawer)
+  pack: { down: P(-1, 10, ...CISTERN_JAR), side: P(8, 10, ...CISTERN_JAR), up: P(7, 10, ...CISTERN_JAR) },
 };
 
 /**
- * Drawer: a stout wrought under a brass helm, a tall glass tank of aether on its back rising over its head
+ * Drawer: a stout wrought under a brass helm, a tall glass tank of aether on its back rising over one shoulder
+ * (centred over the helm, the tank read as a television for a head)
  * (with only the hip tank, under the Spout's helm, the two were one figure in a blind test).
  */
 const DRAWER_TANK = ['..gggggg..', '.gggggggg.', '.gffffffg.', '.gfooffgg.', '.gffffffg.', '.gfffoffg.', '.gffffffg.', '.gggggggg.', '.gffffffg.', '.gffffffg.', '..gggggg..'];
 export const DRAWER: FigureSpec = {
   ...BURST_CISTERN,
   mats: { ...BURST_CISTERN.mats, g: BRONZE, v: BRONZE, w: VERDI, f: AETH },
-  head: spoutHead,
+  // (the wrought's cap, not the Spout's diving helm: under the same helm the two were twins)
+  head: wroughtHead,
   pack: {
-    down: P(5, 13, ...DRAWER_TANK),
+    down: P(1, 12, ...DRAWER_TANK),
     side: P(8, 12, ...DRAWER_TANK.map((r) => r.slice(2, 9))),
-    up: P(5, 13, ...DRAWER_TANK),
+    up: P(9, 12, ...DRAWER_TANK),
   },
 };
 
@@ -209,9 +221,9 @@ function walkerFrame(body: string[], legs: { hip: [number, number]; knee: [numbe
     for (let i = 0; i <= n; i++) {
       const x = Math.round(x0 + ((x1 - x0) * i) / n),
         y = Math.round(y0 + ((y1 - y0) * i) / n);
-      // over the tank only where it's empty: the legs pass behind the body; two pixels wide (one-pixel
-      // diagonals broke into loose fragments in the shrink to three-quarters)
-      for (const xx of [x, x + 1]) if (xx >= 0 && y >= 0 && xx < 32 && y < 32 && g[y][xx] === '.') g[y][xx] = ch;
+      // over the tank only where it's empty: the legs pass behind the body; a pixel wide, a water-strider's
+      // (two wide, for the old shrink to three-quarters, the four legs were bars and the walker a gate)
+      if (x >= 0 && y >= 0 && x < 32 && y < 32 && g[y][x] === '.') g[y][x] = ch;
     }
   };
   // far legs first, so the near ones cross over them

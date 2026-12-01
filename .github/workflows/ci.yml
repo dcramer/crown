@@ -52,6 +52,11 @@ jobs:
           # software GL on a 2-core runner: shorter balance-sim games keep the run near 5 minutes
           SMOKE_SIM_MAX: 15
 
+      # the frame budget's guard (docs/PERF.md): 600 units fighting at night stay a few dozen draw calls,
+      # not a mesh per unit or lantern. Frame rates need the real GPU, so those are measured locally.
+      - name: Draw-call ceiling, 600 units fighting at night
+        run: node tools/perf-scene.mjs --swiftshader --night --secs 6 --max-draws 400
+
   # A Chrome player and a Firefox or Safari player share a lockstep match, so every determinism
   # check's hash sequence must match across engines (tools/determinism.mjs --engines). Runs beside
   # build-and-smoke on its own runner.
