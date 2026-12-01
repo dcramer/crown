@@ -184,15 +184,15 @@ const ELK_GAIT: Gait[] = [
 ];
 const elkSide = ELK_GAIT.map((g) => onCanvas(6, ...ELK_SIDE_BODY, ...legRows(7, g, 'c')));
 const ELK_FRONT_BODY = [
-  '..........tt........tt..........', // 18
-  '.........ttt........ttt.........', // 19
-  '.........tgt.cccccc.tgt.........', // 20
-  '.........ttt.cccccc.ttt.........', // 21
-  '.........ggg.cccccc.ggg.........', // 22
-  '.............cccccc.............', // 23
-  '............cccccccc............', // 24
+  '........tt............tt........', // 18
+  '......ttttcccccccccccctttt......', // 19 broader than the rider, so the elk reads head-on
+  '......tgttccccccccccccttgt......', // 20
+  '......ttttcccccccccccctttt......', // 21
+  '......ggggccccccccccccgggg......', // 22
+  '...........cccccccccc...........', // 23
+  '...........cccccccccc...........', // 24
 ];
-const elkFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...ELK_FRONT_BODY, ...frontLegs(6, g, 'c')));
+const elkFront = frontGait(6, 10, 20).map((g) => onCanvas(18, ...ELK_FRONT_BODY, ...frontLegs(6, g, 'c')));
 const elkHeadFront = onCanvas(
   13,
   '.........a..a........a..a.......', // 13 antler tips
@@ -211,15 +211,15 @@ const elkHeadFront = onCanvas(
   '..............kCCk..............', // 26
 );
 const ELK_BACK_BODY = [
-  '..........tt........tt..........',
-  '.........ttt.cccccc.ttt.........',
-  '.........tgtcccccccctgt.........',
-  '.........tttcccmmccc.ttt........',
-  '.........gggcccmmcccggg.........',
-  '............cccccccc............',
-  '............cccccccc............',
+  '........tt............tt........', // 18
+  '......ttttcccccccccccctttt......', // 19 broader than the rider, so the elk reads head-on
+  '......tgttccccccccccccttgt......', // 20
+  '......ttttcccccmmccccctttt......',
+  '......ggggcccccmmcccccgggg......',
+  '...........ccccmmcccc...........',
+  '...........ccccmmcccc...........',
 ];
-const elkBack = frontGait(6, 12, 18).map((g) => onCanvas(18, ...ELK_BACK_BODY, ...frontLegs(6, g, 'c')));
+const elkBack = frontGait(6, 10, 20).map((g) => onCanvas(18, ...ELK_BACK_BODY, ...frontLegs(6, g, 'c')));
 const ELK = { down: elkFront, up: elkBack, side: elkSide, fore: { down: elkHeadFront }, seat: 14 };
 
 export const ELK_RIDER: FigureSpec = {
