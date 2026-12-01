@@ -9,6 +9,8 @@ import { rand } from '../core/util';
 import type { Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
+import { Lanterns } from './Lanterns';
+import type { Game } from '../core/Game';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -111,7 +113,7 @@ function scorchTexture() {
   // blast rays thrown out past the rim
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + h(i) * 0.6;
-    for (let d = 9; d < 15; d++) if (h(i * 13 + d) < 0.7) p.set(Math.round(16 + Math.cos(a) * d), Math.round(16 + Math.sin(a) * d * 0.87), d < 12 ? 0x3c3024 : 0x4c3e2e);
+    for (let d = 9; d < 13; d++) if (h(i * 13 + d) < 0.7) p.set(Math.round(16 + Math.cos(a) * d), Math.round(16 + Math.sin(a) * d * 0.87), d < 12 ? 0x3c3024 : 0x4c3e2e);
   }
   for (let i = 0; i < 5; i++) p.set(12 + Math.round(h(i + 40) * 8), 12 + Math.round(h(i + 50) * 8), i & 1 ? 0x8a3a18 : 0x6a2a12);
   const t = new THREE.CanvasTexture(p.toCanvas());
@@ -184,6 +186,7 @@ export class Effects {
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
+  private lanterns: Lanterns;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
   private wi = 0;
@@ -214,6 +217,7 @@ export class Effects {
     this.flames.mesh.renderOrder = 9;
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = new FactionSprites(scene);
+    this.lanterns = new Lanterns(scene);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
       scene.add(light);
@@ -310,9 +314,9 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    // a blast mark that stays a minute: the ground remembers where the siege fell
+    // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
     // 32 px of char shown 1:1 (4 world units), or doubled under a fallen building
-    this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 60, 0.8);
+    this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
   }
 
   /** Expanding shockwave ring on the ground. */
@@ -458,6 +462,11 @@ export class Effects {
         this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
     }
+  }
+
+  /** After dark: the Lionguard's lanterns and the Tuskborn's eyes (Lanterns.ts). Called once a drawn frame. */
+  night(g: Game) {
+    this.lanterns.update(g);
   }
 
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */

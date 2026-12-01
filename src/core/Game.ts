@@ -1162,6 +1162,7 @@ export class Game {
   frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
+    this.fx.night(this);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
     this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes
