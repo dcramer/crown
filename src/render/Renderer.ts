@@ -60,9 +60,12 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
-  /** Night light: one byte per world unit (LIGHT_N²), 0 dark … 255 torchlit. Painted by Weather while it's dark. */
-  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N);
-  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RedFormat, THREE.UnsignedByteType);
+  /**
+   * Light on the ground, two bytes per world unit (LIGHT_N², interleaved): torchlight (0), seen only
+   * in the dark, and firelight (1), which warms the ground by day too. Painted by Weather.
+   */
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 2);
+  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -192,7 +195,8 @@ export class GameRenderer {
           moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
-          float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
+          vec2 lightRG = texture2D(uLight, world / ${WORLD.toFixed(1)}).rg;
+          float lit = max(lightRG.r, lightRG.g);
           // (twelve steps, so the dither between them is fine: fewer left a visible screen-door of warm and cold dots)
           lit = clamp(floor(lit * 12.0 + bayer(gl_FragCoord.xy / uPx)) / 12.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
@@ -202,6 +206,9 @@ export class GameRenderer {
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.8, 0.0, 1.0));
           c = mix(c, nightC, uNight);
+          // firelight by day: a burning building warms the ground and walls round it, in steps
+          float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
+          c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
           float dusk = 4.0 * uNight * (1.0 - uNight);

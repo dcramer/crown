@@ -173,7 +173,7 @@ export class AI {
     this.army();
     this.claimVillages();
     this.navy();
-    this.rime?.storm(this.hall());
+    this.rime?.think(this.hall(), this.enemyBase());
     // a clear edge is pressed at once rather than waiting out the wave timer
     if (this.waveT > 30 && this.diff !== 'easy') {
       const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
@@ -707,7 +707,7 @@ export class AI {
       this.waveT = 6;
       return;
     }
-    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
+    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && u.key !== 'hand' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     // a starved side can't grow its army any further, so it fights with whatever it has
     // waves grow as the war goes on, so late attacks are real armies
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
