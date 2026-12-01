@@ -4,6 +4,10 @@ import type { Game } from '../core/Game';
 import type { Model } from './model';
 
 let nextId = 1;
+/** Ids are part of the lockstep state (commands name entities by id): every game numbers from 1. */
+export function resetEntityIds() {
+  nextId = 1;
+}
 let ringTex: THREE.Texture | null = null;
 /** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
 // selection marker: four corner brackets around the sprite (a full box cut through neighbours)
@@ -106,7 +110,8 @@ export abstract class Entity {
     return Math.max(0, Math.hypot(x - this.pos.x, z - this.pos.z) - this.radius);
   }
 
-  aimPoint(out: THREE.Vector3) {
+  /** Where shots land. `r` is the randomness: the sim passes `srand`, effects leave the default. */
+  aimPoint(out: THREE.Vector3, _r: () => number = Math.random) {
     return out.copy(this.pos).setY(this.pos.y + this.model.height * 0.45);
   }
 
