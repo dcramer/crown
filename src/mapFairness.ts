@@ -216,9 +216,10 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const alliances = game.alliance.slice();
   const land = (x: number, z: number) => m.landFree(x, z);
   const wood = (x: number, z: number) => m.woodFree(x, z);
-  // the mere as it is at night: frozen, walkable
-  const ice = new Set(m.ice);
-  const night = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && ice.has(z * N + x) && m.occupied[z * N + x] === 0);
+  // ground that comes and goes (src/core/Shifts.ts: a mere that freezes, fords the tide drowns), turned the
+  // other way from how the match starts
+  const shifting = new Set(m.shifts.flatMap((s) => s.tiles));
+  const turned = (x: number, z: number) => (m.inBounds(x, z) && shifting.has(z * N + x) ? !m.isLandTile(x, z) && m.occupied[z * N + x] === 0 : land(x, z));
   const slow = (i: number) => 1 / m.speedAt(i % N, (i / N) | 0);
   const halls = game.players.map((p) => p.buildings.find((b) => b.key === 'hall')!);
   // the land as it lies, without the seats' own starting works in the way (for gap widths)
@@ -258,7 +259,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const landF = halls.map((_, t) => field(hallRing(t), land));
   const timeF = halls.map((_, t) => field(hallRing(t), land, slow));
   const woodF = halls.map((_, t) => field(hallRing(t, wood), wood, (i) => (m.trees[i] ? 1.5 : 1)));
-  const nightF = m.ice.length ? halls.map((_, t) => field(hallRing(t, night), night)) : null;
+  const turnedF = shifting.size ? halls.map((_, t) => field(hallRing(t, turned), turned)) : null;
   const between = halls.map((_, a) => halls.map((_, b) => (a === b ? 0 : fin(reach(landF[a], hallRing(b)).d))));
 
   const seat = halls.map((hall, t) => {
@@ -304,7 +305,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       out.chokeFoe = bottleneck(clear, hallTiles(t), hallTiles(foe.u));
       // the Thornwild walk the woods: how much of the walk they save
       out.woodFoe = fin(reach(woodF[t], hallRing(foe.u, wood)).d);
-      if (nightF) out.nightFoe = fin(reach(nightF[t], hallRing(foe.u, night)).d);
+      if (turnedF) out.foeTurned = fin(reach(turnedF[t], hallRing(foe.u, turned)).d);
     }
     // buildable ground near home (open firm ground within a short walk)
     for (const r of [20, 35]) {
