@@ -8,8 +8,8 @@ export class CameraRig {
   readonly target = new THREE.Vector3(96, 0, 96);
   /** Kept for callers that think in "distance": maps onto pixel scale. */
   zoom = 3;
-  readonly minZoom = 2;
-  readonly maxZoom = 6;
+  readonly minZoom = 1;
+  readonly maxZoom = 5;
   keys = new Set<string>();
   mouse = { x: -1, y: -1, inside: false };
   edgeScroll = true;

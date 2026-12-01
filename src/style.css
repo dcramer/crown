@@ -2557,3 +2557,32 @@ body.theme-horn .production {
   padding: 4px 10px;
   border-bottom: 1px solid #3a2e22;
 }
+
+/* big selections: one chip per unit type, portrait with its count beside it */
+.multi.groups {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important;
+}
+.chip.group {
+  display: grid !important;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: 52px auto;
+  align-items: center;
+  column-gap: 4px;
+}
+.chip.group > img {
+  height: 52px !important;
+}
+.chip.group {
+  background: #1d2433 !important;
+  outline: 1px solid #6b5a2e;
+}
+.chip.group:hover {
+  outline-color: #d8b860;
+}
+.chip.group > b {
+  justify-self: center;
+  color: #f4e6b8;
+}
+.chip.group > .bar {
+  grid-column: 1 / span 2;
+}

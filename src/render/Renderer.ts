@@ -47,7 +47,8 @@ export class GameRenderer {
   quality: Quality = 'high';
   /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
    *  Warcraft II-like field of view rather than a close-up. */
-  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
+  // default to a wide view (2x at 1080p); the player zooms in for detail
+  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 540)));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

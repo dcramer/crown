@@ -457,6 +457,7 @@ export class HUD {
     if (key === this.infoKey) return;
     this.infoKey = key;
     const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
+    if (sel.length > 12) return this.renderGroups(sel);
     this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi-kinds">${kinds.map(([n, c]) => `<span>${c} ${n}</span>`).join('')}</div><div class="multi">${sel
       .map((e) => {
         const u = e as Unit;
@@ -471,6 +472,32 @@ export class HUD {
         if (!e) return;
         if (ev.shiftKey) this.input.setSelection(sel.filter((s) => s !== e));
         else this.input.setSelection([e]);
+      };
+    });
+  }
+
+  /** A big selection: one chip per unit type, with its count and pooled health. */
+  private renderGroups(sel: Entity[]) {
+    const groups = new Map<string, Unit[]>();
+    for (const e of sel) {
+      const u = e as Unit;
+      const k = `${u.faction}:${u.key}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k)!.push(u);
+    }
+    const list = [...groups.values()].sort((a, b) => b.length - a.length);
+    this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi groups">${list
+      .map((us, i) => {
+        const u = us[0];
+        const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
+        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${portrait('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+      })
+      .join('')}</div>`;
+    this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
+      el.onclick = (ev) => {
+        const us = list[Number(el.dataset.i)];
+        if (ev.shiftKey) this.input.setSelection(sel.filter((s) => !us.includes(s as Unit)));
+        else this.input.setSelection(us);
       };
     });
   }

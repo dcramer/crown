@@ -13,7 +13,8 @@ export type Mode =
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey };
 
-const MAX_SEL = 9;
+/** A sanity bound only: armies are commanded in the hundreds. */
+const MAX_SEL = 500;
 
 export class Input {
   hovered: Entity | null = null;
@@ -239,7 +240,8 @@ export class Input {
       const s = this.toScreen(c);
       return !s.behind && s.x >= ax && s.x <= bx && s.y >= ay && s.y <= by;
     });
-    if (picked.some((u) => !u.isWorker && u.domain === 'land')) picked = picked.filter((u) => !u.isWorker || picked.length <= MAX_SEL);
+    // a box over an army and its workers takes just the army (SC2)
+    if (picked.some((u) => !u.isWorker)) picked = picked.filter((u) => !u.isWorker);
     if (shift) this.setSelection([...new Set([...g.selection.filter((s) => s.team === this.local), ...picked])]);
     else if (picked.length) this.setSelection(picked);
     else this.setSelection([]);
