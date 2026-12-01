@@ -23,6 +23,8 @@ export interface HiSpec {
   torsoF: Part;
   torsoS: Part;
   torsoB: Part;
+  /** Three-quarter front, drawn (else the front sliced). */
+  torsoQ?: Part;
   skirtF?: Part;
   skirtS?: Part;
   arm: Part;
@@ -64,7 +66,11 @@ export function hiFigure(s: HiSpec, view: View, act: 'idle' | 'walk' | 'attack',
   const r = s.reach ?? 10;
   const swing = act === 'attack' ? Math.min(2, frame) : 0;
   const weapon = s.weapon[swing];
-  const torso = prof ? (turn ? threeQuarter(turn === 'down' ? s.torsoF : s.torsoB) : s.torsoS) : view === 'down' ? s.torsoF : s.torsoB;
+  const torso = prof ? (turn ? (turn === 'down' && s.torsoQ ? s.torsoQ : threeQuarter(turn === 'down' ? s.torsoF : s.torsoB)) : s.torsoS) : view === 'down' ? s.torsoF : s.torsoB;
+  // three-quarter on at rest, the weapon is carried on the far side, behind the body (in front, it covered
+  // the tabard and a diagonal unit carried no team colour)
+  const behind = !!turn && swing === 0;
+  if (prof && behind) d.put(weapon, CX - 5, handY, m, 0.5, false);
   const head = prof ? (turn === 'down' ? s.headF : turn === 'up' ? s.headB : s.headS) : view === 'down' ? s.headF : s.headB;
 
   // behind the body: from the back, the weapon; in profile, the far arm
@@ -86,7 +92,7 @@ export function hiFigure(s: HiSpec, view: View, act: 'idle' | 'walk' | 'attack',
     // the weapon arm in front, the weapon in its hand: at rest blade forward, the windup back over the
     // shoulder, the strike chopped forward and down
     d.put(s.arm, CX + 3, handY, m, 6);
-    d.put(weapon, CX + 4, handY, m, 7, swing === 0);
+    if (!behind) d.put(weapon, CX + 4, handY, m, 7, swing === 0);
   } else if (view === 'down') d.put(weapon, CX - r + lift, handY, m, 7);
   return d.render({ volume: true });
 }
