@@ -257,12 +257,15 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
 for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
-for (const u of Object.values(UNITS)) {
-  u.speed *= 1.15;
+/** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
+function paceUnit<U extends Partial<UnitDef>>(u: U): U {
+  if (u.speed !== undefined) u.speed *= 1.15;
   // fights resolve faster: the side that wins a battle can finish the job before the next wave forms
-  u.basic = Math.round(u.basic * 1.3);
-  u.piercing = Math.round(u.piercing * 1.3);
+  if (u.basic !== undefined) u.basic = Math.round(u.basic * 1.3);
+  if (u.piercing !== undefined) u.piercing = Math.round(u.piercing * 1.3);
+  return u;
 }
+for (const u of Object.values(UNITS)) paceUnit(u);
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
 BUILDINGS.tower.trains = undefined;
@@ -270,7 +273,7 @@ BUILDINGS.tower.trains = undefined;
 // ---------------------------------------------------------------------------
 // Per-faction differences. Factions share unit and building keys (so the tech tree, HUD and AI
 // stay one system); a faction's own stats, costs and rosters are overrides merged on top.
-// Values are written before the pacing pass above (hp ×0.7 for buildings, speed ×1.15 for units),
+// Values are written before the pacing pass above (building hp ×0.7; unit speed ×1.15, damage ×1.3),
 // which is applied to overridden fields the same way.
 
 type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
@@ -304,7 +307,7 @@ export function unitDef(f: Faction, k: UnitKey): UnitDef {
   let d = unitCache.get(id);
   if (!d) {
     const o = FACTION_UNITS[f]?.[k];
-    d = o ? { ...UNITS[k], ...o, ...(o.speed !== undefined ? { speed: o.speed * 1.15 } : {}) } : UNITS[k];
+    d = o ? { ...UNITS[k], ...paceUnit({ ...o }) } : UNITS[k];
     unitCache.set(id, d);
   }
   return d;
