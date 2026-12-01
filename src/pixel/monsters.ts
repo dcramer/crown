@@ -352,7 +352,7 @@ const WOOD_MATS: Mats = {
 export const STUMP_CELL = 30;
 
 /** The Mossback: a squat stump on root legs, moss on its crown, a boulder hefted in a branch arm. */
-function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away = false): Pix {
   const W = STUMP_CELL;
   const d = new Doll(W, W);
   const g = new Grid(W, W);
@@ -374,21 +374,32 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
   // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
   // creeping down the bark instead
+  // (`away`: a profile turned from the camera shows bark and moss, no face)
   const fx = view === 'side' ? cx + 4 : cx;
-  if (view !== 'up') g.rect(fx - 1, 18 + bob, 3, 1, 'k');
+  const face = view !== 'up' && !away;
+  if (face) g.rect(fx - 1, 18 + bob, 3, 1, 'k');
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
-  // the branch arm and its boulder: resting at the side, raised high, then flung forward
-  const arm =
-    swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
-  g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
-  if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+  if (view === 'side') {
+    // in profile, the branch arm and its boulder: resting at the side, raised high, then flung forward
+    const arm =
+      swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
+    g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
+    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+  } else {
+    // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
+    // the arms flung out (one arm at the side made every facing the same stump)
+    const hand = swing < 0 ? 5 : swing === 0 ? 2 : swing === 1 ? 3 : 14;
+    const reach = swing === 2 ? 9 : 4;
+    for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach, hand + bob, 'r', 2.6, 2);
+    if (swing < 1) g.ellipse(cx, hand - 3 + bob, 4, 3, 'g');
+  }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);
   const out = d.render({ volume: true });
   // the ember eyes after shading: in profile they sit on the shaded right flank, and the volume ramp
   // put them out (the face showed only on the mirrored, west-facing frames)
-  if (view !== 'up')
+  if (face)
     // (two by two: single pixels fell out in the shrink to three-quarters on some facings)
     for (const x of view === 'side' ? [fx - 2, fx + 2] : [fx - 3, fx + 2]) {
       out.rect(x, 14 + bob, 2, 2, WOOD_MATS.e[2]);
@@ -439,6 +450,6 @@ function oakFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 }
 
 /** A Thornwild creature frame: the Mossback (siege) or the Woken Oak (treant). */
-export function woodFrame(kind: 'mossback' | 'oak', view: View, act: 'walk' | 'attack', frame: number): Pix {
-  return kind === 'mossback' ? mossbackFrame(view, act, frame) : oakFrame(view, act, frame);
+export function woodFrame(kind: 'mossback' | 'oak', view: View, act: 'walk' | 'attack', frame: number, away = false): Pix {
+  return kind === 'mossback' ? mossbackFrame(view, act, frame, away) : oakFrame(view, act, frame);
 }

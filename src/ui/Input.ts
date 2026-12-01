@@ -11,10 +11,11 @@ import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
 import { pesterClick } from './pester';
+import { Pings } from './Pings';
 import { annoyClick, orderQuip } from './quips';
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'ping' }
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
@@ -64,6 +65,7 @@ export class Input {
   private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3);
 
   constructor(private game: Game) {
+    this.pings = new Pings(game);
     this.canvas = game.renderer.renderer.domElement;
     const g = new THREE.PlaneGeometry(TILE * 0.92, TILE * 0.92).rotateX(-Math.PI / 2);
     this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, depthTest: false }), 16);
@@ -78,6 +80,15 @@ export class Input {
   get local(): Team {
     return this.game.localTeam;
   }
+  /** Allies' map marks (Alt + click, the ping key, the minimap). */
+  readonly pings: Pings;
+
+  /** Ping (x, z) for one's allies; too many too fast and it says so instead. */
+  ping(x: number, z: number) {
+    if (!this.active) return;
+    if (!this.pings.send(x, z)) this.game.hud?.message('Too many pings: wait a moment', 'warn');
+  }
+
   private get active() {
     return this.game.state === 'playing' && !this.game.opts.spectate;
   }
@@ -226,6 +237,12 @@ export class Input {
       return;
     }
     if (e.button !== 0) return;
+    if (e.altKey || this.mode?.kind === 'ping') {
+      const p = this.screenToGround(e.clientX, e.clientY);
+      if (this.mode?.kind === 'ping') this.setMode(null);
+      if (p) this.ping(p.x, p.z);
+      return;
+    }
     if (this.mode && this.active) {
       this.executeMode(e.clientX, e.clientY, e.shiftKey);
       return;

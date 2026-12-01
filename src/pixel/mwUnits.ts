@@ -7,7 +7,7 @@ import { wagonFrames } from './wagon';
 import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { flyerFrames } from './flyers';
+import { downed, flyerFrames, turned } from './flyers';
 import { cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -195,11 +195,14 @@ const ORNITHOPTER_SIDE = [
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
-// (team-dyed panels between the seams and a bone skull on the front: a brown bag with a thin band carried no side)
+// (team-dyed panels between the seams and a bone skull on the front, two sockets over a toothed jaw: a
+// brown bag with a thin band carried no side, and a block with one slot read as a robot's face)
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
+  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kyyk.k....', '....k......k....', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -221,8 +224,12 @@ const OWL_SIDE = [
   ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
   ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
 ];
-/** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings. */
-function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][]): MWFrames {
+// flying away: the owl's back (no face; a tail fan below), the ornithopter's (no glazing; a tail boom
+// and fin toward the camera). Head-on art for north had them flying backwards.
+const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? r.replace(/[yon]/g, 'b') : i === 7 || i === 8 ? r.replace(/w/g, 'B') : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
+const ORNITHOPTER_BACK = ORNITHOPTER.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
+/** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
+function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][]): MWFrames {
   const mk = (r: string[], dy = 0, flip = false) => {
     const p = new Pix(16, 16);
     p.stamp(0, dy, r, SCOUT_KEY);
@@ -231,8 +238,10 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const pair = (g: string[][], flip = false) => [mk(g[0], 0, flip), g[1] ? mk(g[1], 0, flip) : mk(g[0], bob ? 1 : 0, flip)];
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : pair(rows);
-    frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
+    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : dir === 4 && back ? pair(back) : pair(rows);
+    // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
+    // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
+    frames.push([a, a, b, a, b, b, a, b, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
@@ -284,25 +293,27 @@ const SEATS: Partial<Record<Faction, [number[], number[]]>> = {
 const BARREL: [number[], number[]] = [R.wood, R.iron];
 
 /**
- * A worker sat down on a barrel or stump (parody: idle for a minute, he takes a seat): the head-on
- * figure lowered three rows onto the seat, the shins hanging over its front. Drawn on the full doll,
- * ink-bordered like the rest, before the shrink.
+ * A worker sat down on a barrel or stump (parody: idle for a minute, he takes a seat): the figure
+ * lowered three rows onto the seat, the shins hanging over its front. With no seat, a man dropped to
+ * his knees (the first death frame). Drawn on the full doll before the shrink.
  */
-function seated(src: Pix, seat: [number[], number[]]): Pix {
+function seated(src: Pix, seat: [number[], number[]] | null): Pix {
   const out = new Pix(src.w, src.h);
   const W = src.w,
     cx = W / 2,
     foot = src.h - 2,
     cut = foot - 6;
-  const [body, band] = seat;
   // the seat: an ink-bordered drum, its top lit, a band across it
   // (wider than the man and a step light, so it shows either side of him after the shrink)
-  out.rect(cx - 8, foot - 6, 16, 7, INK_DOLL);
-  out.rect(cx - 7, foot - 5, 14, 5, body[2]);
-  out.rect(cx - 7, foot - 5, 14, 1, band[3]);
-  out.rect(cx - 7, foot - 3, 14, 1, band[2]);
-  out.rect(cx - 7, foot - 5, 1, 5, body[3]);
-  out.rect(cx + 6, foot - 5, 1, 5, body[1]);
+  if (seat) {
+    const [body, band] = seat;
+    out.rect(cx - 8, foot - 6, 16, 7, INK_DOLL);
+    out.rect(cx - 7, foot - 5, 14, 5, body[2]);
+    out.rect(cx - 7, foot - 5, 14, 1, band[3]);
+    out.rect(cx - 7, foot - 3, 14, 1, band[2]);
+    out.rect(cx - 7, foot - 5, 1, 5, body[3]);
+    out.rect(cx + 6, foot - 5, 1, 5, body[1]);
+  }
   // the figure from the hips up, lowered onto it
   for (let y = 0; y <= cut; y++)
     for (let x = 0; x < W; x++) {
@@ -343,7 +354,9 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
-          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
+          // struck: he drops to his knees (the seated pose, no seat), then falls (mounts just stagger)
+          const knees = spec.mount ? tint(body, 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
         }
       }
     frames.push(row);
@@ -379,9 +392,14 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const D = DIR8[dir];
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
-    const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
-    const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
-    const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
+    // (the diagonals turned a quarter toward or away from the camera, like the flyers and engines)
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? turned(p, tilt) : p;
+      return neutralRags(teamed(flip ? flipX(q) : q, team), team);
+    };
+    const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i, tilt < 0)));
+    const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i, tilt < 0)));
     const body = walk[0];
     frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
   }
@@ -458,7 +476,11 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
+  if (k === 'scout') {
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : BALLOON;
+    // (the balloon fills its cell top to bottom: a bob cut off its basket)
+    return handFrames(grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
+  }
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
@@ -568,7 +590,8 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
         if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
         if (rim[i - 1] || rim[i - W]) {
-          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.36 + 14));
+          // (capped at 0xd0: higher, the grade took spear tips and helms to pure white and a crowd sparkled)
+          const up = (c: number) => Math.min(Math.max(c, 0xd0), Math.round(c * 1.36 + 14));
           q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
           // metal on the lit edge (grey, already light) is a candidate for the specular catch
           const r = (v >> 16) & 255,
@@ -591,7 +614,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       }
   // a near-white catch of light on the brightest metal near the top (helmet crown, lit pauldron): the
   // highlight that makes a figure read as an object under a light, not a flat ramp
-  if (!dead) for (const i of specI) if (i >= 0) q.px[i] = 0x1000000 | 0xdad6ca;
+  if (!dead) for (const i of specI) if (i >= 0) q.px[i] = 0x1000000 | 0xc6c0b2;
   return q;
 }
 
