@@ -191,9 +191,9 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // as a mass on the engine, not just its pennant
   if (!wreck) f.stamp(7, 18, H ? ['tttttt', 'tntttn', 't.t.t.'] : ['tttttt', 'tttttt', '.t..t.']);
   if (H) {
-    // a tusked boar skull lashed to the front, tusks off the back
-    f.stamp(24, 15, ['......n', '......n', '.nnn.n.', 'nnnnnn.', 'nknnnnn', 'nnnnnn.', '.n.n.n.']);
-    f.stamp(1, 18, ['n...', 'nn..', '.nnn']);
+    // two bone tusks lashed to the front beam: the skull it throws is the one white head in profile (a
+    // boar skull on the front and tusks off the back made three, round the arm, and noise)
+    f.stamp(26, 16, ['...n', '..n.', 'nn..']);
   }
   d.put(f.part(), 0, 0, m, 3);
 
