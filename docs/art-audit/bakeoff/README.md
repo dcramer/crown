@@ -11,7 +11,7 @@ Can units for Crown come from somewhere other than hand-built pixel dolls? Two r
 
 1. **Concepts.** Tripo's image generator made the concepts from prompts written from the faction docs and ART-DIRECTION: grim, muted, stylised and hand-painted, a T-pose, a plain tabard or kilt to tint. Two batches per unit were enough. The images were free.
 2. **Models.** `model --geometry standard --texture-quality standard --no-pbr` gave about 9.5k triangles and a 2K texture, for 25 credits. Then `rig`, Tripo's V3 humanoid rig with Unreal bone names, for 20 credits. Then `animate idle walk slash --in-place`, presets, which are free.
-3. **Bake.** [`src/pixel/hd/tripo.ts`](../../../src/pixel/hd/tripo.ts) uses bake.ts's projection and light at 96 px/unit, then:
+3. **Bake.** [`tools/bakeoff/tripo.ts`](../../../tools/bakeoff/tripo.ts) uses the HD pilot's projection and light (`src/pixel/hd/bake.ts`, kept in git at 2d20835) at 96 px/unit, then:
    - **(a)** downsamples to 32 px/unit with bake.ts's soft ring;
    - **(b)** downsamples to 24 or 12 px/unit, quantises to the game's material ramps, and adds the pixel units' selective outline and rim from `teamOutline`.
 

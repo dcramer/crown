@@ -1,4 +1,4 @@
-// Bake-off route A: bakes the Tripo units (src/pixel/hd/tripo.ts) into atlases under audit/tripo/bakes/.
+// Bake-off route A: bakes the Tripo units (tools/bakeoff/tripo.ts) into atlases under audit/tripo/bakes/.
 //   node tools/bakeoff/bake.mjs --url http://localhost:5371 [--probe]
 // --probe saves a strip of each unit's slash clip, to pick the attack frames.
 // An atlas is 8 rows (headings, dir*45deg, dir 0 facing the viewer) by the POSES columns; each cell is
