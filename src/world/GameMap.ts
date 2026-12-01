@@ -85,6 +85,8 @@ export class GameMap {
   readonly ruins: { tx: number; tz: number; kind: 0 | 1 | 2 }[] = [];
   /** Ground that comes and goes on a schedule (src/core/Shifts.ts): each group's kind and tiles. Empty on most maps. */
   readonly shifts: { kind: ShiftKind; tiles: number[] }[] = [];
+  /** Vents that burst now and then (src/core/Vents.ts), in mirrored pairs side by side. Empty on most maps. */
+  readonly vents: { tx: number; tz: number }[] = [];
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */

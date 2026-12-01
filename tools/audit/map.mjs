@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Map survey: one map at 1920×1080, fog off, in daylight. The war table (the whole map), then the south-west
- * hall, each of its approaches, and, on a map with a freezing mere, the mere by day and frozen.
+ * hall, a point on the crease, and, on a map with ground that comes and goes (map.shifts), that ground both ways.
+ * `--at x,z` (tiles, repeatable as x,z;x,z) adds close-ups.
  *
  *   node tools/audit/map.mjs outDir [--map winter] [--layout 0] [--scale 1]
  */
@@ -34,10 +35,16 @@ const spots = await p.evaluate(() => {
   const s = m.starts[0];
   let ix = 0,
     iz = 0;
-  const ice = m.shifts.find((s) => s.kind === 'mere')?.tiles ?? [];
-  for (const i of ice) (ix += i % N), (iz += (i / N) | 0);
+  const sh = m.shifts[0];
+  const ice = sh?.tiles ?? [];
+  // the shifting tile nearest the middle of the map, so a scattered group (a tide's fords) shows one of its own
+  let best = null;
+  for (const i of ice) {
+    const d = Math.hypot((i % N) - 128, ((i / N) | 0) - 128);
+    if (!best || d < best.d) best = { d, i };
+  }
   const spots = { hall: { x: s.tx * 2 + 4, z: s.tz * 2 - 10 } };
-  if (ice.length) spots.mere = { x: (ix / ice.length) * 2, z: (iz / ice.length) * 2 };
+  if (best) spots.shift = { kind: sh.kind, x: (best.i % N) * 2, z: ((best.i / N) | 0) * 2 };
   return spots;
 });
 console.log(`painted in ${Date.now() - t0} ms`);
@@ -53,16 +60,22 @@ const shoot = async (name, x, z, sc = scale) => {
   console.log(`${out}/${map}-${name}.png`);
 };
 await shoot('hall', spots.hall.x, spots.hall.z);
-// the north gate: where the north road meets the spine (a point along the crease)
-await shoot('gate', 116, 116 + 4);
-if (spots.mere) {
-  await shoot('mere-day', spots.mere.x, spots.mere.z);
-  await p.evaluate(() => {
-    game.time = 410;
+// a point on the crease
+await shoot('crease', 116, 116 + 4);
+for (const at of (flag('--at', '') || '').split(';').filter(Boolean)) {
+  const [x, z] = at.split(',').map(Number);
+  await shoot(`at-${x}-${z}`, x * 2, z * 2);
+}
+if (spots.shift) {
+  // each kind's other state: the mere frozen at night, the tide in at high water
+  const other = { mere: 410, tide: 200 }[spots.shift.kind] ?? 0;
+  await shoot(`${spots.shift.kind}-start`, spots.shift.x, spots.shift.z);
+  await p.evaluate((t) => {
+    game.time = t;
     game.simulate(2);
     game.terrain.paintAll();
-  });
-  await shoot('mere-frozen', spots.mere.x, spots.mere.z);
+  }, other);
+  await shoot(`${spots.shift.kind}-turned`, spots.shift.x, spots.shift.z);
 }
 // the whole map on the war table
 await p.evaluate(() => {
