@@ -14,7 +14,6 @@ import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
 import { SKILLS, type Skill } from './Nell';
-import { tutorialAid, type TutorialAid } from './TutorialAid';
 import { pester } from './Sheep';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -64,9 +63,7 @@ export type Command =
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
-  | { k: 'pester'; s: number }
-  /** The guided first game helping the player along (src/core/TutorialAid.ts); ignored in any other game. */
-  | { k: 'tutorial'; a: TutorialAid; n?: number; b?: number };
+  | { k: 'pester'; s: number };
 
 /** A command as the lockstep stream carries it: who gave it and the frame it applies on. */
 export interface Stamped {
@@ -75,7 +72,7 @@ export interface Stamped {
   c: Command;
 }
 
-/** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
+/** What a peer may send. */
 const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow']);
 
@@ -268,8 +265,5 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
-    case 'tutorial':
-      tutorialAid(g, team, c.a, c.n, c.b);
-      return null;
   }
 }
