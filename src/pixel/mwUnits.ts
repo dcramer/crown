@@ -195,16 +195,25 @@ const ORNITHOPTER_SIDE = [
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
 // (team-dyed panels between the seams and a bone skull on the front: a brown bag with a thin band carried no side)
+// (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
+// team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  ['....kkkkkkkk....', '..kkhThhhhThkk..', '.khhThnnnnhThhk.', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.nThThhThhhThTn.', '..kTThThhThTTk..', '...kkTTTTTTkk...', '....k.kkkk.k....', '....k......k....', '....kbbbbbbk....', '....kbBbbBbk....', '.....kkkkkk.....', '................'],
+  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
 ];
 
-// The Thornwild's scout, the Watcher Owl: a lantern-eyed owl seen head-on, a team band across its
+// The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
+// made a cartoon face), a team band across its
 // breast (a top-down V of wings read as a bat)
 const OWL = [
-  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbyybbyybk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
 ];
 
+// the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
+// facings read as an emoji
+const OWL_SIDE = [
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
+  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
+];
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][]): MWFrames {
   const mk = (r: string[], dy = 0, flip = false) => {
@@ -397,7 +406,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : undefined);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;

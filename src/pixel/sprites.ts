@@ -317,7 +317,9 @@ export function setUnitLight(t: THREE.Texture | null, night: () => number) {
   nightOf = night;
 }
 /** The unit body shader: canopy x-ray (land units, `xr` 1) and the hit-confirm flash (`flash.value` 0..1). */
-function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, flash: { value: number }, dead: { value: number }) {
+function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, flash: { value: number }, dead: { value: number }, team: number) {
+  // (raw, like the sprite texels: no sRGB decode)
+  const tc = team < TEAM_RAMPS.length ? new THREE.Color().setHex(TEAM_RAMPS[team][2], THREE.LinearSRGBColorSpace) : null;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCanopy = canopyU.uCanopy;
     sh.uniforms.uFeet = { value: feet };
@@ -326,6 +328,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     sh.uniforms.uDead = dead;
     sh.uniforms.uLight = lightU.uLight;
     sh.uniforms.uNightW = lightU.uNightW;
+    sh.uniforms.uTeam = { value: tc ?? new THREE.Color(0) };
+    sh.uniforms.uTeamOn = { value: tc ? 1 : 0 };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uFeet;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
@@ -340,7 +344,7 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
   vFoot = fw.xz;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nuniform sampler2D uLight;\nuniform float uNightW;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nuniform float uXray;\nuniform float uFlash;\nuniform float uDead;\nuniform sampler2D uLight;\nuniform float uNightW;\nuniform vec3 uTeam;\nuniform float uTeamOn;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
       .replace(
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
@@ -350,20 +354,29 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
     // hit confirm: the whole silhouette in bone-white for a frame
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
-    // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below
-    // it: dark charred timber and ink went through the grade's contrast curve to solid black
+    // at night the living lift a step before the screen grade darkens them with the ground: graded
+    // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
+    if (uDead == 0.0) diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.4 * uNightW) + 0.03 * uNightW, vec3(1.0));
+    // after dusk the silhouette's top and side edges take the team colour: by day the side reads from
+    // cloth and ring, but through the night grade the cloth sank and both armies went grey
+    vec2 ts = 1.0 / vec2(textureSize(map, 0));
+    vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
+    if (uTeamOn > 0.5 && uNightW > 0.0 && uDead == 0.0) {
+      bool edge = texture2D(map, vMapUv - vec2(ts.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(ts.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+      if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, smoothstep(0.0, 0.5, uNightW));
+    }
     // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
     // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
     vec2 lg = texture2D(uLight, uvF).rg;
     float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
     if (L > 0.0 && uDead == 0.0) {
-      vec2 ts = 1.0 / vec2(textureSize(map, 0));
-      vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
       bool rim = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
       float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
       vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
       diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
     }
+    // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below
+    // it: dark charred timber and ink went through the grade's contrast curve to solid black
     // (lifted, not floored: a flat floor took ink, cloth and blood to one brown and the body to a blob;
     // a raised base keeps the steps between them above the grade's crushed darks)
     if (uDead > 0.0) diffuseColor.rgb = mix(vec3(0.22, 0.17, 0.13) + diffuseColor.rgb * 0.75, vec3(0.34, 0.27, 0.21), uDead * 0.25);
@@ -417,7 +430,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     deadU = { value: 0 };
   let flashLeft = 0,
     flashAt = -1e9;
-  xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y), domain === 'land' ? 1 : 0, flashU, deadU);
+  xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y), domain === 'land' ? 1 : 0, flashU, deadU, team);
   if (domain === 'land') {
     base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
     base.position.set(0.1, -0.05, -0.01);
