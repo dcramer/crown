@@ -64,7 +64,10 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // big-headed toys. Infantry now keep the full doll's proportions and are shrunk whole to three
   // quarters afterwards (mwUnits.ts), like mounts; `compact` stays for any caller that wants it.
   const small = !!opts?.compact && !mounted;
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
+  // the diagonals stand on the front (or back) stance under the three-quarter body (on the profile's
+  // stride, SE and NE were the side view by a few pixels)
+  const legView = view === 'side' && opts?.turn && !mounted ? opts.turn : view;
+  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
   // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
   // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
@@ -459,6 +462,12 @@ export const DRUDGE: FigureSpec = {
   arm: P(1, 4, 'oo', 'oo', 'oo', 'aa', 'oo'),
   weapon: pick,
   carry,
+  // a lumpy hide sack of ore slung high on the back, bone-tied: from behind he and the Serf were one figure
+  pack: {
+    down: P(-3, 6, '.ff.', 'ffff', 'fnff', 'ffff', '.ff.'),
+    side: P(8, 6, '.ff...', 'fffff.', 'fnfff.', 'fffff.', '.fff..'),
+    up: P(3, 4, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'ffffff', '.ffff.'),
+  },
 };
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
