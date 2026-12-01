@@ -507,7 +507,10 @@ export class PixelTerrain {
         // under a south edge the band of cliff tiles is a rock face; elsewhere it is a scree slope
         const nearCliff = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff);
         if (nearCliff) {
-          const H = (px: number, py: number) => this.field(px, Math.max(0, py), (g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0)) + jit * 0.25;
+          // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
+          // a staircase of tiles (whose rounded steps read as tombstones)
+          const hf = (px: number, py: number) => this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0));
+          const H = (px: number, py: number) => (hf(px - 5, py - 5) + hf(px + 5, py - 5) + hf(px - 5, py + 5) + hf(px + 5, py + 5)) * 0.25 + jit * 0.2;
           const h0 = H(x, y);
           const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
           if (h0 >= 0.5 && h0 < 0.57) {
@@ -516,17 +519,20 @@ export class PixelTerrain {
             this.putRaw(x, y, HIGH.cliffLip[h0 < 0.53 ? 1 : 0]);
             continue;
           }
-          if (h0 < 0.5 && cf > 0.45) {
-            let d = 0;
-            for (const k of [3, 6, 9, 12, 15, 18]) if (H(x, y - k) >= 0.5) {
-              d = k;
+          // a face is wherever high ground stands just above: from the smooth contour alone, so a
+          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones
+          let d = 0;
+          if (h0 < 0.5)
+            for (const k of [2, 4, 6, 8, 10, 12, 14]) if (H(x, y - k) >= 0.5) {
+              d = k + 1;
               break;
             }
+          if (h0 < 0.5 && (d || cf > 0.45)) {
             this.lift = 0;
             const crack = hash2(x >> 1, (y >> 3) * 3 + 7, 64) < 0.14;
             if (d) {
               // face: banded strata, darkening toward the foot, with vertical cracks
-              let c = HIGH.cliff[d <= 3 ? 3 : d <= 6 ? 2 : d <= 12 ? 1 : 0];
+              let c = HIGH.cliff[d <= 3 ? 3 : d <= 7 ? 2 : d <= 11 ? 1 : 0];
               if ((y + (x >> 3)) % 7 === 0 && hash2(x >> 2, y, 65) < 0.6) c = HIGH.cliffCrack;
               if (crack) c = HIGH.cliffCrack;
               this.putRaw(x, y, c);
@@ -770,7 +776,7 @@ export class PixelTerrain {
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
             else if (ht < 0.04) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.027);
             else if (ht < 0.05) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.045);
-            else if (ht < 0.062) this.stamp(this.leafy[Math.floor(hash2(tx, tz, 60) * 3)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.056); // lone trees in the open
+            else if (ht < 0.062) this.stamp(treeStamps()[Math.floor(hash2(tx, tz, 60) * 4)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy - 2, R, ht < 0.056, true); // lone trees in the open, in the grim tree art
           }
         }
       }
