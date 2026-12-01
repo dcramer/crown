@@ -148,7 +148,6 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('horn', 'cavalry'),
     unit('crown', 'siege'),
     6,
-    stamp(cell('trees', 1, 0), 15),
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
     4,

@@ -657,8 +657,9 @@ export class HUD {
         ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
         ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
       } else {
-        ctx.fillStyle = e.team === NEUTRAL ? '#eee' : e.selected ? '#fff' : TEAM_CSS[e.team];
-        const s = e.selected ? 5 : 4;
+        // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
+        ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];
+        const s = e.selected ? 5 : e.team === NEUTRAL ? 3 : 4;
         ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
       }
     }

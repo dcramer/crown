@@ -348,12 +348,13 @@ function crownFarm(v: number): Pix {
     scarecrow(p, 2, F + 7);
     fenceH(p, 0, F + 30, 32);
   } else {
-    // cottage centred at the back, haystack beside it; ripe wheat and cabbages in front
+    // a thatched cottage centred at the back, haystack beside it; ripe wheat and cabbages in front
+    // (two of three slate roofs read as one sprite stamped round the hall)
     haystack(p, 4, F + 11, 9, 9);
     field(p, 1, F + 19, 15, 11, 'wheat', 5);
     field(p, 17, F + 19, 14, 11, 'cabbage', 6);
     fenceV(p, 16, F + 18, 13);
-    cottage(p, 9, 17, 'tile', 'right', 2);
+    cottage(p, 10, 16, 'thatch', 'left', 11);
     scarecrow(p, 2, F + 14);
     fenceH(p, 0, F + 30, 32);
   }

@@ -77,12 +77,12 @@ const horseSide = HORSE_GAIT.map((g) => onCanvas(9, ...HORSE_SIDE_BODY, ...legRo
 
 /** Head-on: the chest between the saddle-cloth's flaps, two straight forelegs (hind legs hidden behind). */
 const HORSE_FRONT_BODY = [
-  '..........tt........tt..........', // 18 cloth flaps either side
-  '.........ttt........ttt.........', // 19
-  '.........tgt.cccccc.tgt.........', // 20 chest
-  '.........ttt.cccccc.ttt.........', // 21
-  '.........ggg.cccccc.ggg.........', // 22 trim
-  '.............cccccc.............', // 23
+  '.........tt..........tt.........', // 18 cloth flaps either side
+  '........tttccccccccccttt........', // 19 a broad barded chest (narrower hid behind the rider)
+  '........tgtcccccccccctgt........', // 20
+  '........tttccccccccccttt........', // 21
+  '........gggccccccccccggg........', // 22 trim
+  '............cccccccc............', // 23
   '............cccccccc............', // 24 forearms
 ];
 /** Head-on gaits: the two forelegs (near), hind legs drawn behind them; a lifted leg is shorter. */
@@ -102,25 +102,25 @@ const horseFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...HORSE_FRONT_B
 /** The head, drawn over the rider's lap: ears, forelock, a steel blaze down the face, dark muzzle. */
 const horseHeadFront = onCanvas(
   17,
-  '.............c....c.............', // 17 ears
-  '.............cmmmmc.............', // 18 forelock
-  '.............cchhcc.............', // 19 chanfron
-  '............kcchhcck............', // 20 eyes
-  '.............chhhhc.............', // 21
-  '..............chhc..............', // 22
-  '..............cccc..............', // 23
-  '..............cccc..............', // 24
-  '..............cCCc..............', // 25 muzzle
-  '..............kCCk..............', // 26 nostrils
+  '............cc....cc............', // 17 ears
+  '............ccmmmmcc............', // 18 forelock
+  '............cchhhhcc............', // 19 chanfron
+  '...........kcchhhhcck...........', // 20 eyes
+  '............cchhhhcc............', // 21
+  '.............cchhcc.............', // 22
+  '.............cccccc.............', // 23
+  '.............cccccc.............', // 24
+  '.............ccCCcc.............', // 25 muzzle
+  '.............ckCCkc.............', // 26 nostrils
 );
 
 /** From behind: the round rump, the tail down the middle, hind legs. */
 const HORSE_BACK_BODY = [
-  '..........tt........tt..........', // 18
-  '.........ttt.cccccc.ttt.........', // 19
-  '.........tgtcccccccctgt.........', // 20
-  '.........tttccmmmmccttt.........', // 21 tail root
-  '.........gggcccmmcccggg.........', // 22
+  '.........tt..........tt.........', // 18
+  '........tttccccccccccttt........', // 19 a broad rump
+  '........tgtcccccccccctgt........', // 20
+  '........tttccccmmccccttt........', // 21 tail root
+  '........gggccccmmccccggg........', // 22
   '............cccmmccc............', // 23
   '............cccmmccc............', // 24
 ];
