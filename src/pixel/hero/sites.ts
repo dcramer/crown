@@ -248,64 +248,121 @@ function crate(p: Pix, F: number) {
   p.set(11, F + 3, 0xe8c560);
 }
 
-/** A relic: a reliquary on a worn stone plinth, glowing gold and violet. */
+/** A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille. */
 function relic(p: Pix, F: number) {
   layer(p, (q) => {
-    q.rect(3, F + 6, 10, 6, (x, y) => (y === F + 6 ? G1 : x === 3 ? G2 : G3));
-    q.rect(5, F - 4, 6, 10, (x, y) => (y < F - 1 ? 0xe8c560 : x < 8 ? 0xd0a040 : 0xa07828));
-    q.rect(6, F - 2, 4, 4, LEY[2]);
+    // plinth: two stepped blocks, lit top edge, a crack
+    q.rect(2, F + 8, 12, 4, (x, y) => (y === F + 8 ? G2 : x === 2 ? G3 : G4));
+    q.rect(4, F + 5, 8, 3, (x, y) => (y === F + 5 ? G2 : x === 4 ? G3 : G4));
   });
+  p.set(9, F + 9, INK);
+  p.set(10, F + 10, INK);
+  layer(p, (q) => {
+    // the reliquary: a peaked iron casket, brass corners
+    q.rect(5, F - 3, 6, 8, (x, y) => (x === 5 ? 0x4e4c52 : y === F - 3 ? 0x5e5c62 : 0x2e2c32));
+    q.rect(6, F - 5, 4, 2, 0x3e3c42);
+    q.rect(7, F - 6, 2, 1, 0x3e3c42);
+    for (const [x, y] of [
+      [5, F - 3],
+      [10, F - 3],
+      [5, F + 4],
+      [10, F + 4],
+    ])
+      q.set(x, y, 0x8a6e3a);
+  });
+  // the gem behind an iron grille
+  for (let y = F - 1; y <= F + 2; y++)
+    for (let x = 7; x <= 8; x++) p.set(x, y, (x + y) % 2 ? LEY[3] : LEY[2]);
   p.set(7, F - 1, LEY[4]);
-  p.set(8, F - 6, 0xfff0c0);
+  p.set(8, F - 7, 0x8a6e3a);
 }
 
-/** A monster lair: a cave mouth in a rocky mound, bones strewn before it, a skull on a pole. */
+/**
+ * A monster lair: a jagged crag of dark stone over a ragged cave mouth, eyes in the dark, a ring of
+ * sharpened stakes with skulls, bones and a ribcage strewn on trampled earth.
+ */
 function lair(p: Pix, F: number) {
+  // trampled, dark earth
   layer(
     p,
     (q) =>
-      q.ellipse(24, F + 32, 22, 12, (x, y) => {
+      q.ellipse(24, F + 32, 23, 12, (x, y) => {
         const v = hash2(x, y, 31);
-        return v < 0.2 ? 0x2c2418 : v < 0.6 ? 0x3e3222 : 0x4a3c28;
+        return v < 0.2 ? 0x241e16 : v < 0.6 ? 0x342a1e : 0x3e3224;
       }),
     false,
   );
+  // the crag: a jagged outline, faceted, lit from the upper left
+  const pts: [number, number][] = [
+    [3, F + 30],
+    [6, F + 14],
+    [10, F + 10],
+    [12, F + 2],
+    [17, F - 2],
+    [20, F - 8],
+    [24, F - 4],
+    [28, F - 9],
+    [32, F - 2],
+    [36, F + 1],
+    [39, F + 8],
+    [43, F + 12],
+    [46, F + 30],
+  ];
   layer(p, (q) => {
-    q.poly(
-      [
-        [4, F + 30],
-        [8, F + 8],
-        [18, F - 6],
-        [30, F - 8],
-        [40, F + 4],
-        [45, F + 30],
-      ],
-      (x, y) => {
-        const v = hash2(x >> 1, y >> 1, 33);
-        return y < F + 2 ? (v < 0.5 ? G2 : G1) : x < 14 ? G2 : v < 0.3 ? G4 : G3;
-      },
-    );
+    q.poly(pts, (x, y) => {
+      // facets: bands by a slanted hash, lighter toward the upper left
+      const f = hash2((x + y) >> 2, (y - x) >> 3, 34);
+      const lit = x < 20 && y < F + 14;
+      if (lit) return f < 0.5 ? G2 : G3;
+      return f < 0.35 ? G3 : f < 0.85 ? G4 : 0x3a3a3e;
+    });
   });
+  // fissures down the rock
+  for (const [x0, y0, x1, y1] of [
+    [20, F - 6, 18, F + 8],
+    [30, F - 6, 33, F + 10],
+    [12, F + 4, 9, F + 16],
+  ])
+    layer(p, (q) => q.line(x0, y0, x1, y1, 0x26262a), false);
+  // the mouth: two overlapping hollows, ragged, black within
   layer(p, (q) => {
-    // the mouth, black inside, with a faint red glow of eyes
-    q.ellipse(25, F + 24, 9, 8, 0x0c0806);
-    q.rect(17, F + 24, 17, 6, 0x0c0806);
+    q.ellipse(24, F + 22, 9, 8, 0x0a0806);
+    q.ellipse(20, F + 25, 6, 5, 0x0a0806);
+    q.ellipse(29, F + 25, 5, 5, 0x0a0806);
+    q.rect(15, F + 25, 19, 5, 0x0a0806);
   });
-  p.set(22, F + 21, 0xd83020);
-  p.set(26, F + 21, 0xd83020);
-  // bones and a skull totem
+  // eyes in the dark
+  p.set(22, F + 20, 0xd03020);
+  p.set(25, F + 20, 0xd03020);
+  // stakes with skulls, and bones before the mouth
   layer(p, (q) => {
+    for (const [x, y, h] of [
+      [6, F + 34, 12],
+      [41, F + 33, 14],
+      [45, F + 36, 9],
+    ]) {
+      q.rect(x, y - h, 1, h, W4);
+      q.set(x, y - h - 1, W3);
+      q.ellipse(x, y - h - 2, 2, 2, 0xb8ae96);
+    }
+    // a ribcage and scattered bones
+    for (let i = 0; i < 4; i++) q.rect(14 + i * 2, F + 35, 1, 3, 0xb8ae96);
+    q.rect(13, F + 34, 9, 1, 0xb8ae96);
     for (const [x, y] of [
-      [10, F + 36],
-      [34, F + 38],
-      [40, F + 33],
+      [30, F + 37],
+      [36, F + 35],
+      [9, F + 38],
     ])
-      q.rect(x, y, 4, 1, 0xd8d0b8);
-    q.rect(41, F + 6, 1, 24, W4);
-    q.ellipse(41, F + 5, 3, 3, 0xd8d0b8);
+      q.rect(x, y, 4, 1, 0xb8ae96);
   });
-  p.set(40, F + 5, INK);
-  p.set(42, F + 5, INK);
+  for (const [x, y] of [
+    [6, F + 20],
+    [41, F + 17],
+    [45, F + 25],
+  ]) {
+    p.set(x - 1, y, INK);
+    p.set(x + 1, y, INK);
+  }
 }
 
 /** A bridge-warden's lantern post at mid-span (the deck itself is painted with the terrain). */

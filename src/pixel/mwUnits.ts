@@ -6,7 +6,8 @@ import type { Faction, UnitKey } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
-import { sailcloth } from './weather';
+import { isTeam, sailcloth } from './weather';
+import { monsterFrame, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -231,6 +232,39 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
   return outlined(small(out), team);
 }
 
+/** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
+function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
+  const sz = kind === 'troll' ? TROLL_CELL : WARG_CELL;
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const view = D === 'left' || D === 'right' ? 'side' : D;
+    const flip = D === 'left';
+    const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
+    const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
+    const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
+    const body = walk[0];
+    frames.push([body, ...walk, ...atk, tint(body, 0.62, 64), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+  }
+  return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
+}
+
+/** Unclaimed monsters wear undyed rags: the team placeholder (pack red) becomes dull brown cloth. */
+function neutralRags(p: Pix, team: number): Pix {
+  if (team !== 2) return p;
+  const q = p.clone();
+  for (let i = 0; i < q.px.length; i++) {
+    const v = q.px[i];
+    if (!v) continue;
+    const c = v & 0xffffff;
+    if (!isTeam(c, 1)) continue;
+    const lum = (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255;
+    const RAG = [0x3a3028, 0x54463a, 0x6e5e4c, 0x887660];
+    q.px[i] = 0x1000000 | RAG[Math.min(3, Math.floor(lum * 5))];
+  }
+  return q;
+}
+
 const DRAKE_CROWN = [0x221f1c, 0x3a332c, 0x564a3c, 0x766450, 0x968064, 0xb29c7c];
 const DRAKE_HORN = [0x1e1212, 0x341a18, 0x4e2420, 0x6c322a, 0x8a4636, 0xa6604a];
 
@@ -245,10 +279,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
-  // monsters: stand-ins drawn from the Tuskborn dolls until they get their own art
+  // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
-    const d = DOLLS.horn?.[k === 'troll' ? 'melee' : 'cavalry'];
-    if (d) return dollFrames(d, team);
+    const m = monsterFrames(k, team);
+    return outlined(k === 'warg' ? small(m) : m, team);
   }
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
