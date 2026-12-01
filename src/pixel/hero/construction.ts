@@ -22,6 +22,8 @@ const STRING = 0x9e9478;
 const HIDE = [0x4a3a2c, 0x6a5440, 0x8a7258];
 const LIME = [0x6a6250, 0x8e8670, 0xb0a68a];
 const TK = [0xff00f2, 0xff00f3, 0xff00f4];
+/** The Wellwrought's frames and stock are bronze gone green, not timber. */
+const VERD = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 
 function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
   const q = new Pix(p.w, p.h);
@@ -49,11 +51,11 @@ function block(q: Pix, x: number, y: number, w: number, h: number, ramp: number[
 }
 
 /** A log lying across the plot, its sawn end toward the viewer's left. */
-function log(p: Pix, x: number, y: number, len: number) {
+function log(p: Pix, x: number, y: number, len: number, T = TIMBER) {
   layer(p, (q) => {
-    q.rect(x, y, len, 3, TIMBER[2]);
-    q.rect(x, y, len, 1, TIMBER[3]);
-    q.rect(x, y + 2, len, 1, TIMBER[1]);
+    q.rect(x, y, len, 3, T[2]);
+    q.rect(x, y, len, 1, T[3]);
+    q.rect(x, y + 2, len, 1, T[1]);
     // the sawn end: pale ring round a dark heart
     q.rect(x, y, 2, 3, 0x9a8462);
     q.set(x + 1, y + 1, TIMBER[1]);
@@ -147,8 +149,9 @@ export function siteSprite(f: Faction, size: number, top: number): Pix {
     log(p, 9, y0 + 9, Math.min(11, S - 23));
   } else {
     stonePile(p, 7, y0 + 9, stone, size);
-    log(p, S - 18, y0 + 5, Math.min(12, S - 20));
-    log(p, S - 17, y0 + 8, Math.min(12, S - 20));
+    // (the Wellwrought stack lengths of bronze duct, not logs)
+    log(p, S - 18, y0 + 5, Math.min(12, S - 20), f === 'well' ? VERD : TIMBER);
+    log(p, S - 17, y0 + 8, Math.min(12, S - 20), f === 'well' ? VERD : TIMBER);
   }
   if (size >= 3) {
     // a sawhorse with a plank across it, mid-plot
@@ -174,6 +177,7 @@ export function framed(built: Pix, size: number, top: number, f: Faction = 'crow
   // the eye from the scaffold)
   const p = tint(built, 0.82);
   const camp = f === 'horn' || f === 'coin';
+  const T = f === 'well' ? VERD : TIMBER;
   const S = size * 16;
   const cut = Math.floor(top + S * 0.5 - (size >= 4 ? 8 : 4));
   // the unfinished top course: columns stop at a ragged line, a block higher here and there
@@ -202,28 +206,28 @@ export function framed(built: Pix, size: number, top: number, f: Faction = 'crow
   // the back ledger first, so the poles stand over it
   for (const y of [head + 2, Math.round((head + foot) / 2)]) {
     layer(p, (q) => {
-      q.rect(poles[0], y, poles[poles.length - 1] - poles[0] + 2, 2, TIMBER[2]);
-      q.rect(poles[0], y, poles[poles.length - 1] - poles[0] + 2, 1, TIMBER[3]);
+      q.rect(poles[0], y, poles[poles.length - 1] - poles[0] + 2, 2, T[2]);
+      q.rect(poles[0], y, poles[poles.length - 1] - poles[0] + 2, 1, T[3]);
     });
   }
   for (const x of poles)
     layer(p, (q) => {
-      q.rect(x, head, 2, foot - head, TIMBER[2]);
-      q.rect(x, head, 1, foot - head, TIMBER[3]);
+      q.rect(x, head, 2, foot - head, T[2]);
+      q.rect(x, head, 1, foot - head, T[3]);
     });
   // a brace across the first bay
-  layer(p, (q) => q.line(poles[0] + 2, foot - 2, poles[1] - 1, head + 4, TIMBER[1]));
+  layer(p, (q) => q.line(poles[0] + 2, foot - 2, poles[1] - 1, head + 4, T[1]));
   // planks on the upper ledger, with a hod of stone waiting
   layer(p, (q) => {
-    q.rect(poles[1] + 2, head, poles[poles.length - 1] - poles[1] - 2, 2, TIMBER[3]);
+    q.rect(poles[1] + 2, head, poles[poles.length - 1] - poles[1] - 2, 2, T[3]);
     q.rect(poles[1] + 4, head - 2, 3, 2, ROCK[3]);
   });
   // a ladder up the last bay
   const lx = poles[poles.length - 1] - 6;
   layer(p, (q) => {
-    q.rect(lx, head + 2, 1, foot - head - 2, TIMBER[3]);
-    q.rect(lx + 4, head + 2, 1, foot - head - 2, TIMBER[2]);
-    for (let y = head + 4; y < foot; y += 3) q.rect(lx + 1, y, 3, 1, TIMBER[2]);
+    q.rect(lx, head + 2, 1, foot - head - 2, T[3]);
+    q.rect(lx + 4, head + 2, 1, foot - head - 2, T[2]);
+    for (let y = head + 4; y < foot; y += 3) q.rect(lx + 1, y, 3, 1, T[2]);
   });
   if (camp) {
     // rough poles lashed with hide at every joint, the tallest topped with a horned skull

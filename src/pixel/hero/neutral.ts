@@ -230,14 +230,14 @@ function scree(p: Pix, x: number, y: number, w: number) {
 }
 
 /** A squared timber, lit on its left (upright) or top (beam) face. */
-function post(q: Pix, x: number, y: number, w: number, h: number) {
-  q.rect(x, y, w, h, TIMBER[2]);
+function post(q: Pix, x: number, y: number, w: number, h: number, T = TIMBER) {
+  q.rect(x, y, w, h, T[2]);
   if (w >= h) {
-    q.rect(x, y, w, 1, TIMBER[3]);
-    q.rect(x, y + h - 1, w, 1, TIMBER[1]);
+    q.rect(x, y, w, 1, T[3]);
+    q.rect(x, y + h - 1, w, 1, T[1]);
   } else {
-    q.rect(x, y, 1, h, TIMBER[3]);
-    q.rect(x + w - 1, y, 1, h, TIMBER[1]);
+    q.rect(x, y, 1, h, T[3]);
+    q.rect(x + w - 1, y, 1, h, T[1]);
   }
   // grain: a darker split now and then
   for (let k = 0; k < (w >= h ? w : h); k += 4) {
@@ -282,7 +282,11 @@ export const MINE_ROCK = (F: number): Boulder[] => [
 /** How much is left in a vein: rich, running thin, or worked out. */
 export type Vein = 'rich' | 'thin' | 'spent';
 
-export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich') {
+/** Dressed limestone, for a portal cut by masons (the Wellwrought's Sluice Works). */
+const DRESSED = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
+
+export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich', stone = false) {
+  const PT = stone ? DRESSED : TIMBER;
   void S;
   const spent = vein === 'spent',
     thin = vein === 'thin';
@@ -347,8 +351,8 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
 
   // the portal: two heavy posts and a lintel of logs, cut ends showing
   layer(p, (q) => {
-    post(q, mx - 3, my - 1, 4, mh + 1);
-    post(q, mx + mw - 1, my - 1, 4, mh + 1);
+    post(q, mx - 3, my - 1, 4, mh + 1, PT);
+    post(q, mx + mw - 1, my - 1, 4, mh + 1, PT);
   });
   if (spent) {
     // the lintel has dropped at its right end onto a cracked post, the mouth half choked with
@@ -367,10 +371,13 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
     rockHeap(p, [[mx + 4, my + mh - 3, 5, 4, 51], [mx + mw - 4, my + mh - 2, 5, 3.5, 52], [mx + 7, my + mh - 6, 3, 2.5, 56]], 0.2);
   } else {
     layer(p, (q) => {
-      post(q, mx - 5, my - 5, mw + 10, 5);
+      post(q, mx - 5, my - 5, mw + 10, 5, PT);
     });
-    logEnd(p, mx - 4, my - 4);
-    logEnd(p, mx + mw + 2, my - 4);
+    if (stone) p.rect(mx + mw / 2 - 1, my - 5, 2, 5, DRESSED[3]);
+    else {
+      logEnd(p, mx - 4, my - 4);
+      logEnd(p, mx + mw + 2, my - 4);
+    }
   }
   // the posts' inner faces in shadow, so the frame has depth
   p.rect(mx, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);
