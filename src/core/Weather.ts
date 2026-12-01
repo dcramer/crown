@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import type { Game } from './Game';
-import type { Team } from './defs';
+import { NEUTRAL, type Team } from './defs';
+import { N, TILE } from '../world/GameMap';
 import { srand } from './rng';
 
 export type Phase = 'day' | 'dusk' | 'night' | 'dawn';
@@ -40,6 +41,7 @@ export class Weather {
   private stormVis = 0;
   private flash = 0;
   private boltT = 0;
+  private lightT = 0;
 
   /** Built right after the sim is seeded: the first storm's timing is the stream's first draw. */
   constructor(private g: Game) {
@@ -87,6 +89,10 @@ export class Weather {
   frame(dt: number) {
     const g = this.g;
     g.renderer.setNight(1 - this.light);
+    if (this.light < 1 && (this.lightT -= dt) <= 0) {
+      this.lightT = 0.5;
+      this.paintLights();
+    }
     const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
     this.stormVis += (want - this.stormVis) * Math.min(1, dt * 0.8);
     this.flash = Math.max(0, this.flash - dt * 4);
@@ -103,5 +109,31 @@ export class Weather {
       }
     }
     g.renderer.setStorm(this.stormVis + this.flash * 0.8);
+  }
+
+  /** Torchlight for the night grade: a warm pool round every standing building, brighter where it burns. */
+  private paintLights() {
+    const map = this.g.renderer.lightMap;
+    map.fill(0);
+    for (const p of this.g.players)
+      for (const b of p.buildings) {
+        if (b.dead || b.team === NEUTRAL) continue;
+        const burning = b.hp < b.def.hp * 0.5;
+        const r = b.def.size * 0.8 + 3,
+          cx = b.cx / TILE,
+          cz = b.cz / TILE;
+        const peak = (burning ? 255 : b.built ? 220 : 120) / r;
+        const x0 = Math.max(0, Math.floor(cx - r)),
+          x1 = Math.min(N - 1, Math.ceil(cx + r));
+        const z0 = Math.max(0, Math.floor(cz - r)),
+          z1 = Math.min(N - 1, Math.ceil(cz + r));
+        for (let z = z0; z <= z1; z++)
+          for (let x = x0; x <= x1; x++) {
+            const v = (r - Math.hypot(x + 0.5 - cx, z + 0.5 - cz)) * peak;
+            const i = z * N + x;
+            if (v > map[i]) map[i] = Math.min(255, v);
+          }
+      }
+    this.g.renderer.lightsChanged();
   }
 }

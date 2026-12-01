@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORLD } from '../world/GameMap';
+import { N, WORLD } from '../world/GameMap';
 
 // Pixel art wants exact palette values: no colour-space conversion anywhere.
 THREE.ColorManagement.enabled = false;
@@ -58,6 +58,9 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
+  /** Night light: one byte per tile, 0 dark … 255 torchlit. Painted by Weather while it's dark. */
+  readonly lightMap = new Uint8Array(N * N);
+  private lightTex = new THREE.DataTexture(this.lightMap, N, N, THREE.RedFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -74,6 +77,7 @@ export class GameRenderer {
     sun.position.copy(this.sunDir);
     this.scene.add(sun);
 
+    this.lightTex.magFilter = this.lightTex.minFilter = THREE.LinearFilter;
     this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
     // final grade (docs/ART-DIRECTION.md): the pack's candy hues pulled earthy, then the grim
     // stage: desaturation that spares team colours, fire and magic, a lower midtone curve, cold
@@ -98,10 +102,23 @@ export class GameRenderer {
         uVig: { value: GRIM.vignette },
         uNight: { value: 0 },
         uStorm: { value: 0 },
+        uLight: { value: this.lightTex },
+        // the ground's view rectangle (centre x, z, width, height in world units) and art-pixel size
+        uView: { value: new THREE.Vector4() },
+        uPx: { value: 1 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx;
+        uniform sampler2D uLight; uniform vec4 uView;
+        // 4x4 ordered dither, per art pixel: light falls off in pixel steps, not a smooth airbrush
+        float bayer(vec2 p){
+          vec2 q = mod(floor(p), 4.0);
+          int i = int(q.x) + int(q.y) * 4;
+          float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+          for (int k = 0; k < 16; k++) if (k == i) return (m[k] + 0.5) / 16.0;
+          return 0.5;
+        }
         vec3 rgb2hsv(vec3 c){
           vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
           vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -157,7 +174,15 @@ export class GameRenderer {
           c *= mix(vec3(0.9, 0.96, 1.04), vec3(1.06, 1.02, 0.92), smoothstep(0.12, 0.7, lum));
           // night: the land goes dark and cold; fire, spells and team colours still burn
           // (a touch above black: the grim grade already sits low, and armies must still read)
-          vec3 nightC = c * vec3(0.58, 0.64, 0.86);
+          // moonlight drains colour (eyes lose it in the dark) and lays a cold blue over what's left,
+          // deepening shadows rather than lifting them into a flat teal wash
+          vec3 moon = pow(mix(vec3(lum), c, 0.25) * vec3(0.46, 0.53, 0.74), vec3(1.2));
+          // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
+          vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
+          float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
+          lit = clamp(floor(lit * 3.0 + bayer(gl_FragCoord.xy / uPx)) / 3.0, 0.0, 1.0);
+          vec3 lamp = c * vec3(1.2, 0.95, 0.62);
+          vec3 nightC = mix(moon, lamp, lit * 0.9);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // a ley storm: a bruised violet cast, and the flash of its lightning
@@ -226,6 +251,10 @@ export class GameRenderer {
   setNight(v: number) {
     (this.blitMat.uniforms.uNight as { value: number }).value = v;
   }
+  /** The light map changed: upload it. */
+  lightsChanged() {
+    this.lightTex.needsUpdate = true;
+  }
   /** 0 calm, 1 storm cast, above 1 a lightning flash. */
   setStorm(v: number) {
     (this.blitMat.uniforms.uStorm as { value: number }).value = v;
@@ -235,8 +264,11 @@ export class GameRenderer {
     const r = this.renderer;
     r.info.autoReset = false;
     r.info.reset();
+    const cam = this.camera;
+    (this.blitMat.uniforms.uView.value as THREE.Vector4).set(cam.cx, cam.cz, cam.viewW, cam.viewH);
+    (this.blitMat.uniforms.uPx as { value: number }).value = this.scale;
     r.setRenderTarget(this.rt);
-    r.render(this.scene, this.camera);
+    r.render(this.scene, cam);
     r.setRenderTarget(null);
     r.render(this.blitScene, this.blitCam);
   }
