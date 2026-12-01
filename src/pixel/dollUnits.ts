@@ -780,9 +780,9 @@ export const OLD_TUSK: FigureSpec = {
   // tusks two pixels thick curving up and out from the jaw corners, a red ring round each, a gap of air
   // between them and the mantle (one-pixel tusks on the jaw's edge merged into the mantle's bone studs)
   head: {
-    // long white hair round a lined face, the tusks plain bone (red rings either side of the face read as a
+    // long white hair round a lined face with dark eyes, the tusks plain bone (red rings either side of the face read as a
     // second pair of eyes, and a dark hood over a boxy body left no old woman at all)
-    down: P(7, 5, '....yyyyyy....', '...yyyyyyyy...', 'nn.yoyooyoy.nn', 'nn.yooooooy.nn', '.nnyOOOOOOynn.', '..nnyooooynn..', '....yooooy....'),
+    down: P(7, 5, '....yyyyyy....', '...yyyyyyyy...', 'nn.yokookoy.nn', 'nn.yooOOooy.nn', '.nnyOOOOOOynn.', '..nnyooooynn..', '....yooooy....'),
     up: P(7, 5, '....yyyyyy....', '...yyyyyyyy...', 'nn.yyyyyyyy.nn', 'nn.yyyyyyyy.nn', '.nnyyyyyyyynn.', '..nnyyyyyynn..', '....yyyyyy....'),
     side: P(4, 5, '.yyyyy.....', 'yyyyyyy....', 'yyyyyoy..nn', 'yyyooooo.nn', 'yyoooOOonn.', '.yoooonnn..', '..oooo.....'),
   },
@@ -863,15 +863,16 @@ export const BORROWED: FigureSpec = {
   build: 'lean',
   mats: { n: DEADBONE, r: PITTED, t: R.team, l: DEADBONE, b: RUST, w: PITTED, g: RUST, d: R.wood },
   head: {
-    down: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.kknnkkn', '.kknnkkn', '..nknk..'),
-    up: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.nnnnnnn', '.nnnnnnn', '..nnnn..'),
-    side: P(2, 5, '.rr....', 'rrrrn..', 'nnnnnn.', 'nnnkkn.', 'nnnkkn.', '.nnknkn'),
+    // a bare skull, sockets and a toothed jaw, and ribs in bold bars (under a rusted helm, with fine ribs, a
+    // blind test saw a pale hooded figure, not a skeleton)
+    down: P(4, 5, '..nnnn..', '.nnnnnn.', 'nnnnnnnn', 'nkknnkkn', 'nkknnkkn', '.nknknk.'),
+    up: P(4, 5, '..nnnn..', '.nnnnnn.', 'nnnnnnnn', 'nnnnnnnn', 'nnnnnnnn', '.nnnnnn.'),
+    side: P(2, 5, '.nnn...', 'nnnnn..', 'nnnnnn.', 'nnnkkn.', 'nnnkkn.', '.nnknkn'),
   },
   torso: {
-    // ribs: bone bars with black between them, the waist a bare spine (a solid torso read as a tunic)
-    down: P(4, 0, '.rrnnnn.', 'rrrknknn', 'rrnnnnnn', '.nkknkn.', '..kntk..', '.tttttt.'),
-    up: P(4, 0, '.nnnnrr.', 'nnnnnrrr', 'nknknkrr', '.nnnnnn.', '..knnk..', '.tttttt.'),
-    side: P(3, 0, '.rrnn..', 'rrrknn.', '.rnnnn.', '.nkknn.', '..knk..', '.tttt..'),
+    down: P(4, 0, '.nnnnnn.', 'knknknkn', 'nnnnnnnn', 'knknknkn', '..knnk..', '.tttttt.'),
+    up: P(4, 0, '.nnnnnn.', 'nnnnnnnn', 'nnnknnnn', 'nnnknnnn', '..knnk..', '.tttttt.'),
+    side: P(3, 0, '.nnnn..', 'knknkn.', 'nnnnnn.', 'knknkn.', '..knk..', '.tttt..'),
   },
   arm: P(1, 4, 'rr', 'tt', '.n', '.n', 'nn'),
   // the notched sword hangs point-down at rest, dragged (held up like a soldier's, every Borrowed Dead
