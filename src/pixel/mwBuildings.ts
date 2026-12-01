@@ -27,11 +27,6 @@ export function BUILDING_STAGES(k: BuildingKey): Stage[] {
   return k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
 }
 
-/** The stage that shows a vein with `gold` left of `start`: thin at a quarter, spent when empty. */
-export function veinStage(gold: number, start: number): Stage {
-  return gold <= 0 ? 'spent' : gold <= start * 0.25 ? 'thin' : 'built';
-}
-
 /** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
 type Piece = [string, number, number, number, number, number, number, boolean?];
 export interface Recipe {
