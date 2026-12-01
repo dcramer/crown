@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings } from './dialogs';
+import { GRID, powered } from '../core/Well';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
@@ -398,7 +399,8 @@ export class HUD {
         const learned = !sp.requires || p.researched.has(sp.requires);
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
-        out[6 + i] = {
+        // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
+        out[(caster.isWorker ? 4 : 6) + i] = {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),
@@ -730,6 +732,7 @@ export class HUD {
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
+      if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
@@ -738,6 +741,7 @@ export class HUD {
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
+      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff">Unpowered: raise a ${BUILDING_NAMES[b.faction].conduit} within ${GRID.cover} tiles</div>`;
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;

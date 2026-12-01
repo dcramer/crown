@@ -14,7 +14,7 @@ Owner: the Free Companies builder session. Status: **playable, with both ultimat
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
 
 - **A chartered society of monster-hunters:** lairbreakers under Orm's charter, every kill witnessed and taxed by a tallyman. Ours are lairbreakers, never "adventurers".
 - **Monster cores:** bounty is paid on **heartstones**, cut out before the body is cold.

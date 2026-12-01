@@ -54,19 +54,6 @@ that live there would very much like to be warm.
 > again, the villages forget whom they swore to, the lairs fill, the sheep come back, and the same
 > war is fought again from two halls and a handful of workers.
 
-What it explains:
-- **Why the tropes are real.** Supply caps, build times, fog of war, workers who answer every
-  order, buildings that pop up from scaffolds, towers cheaper than walls: these aren't the game's
-  conventions, they're the Vale's physics. Mocking them is just the locals complaining.
-- **Why everyone is so tired.** The soldiers know. A Serf has heard "Yes, my lord?" come out of his
-  own mouth nine times in a minute. A Tuskborn knows the war ends when the last palisade burns,
-  and has opinions about palisades. The tone is **deadpan parody inside a grim world**: real
-  mud, real blood, and people who have noticed that the sky clicks.
-- **Why it all still matters.** Resets are no comfort to the ones in the war; the dead are dead
-  this time round, Kesk still collects, and nobody remembers the last war except as a feeling.
-  The grim stays grim. The joke is that it's also a game, and everyone in it suspects so.
-- **Why the Rimebound's Mouth reaches down with a hand.** It wants to be a player too.
-
 ---
 
 ## 1. Cosmology
@@ -531,7 +518,7 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 
 ---
 
-## 10. Where the ideas come from
+## 10. Writing: where the ideas come from
 
 Crown's lore is inspired by *He Who Fights with Monsters*: its kinds of ideas, recast in our own
 names and our own world, never its names or text. On top of it, the whole game is an open
@@ -557,6 +544,25 @@ inspiration's concepts to ours; use it when writing anything new.
 | Dry humour in dark places | the house voice | STYLE.md |
 
 ## 11. Writing in this world
+
+### The premise, for writers
+
+Never in the game: the codex shows §0's quote and nothing else, so the joke is never explained.
+
+- **Why the tropes are real.** Supply caps, build times, fog of war, workers who answer every
+  order, buildings that pop up from scaffolds, towers cheaper than walls: these aren't the game's
+  conventions, they're the Vale's physics. Mocking them is just the locals complaining.
+- **Why everyone is so tired.** The soldiers know. A Serf has heard "Yes, my lord?" come out of his
+  own mouth nine times in a minute. A Tuskborn knows the war ends when the last palisade burns,
+  and has opinions about palisades. The tone is **deadpan parody inside a grim world**: real
+  mud, real blood, and people who have noticed that the sky clicks.
+- **Why it all still matters.** Resets are no comfort to the ones in the war; the dead are dead
+  this time round, Kesk still collects, and nobody remembers the last war except as a feeling.
+  The grim stays grim. The joke is that it's also a game, and everyone in it suspects so.
+- **Why the Rimebound's Mouth reaches down with a hand.** It wants to be a player too.
+
+### The house voice
+
 
 The short version (the full guide is [STYLE.md](STYLE.md)):
 
