@@ -57,6 +57,8 @@ export class PixelTerrain {
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
   private felled = new Uint8Array(N * N);
+  /** Tiles from each rock tile to the edge of its massif: mountain height. */
+  private rockDist = new Float32Array(N * N);
   /** Tiles of open water between each water tile and the nearest land. */
   private depth = new Float32Array(N * N);
   private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
@@ -176,6 +178,31 @@ export class PixelTerrain {
       rock: cell('cliff', 1, 2),
     };
 
+    // mountain height: breadth-first distance from the foot of each massif
+    {
+      const q: number[] = [];
+      for (let i = 0; i < N * N; i++) {
+        const r = map.ground[i] === Ground.Rock;
+        this.rockDist[i] = r ? 1e9 : 0;
+        if (!r) q.push(i);
+      }
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h],
+          x = i % N,
+          z = Math.floor(i / N);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx,
+            nz = z + dz;
+          if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+          const j = nz * N + nx;
+          if (this.rockDist[j] > this.rockDist[i] + 1) {
+            this.rockDist[j] = this.rockDist[i] + 1;
+            q.push(j);
+          }
+        }
+      }
+      for (let i = 0; i < N * N; i++) if (this.rockDist[i] > 1e8) this.rockDist[i] = 0;
+    }
     // breadth-first distance from land, for depth bands
     {
       const q: number[] = [];
@@ -498,6 +525,20 @@ export class PixelTerrain {
         if (tz > 0 && m.ground[(tz - 1) * N + tx] === Ground.Cliff && tg !== Ground.Cliff && m.level[tz * N + tx] === 0 && (y & 15) < 4 && hash2(x, y, 71) < 0.9 - (y & 15) * 0.18) this.shadowNext = true;
         const rock = this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) + jit;
         if (rock > 0.5) {
+          const rd = this.field(x, y, (_g, i) => this.rockDist[i]);
+          if (rd > 1.6) {
+            // mountain: a height field (distance into the massif, roughened by ridged noise),
+            // lit from the upper left, with crags and snow on the high peaks
+            const h0 = this.mountainH(x, y, R);
+            const sl = this.mountainH(x + 2, y, R) - this.mountainH(x - 2, y, R) + (this.mountainH(x, y + 2, R) - this.mountainH(x, y - 2, R));
+            const v = 3 + sl * 3.2 + (bayer(x, y) - 0.5) * 0.6 + Math.min(0, rd - 2.4) * 1.1;
+            const MT = [0x2a2a2a, 0x3a3a3c, 0x4e4d4c, 0x65635e, 0x7f7c74, 0x9c988c, 0xb8b4a6];
+            let c = MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v)))];
+            // snow only on the true peaks, thickest on the sunlit side
+            if (h0 > 13 + (1 - Math.min(1, v / 4)) * 1.5) c = v > 4 ? 0xf4f6f6 : v > 2.8 ? 0xdde4e8 : 0xa8b4be;
+            this.put(x, y, c);
+            continue;
+          }
           // stony ground under the boulders: speckled grey-brown grit, no tile seams or ink lines
           const hg = hash2(x, y, 66);
           this.put(x, y, hg < 0.18 ? 0x5e5a50 : hg > 0.86 ? 0x8e887a : hash2(x >> 1, y >> 1, 67) < 0.5 ? 0x74705f : 0x6c6858);
@@ -675,7 +716,7 @@ export class PixelTerrain {
           if (hash2(sx, sz, 55) < 0.12) fam = (fam + 1) % 3;
           const set = pine ? (below ? this.pinesCrown : this.pines) : below ? this.leafyCrownFam[fam] : this.leafyFam[fam];
           this.stamp(set[Math.min(set.length - 1, idx)], bx, by, R, h > 0.5);
-        } else if (m.ground[i] === Ground.Rock) {
+        } else if (m.ground[i] === Ground.Rock && this.rockDist[i] <= 1.5) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an
           // outcrop reads as a jumble rather than rows of identical stones
           const hr = hash2(sx, sz, 61);
@@ -730,6 +771,31 @@ export class PixelTerrain {
       if (g === Ground.Water || g === Ground.Shallow) w++;
     }
     return w >= 4;
+  }
+
+  private hmCache: { R: Rect; w: number; buf: Float32Array } | null = null;
+  /** Mountain height at a pixel: depth into the massif, roughened into ridges and crags (cached per repaint). */
+  private mountainH(px: number, py: number, R: Rect) {
+    px = Math.max(0, Math.min(SIZE - 1, px));
+    py = Math.max(0, Math.min(SIZE - 1, py));
+    let c = this.hmCache;
+    if (!c || c.R !== R) {
+      const w = R.x1 - R.x0 + 8;
+      c = this.hmCache = { R, w, buf: new Float32Array(w * (R.y1 - R.y0 + 8)).fill(NaN) };
+    }
+    const lx = px - R.x0 + 4,
+      ly = py - R.y0 + 4;
+    const inside = lx >= 0 && ly >= 0 && lx < c.w && ly < R.y1 - R.y0 + 8;
+    if (inside) {
+      const v = c.buf[ly * c.w + lx];
+      if (v === v) return v;
+    }
+    const d = this.field(px, py, (_g, i) => this.rockDist[i]);
+    const rn = 1 - Math.abs(this.noise(this.noiseB, px * 1.1 + 500, py * 1.1) * 2 - 1);
+    const cr = 1 - Math.abs(this.noise(this.noiseA, px * 2.4, py * 2.4 + 300) * 2 - 1);
+    const h = d * 1.2 + rn * 2.6 * Math.min(1, d / 2.5) + cr * 0.5;
+    if (inside) c.buf[ly * c.w + lx] = h;
+    return h;
   }
 
   /** A bridge deck pixel, if (px,py) lies on one: planks across the line of travel, rails along the sides. */
