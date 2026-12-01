@@ -34,9 +34,9 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 **The CI gate:** `node tools/matrix.mjs --gate` plays three pairings on every one-against-one map, 8 games of up to 30 minutes each. A lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. The three pairings cover all six peoples once, and each map gets a different split, so five maps cover all 15 pairings. It fails on any of:
 - a pairing past the line with 95% confidence;
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
-- an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
+- an idle regression against that map's numbers in the baseline (idle workers or soldiers, idle producers, banked gold, the first soldier). The idle numbers are kept per map, since one map's banked gold isn't another's; a map with none yet isn't checked.
 
-After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+After an intended change, `--gate --update-baseline` rewrites the baseline: every map's idle numbers, and the map flags (`--maps-baseline` alone rewrites just the flags). CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.

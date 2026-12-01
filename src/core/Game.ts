@@ -1184,6 +1184,7 @@ export class Game {
     this.raf = 0;
   }
 
+  private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
   /** Root positions as the sim left them, while `frame` draws them snapped to the pixel grid. */
   private unsnapped = new Float64Array(0);
 
@@ -1194,7 +1195,14 @@ export class Game {
     this.fx.update(vdt);
     tickCorpses(this.scene, vdt);
     this.fx.view(this);
-    this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
+    // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
+    const cam = this.camera,
+      tv = this.terrainView;
+    tv.x0 = (cam.cx - cam.viewW / 2) / TILE;
+    tv.x1 = (cam.cx + cam.viewW / 2) / TILE;
+    tv.y0 = (cam.cz - cam.viewH / 2) / TILE;
+    tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
+    this.terrain.update(performance.now() / 1000, tv); // determinism: view (terrain shimmer)
     this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes
     const compact = this.renderer.scale <= 1 || this.selection.length > 24;
