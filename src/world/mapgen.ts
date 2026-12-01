@@ -17,7 +17,37 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 
 type P = [number, number];
 
-export function generateVale(map: GameMap, seed: number) {
+/**
+ * Where the expansions may go on the Vale, on the south-west half (each is mirrored for the north-east).
+ * A layout picks some zones and a spot inside each; `layout` 0 keeps the classic hand-placed map.
+ */
+const VALE_ZONES = {
+  /** A natural expansion near home: one of these. */
+  natural: [[72, 226], [56, 182]] as P[],
+  /** Lane veins: two of these. */
+  lanes: [[16, 150], [150, 214], [40, 104], [118, 236], [62, 150]] as P[],
+  /** Monster lairs: three of these; the first picked guards the rich vein beside it. */
+  lairs: [
+    { lair: [100, 140], vein: [88, 128] },
+    { lair: [26, 140], vein: [18, 126] },
+    { lair: [162, 224], vein: [176, 214] },
+    { lair: [60, 86], vein: [48, 76] },
+    { lair: [130, 190], vein: [120, 178] },
+  ] as { lair: P; vein: P }[],
+  /** Villages: four of these. */
+  villages: [[86, 232], [36, 166], [90, 184], [80, 106], [122, 206], [58, 132]] as P[],
+  /** Contested ley stones: two of these (the home stone on the plateau is always there). */
+  leys: [[50, 124], [130, 172], [70, 162], [104, 108], [30, 96]] as P[],
+  /** Wellwright ruins, one of each kind: three of these, kinds shuffled (classic: the first three, in kind order). */
+  ruins: [[70, 190], [100, 204], [56, 150], [110, 172], [40, 130], [132, 226]] as P[],
+};
+
+/**
+ * The Sundered Vale. `seed` shapes the terrain (noise); `layout` places the expansions: 0 is the classic map,
+ * anything else draws zones, spots and vein richness from its own stream. Every pick is mirrored, so both starts
+ * face the same map, and each start always keeps its home vein and ley stone where they are.
+ */
+export function generateVale(map: GameMap, seed: number, layout = 0) {
   // (inside the function: GameMap imports this module, so N isn't ready at module load)
   const M = N - 1;
   /** The 180° partner of a point (tile centre coordinates). */
@@ -201,12 +231,31 @@ export function generateVale(map: GameMap, seed: number) {
     map.mines.push({ tx, tz, gold }, { tx: M - tx - 2, tz: M - tz - 2, gold });
     clearings.push({ x: tx + 1.5, z: tz + 1.5, r: clear }, { x: M - tx - 1.5, z: M - tz - 1.5, r: clear });
   };
-  addMine(37, 202, 70000, 4.5); // main, on the plateau
-  addMine(72, 226, 40000, 8); // natural, below the east ramp
-  addMine(16, 150, 50000, 8); // north lane, under the west wall
-  addMine(150, 214, 50000, 8); // south lane
-  addMine(88, 128, 60000, 7); // rich and exposed, on the river bank by the north ford
+  addMine(37, 202, 70000, 4.5); // main, on the plateau: every layout
+  if (!layout) {
+    addMine(72, 226, 40000, 8); // natural, below the east ramp
+    addMine(16, 150, 50000, 8); // north lane, under the west wall
+    addMine(150, 214, 50000, 8); // south lane
+    addMine(88, 128, 60000, 7); // rich and exposed, on the river bank by the north ford
+  }
   for (const s of map.starts) clearings.push({ x: s.tx + 2, z: s.tz + 2, r: 11 });
+  // a drawn layout's own stream, apart from the terrain's
+  const pick = mulberry32((layout * 7919 + 17) >>> 0);
+  const shuffled = <T>(a: readonly T[]): T[] => {
+    const out = [...a];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(pick() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  /** A spot somewhere in a zone: up to `r` tiles from its centre. */
+  const jitter = (c: P, r: number): P => {
+    const a = pick() * Math.PI * 2,
+      d = Math.sqrt(pick()) * r;
+    return [c[0] + dcos(a) * d, c[1] + dsin(a) * d];
+  };
+  const lairZones = layout ? shuffled(VALE_ZONES.lairs).slice(0, 3) : [];
 
   // ---------------------------------------------------------------- roads
   const routes: P[][] = [
@@ -273,6 +322,49 @@ export function generateVale(map: GameMap, seed: number) {
   [0.5, 0.14, 0.86].forEach((t, k) => span(bridges[k], t, Ground.Bridge, 2.6));
   [0.31, 0.69].forEach((t, k) => span(fords[k], t, Ground.Ford, 4));
 
+  // ---------------------------------------------------------------- a drawn layout's veins
+  // after the roads, so no vein sits on one; before the woods, so each gets its clearing
+  if (layout) {
+    const okVein = (tx: number, tz: number) => {
+      for (const [qx, qz] of [
+        [tx, tz],
+        [M - tx - 2, M - tz - 2],
+      ]) {
+        const lv = level[at(qx + 1, qz + 1)];
+        for (let z = qz - 1; z <= qz + 3; z++)
+          for (let x = qx - 1; x <= qx + 3; x++) {
+            if (!inB(x, z) || x < 3 || z < 3 || x > M - 3 || z > M - 3) return false;
+            const g = ground[at(x, z)];
+            if ((g !== Ground.Grass && g !== Ground.Dirt && g !== Ground.Marsh) || road[at(x, z)] || level[at(x, z)] !== lv) return false;
+          }
+      }
+      // the halves must not crowd each other, and veins keep their distance from halls and other veins
+      if (dhypot(tx - (M - tx - 2), tz - (M - tz - 2)) < 24) return false;
+      for (const st of map.starts) if (dhypot(st.tx + 2 - (tx + 1.5), st.tz + 2 - (tz + 1.5)) < 18) return false;
+      for (const mm of map.mines) if (dhypot(mm.tx - tx, mm.tz - tz) < 14) return false;
+      return true;
+    };
+    const vein = (want: P, gold: number, clear: number) => {
+      for (let r = 0; r < 10; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+            const tx = Math.round(want[0] - 1.5) + dx,
+              tz = Math.round(want[1] - 1.5) + dz;
+            if (!okVein(tx, tz)) continue;
+            addMine(tx, tz, gold, clear);
+            return true;
+          }
+      return false;
+    };
+    // richness in steps of 5,000: a natural is modest, lanes middling, the guarded vein rich
+    const gold = (lo: number, hi: number) => lo + Math.floor(pick() * ((hi - lo) / 5000 + 1)) * 5000;
+    shuffled(VALE_ZONES.natural).some((z) => vein(jitter(z, 4), gold(35000, 45000), 8));
+    let lanes = 0;
+    for (const z of shuffled(VALE_ZONES.lanes)) if (lanes < 2 && vein(jitter(z, 6), gold(45000, 55000), 8)) lanes++;
+    for (const l of lairZones) if (vein(jitter(l.vein, 3), gold(55000, 70000), 7)) break;
+  }
+
   // ---------------------------------------------------------------- forests
   const woods: [number, number, number][] = [
     // [x, z, radius] dense stands on the south-west half (mirrored)
@@ -329,9 +421,13 @@ export function generateVale(map: GameMap, seed: number) {
         const gm = ground[at(mx, mz)];
         if ((gm !== Ground.Grass && gm !== Ground.Dirt) || level[at(mx, mz)] !== lv) return false;
       }
-    // keep clear of mines and starts
+    // keep clear of mines and starts (and, in a drawn layout, of each other and the far half)
     for (const mm of map.mines) if (Math.abs(mm.tx + 1.5 - (tx + size / 2)) < 6 && Math.abs(mm.tz + 1.5 - (tz + size / 2)) < 6) return false;
     for (const st of map.starts) if (Math.abs(st.tx + 2 - (tx + size / 2)) < 8 && Math.abs(st.tz + 2 - (tz + size / 2)) < 8) return false;
+    if (layout) {
+      for (const o of [...map.villages, ...map.leys, ...map.lairs]) if (Math.abs(o.tx - tx) < 9 && Math.abs(o.tz - tz) < 9) return false;
+      if (dhypot(tx - (M - tx - size + 1), tz - (M - tz - size + 1)) < 16) return false;
+    }
     return true;
   };
   const place = (want: P, size: number, out: { tx: number; tz: number }[]) => {
@@ -348,28 +444,76 @@ export function generateVale(map: GameMap, seed: number) {
             [M - tx - size + 1, M - tz - size + 1],
           ])
             for (let z = qz - 3; z < qz + size + 3; z++) for (let x = qx - 3; x < qx + size + 3; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
-          return;
+          return true;
         }
+    return false;
   };
-  for (const v of [
-    [86, 232], // home, on the south road
-    [36, 166], // north lane
-    [90, 184], // centre, under the hill
-    [80, 106], // contested, by the north ford
-  ] as P[])
-    place(v, 3, map.villages);
-  for (const l of [
-    [22, 198], // home, on the plateau
-    [50, 124], // north lane
-    [130, 172], // contested, by the central bridge
-  ] as P[])
-    place(l, 2, map.leys);
-  for (const l of [
-    [100, 140], // by the rich mine on the river bank
-    [26, 140], // above the north lane's far vein
-    [162, 224], // beside the south lane's vein
-  ] as P[])
-    place(l, 3, map.lairs);
+  if (layout) {
+    // a drawn layout: the home ley stone stays; the rest come from their zones, each somewhere inside it
+    place([22, 198], 2, map.leys);
+    let n = 0;
+    for (const z of shuffled(VALE_ZONES.villages)) if (n < 4 && place(jitter(z, 5), 3, map.villages)) n++;
+    n = 0;
+    for (const z of shuffled(VALE_ZONES.leys)) if (n < 2 && place(jitter(z, 5), 2, map.leys)) n++;
+    for (const l of lairZones) place(jitter(l.lair, 3), 3, map.lairs);
+  } else {
+    for (const v of [
+      [86, 232], // home, on the south road
+      [36, 166], // north lane
+      [90, 184], // centre, under the hill
+      [80, 106], // contested, by the north ford
+    ] as P[])
+      place(v, 3, map.villages);
+    for (const l of [
+      [22, 198], // home, on the plateau
+      [50, 124], // north lane
+      [130, 172], // contested, by the central bridge
+    ] as P[])
+      place(l, 2, map.leys);
+    for (const l of [
+      [100, 140], // by the rich mine on the river bank
+      [26, 140], // above the north lane's far vein
+      [162, 224], // beside the south lane's vein
+    ] as P[])
+      place(l, 3, map.lairs);
+  }
+
+  // ---------------------------------------------------------------- Wellwright ruins
+  // one of each kind on each half, off the home plateau and clear of every other site, mirrored
+  const ruinOk = (tx: number, tz: number) => {
+    if (!okSite(tx, tz, 2) || level[at(tx, tz)] !== 0) return false;
+    // both copies, since a 2×2 mirrors a tile off from a 3×3
+    for (const [qx, qz] of [
+      [tx, tz],
+      [M - tx - 1, M - tz - 1],
+    ])
+      for (const o of [...map.villages, ...map.leys, ...map.lairs, ...map.ruins]) if (Math.abs(o.tx - qx) < 9 && Math.abs(o.tz - qz) < 9) return false;
+    for (const st of map.starts) if (dhypot(st.tx + 2 - (tx + 1), st.tz + 2 - (tz + 1)) < 30) return false;
+    return dhypot(tx - (M - tx - 1), tz - (M - tz - 1)) >= 20;
+  };
+  const ruin = (want: P, kind: 0 | 1 | 2) => {
+    for (let r = 0; r < 14; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const tx = Math.round(want[0] - 1) + dx,
+            tz = Math.round(want[1] - 1) + dz;
+          if (!ruinOk(tx, tz)) continue;
+          map.ruins.push({ tx, tz, kind }, { tx: M - tx - 1, tz: M - tz - 1, kind });
+          for (const [qx, qz] of [
+            [tx, tz],
+            [M - tx - 1, M - tz - 1],
+          ])
+            for (let z = qz - 3; z < qz + 5; z++) for (let x = qx - 3; x < qx + 5; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
+          return true;
+        }
+    return false;
+  };
+  if (layout) {
+    const kinds = shuffled([0, 1, 2] as const);
+    let n = 0;
+    for (const z of shuffled(VALE_ZONES.ruins)) if (n < 3 && ruin(jitter(z, 5), kinds[n])) n++;
+  } else VALE_ZONES.ruins.slice(0, 3).forEach((z, k) => ruin(z, k as 0 | 1 | 2));
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

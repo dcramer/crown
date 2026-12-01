@@ -82,7 +82,7 @@ const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: bo
 const NAVY = new Set<string>(['tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'shipyard', 'oilrig', 'refinery', 'foundry', 'oilpatch']);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const TEAM: Record<Faction, Side> = { crown: 0, horn: 1, wild: 0 };
+const TEAM: Record<Faction, Side> = { crown: 0, horn: 1, wild: 0, well: 0, rime: 0, coin: 0 };
 const link = (section: CodexSection, f: Faction | null, key: string, text: string) =>
   `<a class="cx-link" data-go="${section}/${f ?? '-'}/${key}">${esc(text)}</a>`;
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));

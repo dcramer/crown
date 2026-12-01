@@ -1,0 +1,345 @@
+/**
+ * Building light and shade, baked once per sprite:
+ *
+ * - a glow layer: lit windows, forge mouths and magic in the raw art (weathering greys lamplight
+ *   into timber, so it is found before that), plus some dark panes that light up after dusk, each
+ *   with a dim halo. It is drawn additively and fades in with the night (GLOW);
+ * - light points in front of each glow, which Weather paints into the night light map;
+ * - a soft cast shadow sheared from the silhouette, densest at the foot, and a contact shadow
+ *   where the walls meet the ground.
+ */
+import * as THREE from 'three';
+import type { BuildingKey, Faction } from '../core/defs';
+import { BUILDINGS } from '../core/defs';
+import { Pix, hash2, isTeam } from './Pix';
+import { heroFor } from './hero';
+import { WILD_HERO } from './hero/wild';
+import { farmSprite } from './hero/farms';
+import { HEARTH_DARK } from './hero/horn';
+import { bayer } from './palette';
+import { PPU } from '../render/Renderer';
+
+/** 0 by day … 1 at night: one uniform shared by every building's glow layer. */
+export const GLOW = { value: 0 };
+/** How strong cast shadows are: full by day, faint under the moon. */
+export const SHADE = { value: 1 };
+
+/** A light in front of a glowing window or forge: offset from the footprint centre in world units. */
+export interface BuildingLight {
+  x: number;
+  z: number;
+  /** 0..1 */
+  k: number;
+}
+
+const hsv = (c: number): [number, number, number] => {
+  const r = ((c >> 16) & 255) / 255,
+    g = ((c >> 8) & 255) / 255,
+    b = (c & 255) / 255;
+  const mx = Math.max(r, g, b),
+    d = mx - Math.min(r, g, b);
+  let h = 0;
+  if (d > 1e-6) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(((h / 6) % 1) + 1) % 1, mx ? d / mx : 0, mx];
+};
+
+const WARM = 1,
+  PANE = 2,
+  MAGIC = 3,
+  HEARTH = 4,
+  WISP = 5;
+/** The hero art's lamplight (also its gold, told apart by shape below), its pale window glint, the Thornwild's hearth. */
+const LAMP = new Set([0xe8c560, 0xfff0b0, 0xe0a048]);
+/** Bone white is a flame's or forge's core only where it touches lamplight. */
+const CORE = 0xf4f4f4;
+/** The Thornwild's wisp-lantern glass, wild and team-painted (hero/wild.ts wisp()). */
+const WISP_GLASS = new Set([0x9ec070, 0xd4ec9a, 0xff00f3, 0xff00f5]);
+function classify(v: number, f: Faction, k: BuildingKey): number {
+  if (!v) return 0;
+  const c = v & 0xffffff;
+  if (f === 'wild' && WISP_GLASS.has(c)) return WISP;
+  if (isTeam(c)) return 0;
+  // a mine's gold is ore, not lamplight
+  if (LAMP.has(c)) return k === 'goldmine' || k === 'mineworks' ? 0 : WARM;
+  if (c === 0x3a3a52 || c === 0x5a5a78) return PANE;
+  if (c === HEARTH_DARK) return HEARTH;
+  const [h, s, l] = hsv(c);
+  // (the Lionguard's greens are hedges and crops: magic is the Tuskborn's and the Thornwild's)
+  if (l >= 0.75 && s >= 0.45 && (h >= 0.7 && h <= 0.9 || (h >= 0.25 && h <= 0.46 && f !== 'crown' && k !== 'farm'))) return MAGIC;
+  return 0;
+}
+
+/** The building's art before weathering, where its lamplight is still lamplight. */
+function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
+  if (k === 'wall' || k === 'oilpatch') return null;
+  const wild = f === 'wild' ? WILD_HERO[k] : undefined;
+  if (wild) return wild.draw();
+  if (k === 'farm') return farmSprite(f, links);
+  return heroFor(f, k)?.draw() ?? null;
+}
+
+const add = (a: number, k: number) => {
+  const ch = (s: number) => Math.min(255, Math.round(((a >> s) & 255) * k));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+
+interface Lit {
+  glow: Pix | null;
+  lights: BuildingLight[];
+}
+const litCache = new Map<string, Lit>();
+
+/** Glow layer and light points for a building's built frame (`w`×`h`, the sheet's frame size). */
+function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number): Lit {
+  const key = `${f}${k}${links}`;
+  let lit = litCache.get(key);
+  if (lit) return lit;
+  lit = { glow: null, lights: [] };
+  litCache.set(key, lit);
+  const raw = rawArt(f, k, links);
+  if (!raw || raw.w !== w || raw.h !== h) return lit;
+  const cls = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) cls[i] = classify(raw.px[i], f, k);
+  for (let i = 0; i < w * h; i++) {
+    if ((raw.px[i] & 0xffffff) !== CORE) continue;
+    const x = i % w;
+    if ((x > 0 && cls[i - 1] === WARM) || (x < w - 1 && cls[i + 1] === WARM) || cls[i - w] === WARM || cls[i + w] === WARM) cls[i] = WARM;
+  }
+  const glow = new Pix(w, h);
+  const seen = new Uint8Array(w * h);
+  const S = BUILDINGS[k].size * 16;
+  const halo: [number, number, number][] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!cls[i] || seen[i]) continue;
+    const kind = cls[i];
+    const comp: number[] = [];
+    const stack = [i];
+    seen[i] = 1;
+    while (stack.length) {
+      const j = stack.pop()!;
+      comp.push(j);
+      const x = j % w,
+        y = (j / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const n = ny * w + nx;
+        if (!seen[n] && cls[n] === kind) {
+          seen[n] = 1;
+          stack.push(n);
+        }
+      }
+    }
+    let x0 = w,
+      x1 = 0,
+      y0 = h,
+      y1 = 0,
+      sx = 0,
+      sy = 0,
+      hot = false;
+    for (const j of comp) {
+      const x = j % w,
+        y = (j / w) | 0;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+      sx += x;
+      sy += y;
+      if (kind === WARM && (raw.px[j] & 0xffffff) === CORE) hot = true;
+    }
+    const n = comp.length,
+      bw = x1 - x0 + 1,
+      bh = y1 - y0 + 1;
+    // gold trim is the same colour as lamplight: a window is a filled block, a forge or flame has a white core
+    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5)) continue;
+    if (kind === PANE && (n < 4 || hash2(x0, y0, k.length) > 0.6)) continue;
+    if (kind === MAGIC && n < 2) continue;
+    if (kind === WISP && n > 9) continue;
+    for (const j of comp) {
+      const c = raw.px[j] & 0xffffff;
+      // a doorway glows from the hearth behind it: brightest at the floor, fading up into the dark
+      const t = (((j / w) | 0) - y0) / bh;
+      glow.px[j] =
+        0x1000000 |
+        (kind === MAGIC
+          ? add(c, 0.75)
+          : kind === WISP
+            ? 0x78a070
+            : kind === HEARTH
+              ? t > 0.66 ? 0x703c10 : t > 0.33 ? 0x44240a : 0x1e1006
+              : kind === PANE
+                ? c === 0x5a5a78 ? 0xc88a3c : 0x9a5a1c
+                : c === CORE || c === 0xfff0b0 ? 0xffd890 : 0xc8822e);
+      halo.push([j, kind, c]);
+    }
+    // the pool it throws lands on the ground in front of the wall it shines from
+    const cx = sx / n,
+      cy = sy / n;
+    const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: s });
+    void cy;
+  }
+  if (!halo.length) return lit;
+  // a dim halo two pixels out, dithered at its rim: the window lights the wall round it
+  for (const [j, kind, c] of halo) {
+    const x = j % w,
+      y = (j / w) | 0;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx;
+        if (glow.px[q] && !(glow.px[q] & 0x2000000)) continue;
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (d === 2 && ((nx + ny) & 1)) continue;
+        // (a doorway's own glow is its halo)
+        if (kind === HEARTH) continue;
+        const tint = kind === MAGIC ? add(c, d === 1 ? 0.22 : 0.1) : kind === WISP ? (d === 1 ? 0x1c2a1a : 0x0e150c) : d === 1 ? 0x3c1e08 : 0x1c0e04;
+        const prev = glow.px[q] & 0xffffff;
+        // keep the brighter of two overlapping halos (flagged 0x2000000 so cores stay cores)
+        if (!glow.px[q] || hsv(tint)[2] > hsv(prev)[2]) glow.px[q] = 0x3000000 | tint;
+      }
+  }
+  for (let i = 0; i < w * h; i++) if (glow.px[i]) glow.px[i] = 0x1000000 | (glow.px[i] & 0xffffff);
+  lit.glow = glow;
+  return lit;
+}
+
+const quad = new THREE.PlaneGeometry(1, 1);
+const glowTex = new Map<Pix, THREE.Texture>();
+
+function texOf(c: HTMLCanvasElement) {
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
+/** The glow layer as a mesh over `body`, or null when the building has nothing that shines. */
+export function buildingGlow(f: Faction, k: BuildingKey, links: number, body: THREE.Mesh, fw: number, fh: number): { mesh: THREE.Mesh; lights: BuildingLight[] } | null {
+  const lit = litOf(f, k, links, fw, fh);
+  if (!lit.glow) return null;
+  let t = glowTex.get(lit.glow);
+  if (!t) glowTex.set(lit.glow, (t = texOf(lit.glow.toCanvas())));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: t }, uGlow: GLOW },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uGlow; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.5 || uGlow <= 0.0) discard; gl_FragColor = vec4(c.rgb * uGlow, 1.0); }`,
+  });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.copy(body.scale);
+  m.position.copy(body.position);
+  m.position.z += 0.01;
+  m.renderOrder = body.renderOrder;
+  return { mesh: m, lights: lit.lights };
+}
+
+/**
+ * A soft cast shadow cut from the built frame's silhouette (sheared down-sun, squashed onto the
+ * ground, densest at the foot and paler toward its tip) and a contact shadow along the base.
+ */
+export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, fh: number, body: THREE.Mesh) {
+  const d = canvas.getContext('2d')!.getImageData(col * fw, 0, fw, fh).data;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && d[(y * fw + x) * 4 + 3] > 0;
+  let base = 0;
+  for (let y = fh - 1; y >= 0 && !base; y--)
+    for (let x = 0; x < fw; x++)
+      if (solid(x, y)) {
+        base = y;
+        break;
+      }
+  const K = 0.55,
+    L = 3,
+    B = 4;
+  const ox = Math.ceil(base * K) + 1;
+  const W = fw + ox + L,
+    H = fh + B;
+  // height above the foot of the tallest pixel casting onto each shadow pixel (-1: none)
+  const ht = new Float32Array(W * H).fill(-1);
+  let top = 1;
+  for (let y = 0; y <= base; y++)
+    for (let x = 0; x < fw; x++)
+      if (solid(x, y)) {
+        const hh = base - y;
+        const sx = L + x + Math.round(hh * K),
+          sy = base - Math.round(hh * 0.3);
+        // fill down to the row below so the squash leaves no gaps between rows
+        for (const yy of [sy, sy + 1]) {
+          if (yy > base) continue;
+          const i = yy * W + sx;
+          if (hh > ht[i]) ht[i] = hh;
+        }
+        top = Math.max(top, hh);
+      }
+  const a = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (ht[i] < 0) continue;
+      // paler toward the tip, and a softer rim (the penumbra) wherever the shadow ends
+      let v = 0.5 - 0.2 * (ht[i] / top);
+      let rim = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || ht[ny * W + nx] < 0) rim++;
+      }
+      if (rim) v *= 0.62;
+      a[i] = v;
+    }
+  // contact shadow: the ground right at the foot of the walls is darkest, fading out over 3px,
+  // and a little way round the west corner
+  for (let x = -2; x < fw + 2; x++) {
+    let foot = -1;
+    for (let y = base; y >= base - 3 && foot < 0; y--) if (solid(Math.max(0, Math.min(fw - 1, x)), y)) foot = y;
+    if (foot < 0) continue;
+    const side = x < 0 || x >= fw ? 0.55 : 1;
+    for (let k = 1; k <= 3; k++) {
+      const yy = foot + k;
+      if (yy >= H) break;
+      const i = yy * W + L + x;
+      a[i] = Math.max(a[i], [0, 0.62, 0.42, 0.22][k] * side);
+    }
+  }
+  // quantised to eighths with an ordered dither between them: soft, but still pixel art
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  const id = ctx.createImageData(W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = a[y * W + x];
+      if (!v) continue;
+      const q = Math.floor(v * 8 + bayer(x, y)) / 8;
+      if (q <= 0) continue;
+      const o = (y * W + x) * 4;
+      id.data[o] = 0x08;
+      id.data[o + 1] = 0x10;
+      id.data[o + 2] = 0x16;
+      id.data[o + 3] = Math.round(Math.min(0.62, q) * 255);
+    }
+  ctx.putImageData(id, 0, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: texOf(c) }, uShade: SHADE },
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uShade; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a <= 0.0) discard; gl_FragColor = vec4(c.rgb, c.a * uShade); }`,
+  });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(W / PPU, H / PPU, 1);
+  m.position.set(body.position.x + (ox - L) / 2 / PPU, body.position.y - B / 2 / PPU, body.position.z - 0.02);
+  m.renderOrder = -3;
+  return m;
+}

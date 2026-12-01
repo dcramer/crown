@@ -41,7 +41,7 @@ file.
 | `village` | Village | **Keep** | **village** | A village **swears fealty** when claimed and **pays tribute**. When it changes hands, it now **pays the enemy**. |
 | `wagon` | Tribute Wagon / Tribute Cart | **Keep** | **tribute wagon** / **tribute cart** | |
 | `bridge` | Bridge | **Keep** | **bridge** | Bridges **burn** and are **rebuilt**. Lore: timber decks on Wellwright piers that never burn. |
-| `crate` | Treasure Chest (all three peoples) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
+| `crate` | Treasure Chest (every people) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
 | `grove` | Grove (Thornwild) | **Keep** | **grove** | Planted beside a vein or ley stones, anyone's. Pays a little, needs no crew, can't be captured. |
 | `thicket` | Thicket | **Keep** | **thicket** | A druid's wall of thorns, gone in half a minute. |
 | `relic` | Relic | **Keep** | **relic** | An object steeped in a lair's pooled aether. Claiming one is "claiming a relic". |
@@ -54,8 +54,8 @@ file.
 |---|---|---|---|---|
 | Ley storm (`Game.storm`) | "A ley storm gathers…", "The ley storm breaks", "The storm passes"; clock tag "Storm" | **Keep, complete the text** | **ley storm**: it **gathers**, **breaks**, **passes** | The notices say wells pay double and spells cost half, but not that **towers shoot wild** (tower cooldown ×1.6 in `Building.ts`). Add it. See STYLE rewrites. |
 | Night (`Game.phase`) | "Night falls: sight is short until dawn", "Dawn breaks"; clock tags Dusk / Night / Dawn | **Keep** | **day**, **dusk**, **night**, **dawn** | Sight falls to 60% at full night; buildings keep theirs. |
-| Hill troll (`troll`) | Hill Troll | **Keep** | **hill troll** | Stoneborn, Ember rank. **They don't mend**: "heals nothing" is canon. |
-| Warg (`warg`) | Warg | **Keep** | **warg** | A quickened wolf, Spark rank. Runs with trolls. |
+| Hill troll (`troll`) | Hill Troll | **Keep** | **hill troll** | Stoneborn, Bronze rank. **They don't mend**: "heals nothing" is canon. |
+| Warg (`warg`) | Warg | **Keep** | **warg** | A quickened wolf, Iron rank. Runs with trolls. |
 | Monster pack guarding a site | — | **Lore** | **guards** / **the brood** | "A guarded village can't swear fealty." |
 | *(spill)* | — | **Lore, for later** | **spill** | Monsters pouring out of an overflowing pool. Candidate for a future map event: "A pool spills: monsters pour from the [place]". |
 | *(the Swell)* | — | **Lore** | **the Swell** | Why the Vale's pools are filling now. Campaign and menu text. |
@@ -74,14 +74,26 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **unlit** | Not awakened. Most people. | Lore and descriptions of levy troops. |
 | **drained** | A caster with no aether left. | The "can't cast" reason: "Too drained". |
 | **burn** | To draw and spend aether; how bearers grow in rank. | Lore, and a future veterancy system ("burned enough to rank up"). |
-| **Spark, Ember, Brand, Blaze, Pyre** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Spark → Ember), monster tooltips ("Ember-rank"), hero titles. Never "level", never "tier". |
+| **Iron, Bronze, Silver, Gold, Diamond** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Iron → Bronze), monster tooltips ("Bronze-rank"), hero titles. Never "level", never "tier". |
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
 | **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Thornwild druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
+| **wed / wedding** | Two essences in one bearer setting a third aspect by themselves (Lion and Oath wed into Throne). | Hero lore, future champion upgrades. |
+| **heartstone** | The knot of set aether a dead monster leaves where its heart was; proof of a kill, burned for rank. | Bounty notices ("A heartstone: 60 gold"), monster tooltips. |
+| **pennyweight** | A tiny, weak essence from a lair-runt. | Free Companies text. |
+| **chip**, **slab** | Ley crystal as the coin of the awakened: a fingernail's worth; a hundred in a brick. | Flavour and prices for magic. |
+| **fold** | A lair (or a forest, like the Hush) bigger inside than out. | Lair tooltips; a future fold map feature. |
+| **rime**, **chill**, **frozen** | Rimebound: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimebound tooltips and notices. |
+| **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimebound feed on it. | Rimebound economy text. |
+| **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
+| **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Free Companies tooltips. |
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Thornwild: unrooted, sapling, greenwood, oakheart, old growth,
-heartwood). Use the common names in UI and the people's own in their voice lines.
+heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimebound: warm,
+frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, half-share, full
+share, double share, captain's share, the whole ledger). Use the common names in UI and the
+people's own in their voice lines.
 
 ## 5. Gods and powers
 
@@ -108,6 +120,10 @@ mechanic's name unless a building or spell is already named for them.
 | **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
 | **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
 | **the Thornwild** (`wild`) | **Keep** | The forest covenant of **the Hush**. Never "elf". |
+| **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
+| **the Rimebound** (`rime`) | **Planned** | The clans of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth. Never "undead" or "ice elves". |
+| **the Free Companies** (`coin`) | **Planned** | Lairbreaker companies under Orm's charter. Singular "a company"; a soldier is "a companyman" or "a sellsword". |
+| The player (Wellwrought / Rimebound / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
 | The player (Thornwild) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
@@ -145,7 +161,7 @@ Tar Pits): ships should run on aether or on nothing.
 | mana | aether; "drained" when empty | One substance. |
 | mage, wizard | magus / magi (Lionguard), hexer (Tuskborn), druid (Thornwild) | Each people names its own casters. |
 | orc, goblin, elf, fairy | Tuskborn, Thornwild, fey | Ours, not stock. |
-| level, level up, XP, tier (of a unit) | rank, Spark/Ember/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
+| level, level up, XP, tier (of a unit) | rank, Iron/Bronze/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
 | hero | champion (or the hero's title) | Fits the voice. |
 | spawn, mob, aggro, DPS, HP | appear/arrive, monster/brood, attack, damage, health | Developer words. |
 | treasure chest, loot | strongbox, plunder | Tone. |

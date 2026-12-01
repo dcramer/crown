@@ -23,6 +23,9 @@ already fit the lore and keeps the player's muscle memory.
 | `crown` | The Lionguard | The Lionguard | Lionguard | The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day. |
 | `horn` | The Tuskborn | The Tuskborn | Tuskborn | The tusked clans of the Gnash: marauders, boar riders and hexers who come at night. |
 | `wild` | The Thornwild | The Thornwild | Thornwild | The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk. |
+| `well` *(planned)* | — | The Wellwrought | Wellwrought | The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink. |
+| `rime` *(planned)* | — | The Rimebound | Rimebound | The White Stair clans, who gave their warmth to the Cold: patient, quiet, and the ground freezes where they stand. |
+| `coin` *(planned)* | — | The Free Companies | Companies | Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset. |
 
 ---
 
@@ -33,13 +36,13 @@ already fit the lore and keeps the player's muscle memory.
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Serf | Serf | Bound to the land, unlit, and grumbling beautifully. Builds, repairs and staffs the works. |
-| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Spark rank; nobody else is. |
+| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Iron rank; nobody else is. |
 | `ranged` | Longbowman | Longbowman | Yeoman archers, trained from boyhood. Can hit fliers. |
 | `ranged` + ranger | Warden | ✱ **Wick Ranger** | Saint Wenna's watchmen: they see further and shoot further than the line. |
-| `cavalry` | Knight | Knight | The houses' sons and daughters, Spark and Ember rank. They decide fights by arriving in them. |
-| `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Brand rank. Heals with Sun's Mercy, and never forgets a promise. |
+| `cavalry` | Knight | Knight | The houses' sons and daughters, Iron and Bronze rank. They decide fights by arriving in them. |
+| `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Silver rank. Heals with Sun's Mercy, and never forgets a promise. |
 | `siege` | Mangonel | Mangonel | A throwing engine, six grumbling serfs, and one engineer who swears at it. |
-| `caster` | Magus | Magus | An Ember-rank scholar of the Arcanum. Never call them mages. |
+| `caster` | Magus | Magus | A Bronze-rank scholar of the Arcanum. Never call them mages. |
 | `air` | Skyhawk Rider | Skyhawk Rider | A knight on a great quickened hawk, raised in the Eyrie. |
 | `sapper` | Powder Sapper | Powder Sapper | A volunteer with a keg. Paid in advance. |
 | `scout` | Ornithopter | Ornithopter | A tinker's flying machine. Sees what hides. Fights nothing. |
@@ -54,9 +57,9 @@ already fit the lore and keeps the player's muscle memory.
 | `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
 | `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
-| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Brand rank. Lays Rune Traps. |
+| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Silver rank. Lays Rune Traps. |
 | `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
-| `caster` | Hexer | Hexer | An elder of Kesk's craft: Ember rank, wrinkled, terrifying. |
+| `caster` | Hexer | Hexer | An elder of Kesk's craft: Bronze rank, wrinkled, terrifying. |
 | `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
 | `sapper` | Blastkin | Blastkin | A pot of alchemist's fire and a short fuse. Their names go on the drum. |
 | `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
@@ -82,6 +85,48 @@ The Thornwild session named these; they stay.
 | `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
 | `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
+
+### The three new peoples *(planned)*
+
+Designed in `docs/factions/` (one file per people); names here are the source for `defs.ts` when they're built.
+
+**Voices and naming.**
+- **Wellwrought** (the player is the **Keeper**). The wrought speak in tones; the Tenders and the Undrunk speak like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk names are mason's words worn as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin.
+- **Rimebound** (the player is the **Speaker**, who speaks for the Mouth). Quiet, slow, never cruel on purpose: "We are patient." "It is warmer there." "We will wait." They keep only the name they had when they gave their warmth, and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names, Brannoc Who Gave His Hunger.
+- **Free Companies** (the player is the **Paymaster**, addressed "boss"). Banter in prices: "What's it pay?" "Half now, half after." "That's extra." A given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge.
+
+| Key | Wellwrought | Rimebound | Free Companies |
+|---|---|---|---|
+| `worker` | Tender | Pale Hand | Camp Hand |
+| `melee` | Pier Guard | Frostbitten | Sellsword |
+| `ranged` | Spout | Rime Archer | Arbalest |
+| `cavalry` | Strider | Barrow Hounds | Outrider |
+| `siege` | Ley Lance | Cold Maw | Powder Cart |
+| `caster` | Undrunk | Whitesinger | Tallyman |
+| `air` | Kite Engine | Rime Wraith | Hired Drake |
+| `scout` | Sounding Kite | White Crow | Spyglass Balloon |
+| `sapper` | Burst Cistern | Cold Seed | Petardier |
+| signature | Cistern Golem (`golem`) | Wearer (`wearer`) | Lairbreaker (`lairbreaker`) |
+| champion | Councillor Ashlar (`councillor`) | Hild Who Gave the Sun (`hild`) | Captain Nell Fourteen-Shares (`captain`) |
+
+| Key | Wellwrought | Rimebound | Free Companies |
+|---|---|---|---|
+| `hall` / `keep` / `castle` | Wellhouse / Undercroft / Council Seat | Barrow / Deep Barrow / Throne of Rime | Company Camp / Fortified Camp / Counting House |
+| `farm` | — | Cairn | Cook Tent |
+| `mineworks` | Sluice Works | Frost Pit | Claim |
+| `leywell` | Cistern | — | Ley Tap |
+| `barracks` | Wrighting Floor | Long Hall | Muster Post |
+| `mill` | Mason's Lodge | Shard Cutter | Bolt Yard |
+| `smith` | Bronze Kiln | Cold Forge | Armourer's Wagon |
+| `stables` | Strider Gantry | Hound Barrow | Remount Lines |
+| `arcane` | Undrunk Cloister | Choir Stair | Tallyhouse |
+| `aviary` | Kite Loft | Wraith Roost | Drake Pens |
+| `workshop` | Golem Pit | Maw Pit | Powder Store |
+| `tower` | Spillgate | Rime Spire | Watch Wagon |
+| `wall` | Coping Wall | Ice Wall | — |
+| new | Conduit | — | Caltrops |
+
+Spells: Wellwrought **Ward**, **Siphon**, **Undertow**, champion **Call the Storm**; Rimebound **Steal Warmth**, **Whiteout**, **Open the Sky**, champion **Long Winter**; Free Companies **Appraise**, **Pay the Wounded**, **Writ of Seizure**, champion **Double Pay**.
 
 ### The wilds
 

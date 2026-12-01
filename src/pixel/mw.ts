@@ -64,6 +64,12 @@ export async function loadMW(): Promise<void> {
       if (a.px[i] && b.px[i] && x !== y && !grey && !redToCyan.has(x)) redToCyan.set(x, y);
     }
   }
+  // the figures' own team placeholder (doll R.team) gets a lighter cyan than the pack learned, so a
+  // Lionguard tabard holds its value after the grade turns it blue, at night above all, where it sank
+  // to the ground's value
+  const DOLL_TEAM = [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a];
+  const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
+  DOLL_TEAM.forEach((c, i) => redToCyan!.set(c, LIGHT_CYAN[i]));
 }
 
 export function sheet(name: string): Pix {
@@ -133,11 +139,17 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
     for (let y = foot - 1; y <= foot + 1; y++)
       for (let x = 0; x < src.w; x++) if (((x - cx) / rx) ** 2 + ((y - foot) / 1.6) ** 2 <= 1) out.set(x, y, 0x40201a);
   }
+  // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel
+  const bw = x1 - x0 + 1;
   for (let ny = 0; ny < nh; ny++) {
     const sy = y0 + Math.min(hh - 1, Math.round((ny * (hh - 1)) / (nh - 1)));
     for (let x = x0; x <= x1; x++) {
       const v = r.px[sy * r.w + x];
-      if (v) out.set(x + dx, foot - nh + 1 + ny, v & 0xffffff);
+      if (!v) continue;
+      const u = (x - x0) / bw;
+      if (u < 0.3 && nh >= 4 && ny === Math.floor(nh / 2)) continue;
+      const sag = u > 0.35 && u < 0.65 ? 1 : 0;
+      out.set(x + dx, foot - nh + 1 + ny + sag, v & 0xffffff);
     }
   }
   return out;
