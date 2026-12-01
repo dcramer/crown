@@ -1,0 +1,73 @@
+# Balance
+
+One place for the AI-vs-AI balance picture across all six peoples: the Lionguard (`crown`), the Tuskborn (`horn`), the Thornwild (`wild`), the Rimebound (`rime`), the Wellwrought (`well`) and the Free Companies (`coin`). Each people's own doc in `docs/factions/` keeps its tuning history; this page is the current table.
+
+## How it's measured
+
+    node tools/balance.mjs --games 24 --fa <a>,<b> --url <a frozen build> --jobs 6 --quiet
+
+- **Settings:** normal against normal, seeds 100–123, a different map layout per seed, sides alternating, 60-minute cap (a game still going then counts as a timeout).
+- **Frozen builds:** measure against a `vite build` served with `vite preview`, never the dev server, which hot-reloads mid-run.
+- **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. A change worth a game or two needs 48 games, or two seed sets (`--seed0 100` and `--seed0 200`), before it means anything.
+- **Target:** every pairing within about 15–9 of 24 (62/38), and games of 20–35 minutes.
+
+## Current table
+
+On main at 22c027d: the reach fix, Intel, and the Free Companies and Rimebound trims, before Old Rowan. Wins for the row's people first.
+
+| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
+|---|---|---|---|---|---|
+| **Lionguard** | 12–12 | 12–11, 1 timeout | 13–11 | 14–8, 2 | 11–13 |
+| **Tuskborn** | | 13–10, 1 | 11–13 | 13–10, 1 | 9–15 |
+| **Thornwild** | | | 9–15 | 13–10, 1 | 11–11, 2 |
+| **Rimebound** | | | | 10–13, 1 | 11–13 |
+| **Wellwrought** | | | | | 10–14 |
+
+**With Old Rowan** (c7497cd, the Thornwild's ultimate), 48 games, seeds 100–123 and 200–223:
+- **My runs:**
+  - Thornwild–Rimebound 16–29 (3 timeouts)
+  - Thornwild–Wellwrought 27–16 (5)
+  - Thornwild–Free Companies 21–24 (3)
+- **The asymmetry session's runs:**
+  - Lionguard–Thornwild 20–27
+  - Tuskborn–Thornwild 22–25
+
+Every pairing is within about 15–9 of 24, or its 48-game equivalent. The two closest to the line are both Thornwild pairs, and both sit inside the noise:
+- **Thornwild–Rimebound:** 36% Thornwild on 48 games.
+- **Thornwild–Wellwrought:** 63% Thornwild.
+
+Mean game length is 33–39 minutes. In 38–71% of each pairing's games the game finishes inside 20–35 minutes.
+
+## Open
+
+- **Thornwild–Rimebound** has leaned toward the Rimebound in every run; worth a look if it stays there.
+- **Long Thornwild games with Rowan.** With Old Rowan, 6–8 of 48 Thornwild games against the Wellwrought and the Free Companies run past 50 minutes, against 1–2 before.
+- **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
+
+## What moved, and why (2026-12-01)
+
+1. **The reach fix** (c75870e): melee reach clears separation, so riders and champions land blows. On 0470d01, right after it, the Free Companies won everywhere: 20–4, 21–3, 22–2, 17–7, 16–8. The Rimebound beat everyone else: 17–5, 17–7, 18–4.
+2. **Bisecting the Free Companies.** None of these moved them more than a game or two:
+   - income cuts of 26% and 27%;
+   - a weaker crossbow (piercing 12 → 10);
+   - dearer hired trolls and wargs;
+   - an omniscient Intel;
+   - their wave bar at 0.75.
+
+   Between 8f99e12, where their builder had them even, and the reach fix, crown–coin went 10–14 → 12–12 (counter web merged in) → 5–19 (reach fix).
+
+   A kill tally found the killers: their fast cannonballs, which hit moving infantry and splash, and Nell, a champion who levels on kills. Ranks and bounty then snowball every even fight. The fix was all of those together:
+   - Nell +5% per level (was 8%), 340 hp (was 400);
+   - cannon splash 0.7 (was 1.2);
+   - ranks ×1.1/1.2/1.35 (was ×1.15/1.3/1.5);
+   - bounty 12% (was 18%).
+3. **The Rimebound:** Frostbitten 70 hp (was 85; they're Mail since the counter web), wave bar 0.7 (was 0.65).
+4. **Old Rowan** brought Thornwild–Free Companies from 5–19 to 21–24 over 48.
+
+## AI changes that shift every pairing
+
+- **Intel** (`src/ai/Intel.ts`): every faction AI acts only on what its side has seen.
+- **Late all-in:** after minute 38, waves go at half the foe's army.
+- **Yielding:** a beaten AI yields.
+- **Defence and wave bar:** only troops within 30 answer an attack, and the base wave bar is 0.75× the foe's army. Each people with its own `matchShare` keeps it: Thornwild 0.62 (0.54 at twilight), Rimebound 0.7, Free Companies 0.6, Wellwrought 0.45/0.35.
+- **Honest Normal:** the Normal AI gets no income bonus. Hard keeps ×1.35 and Easy ×0.8, so Hard beats Normal and Normal beats Easy, 12–0 each.
