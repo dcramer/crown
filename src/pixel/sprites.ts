@@ -23,6 +23,7 @@ import { crop, sheet as mwSheet, toTeamHue } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
 import { P } from './palette';
+import { buildingGlow, castShadow } from './lighting';
 
 interface Sheet {
   tex: THREE.Texture;
@@ -243,47 +244,6 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
   return clone;
 }
 
-/** A cast shadow cut from the building's own silhouette, offset to the lower right. */
-function silhouetteShadow(sheet: Sheet, body: THREE.Mesh) {
-  const src = sheet.canvas;
-  const fw = sheet.fw,
-    fh = sheet.fh;
-  const ctx = src.getContext('2d')!;
-  const col = sheet.cols - 1; // the built frame
-  const d = ctx.getImageData(col * fw, 0, fw, fh).data;
-  // A cast shadow grounded at the base: each opaque pixel is sheared to the right in proportion
-  // to its height above the building's foot row, which itself does not move. (The old shadow was
-  // the whole silhouette shifted down-right, so a band of it lay *below* the base and the
-  // building looked like it was floating.)
-  let base = 0;
-  for (let y = fh - 1; y >= 0 && !base; y--)
-    for (let x = 0; x < fw; x++)
-      if (d[(y * fw + x) * 4 + 3] > 0) {
-        base = y;
-        break;
-      }
-  const K = 0.55;
-  const ox = Math.ceil(base * K) + 1;
-  const p = new Pix(fw + ox, fh + 2);
-  for (let y = 0; y <= base; y++)
-    for (let x = 0; x < fw; x++)
-      if (d[(y * fw + x) * 4 + 3] > 0) {
-        const sx = x + Math.round((base - y) * K);
-        // squash the sheared shadow toward the base so it lies on the ground, not up a wall
-        const sy = base - Math.round((base - y) * 0.3);
-        p.set(sx, sy, 0x0c2410);
-      }
-  // contact darkening: a 1px band just under the foot row (the row itself is covered by the
-  // building), so the base meets the ground instead of ending on a hard cut-out line
-  for (let x = 0; x < fw; x++) if (d[(base * fw + x) * 4 + 3] > 0) p.set(x + 1, base + 1, 0x0c2410);
-  const t = makeTexture(p.toCanvas());
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false }));
-  m.scale.set((fw + ox) / PPU, (fh + 2) / PPU, 1);
-  m.position.set(body.position.x + ox / 2 / PPU, body.position.y - 1 / PPU, body.position.z - 0.02);
-  m.renderOrder = -3;
-  return m;
-}
-
 const bShadowTex = new Map<number, THREE.Texture>();
 function buildingShadow(size: number) {
   const S = size * 16;
@@ -465,8 +425,11 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     root.add(o);
     return { obj: o, kind: e.kind };
   });
-  // a dithered cast shadow to the lower right gives the compound some volume
-  if (key !== 'oilpatch' && key !== 'oilrig') root.add(silhouetteShadow(sheet, body));
+  // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
+  if (key !== 'oilpatch' && key !== 'oilrig') root.add(castShadow(sheet.canvas, sheet.cols - 1, sheet.fw, sheet.fh, body));
+  const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
+  if (glow) root.add(glow.mesh);
+  root.userData.lights = glow?.lights;
   const mat = body.material as THREE.MeshBasicMaterial;
   const baseMap = mat.map!;
   let workT = 0;
@@ -486,6 +449,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     setStage(st: Stage) {
       const i = Math.max(0, stages.indexOf(st));
       setCell(body, sheet, i, 0);
+      if (glow) glow.mesh.visible = st === 'built';
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint

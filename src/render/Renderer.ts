@@ -8,6 +8,8 @@ export type Quality = 'high' | 'medium' | 'low';
 
 /** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
 export const PPU = 8;
+/** The night light map's side: one texel per world unit, so a window's pool is a few texels wide. */
+export const LIGHT_N = N * 2;
 
 /**
  * The map's oblique projection: ground maps 1:1 to the screen, height lifts things
@@ -58,9 +60,9 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
-  /** Night light: one byte per tile, 0 dark … 255 torchlit. Painted by Weather while it's dark. */
-  readonly lightMap = new Uint8Array(N * N);
-  private lightTex = new THREE.DataTexture(this.lightMap, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  /** Night light: one byte per world unit (LIGHT_N²), 0 dark … 255 torchlit. Painted by Weather while it's dark. */
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N);
+  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RedFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
