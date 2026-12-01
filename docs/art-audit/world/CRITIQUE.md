@@ -385,6 +385,35 @@ scorch and round burnt holes.
    glints.
 3. **The relic** reads. Left.
 
+## Batch 7: walls and the map twists
+
+### 22. Walls (`walls-*`; scene `--only walls` in `tools/audit/world.mjs`)
+
+1. **Lionguard, Tuskborn palisade, Wellwrought coping:** they read and join cleanly (3.5).
+2. **Thornwild bramble hedge:** near-black under the screen grade, a row of dark balls (2).
+   **Fixed:** a step lighter, with a lit crown on each knot.
+3. **Rimebound ice wall:** not caught by this capture. Left.
+
+### 23. Map twists (`twists-overview.png`, map centres at 3×)
+
+Left to right: Hearthmouth, Drowned March, Mirefields, Sherds; then Tithefields, Cinderwaste,
+Wheelfen, Winterfold.
+
+1. **The Hearthmouth's pit** was the worst object on any map (1.5). The volcanic theme pushed
+   water through its melt ramp, so the water painter's depth gradient and white ripple dashes
+   came out as a flat orange lake with white specks and a dithered rim. **Fixed**
+   (`PixelTerrain.ts` `lavaAt`; `hearth-pit-*`):
+   - large plates of dark basalt crust, each lit along its upper-left edge;
+   - melt glowing only in the cracks, in the odd plate melted through, and at the shore.
+
+   Its owner, the maps-large session, is archived.
+2. **The Winterfold's mere:** a flat blue disc in the water painter's look. Next.
+3. **The Wheelfen's island:** a flat grey disc. Next.
+4. **The Tithe Wall:** reads as a long rock wall (3).
+5. **The Cinderwaste, the Mirefields, the Drowned March, the Sherds:** read at their centres (3).
+   Their twists (vents bursting, bog lights, tide fords, sliding canyon walls) are transient and
+   not captured yet.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded

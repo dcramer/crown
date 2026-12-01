@@ -223,6 +223,7 @@ export class PixelTerrain {
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
   ) {
     this.tone = THEMES[map.theme];
+    this.lava = map.theme === 'volcanic';
     [this.noiseA, this.noiseB] = noiseFields();
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
@@ -438,6 +439,52 @@ export class PixelTerrain {
   /** The map's theme (terrainPalette THEMES), null for the forest; its colours memoised (by the colour it is given). */
   private tone: Tone | null = null;
   private toned = new Map<number, number>();
+  /** The Hearth's melt stands where water would (the volcanic theme). */
+  private lava = false;
+  /**
+   * Melt, drawn for itself rather than as recoloured water (whose depth ramp and ripple dashes made
+   * an orange lake with white specks): plates of dark crust, each lit along its upper-left edge,
+   * melt glowing only in the cracks between them, in the odd open pool, and at the shore.
+   */
+  private lavaAt(px: number, py: number, shore: boolean): [number, number, number] {
+    const CRUST = [0x231c19, 0x2e2520, 0x3c3029, 0x4e3f34];
+    const GLOW = [0x5a1a0c, 0x9a3412, 0xd0661c, 0xe89838];
+    if (shore) return rgb(GLOW[hash2(px >> 1, py >> 1, 71) < 0.5 ? 2 : 3]);
+    // (large plates: small even ones tiled into a snakeskin)
+    const u = px / 17,
+      v = py / 12;
+    const cu = Math.floor(u),
+      cv = Math.floor(v);
+    let d1 = 9,
+      d2 = 9,
+      id = 0,
+      ox = 0,
+      oy = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const gx = cu + i,
+          gy = cv + j;
+        const qx = gx + hash2(gx, gy, 72),
+          qy = gy + hash2(gx, gy, 73);
+        const dd = (u - qx) ** 2 + (v - qy) ** 2;
+        if (dd < d1) {
+          d2 = d1;
+          d1 = dd;
+          id = gx * 7919 + gy;
+          ox = u - qx;
+          oy = v - qy;
+        } else if (dd < d2) d2 = dd;
+      }
+    const gap = Math.sqrt(d2) - Math.sqrt(d1);
+    // an open pool now and then: a plate that has melted through
+    if (hash2(id, 1, 74) < 0.1) return rgb(gap < 0.1 ? GLOW[1] : GLOW[2]);
+    // cracks: bright in the middle, dull red at their lips
+    if (gap < 0.045) return rgb(GLOW[gap < 0.022 ? 3 : 2]);
+    if (gap < 0.09) return rgb(GLOW[gap < 0.065 ? 1 : 0]);
+    // crust: lit toward its upper left, a little texture
+    const lit = -ox * 0.8 - oy * 0.9 + (hash2(px >> 1, py >> 1, 75) - 0.5) * 0.4;
+    return rgb(CRUST[lit > 0.45 ? 3 : lit > 0.05 ? 2 : lit > -0.4 ? 1 : 0]);
+  }
   /** What the next pixels are part of, for the theme: open ground, or (while a tree is stamped) a crown. */
   private kind: ToneKind = 0;
   /** Write a colour from the dark terrain palette as is (it is already graded). */
@@ -470,7 +517,8 @@ export class PixelTerrain {
       g = Math.min(255, g * (1 + this.lift * 0.22) + this.lift * 3);
       b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
     }
-    if (this.tone) {
+    if (water && this.lava) [r, g, b] = this.lavaAt(px, py, foam);
+    else if (this.tone) {
       // last, so the theme sees the plateau's light and the cliff's shadow as value, not as a warmer green
       const kind = water ? 1 : this.kind;
       const key = (((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) * 4 + kind;
