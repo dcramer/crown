@@ -12,6 +12,7 @@ import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } 
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
+import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, DRAKE_RIME, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -207,6 +208,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
+  rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
@@ -326,6 +328,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
+  const rb = f === 'rime' ? rimeBeast(k, team) : null;
+  if (rb) return outlined(k === 'wearer' ? rb : small(rb), team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
@@ -335,7 +340,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   }
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : BALLOON, team, true);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
@@ -383,7 +388,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // dragons are big beasts, but not three soldiers tall; their candy scales go dull (ash-bronze for
   // the Lionguard's wyvern, old-blood for the Tuskborn's)
   if (k === 'air') {
-    const ramp = f === 'crown' ? DRAKE_CROWN : f === 'wild' ? DRAKE_WILD : DRAKE_HORN;
+    const ramp = f === 'crown' ? DRAKE_CROWN : f === 'wild' ? DRAKE_WILD : f === 'rime' ? DRAKE_RIME : DRAKE_HORN;
     return outlined(small({ ...out, frames: out.frames.map((r) => r.map((p) => regrade(p, ramp))) }), team);
   }
   return outlined(out, team);

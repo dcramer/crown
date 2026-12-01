@@ -25,7 +25,7 @@ export function pixelPreview(container: HTMLElement) {
   const q = new URLSearchParams(location.search);
   const scale = Number(q.get('scale') ?? 3);
   const fq = q.get('f') ?? 'both';
-  const factions: Faction[] = fq === 'both' ? ['crown', 'horn'] : [fq as Faction];
+  const factions: Faction[] = fq === 'both' ? ['crown', 'horn'] : (fq.split(',') as Faction[]);
   const list = <T extends string>(v: string | null, all: T[]): T[] => (!v ? [] : v === 'all' ? all : (v.split(',') as T[]));
   const units = list(q.get('u'), ALL_UNITS);
   const blds = list(q.get('b'), ALL_BUILDINGS);

@@ -85,6 +85,10 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Rimebound chill (Rime.ts): stacks, until when they last, and Frozen solid until. */
+  chill = 0;
+  chillUntil = -1;
+  frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
   readonly bornAt: number;
@@ -154,6 +158,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
+    if (this.def.spells) return this.def.spells;
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -409,9 +414,15 @@ export class Unit extends Entity {
     // a woken tree goes back to sleep
     if (this.def.lifetime && this.game.time - this.bornAt > this.def.lifetime) return this.wither();
     this.tick++;
-    this.cooldown -= dt;
+    this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
+    // frozen solid: no step, no blow
+    if (this.frozenUntil > this.game.time) {
+      this.attackT = -1;
+      this.sync(dt);
+      return;
+    }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
 
     switch (this.order.type) {
@@ -1132,7 +1143,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * this.game.rime.moveMul(this) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
@@ -1266,6 +1277,7 @@ export class Unit extends Entity {
     const bm = (this.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     if (bm.opacity !== veil) bm.opacity = veil;
     if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
+    if ((this.frozenUntil > this.game.time ? 8 : this.chillUntil > this.game.time ? this.chill : 0) * dt > Math.random() && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'rime');
     if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
       this.aimPoint(tmp2);
       this.game.fx.rageMote(tmp2);
