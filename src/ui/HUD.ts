@@ -208,6 +208,10 @@ export class HUD {
     game.life.signal.addEventListener('abort', () => {
       setPauseHook(null);
       this.root.remove();
+      // the faction theme and frame art were set on <body>: take them back, or the title (and the
+      // next battle as another faction) inherit this one's colours
+      document.body.classList.remove(`theme-${faction}`);
+      for (const k of ['--panel-tex', '--hf-plate', '--hf-slot', '--hf-slot-hot', '--hf-crest']) document.body.style.removeProperty(k);
     });
     this.resize();
     input.onSelectionChange = () => {
