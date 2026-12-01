@@ -467,8 +467,9 @@ export class PixelTerrain {
         // instead of notching on the 16px grid
         let w = 0;
         if (nf & F.water) {
-          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
-            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
+          // (two scales of warp: at one small one a lake's shores still ran dead straight along its tiles)
+          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12 + (this.noise(this.noiseA, x * 0.09 + 911, y * 0.09) - 0.5) * 16)),
+            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12 + (this.noise(this.noiseB, x * 0.09, y * 0.09 + 911) - 0.5) * 16));
           // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
           w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
         }
@@ -488,7 +489,8 @@ export class PixelTerrain {
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
-          const dv = shore + (bayer(x, y) - 0.5) * 0.9;
+          // (dithered in 2px clusters: a 1px checker between bands read as a screen door at 3x)
+          const dv = shore + (bayer(x >> 1, y >> 1) - 0.5) * 0.9;
           let band = dv < 2.2 ? 1 : dv < 3.4 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
@@ -564,6 +566,8 @@ export class PixelTerrain {
           continue;
         }
         const e = 0.5 - w;
+        // the land just above the strand is wet and darker, fading back over a few pixels
+        if (e >= 0.2 && e < 0.3) this.shadowNext = e < 0.24 ? 0.45 : e < 0.27 ? 0.28 : 0.12;
         if (e < 0.2 && nf & F.dirt && this.sf(this.soft.dirt, x, y) > 0.42) {
           // a road runs on into the water as churned wet mud (a strip of sand across it cut it off)
           this.put(x, y, e < 0.08 ? DIRT[0] : hash2(x >> 1, y >> 1, 87) < 0.5 ? DIRT[0] : DIRT[1]);
