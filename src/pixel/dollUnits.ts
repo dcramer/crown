@@ -100,7 +100,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // over the whole limb at this size
   if (view === 'down') {
     d.put(arm, handF.x, handF.y, m, 3);
-    if (weapon) d.put(weapon, handF.x, handF.y, m, 3);
+    // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
+    if (weapon) d.put(weapon, handF.x - (s.weapon === bow && swing < 0 ? 2 : 0), handF.y, m, 3);
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
@@ -143,7 +144,8 @@ function shorter(p: Part, drop: number[], min: number): Part {
  */
 const shaftCache = new WeakMap<Part, Part>();
 function trimShaft(p: Part, n: number): Part {
-  if (p.rows.length < 10) return p;
+  // (never a bow: its stave rows are single pixels too, and trimmed to a stub it vanished at rest)
+  if (p.rows.length < 10 || p.rows.some((row) => row.includes('v'))) return p;
   let r = shaftCache.get(p);
   if (!r) {
     const bare = (row: string) => row.replace(/\./g, '').length === 1;
@@ -217,7 +219,7 @@ function longbow(pull: boolean, arrow: boolean, mirror = false): Part {
   return P(mirror ? 2 : 5, 8, ...rows);
 }
 /** Pale ash for bow staves: light enough to read as an arc against a dark archer. */
-export const ASH = [0x5e503e, 0x7e6c54, 0x9e8a6c, 0xbaa686];
+export const ASH = [0x6a5a42, 0x8e7a5a, 0xb09a76, 0xccb892];
 export const bow: [Part, Part, Part] = [longbow(false, false, true), longbow(true, true), longbow(false, false)];
 /** A tall staff topped with a 3-wide, 4-row `top`. */
 export const staff = (top: [string, string, string, string]): [Part, Part, Part] => [
@@ -350,7 +352,9 @@ export const MAGUS: FigureSpec = {
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.iron, c: R.cloth, g: R.gold },
+  // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
+  // leather vanished, and he read as a serf
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -364,9 +368,9 @@ export const SAPPER: FigureSpec = {
   arm: P(1, 4, 'bbb', 'bbb', '.bb', '.bb', '.ss'),
   // a powder keg held at the hip, lit fuse
   weapon: [
-    P(2, 6, '..t..', '..g..', '.ddd.', 'wwwww', 'ddddd', '.ddd.', '..s..'),
-    P(2, 6, '...t.', '..g..', '.ddd.', 'wwwww', 'ddddd', '.ddd.', '..s..'),
-    P(1, 2, '.ddd...', 'ddddd..', 'wdwdwgt', 'ddddd..', '.ddd...'),
+    P(2, 7, '..f..', '..f..', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
+    P(2, 7, '...f.', '..ff.', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
+    P(1, 2, '.vvv....', 'vvvvv...', 'wvwvwgff', 'vvvvv...', '.vvv....'),
   ],
 };
 
