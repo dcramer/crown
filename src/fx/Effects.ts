@@ -686,7 +686,17 @@ export class Effects {
   // --- ambient ------------------------------------------------------------
 
   dust(pos: THREE.Vector3, amount = 1) {
-    this.smoke.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.15, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.5, 0.5), vy: rand(0.3, 0.9), vz: rand(-0.5, 0.5), life: rand(0.7, 1.3), size: 0.5 * amount, sizeEnd: 1.6 * amount, r: 0.62, g: 0.53, b: 0.4, a: 0.3, drag: 1.5 });
+    // dry earth that rolls out low and wide. At a third of full strength the smoke dither kept one
+    // pixel in four, so hooves and charges kicked up nothing a still could see
+    this.smoke.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
+  }
+
+  /** Hooves, wheels or a charge's feet throwing dirt back from a runner: two low puffs behind it. */
+  kick(pos: THREE.Vector3, heading: number, amount = 1) {
+    const bx = -Math.sin(heading),
+      bz = -Math.cos(heading);
+    for (let i = 0; i < 2; i++)
+      this.smoke.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.5 });
   }
 
   steam(pos: THREE.Vector3) {
@@ -754,8 +764,9 @@ export class Effects {
   /** A short smoke streak behind cannonballs and boulders. */
   /** A 1px streak behind an arrow or spear, with now and then a fleck of the archer's colour. */
   streak(pos: THREE.Vector3, faction?: Faction) {
-    // a pale scratch two pixels wide that hangs for a few frames, so a volley shows as arcs in the air
-    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.22, size: 0.25, sizeEnd: 0.12, r: 0.9, g: 0.86, b: 0.76, a: 0.7 });
+    // a pale scratch two pixels wide that hangs most of a flight, so a volley shows as arcs in the air:
+    // an arrow is up for a fifth of a second, and a still of a battle caught almost none
+    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.4, size: 0.25, sizeEnd: 0.12, r: 0.9, g: 0.86, b: 0.76, a: 1.8 });
     if (faction && Math.random() < 0.5) {
       const c = SPARK[faction][1];
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: faction === 'horn' ? 0.5 : -0.3, life: 0.22, size: 0.12, sizeEnd: 0.05, r: c[0], g: c[1], b: c[2] });

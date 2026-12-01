@@ -110,17 +110,8 @@ export class HUD {
     private game: Game,
     private input: Input,
   ) {
-    const faction = game.players[game.localTeam].faction;
-    document.body.classList.add(`theme-${faction}`);
-    document.body.style.setProperty('--panel-tex', `url(${panelTexture(faction)})`);
-    // the one frame language (./hudArt.ts): a plate for boards, a slot for buttons and cells
-    for (const [k, v] of [
-      ['--hf-plate', plateFrame(faction)],
-      ['--hf-slot', slotFrame(faction)],
-      ['--hf-slot-hot', slotFrame(faction, true)],
-      ['--hf-crest', crest(faction)],
-    ])
-      document.body.style.setProperty(k, `url(${v})`);
+    this.watchedTeam = game.localTeam;
+    this.applyTheme(game.players[game.localTeam].faction);
     this.root = h('div', 'hud');
     document.body.appendChild(this.root);
     this.overlay = h('canvas', 'overlay');
@@ -218,7 +209,7 @@ export class HUD {
       this.root.remove();
       // the faction theme and frame art were set on <body>: take them back, or the title (and the
       // next battle as another faction) inherit this one's colours
-      document.body.classList.remove(`theme-${faction}`);
+      if (this.themed) document.body.classList.remove(`theme-${this.themed}`);
       for (const k of ['--panel-tex', '--hf-plate', '--hf-slot', '--hf-slot-hot', '--hf-crest']) document.body.style.removeProperty(k);
     });
     this.resize();
@@ -251,8 +242,53 @@ export class HUD {
   // ---------------------------------------------------------------------------
   // Commands
 
+  /** The side the panels speak for: the local one, or (spectating) the one being watched. */
   private get me() {
-    return this.game.players[this.game.localTeam];
+    return this.game.players[this.game.opts.spectate ? this.watchedTeam : this.game.localTeam];
+  }
+
+  private watchedTeam: Team = 0;
+  private themed: Faction | null = null;
+
+  /** The console's colours and frame language (./hudArt.ts: a plate for boards, a slot for buttons and cells). */
+  private applyTheme(f: Faction) {
+    if (f === this.themed) return;
+    const body = document.body;
+    if (this.themed) body.classList.remove(`theme-${this.themed}`);
+    this.themed = f;
+    body.classList.add(`theme-${f}`);
+    body.style.setProperty('--panel-tex', `url(${panelTexture(f)})`);
+    for (const [k, v] of [
+      ['--hf-plate', plateFrame(f)],
+      ['--hf-slot', slotFrame(f)],
+      ['--hf-slot-hot', slotFrame(f, true)],
+      ['--hf-crest', crest(f)],
+    ])
+      body.style.setProperty(k, `url(${v})`);
+  }
+
+  /** Spectating, the console follows the side on screen: the selection's owner, else whoever holds the nearest building. */
+  private watch() {
+    const g = this.game;
+    const sel = g.selection.find((e) => !e.dead && e.team !== NEUTRAL);
+    let team = sel ? (sel.team as Team) : this.watchedTeam;
+    if (!sel) {
+      const c = g.rig.focus;
+      let best = Infinity;
+      for (const p of g.players)
+        for (const b of p.buildings) {
+          if (b.dead) continue;
+          const dx = b.pos.x - c.x,
+            dz = b.pos.z - c.z,
+            d = dx * dx + dz * dz;
+          if (d < best) {
+            best = d;
+            team = p.team;
+          }
+        }
+    }
+    this.watchedTeam = team;
+    this.applyTheme(this.me.faction);
   }
 
   private buildCmds(): (Cmd | null)[] {
@@ -542,7 +578,8 @@ export class HUD {
   /** Idle command card: everything your town is producing right now. */
   private renderProduction() {
     const g = this.game;
-    const idle = !g.selection.some((e) => !e.dead);
+    // spectating, the observer board shows every side's work instead
+    const idle = !g.opts.spectate && !g.selection.some((e) => !e.dead);
     const allJobs = idle ? this.me.buildings.filter((b) => !b.dead && (b.queue.length || !b.built)) : [];
     // two rows fit the lower bar; the rest are summarised so the list never runs into the frame
     const jobs = allJobs.slice(0, 3);
@@ -559,7 +596,8 @@ export class HUD {
       .map((b) => {
         const q = b.queue[0];
         const f = b.faction;
-        const icon = !b.built ? cmdIcon('building', b.key, f, g.localTeam, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, g.localTeam, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, g.localTeam, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
+        const t = b.team as Side;
+        const icon = !b.built ? cmdIcon('building', b.key, f, t, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, t, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, t, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
         const p = !b.built ? b.progress : q.progress;
         const label = !b.built ? b.name : q.kind === 'unit' ? unitName(f, q.key as UnitKey, this.me.researched) : q.kind === 'upgrade' ? BUILDING_NAMES[f][q.key as BuildingKey] : RESEARCH_NAMES[f][q.key as ResearchKey];
         return `<div class="prod" data-id="${b.id}"><img src="${icon}"/><div><small>${label}${b.queue.length > 1 ? ` +${b.queue.length - 1}` : ''}</small><div class="bar prog-bar"><i style="width:${p * 100}%"></i></div></div></div>`;
@@ -627,16 +665,61 @@ export class HUD {
     if (roster && !roster.classList.contains('compact') && roster.scrollWidth > roster.clientWidth) roster.classList.add('compact');
   }
 
+  /**
+   * Spectating with nothing selected: every side on one board (SC2's observer strip): crest, gold,
+   * workers, army, supply, kills and what each is making now. The watched side's row is lit.
+   */
+  private renderObserver() {
+    const g = this.game;
+    const rows = g.players.map((p) => {
+      let workers = 0,
+        army = 0;
+      const kinds = new Map<string, { u: Unit; n: number }>();
+      for (const u of p.units) {
+        if (u.dead || u.hidden) continue;
+        if (u.isWorker) {
+          workers++;
+          continue;
+        }
+        if (u.key === 'tanker') continue;
+        army++;
+        const k = u.faction + u.key;
+        const e = kinds.get(k);
+        if (e) e.n++;
+        else kinds.set(k, { u, n: 1 });
+      }
+      const forces = [...kinds.values()].sort((a, b) => b.n - a.n);
+      const making = p.buildings.filter((b) => !b.dead && b.queue.length).slice(0, 5);
+      return { p, cells: [Math.floor(p.gold), workers, army, `${p.foodUsed}/${p.foodCap}`, p.stats.kills], making, forces };
+    });
+    const key = 'obs' + this.watchedTeam + rows.map((r) => r.cells.join(',') + r.p.defeated + r.making.map((b) => b.queue[0].key).join(',') + r.forces.map((f) => f.n).join(',')).join('|');
+    if (key === this.infoKey) return;
+    this.infoKey = key;
+    const head = ['', 'Gold', 'Workers', 'Army', 'Supply', 'Slain', 'Making', 'Forces'];
+    const icon = (b: Building) => {
+      const q = b.queue[0];
+      return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, b.faction)) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
+    };
+    this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => `<i>${h}</i>`).join('')}</span>${rows
+      .map(
+        ({ p, cells, making, forces }) =>
+          `<span class="obs-r${p.team === this.watchedTeam ? ' on' : ''}${p.defeated ? ' out' : ''}" style="--team:${TEAM_CSS[p.team]}"><i class="obs-who"><img src="${crest(p.faction)}"/>${FACTIONS[p.faction].short}</i>${cells.map((c) => `<b>${c}</b>`).join('')}<i class="obs-mk">${making.map((b) => `<img src="${icon(b)}"/>`).join('')}</i><i class="obs-mk">${forces.map(({ u, n }) => `<img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><small>${n}</small>`).join('')}</i></span>`,
+      )
+      .join('')}</div>`;
+  }
+
   private renderInfo() {
     const g = this.game;
     const sel = g.selection.filter((e) => !e.dead);
+    if (!sel.length && g.opts.spectate) return this.renderObserver();
     if (!sel.length) {
       const p = this.me;
       const workers = p.units.filter((u) => !u.dead && u.isWorker).length;
       const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'tanker').length;
       const blds = p.buildings.filter((b) => !b.dead).length;
       const tierName = ['', BUILDING_NAMES[p.faction].hall, BUILDING_NAMES[p.faction].keep, BUILDING_NAMES[p.faction].castle][p.tier()];
-      const key = `none${p.foodUsed}/${p.foodCap}${workers}${army}${blds}${p.units.length}`;
+      const seat = p.buildings.find((b) => !b.dead && b.built && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall'));
+      const key = `none${p.foodUsed}/${p.foodCap}${workers}${army}${blds}${p.units.length}:${seat?.id}:${p.stats.kills}/${p.stats.unitsLost}`;
       const m = Math.floor(g.time / 60),
         s = Math.floor(g.time % 60);
       const clock = `${m}:${String(s).padStart(2, '0')}`;
@@ -646,7 +729,8 @@ export class HUD {
         return;
       }
       this.infoKey = key;
-      this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction} crest"></div>
+      // the seat itself, alive in its frame, with the crest pinned to it; the bare crest once it falls
+      this.info.innerHTML = `<div class="info-empty">${seat ? `<div class="portrait seat" style="--team:${TEAM_CSS[p.team]}"><i class="emblem crest"></i></div>` : `<div class="emblem ${p.faction} crest"></div>`}
         <div class="ledger">${(
           [
             ['Seat', tierName],
@@ -654,6 +738,7 @@ export class HUD {
             ['Warriors', army],
             ['Buildings', blds],
             ['Supply', `${p.foodUsed} / ${p.foodCap}`],
+            ['Slain / lost', `${p.stats.kills} / ${p.stats.unitsLost}`],
           ] as [string, string | number][]
         )
           .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
@@ -665,6 +750,10 @@ export class HUD {
           const compact = kinds.length > 5;
           return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span><img src="${cmdIcon('unit', k, f, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`; }).join('')}</div>`;
         })()}</div>`;
+      if (seat) {
+        this.portrait.show(seat);
+        this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
+      }
       this.fitRoster();
       return;
     }
@@ -1470,6 +1559,7 @@ export class HUD {
     this.slowT -= dt;
     if (this.slowT <= 0) {
       this.slowT = 0.12;
+      if (this.game.opts.spectate) this.watch();
       this.renderInfo();
       this.renderCard();
       this.fitRoster();

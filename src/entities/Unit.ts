@@ -1487,14 +1487,14 @@ export class Unit extends Entity {
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.18;
-          g.fx.dust(this.pos, 0.6);
+          g.fx.kick(this.pos, this.heading);
         }
       } else if (this.attackFor && this.def.domain === 'land') {
         // a charge kicks up the ground (presentation only: the timer is the view's own)
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.35 + Math.random() * 0.2;
-          g.fx.dust(this.pos, 0.4);
+          g.fx.kick(this.pos, this.heading, 0.7);
         }
       }
     }
