@@ -158,3 +158,25 @@ export function powderCartFrames(team: number): MWFrames {
   }
   return { frames, w: 32, h: 32, ax: 16, ay: 29, sets: SETS.map((s) => ({ ...s })) };
 }
+
+/** The tribute wagon's sacks and coin, and what a camp wagon carries instead: a folded tent and ochre. */
+const CAMP_SWAP = new Map<number, number>([
+  [0x8a6a3c, 0x4c463a],
+  [0xb08850, 0x645c4c],
+  [0xd0ac70, 0x7c7260],
+  [0xe8c560, 0xb08848],
+]);
+
+/** A camp wagon: the ox cart loaded with a packed tent rather than tribute gold. */
+export function campWagonFrames(m: MWFrames): MWFrames {
+  const swap = (p: Pix) => {
+    const q = p.clone();
+    for (let i = 0; i < q.px.length; i++) {
+      const v = q.px[i];
+      const to = v ? CAMP_SWAP.get(v & 0xffffff) : undefined;
+      if (to !== undefined) q.px[i] = (v & ~0xffffff) | to;
+    }
+    return q;
+  };
+  return { ...m, frames: m.frames.map((r) => r.map(swap)) };
+}

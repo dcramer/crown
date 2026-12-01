@@ -14,7 +14,7 @@ import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } 
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
-import { powderCartFrames } from './companiesSiege';
+import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
@@ -345,7 +345,8 @@ const outlined = (m: MWFrames, team: number): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
-  if (k === 'wagon' || k === 'camp') return outlined(wagonFrames(team), team);
+  if (k === 'wagon') return outlined(wagonFrames(team), team);
+  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);
