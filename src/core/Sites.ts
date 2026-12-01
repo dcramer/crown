@@ -66,7 +66,7 @@ export class Sites {
   private tendPickups(step: number) {
     if (this.revealUntil > 0 && this.g.time > this.revealUntil) {
       this.revealUntil = -1;
-      if (!this.g.opts.spectate) this.g.fog.revealAll = false;
+      if (!this.g.opts.spectate) this.g.sight.revealAll = false;
     }
     for (const b of [...this.g.entities]) {
       if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
@@ -146,7 +146,7 @@ export class Sites {
       } else {
         text = "A seer's glass: the whole Vale is revealed for 30 seconds";
         if (team === this.g.localTeam && !this.g.opts.spectate) {
-          this.g.fog.revealAll = true;
+          this.g.sight.revealAll = true;
           this.revealUntil = this.g.time + 30;
         }
         this.g.revealed[team] = this.g.time + 30;

@@ -3,7 +3,7 @@
  * Smoke test for the production build. Serves `dist/` (run `npm run build` first) the way a
  * static host does, then drives headless Chromium through every entry point:
  *
- *   menu `/` · a game · spectate · the gallery · the war table (`) · `game.simulate(600)` ·
+ *   startup to the first frame (the title and a game) · menu `/` · a game · spectate · the gallery · the war table (`) · `game.simulate(600)` ·
  *   a two-game balance sim that must leave `window.simResults` · the determinism check
  *   (`/?determinism`, src/determinism.ts: a command-log replay and AI vs AI on one seed must hash
  *   the same every second).
@@ -19,7 +19,8 @@
  * Env: CHROME=<path> picks the browser (default: the local playwright cache if present, else
  * playwright's own Chromium, which CI installs). SMOKE_SIM_MAX=<minutes> caps each sim game
  * (default 40). SMOKE_SIM_GAMES=<n> (default 2). SMOKE_DETERMINISM_MIN=<minutes> per run (default 6, long enough for fights).
- * SMOKE_ONLY=<regex> runs only the checks whose names match.
+ * SMOKE_STARTUP_MS=<ms> caps the main thread's CPU time from navigation to the first drawn frame
+ * (default 8000). SMOKE_ONLY=<regex> runs only the checks whose names match.
  */
 import { chromium } from 'playwright-core';
 import { serveDist, browserPath, CHROME_ARGS } from './serve.mjs';
@@ -29,6 +30,7 @@ const urlArg = args.includes('--url') ? args[args.indexOf('--url') + 1] : null;
 const simMax = Number(process.env.SMOKE_SIM_MAX ?? 40);
 const simGames = Number(process.env.SMOKE_SIM_GAMES ?? 2);
 const detMin = Number(process.env.SMOKE_DETERMINISM_MIN ?? 6);
+const startupMs = Number(process.env.SMOKE_STARTUP_MS ?? 8000);
 const only = process.env.SMOKE_ONLY ? new RegExp(process.env.SMOKE_ONLY, 'i') : null;
 
 const served = urlArg ? null : await serveDist();
@@ -46,7 +48,7 @@ const failures = [];
 const t0 = Date.now();
 
 /** Open a page and collect everything that counts as breakage while `fn` drives it. */
-async function check(name, path, fn, timeout = 90_000) {
+async function check(name, path, fn, timeout = 90_000, before = null) {
   if (only && !only.test(name)) return;
   const start = Date.now();
   const page = await browser.newPage({
@@ -74,6 +76,7 @@ async function check(name, path, fn, timeout = 90_000) {
   page.setDefaultTimeout(timeout);
   let detail = '';
   try {
+    await before?.(page);
     await page.goto(base + path, { waitUntil: 'load' });
     detail = (await Promise.race([fn(page), broken])) ?? '';
     await page.waitForTimeout(300); // let any trailing async error land
@@ -99,9 +102,54 @@ const frames = (page, n = 10) =>
     requestAnimationFrame(f);
   }), n);
 
+/**
+ * Startup to the first frame. The gate is the page's main-thread CPU time from navigation to its
+ * first WebGL draw (a game's, for a game), read from a Chrome trace: wall time swings with whatever
+ * else the machine runs, CPU time much less. AGENTS.md budgets about 3 s of wall time.
+ */
+const firstDraw = () => {
+  const hook = (P) => {
+    for (const f of ['drawArrays', 'drawElements']) {
+      const o = P[f];
+      P[f] = function (...a) {
+        if (!window.__firstFrame && (!location.search.includes('play') || window.game)) {
+          window.__firstFrame = performance.now();
+          console.timeStamp('smoke-first-frame');
+        }
+        return o.apply(this, a);
+      };
+    }
+  };
+  hook(WebGL2RenderingContext.prototype);
+  hook(WebGLRenderingContext.prototype);
+};
+async function startup(name, path) {
+  await check(name, path, async (page) => {
+    let trace;
+    try {
+      await page.waitForFunction(() => window.__firstFrame);
+    } finally {
+      trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+    }
+    const wall = await page.evaluate(() => window.__firstFrame);
+    const mark = trace.find((e) => e.name === 'TimeStamp' && e.args?.data?.message === 'smoke-first-frame');
+    const main = trace.find((e) => e.name === 'thread_name' && e.args.name === 'CrRendererMain' && e.pid === mark.pid);
+    let cpu = 0;
+    for (const e of trace) if (e.pid === mark.pid && e.tid === main.tid && e.name === 'RunTask' && e.ph === 'X' && e.ts <= mark.ts) cpu += (e.tdur ?? 0) / 1000;
+    const line = `first frame at ${(wall / 1000).toFixed(1)}s wall, ${(cpu / 1000).toFixed(1)}s main-thread CPU (cap ${(startupMs / 1000).toFixed(1)}s)`;
+    if (cpu > startupMs) throw new Error(`slow startup: ${line}`);
+    return line;
+  }, 90_000, async (page) => {
+    await page.addInitScript(firstDraw);
+    await browser.startTracing(page, { categories: ['toplevel', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] });
+  });
+}
+await startup('startup: title', '/');
+await startup('startup: game', '/?play=1&f=crown&e=horn&d=normal');
+
 await check('menu', '/', async (page) => {
-  await page.waitForSelector('.title [data-m=skirmish]');
-  await page.waitForSelector('.fe-sk .fe-fac img', { state: 'attached' });
+  await page.waitForSelector('.title .start');
+  await page.waitForSelector('.fe-map canvas', { state: 'attached' });
   await frames(page);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;

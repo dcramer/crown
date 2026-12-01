@@ -1,6 +1,6 @@
 import '@fontsource/cinzel/600.css';
 import { installUiSounds, showLoading } from './ui/dialogs';
-import { mountTitle } from './ui/title';
+import { mountTitle, type RoomPreset } from './ui/title';
 import { clearLayers, pushLayer } from './ui/layer';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -18,6 +18,10 @@ import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
 import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
+import { loadMW } from './pixel/mw';
+import { bakeGlyphs } from './ui/icons';
+import { keepReplay, Playback } from './replay/log';
+import { get as getReplay, type Stored } from './replay/store';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -28,7 +32,9 @@ const params = new URLSearchParams(location.search);
 // The query string still names the screen (`?play=…`, `?room=…`), so a refresh or a shared link
 // lands in the same place, and the test tools enter through it.
 
-type Screen = { to: 'title' } | { to: 'play'; opts: GameOptions; session?: NetSession } | { to: 'room'; code: string };
+/** `replay`: watch a kept replay (src/replay/) from frame `at`. */
+type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number } };
+type Screen = { to: 'title' } | Play | { to: 'room'; code: string; preset?: RoomPreset };
 type Unmount = () => void;
 
 let unmount: Unmount = () => {};
@@ -41,8 +47,9 @@ function urlFor(s: Screen) {
   if (s.to === 'title') return location.pathname;
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
+  if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${o.tutorial ? '&tutorial=1' : ''}${keep}`;
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
 async function show(next: Screen) {
@@ -56,7 +63,7 @@ async function show(next: Screen) {
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code) : await mountPlay(next.opts, next.session, my);
+    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next, my);
   } catch (e) {
     console.error(e);
     return showBroken(e);
@@ -82,7 +89,7 @@ shell.toTitle = () => void show({ to: 'title' });
 const title = () =>
   mountTitle(app, {
     play: (opts) => void show({ to: 'play', opts }),
-    room: (code) => void show({ to: 'room', code }),
+    room: (code, preset) => void show({ to: 'room', code, preset }),
     started: (game) => {
       installUiSounds(() => game.sound);
       unlockSound(game);
@@ -90,8 +97,15 @@ const title = () =>
   });
 // the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
 shell.again = () => void show(last.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' });
+/** A kept replay by id, or the title when it's gone. */
+async function watch(id: number, at = 0) {
+  const rec = await getReplay(id).catch(() => undefined);
+  void show(rec ? { to: 'play', opts: rec.opts, replay: { rec, at } } : { to: 'title' });
+}
+shell.watch = (id, at = 0) => void watch(id, at);
 
-async function mountPlay(opts: GameOptions, session: NetSession | undefined, my: number): Promise<Unmount> {
+async function mountPlay(screen: Play, my: number): Promise<Unmount> {
+  const { opts, session, replay } = screen;
   // the card paints before the (blocking) generation starts
   const card = showLoading();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -99,36 +113,48 @@ async function mountPlay(opts: GameOptions, session: NetSession | undefined, my:
     card.done();
     return () => session?.close();
   }
-  const game = new Game(app, opts);
+  const game = new Game(app, replay ? { ...opts, replay: true } : opts);
   session?.attach(game);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
   hud.warTable = table;
+  // a replay re-runs its commands from the seed, without drawing, up to where it's watched from
+  const pb = replay ? new Playback(game, replay.rec.log) : null;
+  if (pb && replay) {
+    const to = Math.min(replay.at, replay.rec.frames);
+    const bar = [...document.querySelectorAll<HTMLElement>('.loading-card .bar i')].pop();
+    if (bar) bar.style.animation = 'none';
+    if (!(await pb.catchUp(to, (f) => bar && (bar.style.width = `${(100 * f) / Math.max(1, to)}%`), () => my !== token))) return () => (card.done(), game.dispose());
+  }
+  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } })) : null;
+  // every match is kept as a replay
+  const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
   const bot = params.has('bot') ? new ScriptBot(game.localTeam, game.localTeam + 1) : null;
   game.run((dt) => {
     table.update(dt);
     bot?.update(game, (c) => game.issue(c));
+    kept?.update();
   });
   const banner = session ? netBanner(session) : null;
   installUiSounds(() => game.sound);
   setTimeout(() => card.done(), 300);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
-  // a guided first game, or one-time tips in an ordinary one
-  void import('./ui/Tutorial').then((m) => {
-    if (game.life.signal.aborted) return;
-    if (opts.tutorial) m.startTutorial(game, input, table);
-    else m.startTips(game);
+  // one-time tips: the game's onboarding (not while watching a replay)
+  void import('./ui/Tips').then((m) => {
+    if (!game.life.signal.aborted && !replay) m.startTips(game);
   });
   return () => {
     card.done();
+    kept?.finish();
+    viewer?.();
     banner?.remove();
     session?.close();
     game.dispose();
-    for (const k of ['game', 'input', 'hud', 'table', 'tutorial', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
+    for (const k of ['game', 'input', 'hud', 'table', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
   };
 }
 
@@ -171,11 +197,26 @@ function netBanner(session: NetSession) {
   return el;
 }
 
-/** `/?room=<CODE>`: the lobby, then the networked match. */
-function mountRoom(code: string): Unmount {
+/** `/?room=<CODE>`: the lobby, then the networked match. A `preset` (the home screen's seats) is laid out once this machine hosts. */
+function mountRoom(code: string, preset?: RoomPreset): Unmount {
   const t = params.get('net') === 'bc' ? new BroadcastTransport(code) : new WebRtcTransport(code);
   const session = new NetSession(t, code, { name: playerName(), faction: (localStorage.getItem('crown.faction') as Faction) ?? 'crown' });
   const lobby = new Lobby(session, () => shell.toTitle());
+  if (preset) {
+    const render = session.onLobby;
+    session.onLobby = (s) => {
+      if (preset && s.isHost && s.slots.length) {
+        const p = preset;
+        preset = undefined;
+        session.pick(p.me);
+        p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
+        // the layout the home screen showed is the one the room plays
+        if (p.layout) session.setLayout(p.layout);
+        return;
+      }
+      render(s);
+    };
+  }
   Object.assign(window, { net: session });
   /** Set when the session moves on to the battle, which then owns it. */
   let handedOff = false;
@@ -190,7 +231,8 @@ function mountRoom(code: string): Unmount {
       // computer seats run on every machine alike (lockstep)
       ai: s.seats.map((x) => x.ai ?? null),
       difficulty: 'normal',
-      spectate: false,
+      // a watcher sees everything and commands nothing
+      spectate: session.observer,
       online: true,
       seed: s.seed,
       layout: s.layout,
@@ -207,12 +249,15 @@ function mountRoom(code: string): Unmount {
   };
 }
 
-const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
+// the sprite sheets, then the glyphs baked from them (both modules are in the main chunk: Game and the HUD use them)
+const ready = loadMW().then(bakeGlyphs);
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
 } else if (params.has('room')) {
   const code = params.get('room')!.toUpperCase();
   void show(ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' });
+} else if (params.has('replay')) {
+  void watch(Number(params.get('replay')), Number(params.get('at')) || 0);
 } else if (params.has('determinism')) {
   ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {
@@ -221,7 +266,7 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), tutorial: params.has('tutorial') } } : { to: 'title' });
+  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate') } } : { to: 'title' });
 } else {
   void show({ to: 'title' });
 }

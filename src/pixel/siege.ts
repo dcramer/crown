@@ -169,11 +169,13 @@ function side(st: Style, wheel: number, arm: number): Doll {
     for (const x of [9, 17, 24]) f.fill(x, 22, 1, 3, 'i');
   }
   if (!wreck) {
-    f.fill(18, 13, 2, 9, 'd');
-    f.line(26, 21, 21, 15, 'd', 2);
+    // the Tuskborn engine squats low on a short post, the Lionguard's stands tall: two outlines, not
+    // one frame in two palettes
+    if (H) f.fill(18, 16, 2, 6, 'd').line(26, 21, 21, 18, 'd', 2);
+    else f.fill(18, 13, 2, 9, 'd').line(26, 21, 21, 15, 'd', 2);
     if (H) {
-      f.stamp(17, 10, ['.ee.', 'eEEe', 'eEEe', '.ee.']);
-      f.fill(18, 16, 2, 1, 'b').fill(18, 19, 2, 1, 'b');
+      f.stamp(17, 13, ['.ee.', 'eEEe', 'eEEe', '.ee.']);
+      f.fill(18, 19, 2, 1, 'b');
     } else {
       f.stamp(17, 10, ['iiii', 'bddi', 'bddi', 'iiii']);
       f.fill(18, 17, 2, 1, 'i');
@@ -199,7 +201,10 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // near wheels
   const w = new Sketch();
   w.stamp(5, 23, W[wheel]);
-  w.stamp(20, wreck ? 24 : 23, W[1 - wheel]);
+  // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
+  // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
+  if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+  else w.stamp(20, 23, W[1 - wheel]);
   d.put(w.part(), 0, 0, m, 5);
   return d;
 }
@@ -282,7 +287,7 @@ function front(st: Style, wheel: number, arm: number): Doll {
   // the team panel across the front of the frame (see `side`)
   if (!wreck) fr.fill(10, 16, 12, 2, 't');
   if (H) {
-    fr.stamp(4, 16, ['n..', 'n..', 'nn.', '.nn', '..n']).stamp(25, 16, ['..n', '..n', '.nn', 'nn.', 'n..']);
+    // (the skull alone: tusks either side as well made the engine head-on read as a throne)
     fr.stamp(13, 20, SKULL);
   }
   if (!wreck) banner(fr, H, 20, 0, false);
@@ -355,9 +360,12 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         else if (s.action === 'walk') row.push(fx(draw(kind, view, i % 2, 0)));
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 2][i])));
         else {
-          const body = fx(draw(kind, view, 0, i === 0 ? 0 : 3));
+          // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a
+          // dark arch under the flames that read as nothing
+          const body = fx(i === 0 ? draw(kind, view, 0, 0) : draw(kind, 'side', 0, 3));
           // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
-          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.85 : 0.6));
+          // the wreck stays scorched timber, not a black hole (at 0.6, through the grade, it went solid black)
+          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
         }
       }
     frames.push(row);

@@ -62,7 +62,8 @@ export const SEEDTENDER: FigureSpec = {
 
 export const BRIARKIN: FigureSpec = {
   // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
-  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
+  // a bark helm, not the leaf hood every Thornwild role shared: each role its own colour at the head
+  mats: { h: BARK, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
   head: {
     down: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
     up: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
@@ -76,6 +77,12 @@ export const BRIARKIN: FigureSpec = {
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
   weapon: club,
+  // a broad woven-bark shield with a moss boss and bone thorns at the rim: club and hood alone left
+  // him the archer's and the tender's outline
+  shield: {
+    front: P(3, 0, 'n.hh.n', 'hhhhhh', 'hhiihh', 'hhiihh', 'nhhhhn', '.hhhh.'),
+    side: P(1, 0, 'nh', 'hi', 'hi', 'hh', '.h'),
+  },
 };
 
 export const THORN_ARCHER: FigureSpec = {
@@ -83,8 +90,9 @@ export const THORN_ARCHER: FigureSpec = {
   mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone },
   head: {
     // a tall peaked hood: the archer's head line, apart from the Briarkin's thorns and the Druid's antlers
-    down: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
-    up: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    // (pale fletchings over the right shoulder: the quiver, so the archer reads with the bow at rest)
+    down: P(3, 6, '..h..n', '..hhnn', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
+    up: P(3, 6, 'n.h...', 'nnhh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
@@ -100,9 +108,10 @@ export const DRUID: FigureSpec = {
   mats: { h: LEAF, t: R.team, g: R.gold, s: FEY, d: R.wood, e: WISPR, n: R.bone, b: BARK },
   head: {
     // an antlered hood over a pale, bearded face
-    down: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
-    up: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '.n....n.', '..n..n..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
+    // (branched tines, two pixels apart: single-pixel antlers vanished at three-quarters)
+    down: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 6, 'n.n.n.n.', '.nn.nn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -136,7 +145,8 @@ export const GREEN_WARDEN: FigureSpec = {
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: MOSSY, n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF },
+  // a fungal mauve hood to match its spore-pod
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),

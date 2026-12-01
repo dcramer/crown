@@ -53,6 +53,9 @@ const OWNER: [RegExp, LoreOwner][] = [
   [/lionguard/i, 'crown'],
   [/tuskborn/i, 'horn'],
   [/thornwild/i, 'wild'],
+  [/wellwrought/i, 'well'],
+  [/rimebound/i, 'rime'],
+  [/free compan/i, 'coin'],
 ];
 
 /** Flavour by table and owner: `flavour.unit.crown.cavalry`, `flavour.unit.crown['cavalry+paladin']`. */

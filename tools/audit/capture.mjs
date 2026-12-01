@@ -80,7 +80,7 @@ for (const [name, path] of galleries) {
 
 if (want('menu')) {
   const p = await page('/');
-  await p.waitForSelector('.title [data-m=skirmish]', { timeout: 60000 });
+  await p.waitForSelector('.title .start', { timeout: 60000 });
   await p.waitForTimeout(2500);
   await shot(p, 'menu');
   await p.close();

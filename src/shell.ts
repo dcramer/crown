@@ -9,4 +9,8 @@ export const shell = {
     location.href = location.pathname;
   },
   again: () => location.reload(),
+  /** Watch the kept replay `id` (src/replay/), from `frame`. */
+  watch: (id: number, frame = 0) => {
+    location.href = `${location.pathname}?replay=${id}${frame ? `&at=${frame}` : ''}`;
+  },
 };

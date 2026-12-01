@@ -167,15 +167,59 @@ const CAMP_SWAP = new Map<number, number>([
   [0xe8c560, 0xb08848],
 ]);
 
-/** A camp wagon: the ox cart loaded with a packed tent rather than tribute gold. */
+/** Folded tent canvas and the pennant left standing on a packed camp. */
+const ROOF = [0x4c463a, 0x645c4c, 0x7c7260, 0x928874];
+const BRASS = [0x7e6030, 0xa08040];
+
+/**
+ * A camp wagon: the ox cart with a packed building on it instead of tribute gold. The building's roof
+ * still shows, folded flat on top of the load, and its pennant still flies (docs/PARODY.md: a building
+ * folded onto wheels).
+ */
 export function campWagonFrames(m: MWFrames): MWFrames {
   const swap = (p: Pix) => {
     const q = p.clone();
+    let x0 = 99,
+      x1 = -1,
+      y0 = 99;
     for (let i = 0; i < q.px.length; i++) {
       const v = q.px[i];
       const to = v ? CAMP_SWAP.get(v & 0xffffff) : undefined;
-      if (to !== undefined) q.px[i] = (v & ~0xffffff) | to;
+      if (to === undefined) continue;
+      q.px[i] = (v & ~0xffffff) | to;
+      const x = i % q.w,
+        y = Math.floor(i / q.w);
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
     }
+    // nothing of the load shows from here (a facing where the ox hides it): leave the cart as it is
+    if (x1 < 0 || y0 < 4) return q;
+    // the folded roof: a flat slab of canvas over the load, lit along its top, its ridge seam showing
+    const l = Math.max(1, x0 - 1),
+      r = Math.min(q.w - 2, x1 + 1),
+      top = y0 - 3;
+    for (let x = l; x <= r; x++) {
+      q.set(x, top, ROOF[3]);
+      q.set(x, top + 1, (x - l) % 4 === 1 ? ROOF[0] : ROOF[2]);
+      q.set(x, top + 2, ROOF[1]);
+    }
+    for (let x = l - 1; x <= r + 1; x++) {
+      q.set(x, top - 1, INK);
+      if (!q.has(x, top + 3)) q.set(x, top + 3, INK);
+    }
+    for (let y = top; y <= top + 2; y++) {
+      q.set(l - 1, y, INK);
+      q.set(r + 1, y, INK);
+    }
+    // and its pennant, still flying
+    // (a shorter pole where the frame's top would clip the flag)
+    const px = l + 1,
+      fy = Math.max(1, top - 7);
+    for (let y = fy; y < top - 1; y++) q.set(px, y, WOOD[1]);
+    q.set(px, fy - 1, BRASS[1]);
+    for (let i = 1; i <= 3; i++) q.set(px + i, fy, BRASS[1]);
+    for (let i = 1; i <= 2; i++) q.set(px + i, fy + 1, BRASS[0]);
     return q;
   };
   return { ...m, frames: m.frames.map((r) => r.map(swap)) };

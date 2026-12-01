@@ -72,6 +72,16 @@ Mobile raiders and mercenaries (`DESIGN-v2`).
   unlimber, fire and limber up again. A company that is made to stand and fight a real army at the
   wrong time is a company that is about to be dissolved.
 
+### Field notes
+
+*The Paymaster's ledger, page one.*
+
+- Camp Hands, three. A Claim on the nearest vein (pays less; the tallyman agrees).
+- Muster Post. Sellswords, cheap.
+- Outriders: find a lair, find a wagon, find anything that pays.
+- Pack the camp before they find it.
+- Item: Nell. Item: more Nell.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |
@@ -192,7 +202,7 @@ a mother or a forest.
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **A chartered society of monster-hunters.** Organised hunters with ranks, contracts and politics: ours are lairbreakers under Orm's charter, audited by his tallymen.
 - **Monster cores and loot that make you stronger.** Bounty paid on **heartstones**; **pennyweight** essences from lair-runts; relics from the bottom of a lair's **fold**.

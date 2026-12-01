@@ -1,40 +1,73 @@
 /**
- * The front end: the main menu over the live battle, and the skirmish and multiplayer setups that
- * open from it. All of its pixel art shares one scale (`--px`) with the battle behind, chosen so the
- * screen is about 640×360 art pixels: 3× at 1080p, 2× at 720p.
+ * The home screen is the match setup, as an RTS lobby is: the live battle behind; your people (banner,
+ * motto, how they fight) and the small entries (watch, codex, settings, about) at the left; and the war
+ * council. The map owns the seats, as in SC2 or AoE2: pick a map (and, where it holds a range, how many
+ * seats it has) and that many seats appear, each you, the computer at a difficulty, open for a friend,
+ * or closed, with their people and their team. Start; or, with an open seat, "Open the Room", which
+ * carries the seats into the online room (src/ui/Lobby.ts) for friends to fill.
  *
- * Keys: arrows move through the menu and Enter picks; in the setups, up and down change rows, left
- * and right change the choice, Enter begins and Esc goes back (the setups are layers, src/ui/layer.ts).
+ * A map is generated for the sides that play, so a closed seat leaves the map a side smaller, and the
+ * map's least number must still sit.
+ *
+ * Scale: lengths and type follow `--u` (the screen as 640×360 units, so text stays crisp at any size);
+ * the HUD's frames show 1:1 (src/ui/hudArt.ts draws them fine), and the menu's own pixel art (banners,
+ * crest, wordmark) at whole pixels, `--px`, finer than the battle's own.
+ *
+ * Keys: up and down walk the controls, left and right change the one in hand, Enter starts.
  */
 import type { Game, GameOptions } from '../core/Game';
-import type { Building } from '../entities/Building';
-import { ALL_FACTIONS, FACTIONS, isSeat, type Faction } from '../core/defs';
+import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
 import { ROOM_RE } from '../net/signal-protocol';
+import { TEAM_BASE, type SlotChange } from '../net/session';
 import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
-import { TEAM_RAMPS } from '../pixel/palette';
-import { WORLD } from '../world/GameMap';
+import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
+import { mapLayout } from '../world/GameMap';
+import { MAPS, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
-import { layersOpen, pushLayer } from './layer';
+import { layersOpen } from './layer';
 import { paintVellum } from './WarTable';
-import { BANNER, FIELD, banner, corner, crest, pip, rule, seatShield, toCanvas } from './heraldry';
-import { BIAS, matchup, titleBattle } from './titleBattle';
+import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
+import { plateFrame, slotFrame } from './hudArt';
+import { titleBattle } from './titleBattle';
+
+type Diff = GameOptions['difficulty'];
+/** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
+type Who = 'you' | Diff | 'open' | 'closed';
+type Pick = Faction | 'any';
+interface Seat {
+  who: Who;
+  f: Pick;
+  /** 0 on their own, else a team number. */
+  team: number;
+}
+interface Setup {
+  map: MapInfo['id'];
+  /** How many play (within the map's range). */
+  n: number;
+  seats: Seat[];
+}
+/** What the room needs to set itself up as this screen was: this player's choice, then each other slot. */
+export interface RoomPreset {
+  me: { faction: Faction; alliance: number };
+  slots: SlotChange[];
+  /** The layout this screen showed (its Reroll), which the room then plays. */
+  layout?: number;
+}
 
 export interface TitleHooks {
   play(opts: GameOptions): void;
-  room(code: string): void;
+  room(code: string, preset?: RoomPreset): void;
   /** The backdrop's game is up (sound hooks). */
   started(game: Game): void;
 }
 
-type Foe = Faction | 'any';
-type Diff = GameOptions['difficulty'];
-interface Choice {
-  f: Faction;
-  e: Foe;
-  d: Diff;
-}
+const SEATS = Math.max(...MAPS.map((m) => m.max));
+const TEAMS = 4;
+const AI: Diff[] = ['easy', 'normal', 'hard'];
+const WHO: Who[] = [...AI, 'open', 'closed'];
+const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
 
 const PLAY: Record<Faction, string> = {
   crown: 'Knights, longbowmen and magi. Builds in stone; strongest by day.',
@@ -45,277 +78,332 @@ const PLAY: Record<Faction, string> = {
   coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
 };
 
-const ENTRIES: { m: string; label: string; hint: string; minor?: boolean }[] = [
-  { m: 'skirmish', label: 'Skirmish', hint: 'Battle the computer for the Sundered Vale' },
-  { m: 'multiplayer', label: 'Multiplayer', hint: 'Host a battle online, or join one with its code' },
-  { m: 'tutorial', label: 'Tutorial', hint: 'Learn the war in a short guided battle' },
+const MORE: { m: string; label: string; hint: string }[] = [
   { m: 'watch', label: 'Watch a Battle', hint: 'Two computer generals fight it out while you watch' },
-  { m: 'codex', label: 'Codex', hint: 'Every people, unit, building and spell, and the lore of the Vale', minor: true },
-  { m: 'settings', label: 'Settings', hint: 'Sound and camera', minor: true },
-  { m: 'about', label: 'About', hint: 'Credits and build', minor: true },
+  { m: 'replays', label: 'Replays', hint: 'Watch your past battles again' },
+  { m: 'codex', label: 'Codex', hint: 'Every people, unit, building and spell, and the lore of the Vale' },
+  { m: 'settings', label: 'Settings', hint: 'Sound and camera' },
+  { m: 'about', label: 'About', hint: 'Credits and build' },
 ];
 
 const url = (p: Pix) => toCanvas(p).toDataURL();
-/** A copy mirrored left-right and/or top-bottom (frame corners from the one drawing). */
-function flip(p: Pix, fx: boolean, fy: boolean) {
-  const q = new Pix(p.w, p.h);
-  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) q.px[y * p.w + x] = p.px[(fy ? p.h - 1 - y : y) * p.w + (fx ? p.w - 1 - x : x)];
-  return q;
-}
-/** The art, drawn once per page. */
+/** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts). */
 type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
 let art: Art | null = null;
-function getArt(): Art {
+/** The council's art as CSS variables and images (the online room, src/ui/Lobby.ts, wears it too). */
+export function getArt(): Art {
   if (art) return art;
-  const c = corner();
   const vars = [
-    ['--c-tl', c],
-    ['--c-tr', flip(c, true, false)],
-    ['--c-bl', flip(c, false, true)],
-    ['--c-br', flip(c, true, true)],
-    ['--pip', pip()],
+    ['--fe-plate', plateFrame('crown')],
+    ['--fe-slot', slotFrame('crown')],
+    ['--fe-slot-hot', slotFrame('crown', true)],
+    ['--fe-tile', url(panelTile())],
+    ['--pip', url(pip())],
   ]
-    .map(([k, p]) => `${k}:url(${url(p as Pix)})`)
+    .map(([k, u]) => `${k}:url(${u})`)
     .join(';');
   const banners = Object.fromEntries(ALL_FACTIONS.map((f) => [f, url(banner(f))])) as Record<Faction, string>;
   art = { vars, banners, crest: url(crest()), rule: url(rule()) };
   return art;
 }
 
-/** Art pixels per screen pixel: as large as fits a 640×360 art screen, 1–4. */
-const pxScale = () => Math.max(1, Math.min(4, Math.floor(innerWidth / 640), Math.floor(innerHeight / 360)));
+/** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
+export function scales() {
+  const u = Math.min(innerWidth / 640, innerHeight / 360);
+  return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
+}
 
-function loadChoice(): Choice {
+const mapById = (id: string) => MAPS.find((m) => m.id === id) ?? MAPS[0];
+function loadSetup(): Setup {
+  const seat = (i: number): Seat => ({ who: i ? 'normal' : 'you', f: i ? 'any' : 'crown', team: 0 });
+  const fresh: Setup = { map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)) };
   try {
-    const c = JSON.parse(localStorage.getItem('crown.skirmish') ?? '') as Partial<Choice>;
-    return {
-      f: ALL_FACTIONS.includes(c.f as Faction) ? (c.f as Faction) : 'crown',
-      e: c.e === 'any' || ALL_FACTIONS.includes(c.e as Faction) ? (c.e as Foe) : 'any',
-      d: c.d === 'easy' || c.d === 'hard' ? c.d : 'normal',
-    };
+    const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Setup;
+    const map = mapById(s.map);
+    if (!Array.isArray(s.seats) || s.seats.length !== SEATS) return fresh;
+    const seats = s.seats.map((x, i) => ({
+      who: i === 0 ? 'you' : WHO.includes(x.who) ? x.who : 'normal',
+      f: x.f === 'any' || ALL_FACTIONS.includes(x.f as Faction) ? x.f : 'any',
+      team: x.team >= 0 && x.team <= TEAMS ? x.team : 0,
+    }));
+    return { map: map.id, n: Math.max(map.min, Math.min(map.max, s.n | 0)), seats };
   } catch {
-    return { f: 'crown', e: 'any', d: 'normal' };
+    return fresh;
   }
 }
 
-/** The battle a choice makes: a named foe, or one of the other peoples at random. */
-function battle(c: Choice, spectate: boolean): GameOptions {
-  const others = ALL_FACTIONS.filter((f) => f !== c.f);
-  const enemyFaction = c.e !== 'any' ? c.e : others[Math.floor(Math.random() * others.length)];
-  return { faction: c.f, enemyFaction, difficulty: c.d, spectate };
-}
+const isAI = (w: Who): w is Diff => (AI as string[]).includes(w);
+const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+const cycle = <T>(a: readonly T[], v: T, d: number) => a[(a.indexOf(v) + d + a.length) % a.length];
 
 export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
-  // the in-game chrome themes the page by the last people played; the title is everyone's
-  document.body.classList.remove(...ALL_FACTIONS.map((f) => `theme-${f}`));
-  const bt = titleBattle(app, pxScale());
-  const game = bt.game;
+  const game = titleBattle(app);
   hooks.started(game);
   const A = getArt();
-  const choice = loadChoice();
-  const save = () => localStorage.setItem('crown.skirmish', JSON.stringify(choice));
+  const setup = loadSetup();
+  const seats = setup.seats;
+  let layout = 1 + Math.floor(Math.random() * 9999);
 
   const el = document.createElement('div');
   el.className = 'title fe';
-  el.dataset.view = 'main';
   el.style.cssText = A.vars;
-  const fresh = !localStorage.getItem('crown.tutorial');
   el.innerHTML = `
     <div class="fe-shade"></div>
-    <nav class="fe-main">
+    <aside class="fe-side">
       <header class="fe-brand">
         <img class="fe-crest" src="${A.crest}" alt=""/>
-        <h1 class="logo" data-t="Crown">Crown</h1>
+        <h1 class="logo"><img class="fe-word" alt="Crown"/></h1>
         <img class="fe-rule" src="${A.rule}" alt=""/>
         <div class="tagline">The War for the Sundered Vale</div>
       </header>
-      <div class="fe-list">
-        ${ENTRIES.map(
-          (e) =>
-            `<button class="${e.minor ? 'minor' : ''}${e.m === 'tutorial' ? ` tutorial-btn${fresh ? ' fresh' : ''}` : ''}" data-m="${e.m}" data-hint="${e.hint}">${e.label}${e.m === 'tutorial' && fresh ? '<span class="fe-new">Start here</span>' : ''}</button>`,
-        ).join('')}
+      <section class="fe-people">
+        <img class="fe-banner" alt=""/>
+        <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p></div>
+      </section>
+      <nav class="fe-more">${MORE.map((e) => `<button data-m="${e.m}" title="${e.hint}">${e.label}</button>`).join('')}</nav>
+    </aside>
+    <main class="fe-board">
+      <header class="fe-head"><h2>War Council</h2><span class="fe-status"></span></header>
+      <div class="fe-body">
+        <div class="fe-left">
+          <div class="fe-grid fe-mapsel"><span class="lbl">Map</span>${cycler('map', 'The map')}<span class="lbl">Players</span>${cycler('n', 'How many play')}</div>
+          <div class="fe-well">
+            <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
+            ${Array.from({ length: SEATS }, (_, i) => `<div class="fe-grid fe-seat" data-i="${i}"><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
+          </div>
+          <div class="fe-notes"><p class="fe-cap"></p><div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div></div>
+        </div>
+        <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
       </div>
-      <p class="fe-hint"></p>
-      <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd> choose <kbd>Enter</kbd> select</div>
-    </nav>
-    <div class="fe-live"><i></i>${matchup(bt.sides)}, at war behind the menu</div>
-    <div class="build-tag">${buildTag}</div>
-    ${skirmishHtml(A)}
-    ${mpHtml()}`;
+      <footer class="fe-foot">
+        <span class="lbl">Join a room</span><input class="mp-code" maxlength="12" placeholder="Code" spellcheck="false" aria-label="Room code"/><button class="sec mp-join">Join</button>
+        <button class="go start">Start Battle</button>
+      </footer>
+    </main>
+    <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd><span>choose</span><kbd>←</kbd><kbd>→</kbd><span>change</span><kbd>Enter</kbd><span>start</span></div>
+    <div class="build-tag">${buildTag}</div>`;
   document.body.appendChild(el);
   const life = new AbortController();
   const on = { signal: life.signal };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
 
-  // ---- scale: one pixel size for the art and the battle
+  // ---- scale
   const rescale = () => {
-    const px = pxScale();
+    const { u, px } = scales();
+    el.style.setProperty('--u', `${u}px`);
     el.style.setProperty('--px', `${px}px`);
-    bt.setScale(px);
+    // the wordmark is drawn at the size it shows, in whole art pixels
+    void document.fonts.load('800 30px Cinzel').then(() => {
+      if (life.signal.aborted) return;
+      const p = wordmark('Crown', Math.round((22 * u) / px));
+      const img = $<HTMLImageElement>('.fe-word');
+      img.src = url(p);
+      img.style.setProperty('--w', String(p.w));
+      img.style.setProperty('--h', String(p.h));
+    });
   };
   rescale();
   addEventListener('resize', rescale, on);
 
-  // ---- the main menu
-  const entries = [...el.querySelectorAll<HTMLButtonElement>('.fe-list button')];
-  const hint = $('.fe-hint');
-  for (const b of entries) {
-    b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }), on);
-    b.addEventListener('focus', () => (hint.textContent = b.dataset.hint ?? ''), on);
-  }
+  // ---- the seats
+  const map = () => mapById(setup.map);
+  const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
+  /** The seats that play, with their seat index (closed seats sit out). */
+  const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
+  /** The side a seat plays: its place among the seats that play. */
+  const sideOf = (i: number) => playing().findIndex((p) => p.i === i);
+  const anyOpen = () => playing().some(({ s }) => s.who === 'open');
+  const why = (): string | null => {
+    const m = map();
+    if (playing().length < m.min) return `${m.name} needs ${m.min} players or more: open a closed seat`;
+    if (new Set(playing().map(({ i }) => alliance(i))).size < 2) return 'Everyone is on one team';
+    return null;
+  };
+
+  const preview = $<HTMLCanvasElement>('.fe-map canvas');
+  let mapKey = '';
+  let mapBase: HTMLCanvasElement | null = null;
+  let starts: { tx: number; tz: number }[] = [];
+  const mottos: Partial<Record<Faction, string>> = {};
+
+  const sync = () => {
+    localStorage.setItem('crown.match', JSON.stringify(setup));
+    const m = map();
+    setCycler($('.fe-mapsel'), 'map', m.name, MAPS.length > 1);
+    setCycler($('.fe-mapsel'), 'n', `<span class="num">${setup.n}</span>`, m.min < m.max);
+    el.querySelectorAll<HTMLElement>('.fe-seat').forEach((row) => {
+      const i = Number(row.dataset.i);
+      const s = seats[i];
+      row.hidden = i >= setup.n;
+      const side = sideOf(i);
+      row.classList.toggle('closed', side < 0);
+      row.querySelector<HTMLElement>('.chip')!.style.background = side < 0 ? 'transparent' : TEAM_CSS[side];
+      setCycler(row, 'who', WHO_NAME[s.who], i > 0);
+      setCycler(row, 'f', side < 0 ? '' : s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, side >= 0 && s.who !== 'open');
+      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : 'No team', side >= 0);
+    });
+    $('.fe-cap').textContent = m.blurb;
+    $('.fe-layout b').textContent = `#${layout}`;
+    const sides = Math.max(2, playing().length);
+    const key = `${m.id}:${sides}:${layout}`;
+    if (key !== mapKey) {
+      mapKey = key;
+      const g = mapLayout(layout, sides);
+      starts = g.starts;
+      mapBase = valeBase(g);
+    }
+    drawSeats(preview, mapBase!, starts, sides);
+    const open = anyOpen();
+    const no = why();
+    $('.fe-status').textContent = no ?? (open ? 'Open seats wait for friends: open the room and send them its code' : `${m.name} · ${playing().length} players`);
+    const go = $<HTMLButtonElement>('.start');
+    go.textContent = open ? 'Open the Room' : 'Start Battle';
+    go.disabled = !!no;
+    // your people, large
+    const mine = seats[0].f === 'any' ? null : seats[0].f;
+    const ban = $<HTMLImageElement>('.fe-banner');
+    ban.src = A.banners[mine ?? 'crown'];
+    ban.style.setProperty('--w', String(BANNER.w));
+    ban.style.setProperty('--h', String(BANNER.h));
+    ban.classList.toggle('any', !mine);
+    $('.fe-who h3').textContent = mine ? FACTIONS[mine].name : 'A People by Lot';
+    $('.fe-who .motto').textContent = mine ? (mottos[mine] ?? '') : 'Fortune picks your banner when the battle begins.';
+    $('.fe-who .line').textContent = mine ? PLAY[mine] : '';
+    // the council's board wears your people's metal, as the battle's chrome will
+    $('.fe-board').style.setProperty('--fe-plate', `url(${plateFrame(mine ?? 'crown')})`);
+  };
+
+  const FACT: Pick[] = ['any', ...ALL_FACTIONS];
+  /** Step a cycler: the map or the count (no seat), or a seat's who, people or team. */
+  const step = (k: CycleKey, i: number, d: number) => {
+    if (k === 'map') {
+      const m = cycle(MAPS, map(), d);
+      setup.map = m.id;
+      setup.n = Math.max(m.min, Math.min(m.max, setup.n));
+    } else if (k === 'n') {
+      const m = map();
+      setup.n = m.min + ((setup.n - m.min + d + (m.max - m.min + 1)) % (m.max - m.min + 1));
+    } else if (k === 'who' && i > 0) seats[i].who = cycle(WHO, seats[i].who, d);
+    else if (k === 'f' && seats[i].who !== 'open' && seats[i].who !== 'closed') seats[i].f = cycle(FACT, seats[i].f, d);
+    else if (k === 'team' && seats[i].who !== 'closed') seats[i].team = (seats[i].team + d + TEAMS + 1) % (TEAMS + 1);
+    sync();
+  };
+  const seatOf = (c: Element) => Number(c.closest<HTMLElement>('.fe-seat')?.dataset.i ?? -1);
+  $('.fe-left').addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const c = t.closest<HTMLElement>('.fe-cycle');
+    if (c && !c.classList.contains('fixed')) step(c.dataset.k as CycleKey, seatOf(c), t.closest('.prev') ? -1 : 1);
+  });
+
+  // ---- start
+  const begin = () => {
+    if (why()) return;
+    const f = (p: Pick): Faction => (p === 'any' ? randomOf(ALL_FACTIONS) : p);
+    const used = playing();
+    if (anyOpen()) {
+      // the room seats this player first; the others follow in seat order, and the rest stay shut
+      const slots = Array.from({ length: SEATS }, (_, i): SlotChange => {
+        const s = seats[i];
+        if (i === 0) return {};
+        if (i >= setup.n || s.who === 'closed') return { kind: 'closed' };
+        return s.who === 'open' ? { kind: 'open', alliance: alliance(i) } : { kind: 'ai', ai: s.who as Diff, faction: f(s.f), alliance: alliance(i) };
+      });
+      const me = { faction: f(seats[0].f), alliance: alliance(0) };
+      localStorage.setItem('crown.faction', me.faction);
+      return hooks.room(newRoomCode(), { me, slots, layout });
+    }
+    const sides = used.map(({ s }) => f(s.f));
+    hooks.play({
+      faction: sides[0],
+      enemyFaction: sides[1],
+      sides,
+      alliances: used.map(({ i }) => alliance(i)),
+      ai: used.map(({ s }) => (isAI(s.who) ? s.who : null)),
+      difficulty: used.map(({ s }) => s.who).find(isAI) ?? 'normal',
+      spectate: false,
+      layout,
+    });
+  };
+  $<HTMLButtonElement>('.start').onclick = begin;
+  $<HTMLButtonElement>('.reroll').onclick = () => {
+    layout = 1 + Math.floor(Math.random() * 9999);
+    sync();
+  };
+
+  // ---- keys: up and down walk the controls in reading order, left and right change one, Enter starts
+  const controls = () => [...el.querySelectorAll<HTMLElement>('.fe-cycle:not(.fixed) .val, .reroll, .start:not([disabled]), .fe-more button')].filter((b) => !b.closest('[hidden]'));
   addEventListener(
     'keydown',
     (e) => {
-      if (layersOpen() || el.dataset.view !== 'main') return;
-      const dir = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-      if (dir) {
+      if (layersOpen()) return;
+      const at = document.activeElement as HTMLElement | null;
+      if (at instanceof HTMLInputElement) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        const i = entries.indexOf(document.activeElement as HTMLButtonElement);
-        entries[i < 0 ? (dir > 0 ? 0 : entries.length - 1) : (i + dir + entries.length) % entries.length].focus();
-      } else if (e.key === 'Enter' && !entries.includes(document.activeElement as HTMLButtonElement)) {
+        const list = controls();
+        const i = list.indexOf(at!);
+        const d = e.key === 'ArrowDown' ? 1 : -1;
+        list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length]?.focus();
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && at?.closest('.fe-cycle')) {
         e.preventDefault();
-        entries[0].focus();
+        const c = at.closest<HTMLElement>('.fe-cycle')!;
+        step(c.dataset.k as CycleKey, seatOf(c), e.key === 'ArrowRight' ? 1 : -1);
+      } else if (e.key === 'Enter' && !(at instanceof HTMLButtonElement && !at.closest('.fe-cycle'))) {
+        // Enter starts, except on a plain button (which presses itself)
+        e.preventDefault();
+        begin();
       }
     },
     on,
   );
-  const codex = (link = '') => void import('./codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction: choice.f }));
+  // the hand and the keys share one highlight
+  el.addEventListener('pointerover', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.fe-cycle:not(.fixed) .val, .fe-more button, .start:not([disabled]), .sec');
+    if (b && b !== document.activeElement && !(document.activeElement instanceof HTMLInputElement)) b.focus({ preventScroll: true });
+  });
+
+  // ---- join by code
+  const codeIn = $<HTMLInputElement>('.mp-code');
+  const join = () => {
+    const c = codeIn.value.trim().toUpperCase();
+    if (!ROOM_RE.test(c)) return codeIn.classList.add('bad');
+    if (seats[0].f !== 'any') localStorage.setItem('crown.faction', seats[0].f);
+    hooks.room(c);
+  };
+  $<HTMLButtonElement>('.mp-join').onclick = join;
+  codeIn.oninput = () => codeIn.classList.remove('bad');
+  codeIn.onkeydown = (e) => e.key === 'Enter' && join();
+
+  // ---- the small entries
+  const you = () => (seats[0].f === 'any' ? randomOf(ALL_FACTIONS) : seats[0].f);
+  const codex = (link = '') => void import('./codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you() }));
   const about = () => void import('./about').then((m) => m.openAbout({ permalink: true }));
-  const actions: Record<string, () => void> = {
-    skirmish: () => openSkirmish(),
-    multiplayer: () => openMp(),
-    // the guide is written for the Lionguard and the Tuskborn: the other peoples learn it as the Lionguard
-    tutorial: () => {
-      const f: Faction = choice.f === 'horn' ? 'horn' : 'crown';
-      hooks.play({ faction: f, enemyFaction: f === 'crown' ? 'horn' : 'crown', difficulty: 'easy', spectate: false, tutorial: true });
+  const more: Record<string, () => void> = {
+    watch: () => {
+      const a = you();
+      const b = seats[1].f === 'any' || seats[1].f === a ? randomOf(ALL_FACTIONS.filter((x) => x !== a)) : seats[1].f;
+      hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
-    watch: () => hooks.play(battle(choice, true)),
+    replays: () => void import('../replay/archive').then((m) => m.openArchive()),
     codex: () => codex(),
     settings: () => openSettings(),
     about,
   };
-  $('.fe-list').addEventListener('click', (e) => {
+  $('.fe-more').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-m]');
-    if (b) actions[b.dataset.m!]();
+    if (b) more[b.dataset.m!]();
   });
-  entries[0].focus({ preventScroll: true });
   // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
   if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
   else if (location.hash === '#about') about();
 
-  /** Show a setup view as a layer over the menu; its close returns to the menu. */
-  const view = (name: string, sec: HTMLElement, key?: (e: KeyboardEvent) => boolean | void, initial?: HTMLElement | null) => {
-    el.dataset.view = name;
-    bt.bias = 0;
-    let close = () => {};
-    const back = () => {
-      close();
-      el.dataset.view = 'main';
-      bt.bias = BIAS;
-    };
-    close = pushLayer({ el: sec, back, key, initial, dismiss: () => close() });
-    return back;
-  };
-
-  // ---- skirmish setup
-  const sk = $('.fe-sk');
-  const rows = [...sk.querySelectorAll<HTMLElement>('[data-row]')];
-  const mapCanvas = $<HTMLCanvasElement>('.fe-map canvas');
-  const mapBase = valeBase(game);
-  const sync = () => {
-    sk.querySelectorAll<HTMLElement>('[data-row] [data-v]').forEach((b) => {
-      const k = b.closest<HTMLElement>('[data-row]')!.dataset.row as keyof Choice;
-      const onNow = choice[k] === b.dataset.v;
-      b.classList.toggle('on', onNow);
-      b.setAttribute('aria-checked', String(onNow));
-    });
-    drawVale(mapCanvas, mapBase, game, choice);
-    $('.fe-who h3').textContent = FACTIONS[choice.f].name;
-    $('.fe-who .motto').textContent = mottos[choice.f] ?? '';
-    $('.fe-who .line').textContent = PLAY[choice.f];
-    $('.fe-map .you').textContent = 'You';
-    $('.fe-map .foe').textContent = choice.e === 'any' ? 'Foe' : FACTIONS[choice.e].short;
-    save();
-  };
-  const pick = (row: HTMLElement, b: HTMLElement) => {
-    (choice as unknown as Record<string, string>)[row.dataset.row!] = b.dataset.v!;
-    sync();
-  };
-  /** The next or previous choice in a row (the opponent's ‹ › selector). */
-  const step = (row: HTMLElement, d: number) => {
-    const items = [...row.querySelectorAll<HTMLElement>('[data-v]')];
-    const next = items[(items.findIndex((b) => b.classList.contains('on')) + d + items.length) % items.length];
-    pick(row, next);
-    return next;
-  };
-  sk.addEventListener('click', (e) => {
-    const t = e.target as Element;
-    const row = t.closest<HTMLElement>('[data-row]');
-    const b = t.closest<HTMLElement>('[data-v], .prev, .next');
-    if (!row || !b) return;
-    // the selector's arrows step it; so does a click on the choice it shows
-    const keep = document.activeElement;
-    if (!b.dataset.v || row.dataset.row === 'e') step(row, b.classList.contains('prev') ? -1 : 1);
-    else pick(row, b);
-    if (row.dataset.row === 'e' && keep instanceof HTMLElement && keep.closest('.fe-spin')) row.querySelector<HTMLElement>('.on')!.focus();
-  });
-  const begin = () => hooks.play(battle(choice, false));
-  $('.fe-sk .go').onclick = begin;
-  let backSk = () => {};
-  $('.fe-sk .back').onclick = () => backSk();
-  const skKey = (e: KeyboardEvent) => {
-    const at = document.activeElement as HTMLElement | null;
-    const row = at?.closest<HTMLElement>('[data-row]') ?? null;
-    const ri = row ? rows.indexOf(row) : -1;
-    const acts = [$('.fe-sk .back'), $('.fe-sk .go')];
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const d = e.key === 'ArrowRight' ? 1 : -1;
-      if (row) step(row, d).focus();
-      else acts[(acts.indexOf(at!) + d + 2) % 2]?.focus();
-      return true;
-    }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      const d = e.key === 'ArrowDown' ? 1 : -1;
-      const ni = Math.max(0, Math.min(rows.length, (ri < 0 ? rows.length : ri) + d));
-      (ni < rows.length ? rows[ni].querySelector<HTMLElement>('.on') : acts[1])?.focus();
-      return true;
-    }
-    // Enter begins from anywhere but Back
-    if (e.key === 'Enter' && at !== acts[0]) {
-      begin();
-      return true;
-    }
-  };
-  const openSkirmish = () => {
-    sync();
-    backSk = view('skirmish', sk, skKey, sk.querySelector<HTMLElement>('.fe-factions .on'));
-  };
   // each people's motto, from its lore file
-  const mottos: Partial<Record<Faction, string>> = {};
   void import('./lore').then((m) => {
     for (const f of ALL_FACTIONS) mottos[f] = /<i>(.*?)<\/i>/.exec(m.peopleLore(f).motto)?.[1];
     if (!life.signal.aborted) sync();
   });
-
-  // ---- multiplayer
-  const mp = $('.fe-mp');
-  let backMp = () => {};
-  const openMp = () => (backMp = view('multiplayer', mp, undefined, $('.fe-mp .mp-new')));
-  const toRoom = (code: string) => {
-    localStorage.setItem('crown.faction', choice.f);
-    hooks.room(code);
-  };
-  $('.fe-mp .mp-new').onclick = () => toRoom(newRoomCode());
-  const codeIn = $<HTMLInputElement>('.fe-mp .mp-code');
-  const join = () => {
-    const c = codeIn.value.trim().toUpperCase();
-    if (ROOM_RE.test(c)) toRoom(c);
-    else codeIn.classList.add('bad');
-  };
-  $('.fe-mp .mp-join').onclick = join;
-  codeIn.oninput = () => codeIn.classList.remove('bad');
-  codeIn.onkeydown = (e) => e.key === 'Enter' && join();
-  $('.fe-mp .back').onclick = () => backMp();
+  sync();
+  $<HTMLButtonElement>('.start').focus({ preventScroll: true });
 
   return () => {
     life.abort();
@@ -324,87 +412,57 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   };
 }
 
-function skirmishHtml(A: Art) {
-  const opt = (v: string, label: string) => `<button data-v="${v}" role="radio">${label}</button>`;
-  return `<section class="fe-sk fe-view" aria-label="Skirmish">
-    <div class="fe-panel">
-      <header class="fe-head"><h2>Skirmish</h2><span>The Sundered Vale · one against one</span><button class="back">Back <kbd>Esc</kbd></button></header>
-      <div class="fe-body">
-        <div class="fe-left">
-          <div class="fe-factions" data-row="f" role="radiogroup" aria-label="Your people">
-            ${ALL_FACTIONS.map((f) => `<button class="fe-fac" data-v="${f}" role="radio" aria-label="${FACTIONS[f].name}"><img src="${A.banners[f]}" alt="" style="--w:${BANNER.w};--h:${BANNER.h}"/><span>${FACTIONS[f].short}</span></button>`).join('')}
-          </div>
-          <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p></div>
-          <div class="fe-row" data-row="e" role="radiogroup" aria-label="Against"><span class="lbl">Against</span><div class="fe-spin"><button class="prev" aria-label="Previous" tabindex="-1">‹</button>${opt('any', 'Any other people')}${ALL_FACTIONS.map((f) => opt(f, FACTIONS[f].name)).join('')}<button class="next" aria-label="Next" tabindex="-1">›</button></div></div>
-          <div class="fe-row" data-row="d" role="radiogroup" aria-label="Difficulty"><span class="lbl">Difficulty</span>${opt('easy', 'Easy')}${opt('normal', 'Normal')}${opt('hard', 'Hard')}</div>
-        </div>
-        <div class="fe-right">
-          <figure class="fe-map"><canvas width="128" height="128"></canvas><b class="you"></b><b class="foe"></b></figure>
-          <p class="fe-cap">The river splits the Vale corner to corner: one bridge at its heart, a ford on each flank, villages to take on both banks.</p>
-          <button class="go">Begin</button>
-          <div class="fe-keys"><kbd>←</kbd><kbd>→</kbd> choose <kbd>Enter</kbd> begin</div>
-        </div>
-      </div>
-    </div>
-  </section>`;
-}
+// ---------------------------------------------------------------------------
+// a cycler: one field, its value between ‹ and ›
 
-function mpHtml() {
-  return `<section class="fe-mp fe-view" aria-label="Multiplayer">
-    <div class="fe-panel">
-      <header class="fe-head"><h2>Multiplayer</h2><button class="back">Back <kbd>Esc</kbd></button></header>
-      <p class="fe-cap">Raise a war camp and send its code to a friend, or join theirs. Choose your people in the camp.</p>
-      <button class="go mp-new">Create a Game</button>
-      <div class="fe-join"><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false" aria-label="Game code"/><button class="mp-join">Join</button></div>
-    </div>
-  </section>`;
+export type CycleKey = 'map' | 'n' | 'who' | 'f' | 'team';
+export const cycler = (k: CycleKey, label: string) =>
+  `<div class="fe-cycle" data-k="${k}"><button class="prev" tabindex="-1" aria-label="Previous">‹</button><button class="val" aria-label="${label}"></button><button class="next" tabindex="-1" aria-label="Next">›</button></div>`;
+/** Set a cycler's value; a fixed one shows its value with no arrows (your own seat, a map's only count). */
+export function setCycler(host: HTMLElement, k: CycleKey, html: string, live: boolean) {
+  const c = host.querySelector<HTMLElement>(`.fe-cycle[data-k="${k}"]`)!;
+  const v = c.querySelector<HTMLButtonElement>('.val')!;
+  if (v.innerHTML !== html) v.innerHTML = html;
+  c.classList.toggle('fixed', !live);
+  v.tabIndex = live ? 0 : -1;
 }
 
 // ---------------------------------------------------------------------------
-// the map preview: the war table's parchment at half a pixel a tile, with each seat's shield
+// the map preview: the war table's parchment, each side's shield at its seat
 
-const MAP = 128;
-function valeBase(game: Game) {
+export const MAP = 160;
+export function valeBase(m: ReturnType<typeof mapLayout>) {
   const c = document.createElement('canvas');
   c.width = c.height = MAP;
   const ctx = c.getContext('2d')!;
-  ctx.putImageData(paintVellum(game.map, MAP, MAP / 256), 0, 0);
-  // villages and gold veins, inked
-  for (const e of game.entities) {
-    if (e.kind !== 'building') continue;
-    const k = (e as Building).key;
-    const x = Math.floor((e.pos.x / WORLD) * MAP),
-      y = Math.floor((e.pos.z / WORLD) * MAP);
-    if (k === 'village') {
-      ctx.fillStyle = '#3a2c1e';
-      ctx.fillRect(x - 1, y - 1, 3, 2);
-      ctx.fillRect(x, y - 2, 1, 1);
-    } else if (k === 'goldmine') {
-      ctx.fillStyle = '#8a6418';
-      ctx.fillRect(x - 1, y - 1, 2, 2);
-      ctx.fillStyle = '#e8c860';
-      ctx.fillRect(x - 1, y - 1, 1, 1);
-    }
+  ctx.putImageData(paintVellum(m, MAP, MAP / 256), 0, 0);
+  const k = MAP / 256;
+  for (const v of m.villages) {
+    const x = Math.floor((v.tx + 1.5) * k),
+      y = Math.floor((v.tz + 1.5) * k);
+    ctx.fillStyle = '#3a2c1e';
+    ctx.fillRect(x - 1, y - 1, 3, 2);
+    ctx.fillRect(x, y - 2, 1, 1);
+  }
+  for (const v of m.mines) {
+    const x = Math.floor((v.tx + 1.5) * k),
+      y = Math.floor((v.tz + 1.5) * k);
+    ctx.fillStyle = '#8a6418';
+    ctx.fillRect(x - 1, y - 1, 2, 2);
+    ctx.fillStyle = '#e8c860';
+    ctx.fillRect(x - 1, y - 1, 1, 1);
   }
   return c;
 }
 
-function drawVale(c: HTMLCanvasElement, base: HTMLCanvasElement, game: Game, ch: Choice) {
+const shieldArt = new Map<number, HTMLCanvasElement>();
+export function drawSeats(c: HTMLCanvasElement, base: HTMLCanvasElement, starts: { tx: number; tz: number }[], sides: number) {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0);
-  const fig = c.parentElement!;
-  game.players.slice(0, 2).forEach((p, t) => {
-    const seat = p.buildings.find((b) => isSeat(b.key));
-    if (!seat) return;
-    const r = t === 0 ? FIELD(ch.f) : ch.e === 'any' ? TEAM_RAMPS[8] : FIELD(ch.e);
-    const s = toCanvas(seatShield(r));
-    const x = Math.round((seat.cx / WORLD) * MAP),
-      y = Math.round((seat.cz / WORLD) * MAP);
-    ctx.drawImage(s, x - 4, y - 5);
-    // the label sits beside the shield, toward the map's middle
-    const lab = fig.querySelector<HTMLElement>(t === 0 ? '.you' : '.foe')!;
-    lab.style.left = `${(x / MAP) * 100}%`;
-    lab.style.top = `${(y / MAP) * 100}%`;
-  });
+  for (let t = 0; t < Math.min(sides, starts.length); t++) {
+    let s = shieldArt.get(t);
+    if (!s) shieldArt.set(t, (s = toCanvas(seatShield(TEAM_RAMPS[t]))));
+    ctx.drawImage(s, Math.round(((starts[t].tx + 2) / 256) * MAP) - 4, Math.round(((starts[t].tz + 2) / 256) * MAP) - 5);
+  }
 }

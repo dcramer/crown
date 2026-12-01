@@ -14,7 +14,6 @@ import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
 import { SKILLS, type Skill } from './Nell';
-import { tutorialAid, type TutorialAid } from './TutorialAid';
 import { pester } from './Sheep';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -34,6 +33,7 @@ export type WireOrder =
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
+  | { type: 'mend'; target: number }
   | { type: 'follow'; target: number };
 
 export type Command =
@@ -64,9 +64,7 @@ export type Command =
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
-  | { k: 'pester'; s: number }
-  /** The guided first game helping the player along (src/core/TutorialAid.ts); ignored in any other game. */
-  | { k: 'tutorial'; a: TutorialAid; n?: number; b?: number };
+  | { k: 'pester'; s: number };
 
 /** A command as the lockstep stream carries it: who gave it and the frame it applies on. */
 export interface Stamped {
@@ -75,9 +73,9 @@ export interface Stamped {
   c: Command;
 }
 
-/** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
+/** What a peer may send. */
 const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend']);
 
 /**
  * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
@@ -121,6 +119,7 @@ export function toWire(o: Order): WireOrder {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mend':
     case 'follow':
       return { ...o, target: o.target.id };
     case 'gather':
@@ -168,6 +167,10 @@ function fromWire(g: Game, o: WireOrder): Order | null {
       const t = ent(o.target);
       if (o.target !== undefined && (!t || t.dead)) return null;
       return { type: 'cast', spell: o.spell, target: t, x: o.x, z: o.z };
+    }
+    case 'mend': {
+      const t = ent(o.target);
+      return t instanceof Unit && !t.dead ? { type: 'mend', target: t } : null;
     }
     case 'board': {
       const t = ent(o.transport);
@@ -268,8 +271,5 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
-    case 'tutorial':
-      tutorialAid(g, team, c.a, c.n, c.b);
-      return null;
   }
 }

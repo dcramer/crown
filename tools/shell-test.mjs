@@ -6,8 +6,8 @@
  *   npx vite --port 5204 &            # any dev server
  *   CROWN_URL=http://localhost:5204 node tools/shell-test.mjs [--gpu]
  *
- * Part 1 plays title → Skirmish → Begin → F10 → Quit → title three times, the first time by
- * keyboard alone (arrows through the menu, Enter, Esc back out of the setup, arrows through its rows). After each return the
+ * Part 1 plays home → Start Battle → F10 → Quit → home three times, the first time by keyboard
+ * alone (left and right change a seat's people, up and down walk the controls, Enter starts). After each return the
  * title must have exactly what the first one had: one live AudioContext, the same window
  * listeners, one game canvas and one frame loop, about the same frame rate, no page load and no
  * page error.
@@ -15,6 +15,9 @@
  * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
  * menu can't pause); the war-table key (`) with the codex open doesn't open it.
+ *
+ * Part 4 sets up the Crowned Ring for four (you and three computers, two teams) and starts a
+ * two-against-two.
  */
 import { chromium } from 'playwright-core';
 
@@ -87,42 +90,25 @@ const fps = async () => {
   return page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => (++n, performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n / 2)); requestAnimationFrame(f); }));
 };
 const atTitle = async () => {
-  await page.waitForSelector('.title [data-m=skirmish]', { timeout: 120000 });
+  await page.waitForSelector('.title .start', { timeout: 120000 });
   await page.waitForTimeout(1500);
 };
-const focused = () => page.evaluate(() => document.activeElement?.dataset?.m ?? document.activeElement?.dataset?.v ?? document.activeElement?.className);
-const view = () => page.evaluate(() => document.querySelector('.title').dataset.view);
-const chosen = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.skirmish') ?? '{}'));
-/** The same, by keyboard: down and up the menu, into the setup and out again, through its rows, and Enter. */
+const focused = () => page.evaluate(() => { const a = document.activeElement; const c = a?.closest('.fe-cycle'); return c ? `${c.closest('.fe-seat')?.dataset.i ?? '-'}:${c.dataset.k}` : a?.className; });
+const seats = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').seats ?? []);
+/** The same, by keyboard: change your people with left and right, walk down a control, Enter starts. */
 const beginByKeys = async () => {
-  await page.focus('.title [data-m=skirmish]');
+  await page.focus('.fe-seat[data-i="0"] .fe-cycle[data-k=f] .val');
+  const f0 = (await seats())[0]?.f;
+  await page.keyboard.press('ArrowRight');
+  const f1 = (await seats())[0].f;
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowDown');
   const down = await focused();
-  await page.keyboard.press('ArrowUp');
-  const up = await focused();
-  check('arrows move through the menu', down === 'multiplayer' && up === 'skirmish', `${down}, ${up}`);
-  await page.keyboard.press('Enter');
-  const opened = await view();
-  await page.keyboard.press('Escape');
-  check('Enter opens the skirmish setup and Esc goes back to the menu, on Skirmish', opened === 'skirmish' && (await view()) === 'main' && (await focused()) === 'skirmish', `${opened} → ${await view()}, focus ${await focused()}`);
-  await page.keyboard.press('Enter');
-  const f0 = (await chosen()).f;
-  await page.keyboard.press('ArrowRight');
-  const f1 = (await chosen()).f;
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowRight');
-  const c = await chosen();
-  check('in the setup, left and right change the people, down moves to the next row', f1 !== f0 && c.f === f0 && c.d !== 'normal', JSON.stringify(c));
-  await page.keyboard.press('ArrowLeft');
+  check('left and right change your people; down walks to the next control', f1 !== f0 && (await seats())[0].f === f0 && down === '0:team', `${f0} → ${f1}, focus ${down}`);
   await page.keyboard.press('Enter');
 };
-/** Main menu → skirmish setup → Begin. */
-const begin = async () => {
-  await page.click('.title [data-m=skirmish]');
-  await page.click('.title .fe-sk .go');
-};
+/** Home → Start Battle. */
+const begin = () => page.click('.title .start');
 const inGame = async () => {
   await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.loading-card'), null, { timeout: 120000 });
   await page.waitForTimeout(800);
@@ -204,6 +190,66 @@ await page.keyboard.press('Escape');
 await page.keyboard.press('Backquote');
 check('control: ` with no dialog opens the war table', await page.evaluate(() => table.open));
 
+console.log('Part 3: HUD layout');
+// a narrow screen and a full queue: the selection panel's columns must not slide over each other
+// (the queue column once covered the health bar and stats at 1280×720)
+await page.keyboard.press('Backquote');
+await page.setViewportSize({ width: 1280, height: 720 });
+await page.evaluate(() => {
+  const me = game.players[game.localTeam];
+  me.gold = me.oil = 50000;
+  Object.defineProperty(me, 'foodCap', { get: () => 200 });
+  const hall = me.buildings.find((b) => b.key === 'hall');
+  const b = game.spawnBuilding('barracks', game.localTeam, me.faction, hall.tx + 6, hall.tz + 1, true);
+  for (let i = 0; i < 5; i++) b.enqueue('unit', 'melee');
+  input.setSelection([b]);
+});
+await page.waitForTimeout(600);
+const clash = await page.evaluate(() => {
+  const r = (sel) => document.querySelector(`.single > ${sel}`)?.getBoundingClientRect();
+  const parts = ['.portrait', '.who', '.stats', '.sel-side'].map((s) => [s, r(s)]).filter(([, b]) => b);
+  const bad = [];
+  for (let i = 0; i < parts.length; i++)
+    for (let j = i + 1; j < parts.length; j++) {
+      const [a, A] = parts[i],
+        [b, B] = parts[j];
+      if (A.left < B.right - 1 && B.left < A.right - 1 && A.top < B.bottom - 1 && B.top < A.bottom - 1) bad.push(`${a}/${b}`);
+    }
+  const queued = document.querySelectorAll('.queue img').length;
+  return { bad, queued, parts: parts.length };
+});
+check('1280×720, a barracks with a full queue: no panel column overlaps another', clash.parts === 4 && !clash.bad.length && clash.queued >= 5, JSON.stringify(clash));
+
+console.log('Part 4: a two-against-two with computer seats');
+if (await page.evaluate(() => table.open)) await page.keyboard.press('Backquote');
+await page.keyboard.press('F10');
+await page.click('[data-a=quit]');
+await page.click('.shell-modal.confirm .yes');
+await atTitle();
+await page.evaluate(() =>
+  localStorage.setItem(
+    'crown.match',
+    JSON.stringify({
+      map: 'ring',
+      n: 4,
+      seats: [
+        { who: 'you', f: 'crown', team: 1 },
+        { who: 'easy', f: 'horn', team: 2 },
+        { who: 'normal', f: 'wild', team: 1 },
+        { who: 'hard', f: 'any', team: 2 },
+        ...Array.from({ length: 4 }, () => ({ who: 'normal', f: 'any', team: 0 })),
+      ],
+    }),
+  ),
+);
+await page.reload();
+await atTitle();
+const label = await page.textContent('.title .start');
+await begin();
+await inGame();
+await page.evaluate(() => game.simulate(20));
+const m = await page.evaluate(() => ({ sides: game.players.length, ais: game.ais.length, allies: game.alliance.join(',') }));
+check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,102,101,102', JSON.stringify(m));
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');

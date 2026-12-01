@@ -43,7 +43,7 @@ Each ultimate borrows the signature trick of a different classic RTS, and has a 
 | Rimebound | The Mouth's Hand (Age of Mythology) | The Speaker's Slap (Dungeon Keeper) |
 | Free Companies | Captain Nell (Warcraft III hero); the Second Bridge Company (Company of Heroes) | Squads (Dawn of War, Kohan) |
 
-**The hard rule on homages:** parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice ([lore/STYLE.md](../lore/STYLE.md)). The "borrowed from" columns are for us, never for the UI.
+**The rule on parody** (the user: Crown is openly an RTS parody, as slag is a platformer parody): parody openly, in mechanics *and* text, by trope and spoof: never another game's names, quotes, characters, art, music or maps. Never explain the joke; fair first. The only game named in the game is Warcraft II, once, in the About credits. Rules and the full sheet: [docs/PARODY.md](../PARODY.md). The "borrowed from" columns name sources for us, never for the UI.
 
 ## How a people is built
 
@@ -60,7 +60,7 @@ The rules that matter most:
 - **Balance:** 24-game balance runs (`tools/balance.mjs`) against every other people.
 
 **Shared pieces** land once, in small shared helpers rather than a faction module. The session that first needs one writes it and notes its home here:
-- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in): **`src/core/announce.ts`** (`announce(g, { x, z, text, textFor?, reveal?, r? })`: every side's line, a minimap ping, and a per-side reveal kept in `Sites.sights`);
+- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in): **`src/core/announce.ts`** (`announceToAll(g, text, x, z)` for a plain line; `announce(g, { x, z, text, textFor?, reveal?, r? })` for per-side words and a per-side reveal kept in `Sites.sights`);
 - a fire tag on damage (the Great Tusker, Old Rowan);
 - items on a unit (Nell): **`src/core/items.ts`** (`g.items`: `give`, `has`, `of`, `keep`/`collect` for a strongroom; a carrier's items drop where it falls and the first unit over one takes it).
 
@@ -84,7 +84,7 @@ Play style.
 
 ## Inspiration
 ### Lore: from docs/lore/ and the He Who Fights with Monsters ideas it recasts (WORLD §10)
-### Systems: the RTS games whose mechanics it parodies (mechanics only, never text)
+### Systems: the RTS games and tropes it parodies, in mechanics and text (PARODY.md)
 
 ## Lore fit (where it sits in WORLD.md's history, what it wants, who it hates)
 ## Core mechanics (economy; night, magic and map twists)
