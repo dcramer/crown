@@ -12,6 +12,11 @@ import type { Entity } from '../entities/Entity';
 import { TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { rankPips, caltropsMesh } from '../pixel/companies';
+import { Nell } from './Nell';
+import { announce } from './announce';
+import { ITEMS, type ItemKey } from './items';
+import { srand } from './rng';
+import { N } from '../world/GameMap';
 
 const tmp = new THREE.Vector3();
 
@@ -33,6 +38,9 @@ const IRON = 1,
 export const PACK = { pack: 5, unpack: 10 };
 /** Buildings that stay where they are dug in. */
 const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket', 'grove']);
+
+/** The Second Bridge Company: its price, how often, how long the road, and who marches. */
+export const CALLIN = { cost: 2400, every: 360, warn: 30, melee: 8, ranged: 2 };
 
 export const SPELL = { appraise: 15, appraiseMul: 1.25, pay: 150, payHeal: 50, writHp: 0.3, doublePay: 15, haste: 1.3, caltropsCost: 100, caltropsFor: 60, slow: 0.6 };
 
@@ -68,9 +76,16 @@ export class Companies {
   /** Captain Nell's Double Pay, per side. */
   private doublePay = new Map<Team, { until: number; captain: Unit }>();
   private fields: Field[] = [];
+  /** The Second Bridge Company on the road, and when each side last called it. */
+  private road: { team: Team; at: number; ex: number; ez: number; x: number; z: number }[] = [];
+  private called = new Map<Team, number>();
   private tickT = 0;
+  /** Captain Nell's levels, skills and return (Nell.ts). */
+  readonly nell: Nell;
 
-  constructor(private g: Game) {}
+  constructor(private g: Game) {
+    this.nell = new Nell(g);
+  }
 
   // -------------------------------------------------------------------------
   // Bounty and shares
@@ -79,6 +94,7 @@ export class Companies {
     const g = this.g;
     if (e instanceof Unit && e.key === 'camp') this.packed.delete(e);
     this.marks.delete(e);
+    this.nell.onDeath(e, killer);
     if (!killer || !isCompany(killer) || killer.team === e.team) return;
     const team = killer.team as Team;
     const p = g.players[team];
@@ -90,6 +106,7 @@ export class Companies {
     let gold = this.bounty(e);
     if (!gold) return;
     if ((this.marks.get(e) ?? -1) > g.time || this.paidDouble(killer)) gold *= 2;
+    gold *= g.items.bountyMul(team, e.pos.x, e.pos.z);
     gold = Math.round(gold);
     p.gold += gold;
     p.stats.gold += gold;
@@ -134,21 +151,37 @@ export class Companies {
     if (u.team === this.g.localTeam && rank < GOLD_RANK) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name} rank`, 'good');
   }
 
-  /** A new soldier: the Lairbreaker and anyone trained near the captain start at Iron rank; she is Gold rank. */
+  /**
+   * A new soldier: the Lairbreaker starts at Iron rank, and with Ledger Mind so does anyone trained near
+   * the captain (Bronze rank at its third rank). The captain is Gold rank and takes up her side's record.
+   */
   trained(u: Unit, from: Building) {
     if (!isCompany(u)) return;
-    if (u.key === 'captain') return this.setRank(u, GOLD_RANK);
+    if (u.key === 'captain') {
+      this.setRank(u, GOLD_RANK);
+      return this.nell.arrive(u);
+    }
     if (u.isWorker || u.key === 'camp') return;
-    const nell = this.g.players[u.team as Team].units.find((c) => c.key === 'captain' && !c.dead && !c.hidden);
-    if (u.def.hunter || (nell && from.distTo(nell.pos.x, nell.pos.z) < 8 * TILE)) {
-      u.kills = Math.max(u.kills, RANKS[IRON].at);
-      this.setRank(u, IRON);
+    const team = u.team as Team;
+    const ledger = this.nell.rank(team, 'ledger');
+    const nell = ledger ? this.g.players[team].units.find((c) => c.key === 'captain' && !c.dead && !c.hidden) : undefined;
+    const rank = nell && from.distTo(nell.pos.x, nell.pos.z) < 8 * TILE ? (ledger >= 3 ? 2 : 1) : u.def.hunter ? IRON : 0;
+    if (rank) {
+      u.kills = Math.max(u.kills, RANKS[rank].at);
+      this.setRank(u, rank);
     }
   }
 
-  /** What a blow is worth: rank, a hunter against monsters and champions, a priced foe. */
-  strikeMul(u: Unit, t: Entity | null) {
-    let m = RANKS[u.rank].mul;
+  /**
+   * What a blow is worth: rank (and the captain's level), a hunter against monsters and champions, a
+   * priced foe, Old Colours nearby. The captain's blow also marks its target for Dirty Fighting.
+   */
+  blow(u: Unit, t: Entity | null) {
+    let m = RANKS[u.rank].mul * this.g.items.damageMul(u);
+    if (u.key === 'captain' && isCompany(u)) {
+      m *= this.nell.levelMul(u);
+      this.nell.struck(u, t);
+    }
     if (t && u.def.hunter && t instanceof Unit && (t.def.monster || t.def.hero || t.def.lifetime)) m *= 2;
     if (t && this.marks.size && (this.marks.get(t) ?? -1) > this.g.time) m *= SPELL.appraiseMul;
     return m;
@@ -284,8 +317,12 @@ export class Companies {
         this.seize(target, team);
         return true;
       }
+      case 'charge':
+      case 'watch':
+      case 'last':
+        return this.nell.cast(caster, spell, target);
       case 'doublepay':
-        this.doublePay.set(team, { until: g.time + SPELL.doublePay, captain: caster });
+        this.doublePay.set(team, { until: g.time + this.nell.doublePayFor(team), captain: caster });
         if (g.isVisible(caster)) g.fx.floatText(caster.pos.clone().setY(caster.pos.y + 2), 'Double pay!', '#ffd36a');
         return true;
       case 'caltrops': {
@@ -321,6 +358,90 @@ export class Companies {
   }
 
   // -------------------------------------------------------------------------
+  // Loot and the call-in
+
+  /**
+   * A company that has hired its captain turns a strongbox or a relic into one of her items, held by her
+   * or kept in the strongroom while she's down. Returns the line to tell the player, or null for the usual boon.
+   */
+  loot(team: Team, kind: 'crate' | 'relic'): string | null {
+    if (this.g.players[team].faction !== 'coin' || !this.nell.of(team)) return null;
+    const pool: ItemKey[] = kind === 'crate' ? ['purse', 'stone'] : ['colours', 'collar'];
+    const k = pool[Math.floor(srand() * pool.length)];
+    const nell = this.nell.of(team)!.unit;
+    if (nell && !nell.dead && this.g.items.give(nell, k)) return `Found the ${ITEMS[k].name}`;
+    this.g.items.keep(team, k);
+    return `Found the ${ITEMS[k].name}: it waits in the strongroom`;
+  }
+
+  /** Why `callin` would refuse now, or null. */
+  callinError(team: Team): string | null {
+    const p = this.g.players[team];
+    if (p.faction !== 'coin' || !p.has('castle')) return 'Needs the Counting House';
+    const last = this.called.get(team);
+    if (last !== undefined && this.g.time - last < CALLIN.every) return `The Second Bridge Company is on another contract (${Math.ceil(CALLIN.every - (this.g.time - last))} s)`;
+    if (p.gold < CALLIN.cost) return 'Not enough gold';
+    return null;
+  }
+
+  /**
+   * The Paymaster calls in the Second Bridge Company at (x,z): it marches on from the map's edge nearest
+   * that point thirty seconds later, and every side is told where it will come from.
+   */
+  callin(team: Team, x: number, z: number): string | null {
+    const err = this.callinError(team);
+    if (err) return err;
+    const g = this.g;
+    const tx = Math.max(0, Math.min(N - 1, Math.floor(x / TILE))),
+      tz = Math.max(0, Math.min(N - 1, Math.floor(z / TILE)));
+    // the nearest edge, then inward to the first open ground
+    const edges = [
+      { d: tz, dx: 0, dz: 1, sx: tx, sz: 1, name: 'north' },
+      { d: N - 1 - tz, dx: 0, dz: -1, sx: tx, sz: N - 2, name: 'south' },
+      { d: tx, dx: 1, dz: 0, sx: 1, sz: tz, name: 'west' },
+      { d: N - 1 - tx, dx: -1, dz: 0, sx: N - 2, sz: tz, name: 'east' },
+    ].sort((a, b) => a.d - b.d);
+    for (const e of edges) {
+      let ex = e.sx,
+        ez = e.sz;
+      for (let i = 0; i < 60 && !g.map.landFree(ex, ez); i++) {
+        ex += e.dx;
+        ez += e.dz;
+      }
+      if (!g.map.landFree(ex, ez)) continue;
+      const p = g.players[team];
+      p.gold -= CALLIN.cost;
+      this.called.set(team, g.time);
+      this.road.push({ team, at: g.time + CALLIN.warn, ex: tc(ex), ez: tc(ez), x, z });
+      announce(g, {
+        x: tc(ex),
+        z: tc(ez),
+        text: `Drums on the ${e.name} road: a company is coming`,
+        textFor: (t) => (t === team ? `The Second Bridge Company is on the ${e.name} road: thirty seconds` : `Drums on the ${e.name} road: a company is coming`),
+        reveal: CALLIN.warn + 10,
+        r: 6,
+      });
+      return null;
+    }
+    return 'No road in from there';
+  }
+
+  private march(r: { team: Team; ex: number; ez: number; x: number; z: number }) {
+    const g = this.g;
+    const company: Unit[] = [];
+    for (let i = 0; i < CALLIN.melee + CALLIN.ranged; i++) {
+      const s = g.landNear(r.ex + (i % 4) * 1.4 - 2, r.ez + Math.floor(i / 4) * 1.4 - 1, 3);
+      if (!s) continue;
+      const u = g.spawnUnit(i < CALLIN.melee ? 'melee' : 'ranged', r.team, 'coin', s.x, s.z);
+      u.kills = RANKS[3].at;
+      this.setRank(u, 3);
+      company.push(u);
+    }
+    g.issueMove(company, r.x, r.z, 'attackMove');
+    g.notify(r.team, 'The Second Bridge Company has arrived', 'good');
+  }
+
+  // -------------------------------------------------------------------------
 
   tick(dt: number) {
     const g = this.g;
@@ -345,6 +466,12 @@ export class Companies {
         this.unpacking.delete(b);
       }
     }
+    this.nell.tick();
+    for (let i = this.road.length - 1; i >= 0; i--)
+      if (g.time >= this.road[i].at) {
+        this.march(this.road[i]);
+        this.road.splice(i, 1);
+      }
     this.tickT += dt;
     if (this.tickT < 1) return;
     const step = this.tickT;

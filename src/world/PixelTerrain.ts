@@ -323,14 +323,17 @@ export class PixelTerrain {
             float sway = floor(sin(p.y * 0.55 + floor(uTime * 5.0) * 0.8 + sin(p.x * 0.05 + p.y * 0.02) * 2.0) + 0.5);
             vec4 n = texture2D(map, (p + vec2(sway, 0.0) + 0.5) / ${SIZE.toFixed(1)});
             if (n.a > 0.965 && n.a < 0.995) c.rgb = n.rgb;
-            // drifting glints, a few pixels each, stepping like hand animation
-            vec2 cell = floor(vec2(p.x / 12.0, p.y / 7.0));
+            // glints: short streaks drifting along the water, stepping like hand animation, pale but not
+            // white (single white dots read as evenly scattered stars)
+            float drift = floor(uTime * 3.0);
+            vec2 cell = floor(vec2((p.x + drift) / 16.0, p.y / 9.0));
             float r = h(cell);
-            float ph = fract(r * 7.0 + floor(uTime * 6.0) / 24.0);
-            float lx = mod(p.x + floor(r * 9.0), 12.0);
-            float ly = mod(p.y, 7.0);
-            float on = step(0.9, ph) * step(ly, 0.5) * step(lx, 2.5 * (1.0 - abs(ph - 0.95) * 14.0));
-            c.rgb = mix(c.rgb, vec3(0.72, 0.9, 0.86), on * 0.9);
+            float ph = fract(r * 7.0 + floor(uTime * 5.0) / 20.0);
+            float lx = mod(p.x + drift + floor(r * 11.0), 16.0);
+            float ly = mod(p.y + floor(r * 5.0), 9.0);
+            float len = 4.0 * (1.0 - abs(ph - 0.94) * 12.0);
+            float on = step(0.88, ph) * step(ly, 0.5) * step(lx, len) * step(0.5, h(cell + 7.0));
+            c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
           }
           gl_FragColor = vec4(c.rgb, 1.0);
         }`,
@@ -496,13 +499,14 @@ export class PixelTerrain {
             // stepping stones: flat slabs, one per 7×6 cell, each its own size and place in the cell (one
             // slab size on a fixed grid read as tiling), a pale wet top and a dark waterline below,
             // only where the ford is shallowest (scattered dashes read as glitter)
-            const sx = Math.floor(x / 7),
-              sy = Math.floor(y / 6);
-            if (ff > 0.66 && hash2(sx, sy, 63) < 0.5) {
-              const sw = 3 + Math.floor(hash2(sx, sy, 64) * 3),
-                sh = hash2(sx, sy, 65) < 0.45 ? 2 : 3;
-              const lx = x - sx * 7 - Math.floor(hash2(sx, sy, 66) * (7 - sw)),
-                ly = y - sy * 6 - Math.floor(hash2(sx, sy, 67) * (6 - sh));
+            // (fewer and bigger, one per 10×8 cell: small ones everywhere read as confetti)
+            const sx = Math.floor(x / 10),
+              sy = Math.floor(y / 8);
+            if (ff > 0.66 && hash2(sx, sy, 63) < 0.45) {
+              const sw = 4 + Math.floor(hash2(sx, sy, 64) * 4),
+                sh = hash2(sx, sy, 65) < 0.45 ? 3 : 4;
+              const lx = x - sx * 10 - Math.floor(hash2(sx, sy, 66) * (10 - sw)),
+                ly = y - sy * 8 - Math.floor(hash2(sx, sy, 67) * (8 - sh));
               if (lx >= 0 && lx < sw && ly >= 0 && ly < sh && !((lx === 0 || lx === sw - 1) && ly === 0)) {
                 this.putRaw(x, y, ly === sh - 1 ? HIGH.cliff[0] : ly === 0 ? HIGH.cliffLip[1] : HIGH.cliffLip[0]);
                 continue;
@@ -531,7 +535,8 @@ export class PixelTerrain {
             // foam laps 2-3px out from the beach in broken white clumps
             // a broad surf: a solid white lip, then broken foam clumps over pale surf-churned shallows
             const clump = hash2(x >> 1, y >> 1, 83);
-            const foam = (e < 0.075 || (e < 0.16 && clump < 0.5 - (e - 0.075) * 4)) && hash2(x, y >> 1, 84) < 0.88;
+            // (the lip broken into dashes along the shore: one unbroken line ran round every bank)
+            const foam = (e < 0.075 || (e < 0.16 && clump < 0.5 - (e - 0.075) * 4)) && hash2((x + (y >> 2)) >> 2, y >> 3, 84) < 0.7;
             wc = foam ? WATER.foam[e < 0.075 ? 0 : 1] : e < 0.11 ? WD[0] : WD[1];
           }
           this.put(x, y, wc, true, band === 0 && e < 0.11, true);
@@ -827,6 +832,13 @@ export class PixelTerrain {
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = GRASS[0][0]; // stem shadow
         // a soft shaded fringe where grass meets earth
         else if (dirt > 0.44) c = GRASS[0][Math.max(0, k - 1)];
+        // a skirt of talus spilling out of rock into the grass, thinning away from it in 2px clumps
+        // (the foot of a range ended in a ruled line)
+        if (nf & F.rock) {
+          const rf = this.sf(this.soft.rock, x, y - 4) + jit * 0.5;
+          const hs = hash2(x >> 1, y >> 1, 89);
+          if (hs < (rf - 0.12) * 1.4) c = hs < (rf - 0.12) * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
+        }
         this.put(x, y, c);
       }
     for (let y = R.y0 >> 1; y < R.y1 >> 1; y++) this.canopy.fill(0, y * CS + (R.x0 >> 1), y * CS + (R.x1 >> 1));
@@ -970,14 +982,19 @@ export class PixelTerrain {
             continue;
           }
           const big = (tx & 1) === ((tz >> 1) & 1) && (tz & 1) === 0;
+          // in the heart of a range the massifs carry it: fewer lesser crags between them
+          if (this.rockDist[i] > 3.5 && hash2(tx, tz, 92) > 0.45) continue;
           if (!big && hash2(tx, tz, 86) > 0.18) continue;
           const C = cragStamps();
-          const deep = this.rockDist[i] > 4.5 && hash2(tx, tz, 81) < 0.75;
+          // (snow only on the high crags: on nearly every tip it read as wallpaper)
+          const deep = this.rockDist[i] > 5.5 && hash2(tx, tz, 81) < 0.35;
           const set = deep ? C.snowy : C.crags;
           const st = set[Math.floor(hash2(tx, tz, 82) * set.length)];
           // (wide jitter: a tighter lattice lined the peaks up in rows, a field of identical cones)
-          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 14) + (tz & 1 ? 8 : 0),
-            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 10);
+          const edgeJ = this.rockDist[i] < 2.6 ? Math.floor((hash2(tx, tz, 94) - 0.5) * 14) : 0;
+          const jx = Math.floor((hash2(tx, tz, 83) - 0.5) * 14) + (tz & 1 ? 8 : 0) + edgeJ,
+            // (near the range's edge the feet step further out by varying amounts: level, they ruled its foot in one line)
+            jy = Math.floor((hash2(tx, tz, 84) - 0.5) * 10) + (this.rockDist[i] < 2.6 ? Math.floor(hash2(tx, tz, 93) * 12) : 0);
           this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 14 + jy, R, hash2(tx, tz, 85) < 0.5, true, big ? 1 : 0.85);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] <= 1.5) {
           // rocky ground: boulders on the half-tile lattice, jittered, mirrored and gapped so an

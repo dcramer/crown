@@ -159,14 +159,20 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
   const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
-  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops and a tallyman
-  // prices a foe
+  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops, a tallyman
+  // prices a foe, Captain Nell levels and picks skills, and the Second Bridge Company is called in
   const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
   const muster = (g: Game) => {
     const h = g.players[0].buildings[0];
     for (let i = 0; i < 10; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'coin', h.cx + 12 + (i % 5) * 1.5, h.cz + Math.floor(i / 5) * 1.5);
     g.spawnUnit('caster', 0, 'coin', h.cx + 10, h.cz + 4).mana = 200;
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'melee' : 'ranged', 1, 'crown', h.cx + 26 + (i % 4) * 1.5, h.cz + Math.floor(i / 4) * 1.5);
+    // Captain Nell rides with them, carrying Old Colours; a Counting House stands to call in the Second Bridge Company
+    const nell = g.spawnUnit('captain', 0, 'coin', h.cx + 11, h.cz + 2);
+    g.companies.trained(nell, h);
+    g.items.give(nell, 'colours');
+    g.spawnBuilding('castle', 0, 'coin', h.tx + 10, h.tz + 10, true);
+    g.players[0].gold += 3000;
   };
   const contract = (g: Game) => {
     const p = g.players[0];
@@ -179,6 +185,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 40 && tally && foe) g.apply(0, orderCmd([tally], { type: 'cast', spell: 'appraise', target: foe }));
     if (g.frameNo === 50 && worker && foe) g.apply(0, orderCmd([worker], { type: 'cast', spell: 'caltrops', x: foe.pos.x, z: foe.pos.z }));
     if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
+    if (g.frameNo === 70 && foe) g.apply(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z });
+    const offer = g.companies.nell.offer(0);
+    if (offer && g.frameNo % 120 === 0) g.apply(0, { k: 'skill', s: offer[g.frameNo % 240 ? 0 : 1] });
     if (g.frameNo === 600) {
       const w = p.units.find((u) => !u.dead && u.key === 'camp');
       if (!w) return;
@@ -239,7 +248,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
