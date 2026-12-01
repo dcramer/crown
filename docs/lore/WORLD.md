@@ -15,6 +15,10 @@ their churches, things from outside that want in, and dry jokes told while the b
 Nothing here is lifted from it. The names, gods, ranks, history and threats are our own. Keep it
 that way: [STYLE.md](STYLE.md#8-borrowed-words-to-avoid) lists the series' words to stay clear of.
 
+**And it's a parody.** Crown is openly a send-up of real-time strategy, inside a grim world, the
+way slag is a send-up of platformers. The premise below is why that belongs here. Parody rules
+and the full sheet: [docs/PARODY.md](../PARODY.md).
+
 **The game wins.** Where this bible and the game disagree, the game is right and this file gets
 fixed. Systems marked *(planned)* are in `docs/DESIGN-v2.md` but not built yet.
 
@@ -29,6 +33,26 @@ cracks it runs along are the **ley**. Where ley crosses, aether pools; where it 
 it **quickens** into monsters. Gold is what the heat leaves behind in the rock, which is why veins
 never run dry. Outside the world is **the Cold**, where nothing was ever fired, and the things
 that live there would very much like to be warm.
+
+---
+
+## 0. The premise: the Vale is a board
+
+> The Sundering left the Vale a **fold** (§4) that never quite closed: two halves, mirrored, with
+> the river down the crease. It is the one place in the world where something reaches down from
+> above the clouds and **plays**.
+>
+> Vale folk call it **the Many-Fingered**. It sees from overhead, never from the ground. It picks
+> soldiers up by the handful, draws a box around them, and sends them somewhere with a click you
+> can hear in your teeth. Every people in the Vale serves one, though each calls it by its own
+> title: the Marshal, the Warlord, the Warden, the Keeper, the Speaker, the Paymaster.
+>
+> Under the Many-Fingered, the Vale keeps **the Rules**. Gold comes out of the ground in neat
+> loads. No army may outgrow the farms that feed it. One serf can raise a hall in seventy
+> seconds, and nothing can be built except in a square. The land you haven't looked at isn't
+> there. A war is over when the last building falls. Then the Vale **resets**: the bridges stand
+> again, the villages forget whom they swore to, the lairs fill, the sheep come back, and the same
+> war is fought again from two halls and a handful of workers.
 
 ---
 
@@ -494,11 +518,13 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 
 ---
 
-## 10. Where the ideas come from
+## 10. Writing: where the ideas come from
 
 Crown's lore is inspired by *He Who Fights with Monsters*: its kinds of ideas, recast in our own
-names and our own world, never its names or text. RTS games are parodied only in **mechanics**
-(see `docs/factions/`), never in the story or the words. This table is the map from the
+names and our own world, never its names or text. On top of it, the whole game is an open
+**parody of real-time strategy**, in mechanics *and* in text (§0; rules in
+[docs/PARODY.md](../PARODY.md)): our own names and gags, never another game's names, art or
+maps. This table is the map from the
 inspiration's concepts to ours; use it when writing anything new.
 
 | Concept in the books | Ours | Where |
@@ -518,6 +544,25 @@ inspiration's concepts to ours; use it when writing anything new.
 | Dry humour in dark places | the house voice | STYLE.md |
 
 ## 11. Writing in this world
+
+### The premise, for writers
+
+Never in the game: the codex shows §0's quote and nothing else, so the joke is never explained.
+
+- **Why the tropes are real.** Supply caps, build times, fog of war, workers who answer every
+  order, buildings that pop up from scaffolds, towers cheaper than walls: these aren't the game's
+  conventions, they're the Vale's physics. Mocking them is just the locals complaining.
+- **Why everyone is so tired.** The soldiers know. A Serf has heard "Yes, my lord?" come out of his
+  own mouth nine times in a minute. A Tuskborn knows the war ends when the last palisade burns,
+  and has opinions about palisades. The tone is **deadpan parody inside a grim world**: real
+  mud, real blood, and people who have noticed that the sky clicks.
+- **Why it all still matters.** Resets are no comfort to the ones in the war; the dead are dead
+  this time round, Kesk still collects, and nobody remembers the last war except as a feeling.
+  The grim stays grim. The joke is that it's also a game, and everyone in it suspects so.
+- **Why the Rimebound's Mouth reaches down with a hand.** It wants to be a player too.
+
+### The house voice
+
 
 The short version (the full guide is [STYLE.md](STYLE.md)):
 

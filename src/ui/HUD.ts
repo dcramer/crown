@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings } from './dialogs';
+import { GRID, powered } from '../core/Well';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
@@ -21,6 +22,9 @@ import { TEAM_CSS, grade } from '../pixel/palette';
 import { moveCmd, orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
+import { endTabsHtml, mountEndTabs } from './endGraphs';
+import { settings } from '../core/settings';
+import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 
 export interface Cmd {
@@ -179,7 +183,7 @@ export class HUD {
     // game clock at the left of the bar (WC2 leaves this strip bare; a clock earns the space)
     this.tbClock = h('div', 'tb-clock', '0:00');
     top.prepend(this.tbClock);
-    const menuBtn = h('button', 'menu-btn', 'Menu&nbsp;&nbsp;<small>F10</small>');
+    const menuBtn = h('button', 'menu-btn', `Menu&nbsp;&nbsp;<small>${keyLabel(bound('menu'))}</small>`);
     menuBtn.onclick = () => this.toggleMenu();
     top.appendChild(menuBtn);
     this.root.appendChild(top);
@@ -208,6 +212,10 @@ export class HUD {
     game.life.signal.addEventListener('abort', () => {
       setPauseHook(null);
       this.root.remove();
+      // the faction theme and frame art were set on <body>: take them back, or the title (and the
+      // next battle as another faction) inherit this one's colours
+      document.body.classList.remove(`theme-${faction}`);
+      for (const k of ['--panel-tex', '--hf-plate', '--hf-slot', '--hf-slot-hot', '--hf-crest']) document.body.style.removeProperty(k);
     });
     this.resize();
     input.onSelectionChange = () => {
@@ -393,7 +401,8 @@ export class HUD {
         const learned = !sp.requires || p.researched.has(sp.requires);
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
-        out[6 + i] = {
+        // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
+        out[(caster.isWorker ? 4 : 6) + i] = {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),
@@ -428,7 +437,7 @@ export class HUD {
   private openSub(s: 'basic' | 'advanced') {
     this.submenu = s;
     this.cardKey = '';
-    this.cmds = this.buildCmds();
+    this.cmds = applyGrid(this.buildCmds());
     this.game.sound.play('click');
   }
 
@@ -485,7 +494,7 @@ export class HUD {
     out[0] = {
       icon: cmdIcon('unit', 'worker', f, g.localTeam),
       title: `Idle ${workerName}`,
-      key: '.',
+      key: keyLabel(bound('idle')),
       desc: idle.length ? `${idle.length} idle. Selects the next one and looks at it.` : `Every ${workerName.toLowerCase()} is at work.`,
       enabled: idle.length > 0,
       reason: 'No idle workers',
@@ -495,7 +504,7 @@ export class HUD {
     out[1] = {
       icon: cmdIcon('unit', 'melee', f, g.localTeam),
       title: 'Select army',
-      key: 'F2',
+      key: keyLabel(bound('army')),
       desc: army.length ? `All ${army.length} of your fighting units. Twice to go to them.` : 'You have no army yet.',
       enabled: army.length > 0,
       reason: 'No army yet',
@@ -560,7 +569,7 @@ export class HUD {
 
   private renderCard() {
     this.renderProduction();
-    this.cmds = this.buildCmds();
+    this.cmds = applyGrid(this.buildCmds());
     const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
@@ -725,6 +734,7 @@ export class HUD {
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
       if (e.key === 'transport') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
+      if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
@@ -733,6 +743,7 @@ export class HUD {
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
+      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff">Unpowered: raise a ${BUILDING_NAMES[b.faction].conduit} within ${GRID.cover} tiles</div>`;
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
@@ -979,6 +990,9 @@ export class HUD {
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     const show = new Set<Entity>(g.selection);
     if (this.input.hovered) show.add(this.input.hovered);
+    // Settings: every wounded one too, or every one (the loop below skips what's hidden or off screen)
+    const bars = settings.healthBars;
+    if (bars !== 'selected') for (const e of g.entities) if (e.hp < e.maxHp || (bars === 'always' && e.team !== NEUTRAL)) show.add(e);
     const p = new THREE.Vector3();
     for (const e of show) {
       if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
@@ -986,11 +1000,11 @@ export class HUD {
       // on the top edge of the selection marker, so bar and brackets read as one unit
       p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
       const s = this.input.toScreen(p);
-      if (s.behind) continue;
+      if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
       const f = e.hp / e.maxHp;
       // in a crowd or at 1× only the wounded show a (slimmer) bar, so a big army isn't a wall of green
       const crowd = e instanceof Unit && (g.renderer.scale <= 1 || g.selection.length > 24);
-      if (crowd && f >= 0.999 && e !== this.input.hovered) continue;
+      if (crowd && f >= 0.999 && e !== this.input.hovered && bars !== 'always') continue;
       const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       const bh = crowd ? 2 : 4;
       // whole pixels, an ink rim, the lost part in dark blood so a wound reads at a glance
@@ -1071,12 +1085,12 @@ export class HUD {
       if (layersOpen()) return;
       const g = this.game;
       const k = e.key;
-      if (k === 'F10') {
+      if (pressed(e, 'menu')) {
         e.preventDefault();
         this.openMenu();
         return;
       }
-      if (k === 'F1') {
+      if (pressed(e, 'manual')) {
         e.preventDefault();
         this.openHelp();
         return;
@@ -1098,32 +1112,33 @@ export class HUD {
         this.input.recallGroup(Number(k), e.ctrlKey || e.metaKey);
         return;
       }
-      if (k === 'Tab') {
+      if (pressed(e, 'cycle')) {
         e.preventDefault();
         this.input.cycleType(e.shiftKey ? -1 : 1);
         return;
       }
-      if (e.code === 'Period' && !g.opts.spectate) {
+      if (pressed(e, 'idle') && !g.opts.spectate) {
         e.preventDefault();
         this.input.selectIdleWorker(e.ctrlKey || e.metaKey);
         return;
       }
-      if (k === 'F2' && !g.opts.spectate) {
+      if (pressed(e, 'army') && !g.opts.spectate) {
         e.preventDefault();
         this.input.selectArmy();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (k === ' ') {
+      if (pressed(e, 'alert')) {
         e.preventDefault();
         this.input.jumpToAlert();
         return;
       }
-      if (k === '+' || k === '=') return this.setSpeed(Math.min(2, g.speed + 0.5));
-      if (k === '-') return this.setSpeed(Math.max(0.5, g.speed - 0.5));
+      if (pressed(e, 'faster')) return this.setSpeed(Math.min(2, g.speed + 0.5));
+      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0.5, g.speed - 0.5));
       const up = k.toUpperCase();
-      this.cmds = this.buildCmds();
-      const idx = this.cmds.findIndex((c) => c && c.key === up);
+      this.cmds = applyGrid(this.buildCmds());
+      const slot = slotPressed(e);
+      const idx = slot >= 0 ? (this.cmds[slot] ? slot : -1) : this.cmds.findIndex((c) => c && c.key === up);
       if (idx >= 0) {
         e.preventDefault();
         this.click(idx);
@@ -1155,7 +1170,7 @@ export class HUD {
   private openMenu() {
     if (this.closeMenuLayer) return;
     this.menuEl.classList.remove('hidden');
-    const pop = pushLayer({ el: this.menuEl, back: () => this.closeMenu(), pauses: true, key: (e) => e.key === 'F10' && (this.closeMenu(), true) });
+    const pop = pushLayer({ el: this.menuEl, back: () => this.closeMenu(), pauses: true, key: (e) => pressed(e, 'menu') && (this.closeMenu(), true) });
     this.closeMenuLayer = pop;
   }
   private closeMenu() {
@@ -1170,11 +1185,20 @@ export class HUD {
     else this.openMenu();
   }
 
+  /** Bindings may have changed in Settings: relabel the menu button, the manual and the card. */
+  private keysChanged() {
+    this.root.querySelector('.menu-btn small')!.textContent = keyLabel(bound('menu'));
+    const help = this.buildHelp();
+    this.helpEl.replaceWith(help);
+    this.helpEl = help;
+    this.cardKey = '';
+  }
+
   private closeHelpLayer: (() => void) | null = null;
   private openHelp() {
     if (this.closeHelpLayer) return;
     this.helpEl.classList.remove('hidden');
-    this.closeHelpLayer = pushLayer({ el: this.helpEl, back: () => this.closeHelp(), pauses: true, key: (e) => e.key === 'F1' && (this.closeHelp(), true) });
+    this.closeHelpLayer = pushLayer({ el: this.helpEl, back: () => this.closeHelp(), pauses: true, key: (e) => pressed(e, 'manual') && (this.closeHelp(), true) });
   }
   private closeHelp() {
     const pop = this.closeHelpLayer;
@@ -1199,7 +1223,8 @@ export class HUD {
       <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
-      ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
+      ${this.game.opts.spectate ? '' : '<button data-a="surrender" class="danger">Surrender</button>'}
+      ${online ? '' : '<button data-a="restart" class="danger">Restart Battle</button>'}
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -1226,7 +1251,7 @@ export class HUD {
             this.openHelp();
             break;
           case 'settings':
-            openSettings();
+            openSettings(() => this.keysChanged());
             break;
           case 'codex':
             void import('./codex').then((m) => m.openCodex({}, { faction: this.me.faction }));
@@ -1303,11 +1328,12 @@ export class HUD {
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
     el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
-      ${table}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
     this.closeHelp();
     this.root.appendChild(el);
+    mountEndTabs(el, g);
     const pop = pushLayer({ el, back: () => {} });
     el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => {
       el.remove();
@@ -1546,8 +1572,11 @@ const CAMERA_KEYS = 'WASD';
 function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
   const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
-  for (const ch of letters) if (!used.has(ch) && !CAMERA_KEYS.includes(ch) && !'MFXPT'.includes(ch)) return ch;
-  for (const ch of letters) if (!used.has(ch) && !CAMERA_KEYS.includes(ch)) return ch;
+  // a letter the player bound to a field shortcut (./keybinds.ts) is theirs, not the card's
+  for (const ch of CAMERA_KEYS) used.add(ch);
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (letterTaken(ch)) used.add(ch);
+  for (const ch of letters) if (!used.has(ch) && !'MFXPT'.includes(ch)) return ch;
+  for (const ch of letters) if (!used.has(ch)) return ch;
   for (const ch of 'QERTZXCVBNMUIOPGHJKLY') if (!used.has(ch)) return ch;
   return 'Q';
 }
