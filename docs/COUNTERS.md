@@ -37,14 +37,16 @@ Multipliers on a weapon's damage, after armour points are taken off:
 | | Light | Mail | Plate | Fortified |
 |---|---|---|---|---|
 | **Blade** | **1.15** | 1 | 1 | 1 |
-| **Pierce** | **1.15** | 1 | 0.7 | 0.6 |
-| **Siege** | 0.85 | 1 | **1.15** | **1.4** |
-| **Ley** | 1 | 1 | **1.35** | 0.75 |
+| **Pierce** | **1.15** | 1 | 0.7 | 0.8 |
+| **Siege** | 1 | 1 | **1.15** | **1.4** |
+| **Ley** | 1 | 1 | **1.35** | 1 |
 
 The numbers are gentle on purpose: until the AI scouts and trains counters (its owner is wiring
 `counterValue` in), a harsh table only rewards whichever people's default mix happens to fit it. A
 first cut at ±50% swung Lionguard–Tuskborn from 10–14 to 3–21, and a Pierce bonus against Mail
-still handed the Tuskborn spears the Lionguard line (5–19). Sharpen it once the AI answers.
+still handed the Tuskborn spears the Lionguard line (5–19). Arrows at ×0.6 and ley at ×0.75
+against buildings made games 2–3 minutes longer, so only arrows lose a little there. Sharpen it
+once the AI answers.
 
 Read it by row: Blade and Pierce run down the light troops, and Pierce glances off plate and
 stone; Siege breaks buildings and heavy, slow things; Ley burns through plate. Read it by column:

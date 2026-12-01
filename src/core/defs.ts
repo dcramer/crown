@@ -148,9 +148,9 @@ export const DAMAGE_NAMES: Record<DamageKind, string> = { blade: 'Blade', pierce
 /** Damage multiplier by kind, then by the target's armour class. */
 export const COUNTER: Record<DamageKind, Record<ArmourClass, number>> = {
   blade: { light: 1.15, mail: 1, plate: 1, fortified: 1 },
-  pierce: { light: 1.15, mail: 1, plate: 0.7, fortified: 0.6 },
-  siege: { light: 0.85, mail: 1, plate: 1.15, fortified: 1.4 },
-  ley: { light: 1, mail: 1, plate: 1.35, fortified: 0.75 },
+  pierce: { light: 1.15, mail: 1, plate: 0.7, fortified: 0.8 },
+  siege: { light: 1, mail: 1, plate: 1.15, fortified: 1.4 },
+  ley: { light: 1, mail: 1, plate: 1.35, fortified: 1 },
 };
 /** Where each shared unit sits in the web; a people's own placements are FACTION_UNITS overrides. */
 const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
