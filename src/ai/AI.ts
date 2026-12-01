@@ -161,7 +161,7 @@ export class AI {
     const home = (b: Building) => p.has('barracks') || b.distTo(hall.cx, hall.cz) < 90;
     const vein = busy ? null : this.safeSite('goldmine', hall, (b) => !claiming('mineworks', b) && home(b));
     if (vein && p.gold >= BUILDINGS.mineworks.cost.gold && !this.badSpots.has(`mineworks:${vein.tx},${vein.tz}`)) this.assignBuilder('mineworks', [vein.tx, vein.tz]);
-    const wellWant = this.diff === 'easy' ? Math.min(2, tier) : tier >= 2 ? 3 : this.game.time > 150 ? 2 : 1;
+    const wellWant = this.diff === 'easy' ? 1 : tier >= 2 ? 2 : 1;
     if (!busy && this.count('leywell') < wellWant) {
       const ley = this.safeSite('leystone', hall, (b) => !claiming('leywell', b));
       if (ley && p.gold >= BUILDINGS.leywell.cost.gold + (vein ? BUILDINGS.mineworks.cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);

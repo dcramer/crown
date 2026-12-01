@@ -218,13 +218,13 @@ BUILDINGS.tower.trains = undefined;
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
-  melee2: { key: 'melee2', cost: C(2400), time: 50, at: 'smith', requires: ['melee1'] },
+  melee2: { key: 'melee2', cost: C(1800, 0, 250), time: 50, at: 'smith', requires: ['melee1'] },
   armor1: { key: 'armor1', cost: C(300, 300), time: 40, at: 'smith', requires: [] },
-  armor2: { key: 'armor2', cost: C(900, 500), time: 50, at: 'smith', requires: ['armor1'] },
+  armor2: { key: 'armor2', cost: C(900, 500, 200), time: 50, at: 'smith', requires: ['armor1'] },
   siege1: { key: 'siege1', cost: C(1500), time: 50, at: 'smith', requires: ['keep'] },
-  siege2: { key: 'siege2', cost: C(4000), time: 60, at: 'smith', requires: ['siege1', 'castle'] },
+  siege2: { key: 'siege2', cost: C(3000, 0, 400), time: 60, at: 'smith', requires: ['siege1', 'castle'] },
   ranged1: { key: 'ranged1', cost: C(300, 300), time: 40, at: 'mill', requires: [] },
-  ranged2: { key: 'ranged2', cost: C(900, 500), time: 50, at: 'mill', requires: ['ranged1'] },
+  ranged2: { key: 'ranged2', cost: C(900, 500, 200), time: 50, at: 'mill', requires: ['ranged1'] },
   ranger: { key: 'ranger', cost: C(1500), time: 50, at: 'mill', requires: ['keep'] },
   ship1: { key: 'ship1', cost: C(700, 100, 1000), time: 50, at: 'foundry', requires: [] },
   ship2: { key: 'ship2', cost: C(2000, 250, 3000), time: 60, at: 'foundry', requires: ['ship1', 'keep'] },
