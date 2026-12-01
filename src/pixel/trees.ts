@@ -269,12 +269,14 @@ export function woodStamps(): Wood {
   const radii = [8, 9, 9, 10, 10, 10, 11, 12];
   wood = {
     broad: radii.map((r, i) => st(broadleaf(10 + i, r, CANOPY.broadleaf, { trunk: false, shadow: false }))),
+    // (tops 0..9: a pinewood of one height read as wallpaper; a few tall pines stand above it)
     pine: [
       [4, 9],
-      [3, 8],
-      [6, 7],
-      [2, 10],
+      [7, 7],
+      [9, 6],
+      [0, 10],
       [5, 8],
+      [2, 9],
     ].map(([t, w], i) => st(pine(t, w, CANOPY.conifer, 80 + i, false))),
     olive: [9, 11].map((r, i) => st(broadleaf(30 + i, r, CANOPY.olive, { trunk: false, shadow: false }))),
     rust: [st(broadleaf(40, 10, CANOPY.autumn, { trunk: false, shadow: false }))],

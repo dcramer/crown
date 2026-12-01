@@ -1063,10 +1063,14 @@ export class PixelTerrain {
           const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
           if (inside && pine) {
             // conifer crowns are narrow: two staggered per tile close a pinewood
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade, true);
+            // each pine its own value and a little off the lattice, so the stand isn't a tiled carpet
+            const v1 = 1 + (hash2(tx, tz, 56) - 0.5) * 0.16,
+              v2 = 1 + (hash2(tx, tz, 57) - 0.5) * 0.16;
+            const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
+            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade * v1, true);
             // (its own pine, not the same one twice)
             const st2 = st === T[6] ? st : of(hash2(tx, tz, 60) < 0.12 ? C.olivePine : C.pine, hash2(tx, tz, 58));
-            this.stamp(st2, tx * TPX + 12 + jx, tz * TPX + 15 + jy, R, h < 0.5, true, shade * 0.96, true);
+            this.stamp(st2, tx * TPX + 12 + jx + j2, tz * TPX + 15 + jy - j2, R, h < 0.5, true, shade * 0.96 * v2, true);
           } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade, true);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 0.6) {
           // a range: the height field draws it (mountains()), nothing is stamped on it

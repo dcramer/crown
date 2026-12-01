@@ -717,11 +717,6 @@ function briarWard(p: Pix, F: number, S: number) {
       q.line(x0, y + 1, x0 + side * len, y - Math.ceil(len / 2) + 1, B[1]);
     }
     shade(q, B, 121, 0.3);
-    for (let y = F - 22; y < F + S - 4; y++)
-      for (let x = 0; x < S; x++) {
-        if (!q.has(x, y) || hash2(x, y, 123) > 0.12) continue;
-        q.set(x + (x < S / 2 ? -1 : 1), y - 1, THORN);
-      }
   });
   layer(p, (q) => {
     // the hollow and its cold eye, with a little of its light on the wood round it
