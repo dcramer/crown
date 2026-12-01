@@ -6,6 +6,7 @@ import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { TEAM_RAMPS } from './palette';
+import { R } from './doll';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -213,7 +214,30 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
-function dollFrames(spec: FigureSpec, team: number): MWFrames {
+/**
+ * The strike frame's swing smear: a 1px arc of dull steel on the weapon side with a fleck of team
+ * colour, drawn only on empty pixels, so a melee reads as blows landing and not one still blob.
+ */
+function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
+  if (view === 'up') return p;
+  const q = p.clone();
+  const cx = q.w / 2 + (view === 'side' ? 1 : 0),
+    cy = q.h * 0.6,
+    r = q.w * 0.36;
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [0.35, 2.8];
+  let k = 0;
+  for (let a = a0; a <= a1; a += 0.04) {
+    const x = Math.round(cx + Math.cos(a) * r),
+      y = Math.round(cy + Math.sin(a) * r * (view === 'side' ? 1 : 0.55));
+    if (q.has(x, y)) continue;
+    // brightest at the leading end, fading back along the arc; one team fleck mid-swing
+    const t = (a - a0) / (a1 - a0);
+    q.set(x, y, k++ === 9 ? R.team[2] : t > 0.6 ? R.steel[2] : R.steel[1]);
+  }
+  return q;
+}
+
+function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
   const frames: Pix[][] = [];
@@ -230,7 +254,10 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
       for (let i = 0; i < s.n; i++) {
         if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
         else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
-        else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o)));
+        else if (s.action === 'attack') {
+          const p = figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o);
+          row.push(fx(swing && i === 2 ? smear(p, view) : p));
+        }
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
@@ -334,7 +361,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   const doll = DOLLS[f]?.[k];
-  if (doll) return dollFrames(doll, team);
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
