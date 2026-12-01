@@ -141,8 +141,8 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
 // ---------------------------------------------------------------------------
 // Command glyphs (SVG)
 
-const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset=".45" stop-color="#a9b0b8"/><stop offset="1" stop-color="#4d535b"/></linearGradient>`;
-const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#7a5418"/></linearGradient>`;
+const metal = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfcac0"/><stop offset=".45" stop-color="#8e949a"/><stop offset="1" stop-color="#44494f"/></linearGradient>`;
+const goldG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c07a"/><stop offset=".5" stop-color="#a87e3a"/><stop offset="1" stop-color="#5e4216"/></linearGradient>`;
 const woodG = (id: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3a1c"/><stop offset=".5" stop-color="#a5713e"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient>`;
 
 const G: Record<string, string> = {
@@ -150,13 +150,14 @@ const G: Record<string, string> = {
   stop: `<defs>${metal('m')}${goldG('g')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M32 12l14 5v10c0 9-6 16-14 20z" fill="#2a4f9a" opacity=".85"/><path d="M32 6v48" stroke="url(#g)" stroke-width="3"/>`,
   attack: `<defs>${metal('m')}${goldG('g')}</defs><path d="M46 6l12 0 0 12-26 26-8-8z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M18 34l12 12" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M10 54l12-12" stroke="#5a3a1c" stroke-width="6" stroke-linecap="round"/><circle cx="9" cy="55" r="4" fill="url(#g)"/>`,
   patrol: `<defs>${goldG('g')}</defs><path d="M12 24a20 20 0 0 1 36-6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M44 10l8 9-11 3z" fill="url(#g)"/><path d="M52 40a20 20 0 0 1-36 6" fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/><path d="M20 54l-8-9 11-3z" fill="url(#g)"/>`,
-  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#b8282a" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
+  stand: `<defs>${woodG('w')}</defs><path d="M20 8v50" stroke="url(#w)" stroke-width="5"/><path d="M22 10h30l-8 10 8 10H22z" fill="#8a2a22" stroke="#401010" stroke-width="1.5"/><path d="M8 58h28" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>`,
   harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
   return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
   build: `<defs>${metal('m')}${woodG('w')}</defs><rect x="8" y="38" width="48" height="8" fill="url(#w)" stroke="#3a2412"/><rect x="12" y="28" width="40" height="8" fill="url(#w)" stroke="#3a2412"/><path d="M40 6l12 4-4 10-12-4z" fill="url(#m)" stroke="#222"/><path d="M42 14L30 30" stroke="#5a3a1c" stroke-width="4" stroke-linecap="round"/>`,
   build2: `<defs>${metal('m')}${goldG('g')}</defs><path d="M12 56V24h8v-8h6v8h12v-8h6v8h8v32z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M28 56V42a4 4 0 0 1 8 0v14z" fill="#222"/><path d="M32 4v12" stroke="#444" stroke-width="2"/><path d="M33 4h12l-4 4 4 4H33z" fill="#b8282a"/>`,
-  cancel: `<defs>${woodG('cw')}${metal('cm')}</defs><circle cx="32" cy="32" r="27" fill="url(#cw)" stroke="#2a1606" stroke-width="3"/><circle cx="32" cy="32" r="27" fill="none" stroke="#6a6a70" stroke-width="2.5" stroke-dasharray="4 5"/><path d="M14 14L50 50M50 14L14 50" stroke="#1a0402" stroke-width="12" stroke-linecap="round"/><path d="M14 14L50 50M50 14L14 50" stroke="#a8160e" stroke-width="7" stroke-linecap="round"/><path d="M16 16L48 48M48 16L16 48" stroke="#ff6a4a" stroke-width="2" stroke-linecap="round" stroke-opacity=".6"/><circle cx="32" cy="32" r="5" fill="url(#cm)" stroke="#222"/>`,
+  // muted and square-cut like the pixel HUD: a bright rounded red X on a wooden disc was the loudest thing on screen
+  cancel: `<g shape-rendering="crispEdges"><rect x="10" y="10" width="44" height="44" fill="#2a2018" stroke="#0e0c0a" stroke-width="3"/><path d="M18 18L46 46M46 18L18 46" stroke="#0e0c0a" stroke-width="10"/><path d="M18 18L46 46M46 18L18 46" stroke="#8a2a1e" stroke-width="6"/><path d="M19 17L47 45" stroke="#b04a34" stroke-width="2"/></g>`,
   unload: `<defs>${metal('m')}</defs><path d="M32 8v40M22 16h20" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="4" fill="none" stroke="url(#m)" stroke-width="3"/><path d="M12 38c2 12 12 16 20 16s18-4 20-16" fill="none" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><path d="M8 40l6-6 4 8zM56 40l-6-6-4 8z" fill="#ccc"/>`,
   ground: `<circle cx="32" cy="32" r="22" fill="none" stroke="#e03a2a" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#e03a2a" stroke-width="4"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14" stroke="#ffb0a0" stroke-width="3"/>`,
   rally: `<ellipse cx="26" cy="55" rx="16" ry="5" fill="none" stroke="#ffe9a8" stroke-width="3"/><path d="M20 55V7" stroke="#2a1606" stroke-width="8" stroke-linecap="round"/><path d="M20 55V7" stroke="#d3a061" stroke-width="4" stroke-linecap="round"/><path d="M23 8h34l-9 11 9 11H23z" fill="#e8c560" stroke="#2a1606" stroke-width="3" stroke-linejoin="round"/><path d="M26 12h22l-6 7 6 7H26z" fill="#c04a2a"/>`,
@@ -207,6 +208,12 @@ export async function bakeGlyphs(): Promise<void> {
               }
               a[k * 4 + 3] = 255;
               for (let ch = 0; ch < 3; ch++) a[k * 4 + ch] = Math.min(255, Math.round(a[k * 4 + ch] / 40) * 40);
+              // through the same grade as the unit and building icons beside them (raw white steel and
+              // bright gold read as placeholders on the card)
+              const [r, g, bl] = grade(a[k * 4], a[k * 4 + 1], a[k * 4 + 2]);
+              a[k * 4] = r;
+              a[k * 4 + 1] = g;
+              a[k * 4 + 2] = bl;
             }
             // 1px ink outline around the silhouette
             const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && a[(y * N + x) * 4 + 3] === 255;

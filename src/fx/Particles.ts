@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WORLD } from '../world/GameMap';
-import { fowUniforms } from '../world/FogOfWar';
+import { fowUniforms } from '../render/FogView';
 
 export interface ParticleOpts {
   x: number;

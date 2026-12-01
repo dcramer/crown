@@ -22,13 +22,8 @@
  * SMOKE_ONLY=<regex> runs only the checks whose names match.
  */
 import { chromium } from 'playwright-core';
-import { createServer } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, join, normalize, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { serveDist, browserPath, CHROME_ARGS } from './serve.mjs';
 
-const root = resolve(fileURLToPath(import.meta.url), '../../..');
-const dist = join(root, 'dist');
 const args = process.argv.slice(2);
 const urlArg = args.includes('--url') ? args[args.indexOf('--url') + 1] : null;
 const simMax = Number(process.env.SMOKE_SIM_MAX ?? 40);
@@ -36,53 +31,14 @@ const simGames = Number(process.env.SMOKE_SIM_GAMES ?? 2);
 const detMin = Number(process.env.SMOKE_DETERMINISM_MIN ?? 6);
 const only = process.env.SMOKE_ONLY ? new RegExp(process.env.SMOKE_ONLY, 'i') : null;
 
-// --- a minimal static host: files only, no SPA fallback, like Vercel serving dist/ ---------
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.mp3': 'audio/mpeg',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.svg': 'image/svg+xml',
-  '.webm': 'video/webm',
-};
-function serve() {
-  if (!existsSync(join(dist, 'index.html'))) {
-    console.error('dist/index.html is missing: run `npm run build` first');
-    process.exit(2);
-  }
-  const server = createServer((req, res) => {
-    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (path.endsWith('/')) path += 'index.html';
-    const file = normalize(join(dist, path));
-    if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) {
-      res.writeHead(404).end('not found');
-      return;
-    }
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-    createReadStream(file).pipe(res);
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
-
-// --- browser ----------------------------------------------------------------------------
-function browserPath() {
-  if (process.env.CHROME) return process.env.CHROME;
-  const local = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
-  if (!process.env.CI && existsSync(local)) return local;
-  return undefined; // playwright's own download
-}
-
-const server = urlArg ? null : await serve();
-const base = (urlArg ?? `http://127.0.0.1:${server.address().port}`).replace(/\/$/, '');
+const served = urlArg ? null : await serveDist();
+const server = served?.server;
+const base = (urlArg ?? served.url).replace(/\/$/, '');
 const origin = new URL(base).origin;
 const browser = await chromium.launch({
   executablePath: browserPath(),
   // software WebGL so the run is the same on a laptop and a GPU-less CI box
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  args: CHROME_ARGS,
 });
 console.log(`smoke: ${base} · ${browser.version()}`);
 

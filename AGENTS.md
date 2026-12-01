@@ -11,6 +11,7 @@ npm run typecheck      # tsc --noEmit (must pass before every push)
 npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
 npm run ci             # what CI runs: typecheck, build, smoke
+node tools/balance.mjs --games 40 --max 60 --seed0 100   # AI-vs-AI games in parallel pages, fixed seeds; JSON per game + summary (--url to test another server)
 ```
 
 Useful URLs on any server:
@@ -20,7 +21,7 @@ Useful URLs on any server:
 | `/` | Title screen (a live AI-vs-AI battle behind it) |
 | `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
 | `/?play=1&f=crown&e=horn&d=easy&tutorial=1` | The guided first game (`src/ui/Tutorial.ts`) |
-| `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties) |
+| `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
 
@@ -55,6 +56,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
 - **Before every push**, run:
   - `npm run typecheck`;
   - `npm run smoke` if you touched loading, menus or the build;
+  - `tools/shell-test.mjs` (against a dev server, `--gpu` for real frame rates) if you touched screens, dialogs or what a game sets up and tears down;
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
   - before/after captures (`tools/audit/`) if you touched visuals.
@@ -65,12 +67,13 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
 Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game must be a pure function of its seed and the players' commands.
 
 - **Player actions go through commands.** Input, the HUD, the war table, the tutorial and test bots build a `Command` (`src/core/Commands.ts`) and call `game.issue(...)`. UI code never calls a unit's or building's mutating methods directly. A new player action needs a new command type.
+- **Simulation math uses `src/core/dmath.ts` (`dsin`, `dcos`, `datan2`, `dhypot`, `dexp`, `dpow`), never `Math.sin/cos/atan2/hypot/exp/pow` or `**`:** browser engines approximate those differently, and a Chrome player and a Firefox player must agree to the bit. `npm run determinism:ban` checks the sim files; view code inside one may opt out with `// determinism: view (why)`.
 - **Simulation randomness uses `srand()` from `src/core/rng.ts`, never `Math.random()`.** Purely visual randomness (sparks, debris, voice picks) keeps `Math.random()` / `rand()` from `util.ts`. Never draw from the sim stream in code that runs only when something is on screen: the two players see different things.
 - **No wall-clock time in game logic.** Use `game.time` and the fixed `simulate` step. `performance.now()` is for rendering, audio and UI only.
 - **Nothing the local player sees may change what the sim decides.** Fog, `isVisible`, `localTeam` and FX gating are this machine's view; the other machines see differently. Sim code that needs sight uses the side's own (per-side vision when `opts.online`). Don't cache sim answers in a store that render, audio or UI calls can fill (that's how a detection memo once desynced matches).
 - **Neutral is `NEUTRAL` (8), not team 2.** `Team` is 0–7 (up to eight sides, `MAX_SIDES`); `Side` is a `Team` or `NEUTRAL`. Loop over `game.teams()` rather than assuming two sides; only the single-player AI may assume one foe.
 - **The AI is single-player only;** it isn't present in online matches. Keep it deterministic anyway (it uses `srand()`), because the AI-vs-AI determinism check and the balance sim rely on it.
-- **After touching sim code,** run `node tools/determinism.mjs --url http://localhost:<port>`, which plays the same game twice and compares state hashes.
+- **After touching sim code,** run `npm run determinism:ban` and `node tools/determinism.mjs --url http://localhost:<port>` (add `--engines chromium,firefox` to compare browsers), which plays the same games twice and compares state hashes.
 
 ## Where things live
 

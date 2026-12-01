@@ -8,6 +8,7 @@ import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { rand } from './util';
 import { srand } from './rng';
+import { datan2, dcos, dhypot, dsin } from './dmath';
 
 type PKind = ProjectileKind | 'fireball' | 'hex';
 
@@ -169,8 +170,8 @@ export class Combat {
         // three runes: in the dense armies of the big map five turned every cast into a massacre
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2;
-          const rx = x + (i ? Math.cos(a) * 1.8 : 0),
-            rz = z + (i ? Math.sin(a) * 1.8 : 0);
+          const rx = x + (i ? dcos(a) * 1.8 : 0),
+            rz = z + (i ? dsin(a) * 1.8 : 0);
           const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
           mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
           mesh.visible = caster.team === g.localTeam && !g.opts.spectate;
@@ -227,14 +228,14 @@ export class Combat {
       prev.copy(p.pos);
       const t = Math.min(1, p.t);
       p.pos.lerpVectors(p.start, p.end, t);
-      p.pos.y += Math.sin(t * Math.PI) * p.arc;
+      p.pos.y += dsin(t * Math.PI) * p.arc;
       const vis = g.fog.isVisible(p.pos.x, p.pos.z);
       if (p.mesh) {
         p.mesh.visible = vis;
         p.mesh.position.copy(p.pos);
         const m = p.mesh as THREE.Mesh;
         // point along the on-screen path (screen up = height − depth)
-        if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = Math.atan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
+        if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = datan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
         if (m.userData.frames > 1) objectFrame(m, p.t * 14);
       }
       if (vis) {
@@ -256,7 +257,7 @@ export class Combat {
       if (r.life > 0)
         for (const e of g.spatial.query(r.x, r.z, 3)) {
           if (e.team === r.team || e.team === NEUTRAL || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
-          if (Math.hypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
+          if (dhypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
         }
       if (boom) {
         tmp.set(r.x, g.map.heightAt(r.x, r.z) + 0.3, r.z);
@@ -285,7 +286,7 @@ export class Combat {
         // wild growth mends allies instead of hurting foes
         for (const e of g.spatial.query(a.x, a.z, a.r + 2)) {
           if (!(e instanceof Unit) || e.dead || e.hidden || e.team !== a.team || e.domain !== 'land' || e.hp >= e.maxHp) continue;
-          if (Math.hypot(e.pos.x - a.x, e.pos.z - a.z) <= a.r) e.hp = Math.min(e.maxHp, e.hp + a.dmg);
+          if (dhypot(e.pos.x - a.x, e.pos.z - a.z) <= a.r) e.hp = Math.min(e.maxHp, e.hp + a.dmg);
         }
       } else this.splashDamage(tmp, a.r, a.team, () => a.dmg, a.source, null);
       if (a.waves <= 0) this.areas.splice(i, 1);

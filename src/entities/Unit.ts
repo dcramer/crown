@@ -12,6 +12,7 @@ import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { TEAM_CSS } from '../pixel/palette';
 import { twilight } from '../core/Wild';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 export type Order =
   | { type: 'idle' }
@@ -304,7 +305,7 @@ export class Unit extends Entity {
     } else {
       const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
       const f = this.flow;
-      const shared = !goalTest && f && f.version === this.game.map.version && Math.hypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
+      const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
     }
     this.pathIdx = 0;
@@ -314,7 +315,7 @@ export class Unit extends Entity {
 
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
-    if (Math.hypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
+    if (dhypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
     const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
@@ -575,7 +576,7 @@ export class Unit extends Entity {
     if (this.inRange(t)) {
       this.path = [];
       this.face(t.pos.x, t.pos.z, dt);
-      if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
+      if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, datan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
         this.attackT = 0;
         this.attackFor = t;
       }
@@ -585,13 +586,13 @@ export class Unit extends Entity {
       this.target = null;
       return false;
     }
-    if (Math.hypot(this.pos.x - this.guard.x, this.pos.z - this.guard.z) > leash && this.order.type === 'idle') {
+    if (dhypot(this.pos.x - this.guard.x, this.pos.z - this.guard.z) > leash && this.order.type === 'idle') {
       this.target = null;
       this.goTo(this.guard.x, this.guard.z);
       return false;
     }
     this.repathT -= dt;
-    const moved = Math.hypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
+    const moved = dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
     if (this.repathT <= 0 && (moved > 2 || !this.moving)) {
       this.repathT = 0.7;
       this.chaseGoal.copy(t.pos);
@@ -610,7 +611,7 @@ export class Unit extends Entity {
   private engageGround(dt: number) {
     const gt = this.groundTarget;
     if (!gt) return this.idle();
-    const d = Math.hypot(gt.x - this.pos.x, gt.z - this.pos.z);
+    const d = dhypot(gt.x - this.pos.x, gt.z - this.pos.z);
     if (d > this.stats.range * TILE) {
       if (!this.moving) this.goTo(gt.x, gt.z);
       return;
@@ -670,7 +671,7 @@ export class Unit extends Entity {
   }
 
   private face(x: number, z: number, dt: number) {
-    const want = Math.atan2(x - this.pos.x, z - this.pos.z);
+    const want = datan2(x - this.pos.x, z - this.pos.z);
     this.heading = rotateTowards(this.heading, want, (this.def.domain === 'land' ? 8 : 3) * dt);
   }
 
@@ -830,7 +831,7 @@ export class Unit extends Entity {
       for (let dx = -1; dx <= 1; dx++) {
         if (!m.hasTree(tx + dx, tz + dz)) continue;
         const t = (tz + dz) * N + tx + dx;
-        const d = Math.hypot(tc(tx + dx) - this.pos.x, tc(tz + dz) - this.pos.z);
+        const d = dhypot(tc(tx + dx) - this.pos.x, tc(tz + dz) - this.pos.z);
         if (d < bd) {
           bd = d;
           best = t;
@@ -927,7 +928,7 @@ export class Unit extends Entity {
       cz = (o.tz + def.size / 2) * TILE;
     // resuming an existing site?
     const site = g.siteAt(o.tx, o.tz, this.team as Team);
-    const dist = Math.hypot(Math.max(o.tx * TILE - this.pos.x, 0, this.pos.x - (o.tx + def.size) * TILE), Math.max(o.tz * TILE - this.pos.z, 0, this.pos.z - (o.tz + def.size) * TILE));
+    const dist = dhypot(Math.max(o.tx * TILE - this.pos.x, 0, this.pos.x - (o.tx + def.size) * TILE), Math.max(o.tz * TILE - this.pos.z, 0, this.pos.z - (o.tz + def.size) * TILE));
     if (dist > TILE * 1.2) {
       if (!this.moving) {
         this.repathT -= dt;
@@ -989,7 +990,7 @@ export class Unit extends Entity {
     }
     // a bridge is mended from whichever bank is nearer: its middle may be open water
     const end = b.key === 'bridge' ? g.sites.bridgeEnd(b, this.pos.x, this.pos.z) : null;
-    const near = end ? Math.hypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
+    const near = end ? dhypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
     if (!near) {
       if (!this.moving) {
         this.repathT -= dt;
@@ -1035,7 +1036,7 @@ export class Unit extends Entity {
     if (o.target && o.target.dead) return this.idle();
     const tx = o.target ? o.target.pos.x : o.x!,
       tz = o.target ? o.target.pos.z : o.z!;
-    const d = o.target ? o.target.distTo(this.pos.x, this.pos.z) : Math.hypot(tx - this.pos.x, tz - this.pos.z);
+    const d = o.target ? o.target.distTo(this.pos.x, this.pos.z) : dhypot(tx - this.pos.x, tz - this.pos.z);
     if (d > sp.range * TILE) {
       this.repathT -= dt;
       if (this.repathT <= 0) {
@@ -1070,7 +1071,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'board' }>;
     const t = o.transport;
     if (t.dead || t.passengers.length >= (t.def.capacity ?? 0)) return this.idle();
-    const d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);
       this.inside = t;
@@ -1093,7 +1094,7 @@ export class Unit extends Entity {
       const ux = toTile(this.pos.x),
           uz = toTile(this.pos.z);
         t.goTo(this.pos.x, this.pos.z, (x, z) => {
-          if (!m.seaFree(x, z) || Math.hypot(x - ux, z - uz) > 6) return false;
+          if (!m.seaFree(x, z) || dhypot(x - ux, z - uz) > 6) return false;
           for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.isLandTile(x + dx, z + dz)) return true;
           return false;
         });
@@ -1113,7 +1114,7 @@ export class Unit extends Entity {
     };
     const tx = toTile(this.pos.x),
       tz = toTile(this.pos.z);
-    const near = Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 14;
+    const near = dhypot(o.x - this.pos.x, o.z - this.pos.z) < 14;
     if (coastal(tx, tz) && (near || (this.dockTile === 1 && !this.moving))) {
       this.dockTile = 0;
       this.path = [];
@@ -1136,7 +1137,7 @@ export class Unit extends Entity {
         this.repathT = 1.5;
         const gx = toTile(o.x),
           gz = toTile(o.z);
-        this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z) && Math.hypot(x - gx, z - gz) < 7);
+        this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z) && dhypot(x - gx, z - gz) < 7);
         if (!this.path.length) this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z));
         this.dockTile = 1;
         if (!this.path.length) {
@@ -1159,12 +1160,12 @@ export class Unit extends Entity {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
         dz = wp.z - this.pos.z;
-      const d = Math.hypot(dx, dz);
+      const d = dhypot(dx, dz);
       const last = this.pathIdx === this.path.length - 1;
       if (d < (last ? 0.35 : 1.0)) {
         this.pathIdx++;
       } else {
-        const h = Math.atan2(dx, dz);
+        const h = datan2(dx, dz);
         const diff = Math.abs(angleDiff(this.heading, h));
         const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
         this.heading = rotateTowards(this.heading, h, turn * dt);
@@ -1182,7 +1183,7 @@ export class Unit extends Entity {
         this.lastPos.copy(this.pos);
         if (prog < 0.4 && this.path.length) {
           const goal = this.path[this.path.length - 1];
-          if (Math.hypot(goal.x - this.pos.x, goal.z - this.pos.z) < 2.5 + this.radius * 2) {
+          if (dhypot(goal.x - this.pos.x, goal.z - this.pos.z) < 2.5 + this.radius * 2) {
             this.path = [];
             this.pathIdx = 0;
           } else this.goTo(goal.x, goal.z);
@@ -1191,8 +1192,8 @@ export class Unit extends Entity {
     }
     const accel = this.def.domain === 'land' ? 40 : 3;
     this.speed = this.speed < want ? Math.min(want, this.speed + accel * dt) : Math.max(want, this.speed - accel * 2 * dt);
-    let nx = this.pos.x + Math.sin(this.heading) * this.speed * dt;
-    let nz = this.pos.z + Math.cos(this.heading) * this.speed * dt;
+    let nx = this.pos.x + dsin(this.heading) * this.speed * dt;
+    let nz = this.pos.z + dcos(this.heading) * this.speed * dt;
 
     // separation
     let sx = 0,
@@ -1203,7 +1204,7 @@ export class Unit extends Entity {
       if (u.hidden || u.def.domain !== this.def.domain) continue;
       const ox = nx - u.pos.x,
         oz = nz - u.pos.z;
-      const d = Math.hypot(ox, oz);
+      const d = dhypot(ox, oz);
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
       const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 2.0 : 1);
       if (d < min && d > 1e-4) {
@@ -1217,7 +1218,7 @@ export class Unit extends Entity {
       }
     }
     const maxPush = 3 * dt;
-    const pl = Math.hypot(sx, sz);
+    const pl = dhypot(sx, sz);
     if (pl > maxPush) {
       sx *= maxPush / pl;
       sz *= maxPush / pl;
@@ -1239,7 +1240,7 @@ export class Unit extends Entity {
     }
     nx = clamp(nx, 0.5, N * TILE - 0.5);
     nz = clamp(nz, 0.5, N * TILE - 0.5);
-    const moved = Math.hypot(nx - this.pos.x, nz - this.pos.z);
+    const moved = dhypot(nx - this.pos.x, nz - this.pos.z);
     this.pos.x = nx;
     this.pos.z = nz;
     const gy = this.groundY(nx, nz);
@@ -1251,7 +1252,7 @@ export class Unit extends Entity {
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.1;
-          tmp.set(-Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.radius * 1.2).add(this.pos);
+          tmp.set(-dsin(this.heading), 0, -dcos(this.heading)).multiplyScalar(this.radius * 1.2).add(this.pos);
           g.fx.wake(tmp);
         }
       } else if (this.key === 'cavalry' || this.key === 'siege') {

@@ -2,7 +2,7 @@ import { defineConfig, type Connect, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { handleRequest, iceFromEnv } from './src/net/server/handlers';
+import { handleRequest, iceFromEnv, RateLimiter } from './src/net/server/handlers';
 import { MemoryStore, storeFromEnv } from './src/net/server/store';
 
 /**
@@ -12,13 +12,19 @@ import { MemoryStore, storeFromEnv } from './src/net/server/store';
 function signaling(): Plugin {
   const store = storeFromEnv(process.env) ?? new MemoryStore();
   const ice = iceFromEnv(process.env.CROWN_ICE_SERVERS);
+  const limiter = new RateLimiter();
   const mw: Connect.NextHandleFunction = (req, res, next) => {
     const m = req.url?.match(/^\/api\/net\/([a-z]+)/);
     if (!m) return next();
     let text = '';
     req.on('data', (c: Buffer) => (text += c.toString()));
     req.on('end', async () => {
-      const r = await handleRequest(m[1], req.method ?? 'GET', (req.headers.origin as string) ?? null, req.headers.host ?? null, text, store, ice);
+      const r = await handleRequest(
+        { op: m[1], method: req.method ?? 'GET', origin: (req.headers.origin as string) ?? null, host: req.headers.host ?? null, client: req.socket.remoteAddress ?? 'local', text },
+        store,
+        ice,
+        limiter,
+      );
       res.statusCode = r.status;
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Cache-Control', 'no-store');

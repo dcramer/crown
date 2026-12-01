@@ -10,7 +10,7 @@ import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
-import { GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
+import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
 import { cragStamps } from '../pixel/crags';
 
@@ -209,6 +209,7 @@ export class PixelTerrain {
         }
     }
     this.buildSoft();
+    this.underpaint();
     // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
     {
       const CH = 8;
@@ -417,15 +418,18 @@ export class PixelTerrain {
           const ff = tg === Ground.Ford || this.nearKind(tx, tz, Ground.Ford) ? this.field(x, y, (g) => (g === Ground.Ford ? 1 : 0)) + jit * 0.6 : 0;
           if (ff > 0.5) {
             band = Math.min(band, ff > 0.62 ? 1 : 2);
-            // stepping stones: flat 5×3 slabs on a 7px grid, a pale wet top, a dark waterline below,
+            // stepping stones: flat slabs, one per 7×6 cell, each its own size and place in the cell (one
+            // slab size on a fixed grid read as tiling), a pale wet top and a dark waterline below,
             // only where the ford is shallowest (scattered dashes read as glitter)
             const sx = Math.floor(x / 7),
               sy = Math.floor(y / 6);
             if (ff > 0.66 && hash2(sx, sy, 63) < 0.5) {
-              const lx = x - sx * 7 - 1,
-                ly = y - sy * 6 - 1;
-              if (lx >= 0 && lx < 5 && ly >= 0 && ly < 3 && !((lx === 0 || lx === 4) && ly === 0)) {
-                this.putRaw(x, y, ly === 0 ? HIGH.cliffLip[1] : ly === 1 ? HIGH.cliffLip[0] : HIGH.cliff[0]);
+              const sw = 3 + Math.floor(hash2(sx, sy, 64) * 3),
+                sh = hash2(sx, sy, 65) < 0.45 ? 2 : 3;
+              const lx = x - sx * 7 - Math.floor(hash2(sx, sy, 66) * (7 - sw)),
+                ly = y - sy * 6 - Math.floor(hash2(sx, sy, 67) * (6 - sh));
+              if (lx >= 0 && lx < sw && ly >= 0 && ly < sh && !((lx === 0 || lx === sw - 1) && ly === 0)) {
+                this.putRaw(x, y, ly === sh - 1 ? HIGH.cliff[0] : ly === 0 ? HIGH.cliffLip[1] : HIGH.cliffLip[0]);
                 continue;
               }
             }
@@ -811,9 +815,9 @@ export class PixelTerrain {
           const hr = hash2(sx, sz, 61);
           // foothills: next to the massif, now and then a low crag so the range rises out of them
           // (jittered well off the tile grid, so the range's edge is ragged, not a ruled line)
-          if (!(sx & 1) && !(sz & 1) && this.rockDist[i] > 0.9 && hash2(tx, tz, 66) < 0.55) {
+          if (!(sx & 1) && !(sz & 1) && this.rockDist[i] > 0.6 && hash2(tx, tz, 66) < 0.6) {
             const C = cragStamps().crags;
-            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 16), tz * TPX + 10 + Math.floor(hash2(tx, tz, 70) * 12), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
+            this.stamp(C[Math.floor(hash2(tx, tz, 67) * C.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 68) - 0.5) * 16), tz * TPX + 8 + Math.floor(hash2(tx, tz, 70) * 20), R, hash2(tx, tz, 69) < 0.5, true, 0.78 + hash2(tx, tz, 71) * 0.1);
             continue;
           }
           // boulders gather in clusters with open scree between (an even ring of them read as a row)
@@ -845,7 +849,9 @@ export class PixelTerrain {
             // (sparser than before: evenly scattered dark lumps read as noise across a field)
             else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
             else if (ht < 0.026) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.023);
-            else if (ht < 0.04) this.stamp(treeStamps()[Math.floor(hash2(tx, tz, 60) * 4)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy - 2, R, ht < 0.056, true); // lone trees in the open, in the grim tree art
+            // (no decorative trees here: this ground is walkable, and a man crossing it stood on the crown;
+            // trees in the open are real tree tiles, which block movement)
+            else if (ht < 0.032) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 60) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.028);
           }
         }
       }
@@ -919,12 +925,22 @@ export class PixelTerrain {
       }
       const ap = a * TPX,
         lp = (hw - Math.abs(l)) * TPX;
+      // stone abutments where the deck meets each bank (a deck cut straight across the bank read as a pasted strip)
+      const end = b.len - Math.abs(a);
+      if (end < 0.7) {
+        const C = HIGH.cliff;
+        const k = Math.floor(ap / 4) + Math.floor(lp / 3) * 3;
+        if (lp < 1) return { c: C[0], solid: true };
+        return { c: end < 0.12 ? C[0] : hash2(k, 7, 64) < 0.3 ? HIGH.cliffLip[0] : (Math.floor(lp) % 3 === 0 ? C[1] : C[2]), solid: true };
+      }
       const T = HIGH.timber;
       if (lp < 2) return { c: lp < 1 ? T[0] : T[3], solid: true }; // rail and its lit top
       if (lp < 3) return { c: HIGH.timberSeam, solid: true }; // rail shadow on the deck
-      const plank = Math.floor(ap / 3);
-      let c = plank & 1 ? T[2] : T[1];
-      if (((Math.floor(ap) % 3) + 3) % 3 === 0) c = HIGH.timberSeam;
+      const plank = Math.floor(ap / 4);
+      // the deck a step lighter than the rails, so it stands off the dark water; seams in dark timber,
+      // one per 4px plank (near-black seams every 3px read as an iron grate)
+      let c = plank & 1 ? T[3] : T[2];
+      if (((Math.floor(ap) % 4) + 4) % 4 === 0) c = T[1];
       else if (hash2(plank, Math.floor(lp / 5), 61) < 0.12) c = T[3];
       // posts where the rails meet the piers
       if (lp < 4 && ((Math.floor(ap) % 18) + 18) % 18 < 2) c = T[0];
@@ -1018,6 +1034,44 @@ export class PixelTerrain {
   }
 
   clear(_tx: number, _tz: number, _size: number) {}
+
+  /**
+   * A flat colour per tile under everything, before any chunk is painted: a chunk still queued for
+   * background painting showed as a blue-black void with a ruled edge when the 1× view reached it.
+   */
+  private underpaint() {
+    const m = this.map;
+    const d32 = new Uint32Array(this.data.buffer);
+    // RGBA bytes on a little-endian Uint32: 0xAABBGGRR
+    const abgr = (c: number) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
+    for (let tz = 0; tz < N; tz++)
+      for (let tx = 0; tx < N; tx++) {
+        const i = tz * N + tx,
+          g = m.ground[i];
+        const c = m.trees[i]
+          ? CANOPY.broadleaf[1]
+          : g === Ground.Water
+            ? WATER.depth[2]
+            : g === Ground.Shallow || g === Ground.Ford
+              ? WATER.depth[0]
+              : g === Ground.Rock
+                ? HIGH.mountain[2]
+                : g === Ground.Cliff
+                  ? HIGH.cliff[1]
+                  : g === Ground.Dirt
+                    ? GROUND.dirt[2]
+                    : g === Ground.Marsh
+                      ? HIGH.marsh[0]
+                      : g === Ground.Bridge
+                        ? HIGH.timber[2]
+                        : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
+        const v = abgr(c);
+        for (let y = 0; y < TPX; y++) {
+          const o = (tz * TPX + y) * SIZE + tx * TPX;
+          d32.fill(v, o, o + TPX);
+        }
+      }
+  }
 
   /** Paint queued chunks for up to `budgetMs`. Returns true while work remains. */
   paintSome(budgetMs: number) {

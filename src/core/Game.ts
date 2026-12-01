@@ -5,7 +5,8 @@ import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
-import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
+import { FogOfWar } from '../world/FogOfWar';
+import { FogTexture, fowUniforms, fogOverlay } from '../render/FogView';
 import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
 import { FlowField } from '../world/FlowField';
@@ -24,6 +25,7 @@ import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { nullPresenter } from './headless';
+import { datan2, dcos, dhypot, dsin } from './dmath';
 
 export interface GameOptions {
   faction: Faction;
@@ -89,6 +91,8 @@ export class Game {
   readonly forest: PixelTerrain;
   readonly decor: PixelTerrain;
   readonly fog: FogOfWar;
+  /** The fog as drawn (null when headless). */
+  private readonly fogView: FogTexture | null;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
   /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
@@ -125,14 +129,14 @@ export class Game {
   private lastAlert = -100;
   private lastFood = -100;
   private lastVoice = 0;
-  private lastFrame = performance.now();
+  private lastFrame = performance.now(); // determinism: view (the frame clock)
   private endT = 0;
 
   constructor(container: HTMLElement, opts: GameOptions) {
     this.opts = opts;
     this.localTeam = opts.localTeam ?? 0;
     // the whole sim is a function of this seed and the players' commands
-    this.seed = opts.seed ?? (Math.random() * 2 ** 32) >>> 0;
+    this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
     resetEntityIds();
     seedSim(this.seed);
     this.weather = new Weather(this);
@@ -149,7 +153,8 @@ export class Game {
     this.forest = this.terrain;
     this.decor = this.terrain;
     fowUniforms.uFowOn.value = 0;
-    this.scene.add(fogOverlay(this.fog));
+    this.fogView = opts.headless ? null : new FogTexture(this.fog);
+    if (this.fogView) this.scene.add(fogOverlay(this.fogView));
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
@@ -158,7 +163,7 @@ export class Game {
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onShake = (pos, amt) => {
-      const d = Math.hypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
+      const d = dhypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
       if (k > 0) this.rig.shake(amt * k);
     };
@@ -193,11 +198,11 @@ export class Game {
     for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)
-    const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => Math.hypot(s.tx + 2 - tx, s.tz + 2 - tz)));
+    const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => dhypot(s.tx + 2 - tx, s.tz + 2 - tz)));
     const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
       kinds.forEach((k, i) => {
         const a = (i / kinds.length) * Math.PI * 2 + 0.4;
-        this.spawnUnit(k, NEUTRAL, 'horn', cx + Math.cos(a) * 4, cz + Math.sin(a) * 4);
+        this.spawnUnit(k, NEUTRAL, 'horn', cx + dcos(a) * 4, cz + dsin(a) * 4);
       });
     for (const v of m.villages) {
       const d = far(v.tx + 1.5, v.tz + 1.5);
@@ -212,7 +217,7 @@ export class Game {
       const lair = this.spawnBuilding('lair', NEUTRAL, 'horn', l.tx, l.tz, true);
       (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
         const a = (i / 5) * Math.PI * 2;
-        this.spawnUnit(k, NEUTRAL, 'horn', lair.cx + Math.cos(a) * 5, lair.cz + Math.sin(a) * 5 + 2);
+        this.spawnUnit(k, NEUTRAL, 'horn', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
       });
     }
     this.players.forEach((p, i) => {
@@ -241,7 +246,7 @@ export class Game {
       const tx = 5 + Math.floor(srand() * (N - 10)),
         tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
-      if (m.starts.some((s) => Math.hypot(s.tx - tx, s.tz - tz) < 12)) continue;
+      if (m.starts.some((s) => dhypot(s.tx - tx, s.tz - tz) < 12)) continue;
       this.spawnUnit('critter', NEUTRAL, 'crown', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
@@ -372,7 +377,7 @@ export class Game {
     const domain = key === 'air' || key === 'scout' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'].includes(key) ? 'sea' : 'land';
     const spot = this.freeTileNear(b, domain, b.rally ?? new THREE.Vector3(N, 0, N));
     if (!spot) return;
-    const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, Math.atan2(spot.x - b.cx, spot.z - b.cz));
+    const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
@@ -488,7 +493,7 @@ export class Game {
           if (x > b.tx - r && x < b.tx + b.size + r - 1 && z > b.tz - r && z < b.tz + b.size + r - 1) continue;
           const ok = domain === 'land' ? m.landFree(x, z) : domain === 'sea' ? m.seaFree(x, z) : m.inBounds(x, z);
           if (!ok) continue;
-          const d = Math.hypot(tc(x) - toward.x, tc(z) - toward.z) + (this.unitOnTile(x, z) ? 30 : 0);
+          const d = dhypot(tc(x) - toward.x, tc(z) - toward.z) + (this.unitOnTile(x, z) ? 30 : 0);
           if (d < bd) {
             bd = d;
             best = { x: tc(x), z: tc(z) };
@@ -512,7 +517,7 @@ export class Game {
     for (let dz = -r; dz <= r; dz++)
       for (let dx = -r; dx <= r; dx++) {
         if (!this.map.landFree(tx + dx, tz + dz)) continue;
-        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + srand() * 0.5;
+        const d = dhypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + srand() * 0.5;
         if (d < bd) {
           bd = d;
           best = { x: tc(tx + dx), z: tc(tz + dz) };
@@ -707,7 +712,7 @@ export class Game {
   alertAttack(e: Entity) {
     this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
     if (this.time - this.lastAlert < 12) return;
-    const d = Math.hypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
+    const d = dhypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
     if (d < this.rig.currentZoom * 0.45) return;
     this.lastAlert = this.time;
     this.sound.play('horn');
@@ -730,7 +735,7 @@ export class Game {
   /** A faction call (wordless and procedural; there are no recorded lines). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
     if (!this.voice || this.sound.muted) return;
-    const now = performance.now();
+    const now = performance.now(); // determinism: view (voice throttle)
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
@@ -787,9 +792,9 @@ export class Game {
     const n = units.length;
     const cols = Math.ceil(Math.sqrt(n));
     const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.6;
-    const ang = Math.atan2(x - cx, z - cz);
-    const s = Math.sin(ang),
-      c = Math.cos(ang);
+    const ang = datan2(x - cx, z - cz);
+    const s = dsin(ang),
+      c = dcos(ang);
     const slots: { x: number; z: number }[] = [];
     for (let i = 0; i < n; i++) {
       const col = i % cols,
@@ -803,7 +808,7 @@ export class Game {
       let bi = 0,
         bd = 1e9;
       rest.forEach((u, i) => {
-        const d = Math.hypot(u.pos.x - slot.x, u.pos.z - slot.z);
+        const d = dhypot(u.pos.x - slot.x, u.pos.z - slot.z);
         if (d < bd) {
           bd = d;
           bi = i;
@@ -950,7 +955,7 @@ export class Game {
   run(onFrame?: (dt: number) => void) {
     const loop = () => {
       this.raf = requestAnimationFrame(loop);
-      const now = performance.now();
+      const now = performance.now(); // determinism: view (the frame clock)
       const real = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, real);
       this.lastFrame = now;
@@ -972,8 +977,8 @@ export class Game {
   private frame(dt: number) {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
-    this.terrain.update(performance.now() / 1000);
-    this.fog.refreshTexture();
+    this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
+    this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes
     const compact = this.renderer.scale <= 1 || this.selection.length > 24;
     if (compact !== this.compactSel) {

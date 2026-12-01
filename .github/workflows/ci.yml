@@ -29,6 +29,10 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit -p .
 
+      # transcendental Math, ** and the wall clock are banned in sim files (src/core/dmath.ts instead)
+      - name: Determinism ban
+        run: npm run determinism:ban
+
       # vite alone: the step above already typechecked (npm run build typechecks too, for Vercel)
       - name: Build
         run: npx vite build
@@ -37,7 +41,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Chromium
         run: npx playwright-core install --with-deps chromium
@@ -47,3 +51,38 @@ jobs:
         env:
           # software GL on a 2-core runner: shorter balance-sim games keep the run near 5 minutes
           SMOKE_SIM_MAX: 15
+
+  # A Chrome player and a Firefox or Safari player share a lockstep match, so every determinism
+  # check's hash sequence must match across engines (tools/determinism.mjs --engines). Runs beside
+  # build-and-smoke on its own runner.
+  determinism-engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npx vite build
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-engines-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright-core install --with-deps chromium firefox webkit
+
+      - name: Determinism across Chromium, Firefox and WebKit
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4173/ && break; sleep 1; done
+          # 6 minutes per run (12 for AI vs AI): shorter runs end before the armies meet
+          node tools/determinism.mjs --minutes 6 --engines chromium,firefox,webkit --url http://localhost:4173

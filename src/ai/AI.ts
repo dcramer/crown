@@ -7,6 +7,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
+import { dhypot } from '../core/dmath';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -63,7 +64,7 @@ export class AI {
       }
       const dx = toward.x - hall.cx,
         dz = toward.z - hall.cz;
-      const d = Math.hypot(dx, dz) || 1;
+      const d = dhypot(dx, dz) || 1;
       u.command({ type: 'move', x: hall.cx + (dx / d) * 16 + (srand() - 0.5) * 8, z: hall.cz + (dz / d) * 16 + (srand() - 0.5) * 8 });
     }
   }
@@ -244,7 +245,7 @@ export class AI {
 
   /** Live monsters within `r` of a point. */
   private monstersNear(x: number, z: number, r: number) {
-    return this.game.spatial.query(x, z, r).filter((e) => e instanceof Unit && !e.dead && !!e.def.monster && Math.hypot(e.pos.x - x, e.pos.z - z) < r).length;
+    return this.game.spatial.query(x, z, r).filter((e) => e instanceof Unit && !e.dead && !!e.def.monster && dhypot(e.pos.x - x, e.pos.z - z) < r).length;
   }
 
   /**
@@ -278,7 +279,7 @@ export class AI {
     for (const c of g.entities) {
       if (!(c instanceof Building) || c.key !== 'crate' && c.key !== 'relic' || c.dead) continue;
       if (c.distTo(hall.cx, hall.cz) > 140 || this.monstersNear(c.cx, c.cz, 16)) continue;
-      if (p.units.some((u) => !u.dead && u.order.type === 'move' && Math.hypot(u.order.x - c.cx, u.order.z - c.cz) < 2)) continue;
+      if (p.units.some((u) => !u.dead && u.order.type === 'move' && dhypot(u.order.x - c.cx, u.order.z - c.cz) < 2)) continue;
       const u = p.units
         .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
         .sort((a, b) => c.distTo(a.pos.x, a.pos.z) - c.distTo(b.pos.x, b.pos.z))[0];
@@ -425,7 +426,7 @@ export class AI {
       const e = this.enemyBase();
       const dx = e.x - hall.cx,
         dz = e.z - hall.cz,
-        d = Math.hypot(dx, dz);
+        d = dhypot(dx, dz);
       spot = this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
     } else spot = this.findSpot(want, hall.cx, hall.cz, 5, 16);
     if (spot) this.assignBuilder(want, spot);
@@ -436,10 +437,10 @@ export class AI {
     if (!ws.length) return false;
     const cx = tc(spot[0]),
       cz = tc(spot[1]);
-    ws.sort((a, b) => (a.carry ? 1 : 0) - (b.carry ? 1 : 0) || Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz));
+    ws.sort((a, b) => (a.carry ? 1 : 0) - (b.carry ? 1 : 0) || dhypot(a.pos.x - cx, a.pos.z - cz) - dhypot(b.pos.x - cx, b.pos.z - cz));
     ws[0].command({ type: 'build', key, tx: spot[0], tz: spot[1] });
     // time allowed to get a site going: the walk there (at a worker's pace) plus a minute's slack
-    const walk = Math.hypot(ws[0].pos.x - cx, ws[0].pos.z - cz) / Math.max(0.5, ws[0].def.speed);
+    const walk = dhypot(ws[0].pos.x - cx, ws[0].pos.z - cz) / Math.max(0.5, ws[0].def.speed);
     this.buildOrders.set(ws[0], { t: this.game.time, key: `${key}:${spot[0]},${spot[1]}`, limit: 60 + walk * 1.6 });
     return true;
   }
@@ -450,7 +451,7 @@ export class AI {
     const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
-    const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || isSeat(e.key)) && Math.hypot(e.cx - x, e.cz - z) < 50);
+    const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || isSeat(e.key)) && dhypot(e.cx - x, e.cz - z) < 50);
     const cands: [number, number, number][] = [];
     for (let r = minR; r <= maxR; r++)
       for (let dz = -r; dz <= r; dz++)
@@ -469,7 +470,7 @@ export class AI {
           if (tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz) bad = true;
         }
         // keep a corridor free between halls and mines
-        if (!bad) for (const h of keepOut.filter((k) => k.key !== 'goldmine')) for (const m of keepOut.filter((k) => k.key === 'goldmine')) if (Math.hypot(h.cx - m.cx, h.cz - m.cz) < 30 && this.segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) bad = true;
+        if (!bad) for (const h of keepOut.filter((k) => k.key !== 'goldmine')) for (const m of keepOut.filter((k) => k.key === 'goldmine')) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && this.segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) bad = true;
         if (bad) continue;
       }
       if (!g.canPlace(this.player.team, key, tx, tz)) continue;
@@ -510,7 +511,7 @@ export class AI {
       bd = 1e9;
     for (let tz = 2; tz < N - 5; tz++)
       for (let tx = 2; tx < N - 5; tx++) {
-        const d = Math.hypot(tc(tx) - hall.cx, tc(tz) - hall.cz);
+        const d = dhypot(tc(tx) - hall.cx, tc(tz) - hall.cz);
         if (d > 120 || d > bd) continue; // the lake sits further from some starts: search wide, keep the nearest
         if (!m.touchesWater(tx, tz, 3)) continue;
         if (this.badSpots.has(`${key}:${tx},${tz}`)) continue;
@@ -579,7 +580,7 @@ export class AI {
     for (const c of this.units('cavalry')) {
       if (!c.maxMana || c.order.type === 'cast') continue;
       if (p.faction === 'crown' && c.mana >= 40) {
-        const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && Math.hypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
+        const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
         if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
       } else if (p.faction === 'horn' && c.mana >= 75) {
         const foe = this.game.findTarget(c, 7 * TILE, false, true);
@@ -641,7 +642,7 @@ export class AI {
       if (this.wave >= 3 && srand() < 0.3) {
         const e = this.enemyBase();
         s.command({ type: 'attackMove', x: e.x, z: e.z });
-      } else if (Math.hypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (srand() - 0.5) * 10, z: rig.cz + (srand() - 0.5) * 10 });
+      } else if (dhypot(s.pos.x - rig.cx, s.pos.z - rig.cz) > 14) s.command({ type: 'attackMove', x: rig.cx + (srand() - 0.5) * 10, z: rig.cz + (srand() - 0.5) * 10 });
     }
   }
 
@@ -654,7 +655,7 @@ export class AI {
       const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
       const prey = foeP.units.filter((u) => !u.dead && !u.hidden);
       for (const h of hunters) {
-        const t = prey.sort((a, b) => Math.hypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - Math.hypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
+        const t = prey.sort((a, b) => dhypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - dhypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
         if (t && (h.domain === 'air' || t.domain !== 'sea')) h.command({ type: 'attack', target: t });
       }
       this.waveT = 6;
@@ -756,11 +757,11 @@ export class AI {
         if (u.dead || u.isWorker || u.hidden || this.attackers.has(u) || u.key === 'critter') continue;
         if (u.order.type === 'attack' || !(u.def.basic + u.def.piercing) || u.def.explodes) continue;
         if (!g.canHit(u, foe)) continue;
-        if (Math.hypot(u.pos.x - b.cx, u.pos.z - b.cz) < 50) u.command({ type: 'attack', target: foe });
+        if (dhypot(u.pos.x - b.cx, u.pos.z - b.cz) < 50) u.command({ type: 'attack', target: foe });
       }
       // desperate: workers fight back near the hall
       if (p.units.filter((u) => !u.dead && !u.isWorker).length < 2 && foe instanceof Unit && foe.domain === 'land') {
-        for (const w of this.units('worker').slice(0, 4)) if (!w.hidden && Math.hypot(w.pos.x - b.cx, w.pos.z - b.cz) < 20) w.command({ type: 'attack', target: foe });
+        for (const w of this.units('worker').slice(0, 4)) if (!w.hidden && dhypot(w.pos.x - b.cx, w.pos.z - b.cz) < 20) w.command({ type: 'attack', target: foe });
       }
     }
     for (const u of this.attackers) {

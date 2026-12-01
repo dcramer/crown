@@ -98,7 +98,10 @@ export function pixelPreview(container: HTMLElement) {
     if (blds.length) {
       const r = row(`${f} buildings`);
       for (const k of blds) {
-        if (f === 'horn' && (k === 'goldmine' || k === 'oilpatch')) continue;
+        // (oil seeps never spawn: the navy's oil is parked)
+        if (k === 'oilpatch' || (f === 'horn' && k === 'goldmine')) continue;
+        // the Thornwild never raise these (the parked navy, stone tower upgrades): no borrowed art in their row
+        if (f === 'wild' && ['shipyard', 'refinery', 'foundry', 'oilrig', 'guardtower', 'cannontower'].includes(k)) continue;
         for (const st of q.has('stages') ? BUILDING_STAGES(k) : (['built'] as const)) {
           const c = paintMW(f, k, st, team, k === 'wall' ? 10 : 0).pix.toCanvas(team, scale);
           c.title = k;

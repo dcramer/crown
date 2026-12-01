@@ -165,9 +165,12 @@ export class GameRenderer {
           float leafy = band(g2.x, 0.15, 0.45);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
-          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep));
-          // foliage and grass sit lower still: the land is darker than what stands on it
+          // foliage and grass lose a little more colour (the meadow outshone the armies), not value
+          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep) * (1.0 - 0.24 * leafy * sat));
+          // foliage and grass sit lower still, and a touch cooler (sage, not spring green): the land is
+          // darker and duller than what stands on it
           c *= 1.0 - 0.05 * leafy * sat;
+          c *= mix(vec3(1.0), vec3(0.98, 0.99, 1.05), leafy * sat);
           // a lower midtone curve: the world lives in the bottom half of the range
           c = pow(c, vec3(uMid));
           // cold shadows, dull-amber light
@@ -180,11 +183,18 @@ export class GameRenderer {
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
-          lit = clamp(floor(lit * 3.0 + bayer(gl_FragCoord.xy / uPx)) / 3.0, 0.0, 1.0);
-          vec3 lamp = c * vec3(1.2, 0.95, 0.62);
+          // (six steps, so the dither between them is fine: three left a visible screen-door of warm and cold dots)
+          lit = clamp(floor(lit * 6.0 + bayer(gl_FragCoord.xy / uPx)) / 6.0, 0.0, 1.0);
+          // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
+          vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
+          // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
+          // rose-grey cast peaks there instead and is gone by full day and full night
+          float dusk = 4.0 * uNight * (1.0 - uNight);
+          vec3 duskC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.45) * vec3(1.08, 0.9, 0.9);
+          c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
           vec3 stormC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.5) * vec3(0.7, 0.58, 0.96);

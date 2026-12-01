@@ -10,6 +10,7 @@ import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
+import { datan2, dhypot } from './dmath';
 
 const tmp = new THREE.Vector3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
@@ -94,7 +95,7 @@ export function entangle(g: Game, caster: Unit, x: number, z: number, r: number)
   if (g.fog.isVisible(x, z) || caster.team === g.localTeam) g.fx.magicBurst(tmp, GREEN, 26);
   for (const e of g.spatial.query(x, z, r + 2)) {
     if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.domain !== 'land' || e.key === 'critter') continue;
-    if (Math.hypot(e.pos.x - x, e.pos.z - z) > r) continue;
+    if (dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
     root(e, 4);
     e.damage(10, caster);
     e.aimPoint(tmp);
@@ -110,7 +111,7 @@ export function growThicket(g: Game, caster: Unit, x: number, z: number, r: numb
   let n = 0;
   for (let dz = -R; dz <= R; dz++)
     for (let dx = -R; dx <= R; dx++) {
-      if (Math.hypot(dx, dz) > r) continue;
+      if (dhypot(dx, dz) > r) continue;
       const tx = ctx + dx,
         tz = ctz + dz;
       const m = g.map;
@@ -134,13 +135,13 @@ export function awaken(g: Game, caster: Unit, x: number, z: number, r: number) {
   const trees: [number, number, number][] = [];
   for (let dz = -R; dz <= R; dz++)
     for (let dx = -R; dx <= R; dx++) {
-      const d = Math.hypot(dx, dz);
+      const d = dhypot(dx, dz);
       if (d <= r && g.map.hasTree(ctx + dx, ctz + dz) && !g.map.occupied[(ctz + dz) * N + ctx + dx]) trees.push([ctx + dx, ctz + dz, d + srand()]);
     }
   trees.sort((a, b) => a[2] - b[2]);
   const woke = trees.slice(0, 4);
   for (const [tx, tz] of woke) {
-    const t = g.spawnUnit('treant', caster.team as Team, 'wild', tc(tx), tc(tz), Math.atan2(x - tc(tx), z - tc(tz)));
+    const t = g.spawnUnit('treant', caster.team as Team, 'wild', tc(tx), tc(tz), datan2(x - tc(tx), z - tc(tz)));
     t.aimPoint(tmp);
     if (g.isVisible(t)) g.fx.magicBurst(tmp, GREEN, 14);
   }

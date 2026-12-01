@@ -260,4 +260,8 @@ function oilSlick(): Pix {
 }
 
 export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
-export const mwEmitters = (f: Faction, k: BuildingKey) => heroFor(f, k)?.emitters ?? recipe(f, k)?.emitters ?? [];
+// a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
+export const mwEmitters = (f: Faction, k: BuildingKey) => {
+  const h = heroFor(f, k);
+  return h ? (h.emitters ?? []) : (recipe(f, k)?.emitters ?? []);
+};
