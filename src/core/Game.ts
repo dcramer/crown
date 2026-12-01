@@ -1048,14 +1048,13 @@ export class Game {
     if (team === this.localTeam && !this.opts.spectate) this.hud?.message(text, kind);
   }
 
-  /** Speak a faction voice line (recorded clips, or wordless faction calls). */
+  /** A faction call (wordless and procedural; there are no recorded lines). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
     if (!this.voice || this.sound.muted) return;
     const now = performance.now();
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
-    // recorded clips, or the faction's wordless calls where it has none; never speech synthesis
     this.sound.voice(f, kind);
   }
 

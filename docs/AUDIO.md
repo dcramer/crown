@@ -1,13 +1,13 @@
 # Audio
 
-All audio is procedural WebAudio, apart from the recorded faction voice clips in `public/voices/`. The code lives in `src/audio/`:
+All audio is procedural WebAudio; there are no recorded samples. The code lives in `src/audio/`:
 
 | File | What it does |
 | --- | --- |
-| `Sound.ts` | Public API (`init`, `play`, `voice`, `update`), the mixer chain, the SFX recipes and the voice handling |
+| `Sound.ts` | Public API (`init`, `play`, `voice`, `update`), the mixer chain, the SFX recipes and the call throttling |
 | `synth.ts` | Building blocks: white, pink and brown noise, noise hits, tones, struck-metal rings, formant grunts |
 | `music.ts` | `Score`: the adaptive, faction-themed score and the victory and defeat stingers |
-| `calls.ts` | Wordless unit calls for each faction, in place of recorded lines |
+| `calls.ts` | Wordless unit calls for each faction (the game's "voices") |
 | `ambience.ts` | `Ambience`: wind, water, fire, critters and the crowd-of-battle bed |
 | `scene.ts` | `readScene`: reads the game around the camera into an `AudioScene` four times a second |
 
@@ -105,9 +105,16 @@ At night (`game.light` → 0) the score changes:
 
 ## Voices
 
-`Sound.voice` changes:
-- **Variation.** Lines come from a shuffled bag per faction and kind. They never repeat back to back, even across bag refills, and each plays at a ±3% pitch.
-- **Throttling.** A line is skipped when the same kind spoke a moment ago:
+Units don't speak. There are no recorded lines and never speech synthesis: `Sound.voice` plays the faction's wordless call from `src/audio/calls.ts`.
+
+| Faction | Calls |
+| --- | --- |
+| Lionguard | A bugle, a jingle of mail, boot stomps, a bell and an anvil |
+| Tuskborn | Formant grunts and bellows ("hrrm?", "hrah!"), hide drums, a low war horn, a lonely goat for empty pens |
+| Thornwild | Wooden pipes, knocks, leaf rustles and a carved horn |
+
+- **Variation.** Each kind has 2–5 phrasings, drawn from a shuffled bag per faction and kind. A phrasing never repeats back to back, even across bag refills. Pipe and bugle pitches drift a few percent from call to call.
+- **Throttling.** A call is skipped when the same kind sounded a moment ago:
 
   | Kind | Minimum gap |
   | --- | --- |
@@ -115,16 +122,6 @@ At night (`game.light` → 0) the score changes:
   | `workDone` | 2.5 s |
   | `built`, `ready` | 1.5 s |
 
-  Fifty workers finishing in one frame speak once. A box-select of 50 units already speaks for one unit, and the throttle stops repeated clicks from stacking.
-- **Priority.** A line never cuts off a more important line that is still playing. The order is `attacked` > `lowFood` > `ready`/`built` > `ack` > `select`/`workDone`.
-- **No speech synthesis, ever.**
-- **Wordless calls for every faction, for now.** The voice script in `VOICE` (`src/core/defs.ts`) was rewritten, so the recorded clips in `public/voices/` say the old lines. `RECORDED_VOICES = false` in `Sound.ts` turns them off, so the clips aren't even loaded. Every faction uses its calls from `src/audio/calls.ts`:
-
-  | Faction | Calls |
-  | --- | --- |
-  | Lionguard | A bugle, a jingle of mail, boot stomps, a bell and an anvil |
-  | Tuskborn | Formant grunts and bellows ("hrrm?", "hrah!"), hide drums, a low war horn, a lonely goat for empty pens |
-  | Thornwild | Wooden pipes, knocks, leaf rustles and a carved horn |
-
-  Each kind has 2–5 phrasings. They use the same shuffled, no-repeat bag, throttle and priority as the clips.
-- **Bringing the clips back.** Once the new lines are recorded into `public/voices/` and the manifest, set `RECORDED_VOICES = true`. A faction with a pack then plays its clips, and a faction without one keeps its calls. A pack that is still loading stays silent.
+  Fifty workers finishing in one frame call once, and a box-select of 50 units calls once.
+- **Priority.** A call never cuts off a more important one that is still sounding. The order is `attacked` > `lowFood` > `ready`/`built` > `ack` > `select`/`workDone`.
+- **Ducking.** The score ducks under each call.
