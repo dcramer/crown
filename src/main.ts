@@ -203,7 +203,8 @@ async function show(next: Screen, nav: Nav = 'push') {
 async function raiseBackdrop() {
   if (backdrop) return;
   veil?.progress(0.1);
-  await frames(2);
+  // let the curtain's bar paint before the build blocks (the boot loader is already up)
+  if (!boot()) await frames(2);
   if (backdrop) return;
   backdrop = world = titleBattle(app);
   veil?.progress(1);

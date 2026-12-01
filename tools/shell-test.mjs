@@ -397,11 +397,12 @@ for (const [path, sel] of [
 ]) {
   await fresh.goto('about:blank');
   const t0 = Date.now();
-  await fresh.goto(base.replace(/\/$/, '') + path);
-  const boot = await fresh.$('#boot');
+  // (not to load: the page loads once its first screen is built, by when the loader has gone)
+  await fresh.goto(base.replace(/\/$/, '') + path, { waitUntil: 'commit' });
+  const boot = await fresh.waitForSelector('#boot', { state: 'attached', timeout: 30000 }).catch(() => null);
   await fresh.waitForSelector(sel, { timeout: 120000 });
   await settled();
-  check(`a link to ${path} opens on that screen, the boot loader first`, !!boot && fresh.url().endsWith(path), `${Date.now() - t0} ms`);
+  check(`a link to ${path} opens on that screen, the boot loader first`, !!boot && fresh.url().endsWith(path), `${boot ? '' : 'no boot loader · '}${fresh.url().endsWith(path) ? '' : `at ${fresh.url()} · `}${Date.now() - t0} ms`);
 }
 await fresh.close();
 
