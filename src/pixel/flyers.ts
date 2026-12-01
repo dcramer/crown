@@ -495,10 +495,14 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
-      const ud = D === 'down' || D === 'up';
-      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
-      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
-      if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
+      // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away. They are the head-on (or
+      // from-behind) view leaning into the turn: the profile sheared onto a diagonal put the far wing over the
+      // body, and every drake was a tangle at a glance on the facing units hold until they first turn
+      const diag = dir % 4 !== 0 && dir % 4 !== 2;
+      const ud = D === 'down' || D === 'up' || diag;
+      const away = D === 'up' || dir === 3 || dir === 5;
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
+      if (diag) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);

@@ -193,8 +193,9 @@ function wagon(p: Pix, x: number, base: number, w: number, seed: number, cover =
   for (const wx of [x + wr, x + w - wr - 1]) {
     layer(p, (q) => {
       q.ellipse(wx, base - wr, wr, wr, WOOD[1]);
-      q.ellipse(wx, base - wr, wr - 1, wr - 1, 0);
-      for (let y = base - wr * 2; y <= base; y++) for (let xx = wx - wr; xx <= wx + wr; xx++) if (!q.has(xx, y) && Math.hypot(xx - wx, y - (base - wr)) <= wr - 1) q.set(xx, y, 0);
+      // the dark between the spokes: near-black, never pure black (#000 is banned and read as a hole)
+      q.ellipse(wx, base - wr, wr - 1, wr - 1, 0x1e1812);
+      for (let y = base - wr * 2; y <= base; y++) for (let xx = wx - wr; xx <= wx + wr; xx++) if (!q.has(xx, y) && Math.hypot(xx - wx, y - (base - wr)) <= wr - 1) q.set(xx, y, 0x1e1812);
       q.line(wx - wr + 1, base - wr, wx + wr - 1, base - wr, WOOD[2]);
       q.line(wx, base - wr * 2 + 1, wx, base - 1, WOOD[2]);
       q.set(wx, base - wr, IRON[2]);
