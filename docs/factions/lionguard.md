@@ -109,5 +109,6 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 | + Lanterns keep 75% (was 85%), Sun's Watch on Halberdiers only, Mangonel shared range | **25–23** | **29–17** | (28–19, unchanged by these) |
 
 | Stage 3a on main with the reach fix (c75870e), AI intel and the Thornwild buff (0470d01): Lion Knight and Old Tusk in; Knights shared hp, Halberdier 72, cleave 40%, Tuskborn blood 10%, Tusk Rider 100 hp | **27–20** | **23–25** | **30–17** |
+| Stage 3b: the Colossus of Saint Oswy and the Great Tusker in (AI lays the Colossus with four Serfs, raises a Tusker at the Citadel); AI reads only its side's intel | **21–26** | **27–19** | **29–19** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).

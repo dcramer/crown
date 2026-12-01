@@ -538,8 +538,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
   // the Great Tusker: a war mammoth under a fortified howdah (monsters.ts)
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
-  // the Colossus borrows the golem's stone until its own cathedral-giant is drawn
-  if (k === 'colossus') return outlined(monsterFrames('troll', team, golemFrom), team);
+  // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
+  if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
   if (f === 'well' && k === 'siege') return outlined(small(lanceFrames(team)), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);

@@ -1637,8 +1637,7 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   guardtower: hero(2, 24, guardtower),
   cannontower: hero(2, 24, cannontower),
   wardstone: hero(2, 22, wardstone),
-  // (the Colossus's site borrows the chapel until its own scaffold is drawn)
-  colossus: hero(3, 24, chapel, [{ x: 8, y: -22, kind: 'magic' }]),
+  colossus: hero(3, 24, colossusSite),
   workshop: hero(3, 16, workshop, [{ x: 39, y: -16, kind: 'smoke' }]),
   chapel: hero(3, 24, chapel, [{ x: 8, y: -22, kind: 'magic' }]),
   refinery: hero(3, 16, refinery, [{ x: 16, y: -16, kind: 'smoke' }]),
