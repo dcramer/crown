@@ -78,6 +78,19 @@ A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each playe
 - **Colours.** Sides 0 and 1 keep the art pack's blue and red. Sides 2–7 (gold, green, violet, orange, pink, black) wear side 0's sprites with the cyan team paint turned to their hue (`toTeamHue` in `src/pixel/mw.ts`). Hero art's magenta placeholders take `TEAM_RAMPS[side]` as before. `TEAM_CSS` and `TEAM_RAMPS` in `src/pixel/palette.ts` list the eight sides, then neutral at index 8.
 - **Single player** is still one against one AI. The AI only knows one foe, so more sides are for online play.
 
+## Maps, player counts and layouts
+
+- **Which map.** `src/world/maps.ts` lists the maps and the players each holds: the Sundered Vale (2) and the Crowned Ring (3–8). `mapFor(players)` picks one, and `GameMap` generates through it. A new map is a generator `(map, seed, sides, layout)` plus an entry in `MAPS`. The lobby names the map for its current seat count.
+- **Layouts.** The land keeps its tuned seed (`TERRAIN_SEED`). Where the expansions lie (veins and their richness, villages, ley stones, lairs) comes from `GameOptions.layout`, which defaults to the match seed, so every battle draws its own. Layout 0 is the classic hand-placed map, which the tutorial keeps.
+  - On the Vale, each start always keeps its home vein and ley stone. A drawn layout then picks:
+    - a natural vein, two lane veins, and three lairs, one of them guarding a rich vein;
+    - four villages and two contested ley stones;
+    - each from candidate zones (`VALE_ZONES` in `mapgen.ts`), with a spot inside the zone and a richness.
+  - Every pick is checked on both halves and mirrored. Veins are placed after the roads and before the woods.
+  - On the Ring, one draw places each sector's sites, and every sector gets the same.
+  - Picks come from the layout's own `mulberry32` stream and use `dmath`, so every machine and browser draws the same map.
+- **Previews.** `mapLayout(layout, sides)` (`GameMap.ts`) builds just the map, with no renderer and no units, for menus. Over 40 layouts each at 2, 3, 4 and 8 sides, every site was placed, every site and hall was reachable, and every Vale site had its mirror.
+
 ## Running it
 
 - `npm run dev` serves the game and the signaling API on an in-memory store. Open the game, choose **Multiplayer → Create a Game**, and send the link (or the five-character code) to the others. They choose **Multiplayer → Join**, or just open the link.

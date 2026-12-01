@@ -172,7 +172,7 @@ function mountRoom(code: string): Unmount {
   session.onStart = (s) => {
     handedOff = true;
     const sides = s.seats.map((x) => x.faction);
-    void show({ to: 'play', opts: { faction: sides[0], enemyFaction: sides[1], sides: sides.length > 2 ? sides : undefined, difficulty: 'normal', spectate: false, online: true, seed: s.seed, localTeam: session.team }, session });
+    void show({ to: 'play', opts: { faction: sides[0], enemyFaction: sides[1], sides: sides.length > 2 ? sides : undefined, difficulty: 'normal', spectate: false, online: true, seed: s.seed, layout: s.layout, localTeam: session.team }, session });
   };
   return () => {
     lobby.close();
