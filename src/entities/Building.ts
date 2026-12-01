@@ -10,6 +10,8 @@ import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
+import { wardstoneTick } from '../core/Lionguard';
+import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
@@ -109,7 +111,8 @@ export class Building extends Entity {
     for (let i = 0; i < 6; i++)
       this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
-    if (key !== 'bridge') this.setOccupancy(1);
+    // (an aether pool lies on open ground and blocks nothing)
+    if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
     if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 12);
@@ -494,6 +497,7 @@ export class Building extends Entity {
     const live = this.faction !== 'well' || powered(this);
     if (this.packAt < 0 && live) this.updateQueue(dt);
     if (this.def.weapon && live) this.updateTower(dt);
+    if (this.key === 'wardstone') wardstoneTick(this, dt);
     const vis = g.isVisible(this);
     if (vis) {
       this.emitT -= dt;
@@ -586,6 +590,11 @@ export class Building extends Entity {
     if (this.faction === 'well' && !drawShot(this)) return;
     // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
     this.cooldown = w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1);
+    // the Storm Totem: lightning that leaps through packed ranks, paid for in aether
+    if (this.faction === 'horn' && this.key === 'cannontower') {
+      if (!stormStrike(this, t)) this.cooldown = 0.5;
+      return;
+    }
     if (w.projectile === 'none') {
       // the Briar Ward: roots burst up under the foe and hold it fast
       t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);

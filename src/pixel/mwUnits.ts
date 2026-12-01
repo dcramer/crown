@@ -16,7 +16,7 @@ import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
-import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, golemFrom, stonify } from './wellUnits';
+import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
@@ -256,7 +256,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
-  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
+  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR, drawer: DRAWER },
   rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
 };
@@ -502,13 +502,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
-  // the Wellwrought (wellUnits.ts): the golem recut from the troll; their engine and scout recast in stone and
-  // bronze (the Kite Engine is drawn in flyers.ts)
+  // the Wellwrought (wellUnits.ts): the golem recut from the troll, the Ley Lance drawn as its own engine
+  // (the Kite Engine is drawn in flyers.ts, the Sounding Kite with the other hand-drawn scouts)
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
-  if (f === 'well' && (k === 'siege' || k === 'scout')) {
-    const m = mwUnitFrames('crown', k, team)!;
-    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team, k === 'siege'))) };
-  }
+  if (f === 'well' && k === 'siege') return outlined(small(lanceFrames(team)), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
@@ -526,7 +523,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
   if (k === 'scout') {
-    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : BALLOON;
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     return handFrames(grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
   }

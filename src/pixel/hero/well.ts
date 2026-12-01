@@ -221,6 +221,16 @@ function spillgate(p: Pix, F: number, S: number) {
 }
 
 // ---------------------------------------------------------------------------
+// Aether pool: what a ley storm leaves by the stones, a shallow bright pool in a rim of wet ground
+
+function pool(p: Pix, F: number) {
+  p.ellipse(8, F + 9, 7, 4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.7 ? 0x2c2a20 : null));
+  p.ellipse(8, F + 9, 6, 3, (x, y, nx, ny) => AETH[nx * -0.5 + ny * -0.8 > 0.35 ? 3 : nx * nx + ny * ny > 0.6 ? 1 : 2]);
+  p.set(6, F + 8, AETH[3]);
+  p.set(10, F + 10, AETH[3]);
+}
+
+// ---------------------------------------------------------------------------
 
 /** The Lionguard's art recut in limestone and verdigris, for what has no drawing of its own yet. */
 const recast = (h: Hero): Hero => ({ ...h, draw: () => limestone(h.draw()) });
@@ -230,6 +240,7 @@ const RECAST: BuildingKey[] = ['hall', 'keep', 'castle', 'barracks', 'mill', 'sm
 export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   ...Object.fromEntries(RECAST.filter((k) => CROWN_HERO[k]).map((k) => [k, recast(CROWN_HERO[k]!)])),
   conduit: hero(1, 14, (p, F) => conduit(p, F), [{ x: 8, y: 5, kind: 'magic' }]),
+  puddle: hero(1, 0, (p, F) => pool(p, F), [{ x: 8, y: 9, kind: 'magic' }]),
   leywell: hero(2, 14, cistern, [{ x: 16, y: 8, kind: 'magic' }]),
   tower: hero(2, 22, spillgate, [{ x: 16, y: 18, kind: 'magic' }]),
 };

@@ -66,7 +66,8 @@ export class AI {
   }
 
   onTrained(u: Unit) {
-    if (u.isWorker) return;
+    // (workers, and the Wellwrought's Drawers, which go straight to their round)
+    if (u.isWorker || u.key === 'drawer') return;
     const hall = this.hall();
     if (hall && !u.def.tanker && u.domain === 'land') {
       const toward = this.enemyBase();
@@ -426,6 +427,8 @@ export class AI {
         ['foundry', 1],
         ['workshop', 1],
         ['tower', 2],
+        // asymmetry (docs/factions): the Lionguard raise Wardstones over the approach (only they can)
+        ['wardstone', 2],
         ['refinery', 1],
         ['arcane', 1],
         ['chapel', 1],
@@ -467,12 +470,12 @@ export class AI {
     this.blocked = { gold: 0, lumber: 0, oil: 0 };
     let spot: [number, number] | null;
     if (want === 'shipyard' || want === 'refinery' || want === 'foundry') spot = this.coastSpot(hall, want);
-    else if (want === 'tower') {
+    else if (want === 'tower' || want === 'wardstone') {
       const e = this.enemyBase();
       const dx = e.x - hall.cx,
         dz = e.z - hall.cz,
         d = dhypot(dx, dz);
-      spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
+      spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot(want, hall.cx + (dx / d) * (want === 'wardstone' ? 12 : 18), hall.cz + (dz / d) * (want === 'wardstone' ? 12 : 18), 0, 8);
     } else spot = this.findSpot(want, hall.cx, hall.cz, 5, 16);
     // the Rimebound build only on their rime: any rime near any of their buildings
     if (!spot && this.rime) spot = this.rime.spot(want, hall, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));

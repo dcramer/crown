@@ -1,6 +1,6 @@
 # The Lionguard (`crown`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) is built, and stages 2–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day, hp and the Mangonel's reach, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) and stage 2 (defences) are built; stages 3–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day, hp and the Mangonel's reach, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A wall of steel that wins by day and builds better than anyone.**
 
@@ -39,7 +39,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 1. **Sun's Watch.** In full day, Halberdiers and Knights have +1 armour (`src/core/Lionguard.ts`).
 2. **Lanterns.** At night they keep 85% of their sight (others 60%), but they carry light. After dark every foe sees a 1.5-tile glow around each Lionguard soldier, and notices them from its full daytime sight rather than its shortened night sight. They can't sneak. Both live in the sim (per-side vision and target acquisition), so the AI pays the price too.
-3. **Engineering.** Only they keep the tower line (Watchtower → Bow Tower / Bombard Tower). Stone Walls have 1.5× hp, and Serfs repair 50% faster (stage 2).
+3. **Engineering.** Only they keep the tower line (Watchtower → Bow Tower / Bombard Tower). Stone Walls have 1.5× hp, and Serfs repair 50% faster.
 
 **Economy:** the shared flow economy (works, wells, villages, tribute). **Night:** their weak hours. **Magic:** magi (Ashby's Fire, Frostfall, Shepherding) and paladins (Sun's Mercy). **Map twists:** they take and hold villages and bridges.
 
@@ -47,7 +47,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 | Key | Name | Role |
 |---|---|---|
-| `worker` | Serf | Builds, repairs (faster, stage 2), staffs works and wells. |
+| `worker` | Serf | Builds, repairs 50% faster, staffs works and wells. |
 | `melee` | Halberdier | The line: 70 hp, slower (1.3). |
 | `ranged` | Longbowman → Wick Ranger | Shared stats; Wick Rangers add +1 range. |
 | `cavalry` | Knight → Paladin | 100 hp, slower (1.95). Paladins cast Sun's Mercy. |
@@ -58,7 +58,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | new | **Chapel Friar** (homage) | Converts a foe after a 6 s chant. Damage breaks it; champions, ultimates and monsters can't be turned. 40 hp. |
 
 **Buildings and defences.** Marshal's Hall → Keep → Castle, and the full tower line.
-- **Wardstone** (stage 2; 2×2; needs a Barracks; 600 gold + 50 aether). A dome 5 tiles across in which allies take 40% less damage from missiles and spells. It drains 0.15 aether/s and goes dark when the treasury has none.
+- **Wardstone** (built; 2×2; needs a Barracks; 600 gold + 50 aether). A dome reaching 2.5 tiles out from the stone, in which allies take 40% less from any blow struck from range: arrows, shot, bolts, breath, spells and towers. Melee is untouched. It drains 0.15 aether/s and goes dark when the treasury has none (`wardstoned` in `src/core/Lionguard.ts`, applied in `Entity.damage`). The sprite is a stand-in until the building art lands; the dome effect is with fx-hud.
 - **Stone Wall** at 1.5× hp.
 
 ## Champion and ultimates

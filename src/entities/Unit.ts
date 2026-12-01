@@ -13,7 +13,7 @@ import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
 import { lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, nightCloaked } from '../core/Tuskborn';
-import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
@@ -36,6 +36,8 @@ export type Order =
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
   | { type: 'mend'; target: Unit }
+  /** A Wellwrought Drawer's own round: fill at ley stones and storm pools, carry it home (src/core/Well.ts). */
+  | { type: 'draw' }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit };
 
@@ -286,6 +288,7 @@ export class Unit extends Entity {
       case 'build':
       case 'repair':
       case 'mend':
+      case 'draw':
       case 'cast':
       case 'board':
       case 'unload':
@@ -506,6 +509,8 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    // a Drawer left idle goes back to its round
+    if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -562,6 +567,9 @@ export class Unit extends Entity {
         break;
       case 'mend':
         mend(this, dt);
+        break;
+      case 'draw':
+        draw(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -1117,7 +1125,8 @@ export class Unit extends Entity {
     if (this.workT >= 0.5) {
       this.workT = 0;
       const p = g.players[this.team as Team];
-      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012));
+      // Lionguard serfs are the Vale's best masons
+      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1));
       const k = (hp / b.maxHp) * 0.3;
       const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
       if (!p.canAfford(cost)) {
