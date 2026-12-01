@@ -482,7 +482,8 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     for (let i = 0; i < 4; i++) {
       const step = act === 'walk' ? [0, 1, 0, -1][(frame + i) % 4] : 0;
       const bx = 20 + spread[i] * 3.5;
-      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 6 : 5, step, 3.2, i === 1 || i === 2 ? 'f' : 'b');
+      // (short, thick fingers that close up at the knuckles: tall separate arches spelled letters, "DAN", in a blind test)
+      finger(bx, py + 1, spread[i] * 5.5, i === 1 || i === 2 ? 3 : 2, step, 4, i === 1 || i === 2 ? 'f' : 'b');
     }
     // the thumb, low on the left
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
