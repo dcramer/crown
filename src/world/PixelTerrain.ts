@@ -9,7 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
-import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
+import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
 import { cragStamps, massifStamps } from '../pixel/crags';
@@ -70,6 +70,7 @@ export class PixelTerrain {
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
+  private logs: Stamp[] = [];
   private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
   /** Doodads by the tile they stand on: what lies there, where its foot is, the tiles it covers. */
@@ -180,6 +181,7 @@ export class PixelTerrain {
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
     this.boulders = boulderStamps().map(stampOf);
+    this.logs = logStamps().map(stampOf);
     {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
@@ -1028,7 +1030,13 @@ export class PixelTerrain {
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             // rocks and scrub gather in clusters with open ground between (evenly spread, they read as a grid)
             const cl = this.noise(this.noiseB, tx * 5 + 300, tz * 5 + 120);
-            ht /= cl > 0.62 ? 3.5 : cl > 0.5 ? 1 : 0.15;
+            // ...and thicker along the edges of woods, where a fallen log lies now and then
+            const edge = this.near[i] & F.trees;
+            ht /= (cl > 0.62 ? 3.5 : cl > 0.5 ? 1 : 0.15) * (edge ? 2.5 : 1);
+            if (edge && ht < 0.012) {
+              this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
+              continue;
+            }
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
             // (sparser than before: evenly scattered dark lumps read as noise across a field)
             else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
