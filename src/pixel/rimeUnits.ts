@@ -531,9 +531,11 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
 
 /** The White Crow (scout), head-on with its wings beating; drawn in mwUnits' scout key (k ink, w/n pale, c grey, T team). */
 // cold white, its far wing in shadow (drawn in the scouts' warm canvas tans, the White Crow was tan)
+// head-on, wings spread wide with dark grey primaries at the tips, a black beak and a fanned tail (a
+// white blob with no wing shape read as a fish or a cloud in a blind test)
 export const CROW = [
-  ['................', '................', '......kkkk......', '.....kWWWWk.....', '.....kWWWWk.....', '......kkkk......', 'kk...kWWWWk...kk', 'kWkkkWWWWWVkkkVk', 'kWWWWWWWWWVVVVVk', '.kWUWWWWWWVVUVk.', '..kkkWTTTTVkkk..', '.....kWWWWk.....', '.....kUWWUk.....', '......kUUk......', '.......kk.......', '................'],
-  ['k..............k', 'kWk...kkkk...kVk', 'kWWk.kWWWWk.kVVk', '.kWWkkWWWWkkVVk.', '..kWWWkUUkVVVk..', '...kkWWWWWVkk...', '.....kWWWWk.....', '.....kWWWWk.....', '.....kWWWWk.....', '....kWTTTTVk....', '.....kWWWWk.....', '.....kUWWUk.....', '......kUUk......', '.......kk.......', '................', '................'],
+  ['................', '................', '.......kk.......', '......kWWk......', '......kWWk......', '.......kk.......', 'kk....kWWk....kk', 'kUk..kWWWWk..kUk', 'kUUkkWWWWWWkkUUk', '.kVWWWWWWWWWWVk.', '..kVVWWTTWWVVk..', '....kkVWWVkk....', '......kVVk......', '.....kUkkUk.....', '......k..k......', '................'],
+  ['................', '................', 'k......kk......k', 'kUk...kWWk...kUk', '.kUk..kWWk..kUk.', '..kVk..kk..kVk..', '...kVkkWWkkVk...', '....kWWWWWWk....', '....kWWWWWWk....', '.....kWTTWk.....', '.....kVWWVk.....', '......kVVk......', '.....kUkkUk.....', '......k..k......', '................', '................'],
 ];
 // the White Crow in profile (facing right): a pointed black beak, a wedge tail, the wing raised, down,
 // then level (one head-on cross for all eight facings read as a plane)

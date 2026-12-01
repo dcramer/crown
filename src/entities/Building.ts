@@ -530,7 +530,6 @@ export class Building extends Entity {
       }
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
-      if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
