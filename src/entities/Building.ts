@@ -9,6 +9,7 @@ import { patchFog } from '../world/FogOfWar';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
+import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
   kind: 'unit' | 'research' | 'upgrade';
@@ -157,7 +158,7 @@ export class Building extends Entity {
           bz += z + 0.5 - (this.tz + this.size / 2);
         }
       }
-    const a = Math.atan2(bx, bz);
+    const a = datan2(bx, bz);
     return Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
   }
 
@@ -230,7 +231,7 @@ export class Building extends Entity {
       x1 = (this.tx + this.size) * TILE,
       z0 = this.tz * TILE,
       z1 = (this.tz + this.size) * TILE;
-    return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+    return dhypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
   }
 
   override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
@@ -568,7 +569,7 @@ export class Building extends Entity {
     }
     const t = this.target;
     if (!t) return;
-    const desired = Math.atan2(t.pos.x - this.cx, t.pos.z - this.cz);
+    const desired = datan2(t.pos.x - this.cx, t.pos.z - this.cz);
     this.turretYaw = rotateTowards(this.turretYaw, desired, 3 * dt);
     const turret = this.model.muzzle;
     if (turret.name === 'turret') turret.rotation.y = this.turretYaw;

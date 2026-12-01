@@ -12,6 +12,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { clamp, mulberry32 } from '../core/util';
 import { Ground, N, type GameMap } from './GameMap';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 type P = [number, number];
 
@@ -33,24 +34,24 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
   const sector = (Math.PI * 2) / n;
   // the first hall sits to the south-west, as the Vale's does
   const a0 = Math.PI * 0.75;
-  const polar = (r: number, a: number): P => [C + Math.cos(a) * r, C + Math.sin(a) * r];
+  const polar = (r: number, a: number): P => [C + dcos(a) * r, C + dsin(a) * r];
   const angleOf = (k: number) => a0 + k * sector;
   /** Noise every sector sees alike: sampled at the point's angle folded into half a sector. */
   const sym = (noise: (x: number, y: number) => number, x: number, z: number, f: number) => {
     const dx = x - C,
       dz = z - C;
-    const r = Math.hypot(dx, dz);
-    let a = (((Math.atan2(dz, dx) - a0) % sector) + sector) % sector;
+    const r = dhypot(dx, dz);
+    let a = (((datan2(dz, dx) - a0) % sector) + sector) % sector;
     if (a > sector / 2) a = sector - a;
-    return noise(Math.cos(a) * r * f, Math.sin(a) * r * f);
+    return noise(dcos(a) * r * f, dsin(a) * r * f);
   };
   /** Every sector's copy of a point given for the first. */
   const copies = (p: P): P[] => {
     const dx = p[0] - C,
       dz = p[1] - C;
     return Array.from({ length: n }, (_, k) => {
-      const c = Math.cos(k * sector),
-        s = Math.sin(k * sector);
+      const c = dcos(k * sector),
+        s = dsin(k * sector);
       return [C + dx * c - dz * s, C + dx * s + dz * c] as P;
     });
   };
@@ -59,7 +60,7 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
   const lakeR = 15 + n;
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) {
-      const d = Math.hypot(x + 0.5 - C, z + 0.5 - C) - lakeR * (1 + sym(nA, x, z, 0.08) * 0.18);
+      const d = dhypot(x + 0.5 - C, z + 0.5 - C) - lakeR * (1 + sym(nA, x, z, 0.08) * 0.18);
       if (d < -1.5) ground[at(x, z)] = Ground.Water;
       else if (d < 0) ground[at(x, z)] = Ground.Shallow;
       else if (d < 6 && sym(nB, x, z, 0.2) > 0.1) ground[at(x, z)] = Ground.Marsh;
@@ -70,7 +71,7 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
     const vx = b[0] - a[0],
       vz = b[1] - a[1];
     const t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
-    return Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t);
+    return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
   };
   const ridgeIn = lakeR + 22,
     ridgeOut = 132,
@@ -85,7 +86,7 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
         const px = x + 0.5,
           pz = z + 0.5;
         const w = 3.6 * (1 + sym(nC, x, z, 0.15) * 0.45);
-        if (segDist(px, pz, p0, p1) > w || Math.hypot(px - pass[0], pz - pass[1]) < 5) continue;
+        if (segDist(px, pz, p0, p1) > w || dhypot(px - pass[0], pz - pass[1]) < 5) continue;
         if (ground[at(x, z)] === Ground.Grass) ground[at(x, z)] = Ground.Rock;
       }
   }
@@ -98,7 +99,7 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
     clearings.push({ x, z, r });
     for (let tz = Math.floor(z - r); tz <= z + r; tz++)
       for (let tx = Math.floor(x - r); tx <= x + r; tx++) {
-        if (!inB(tx, tz) || Math.hypot(tx + 0.5 - x, tz + 0.5 - z) > r) continue;
+        if (!inB(tx, tz) || dhypot(tx + 0.5 - x, tz + 0.5 - z) > r) continue;
         const g = ground[at(tx, tz)];
         if (g !== Ground.Water && g !== Ground.Shallow) ground[at(tx, tz)] = Ground.Grass;
       }
@@ -141,10 +142,10 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
     for (let s = 0; s < pts.length - 1; s++) {
       const [ax, az] = pts[s],
         [bx, bz] = pts[s + 1];
-      const steps = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+      const steps = Math.ceil(dhypot(bx - ax, bz - az) * 2);
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
-        const w = Math.sin(t * Math.PI) * 2;
+        const w = dsin(t * Math.PI) * 2;
         stampRoad(ax + (bx - ax) * t + nC(t * 2.5 + s * 7, 1.3) * w, az + (bz - az) * t + nC(1.3, t * 2.5 + s * 7) * w);
       }
     }
@@ -156,12 +157,12 @@ export function generateRealm(map: GameMap, seed: number, n: number) {
       const i = at(x, z);
       if (ground[i] !== Ground.Grass) continue;
       const edge = Math.min(x, z, M - x, M - z);
-      const r = Math.hypot(x + 0.5 - C, z + 0.5 - C);
+      const r = dhypot(x + 0.5 - C, z + 0.5 - C);
       let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x + 40, z, 0.16) * 0.3 - 0.05;
       d += clamp(1 - edge / 8, 0, 1) * 0.8;
       // the corners beyond the ring are deep forest
       d += clamp((r - 122) / 10, 0, 1) * 0.6;
-      if (clearings.some((c) => Math.hypot(x + 0.5 - c.x, z + 0.5 - c.z) < c.r)) continue;
+      if (clearings.some((c) => dhypot(x + 0.5 - c.x, z + 0.5 - c.z) < c.r)) continue;
       if (d > 0.14) trees[i] = 1;
     }
   for (let i = 0; i < N * N; i++) if (road[i]) trees[i] = 0;

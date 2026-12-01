@@ -13,6 +13,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, clamp } from '../core/util';
 import { Ground, N, type GameMap } from './GameMap';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 type P = [number, number];
 
@@ -42,9 +43,9 @@ export function generateVale(map: GameMap, seed: number) {
   // offsets odd about t=0.5 keep the river symmetric under the rotation
   const off = (t: number) => {
     const s = t - 0.5;
-    return 15 * Math.sin(2 * Math.PI * 1.5 * s) + 5 * Math.sin(2 * Math.PI * 3.5 * s) + 3 * (nA(t * 5, 0.5) - nA((1 - t) * 5, 0.5));
+    return 15 * dsin(2 * Math.PI * 1.5 * s) + 5 * dsin(2 * Math.PI * 3.5 * s) + 3 * (nA(t * 5, 0.5) - nA((1 - t) * 5, 0.5));
   };
-  const halfW = (t: number) => 3.1 + 0.8 * Math.cos(2 * Math.PI * 2 * (t - 0.5));
+  const halfW = (t: number) => 3.1 + 0.8 * dcos(2 * Math.PI * 2 * (t - 0.5));
   const river = (t: number): P => [t * M + off(t) * u[0], t * M + off(t) * u[1]];
   const riverDist = new Float32Array(N * N).fill(99);
   for (let k = -12; k <= 612; k++) {
@@ -54,7 +55,7 @@ export function generateVale(map: GameMap, seed: number) {
     for (let z = Math.floor(rz - w); z <= rz + w; z++)
       for (let x = Math.floor(rx - w); x <= rx + w; x++) {
         if (!inB(x, z)) continue;
-        const d = Math.hypot(x + 0.5 - rx, z + 0.5 - rz) - halfW(t);
+        const d = dhypot(x + 0.5 - rx, z + 0.5 - rz) - halfW(t);
         if (d < riverDist[at(x, z)]) riverDist[at(x, z)] = d;
       }
   }
@@ -88,11 +89,11 @@ export function generateVale(map: GameMap, seed: number) {
       for (const [qx, qz] of [[mx, mz] as P, rot([mx, mz])]) {
         const dx = x - qx,
           dz = z - qz;
-        const c = Math.cos(a),
-          s = Math.sin(a);
+        const c = dcos(a),
+          s = dsin(a);
         const lx = (dx * c + dz * s) / rx,
           lz = (-dx * s + dz * c) / rz;
-        v = Math.max(v, 1 - Math.hypot(lx, lz));
+        v = Math.max(v, 1 - dhypot(lx, lz));
       }
     return v + sym(nC, x, z, 0.12) * 0.22 + sym(nD, x, z, 0.35) * 0.08;
   };
@@ -114,7 +115,7 @@ export function generateVale(map: GameMap, seed: number) {
     const vx = b[0] - a[0],
       vz = b[1] - a[1];
     const t = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
-    return Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t);
+    return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
   };
   for (const r of ridges)
     for (const [pts, pass] of [
@@ -128,7 +129,7 @@ export function generateVale(map: GameMap, seed: number) {
           let d = 1e9;
           for (let k = 0; k < pts.length - 1; k++) d = Math.min(d, segDist(px, pz, pts[k], pts[k + 1]));
           const w = r.w * (1 + sym(nC, x, z, 0.15) * 0.45);
-          if (d > w || pass.some((q) => Math.hypot(px - q[0], pz - q[1]) < 4.5)) continue;
+          if (d > w || pass.some((q) => dhypot(px - q[0], pz - q[1]) < 4.5)) continue;
           if (ground[at(x, z)] === Ground.Grass) ground[at(x, z)] = Ground.Rock;
         }
 
@@ -143,7 +144,7 @@ export function generateVale(map: GameMap, seed: number) {
       for (let z = Math.floor(c[1] - r - 3); z <= c[1] + r + 3; z++)
         for (let x = Math.floor(c[0] - r - 3); x <= c[0] + r + 3; x++) {
           if (!inB(x, z) || ground[at(x, z)] !== Ground.Grass) continue;
-          const d = Math.hypot(x + 0.5 - c[0], z + 0.5 - c[1]) - r * (1 + sym(nD, x, z, 0.2) * 0.3);
+          const d = dhypot(x + 0.5 - c[0], z + 0.5 - c[1]) - r * (1 + sym(nD, x, z, 0.2) * 0.3);
           if (d < -1.2) ground[at(x, z)] = Ground.Water;
           else if (d < 0) ground[at(x, z)] = Ground.Shallow;
         }
@@ -166,13 +167,13 @@ export function generateVale(map: GameMap, seed: number) {
           [rot(p.c), -1],
         ] as [P, number][]) {
           void sgn;
-          const v = 1 - Math.hypot((x + 0.5 - c[0]) / p.rx, (z + 0.5 - c[1]) / p.rz) + sym(nD, x, z, 0.1) * 0.18;
+          const v = 1 - dhypot((x + 0.5 - c[0]) / p.rx, (z + 0.5 - c[1]) / p.rz) + sym(nD, x, z, 0.1) * 0.18;
           if (v > 0 && ground[at(x, z)] !== Ground.Water && ground[at(x, z)] !== Ground.Shallow) level[at(x, z)] = 1;
         }
       }
     for (const r of p.ramps) ramps.push(r, rot(r));
   }
-  const nearRamp = (x: number, z: number) => ramps.some(([rx, rz]) => Math.hypot(x + 0.5 - rx, z + 0.5 - rz) < 3.4);
+  const nearRamp = (x: number, z: number) => ramps.some(([rx, rz]) => dhypot(x + 0.5 - rx, z + 0.5 - rz) < 3.4);
   // cliff band: high tiles that touch low ground, except at the ramps
   const cliffs: number[] = [];
   for (let z = 0; z < N; z++)
@@ -242,11 +243,11 @@ export function generateVale(map: GameMap, seed: number) {
     for (let k = 0; k < pts.length - 1; k++) {
       const [ax, az] = pts[k],
         [bx, bz] = pts[k + 1];
-      const steps = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+      const steps = Math.ceil(dhypot(bx - ax, bz - az) * 2);
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
         // a gentle wander, pinned at both ends
-        const w = Math.sin(t * Math.PI) * 2.2;
+        const w = dsin(t * Math.PI) * 2.2;
         stampRoad(ax + (bx - ax) * t + nC(t * 2.5 + k * 7, 1.3) * w, az + (bz - az) * t + nC(1.3, t * 2.5 + k * 7) * w);
       }
     }
@@ -292,7 +293,7 @@ export function generateVale(map: GameMap, seed: number) {
   const woodBonus = (x: number, z: number) => {
     let v = 0;
     for (const [wx, wz, r] of woods)
-      for (const [qx, qz] of [[wx, wz] as P, rot([wx, wz])]) v = Math.max(v, 1 - Math.hypot(x - qx, z - qz) / r);
+      for (const [qx, qz] of [[wx, wz] as P, rot([wx, wz])]) v = Math.max(v, 1 - dhypot(x - qx, z - qz) / r);
     return v;
   };
   for (let z = 0; z < N; z++)
@@ -304,7 +305,7 @@ export function generateVale(map: GameMap, seed: number) {
       d += woodBonus(x + 0.5, z + 0.5) * 0.9;
       d += clamp(1 - edge / 8, 0, 1) * 0.8;
       if (riverDist[i] < 3) d -= 0.4;
-      if (clearings.some((k) => Math.hypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r)) continue;
+      if (clearings.some((k) => dhypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r)) continue;
       if (nearRamp(x, z)) continue;
       if (d > 0.12) trees[i] = 1;
     }

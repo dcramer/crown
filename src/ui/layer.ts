@@ -29,7 +29,6 @@ interface Open extends Layer {
 const stack: Open[] = [];
 let pauseHook: ((on: boolean) => void) | null = null;
 let paused = false;
-let installed = false;
 
 /** Whether a dialog is up: the game's own key handlers stand down while one is. */
 export const layersOpen = () => stack.length > 0;
@@ -51,36 +50,32 @@ function syncPause() {
 
 const isField = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
 
-function install() {
-  if (installed) return;
-  installed = true;
-  window.addEventListener(
-    'keydown',
-    (e) => {
-      const top = stack[stack.length - 1];
-      if (!top) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        top.back();
-        return;
-      }
-      if (top.key?.(e)) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      // a field inside the dialog gets its keys (Enter to join, typing); nothing else does
-      if (isField(e.target) && top.el.contains(e.target as Node)) return;
+// one listener for the page's life, in the capture phase so it runs before any game's
+window.addEventListener(
+  'keydown',
+  (e) => {
+    const top = stack[stack.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
       e.stopPropagation();
-    },
-    true,
-  );
-}
+      top.back();
+      return;
+    }
+    if (top.key?.(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    // a field inside the dialog gets its keys (Enter to join, typing); nothing else does
+    if (isField(e.target) && top.el.contains(e.target as Node)) return;
+    e.stopPropagation();
+  },
+  true,
+);
 
 /** Open a layer on top of the stack. Returns its close, which is safe to call twice. */
 export function pushLayer(layer: Layer): () => void {
-  install();
   const open: Open = { ...layer, focus: document.activeElement };
   stack.push(open);
   syncPause();

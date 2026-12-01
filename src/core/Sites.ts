@@ -10,6 +10,7 @@ import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
+import { dhypot } from './dmath';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -71,13 +72,13 @@ export class Sites {
   private spawnCratePair() {
     const m = this.g.map;
     const halls = this.g.players.flatMap((p) => p.buildings.filter((b) => !b.dead && isSeat(b.key)));
-    const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.g.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
+    const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => dhypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.g.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
     for (let tries = 0; tries < 60; tries++) {
       const tx = 4 + Math.floor(srand() * (N - 8)),
         tz = 4 + Math.floor(srand() * (N - 8));
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
-      if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
+      if (!ok(tx, tz) || !ok(mx, mz) || dhypot(tx - mx, tz - mz) < 20) continue;
       this.g.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
       this.g.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
       return;
@@ -261,7 +262,7 @@ export class Sites {
     const c = this.crossingOf(b);
     if (!c) return null;
     const ends = [1, -1].map((s) => ({ x: tc(0) - TILE / 2 + (c.x + c.ux * c.len * s) * TILE, z: (c.z + c.uz * c.len * s) * TILE }));
-    return ends.sort((a, e) => Math.hypot(a.x - x, a.z - z) - Math.hypot(e.x - x, e.z - z))[0];
+    return ends.sort((a, e) => dhypot(a.x - x, a.z - z) - dhypot(e.x - x, e.z - z))[0];
   }
 
   breakBridge(b: Building) {

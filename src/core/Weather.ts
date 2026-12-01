@@ -8,6 +8,7 @@ import type { Game } from './Game';
 import { NEUTRAL, type Team } from './defs';
 import { N, TILE } from '../world/GameMap';
 import { srand } from './rng';
+import { dhypot } from './dmath';
 
 export type Phase = 'day' | 'dusk' | 'night' | 'dawn';
 
@@ -129,7 +130,7 @@ export class Weather {
           z1 = Math.min(N - 1, Math.ceil(cz + r));
         for (let z = z0; z <= z1; z++)
           for (let x = x0; x <= x1; x++) {
-            const v = (r - Math.hypot(x + 0.5 - cx, z + 0.5 - cz)) * peak;
+            const v = (r - dhypot(x + 0.5 - cx, z + 0.5 - cz)) * peak;
             const i = z * N + x;
             if (v > map[i]) map[i] = Math.min(255, v);
           }
