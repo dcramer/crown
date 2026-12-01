@@ -24,7 +24,9 @@ export type Order =
   | { type: 'repair'; target: Building }
   | { type: 'cast'; spell: SpellKey; target?: Entity; x?: number; z?: number }
   | { type: 'board'; transport: Unit }
-  | { type: 'unload'; x: number; z: number };
+  | { type: 'unload'; x: number; z: number }
+  /** A worker joins the crew of a mine works or ley well. */
+  | { type: 'staff'; target: Building };
 
 type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
@@ -284,6 +286,34 @@ export class Unit extends Entity {
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
   }
 
+  /** Walk to a works (or well) and join its crew. */
+  private updateStaff(dt: number) {
+    const o = this.order as Extract<Order, { type: 'staff' }>;
+    const b = o.target;
+    const g = this.game;
+    if (b.dead || !b.built || b.team !== this.team || !b.def.crew) return this.idle();
+    if (b.inside >= b.def.crew) {
+      if (this.team === g.localTeam) g.notify(this.team as Team, `The ${b.name} is fully crewed`, 'warn');
+      return this.idle();
+    }
+    if (this.nearBuilding(b)) {
+      this.path = [];
+      this.inside = b;
+      b.inside++;
+      this.model.root.visible = false;
+      this.ring.visible = false;
+      g.deselect(this);
+      return;
+    }
+    if (!this.moving) {
+      this.repathT -= dt;
+      if (this.repathT <= 0) {
+        this.repathT = 1;
+        this.goAdjacent(b);
+      }
+    }
+  }
+
   /** Path to a tile adjacent to a building (or any tile satisfying test). */
   private goAdjacent(b: Building, reach = 1) {
     const land = this.def.domain === 'land';
@@ -419,6 +449,9 @@ export class Unit extends Entity {
         break;
       case 'cast':
         this.updateCast(dt);
+        break;
+      case 'staff':
+        this.updateStaff(dt);
         break;
       case 'board':
         this.updateBoard(dt);

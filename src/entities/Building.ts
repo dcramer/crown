@@ -170,6 +170,16 @@ export class Building extends Entity {
     this.game.map.version++; // walkability changed: shared flow fields are stale
   }
 
+  /** Send the crew of a works (or well) back out. */
+  releaseCrew() {
+    for (const u of this.game.players[this.team as Team]?.units ?? []) {
+      if (u.dead || u.inside !== this) continue;
+      u.ejectFrom(this);
+      u.command({ type: 'idle' });
+    }
+    this.inside = 0;
+  }
+
   occupiesTile(tx: number, tz: number) {
     return tx >= this.tx && tx < this.tx + this.size && tz >= this.tz && tz < this.tz + this.size;
   }
