@@ -69,7 +69,8 @@ export class WarTable {
       if (e.key === 'Tab') {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();
-      } else if (e.key === 'Escape' && this.open && !this.input.mode) this.toggle(false);
+      }
+      // Esc is the HUD's: it folds the table in its turn (HUD.escape)
     });
     game.rig.onZoomPast = () => this.toggle(true);
   }

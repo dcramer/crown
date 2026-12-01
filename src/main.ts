@@ -1,5 +1,6 @@
 import '@fontsource/cinzel/600.css';
 import { installUiSounds, openSettings, showLoading } from './ui/dialogs';
+import { pushLayer } from './ui/layer';
 import { WarTable } from './ui/WarTable';
 import '@fontsource/cinzel/800.css';
 import '@fontsource/alegreya-sans/500.css';
@@ -30,6 +31,7 @@ async function startGame(opts: GameOptions, session?: NetSession) {
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
+  hud.warTable = table;
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
   const bot = params.has('bot') ? new ScriptBot(game.localTeam, game.localTeam + 1) : null;
   game.run((dt) => {
@@ -69,6 +71,7 @@ function netBanner(game: Game, session: NetSession) {
       }</p><div class="row"><button data-a="menu">Main Menu</button></div></div>`;
       m.querySelector<HTMLButtonElement>('button')!.onclick = () => (location.href = location.pathname);
       document.body.appendChild(m);
+      pushLayer({ el: m, back: () => {} });
       return;
     }
     el.classList.toggle('hidden', !v.waiting);

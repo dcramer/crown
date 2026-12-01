@@ -5,6 +5,7 @@
  * private, so there is no source link; the build line and "Copy build info" serve bug reports.
  */
 import { BUILD, buildReport, shortCommit } from '../build';
+import { pushLayer } from './layer';
 
 interface Credit {
   /** What it is to the game, since a font's own name says nothing. */
@@ -34,10 +35,10 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const credit = (c: Credit) =>
   `<li><span class="ab-role">${esc(c.role)}</span><span class="ab-name">${c.href ? `<a href="${c.href}" target="_blank" rel="noopener">${esc(c.name)}</a>` : `<b>${esc(c.name)}</b>`}${c.who ? ` by ${esc(c.who)}` : ''}</span>${c.license ? `<span class="ab-lic">${esc(c.license)}</span>` : ''}</li>`;
 
-let openEl: HTMLElement | null = null;
+let isOpen = false;
 
 export function openAbout(opts: { permalink?: boolean; onClose?: () => void } = {}) {
-  if (openEl?.isConnected) return;
+  if (isOpen) return;
   const built = new Date(BUILD.time);
   const when = isNaN(built.getTime()) ? BUILD.time : built.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const el = document.createElement('div');
@@ -58,25 +59,17 @@ export function openAbout(opts: { permalink?: boolean; onClose?: () => void } = 
     <div class="ab-actions"><button class="copy">Copy build info</button><button class="close primary">Done</button></div>
   </div>`;
   document.body.appendChild(el);
-  openEl = el;
+  isOpen = true;
   const close = () => {
     el.remove();
-    openEl = null;
-    window.removeEventListener('keydown', keys, true);
+    pop();
+    isOpen = false;
     if (opts.permalink) history.replaceState(null, '', location.pathname + location.search);
     opts.onClose?.();
   };
-  const keys = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      close();
-    }
-    if (e.key !== 'Tab') e.stopPropagation();
-  };
-  window.addEventListener('keydown', keys, true);
+  const pop = pushLayer({ el, back: close, pauses: true, initial: el.querySelector<HTMLElement>('.close') });
   if (opts.permalink) history.replaceState(null, '', '#about');
   el.querySelector<HTMLButtonElement>('.close')!.onclick = close;
-  el.addEventListener('pointerdown', (e) => e.target === el && close());
   const copy = el.querySelector<HTMLButtonElement>('.copy')!;
   copy.onclick = () => {
     const text = buildReport();

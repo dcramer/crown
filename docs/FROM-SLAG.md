@@ -102,8 +102,8 @@ are listed here so nobody builds them twice.
 | Input codec | `src/net/codec.ts` | An input frame as bits plus an optional pointer; empty frames are omitted from bundles. Append-only bit order, enforced by a test. | Crown's lockstep would send `Commands` instead. The same idea applies: a compact, append-only, versioned encoding. |
 | Snapshots and hashing | `src/net/snapshot.ts`, `SNAP_VERSION` | Serialize the match, hash it every N frames, compare across peers to detect desyncs. Bump the version when the shape changes. | Crown already has `src/determinism.ts` (`?determinism`). Desync hashing belongs with the netcode. |
 | Wire and session | `src/net/wire.ts`, `session.ts`, `pace.ts` | Host-sequenced lockstep, prediction, joining and reconnecting, host migration. | Multiplayer. |
-| Lobbies and invites | `src/ui/screens/lobbies.ts`, `app/r/[room]`, `app/api/oembed` | A lobby list, room codes in the URL, link previews for invites. | Multiplayer, once there are rooms. |
-| Replays and share links | (slag has none) | A seed plus a command log replays a lockstep match. | **later**, multiplayer first. Lockstep makes a replay just the seed and the command stream. |
+| Lobbies and invites | `src/ui/screens/lobbies.ts`, `app/r/[room]`, `app/api/oembed` | A lobby list, room codes in the URL, link previews for invites. | Multiplayer: rooms at `/?room=CODE` with an invite link (`src/ui/Lobby.ts`, `docs/MULTIPLAYER.md`). oEmbed is not built. |
+| Replays and share links | (slag has none) | A seed plus a command log replays a lockstep match. | Future multiplayer work. Crown's lockstep sends only commands, so a replay is the seed plus `game.commandLog`. |
 
 ## Everything else, by area
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
+import { layersOpen, pushLayer, setPauseHook } from './layer';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
@@ -144,6 +145,8 @@ export class HUD {
     this.fogImg = this.fogCanvas.getContext('2d')!.createImageData(N, N);
     this.bindMinimap();
     this.bindKeys();
+    // dialogs pause a local game while they're open (./layer.ts)
+    setPauseHook((on) => game.setPaused(on));
     window.addEventListener('resize', () => this.resize());
     this.resize();
     input.onSelectionChange = () => {
@@ -774,16 +777,23 @@ export class HUD {
 
   private bindKeys() {
     window.addEventListener('keydown', (e) => {
+      // a dialog owns the keys while it's up (./layer.ts)
+      if (layersOpen()) return;
       const g = this.game;
       const k = e.key;
-      if (k === 'F10' || (k === 'Escape' && !this.input.mode && !this.submenu && !g.selection.length)) {
+      if (k === 'F10') {
         e.preventDefault();
-        this.toggleMenu();
+        this.openMenu();
         return;
       }
       if (k === 'F1') {
         e.preventDefault();
-        this.helpEl.classList.toggle('hidden');
+        this.openHelp();
+        return;
+      }
+      if (k === 'Escape') {
+        e.preventDefault();
+        this.escape();
         return;
       }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
@@ -799,14 +809,6 @@ export class HUD {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (k === 'Escape') {
-        if (this.input.mode) this.input.setMode(null);
-        else if (this.submenu) {
-          this.submenu = null;
-          this.cardKey = '';
-        } else this.input.setSelection([]);
-        return;
-      }
       if (k === ' ') {
         e.preventDefault();
         this.input.centerOn(g.selection);
@@ -830,9 +832,51 @@ export class HUD {
     this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
   }
 
+  /** The war table, when the game has one: Esc folds it before it clears the selection. */
+  warTable: { open: boolean; toggle(on?: boolean): void } | null = null;
+
+  /** Esc backs out one step at a time: a targeting mode, a submenu, the war table, the selection, then the menu. */
+  private escape() {
+    if (this.input.mode) this.input.setMode(null);
+    else if (this.submenu) {
+      this.submenu = null;
+      this.cardKey = '';
+    } else if (this.warTable?.open) this.warTable.toggle(false);
+    else if (this.game.selection.length) this.input.setSelection([]);
+    else this.openMenu();
+  }
+
+  private closeMenuLayer: (() => void) | null = null;
+  private openMenu() {
+    if (this.closeMenuLayer) return;
+    this.menuEl.classList.remove('hidden');
+    const pop = pushLayer({ el: this.menuEl, back: () => this.closeMenu(), pauses: true, key: (e) => e.key === 'F10' && (this.closeMenu(), true) });
+    this.closeMenuLayer = pop;
+  }
+  private closeMenu() {
+    const pop = this.closeMenuLayer;
+    if (!pop) return;
+    this.closeMenuLayer = null;
+    this.menuEl.classList.add('hidden');
+    pop();
+  }
   private toggleMenu() {
-    const open = this.menuEl.classList.toggle('hidden') === false;
-    this.game.setPaused(open);
+    if (this.closeMenuLayer) this.closeMenu();
+    else this.openMenu();
+  }
+
+  private closeHelpLayer: (() => void) | null = null;
+  private openHelp() {
+    if (this.closeHelpLayer) return;
+    this.helpEl.classList.remove('hidden');
+    this.closeHelpLayer = pushLayer({ el: this.helpEl, back: () => this.closeHelp(), pauses: true, key: (e) => e.key === 'F1' && (this.closeHelp(), true) });
+  }
+  private closeHelp() {
+    const pop = this.closeHelpLayer;
+    if (!pop) return;
+    this.closeHelpLayer = null;
+    this.helpEl.classList.add('hidden');
+    pop();
   }
 
   private buildMenu() {
@@ -858,7 +902,7 @@ export class HUD {
         g.sound.play('click');
         switch (b.dataset.a) {
           case 'resume':
-            this.toggleMenu();
+            this.closeMenu();
             break;
           case 'speed': {
             const sp = g.speed === 1 ? 1.5 : g.speed === 1.5 ? 2 : g.speed === 2 ? 0.5 : 1;
@@ -874,7 +918,7 @@ export class HUD {
             el.querySelector('.vo')!.textContent = g.voice ? 'On' : 'Off';
             break;
           case 'help':
-            this.helpEl.classList.remove('hidden');
+            this.openHelp();
             break;
           case 'settings':
             openSettings();
@@ -891,7 +935,7 @@ export class HUD {
           case 'surrender':
             confirmDialog('Yield the field? Your side is beaten at once.', 'Surrender', () => {
               g.issue({ k: 'surrender' });
-              this.toggleMenu();
+              this.closeMenu();
             });
             break;
           case 'quit':
@@ -928,7 +972,7 @@ export class HUD {
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div></div>
       <button class="close">Close</button></div>`;
-    el.querySelector<HTMLButtonElement>('.close')!.onclick = () => el.classList.add('hidden');
+    el.querySelector<HTMLButtonElement>('.close')!.onclick = () => this.closeHelp();
     return el;
   }
 
@@ -961,10 +1005,17 @@ export class HUD {
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
     el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
       ${table}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
-    el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => el.remove());
+    // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
+    this.closeMenu();
+    this.closeHelp();
+    this.root.appendChild(el);
+    const pop = pushLayer({ el, back: () => {} });
+    el.querySelector<HTMLButtonElement>('[data-a=watch]')?.addEventListener('click', () => {
+      el.remove();
+      pop();
+    });
     el.querySelector<HTMLButtonElement>('[data-a=again]')!.onclick = () => location.reload();
     el.querySelector<HTMLButtonElement>('[data-a=menu]')!.onclick = () => (location.href = location.pathname);
-    this.root.appendChild(el);
   }
 
   update(dt: number) {
