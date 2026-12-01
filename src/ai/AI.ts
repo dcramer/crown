@@ -320,7 +320,7 @@ export class AI {
       if (c.distTo(hall.cx, hall.cz) > 140 || this.monstersNear(c.cx, c.cz, 16)) continue;
       if (p.units.some((u) => !u.dead && u.order.type === 'move' && dhypot(u.order.x - c.cx, u.order.z - c.cz) < 2)) continue;
       const u = p.units
-        .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
+        .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.key !== 'wagon' && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
         .sort((a, b) => c.distTo(a.pos.x, a.pos.z) - c.distTo(b.pos.x, b.pos.z))[0];
       if (u && c.distTo(u.pos.x, u.pos.z) < 90) u.command({ type: 'move', x: c.cx, z: c.cz });
     }
@@ -729,7 +729,7 @@ export class AI {
     const mopUp = !foeP.buildings.some((b) => !b.dead) && foeP.units.some((u) => !u.dead);
     if (mopUp) {
       // endgame: every idle soldier chases the nearest straggler until none are left
-      const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
+      const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'wagon' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
       const prey = foeP.units.filter((u) => !u.dead && !u.hidden);
       for (const h of hunters) {
         const t = prey.sort((a, b) => dhypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - dhypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
@@ -738,7 +738,7 @@ export class AI {
       this.waveT = 6;
       return;
     }
-    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && u.key !== 'hand' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
+    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'wagon' && u.key !== 'scout' && u.key !== 'hand' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     // a starved side can't grow its army any further, so it fights with whatever it has
     // waves grow as the war goes on, so late attacks are real armies
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
