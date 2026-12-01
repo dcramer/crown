@@ -199,6 +199,13 @@ export class Combat {
           g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
         }
         break;
+      case 'appraise':
+      case 'paywounded':
+      case 'writ':
+      case 'doublepay':
+      case 'caltrops':
+        if (!g.companies.cast(caster, spell, target, x, z)) caster.mana += g.manaCost(sp.mana);
+        break;
       case 'bloodrage':
         if (target instanceof Unit) {
           target.bloodrageUntil = g.time + 30;

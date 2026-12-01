@@ -87,6 +87,10 @@ export class Unit extends Entity {
   rootedUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
+  kills = 0;
+  rank = 0;
+  private stillAt = 0;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
@@ -117,7 +121,7 @@ export class Unit extends Entity {
     return this.team === NEUTRAL ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
-    return this.stats.armor;
+    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
   }
   get sight() {
     const s = this.stats.sight;
@@ -154,6 +158,8 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
+    if (this.key === 'captain') return ['doublepay'];
+    if (this.isWorker && this.faction === 'coin') return ['caltrops'];
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -427,6 +433,7 @@ export class Unit extends Entity {
         if (this.target) this.engage(dt, false);
         break;
       case 'move':
+        if (this.def.mobileFire) this.fireOnTheMove(dt);
         if (!this.moving) this.finishMove();
         break;
       case 'attackMove':
@@ -553,6 +560,8 @@ export class Unit extends Entity {
     if (this.inRange(t)) {
       this.path = [];
       this.face(t.pos.x, t.pos.z, dt);
+      // a powder cart must unlimber before it fires
+      if (this.def.unlimber && this.game.time - this.stillAt < this.def.unlimber) return true;
       if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, datan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
         this.attackT = 0;
         this.attackFor = t;
@@ -583,6 +592,17 @@ export class Unit extends Entity {
       } else this.goTo(t.pos.x, t.pos.z);
     }
     return true;
+  }
+
+  /** An Outrider shoots whatever is in reach without breaking stride. */
+  private fireOnTheMove(dt: number) {
+    this.acquire(dt, this.stats.range * TILE);
+    const t = this.target;
+    if (!t || !this.game.canHit(this, t) || !this.inRange(t)) return;
+    if (this.cooldown <= 0 && this.attackT < 0) {
+      this.attackT = 0;
+      this.attackFor = t;
+    }
   }
 
   private engageGround(dt: number) {
@@ -622,17 +642,19 @@ export class Unit extends Entity {
     const g = this.game;
     const s = this.stats;
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
-    this.cooldown = this.def.cooldown;
-    this.revealUntil = g.time + 3;
     const t = this.attackFor;
+    // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.strikeMul(this, t);
+    const pen = this.def.pierceArmor ?? 0;
+    this.cooldown = this.def.cooldown / g.companies.haste(this);
+    this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
       return;
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
-      const dmg = rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t));
+      const dmg = rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen));
       t.damage(dmg, this);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
@@ -643,7 +665,7 @@ export class Unit extends Entity {
     }
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
-    if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t)), this.def.splash ?? 0);
+    if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen)), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
 
@@ -1132,8 +1154,9 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * TILE;
     if (this.moving) {
+      this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
         dz = wp.z - this.pos.z;

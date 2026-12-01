@@ -1,6 +1,8 @@
 # The Free Companies (`coin`)
 
-Owner: the Free Companies builder session. Status: designed, not built. Numbers here are starting points, written before the pacing pass as the other overrides are; once built, `src/core/defs.ts` holds them.
+Owner: the Free Companies builder session. Status: **base faction playable** (stage 1). Numbers live in `src/core/defs.ts` (`FACTION_UNITS.coin`, `FACTION_BUILDINGS.coin`) and `src/core/Companies.ts` (`BOUNTY`, `RANKS`, `PACK`, `SPELL`).
+
+**Built so far** (stage 1): bounty, weaker mines and tax, shares with rank pips, Pack Up / Unpack (commands `pack` and `unpack`), hiring the brood, strongboxes +50%, the full roster's stats (Arbalest armour-piercing, Outrider shooting on the move, Powder Cart unlimbering), the Lairbreaker, the Tallyman's three spells, Caltrops, the Watch Wagon, Captain Nell with Double Pay (no levels or items yet), and the AI plan (`src/ai/CompaniesAI.ts`). Sprites are stand-ins from the Lionguard's kit. **Not yet:** Nell's levels, skills and items; the Second Bridge Company; squads; the company's own art.
 
 > **Sellswords paid by the head: fast, greedy, and gone before you arrive.**
 
@@ -114,4 +116,4 @@ Its own plan file beside `src/ai/WildAI.ts`:
 ## Open questions
 
 - Is bounty plus weaker mines enough pressure, or does it make a losing company unrecoverable?
-- Pack-up needs a unit that *is* a building: one entity type that swaps, or two linked entities? Decide in the builder's first commit.
+- ~~Pack-up: one entity or two?~~ Decided: two. Packing withers the building and spawns a `camp` wagon unit that carries its key, hp, queue and rally (`Companies.packed`); unpacking spawns the building unbuilt and sets it up over 10 s.
