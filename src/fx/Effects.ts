@@ -408,11 +408,14 @@ export class Effects {
       const x = w[o],
         y = w[o + 1],
         z = w[o + 2];
-      if (Math.random() < dt * 4 * k) this.spriteFx('flame', x + rand(-0.5, 0.5), y, z + 0.05, rand(0.8, 1.2), 0.4 + 0.15 * k);
-      if (Math.random() < dt * 14) this.glow.spawn({ x: x + rand(-0.5, 0.5), y: y + 0.4, z, vx: rand(-0.4, 0.4), vy: rand(1.5, 3), vz: 0, life: rand(0.6, 1.1), size: 0.1, r: 3, g: 1.3, b: 0.3, gravity: -0.4 });
+      // a small fire at the bed's left end (about 4×6 art px), so the snapped arm, the fallen wheel and the
+      // pennant in the mud still read; a bonfire centred on the wreck hid all of it
+      if (Math.random() < dt * 3 * k) this.spriteFx('flame', x - 0.3 + rand(-0.08, 0.08), y, z + 0.05, rand(0.8, 1.2), 0.25);
+      if (Math.random() < dt * 10) this.glow.spawn({ x: x - 0.3 + rand(-0.15, 0.15), y: y + 0.3, z, vx: rand(-0.4, 0.4), vy: rand(1.5, 3), vz: 0, life: rand(0.6, 1.1), size: 0.1, r: 3, g: 1.3, b: 0.3, gravity: -0.4 });
       if ((w[o + 4] -= dt) <= 0) {
         w[o + 4] = 0.45;
-        this.puff(x + rand(-0.2, 0.2), y + 1.2, z, true, rand(1.8, 2.4));
+        // the smoke climbs past the snapped arm at the right end
+        this.puff(x + 0.4 + rand(-0.1, 0.1), y + 1, z, true, rand(1.8, 2.4), 0.75);
         // the wreck's firelight, flickering as it dies down
         this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
