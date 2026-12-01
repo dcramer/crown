@@ -391,13 +391,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
  */
 function teamOutline(p: Pix, team: number, dead = false): Pix {
   if (team === NEUTRAL) return p;
-  // a third of the way to grey: steel blue and oxblood (the raw ramp's royal blue made every man a sticker)
+  // a fifth of the way to grey: steel blue and oxblood (the raw ramp's royal blue made every man a sticker)
   const steel = (c: number) => {
     const r = c >> 16,
       g = (c >> 8) & 255,
       b = c & 255;
     const l = 0.3 * r + 0.59 * g + 0.11 * b;
-    const k = (v: number) => Math.round(v + (l - v) * 0.33);
+    const k = (v: number) => Math.round(v + (l - v) * 0.2);
     return (k(r) << 16) | (k(g) << 8) | k(b);
   };
   const tr = TEAM_RAMPS[team % TEAM_RAMPS.length].map(steel);

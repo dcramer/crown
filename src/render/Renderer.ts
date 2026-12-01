@@ -188,7 +188,8 @@ export class GameRenderer {
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);
-          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
+          // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
+          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.8, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night

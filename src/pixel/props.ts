@@ -311,3 +311,51 @@ export function explosionStrip(): Pix {
   });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// ground detail: what breaks up an open meadow (tufts, heather, pebbles), all small and low so
+// the plain keeps its value, only gains texture
+
+/** 16×16 stamps anchored like the other props: tufts of blades, heather clumps, pebble scatters. */
+export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: Pix[] } {
+  const BL = [0x2e3a26, 0x46553a, 0x63724e];
+  const tuft = (seed: number) => {
+    const p = new Pix(16, 16);
+    const n = 3 + Math.floor(hash2(seed, 1, 5) * 3);
+    for (let i = 0; i < n; i++) {
+      const x = 5 + Math.floor(hash2(seed, i, 6) * 6),
+        h = 2 + Math.floor(hash2(seed, i, 7) * 3),
+        lean = hash2(seed, i, 8) < 0.5 ? -1 : 1;
+      // mid-green blades with lit tips (a dark root on every one scattered black specks over the plain)
+      for (let j = 0; j < h; j++) p.set(x + (j === h - 1 ? lean : 0), 14 - j, j === h - 1 ? BL[2] : BL[1]);
+    }
+    return p;
+  };
+  const HE = [0x4a3c4a, 0x5e4a5c, 0x76607a];
+  const heather = (seed: number) => {
+    const p = new Pix(16, 16);
+    for (let i = 0; i < 6; i++) {
+      const x = 3 + Math.floor(hash2(seed, i, 11) * 10),
+        y = 11 + Math.floor(hash2(seed, i, 12) * 4);
+      p.set(x, y + 1, BL[1]);
+      p.set(x, y, HE[1 + (hash2(seed, i, 13) < 0.4 ? 1 : 0)]);
+      if (hash2(seed, i, 14) < 0.5) p.set(x + 1, y, HE[0]);
+    }
+    return p;
+  };
+  const ST = [0x3a3934, 0x56544c, 0x777468];
+  const pebbles = (seed: number) => {
+    const p = new Pix(16, 16);
+    const n = 2 + Math.floor(hash2(seed, 1, 21) * 3);
+    for (let i = 0; i < n; i++) {
+      const x = 3 + Math.floor(hash2(seed, i, 22) * 9),
+        y = 11 + Math.floor(hash2(seed, i, 23) * 4),
+        w = 2 + Math.floor(hash2(seed, i, 24) * 2);
+      p.rect(x, y, w, 1, ST[2]);
+      p.rect(x, y + 1, w, 1, ST[1]);
+      p.set(x + w, y + 1, ST[0]);
+    }
+    return p;
+  };
+  return { tufts: [1, 2, 3, 4].map(tuft), heather: [1, 2, 3].map(heather), pebbles: [1, 2, 3].map(pebbles) };
+}

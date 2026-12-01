@@ -9,7 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
-import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
+import { boulderStamps, bushStamps, groundDetailStamps, stumpStamps } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
 import { cragStamps } from '../pixel/crags';
@@ -53,6 +53,7 @@ export class PixelTerrain {
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
+  private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
   /** Tiles from each rock tile to the edge of its massif: mountain height. */
   private rockDist = new Float32Array(N * N);
@@ -126,6 +127,10 @@ export class PixelTerrain {
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
     this.boulders = boulderStamps().map(stampOf);
+    {
+      const d = groundDetailStamps();
+      this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
+    }
     this.tiles = {
       grass: [cell('grass', 1, 0), cell('grass-tex', 0, 0), cell('grass-tex', 0, 1)],
       grassAlt: cell('grass', 2, 0),
@@ -838,6 +843,17 @@ export class PixelTerrain {
               }
             this.stamp(this.boulders[Math.floor(hash2(sx, sz, 64) * this.boulders.length)], bx, by, R, hr > 0.25);
           }
+        } else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3 && (sx & 1 || sz & 1)) {
+          // open meadow detail on the other half-tiles, in clumps by noise: tufts most, heather in
+          // patches, now and then a scatter of pebbles (a flat sage plain read as monotone)
+          const hd = hash2(sx, sz, 91);
+          const clump = this.noise(this.noiseA, sx * 2 + 70, sz * 2 + 30);
+          const heath = this.noise(this.noiseB, sx * 0.7 + 210, sz * 0.7 + 90);
+          const D = this.detail;
+          // (sparse: at a third of the half-tiles the plain turned to noise)
+          if (heath > 0.7 && hd < 0.14) this.stamp(D.heather[Math.floor(hash2(sx, sz, 92) * D.heather.length)], bx, by, R, hd < 0.07);
+          else if (hd < 0.03 + Math.max(0, clump - 0.5) * 0.3) this.stamp(D.tufts[Math.floor(hash2(sx, sz, 93) * D.tufts.length)], bx, by, R, hd < 0.015);
+          else if (hd > 0.985) this.stamp(D.pebbles[Math.floor(hash2(sx, sz, 94) * D.pebbles.length)], bx, by, R, hd > 0.993);
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
           const ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,

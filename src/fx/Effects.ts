@@ -365,9 +365,9 @@ export class Effects {
   }
 
   explosion(pos: THREE.Vector3, scale: number) {
-    const nb = Math.max(1, Math.round(scale * 2.2));
-    // the fireball holds long enough to register; bigger blasts throw pixel debris
-    for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.8, 0.8) * scale : 0), pos.y + 0.6 + (i ? rand(-0.3, 0.6) * scale : 0), pos.z + 0.05, 0.55 + i * 0.06);
+    // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
+    const nb = Math.max(1, Math.round(scale * 1.3));
+    for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.6, 0.6) * scale : 0), pos.y + 0.5 + (i ? rand(-0.2, 0.4) * scale : 0), pos.z + 0.05, 0.4 + i * 0.05);
     if (scale >= 0.7) for (let i = 0; i < Math.round(5 * scale); i++) this.debrisChunk(pos.x, pos.y + 0.6, pos.z, scale);
     for (let i = 0; i < 6 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-5, 5) * scale, vy: rand(3, 8) * scale, vz: rand(-5, 5) * scale, life: rand(0.6, 1.1), size: rand(0.08, 0.15), r: 2.2, g: 1.0, b: 0.25, gravity: 9, drag: 0.6 });
 
@@ -581,7 +581,12 @@ export class Effects {
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
-    if (kind === 'boom') m.scale.multiplyScalar(1.8);
+    // a blast about the size of a man or two at 2× (at 1.8 it was ~100px, bigger than the fight), and a
+    // little see-through so the fighters it lands on still show
+    if (kind === 'boom') {
+      m.scale.multiplyScalar(1.1);
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.85;
+    }
     else m.scale.multiplyScalar(scale);
     // flames stand on their point (the quad is centred, so lift it by half its height); blasts stay centred
     const lift = kind === 'boom' ? 0 : m.scale.y / 2;
