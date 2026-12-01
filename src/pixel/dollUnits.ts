@@ -594,6 +594,8 @@ export const HEXER: FigureSpec = {
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'hhhhhhhhhh'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.oo'),
   weapon: skullStaff,
+  // a skull fetish hung on his back, its sockets lit (from behind he was a dark cylinder, a bin)
+  pack: { down: P(0, 0, '.'), side: P(6, -1, 'nn', 'en', 'nn'), up: P(2, -1, '.nnn.', 'nenen', '.nnn.', '..n..') },
 };
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
