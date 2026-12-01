@@ -182,16 +182,17 @@ const boarFront = frontGait(4, 9, 20).map((g) => onCanvas(18, ...BOAR_FRONT_BODY
 const boarHeadFront = onCanvas(
   20,
   '...........ff......ff...........', // 19 ears
-  '.........n.ffffffffff.n.........', // 20 tusk tips, curling up and out past the face
-  '.........n.fkffffffkf.n.........', // 21 eyes
-  '..........nffffffffffn..........', // 22
+  '........nn.ffffffffff.nn........', // 20 tusk tips, two pixels thick, curling up and out past the face
+  '........nn.fkffffffkf.nn........', // 21 eyes
+  '.........nnffffffffffnn.........', // 22
   '..........nfppppppppfn..........', // 23 a broad pale snout
   '...........fpkppppkpf...........', // 24 nostrils
   '............fppppppf............', // 25
   '.............ffffff.............', // 26 chin
 );
-const BOAR_BACK_BODY = BOAR_FRONT_BODY.map((r, j) => (j === 6 || j === 7 ? r.slice(0, 15) + 'mm' + r.slice(17) : r));
+// from behind: the rump and a dark tail tuft (in grizzle the tuft read as nothing)
+const BOAR_BACK_BODY = BOAR_FRONT_BODY.map((r, j) => (j === 6 || j === 7 ? r.slice(0, 15) + 'qq' + r.slice(17) : j === 8 ? r.slice(0, 15) + 'q' + r.slice(16) : r));
 const boarBack = frontGait(4, 9, 20).map((g) => onCanvas(18, ...BOAR_BACK_BODY, ...boarLegsFront(g)));
 
-export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 12 };
+export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 12, riderDx: -3 };
 

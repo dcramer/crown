@@ -12,11 +12,13 @@ import { Pix, hash2 } from './Pix';
 const P = part;
 
 /** Ramps, dark → light. Warm ones stay under the team swap's red threshold (r < 1.45 g). */
-const BARK = [0x2a2018, 0x40322a, 0x5a4a3a, 0x766450];
-const LEAF = [0x232c1c, 0x34422a, 0x4a5a38, 0x627048];
+// (a step lighter than they were: 42-46% of a Thornwild sprite was outline-dark and a dozen round the
+// Heart Oak merged into one black mass)
+const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
+const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale, cool, a little grey-green. */
 const FEY = [0x4e5248, 0x6e7466, 0x8e9484, 0xaeb2a0];
-const MOSSY = [0x2c3424, 0x3e4a30, 0x55603e, 0x6c7650];
+const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
 const WISPR = [0x4e6a3a, 0x7a9a50, 0xa8c878, 0xd4ec9a];
 const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
 

@@ -141,6 +141,114 @@ export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloo
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
+// ---------------------------------------------------------------------------
+// The counter web (docs/COUNTERS.md): what a unit wears, what its weapon does, and how hard each
+// kind of damage bites each kind of armour. `Pierce` is the arrow kind; it has nothing to do with the
+// armour-ignoring `piercing` stat.
+export type ArmourClass = 'light' | 'mail' | 'plate' | 'fortified';
+export type DamageKind = 'blade' | 'pierce' | 'siege' | 'ley';
+export const ARMOUR_CLASSES: ArmourClass[] = ['light', 'mail', 'plate', 'fortified'];
+export const DAMAGE_KINDS: DamageKind[] = ['blade', 'pierce', 'siege', 'ley'];
+export const ARMOUR_NAMES: Record<ArmourClass, string> = { light: 'Light', mail: 'Mail', plate: 'Plate', fortified: 'Fortified' };
+export const DAMAGE_NAMES: Record<DamageKind, string> = { blade: 'Blade', pierce: 'Pierce', siege: 'Siege', ley: 'Ley' };
+/** Damage multiplier by kind, then by the target's armour class. */
+export const COUNTER: Record<DamageKind, Record<ArmourClass, number>> = {
+  blade: { light: 1.15, mail: 1, plate: 1, fortified: 1 },
+  pierce: { light: 1.15, mail: 1, plate: 0.7, fortified: 0.8 },
+  siege: { light: 1, mail: 1, plate: 1.15, fortified: 1.4 },
+  ley: { light: 1, mail: 1, plate: 1.35, fortified: 1 },
+};
+/** Where each shared unit sits in the web; a people's own placements are FACTION_UNITS overrides. */
+const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
+  worker: ['light', 'blade'],
+  melee: ['mail', 'blade'],
+  ranged: ['light', 'pierce'],
+  cavalry: ['plate', 'blade'],
+  siege: ['light', 'siege'],
+  caster: ['light', 'ley'],
+  air: ['light', 'ley'],
+  sapper: ['light', 'siege'],
+  scout: ['light', 'pierce'],
+  tanker: ['fortified', 'siege'],
+  destroyer: ['fortified', 'siege'],
+  transport: ['fortified', 'siege'],
+  battleship: ['fortified', 'siege'],
+  submarine: ['fortified', 'siege'],
+  critter: ['light', 'blade'],
+  wagon: ['mail', 'blade'],
+  troll: ['plate', 'blade'],
+  warg: ['light', 'blade'],
+  warden: ['plate', 'blade'],
+  treant: ['plate', 'blade'],
+  lairbreaker: ['plate', 'blade'],
+  captain: ['plate', 'blade'],
+  camp: ['mail', 'blade'],
+  wearer: ['plate', 'blade'],
+  hild: ['plate', 'blade'],
+  hand: ['plate', 'siege'],
+  golem: ['plate', 'siege'],
+  councillor: ['mail', 'ley'],
+  drawer: ['mail', 'blade'],
+  pedlar: ['fortified', 'blade'],
+};
+const classed = (us: Record<UnitKey, Omit<UnitDef, 'armourClass' | 'damageKind'>>) => {
+  const out = {} as Record<UnitKey, UnitDef>;
+  for (const k in us) out[k as UnitKey] = { ...us[k as UnitKey], armourClass: UNIT_CLASS[k as UnitKey][0], damageKind: UNIT_CLASS[k as UnitKey][1] };
+  return out;
+};
+
+/** What the scouted foe fields, weighted (say by unit count or cost): the AI fills one in. */
+export interface Census {
+  armour: Record<ArmourClass, number>;
+  damage: Record<DamageKind, number>;
+}
+/**
+ * How well a unit fares against a census: what its weapon does to the foe's armour over what the
+ * foe's weapons do to its own. 1 is even; 2 is a hard counter.
+ */
+export function counterValue(d: UnitDef, seen: Census) {
+  let dealt = 0,
+    nA = 0,
+    taken = 0,
+    nD = 0;
+  for (const c of ARMOUR_CLASSES) {
+    dealt += COUNTER[d.damageKind][c] * seen.armour[c];
+    nA += seen.armour[c];
+  }
+  for (const k of DAMAGE_KINDS) {
+    taken += COUNTER[k][d.armourClass] * seen.damage[k];
+    nD += seen.damage[k];
+  }
+  return (nA ? dealt / nA : 1) / (nD ? taken / nD : 1);
+}
+/** Of the unit keys a people can train, the one that best answers what was seen. */
+export function bestAgainst(f: Faction, keys: UnitKey[], seen: Census): UnitKey {
+  let best = keys[0],
+    bv = -1;
+  for (const k of keys) {
+    const v = counterValue(unitDef(f, k), seen);
+    if (v > bv) {
+      bv = v;
+      best = k;
+    }
+  }
+  return best;
+}
+/** "strong against Light and Mail, weak against Plate": what a damage kind is good and bad for. */
+export function againstText(kind: DamageKind) {
+  const row = COUNTER[kind];
+  const names = (pick: (m: number) => boolean) => ARMOUR_CLASSES.filter((c) => pick(row[c])).map((c) => ARMOUR_NAMES[c]).join(' and ');
+  const strong = names((m) => m > 1),
+    weak = names((m) => m < 1);
+  return [strong && `strong against ${strong}`, weak && `weak against ${weak}`].filter(Boolean).join(', ');
+}
+/** The tooltip line: "Mail armour. Blade: strong against Light, weak against Mail and Fortified." */
+export function counterLine(armour: ArmourClass, kind: DamageKind | null) {
+  return `${ARMOUR_NAMES[armour]} armour.${kind ? ` ${DAMAGE_NAMES[kind]}: ${againstText(kind)}.` : ''}`;
+}
+/** A unit's place in the web, or null for what has no weapon. */
+export const unitCounterLine = (d: UnitDef) => counterLine(d.armourClass, d.basic + d.piercing ? d.damageKind : null);
+
 export interface UnitDef {
   key: UnitKey;
   domain: Domain;
@@ -188,6 +296,9 @@ export interface UnitDef {
   pierceArmor?: number;
   /** Free Companies: double damage to monsters, champions and summoned things (the Lairbreaker). */
   hunter?: boolean;
+  /** The counter web: what it wears and what its weapon does (docs/COUNTERS.md). */
+  armourClass: ArmourClass;
+  damageKind: DamageKind;
 }
 
 export interface BuildingDef {
@@ -222,7 +333,7 @@ export interface BuildingDef {
   /** A monster lair: hostile to every player, drops a relic when razed. */
   monster?: boolean;
   tier?: number;
-  weapon?: { basic: number; piercing: number; range: number; cooldown: number; projectile: ProjectileKind; hitsAir: boolean; splash?: number };
+  weapon?: { basic: number; piercing: number; range: number; cooldown: number; projectile: ProjectileKind; hitsAir: boolean; splash?: number; kind: DamageKind };
   buildable: boolean;
 }
 
@@ -248,7 +359,7 @@ export interface SpellDef {
 // time scale knob: Red Alert pacing wants quick production (20-35 minute games)
 const T = 0.75;
 
-export const UNITS: Record<UnitKey, UnitDef> = {
+export const UNITS: Record<UnitKey, UnitDef> = classed({
   worker: { key: 'worker', domain: 'land', hp: 30, armor: 0, basic: 3, piercing: 2, range: 1, sight: 4, speed: 1.45, cooldown: 1.2, cost: C(400), time: 16 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, worker: true },
   melee: { key: 'melee', domain: 'land', hp: 60, armor: 2, basic: 6, piercing: 3, range: 1, sight: 4, speed: 1.45, cooldown: 1.0, cost: C(450), time: 20 * T, food: 1, producer: 'barracks', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.45 },
   ranged: { key: 'ranged', domain: 'land', hp: 40, armor: 0, basic: 3, piercing: 6, range: 4, sight: 5, speed: 1.45, cooldown: 1.25, cost: C(375, 50), time: 21 * T, food: 1, producer: 'barracks', requires: ['mill'], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
@@ -285,9 +396,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   hild: { key: 'hild', domain: 'land', hp: 420, armor: 4, basic: 10, piercing: 6, range: 1, sight: 7, speed: 1.35, cooldown: 1.1, cost: C(900, 0, 60), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true, spells: ['longwinter'] },
   pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
-};
+});
 
-const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number) => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash });
+// buildings are all Fortified; a tower's weapon names its damage kind (Pierce unless said)
+const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number, kind: DamageKind = 'pierce') => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash, kind });
 
 export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   hall: { key: 'hall', size: 4, seat: true, tax: 8, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
@@ -304,7 +416,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   oilrig: { key: 'oilrig', size: 3, hp: 650, armor: 20, cost: C(700, 450), time: 35 * T, sight: 3, requires: ['shipyard'], placement: 'oil', buildable: true },
   tower: { key: 'tower', size: 2, hp: 100, armor: 20, cost: C(550, 200), time: 25 * T, sight: 9, requires: [], upgradesTo: ['guardtower', 'cannontower'], placement: 'land', buildable: true },
   guardtower: { key: 'guardtower', size: 2, hp: 130, armor: 20, cost: C(500, 150), time: 25 * T, sight: 9, requires: ['mill'], placement: 'land', buildable: false, weapon: W(4, 12, 6, 1.0, 'arrow', true) },
-  cannontower: { key: 'cannontower', size: 2, hp: 160, armor: 20, cost: C(1000, 300), time: 30 * T, sight: 9, requires: ['smith'], placement: 'land', buildable: false, weapon: W(50, 0, 7, 4.0, 'cannon', false, 0.8) },
+  cannontower: { key: 'cannontower', size: 2, hp: 160, armor: 20, cost: C(1000, 300), time: 30 * T, sight: 9, requires: ['smith'], placement: 'land', buildable: false, weapon: W(50, 0, 7, 4.0, 'cannon', false, 0.8, 'siege') },
   wall: { key: 'wall', size: 1, hp: 60, armor: 20, cost: C(100, 10), time: 6 * T, sight: 1, requires: ['barracks'], placement: 'land', buildable: true },
   workshop: { key: 'workshop', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 40 * T, sight: 3, requires: ['keep'], trains: ['scout', 'sapper'], placement: 'land', buildable: true },
   chapel: { key: 'chapel', size: 3, hp: 700, armor: 20, cost: C(900, 500), time: 45 * T, sight: 3, requires: ['castle'], researches: ['paladin'], placement: 'land', buildable: true },
@@ -377,17 +489,17 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   wild: {
     melee: { armor: 3, speed: 1.55, cost: C(400) },
     ranged: { hp: 45, cost: C(325, 50) },
-    cavalry: { hp: 100, speed: 2.3, cost: C(550, 100, 40) },
-    siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8 },
+    cavalry: { hp: 100, speed: 2.3, cost: C(550, 100, 40), armourClass: 'mail' },
+    siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8, armourClass: 'plate' },
     caster: { piercing: 7, range: 3 },
   },
   // The Wellwrought: very few, very tough stone machines, half the gold and a lot of aether
   // (src/core/Well.ts). Tenders are apprentices, not wrought: they take no supply.
   well: {
     worker: { food: 0 },
-    melee: { hp: 125, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 60) },
-    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 4, cooldown: 2.0, cost: C(290, 0, 70) },
-    cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'] },
+    melee: { hp: 125, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 60), armourClass: 'plate' },
+    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 4, cooldown: 2.0, cost: C(290, 0, 70), damageKind: 'ley' },
+    cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'], armourClass: 'mail', damageKind: 'pierce' },
     siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
     caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
   },
@@ -396,7 +508,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
     worker: { speed: 1.6 },
     melee: { hp: 55, cost: C(350) },
     ranged: { basic: 2, piercing: 12, range: 5, cooldown: 2.2, cost: C(400), pierceArmor: 3 },
-    cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(550, 0, 30), mobileFire: true },
+    cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(550, 0, 30), mobileFire: true, armourClass: 'light', damageKind: 'pierce' },
     siege: { speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2 },
     // the brood, for hire once a lair has fallen
     troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
@@ -406,10 +518,10 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   rime: {
     worker: { speed: 1.3 },
     melee: { hp: 85, armor: 2, speed: 1.3, cost: C(400) },
-    cavalry: { hp: 45, armor: 1, basic: 6, piercing: 3, speed: 2.4, radius: 0.5, cost: C(500) },
+    cavalry: { hp: 45, armor: 1, basic: 6, piercing: 3, speed: 2.4, radius: 0.5, cost: C(500), armourClass: 'light' },
     caster: { cost: C(900, 0, 60) },
     // the Cold Maw: a crawling mouth that eats buildings (a quarter of its bite against the living)
-    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: [], cost: C(650) },
+    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: [], cost: C(650), armourClass: 'plate', damageKind: 'blade' },
   },
 };
 
@@ -422,14 +534,14 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
   // ranks and spends aether on every strike (Tuskborn.ts)
   horn: {
     wall: { hp: 36, cost: C(50), time: 3 * T },
-    cannontower: { cost: C(1000, 300, 50), weapon: W(12, 10, 6, 2.2, 'none', false) },
+    cannontower: { cost: C(1000, 300, 50), weapon: W(12, 10, 6, 2.2, 'none', false, undefined, 'ley') },
   },
   wild: {
     hall: { trains: ['worker', 'warden'] },
     keep: { trains: ['worker', 'warden'] },
     castle: { trains: ['worker', 'warden'] },
     // the Briar Ward: a living defence that strikes with roots and holds what it hits
-    tower: { hp: 260, armor: 12, cost: C(600, 150), time: 30 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(5, 4, 5, 2.0, 'none', false) },
+    tower: { hp: 260, armor: 12, cost: C(600, 150), time: 30 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(5, 4, 5, 2.0, 'none', false, undefined, 'blade') },
   },
   // the Wellwrought: supply from the hall and the wells (no farms); everything else sits on the grid
   well: {
@@ -439,7 +551,7 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     leywell: { food: 8 },
     workshop: { trains: ['golem', 'scout', 'sapper'] },
     // the Spillgate: a beam that spends a drop of aether a shot
-    tower: { hp: 320, armor: 15, cost: C(450, 0, 50), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(16, 6, 8, 1.6, 'bolt', true) },
+    tower: { hp: 320, armor: 15, cost: C(450, 0, 50), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(16, 6, 8, 1.6, 'bolt', true, undefined, 'ley') },
     // the Coping Wall carries power like a conduit
     wall: { hp: 110, cost: C(100) },
   },
@@ -463,7 +575,7 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     // the Maw Pit raises the Unfired: Cold Maws and Wearers
     workshop: { trains: ['siege', 'wearer', 'scout', 'sapper'] },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
-    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true) },
+    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley') },
     // the Ice Wall: cheap, and it weeps in a ley storm
     wall: { cost: C(40), time: 4 * T },
   },
@@ -791,8 +903,8 @@ export function costString(c: Cost) {
   return parts.join(', ');
 }
 
-/** Classic damage formula: max(basic - armor, 0) + piercing, then 50-100%. */
-export function rollDamage(basic: number, piercing: number, armor: number) {
-  const full = Math.max(basic - armor, 0) + piercing;
+/** Classic damage formula: max(basic - armor, 0) + piercing, times the counter web's `mul`, then 50-100%. */
+export function rollDamage(basic: number, piercing: number, armor: number, mul = 1) {
+  const full = (Math.max(basic - armor, 0) + piercing) * mul;
   return Math.max(1, Math.round(full * (0.5 + srand() * 0.5)));
 }
