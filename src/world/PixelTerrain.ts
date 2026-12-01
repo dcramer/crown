@@ -550,49 +550,70 @@ export class PixelTerrain {
           const h0 = H(x, y);
           const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
           if (h0 >= 0.5 && h0 < 0.57) {
-            // the lit rim along the top of every edge
+            // the lit rim along the top of every edge, with grass hanging over it in clumps
             this.lift = 0;
             this.putRaw(x, y, HIGH.cliffLip[h0 < 0.53 ? 1 : 0]);
             continue;
           }
           // a face is wherever high ground stands just above: from the smooth contour alone, so a
-          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. The
-          // face is tall (up to ~26px, the whole cliff band) so the drop reads as height, not a curb.
+          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. Its
+          // height wanders along the cliff (18-25px), and a talus of fallen stone lies at its foot.
+          const faceH = 18 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 8);
           let d = 0;
           if (h0 < 0.5)
-            for (let k = 2; k <= 26; k += 2)
+            for (let k = 2; k <= faceH + 7; k += 2)
               if (H(x, y - k) >= 0.5) {
                 d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
                 break;
               }
-          if (h0 < 0.5 && (d || cf > 0.45)) {
-            this.lift = 0;
-            if (d) {
-              // rock columns 3-6px wide, each a slightly different tone, split by dark fissures;
-              // lit just under the lip, darkening down the face; a few ledges catch the light
-              const col = Math.floor((x + Math.floor(hash2(x >> 3, 3, 64) * 3)) / 4);
-              const cv = hash2(col, (y + d) >> 4, 65);
-              const edge = ((x + Math.floor(hash2(x >> 3, 3, 64) * 3)) & 3) === 0;
-              const t = Math.min(1, d / 22);
-              // each column is lit on its left and shaded on its right (rounded rock, sun upper-left)
-              const cx4 = (x + Math.floor(hash2(x >> 3, 3, 64) * 3)) & 3;
-              let v = 3.3 - t * 3.0 + (cv - 0.5) * 1.8 + (cx4 === 1 ? 0.6 : cx4 === 3 ? -0.7 : 0) + (bayer(x, y) - 0.5) * 0.5;
-              if (edge && hash2(col, y >> 2, 66) < 0.8) v = Math.min(v, 0.3);
-              // horizontal breaks: short dark cracks across a column
-              if (hash2(col, y >> 1, 68) < 0.05) v = Math.min(v, 0.3);
-              const ledge = hash2(col, (y + d) >> 3, 67) < 0.12 && ((y + d) & 7) === 0;
-              if (ledge) v = Math.max(v, 2.6);
-              let c = HIGH.cliff[Math.max(0, Math.min(3, Math.floor(v)))];
-              if (v < 0.4) c = HIGH.cliffCrack;
-              this.putRaw(x, y, c);
+          if (d && d <= faceH) {
+            // grass from the lip droops a pixel or two down the face (lit like the plateau it grows on)
+            if (d <= 2 && hash2(x >> 1, 9, 61) < 0.4 + (d === 1 ? 0.3 : 0)) {
+              this.lift = 1;
+              this.put(x, y, GRASS[0][d === 1 ? 2 : 1]);
             } else {
-              // where no face stands above (the cliff's ends and back slopes): a grassy slope in a
-              // little shade, studded with 2×2 stone clumps (a solid gravel band read as a road)
+              this.lift = 0;
+              this.putRaw(x, y, this.rockFacet(x, y, d, faceH, 0));
+            }
+            continue;
+          }
+          if (d > faceH) {
+            // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside
+            const t = (d - faceH) / 7;
+            const sx = x >> 1,
+              sy = (y + (sx & 1)) >> 1;
+            const hs = hash2(sx, sy, 62);
+            if (hs < 0.55 * (1 - t)) {
+              const under = hash2(sx, ((y + 1 + (sx & 1)) >> 1), 62) >= 0.55 * (1 - t) && ((y + (sx & 1)) & 1) === 1;
+              this.lift = 0;
+              this.putRaw(x, y, under ? HIGH.cliffCrack : HIGH.face[2 + Math.floor(hash2(sx, sy, 63) * 3)]);
+              continue;
+            }
+            // contact shade between the stones
+            if (bayer(x, y) < 0.6 * (1 - t)) this.shadowNext = true;
+          } else if (h0 < 0.5 && cf > 0.45) {
+            // an east or west edge: the side of the plateau as a narrow rock face, lit when it faces
+            // the sun (west), in shade when it faces away
+            let side = 0,
+              k = 0;
+            for (k = 2; k <= 10; k += 2) {
+              if (H(x - k, y) >= 0.5) {
+                side = -1;
+                break;
+              }
+              if (H(x + k, y) >= 0.5) {
+                side = 1;
+                break;
+              }
+            }
+            this.lift = 0;
+            if (side) this.putRaw(x, y, this.rockFacet(x, y, k + 4, 14, side));
+            else {
+              // where no face stands at all (the cliff's ends): rough scree and grass
               const st = hash2(x >> 1, y >> 1, 67);
-              const below = hash2(x >> 1, (y - 2) >> 1, 67);
-              if (st < 0.1) this.putRaw(x, y, (y & 1) === 0 ? HIGH.cliffLip[1] : HIGH.cliffLip[0]);
-              else if (below < 0.1 && (y & 1) === 0) this.putRaw(x, y, HIGH.cliff[1]); // the stone's shadow
-              else this.put(x, y, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.08 ? 1 : 2]);
+              if (st < 0.16) this.putRaw(x, y, HIGH.face[2 + Math.floor(hash2(x, y, 68) * 3)]);
+              else if (hash2(x >> 1, (y - 2) >> 1, 67) < 0.16 && (y & 1) === 0) this.putRaw(x, y, HIGH.cliffCrack);
+              else this.put(x, y, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.3 ? 1 : 2]);
             }
             continue;
           }
@@ -874,7 +895,7 @@ export class PixelTerrain {
           // as a mass with lit edges, not an egg carton of identical crowns)
           let ring = 0;
           for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
-          const shade = inside ? 1 - Math.max(0, ring - 3) * 0.07 - hash2(tx, tz, 59) * 0.06 : 1;
+          const shade = inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
           if (inside && pine) {
             // conifer crowns are narrow: two staggered per tile close a pinewood
             this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade);
@@ -991,6 +1012,49 @@ export class PixelTerrain {
     const h = d * 1.5 + (rn * 3.2 + rn2 * 0.9) * Math.min(1, d / 2.5);
     if (inside) c.buf[ly * c.w + lx] = h;
     return h;
+  }
+
+  /**
+   * A pixel of a rock face: chunky facets (a jittered-grid Voronoi in face space) each shaded by its
+   * own random facing against a sun from the upper left, split by dark cracks, lit near the lip and
+   * darkening toward the foot. `side` -1/1 tilts the whole face away from or toward the sun.
+   */
+  private rockFacet(x: number, y: number, d: number, faceH: number, side: number) {
+    // face space: across the cliff and down from the lip; distance counts height at a quarter, so the
+    // cells come out as tall slabs (columns of rock), not cobbles
+    const u = x / 5,
+      v = (y + d * 0.35) / 9;
+    const cu = Math.floor(u),
+      cv = Math.floor(v);
+    let d1 = 9,
+      d2 = 9,
+      id = 0,
+      ox = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const gx = cu + i,
+          gy = cv + j;
+        const px = gx + hash2(gx, gy, 41),
+          py = gy + hash2(gx, gy, 42);
+        const dd = (u - px) * (u - px) + (v - py) * (v - py) * 0.25;
+        if (dd < d1) {
+          d2 = d1;
+          d1 = dd;
+          id = gx * 7919 + gy;
+          ox = u - px;
+        } else if (dd < d2) d2 = dd;
+      }
+    if (Math.sqrt(d2) - Math.sqrt(d1) < 0.1) return HIGH.cliffCrack;
+    const nx = hash2(id, 3, 43) * 2 - 1,
+      ny = hash2(id, 5, 44);
+    const t = Math.min(1, d / faceH);
+    // each slab rounds away from the sun: lit on its left, shaded on its right
+    let lv = 3.9 - nx * 0.9 + ny * 0.6 - ox * 1.6 - t * 2.3 - side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // the brow just under the lip catches the light
+    if (d <= 3) lv += 1.2;
+    // strata: a faint darker course every so often across the face
+    if (((y + d) % 9 === 0) && hash2(x >> 2, (y + d) >> 3, 45) < 0.6) lv -= 0.8;
+    return HIGH.face[Math.max(0, Math.min(HIGH.face.length - 1, Math.floor(lv)))];
   }
 
   /** A bridge deck pixel, if (px,py) lies on one: planks across the line of travel, rails along the sides. */

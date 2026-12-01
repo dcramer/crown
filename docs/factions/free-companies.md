@@ -1,0 +1,113 @@
+# The Free Companies (`coin`)
+
+Owner: the Free Companies builder session. Status: designed, not built. Numbers here are starting points, written before the pacing pass as the other overrides are; once built, `src/core/defs.ts` holds them.
+
+> **Sellswords paid by the head: fast, greedy, and gone before you arrive.**
+
+**Play style:** mobile raiders and mercenaries. A base that packs into wagons, gold from every kill, and soldiers who get better with every fight they survive.
+
+## Inspiration
+
+- **World lore:** lairbreakers and Orm's tallymen ([WORLD §8](../lore/WORLD.md#8-the-people-in-between)), Orm the Tally ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)), lairs and relics ([WORLD §4](../lore/WORLD.md#4-monsters-lairs-and-spills)).
+  - From the *He Who Fights with Monsters*-inspired layer: the five ranks as earned veterancy (Spark, Ember, Brand), lairs as where essences and relics form, and the dry, mercenary humour. Ours are lairbreakers, never "adventurers".
+- **RTS games it borrows from:**
+  - **Company of Heroes and Red Alert 2** veterancy.
+  - **Warcraft III's** levelling hero with items (Nell).
+  - **Company of Heroes** call-ins (the Second Bridge Company).
+  - **Dawn of War** squad reinforcement and **Kohan's** companies (squads).
+  - Nomad bases that pack and move.
+- **Touchstones:**
+  - The free companies of the Hundred Years' War and Hawkwood's White Company in Italy.
+  - The condottieri, and the Landsknechte's motley.
+  - Glen Cook's *Black Company*.
+  - The joint-stock company, and Pratchett's dry eye on money.
+
+## Lore fit
+
+The lairbreakers came for the Swell's relics and essences. Each company is a joint venture with shares, a contract and a tallyman to count. Their contract is with Orm, which in the Vale means they work for themselves. They'll take the Crown if nobody else is holding it, and sell it back.
+
+- **They hate** nobody in particular, and charge everybody extra.
+- **They're wary of** the Rimebound: the dead don't pay.
+- **Orm's tallymen** come with them; every other people pays those tallymen too, and grumbles.
+
+## Core mechanics (`src/core/Companies.ts`)
+
+1. **Bounty.** Every foe they kill pays them 15% of its cost in gold. A monster pays 60, a razed lair 600 on top of its relic, and an enemy tribute wagon its full 400. Their own mine works and hall tax pay 30% less.
+2. **The camp moves.** Any of their buildings except mine works and wells can **Pack Up** (a new command) into a slow camp wagon (a land unit, speed 0.9), and **Unpack** anywhere legal in 10 s. It keeps its hp and pauses its queue. A packed hall still counts as alive. They build no walls.
+3. **Shares** (veterancy). Their soldiers rank up with kills: Spark at 2 (+15% hp and damage), Ember at 5 (+30%, +1 armour), Brand at 10 (+50%, regenerates). Rank pips show over the unit. No other people ranks.
+
+**Economy:** fight to eat. **Night:** neutral. **Magic:** *bought* (gold for healing, writs). **Map twist:** they own the lairs and the loot.
+- When they raze a lair they **hire the brood**: trolls and wargs become trainable at their Muster Post for gold.
+- Relics and strongboxes become **Nell's items** instead of the usual boons.
+
+## Roster
+
+| Key | Name | Role |
+|---|---|---|
+| `worker` | Camp Hand | Builds, repairs, packs and unpacks; quick (1.6); scatters **Caltrops** (a 3×3 field, 100 gold, slows foes ×0.6 for 60 s). |
+| `melee` | Sellsword | Cheap (350), 55 hp, ranks fast; trains as a squad (homage). |
+| `ranged` | Arbalest | A heavy crossbow: cooldown 2.2, piercing 12, range 5, ignores 3 armour. |
+| `cavalry` | Outrider | A horse archer who shoots on the move: range 4, speed 2.5, 60 hp. The signature raider. |
+| `siege` | Powder Cart | Fast for siege (1.3), but must unlimber for 2 s before it fires. Range 8. |
+| `caster` | Tallyman | **Appraise** (marks a foe for 15 s: +25% damage taken, double bounty), **Pay the Wounded** (spell2: spends 150 gold to heal allies in 2 tiles by 50), **Writ of Seizure** (spell3: takes an enemy building under 30% hp that isn't a seat). |
+| `lairbreaker` (new) | Lairbreaker | Elite hunter, 160 hp; double damage to monsters, champions and summoned units; trained at Spark. |
+| `troll`, `warg` | Hill Troll, Warg | Hireable once a lair falls. |
+| `air`, `scout`, `sapper` | Hired Drake, Spyglass Balloon, Petardier | Shared stats. |
+
+**Buildings and defences.** Company Camp → Fortified Camp → Counting House; Cook Tent (`farm`); Claim (`mineworks`); Ley Tap (`leywell`); Muster Post (`barracks`); Bolt Yard (`mill`); Armourer's Wagon (`smith`); Remount Lines (`stables`); Tallyhouse (`arcane`); Drake Pens (`aviary`); Powder Store (`workshop`). No `wall`.
+- **Watch Wagon** (`tower`): an arrow tower that packs up like any building.
+
+## Champion and ultimate: Captain Nell Fourteen-Shares (Warcraft III)
+
+The only levelling champion in the game: the companies' soldiers rank, and their captain levels. Hired at the Company Camp, 900 gold + 100 aether; mounted.
+- **Levels 1–10** from kills within 6 tiles of her. Each kill is worth its supply × 25 experience; monsters ×2, champions ×5. Each level adds +8% hp and damage.
+- **At each level she picks one of two skills** from the command card; a skill stacks up to rank 3:
+  - **Double Pay:** for 15 s, allies within 5 tiles attack 30% faster and earn double bounty.
+  - **Dirty Fighting:** each of her blows makes its target miss its next attack.
+  - **Ledger Mind:** units trained within 8 tiles of her start at Spark (Ember at rank 3).
+  - **Mounted Charge:** she charges a target 6 tiles off and stuns it for 1.5 s.
+  - **Hire Watch:** two Arbalests answer her whistle for 45 s.
+  - **Last Contract** (level 10 only): for 10 s, nothing near her can drop below 1 hp.
+- **Items:** up to 3. A relic or strongbox her company claims becomes an item; it waits in the Camp's strongroom while she's down.
+  - **Hoard Purse:** +50% bounty.
+  - **Old Colours:** allies within 5 tiles +15% damage.
+  - **Mending Stone:** she heals 4 hp/s.
+  - **Troll's Collar:** a hill troll follows her.
+- **Counter:** when she falls her items drop on the ground and **anyone can pick them up**. She comes back after 90 s at the Camp, at her level, empty-handed.
+
+## Ultimate: the Second Bridge Company (Company of Heroes)
+
+A **call-in**. Once the Counting House stands, the Paymaster can call in the Second Bridge Company for 2400 gold, once every 6 minutes. Eight Brand-rank Sellswords and two Arbalests march on from the map edge nearest a chosen point.
+
+**Counter:** the entry point is shown to every side 30 s ahead ("Drums on the north road: a company is coming").
+
+## Homage: squads (Dawn of War, Kohan)
+
+Sellswords train as a squad of three that fights as one selection. A depleted squad refills for gold at any of their buildings or beside Nell.
+
+## Counters and weaknesses
+
+- **Make them fight on your terms:** fragile units, and poor mines and tax. A stalled company goes broke.
+- **Hunt the wagons:** a packed building is a slow, soft target.
+- **Kill Nell where you can grab the loot.**
+- **Ambush the call-in at the map edge.**
+
+## AI plan
+
+Its own plan file beside `src/ai/WildAI.ts`:
+- raid wagons, outlying works and lairs with Outriders;
+- clear lairs early for brood and items;
+- pack up and move the camp toward the richest unclaimed veins;
+- keep Nell near fights and pick skills by a fixed order;
+- call in the Company against a foe's push.
+
+## Look and sound
+
+- **Palette:** ochre and patched motley, mismatched captured gear, coin sigils on the banners. Faction colour ochre `0xc8802a`, accent leather `0x6a4a2a`.
+- **Silhouettes:** wagons, tents and pennants; everything looks as if it could be packed by sunset.
+- **Voice:** banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge. The player is the **Paymaster**, addressed "boss".
+
+## Open questions
+
+- Is bounty plus weaker mines enough pressure, or does it make a losing company unrecoverable?
+- Pack-up needs a unit that *is* a building: one entity type that swaps, or two linked entities? Decide in the builder's first commit.

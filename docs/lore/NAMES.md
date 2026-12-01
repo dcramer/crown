@@ -88,7 +88,7 @@ The Thornwild session named these; they stay.
 
 ### The three new peoples *(planned)*
 
-Designed in `docs/DESIGN-v2.md` ("Six peoples"); names here are the source for `defs.ts` when they're built.
+Designed in `docs/factions/` (one file per people); names here are the source for `defs.ts` when they're built.
 
 **Voices and naming.**
 - **Wellwrought** (the player is the **Keeper**). The wrought speak in tones; the Tenders and the Undrunk speak like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk names are mason's words worn as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin.

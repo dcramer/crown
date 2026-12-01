@@ -26,7 +26,7 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 
 ## Ultimates
 
-The user wants every faction to have one or two "ultimate" units, each working totally differently and borrowing the signature mechanic of a different classic RTS: a levelling hero, an experimental, a commander, myth units, call-ins and so on. They are designed together in `DESIGN-v2.md` ("Ultimates"), and each faction's builder implements its own.
+The user wants every faction to have one or two "ultimate" units, each working totally differently and borrowing the signature mechanic of a different classic RTS: a levelling hero, an experimental, a commander, myth units, call-ins and so on. They are designed together in `docs/factions/` (one file per people), and each faction's builder implements its own.
 
 ## Tier 2: expected by players today
 
