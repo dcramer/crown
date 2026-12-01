@@ -1,5 +1,7 @@
 # Crown — design direction
 
+> **Newer:** [DESIGN-v2.md](DESIGN-v2.md) re-aims the game at Red Alert's pace and asymmetry with Supreme Commander's scale. This document records the v1 direction and what got built from it.
+
 Status: **proposal**, not yet built. Written 2026-11-30 after the single-player WC2-style build was playable and balanced (AI-vs-AI sim: 8/8 games decided, 4–4).
 
 The game so far is a faithful homage to Warcraft II: individual units, workers shuttling gold and lumber, a 96×96 map, a nine-unit selection cap. It plays, but it is a copy. This document lays out where Crown should go instead. It keeps the fantasy and the pixel art and takes scale and map ideas from Supreme Commander and Command & Conquer.
