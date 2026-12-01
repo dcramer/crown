@@ -2301,6 +2301,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-body {
   display: grid;
   grid-template-columns: 1fr auto;
+  align-items: start;
   gap: calc(12 * var(--u));
 }
 .fe-left {
@@ -2491,13 +2492,18 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     0 1px 0 rgba(255, 230, 180, 0.06);
 }
 
-/* the map: the war table's parchment by lamplight, what kind of map it is, its layout */
-.fe-mapcol {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: calc(160 * var(--px));
+/* a closed seat: its colour and its people and team stand empty */
+.fe-seat.closed .chip,
+.fe-seat.closed .fe-cycle[data-k='f'],
+.fe-seat.closed .fe-cycle[data-k='team'] {
+  visibility: hidden;
 }
+.fe-seat.closed .fe-cycle[data-k='who'] .val {
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* the map: the war table's parchment by lamplight; under the seats, what kind of map it is and its layout */
 .fe-map {
   margin: 0;
   box-shadow:
@@ -2511,15 +2517,21 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: calc(160 * var(--px));
   filter: brightness(0.74) sepia(0.2);
 }
+.fe-notes {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
 .fe-cap {
-  margin: calc(5 * var(--u)) 0;
+  flex: 1;
+  margin: 0;
   font-style: italic;
   line-height: 1.3;
   color: var(--dim);
-  text-align: center;
 }
 .fe-layout {
   display: flex;
+  flex: none;
   align-items: center;
   gap: calc(4 * var(--u));
   color: var(--text);
