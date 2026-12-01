@@ -1,15 +1,14 @@
 /**
  * Gold veins run dry (docs/DESIGN-v2.md "Veins run dry"). A vein's gold sits on the neutral `goldmine` until a
  * works is raised on it, then on the `mineworks`, and back on the vein if the works is razed. Every gold a works
- * or a Thornwild grove pays is taken from it; a works that empties collapses and leaves a spent vein (a
- * `goldmine` holding nothing) that nothing can be raised on. Sim state only: no fog, no view.
+ * pays is taken from it (a Thornwild grove pays only while it holds any). A works that empties collapses
+ * and leaves a spent vein (a `goldmine` holding nothing) that nothing can be raised on. Sim state only: no fog, no view.
  */
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { GameMap } from '../world/GameMap';
 import type { Stage } from '../pixel/mwBuildings';
 import { NEUTRAL, VEIN, type Team } from './defs';
-import { groveSite } from './Wild';
 import { dhypot } from './dmath';
 
 /** The gold each of the map's veins starts with (in `m.mines` order): a hall's own vein `home`, the rest by richness. */
@@ -44,32 +43,22 @@ export const veinLook = (gold: number): Stage => (gold <= 0 ? 'spent' : gold <= 
 /** A vein that has been worked out. */
 export const spent = (b: Building) => b.key === 'goldmine' && b.gold <= 0;
 
-/** The store a gold-paying building draws on: a works its own vein, a grove the vein or works it feeds on. */
-function storeOf(b: Building): Building | null {
-  if (b.key === 'mineworks') return b;
-  if (b.key === 'grove') {
-    const s = groveSite(b.game, b.tx, b.tz);
-    return s && (s.key === 'goldmine' || s.key === 'mineworks') ? s : null;
-  }
-  return null;
-}
-
 /**
  * Take `rate` gold a second for `step` seconds from what `b` draws on, and say what it really paid per second
- * (less once the vein runs low, nothing once it is spent). A works that empties collapses.
+ * (less once the vein runs low, nothing once it is spent). A works that empties collapses. A Thornwild grove
+ * feeds on a vein's life, not its ore: it pays while the vein beside it holds gold, and takes none.
  */
 export function drawGold(g: Game, b: Building, rate: number, step: number): number {
   if (rate <= 0) return 0;
-  const s = storeOf(b);
-  if (!s) return rate;
+  // (a grove's yield is already nothing beside a spent vein: Wild.ts groveSite passes over one)
+  if (b.key !== 'mineworks') return rate;
+  const s = b;
   if (s.gold <= 0) return 0;
   const before = s.gold;
   const take = Math.min(rate * step, before);
   s.gold = before - take;
-  if (s.key === 'mineworks') {
-    if (before > VEIN.warn && s.gold <= VEIN.warn) tell(g, s, `The ${s.name} is running thin: ${Math.round(s.gold)} gold left`, 'warn');
-    if (s.gold <= 0) collapse(g, s);
-  }
+  if (before > VEIN.warn && s.gold <= VEIN.warn) tell(g, s, `The ${s.name} is running thin: ${Math.round(s.gold)} gold left`, 'warn');
+  if (s.gold <= 0) collapse(g, s);
   return take / step;
 }
 
