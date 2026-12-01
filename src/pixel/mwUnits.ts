@@ -201,9 +201,11 @@ const ORNITHOPTER_SIDE = [
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  // a narrow hide bag with two great tusks lashed out at its sides (the Free Companies' patched envelope
+  // shared the old full-width outline, 0.98 alike)
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kyyk.k....', '....k......k....', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -219,6 +221,8 @@ const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings raised beside the head, the downbeat's pair (head-on it hung in the air without a beat)
   ['................', '....kk....kk....', 'k...kbbbbbbk...k', 'kBk.kbbbbbbk.kBk', 'kBBkkbyobboykBBk', '.kBBkbbnnbbkBBk.', '..kkbbbbbbbbkk..', '...kbwwbbwwbk...', '...kbwwbbwwbk...', '...kbbTTTTbbk...', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
+  // wings swept down below the body: the third pose, so the beat runs level, down, up (two poses flickered)
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kBBkbbTTTTbbkBBk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
 
 // the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight

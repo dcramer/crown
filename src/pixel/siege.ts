@@ -370,6 +370,13 @@ function jolt(p: Pix): Pix {
   return q;
 }
 
+/** The whole engine a pixel higher: the sledge heaved over a ridge, the other half of its lurch. */
+function heave(p: Pix): Pix {
+  const q = new Pix(p.w, p.h);
+  for (let y = 1; y < p.h; y++) for (let x = 0; x < p.w; x++) q.px[(y - 1) * p.w + x] = p.px[y * p.w + x];
+  return q;
+}
+
 /** Two puffs of dust at the runners' heels (the sledge's walk beat). */
 function dust(p: Pix, i: number): Pix {
   const q = p.clone();
@@ -402,7 +409,7 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         if (s.action === 'idle') row.push(fx(draw(kind, view, 0, 0)));
         // the wheels turn between frames, and the frame jolts a pixel on the second turn (a two-frame toggle)
         // (the sledge has no wheels to turn: it kicks up dust behind its runners on the other beats)
-        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : kind === 'skullflinger' && i % 2 ? dust(draw(kind, view, 0, 0), i) : draw(kind, view, i % 2, 0)));
+        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : kind === 'skullflinger' && i % 2 ? dust(i === 1 ? heave(draw(kind, view, 0, 0)) : draw(kind, view, 0, 0), i) : draw(kind, view, i % 2, 0)));
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 1][i])));
         else {
           // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a
