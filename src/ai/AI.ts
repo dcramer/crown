@@ -71,11 +71,18 @@ export class AI {
   }
 
   onDeath(e: Entity) {
+    if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
     if (e instanceof Unit) {
       this.attackers.delete(e);
       this.attackSent.delete(e);
       this.rigTanker.delete(e);
     }
+  }
+
+  /** When the Green Warden last fell: a new one is raised no sooner than four minutes after. */
+  private wardenFell = -1e9;
+  private wardenDue() {
+    return !this.units('warden').length && this.game.time - this.wardenFell > 240;
   }
 
   private bdef(k: BuildingKey) {
@@ -221,7 +228,7 @@ export class AI {
     if (tierUp && hall.queue.length === 0 && !this.starved && (army >= 6 || this.game.time > 540)) this.reserve = { ...this.bdef(tierUp).cost };
     if (workers.length < Math.min(want, 4)) this.reserve.gold += 400;
     // the Thornwild save for the Green Warden once the Elder Oak has grown
-    if (this.wild && p.has('keep') && !this.units('warden').length && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
+    if (this.wild && p.has('keep') && this.wardenDue() && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
   }
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
@@ -559,7 +566,7 @@ export class AI {
       }
     }
     // the Thornwild: the Green Warden is raised once the Elder Oak has grown
-    if (this.wild && p.has('keep') && !this.units('warden').length && p.gold >= 900 && p.oil >= 100) {
+    if (this.wild && p.has('keep') && this.wardenDue() && p.gold >= 900 && p.oil >= 100) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
