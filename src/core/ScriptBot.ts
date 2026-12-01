@@ -8,7 +8,7 @@
  * other commands.
  */
 import type { Game } from './Game';
-import { BUILDINGS, type BuildingKey, type Team } from './defs';
+import { isSeat, BUILDINGS, type BuildingKey, type Team, NEUTRAL } from './defs';
 import type { Command } from './Commands';
 import { moveCmd, orderCmd } from './Commands';
 import { Unit } from '../entities/Unit';
@@ -38,7 +38,7 @@ export class ScriptBot {
     const mine = (e: unknown): e is Unit => e instanceof Unit && e.team === this.team && !e.dead && !e.hidden;
     const units = p.units.filter(mine);
     const blds = p.buildings.filter((b) => !b.dead);
-    const hall = blds.find((b) => b.key === 'hall' || b.key === 'keep' || b.key === 'castle');
+    const hall = blds.find((b) => isSeat(b.key));
     const workers = units.filter((u) => u.isWorker);
     const soldiers = units.filter((u) => !u.isWorker && u.def.basic + u.def.piercing > 0);
     const has = (k: BuildingKey) => blds.some((b) => b.key === k);
@@ -73,12 +73,14 @@ export class ScriptBot {
 
     // the army: gather, sometimes patrol or stop, and march once it's big enough
     // the first waves clear the nearest monsters; later ones go for the enemy's hall
-    const enemy = g.map.starts[1 - this.team];
+    // the nearest rival still standing
+    const rivals = g.players.filter((q) => q.team !== this.team && !q.defeated).map((q) => g.map.starts[q.team]);
+    const enemy = rivals.sort((x, y) => Math.hypot(x.tx - hall.tx, x.tz - hall.tz) - Math.hypot(y.tx - hall.tx, y.tz - hall.tz))[0] ?? g.map.starts[this.team];
     let ex = tc(enemy.tx) + 2,
       ez = tc(enemy.tz) + 2;
     if (this.wave < 2) {
       const prey = g.entities
-        .filter((e) => e.team === 2 && !e.dead && g.isMonster(e))
+        .filter((e) => e.team === NEUTRAL && !e.dead && g.isMonster(e))
         .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
       if (prey) [ex, ez] = [prey.pos.x, prey.pos.z];
     }

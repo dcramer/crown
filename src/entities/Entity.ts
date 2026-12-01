@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Faction, Team } from '../core/defs';
+import { type Faction, type Team, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './model';
 
@@ -87,13 +87,13 @@ export abstract class Entity {
 
   constructor(
     public game: Game,
-    public team: Team | 2,
+    public team: Side,
     public faction: Faction,
     public model: Model,
   ) {
     game.scene.add(model.root);
     model.root.traverse((o) => (o.userData.entity = this));
-    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === 2 ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
+    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
     this.ring.visible = false;
     this.ring.renderOrder = 60;
     this.ring.frustumCulled = false;

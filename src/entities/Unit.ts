@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey } from '../core/defs';
+import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
@@ -10,6 +10,7 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
+import { TEAM_CSS } from '../pixel/palette';
 import { twilight } from '../core/Wild';
 
 export type Order =
@@ -47,7 +48,8 @@ function discMat(team: number) {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const ctx = c.getContext('2d')!;
-    const col = team === 0 ? '61,116,240' : team === 1 ? '216,48,48' : '200,200,200';
+    const hex = parseInt((team === 0 ? '#3d74f0' : team === 1 ? '#d83030' : TEAM_CSS[team] ?? '#c8c8c8').slice(1), 16);
+    const col = `${hex >> 16},${(hex >> 8) & 255},${hex & 255}`;
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, `rgba(${col},0.3)`);
     g.addColorStop(0.6, `rgba(${col},0.24)`);
@@ -109,8 +111,8 @@ export class Unit extends Entity {
   revealUntil = -1;
   readonly bornAt: number;
 
-  constructor(game: Game, key: UnitKey, team: Team | 2, faction: Faction, x: number, z: number, heading = 0) {
-    super(game, team, faction, unitModel(key, faction, team === 2 ? 2 : team));
+  constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
+    super(game, team, faction, unitModel(key, faction, team));
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -130,20 +132,20 @@ export class Unit extends Entity {
   }
 
   get name() {
-    return unitName(this.faction, this.key, this.team === 2 ? undefined : this.game.players[this.team as Team].researched);
+    return unitName(this.faction, this.key, this.team === NEUTRAL ? undefined : this.game.players[this.team as Team].researched);
   }
   get radius() {
     return this.def.radius;
   }
   get stats() {
-    return this.team === 2 ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
+    return this.team === NEUTRAL ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
     return this.stats.armor;
   }
   get sight() {
     const s = this.stats.sight;
-    return this.faction === 'wild' && this.team !== 2 && twilight(this.game) ? s * 1.3 : s;
+    return this.faction === 'wild' && this.team !== NEUTRAL && twilight(this.game) ? s * 1.3 : s;
   }
   /** A forest walker standing in the woods, unseen until it attacks or a foe comes close. */
   get concealed() {
@@ -169,7 +171,7 @@ export class Unit extends Entity {
   }
   get maxMana() {
     if (this.def.mana) return this.def.mana;
-    if (this.key === 'cavalry' && this.team !== 2 && this.game.players[this.team as Team].researched.has('paladin')) return 150;
+    if (this.key === 'cavalry' && this.team !== NEUTRAL && this.game.players[this.team as Team].researched.has('paladin')) return 150;
     return 0;
   }
   /** Spells this unit can currently cast. */
@@ -364,8 +366,8 @@ export class Unit extends Entity {
     if (this.dead || !from) return;
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
     // workers caught in the open run for the nearest hall rather than fight
-    if (this.isWorker && this.order.type === 'idle' && this.team !== 2) {
-      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
+    if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
+      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
       if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
         this.command({ type: 'move', x: home.cx, z: home.cz + home.size });
         return;
@@ -642,7 +644,7 @@ export class Unit extends Entity {
     const g = this.game;
     const s = this.stats;
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team < 2 && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
     this.cooldown = this.def.cooldown;
     this.revealUntil = g.time + 3;
     const t = this.attackFor;
@@ -986,7 +988,7 @@ export class Unit extends Entity {
       return this.idle();
     }
     // a bridge is mended from whichever bank is nearer: its middle may be open water
-    const end = b.key === 'bridge' ? g.bridgeEnd(b, this.pos.x, this.pos.z) : null;
+    const end = b.key === 'bridge' ? g.sites.bridgeEnd(b, this.pos.x, this.pos.z) : null;
     const near = end ? Math.hypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
     if (!near) {
       if (!this.moving) {
@@ -1152,7 +1154,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== 2 && twilight(g) ? 1.2 : 1) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
@@ -1265,21 +1267,8 @@ export class Unit extends Entity {
   sync(dt: number) {
     const root = this.model.root;
     root.position.copy(this.pos);
-    if (false as boolean) {
-      this.game.map.heightAt(this.pos.x, this.pos.z);
-      nrm.set(0, 1, 0);
-      const e = 0.8;
-      const m = this.game.map;
-      nrm.set(m.heightAt(this.pos.x - e, this.pos.z) - m.heightAt(this.pos.x + e, this.pos.z), 2 * e, m.heightAt(this.pos.x, this.pos.z - e) - m.heightAt(this.pos.x, this.pos.z + e)).normalize();
-      q1.setFromUnitVectors(UP, nrm);
-      q2.setFromAxisAngle(UP, this.heading);
-      q1.multiply(q2);
-      if (dt === 0) this.tilt.copy(q1);
-      else this.tilt.slerp(q1, Math.min(1, dt * 8));
-      root.quaternion.copy(this.tilt);
-    } else {
-      root.rotation.set(0, this.heading, 0);
-    }
+    root.rotation.set(0, this.heading, 0);
+
     const sea = this.def.domain === 'sea';
     this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
     this.anim.carry = this.carry;

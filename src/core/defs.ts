@@ -3,7 +3,14 @@ import { srand } from './rng';
 // Three peoples: the Lionguard and the Tuskborn share most of a roster (distinct names, art and spells);
 // the Thornwild (`wild`) differ in kind: per-faction overrides below (FACTION_UNITS, FACTION_BUILDINGS).
 
-export type Team = 0 | 1;
+/** A player's side: up to eight in a match. */
+export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** The side of everything nobody plays: monsters, critters, mines, villages, crates, bridges. */
+export const NEUTRAL = 8 as const;
+/** Who owns an entity: a player's side, or nobody. */
+export type Side = Team | typeof NEUTRAL;
+/** The most sides a match can hold. */
+export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild'];
 export type Domain = 'land' | 'air' | 'sea';
@@ -160,6 +167,10 @@ export interface BuildingDef {
   placement: 'land' | 'coast' | 'oil' | 'mine' | 'ley';
   /** Income while standing and complete, per second. */
   yields?: { gold?: number; oil?: number };
+  /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
+  seat?: boolean;
+  /** Gold per second it levies while standing. */
+  tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;
   crewYield?: { gold?: number; oil?: number };
@@ -221,9 +232,9 @@ export const UNITS: Record<UnitKey, UnitDef> = {
 const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number) => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash });
 
 export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  hall: { key: 'hall', size: 4, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
-  keep: { key: 'keep', size: 4, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
-  castle: { key: 'castle', size: 4, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
+  hall: { key: 'hall', size: 4, seat: true, tax: 6, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
+  keep: { key: 'keep', size: 4, seat: true, tax: 6, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
+  castle: { key: 'castle', size: 4, seat: true, tax: 6, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
   farm: { key: 'farm', size: 2, hp: 400, armor: 20, cost: C(500, 250), time: 25 * T, sight: 3, food: 4, requires: [], placement: 'land', buildable: true },
   barracks: { key: 'barracks', size: 3, hp: 800, armor: 20, cost: C(700, 450), time: 40 * T, sight: 3, requires: [], trains: ['melee', 'ranged', 'cavalry', 'siege'], placement: 'land', buildable: true },
   mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], accepts: ['lumber'], placement: 'land', buildable: true },
@@ -250,19 +261,22 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   relic: { key: 'relic', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 2, requires: [], placement: 'land', buildable: false, pickup: 'relic' },
   bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
-  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(350), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
+  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
 for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
-for (const u of Object.values(UNITS)) {
-  u.speed *= 1.15;
+/** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
+function paceUnit<U extends Partial<UnitDef>>(u: U): U {
+  if (u.speed !== undefined) u.speed *= 1.15;
   // fights resolve faster: the side that wins a battle can finish the job before the next wave forms
-  u.basic = Math.round(u.basic * 1.3);
-  u.piercing = Math.round(u.piercing * 1.3);
+  if (u.basic !== undefined) u.basic = Math.round(u.basic * 1.3);
+  if (u.piercing !== undefined) u.piercing = Math.round(u.piercing * 1.3);
+  return u;
 }
+for (const u of Object.values(UNITS)) paceUnit(u);
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
 BUILDINGS.tower.trains = undefined;
@@ -270,7 +284,7 @@ BUILDINGS.tower.trains = undefined;
 // ---------------------------------------------------------------------------
 // Per-faction differences. Factions share unit and building keys (so the tech tree, HUD and AI
 // stay one system); a faction's own stats, costs and rosters are overrides merged on top.
-// Values are written before the pacing pass above (hp ×0.7 for buildings, speed ×1.15 for units),
+// Values are written before the pacing pass above (building hp ×0.7; unit speed ×1.15, damage ×1.3),
 // which is applied to overridden fields the same way.
 
 type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
@@ -304,7 +318,7 @@ export function unitDef(f: Faction, k: UnitKey): UnitDef {
   let d = unitCache.get(id);
   if (!d) {
     const o = FACTION_UNITS[f]?.[k];
-    d = o ? { ...UNITS[k], ...o, ...(o.speed !== undefined ? { speed: o.speed * 1.15 } : {}) } : UNITS[k];
+    d = o ? { ...UNITS[k], ...paceUnit({ ...o }) } : UNITS[k];
     unitCache.set(id, d);
   }
   return d;
@@ -335,7 +349,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-export const GROVE = { gold: 3.5, oil: 0.3, reach: 5, perSite: 3 };
+export const GROVE = { gold: 2, oil: 0.2, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
@@ -397,6 +411,11 @@ export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker' };
+
+/** Is this building a seat of power (hall, keep, castle)? */
+export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
+/** Gold a tribute wagon carries from a village to its lord's hall. */
+export const TRIBUTE = 300;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },
@@ -461,36 +480,6 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
-};
-
-export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: string; workDone: string; attacked: string; lowFood: string; built: string }> = {
-  crown: {
-    select: ['My lord?', 'Your command?', 'At your service.', 'Speak, my lord.'],
-    ack: ['By your will.', 'At once.', 'For the Crown!', 'Moving.', 'As you say, my lord.'],
-    ready: 'Sworn and ready.',
-    workDone: "It's finished, my lord.",
-    attacked: 'The enemy is on us!',
-    lowFood: 'The men are hungry, my lord. More farms.',
-    built: 'The masons are done, my lord.',
-  },
-  horn: {
-    select: ['Hrrm.', 'Speak.', 'Chief?', 'Warlord.'],
-    ack: ['Hrrah!', 'It is done.', 'For the warband!', 'We go.', 'Good. Hungry.'],
-    ready: 'Point me at something.',
-    workDone: 'Done. What next?',
-    attacked: 'Blood on the walls!',
-    lowFood: 'The pens are empty. Dig more.',
-    built: 'It stands.',
-  },
-  wild: {
-    select: ['The wood listens.', 'Speak softly.', 'Yes, Warden?', 'Under the leaves.'],
-    ack: ['As the root grows.', 'Through the trees.', 'For the green!', 'Swift and quiet.', 'It shall be.'],
-    ready: 'The wood stirs.',
-    workDone: 'It has taken root.',
-    attacked: 'The wood bleeds!',
-    lowFood: 'Plant more berry bowers.',
-    built: 'It has grown.',
-  },
 };
 
 /** One line for the end screen, by the player's people. */
