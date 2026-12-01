@@ -1500,23 +1500,29 @@ export class Unit extends Entity {
     }
   }
 
-  sync(dt: number) {
-    const root = this.model.root;
-    root.position.copy(this.pos);
-    // headless: only the root matters (shots leave from its muzzle); the rest just shows the unit
-    if (this.game.opts.headless) return;
-    root.rotation.set(0, this.heading, 0);
+  /** The root follows the sim (shots are drawn from its muzzle); the rest of the unit's look is `draw`. */
+  sync(_dt: number) {
+    this.model.root.position.copy(this.pos);
+  }
 
+  /** Pose the sprite for this drawn frame (the frame loop's; never the sim's: headless games skip it). */
+  draw(dt: number) {
+    if (this.removed) return;
+    if (this.dead) {
+      if (this.corpseT > 0) this.model.animate(dt, this.anim);
+      return;
+    }
+    if (this.hidden) return;
     const sea = this.def.domain === 'sea';
     this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
+    this.anim.heading = this.heading;
     this.model.animate(dt, this.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
     const veil = this.concealed && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.8 : 1;
-    const bm = (this.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
-    if (bm.opacity !== veil) bm.opacity = veil;
+    this.model.sprite!.opacity = veil;
     if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
     if ((this.frozenUntil > this.game.time ? 8 : this.chillUntil > this.game.time ? this.chill : 0) * dt > Math.random() && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'rime');
     if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
@@ -1547,14 +1553,13 @@ export class Unit extends Entity {
       }
       this.model.root.position.y = this.pos.y;
     }
-    if (!this.game.opts.headless) this.model.animate(dt, a);
     if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
       // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
       const bones = this.def.domain === 'land' && this.key !== 'siege';
       if (!this.game.opts.headless && this.def.domain !== 'sea') {
         const at = this.pos.clone();
-        leaveCorpse(this.game.scene, this.model.root, this.model.body as THREE.Mesh, bones ? () => this.game.fx.bones(at) : null);
+        leaveCorpse(this.game.scene, this.model.sprite!, bones ? () => this.game.fx.bones(at) : null);
       } else if (bones) this.game.fx.bones(this.pos);
       this.dispose();
     }

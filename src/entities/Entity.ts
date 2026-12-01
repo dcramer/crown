@@ -97,6 +97,7 @@ export abstract class Entity {
     public model: Model,
   ) {
     game.scene.add(model.root);
+    if (model.sprite && !game.opts.headless) game.sprites.add(model.sprite);
     model.root.traverse((o) => (o.userData.entity = this));
     this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : game.allied(team, game.localTeam) ? 'ally' : 'enemy'));
     this.ring.visible = false;

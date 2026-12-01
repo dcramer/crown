@@ -37,6 +37,7 @@ import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 import { tickCorpses } from '../pixel/corpses';
+import { UnitSprites } from '../pixel/unitBatch';
 
 export interface GameOptions {
   faction: Faction;
@@ -119,6 +120,8 @@ export class Game {
   readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
+  /** Every unit's sprite, drawn in a few instanced batches (view only). */
+  readonly sprites: UnitSprites;
   readonly camera: PixelCamera;
   readonly map: GameMap;
   readonly terrain: PixelTerrain;
@@ -212,6 +215,7 @@ export class Game {
     const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
+    this.sprites = new UnitSprites(this.scene);
     this.camera = this.renderer.camera;
     this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map);
     this.fog = new FogOfWar(this.map.sightLevel);
@@ -1186,8 +1190,9 @@ export class Game {
   /** Draw one frame: the frame loop's, and the determinism check's (drawing must never move the sim). */
   frame(dt: number) {
     this.weather.frame(dt);
-    this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
-    tickCorpses(this.scene, this.state === 'paused' ? 0 : dt * this.speed);
+    const vdt = this.state === 'paused' ? 0 : dt * this.speed;
+    this.fx.update(vdt);
+    tickCorpses(this.scene, vdt);
     this.fx.view(this);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
     this.fogView?.refresh();
@@ -1202,6 +1207,8 @@ export class Game {
     // land every sprite on a whole art pixel so nothing shimmers, for this render only: a shot leaves
     // from its unit's muzzle, under the root, so the sim must find the root where it left it
     const drawn = this.entities;
+    // units pose once per drawn frame, not once per sim step
+    for (let i = 0; i < drawn.length; i++) if (drawn[i].kind === 'unit') (drawn[i] as Unit).draw(vdt);
     if (this.unsnapped.length < drawn.length * 3) this.unsnapped = new Float64Array(drawn.length * 6);
     const u = this.unsnapped;
     for (let i = 0; i < drawn.length; i++) {
@@ -1217,6 +1224,7 @@ export class Game {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(this, dt);
     this.hud?.update(dt);
+    this.sprites.build(this.camera);
     this.renderer.render(dt);
     for (let i = 0; i < drawn.length; i++) drawn[i].model.root.position.set(u[i * 3], u[i * 3 + 1], u[i * 3 + 2]);
   }
