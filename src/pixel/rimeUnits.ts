@@ -66,7 +66,9 @@ const seedOrb: [Part, Part, Part] = [
 /** Worker: hooded in pale wool, a hollow under the hood, frost-violet sleeves, an ice-headed pick. */
 export const PALE_HAND: FigureSpec = {
   squat: true,
-  mats: { h: BONEW, c: FROST, t: R.team, b: HOLLOW, l: FROST, s: DEAD, w: ICE, d: R.wood, g: R.gold, q: HOLLOW, e: GLOW },
+  // (a labourer's leather over the wool, not the soldiers' frost-violet: in it the worker, the Frostbitten and
+  // the Whitesinger were one palette)
+  mats: { h: BONEW, c: R.leather, t: R.team, b: HOLLOW, l: R.leather, s: DEAD, w: ICE, d: R.wood, g: R.gold, q: HOLLOW, e: GLOW },
   head: {
     // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
     // archer, singer and soldier, the five were one figure in a blind test)
@@ -518,7 +520,9 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
   const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const view = VIEW8[dir];
+    // (the Mouth's Hand shows its back on the diagonals, the dome over fanned fingers: in profile a hand on its
+    // fingers is four legs and a neck, and a blind test saw an ox)
+    const view = k === 'hand' && dir % 4 !== 2 && dir % 4 !== 0 ? (dir === 1 || dir === 7 ? 'down' : 'up') : VIEW8[dir];
     const flip = dir > 4;
     const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
     const walk = [0, 1, 2, 3].map((i) => fx(draw(view, 'walk', i)));
