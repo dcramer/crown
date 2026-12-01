@@ -54,7 +54,14 @@ export type UnitKey =
   /** Free Companies champion, Captain Nell Fourteen-Shares. */
   | 'captain'
   /** Free Companies: a building packed up into a camp wagon (see Companies.ts). */
-  | 'camp';
+  | 'camp'
+  /** Rimebound: an Unfired wearing a dead troll; rime forms where it walks. */
+  | 'wearer'
+  /** The Rimebound hero, Hild Who Gave the Sun. */
+  | 'hild'
+
+  /** The neutral Pedlar's Wagon: sells scrolls and hirelings to any side (src/core/Pedlar.ts). */
+  | 'pedlar';
 
 export type BuildingKey =
   | 'hall'
@@ -112,7 +119,7 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -248,6 +255,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   lairbreaker: { key: 'lairbreaker', domain: 'land', hp: 160, armor: 3, basic: 11, piercing: 4, range: 1, sight: 6, speed: 1.5, cooldown: 1.1, cost: C(850, 0, 50), time: 32 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, hunter: true },
   captain: { key: 'captain', domain: 'land', hp: 400, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
   camp: { key: 'camp', domain: 'land', hp: 300, armor: 5, basic: 0, piercing: 0, range: 0, sight: 4, speed: 0.9, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.85 },
+  // the Rimebound's walking rime source and their hero (Rime.ts)
+  wearer: { key: 'wearer', domain: 'land', hp: 500, armor: 4, basic: 14, piercing: 4, range: 1, sight: 5, speed: 0.85, cooldown: 1.6, cost: C(1000, 0, 60), time: 40 * T, food: 2, producer: 'workshop', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
+  hild: { key: 'hild', domain: 'land', hp: 420, armor: 4, basic: 10, piercing: 6, range: 1, sight: 7, speed: 1.35, cooldown: 1.1, cost: C(900, 0, 60), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true, spells: ['longwinter'] },
+  pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -332,6 +343,15 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
     troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
     warg: { monster: false, cost: C(350), time: 16 * T, food: 1, producer: 'barracks', requires: ['brood'] },
   },
+  // The Rimebound: slow and patient; their blows chill (Rime.ts). Barrow Hounds come two to a training.
+  rime: {
+    worker: { speed: 1.3 },
+    melee: { hp: 85, armor: 2, speed: 1.2, cost: C(400) },
+    cavalry: { hp: 45, armor: 1, basic: 6, piercing: 3, speed: 2.4, radius: 0.5, cost: C(500) },
+    caster: { cost: C(900, 0, 60) },
+    // the Cold Maw: a crawling mouth that eats buildings (a quarter of its bite against the living)
+    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: [], cost: C(650) },
+  },
 };
 
 export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
@@ -352,6 +372,19 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     // the Watch Wagon: an arrow tower from the start, no upgrades
     tower: { hp: 200, armor: 10, cost: C(650), time: 25 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(4, 10, 6, 1.2, 'arrow', true) },
     wall: { buildable: false },
+  },
+  rime: {
+    hall: { trains: ['worker', 'hild'] },
+    // their aether is the Thinning's (spells and deaths), so tiers are paid in gold
+    keep: { trains: ['worker', 'hild'], cost: C(2700) },
+    castle: { trains: ['worker', 'hild'], cost: C(4000) },
+    barracks: { trains: ['melee', 'ranged', 'cavalry'] },
+    // the Maw Pit raises the Unfired: Cold Maws and Wearers
+    workshop: { trains: ['siege', 'wearer', 'scout', 'sapper'] },
+    // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
+    tower: { hp: 300, armor: 15, cost: C(650, 100), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true) },
+    // the Ice Wall: cheap, and it weeps in a ley storm
+    wall: { cost: C(40), time: 4 * T },
   },
 };
 
@@ -391,7 +424,8 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   horn: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   well: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
-  rime: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  // no ley wells (the Thinning feeds them) and no chapel
+  rime: { basic: ['mineworks', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
   coin: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
 };
 
@@ -438,6 +472,10 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   writ: { key: 'writ', mana: 120, range: 6, target: 'enemy', requires: 'spell3' },
   doublepay: { key: 'doublepay', mana: 100, range: 0, target: 'ground', radius: 5 },
   caltrops: { key: 'caltrops', mana: 0, range: 5, target: 'ground', radius: 1.5 },
+  stealwarmth: { key: 'stealwarmth', mana: 50, range: 6, target: 'enemy' },
+  whiteout: { key: 'whiteout', mana: 90, range: 8, target: 'ground', requires: 'spell2', radius: 3 },
+  opensky: { key: 'opensky', mana: 120, range: 8, target: 'ground', requires: 'spell3', radius: 2 },
+  longwinter: { key: 'longwinter', mana: 100, range: 3, target: 'ground', radius: 3 },
 };
 
 /** Spells cavalry learn from the chapel research. */
@@ -450,7 +488,7 @@ export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   horn: ['hexbolt', 'bloodrage', 'plague'],
   wild: ['entangle', 'thicket', 'wildgrowth'],
   well: ['fireball', 'blizzard', 'polymorph'],
-  rime: ['fireball', 'blizzard', 'polymorph'],
+  rime: ['stealwarmth', 'whiteout', 'opensky'],
   coin: ['appraise', 'paywounded', 'writ'],
 };
 
@@ -467,15 +505,15 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
-  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
-  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', pedlar: "Pedlar's Wagon" },
 };
 
-export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'Spout', rime: 'Rime Archer', coin: 'Arbalest' };
+export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
 
 /** Is this building a seat of power (hall, keep, castle)? */
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
@@ -496,7 +534,7 @@ export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
   horn: { brood: 'Hired Brood', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
   wild: { brood: 'Hired Brood', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
   well: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
-  rime: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  rime: { brood: 'Hired Brood', melee1: 'Rimed Edges', melee2: 'Black Ice Edges', armor1: 'Hoarfrost Hides', armor2: 'Glacier Plate', ranged1: 'Ice-Tipped Arrows', ranged2: 'Shard Arrows', ranger: 'Stair Watchers', siege1: 'Deeper Maws', siege2: 'Hungering Maws', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt' },
   coin: { brood: 'Hired Brood', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order' },
 };
 
@@ -518,6 +556,10 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   writ: 'Writ of Seizure',
   doublepay: 'Double Pay',
   caltrops: 'Caltrops',
+  stealwarmth: 'Steal Warmth',
+  whiteout: 'Whiteout',
+  opensky: 'Open the Sky',
+  longwinter: 'Long Winter',
 };
 
 export const SPELL_DESC: Record<SpellKey, string> = {
@@ -538,6 +580,10 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   writ: 'Seizes an enemy building under 30% health, unless it is a seat of power. It is yours now; the paperwork says so.',
   doublepay: 'For 15 seconds, allies within five tiles of the captain attack 30% faster and earn double bounty.',
   caltrops: 'Scatters iron caltrops over a 3×3 patch for 100 gold: foes crossing it move at 60% speed for a minute.',
+  stealwarmth: 'Draws the warmth out of a foe (30 damage) and gives it to the wounded beside the singer.',
+  whiteout: 'A white cloud for twelve seconds: nobody inside sees out or is seen, and towers inside fall silent.',
+  opensky: 'The sky splits for six seconds: everything beneath takes 15 a second, save the Rimebound, who are mended.',
+  longwinter: 'Every foe within three tiles of Hild is frozen solid for three seconds.',
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
@@ -564,6 +610,45 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Spark rank.',
   captain: 'Champion. Fourteen shares and every one of them earned. Troops trained near her start at Spark. Only one may walk the land.',
   camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
+  wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
+  hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
+  pedlar: 'Sells scrolls to anyone with a soldier alongside. Nobody robs a pedlar twice.',
+};
+
+// ---------------------------------------------------------------------------
+// The Pedlar's Wagon (src/core/Pedlar.ts): wares any side may buy while it trades at a village.
+
+export type WareKey = 'farsight' | 'mending' | 'stride';
+
+export interface WareDef {
+  key: WareKey;
+  cost: Cost;
+  /** How many each side may buy before it sells out, and the seconds until one more comes in. */
+  stock: number;
+  restock: number;
+  /** A ware read over a spot the buyer picks; the rest act around the wagon. */
+  ground?: boolean;
+}
+
+export const WARES: Record<WareKey, WareDef> = {
+  farsight: { key: 'farsight', cost: C(150), stock: 2, restock: 60, ground: true },
+  mending: { key: 'mending', cost: C(300, 0, 25), stock: 1, restock: 90 },
+  stride: { key: 'stride', cost: C(200), stock: 1, restock: 60 },
+};
+
+/** Reach (tiles) of a ware read at the wagon, and of a soldier who can trade with it. */
+export const PEDLAR_REACH = { ware: 10, trade: 6 };
+
+export const WARE_NAMES: Record<WareKey, string> = {
+  farsight: 'Scroll of Far Sight',
+  mending: 'Scroll of Mending',
+  stride: 'Scroll of the Long Road',
+};
+
+export const WARE_DESC: Record<WareKey, string> = {
+  farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
+  mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
+  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
 };
 
 /** One line for the end screen, by the player's people. */

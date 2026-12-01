@@ -67,7 +67,7 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 
 ## Champion: Hild Who Gave the Sun
 
-Blaze rank, a walking rime source (radius 3). **Long Winter:** every foe within 3 tiles is Frozen for 3 s.
+Gold rank, a walking rime source (radius 3). **Long Winter:** every foe within 3 tiles is Frozen for 3 s.
 
 ## Ultimate: the Mouth's Hand (Age of Mythology)
 

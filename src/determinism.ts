@@ -13,6 +13,7 @@
  *    each side: detection asked about by render code must never change what the sim decides.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
+ *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
  * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
@@ -27,6 +28,7 @@ import { moveCmd, orderCmd, type Stamped } from './core/Commands';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
+import { driveHomages, stageHomages } from './determinismHomages';
 
 interface Run {
   hashes: number[];
@@ -152,6 +154,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const fight = Math.min(frames, 2 * 3600);
   const amb0 = await play(host, online, fight, charge, false, say('ambush: as side 0'), ambush);
   const amb1 = await play(host, { ...online, localTeam: 1 }, fight, charge, false, say('ambush: as side 1'), ambush);
+  // 1d: the map's neutral homages (the Pedlar's Wagon), staged, watched from either side
+  const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
+  const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
   // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops and a tallyman
   // prices a foe
@@ -183,6 +188,35 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   };
   const co0 = await play(host, company, fight, contract, false, say('companies: as side 0'), muster);
   const co1 = await play(host, { ...company, localTeam: 1 }, fight, contract, false, say('companies: as side 1'), muster);
+  // 1e: the Rimebound at home: Lionguard soldiers march onto the rime (slowed, chilled, frozen), a Whitesinger
+  // drops a whiteout over the fight and Hild calls the Long Winter. Watched as either side: who sees into the
+  // whiteout is per-side vision in the sim, never this machine's fog.
+  const rimeGame: GameOptions = { ...online, faction: 'rime', enemyFaction: 'crown' };
+  const frost = (g: Game) => {
+    const hall = g.players[0].buildings.find((b) => b.key === 'hall')!;
+    const x = hall.cx,
+      z = hall.cz + 7 * 2;
+    g.players[0].researched.add('spell2');
+    for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 0, 'rime', x + ((i % 4) - 1.5) * 2, z + Math.floor(i / 4) * 2);
+    const singer = g.spawnUnit('caster', 0, 'rime', x, z - 3);
+    singer.mana = 255;
+    g.spawnUnit('wearer', 0, 'rime', x + 6, z);
+    const hild = g.spawnUnit('hild', 0, 'rime', x - 6, z);
+    hild.mana = 200;
+    for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ((i % 5) - 2) * 2, z + 24 + Math.floor(i / 5) * 2);
+  };
+  const thaw = (g: Game) => {
+    const own = g.players[0].units.filter((u) => !u.dead && !u.isWorker);
+    if (g.frameNo === 30) g.apply(1, moveCmd(g.players[1].units.filter((u) => !u.dead && !u.isWorker), own[0].pos.x, own[0].pos.z, 'attackMove'));
+    const singer = own.find((u) => u.key === 'caster'),
+      hild = own.find((u) => u.key === 'hild'),
+      wearer = own.find((u) => u.key === 'wearer');
+    if (g.frameNo === 60 && wearer) g.apply(0, moveCmd([wearer], wearer.pos.x + 12, wearer.pos.z + 8, 'move'));
+    if (g.frameNo === 420 && singer) g.apply(0, orderCmd([singer], { type: 'cast', spell: 'whiteout', x: singer.pos.x, z: singer.pos.z + 6 }));
+    if (g.frameNo === 540 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'longwinter', x: hild.pos.x, z: hild.pos.z }));
+  };
+  const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
+  const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -194,7 +228,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

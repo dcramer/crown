@@ -12,7 +12,7 @@ import { cell, tint } from '../pixel/mw';
 import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
-import { cragStamps } from '../pixel/crags';
+import { cragStamps, massifStamps } from '../pixel/crags';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -32,6 +32,8 @@ const SIZE = N * TPX;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
 const NG = SIZE / 2 + 2;
+/** The noise tables' period in pixels. */
+const NL = (NG - 2) * 4;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -134,7 +136,8 @@ export class PixelTerrain {
       water: this.softMap((g) => W(g)),
       dirt: this.softMap((g) => (g === Ground.Dirt ? 1 : 0)),
       rock: this.softMap((g) => (g === Ground.Rock ? 1 : 0)),
-      marsh: this.softMap((g) => (g === Ground.Marsh ? 1 : 0)),
+      // (two passes: a bog's outline at one pass still showed its tiles as a rounded rectangle)
+      marsh: this.softMap((g) => (g === Ground.Marsh ? 1 : 0), 2),
       level: this.softMap((_g, i) => m.level[i], 2),
       plateau: this.softMap((g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0)),
       rockDist: this.softMap((_g, i) => this.rockDist[i]),
@@ -354,11 +357,13 @@ export class PixelTerrain {
   private noise(arr: Float32Array, px: number, py: number) {
     // wrap: callers sample at scaled or offset coordinates that run past the table on a big map
     // (an out-of-range read was NaN, and painted whole mountain ranges black)
-    const L = (NG - 2) * 4;
-    const u = (((px % L) + L) % L) / 4,
-      v = (((py % L) + L) % L) / 4;
-    const x = Math.floor(u),
-      y = Math.floor(v);
+    // (the modulo only when out of range: this is the painter's hottest call)
+    if (px < 0 || px >= NL) px = ((px % NL) + NL) % NL;
+    if (py < 0 || py >= NL) py = ((py % NL) + NL) % NL;
+    const u = px * 0.25,
+      v = py * 0.25;
+    const x = u | 0,
+      y = v | 0;
     const fx = u - x,
       fy = v - y;
     const i = y * NG + x;
@@ -460,7 +465,7 @@ export class PixelTerrain {
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
           const dv = shore + (bayer(x, y) - 0.5) * 0.9;
-          let band = dv < 1.8 ? 1 : dv < 3.2 ? 2 : dv < 5 ? 3 : 4;
+          let band = dv < 2.2 ? 1 : dv < 3.4 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
             const cur = this.noise(this.noiseB, (qx & ~1) * 0.9 + 20, (qy & ~1) * 1.6 + 20);
@@ -533,6 +538,11 @@ export class PixelTerrain {
           continue;
         }
         const e = 0.5 - w;
+        if (e < 0.2 && nf & F.dirt && this.sf(this.soft.dirt, x, y) > 0.42) {
+          // a road runs on into the water as churned wet mud (a strip of sand across it cut it off)
+          this.put(x, y, e < 0.08 ? DIRT[0] : hash2(x >> 1, y >> 1, 87) < 0.5 ? DIRT[0] : DIRT[1]);
+          continue;
+        }
         if (e < 0.2) {
           // dark wet sand at the waterline, dry sand above it
           // a narrow, dark strand: wet sand at the waterline, dull sand above (no bright outline)
@@ -663,7 +673,9 @@ export class PixelTerrain {
                 return this.sf(this.soft.marsh, mx, my) * 0.6 + this.field(Math.max(0, Math.min(SIZE - 1, mx)), Math.max(0, Math.min(SIZE - 1, my)), (g) => (g === Ground.Marsh ? 1 : 0)) * 0.4 + jit;
               })()
             : 0;
-        if (mf > 0.5) {
+        // the bog's rim: tussocks of marsh sward clumping out into the meadow, thinning away from it
+        const rim = mf > 0.36 && mf <= 0.5 && hash2(x >> 1, y >> 1, 88) < ((mf - 0.36) / 0.14) ** 1.5;
+        if (mf > 0.5 || rim) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
           // a calm olive sward (per-pixel noise made a dark carpet) with sparse 2×2 tussocks
@@ -868,10 +880,10 @@ export class PixelTerrain {
   private props(R: Rect) {
     const m = this.map;
     const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 1),
-      // trees stand up to two tiles tall, so rows below the rect can reach into it
-      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 3);
-    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 2),
-      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 2);
+      // trees stand up to two tiles tall and a massif five, so rows below the rect can reach into it
+      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 6);
+    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 3),
+      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 3);
     // forest on a half-tile lattice so canopies knit into a solid wood
     for (let sz = tz0 * 2; sz <= tz1 * 2 + 1; sz++)
       for (let sx = tx0 * 2; sx <= tx1 * 2 + 1; sx++) {
@@ -922,6 +934,12 @@ export class PixelTerrain {
           // a massif: one crag per tile, rows offset by half a tile and jittered, snow-capped deep in
           // one peak per 2×2 tiles (staggered by row pair); a lone low crag fills some odd tiles
           if ((sx & 1) || (sz & 1)) continue;
+          // the heart of a range: a great massif on every third tile of staggered rows
+          if (this.rockDist[i] > 3.5 && tz % 3 === 0 && (tx + (tz % 6 ? 1 : 0)) % 3 === 0 && hash2(tx, tz, 87) < 0.85) {
+            const MS = massifStamps();
+            this.stamp(MS[Math.floor(hash2(tx, tz, 88) * MS.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 89) - 0.5) * 12), tz * TPX + 14 + Math.floor(hash2(tx, tz, 90) * 6), R, hash2(tx, tz, 91) < 0.5, true);
+            continue;
+          }
           const big = (tx & 1) === ((tz >> 1) & 1) && (tz & 1) === 0;
           if (!big && hash2(tx, tz, 86) > 0.18) continue;
           const C = cragStamps();

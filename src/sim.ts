@@ -7,7 +7,8 @@
  * each game gets a fresh seed, still recorded); `first=<i>` starts at game i, so a script can hand
  * one game to each of several pages (tools/balance.mjs). Games step at `Game.STEP` (1/60 s, as
  * lockstep play does), and each side's result says when its last seat of power fell and when it
- * was defeated.
+ * was defeated. Each game's seed also draws its map layout; `layout=<n>` puts every game on layout n
+ * instead (0 is the classic hand-placed map).
  * The raw results are also left on `window.simResults` for scripting.
  */
 import { Game } from './core/Game';
@@ -44,6 +45,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const vs = params.get('vs') as GameOptions['difficulty'] | null;
   const seed0 = params.has('seed0') ? Number(params.get('seed0')) : null;
   const first = Math.max(0, Number(params.get('first')) || 0);
+  const layout = params.has('layout') ? Number(params.get('layout')) : undefined;
   const fa = (params.get('fa') ?? 'crown,horn').split(',').filter((f): f is Faction => ALL_FACTIONS.includes(f as Faction));
   FACS = fa.length === 2 && fa[0] !== fa[1] ? fa : ['crown', 'horn'];
   document.title = `Crown — balance sim (${n} games)`;
@@ -57,13 +59,14 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
 
   const results: GameResult[] = [];
   (window as unknown as { simResults: GameResult[] }).simResults = results;
-  for (let i = first; i < first + n; i++) {
+  /** Play game i (its seed, sides and difficulties follow from i alone) and return its result. */
+  const playOne = async (i: number): Promise<GameResult> => {
     const f0 = FACS[i % 2],
       f1 = FACS[(i + 1) % 2];
     const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
     const d0 = vs ? (swap ? vs : diff) : diff,
       d1 = vs ? (swap ? diff : vs) : diff;
-    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true, seed: seed0 === null ? undefined : (seed0 + i) >>> 0 });
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true, seed: seed0 === null ? undefined : (seed0 + i) >>> 0, layout });
     const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
     game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
     const seatFell: (number | null)[] = game.players.map(() => null);
@@ -89,18 +92,28 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
     game.players.forEach((p, t) => {
       if (defeated[t] === null && p.defeated) defeated[t] = game.time / 60;
     });
-    results.push({
+    const result: GameResult = {
       index: i,
       seed: game.seed,
       minutes: game.time / 60,
       winner: winner ? winner.faction : null,
       sides: game.players.map((p, t) => ({ faction: p.faction, difficulty: t === 0 ? d0 : d1, won: p === winner, stats: { ...p.stats } as unknown as Record<string, number>, trained: trained[p.team as 0 | 1], tier: p.tier(), seatFell: seatFell[t], defeated: defeated[t] })) as [SideResult, SideResult],
-    });
+    };
     game.dispose();
+    return result;
+  };
+  // a script can keep the page and ask for more games: `await simPlay(i)` (tools/balance.mjs does)
+  (window as unknown as { simPlay: (i: number) => Promise<GameResult> }).simPlay = async (i) => {
+    const r = await playOne(i);
+    results.push(r);
+    report.innerHTML = renderReport(results, results.length);
+    return r;
+  };
+  for (let i = first; i < first + n; i++) {
+    results.push(await playOne(i));
     report.innerHTML = renderReport(results, n);
   }
   progress.textContent = `Done: ${n} games.`;
-  host.remove();
   console.log('simResults', JSON.stringify(results));
 }
 

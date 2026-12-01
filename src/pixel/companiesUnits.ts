@@ -1,17 +1,227 @@
 /**
- * The Free Companies' figures, on the paper-doll kit (doll.ts, dollUnits.ts).
- * First pass: stand-ins from the Lionguard's kit until the company's own dolls are drawn.
+ * The Free Companies' figures, on the paper-doll kit (doll.ts, dollUnits.ts): sellswords in patched
+ * motley and mismatched captured gear, ochre and leather, the team colour as a block on the chest.
+ * Grim and muted per docs/ART-DIRECTION.md. Warm ramps stay under the team swap's red threshold (r < 1.45 g).
  */
 import type { UnitKey } from '../core/defs';
-import { FOOTMAN, SERF, LONGBOWMAN, MAGUS, SAPPER, KNIGHT, type FigureSpec } from './dollUnits';
+import { R, part, type Part } from './doll';
+import { ASH, carry, staff, type FigureSpec } from './dollUnits';
+import { HORSE } from './mounts';
+
+const P = part;
+
+/** The companies' ochre: faded mustard wool, the colour of their pennants. */
+const OCHRE = [0x4a3418, 0x6e4e24, 0x946a34, 0xb08848];
+/** A second, cooler patch of motley: washed-out slate. */
+const SLATE = [0x2c3036, 0x464c54, 0x626a72, 0x808890];
+/** Felt for hats: a dark dun. */
+const FELT = [0x2e261c, 0x473a2a, 0x5f4e38, 0x786448];
+/** A dun horse, lighter than the Lionguard's bay so an Outrider reads apart from a Knight. */
+const DUN = [0x46392a, 0x66543c, 0x86704e, 0xa08a64];
+
+/** A tent mallet: the camp hand's tool and club. */
+const mallet: [Part, Part, Part] = [
+  P(2, 7, 'wwwww', 'wwwww', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 4, '...ww', '..www', '.dww.', '.d...', 'd....'),
+  P(0, 2, '.....ww', '.....ww', 'ddddddw', '.....ww'),
+];
+/** A broad falchion: a heavy, cheap chopping blade. */
+const falchion: [Part, Part, Part] = [
+  P(4, 6, 'ww.....', 'www....', '.www...', '..www..', '...ww..', '....gd.', '.....g.'),
+  P(1, 5, '.....ww', '....www', '...ww..', '.gw....', '..g....', '.d.g...', 'g......'),
+  P(0, 1, '.g.....', 'dgwwwww', '.g.wwww'),
+];
+/**
+ * A heavy crossbow, held across the body: the steel bow ('w') over a wooden stock ('d'), a bolt ('n')
+ * when spanned. Rest (shouldered, pointing up), aimed, loosed.
+ */
+const crossbow: [Part, Part, Part] = [
+  P(2, 6, '..n..', 'wwnww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 2, '.....w.', '.....w.', 'ddddnnn', '.d...w.', '.....w.'),
+  P(1, 2, '.....w.', '......w', 'dddddd.', '.d....w', '.....w.'),
+];
+/** A lairbreaker's cleaver: a broad slab of a blade on a long haft, for hide no sword will cut. */
+const cleaver: [Part, Part, Part] = [
+  P(3, 11, '.wwww', 'wwwww', 'wwwww', 'wwww.', 'www..', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...'),
+  P(1, 6, '....wwww', '...wwwww', '..dwwww.', '..d.ww..', '.d......', '.d......', 'd.......'),
+  P(1, 2, '.......www', '......wwww', 'ddddddwwww', '.......www'),
+];
+/** A cavalry sabre, curved, held high. */
+const sabre: [Part, Part, Part] = [
+  P(3, 6, '.w....', '..w...', '..w...', '...w..', '...gd.', '....g.'),
+  P(1, 5, '......w', '.....w.', '...ww..', '.gw....', '..g....', '.d.g...', 'g......'),
+  P(0, 1, '.g.....', 'dgwwww.', '.g....w'),
+];
+/** A short recurve: a horse archer's bow, half the longbow's height. */
+const shortbow: [Part, Part, Part] = [
+  P(1, 4, '..v', '.v.', 'v..', 'v..', 'v..', '.v.', '..v'),
+  P(3, 4, '...v..', '..yv..', '.y..v.', 'ywwwwv', '.y..v.', '..yv..', '...v..'),
+  P(2, 4, '..v', '.yv', 'y.v', 'y.v', 'y.v', '.yv', '..v'),
+];
+/** A petard: a bell-shaped iron charge on a short pole, fuse lit. */
+const petard: [Part, Part, Part] = [
+  P(2, 8, '..f..', '..f..', '.iii.', 'iiiii', 'iviii', 'iiiii', '..d..', '..d..', '..s..'),
+  P(2, 8, '...f.', '..ff.', '.iii.', 'iiiii', 'iviii', 'iiiii', '..d..', '..d..', '..s..'),
+  P(0, 2, '....iii..', '..diiiiff', 'ddiivii..', '....iii..'),
+];
+
+export const CAMP_HAND: FigureSpec = {
+  squat: true,
+  // a wide felt hat over a leather jerkin: the worker's silhouette
+  mats: { h: FELT, c: R.leather, t: R.team, b: OCHRE, l: R.leather, s: R.skin, w: R.iron, d: R.wood, g: R.gold },
+  head: {
+    down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
+    side: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '....sssss.', '....sssks.', '.....sss..'),
+  },
+  torso: {
+    down: P(5, 0, '..bbbbbb..', '.bttttttb.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..bbbbbb..', '.bttttttb.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    side: P(3, 0, '.bbb...', 'bbtttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
+  },
+  arm: P(1, 4, 'bb', 'bb', 'cc', 'cc', 'ss'),
+  weapon: mallet,
+  carry,
+};
+
+export const SELLSWORD: FigureSpec = {
+  // a kettle hat and mismatched sleeves (one ochre, one slate), a buckler: patched motley
+  mats: { h: R.iron, i: R.steel, t: R.team, o: OCHRE, q: SLATE, b: R.leather, l: SLATE, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  head: {
+    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hksskh.', '..ssss..', '..ssss..'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..hhhh..', '..ssss..', '..ssss..'),
+    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '...hssk.', '...ssss.', '...sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.ootttqq..', 'oottttttqq', '.ottttttq.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    up: P(5, 0, '.qqtttoo..', 'qqttttttoo', '.qttttttq.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    side: P(3, 0, '..ooo..', '.otttbb', 'ottttbb', '.ttttb.', '.btttb.', '.bbbbb.'),
+  },
+  arm: P(1, 4, 'ooo', 'ooo', '.oo', '.bb', '.ss'),
+  weapon: falchion,
+  shield: {
+    front: P(2, 0, '.www.', 'wiiiw', 'wigiw', 'wiiiw', '.www.'),
+    side: P(1, 0, '.w', 'wi', 'wg', 'wi', '.w'),
+  },
+};
+
+export const ARBALEST: FigureSpec = {
+  build: 'stout',
+  // a brimmed iron sallet and a padded gambeson; the heavy crossbow is the silhouette
+  mats: { h: R.iron, t: R.team, b: R.cloth, c: OCHRE, l: R.leather, s: R.skin, w: R.steel, d: R.wood, n: R.bone, g: R.gold },
+  head: {
+    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.kkkkkk.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '...skkk.', '...ssss.', '...sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.cccccccc.', 'cbttttttbc', 'cbttttttbc', '.bttttttb.', '.bttttttb.', '..cccccc..'),
+    up: P(5, 0, '.cccccccc.', 'cbttttttbc', 'cbttttttbc', '.bttttttb.', '.bttttttb.', '..cccccc..'),
+    side: P(3, 0, '.ccc...', 'cbtttb.', 'cbtttt.', '.btttt.', '.btttb.', '.cccc..'),
+  },
+  arm: P(1, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
+  weapon: crossbow,
+};
+
+export const TALLYMAN: FigureSpec = {
+  // Orm's tallyman: a tall black cap, a dark robe trimmed in ochre, a staff topped with a coin
+  mats: { h: R.dark, t: R.team, g: R.gold, o: OCHRE, s: R.skin, d: R.wood, n: R.bone, e: R.gold },
+  head: {
+    down: P(4, 7, '..hhhh..', '..hhhh..', '..hhhh..', '.oooooo.', '.hhhhhh.', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 7, '..hhhh..', '..hhhh..', '..hhhh..', '.oooooo.', '.hhhhhh.', '.hhhhhh.', '.ssssss.', '..ssss..'),
+    side: P(4, 7, '..hhhh..', '..hhhh..', '..hhhh..', '.oooooo.', '.hhhhhh.', '..hssks.', '..hssss.', '...sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hokttttkoh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hokttttkoh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
+    side: P(3, 0, '.hhhh..', 'hhtttt.', '.otttt.', '.gtttgg', '.htttt.', '.hhhht.'),
+  },
+  robe: P(5, 4, '.hohhhhoh.', '.hohhhhoh.', 'hhohhhhohh', 'hhohhhhohh', 'oooooooooo'),
+  arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
+  weapon: staff(['.g.', 'geg', '.g.', '.d.']),
+};
+
+export const PETARDIER: FigureSpec = {
+  build: 'stout',
+  squat: true,
+  mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
+  head: {
+    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
+    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
+    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..sssss.', '..ssskss', '...ssss.'),
+  },
+  torso: {
+    down: P(5, 0, '.cccccccc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..bbbbbb..'),
+    up: P(5, 0, '.cccccccc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..bbbbbb..'),
+    side: P(4, 0, '.ccccc..', 'cccttcb.', 'bbbtttb.', '.bbtttb.', '.ggtttg.', '.bbbbbb.'),
+  },
+  arm: P(1, 4, 'ccc', 'ccc', '.bb', '.bb', '.ss'),
+  weapon: petard,
+};
+
+export const LAIRBREAKER: FigureSpec = {
+  build: 'stout',
+  handX: -5,
+  // a troll's skull for a helm, a mantle of warg fur, a cleaver for hide: a monster hunter by silhouette
+  mats: { h: R.bone, n: R.bone, f: R.fur, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, o: OCHRE, k: R.dark },
+  head: {
+    down: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hkhhhhkh', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.ffffff.', '.ffffff.', '..ffff..'),
+    side: P(4, 6, '.n......', 'nn......', '.hhhhhh.', 'hhhhhkhh', 'hhhhhhhh', '...hsssk', '...sssss', '....sss.'),
+  },
+  torso: {
+    down: P(6, 0, 'ffffffffffff', 'fffttttttfff', '.bbttttttbb.', '.bbttttttbb.', '.oottttttoo.', '..ssbbbbss..'),
+    up: P(6, 0, 'ffffffffffff', 'ffffffffffff', '.ffffffffff.', '.bbttttttbb.', '.oobbbbbboo.', '..ssbbbbss..'),
+    side: P(4, 0, 'fffff...', 'ffftttb.', '.bbtttb.', '.bbtttb.', '.ootttb.', '.bbbbbb.'),
+  },
+  arm: P(2, 4, 'fff', 'fff', 'bbb', '.bb', '.ss'),
+  weapon: cleaver,
+};
+
+export const OUTRIDER: FigureSpec = {
+  // a light horse archer: a felt cap with an ochre band, a quilted coat, a short recurve, on a dun horse
+  mats: { h: FELT, t: R.team, o: OCHRE, b: R.cloth, l: R.leather, s: R.skin, w: R.bone, d: R.wood, v: ASH, y: R.bone, c: DUN, m: R.dark, f: R.dark, n: R.bone, g: R.gold, i: R.iron },
+  head: {
+    down: P(3, 6, '..hh..', '.hhhh.', 'oooooo', 'hssssh', 'hksskh', '.ssss.', '.ssss.'),
+    up: P(3, 6, '..hh..', '.hhhh.', 'oooooo', 'hhhhhh', 'hhhhhh', '.ssss.', '.ssss.'),
+    side: P(3, 6, '.hh....', 'hhhh...', 'ooooo..', 'hhhsss.', 'hhhssks', '.hssss.', '..sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.oooooooo.', 'obttttttbo', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    up: P(5, 0, '.oooooooo.', 'obttttttbo', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    side: P(3, 0, '.ooo...', 'obtttb.', 'bbtttt.', '.btttt.', '.btttb.', '.bbbbb.'),
+  },
+  arm: P(1, 4, 'ooo', 'bbb', '.bb', '.bb', '.ss'),
+  weapon: shortbow,
+  mount: HORSE,
+};
+
+export const CAPTAIN: FigureSpec = {
+  // Captain Nell Fourteen-Shares: a broad hat with a pale plume, a long ochre coat over a steel breastplate,
+  // a sabre, on a dark horse with an ochre caparison
+  mats: { h: FELT, p: R.bone, t: R.team, o: OCHRE, i: R.steel, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, c: [0x2a2420, 0x3e3630, 0x564c44, 0x6e6258], m: R.dark, f: R.dark, n: R.bone },
+  head: {
+    down: P(5, 6, '......pp..', '.....ppp..', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 6, '..pp......', '..ppp.....', '..hhhhhh..', 'hhhhhhhhhh', '..hhhhhh..', '..hhhhhh..', '..ssssss..', '...ssss...'),
+    side: P(5, 6, 'ppp.......', '.ppp......', '..hhhhhh..', 'hhhhhhhhhh', '....hssss.', '....sssks.', '....sssss.', '.....sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.oooooooo.', 'ooittttioo', 'ooittttioo', 'ooittttioo', 'ogittttigo', '.oooooooo.'),
+    up: P(5, 0, '.oooooooo.', 'oooooooooo', 'oottttttoo', 'oooooooooo', 'ogoooooogo', '.oooooooo.'),
+    side: P(3, 0, '.ooo...', 'oitttt.', 'oitttt.', 'oitttt.', 'ogtttg.', '.ooooo.'),
+  },
+  arm: P(1, 4, 'ooo', 'ooo', '.oo', '.oo', '.ss'),
+  weapon: sabre,
+  mount: HORSE,
+};
 
 export const COIN_DOLLS: Partial<Record<UnitKey, FigureSpec>> = {
-  worker: SERF,
-  melee: FOOTMAN,
-  ranged: LONGBOWMAN,
-  caster: MAGUS,
-  sapper: SAPPER,
-  cavalry: KNIGHT,
-  lairbreaker: FOOTMAN,
-  captain: KNIGHT,
+  worker: CAMP_HAND,
+  melee: SELLSWORD,
+  ranged: ARBALEST,
+  caster: TALLYMAN,
+  sapper: PETARDIER,
+  cavalry: OUTRIDER,
+  lairbreaker: LAIRBREAKER,
+  captain: CAPTAIN,
 };

@@ -4,7 +4,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { Building } from '../entities/Building';
-import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
+import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
@@ -12,7 +12,9 @@ import { N, TILE, toTile } from '../world/GameMap';
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' }
   | { kind: 'cast'; spell: SpellKey }
-  | { kind: 'build'; key: BuildingKey };
+  | { kind: 'build'; key: BuildingKey }
+  /** Reading a ware bought from the Pedlar's Wagon over a spot. */
+  | { kind: 'scroll'; pedlar: number; ware: WareKey };
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
@@ -475,6 +477,14 @@ export class Input {
         g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0x55aaff);
         break;
+      case 'scroll': {
+        const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
+        if (err) {
+          g.hud?.message(err, 'warn');
+          g.sound.play('error');
+        } else g.fx.ping(p, 0x88aaff);
+        break;
+      }
       case 'cast': {
         const sp = SPELLS[m.spell];
         const casters = units.filter((u) => u.spellList().includes(m.spell));

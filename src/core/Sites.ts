@@ -11,6 +11,7 @@ import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
+import { Pedlar } from './Pedlar';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -18,7 +19,14 @@ export class Sites {
   /** Capture progress and tribute timers per village. */
   private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
 
-  constructor(private g: Game) {}
+  /** The Pedlar's Wagon and its round (Pedlar.ts). */
+  readonly pedlar: Pedlar;
+  /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
+  sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
+
+  constructor(private g: Game) {
+    this.pedlar = new Pedlar(g);
+  }
 
   /** Every tick: bring back razed sites whose footprint is clear. */
   respawn() {
@@ -39,6 +47,8 @@ export class Sites {
     this.tendVillages(step);
     this.tendPickups(step);
     this.mendBridges();
+    this.pedlar.tick();
+    if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 
   // ---------------------------------------------------------------------------

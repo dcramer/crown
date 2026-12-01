@@ -121,6 +121,7 @@ export abstract class Entity {
 
   damage(amount: number, from: Entity | null) {
     if (this.dead) return;
+    amount = this.game.rime.hit(this, amount, from);
     this.hp -= amount;
     this.lastHitTime = this.game.time;
     if (from && !this.game.allied(from.team, this.team)) this.lastAttacker = from;

@@ -88,6 +88,8 @@ export class Unit extends Entity {
   inside: Building | Unit | null = null;
   passengers: Unit[] = [];
   bloodrageUntil = -1;
+  /** A Scroll of the Long Road (the Pedlar's Wagon): quicker march until then. */
+  strideUntil = -1;
   gatherState: GatherState = 'seek';
   lastGather: Extract<Order, { type: 'gather' }> | null = null;
   readonly anim: Anim = newAnim();
@@ -119,6 +121,10 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Rimebound chill (Rime.ts): stacks, until when they last, and Frozen solid until. */
+  chill = 0;
+  chillUntil = -1;
+  frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
   /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
@@ -194,6 +200,7 @@ export class Unit extends Entity {
     if (this.key === 'warden') return ['awaken'];
     if (this.key === 'captain') return ['doublepay'];
     if (this.isWorker && this.faction === 'coin') return ['caltrops'];
+    if (this.def.spells) return this.def.spells;
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -459,9 +466,15 @@ export class Unit extends Entity {
     // a woken tree goes back to sleep
     if (this.def.lifetime && this.game.time - this.bornAt > this.def.lifetime) return this.wither();
     this.tick++;
-    this.cooldown -= dt;
+    this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
+    // frozen solid: no step, no blow
+    if (this.frozenUntil > this.game.time) {
+      this.attackT = -1;
+      this.sync(dt);
+      return;
+    }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
@@ -1234,7 +1247,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * TILE;
     if (this.moving) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
@@ -1278,7 +1291,8 @@ export class Unit extends Entity {
     // separation
     let sx = 0,
       sz = 0;
-    for (const o of g.spatial.query(this.pos.x, this.pos.z, this.radius + 2.2)) {
+    // near(): nothing in this loop queries again, so the shared array is safe
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, this.radius + 2.2)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== this.def.domain) continue;
@@ -1369,6 +1383,7 @@ export class Unit extends Entity {
     const bm = (this.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     if (bm.opacity !== veil) bm.opacity = veil;
     if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
+    if ((this.frozenUntil > this.game.time ? 8 : this.chillUntil > this.game.time ? this.chill : 0) * dt > Math.random() && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'rime');
     if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
       this.aimPoint(tmp2);
       this.game.fx.rageMote(tmp2);
