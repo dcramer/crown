@@ -12,6 +12,7 @@ import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { COIN_HERO } from './hero/coin';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -123,7 +124,7 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const r = paintRaw(f, k, stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
-  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k])) return r;
+  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 

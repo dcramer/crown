@@ -135,6 +135,7 @@ import { HORN_HERO } from './hero/horn';
 import { NEUTRAL_HERO } from './hero/neutral';
 import { SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
+import { COIN_HERO } from './hero/coin';
 
 export interface Hero {
   /** Pixels the art rises above the footprint (canvas is size*16 wide, size*16 + top tall). */
@@ -147,5 +148,7 @@ export interface Hero {
 export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   // the Thornwild grow their own; anything they have no art for yet borrows the Tuskborn's
   if (f === 'wild') return WILD_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
+  // the Free Companies pitch tents and park wagons; works and wells borrow the Tuskborn's timber
+  if (f === 'coin') return COIN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
 }
