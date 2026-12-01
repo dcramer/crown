@@ -193,7 +193,7 @@ const ORNITHOPTER = [
 // (one sprite for all eight facings read as a beetle)
 const ORNITHOPTER_SIDE = [
   ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbTTTTTTbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
-  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwbk', '.kbkkkkkkkbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwbk', '.kbkkkkkkkbkwwbk', '..kBTTTTTTbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
@@ -202,11 +202,12 @@ const ORNITHOPTER_SIDE = [
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  // a narrow hide bag with two great tusks lashed out at its sides (the Free Companies' patched envelope
+  // a narrow hide bag with two great tusks lashed along its band, curving down (curving up, they read as
+  // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', '...khhknnkhhk...', '...kThnnnnhTk...', '...kThnknkhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', 'n..khhknnkhhk..n', 'nn.kThnnnnhTk.nn', '.nnkThnknkhTknn.', '..nkrrrrrrrrkn..', '...kThhhhhhTk...', '....khThhThk....', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', '...khhknnkhhk...', '...kThnnnnhTk...', '...kThnknkhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -221,7 +222,7 @@ const SPYGLASS = [
 const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kTTBbwwbbwwbBTTk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings raised beside the head, the downbeat's pair (head-on it hung in the air without a beat)
-  ['................', '....kk....kk....', 'k...kbbbbbbk...k', 'kBk.kbbbbbbk.kBk', 'kBBkkbyobboykBBk', '.kBBkbbnnbbkBBk.', '..kkbbbbbbbbkk..', '...kbwwbbwwbk...', '...kbwwbbwwbk...', '...kbbTTTTbbk...', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
+  ['................', '....kk....kk....', 'k...kbbbbbbk...k', 'kTk.kbbbbbbk.kTk', 'kTBkkbyobboykBTk', '.kBBkbbnnbbkBBk.', '..kkbbbbbbbbkk..', '...kbwwbbwwbk...', '...kbwwbbwwbk...', '...kbbTTTTbbk...', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings swept down below the body: the third pose, so the beat runs level, down, up (two poses flickered)
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kTTkbbTTTTbbkTTk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
@@ -426,7 +427,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
           const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
-            const side = fx(figure(spec, 'side', 'walk', 0));
+            // (the plain profile, not the turned diagonal: sheared and then squashed, the horse's head came away)
+            const side = teamed(flip ? flipX(figure(spec, 'side', 'walk', 0)) : figure(spec, 'side', 'walk', 0), team);
             row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2, spec.mount.riderDx), i === 1 ? 0.95 : 0.88));
           } else row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
         }
@@ -481,7 +483,8 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i, tilt < 0)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i, tilt < 0)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
+    // (no blood pool: wood doesn't bleed)
+    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body), 0.85)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }

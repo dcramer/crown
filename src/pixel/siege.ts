@@ -139,8 +139,8 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // diagonals opened a gap and the pennant hung in the air)
   const flag = new Sketch();
   if (!wreck) {
-    if (H) flag.line(21, 3, 21, 12, 'd').stamp(19, 0, ['.nnn.', 'nkdkn', '.nnn.']).stamp(22, 4, ['tttt', 'tttt', 'tTtt', 't.t.']);
-    else flag.line(21, 3, 21, 12, 'd').dot(21, 2, 'g').stamp(22, 3, ['tttt', 'ttt.', 'tt..']);
+    if (H) flag.line(21, 3, 21, 14, 'd').line(20, 9, 20, 14, 'd').stamp(19, 0, ['.nnn.', 'nkdkn', '.nnn.']).stamp(22, 4, ['tttt', 'tttt', 'tTtt', 't.t.']);
+    else flag.line(21, 3, 21, 14, 'd').line(20, 9, 20, 14, 'd').dot(21, 2, 'g').stamp(22, 3, ['tttt', 'ttt.', 'tt..']);
   }
   d.put(flag.part(), 0, 0, m, 1);
 
@@ -413,7 +413,8 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         if (s.action === 'idle') row.push(fx(draw(kind, view, 0, 0)));
         // the wheels turn between frames, and the frame jolts a pixel on the second turn (a two-frame toggle)
         // (the sledge has no wheels to turn: it kicks up dust behind its runners on the other beats)
-        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : kind === 'skullflinger' && i % 2 ? dust(i === 1 ? heave(draw(kind, view, 0, 0)) : draw(kind, view, 0, 0), i) : draw(kind, view, i % 2, 0)));
+        // (the jolt in profile only: head-on it pushed a wheel's tip into a stray tick under the rim)
+        else if (s.action === 'walk') row.push(fx(i === 2 && view === 'side' ? jolt(draw(kind, view, 0, 0)) : kind === 'skullflinger' && i % 2 ? dust(i === 1 ? heave(draw(kind, view, 0, 0)) : draw(kind, view, 0, 0), i) : draw(kind, view, i % 2, 0)));
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 1][i])));
         else {
           // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a

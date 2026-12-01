@@ -662,7 +662,8 @@ export const OLD_TUSK: FigureSpec = {
   mats: {
     ...MARAUDER.mats,
     // a weathered hide a step lighter than the Brutes', so her bone-studded mantle and ringed tusks show
-    h: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
+    // (the hood a step darker than the mantle: in one hide her head merged into her shoulders)
+    h: [0x2e261e, 0x463a2e, 0x5e4e3e, 0x766452],
     a: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
     // (the maul head in bright steel, so it carries at play zoom like the Brute's axe)
     i: R.steel,
@@ -680,8 +681,9 @@ export const OLD_TUSK: FigureSpec = {
     // the mantle: hide studded with bone across her shoulders, over the oxblood sash
     // (a column wider each side than a Brute's: a champion, broad and stooped, should outweigh her clan)
     down: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaattaaaaafaaaa', 'aoookaattaaaakoooa', 'aaaakaaaattaakaaaa', '.oookaaaaaattkooo.', '.....tttttttt.....'),
-    up: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaaaaaaaaaaaaaa', 'aoookaaaaaaaakoooa', 'aaaakaaaaaaaakaaaa', '.oookaaaaaaaakooo.', '.....tttttttt.....'),
-    side: P(5, 0, 'nanaaaa...', 'aaaatttaa.', 'aaaatttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
+    // (the sash across her back too: from behind it hid under her hips and she carried no colour)
+    up: P(9, 0, 'nnanaaaaaaaaaanann', 'aaaaaaaaaaaaaaaaaa', 'aoookaattaaaakoooa', 'aaaakaaaattaakaaaa', '.oookaaaaaattkooo.', '.....tttttttt.....'),
+    side: P(5, 0, 'nanattta..', 'aaaatttaa.', 'aaaatttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
   },
   arm: P(2, 4, 'aaaa', 'oooo', 'tttt', 'ooo.', 'ooo.'),
   weapon: maul,
