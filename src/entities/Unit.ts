@@ -645,7 +645,8 @@ export class Unit extends Entity {
   /** Effective attack reach in world units. */
   reach(t: Entity) {
     const r = this.stats.range;
-    if (r <= 1) return 0.75 + (t.kind === 'unit' ? 0.3 : 0.2);
+    // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
     return r * TILE;
   }
 
