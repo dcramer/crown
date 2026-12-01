@@ -13,6 +13,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import * as THREE from 'three';
+import { SKILLS, type Skill } from './Nell';
 import { tutorialAid, type TutorialAid } from './TutorialAid';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -47,6 +48,9 @@ export type Command =
   | { k: 'release'; b: number }
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
   | { k: 'pack'; b: number }
+  /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
+  | { k: 'skill'; s: Skill }
+  | { k: 'callin'; x: number; z: number }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
@@ -62,7 +66,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
 
 /**
@@ -82,6 +86,8 @@ export function validCommand(v: unknown): v is Command {
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
+  if (c.k === 'skill' && !(typeof c.s === 'string' && Object.hasOwn(SKILLS, c.s))) return false;
+  if (c.k === 'callin' && !nums(c.x, c.z)) return false;
   if (c.k === 'queue') {
     const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
     if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
@@ -203,6 +209,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'release':
       own(c.b, Building)?.releaseCrew();
       return null;
+    case 'skill':
+      return g.companies.nell.learn(team, c.s);
+    case 'callin':
+      return g.companies.callin(team, c.x, c.z);
     case 'pack': {
       const b = own(c.b, Building);
       return b ? g.companies.pack(b) : null;

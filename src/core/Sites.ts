@@ -106,7 +106,10 @@ export class Sites {
         if (s) this.g.spawnUnit(k, t, p.faction, s.x, s.z);
       }
     };
-    if (b.def.pickup === 'relic') {
+    // a Free Company's finds go to Captain Nell as items (Companies.ts)
+    const item = this.g.companies.loot(team, b.def.pickup!);
+    if (item) text = item;
+    else if (b.def.pickup === 'relic') {
       if (r < 0.3) {
         p.gold += 2000;
         text = "A drake's hoard: 2,000 gold";
