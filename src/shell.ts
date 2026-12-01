@@ -10,6 +10,8 @@ export const shell = {
   },
   again: () => location.reload(),
   /** Watch the kept replay `id` (src/replay/), from `frame`. */
+  /** A battle is being played or watched live (not a replay): nothing may reload the page unasked. */
+  inBattle: () => false,
   watch: (id: number, frame = 0) => {
     location.href = `${location.pathname}?replay=${id}${frame ? `&at=${frame}` : ''}`;
   },

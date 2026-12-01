@@ -27,6 +27,7 @@ import { MAPS, mapById, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
+import { chunkFailed, chunks, noteStale } from './chunks';
 import { paintVellum } from './WarTable';
 import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
@@ -386,20 +387,20 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
   /** The codex or About open on this screen: Back and Forward open and close them (their URL hash, src/shell.ts). */
   let open: { close(): void } | null = null;
   const codex = (link = '') =>
-    void import('./codex').then((m) => {
+    void chunks.codex().then((m) => {
       if (!life.signal.aborted) open = m.openCodex(m.parseCodexLink(link), { permalink: true, faction: you(), onClose: () => (open = null) });
-    });
+    }, chunkFailed('The codex'));
   const about = () =>
-    void import('./about').then((m) => {
+    void chunks.about().then((m) => {
       if (!life.signal.aborted) open = m.openAbout({ permalink: true, onClose: () => (open = null) }) ?? open;
-    });
+    }, chunkFailed('About'));
   const more: Record<string, () => void> = {
     watch: () => {
       const a = you();
       const b = seats[1].f === 'any' || seats[1].f === a ? randomOf(ALL_FACTIONS.filter((x) => x !== a)) : seats[1].f;
       hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
-    replays: () => void import('../replay/archive').then((m) => m.openArchive()),
+    replays: () => void chunks.archive().then((m) => m.openArchive(), chunkFailed('Replays')),
     codex: () => codex(),
     settings: () => openSettings(),
     about,
@@ -418,10 +419,10 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
   addEventListener('popstate', follow, on);
 
   // each people's motto, from its lore file
-  void import('./lore').then((m) => {
+  void chunks.lore().then((m) => {
     for (const f of ALL_FACTIONS) mottos[f] = /<i>(.*?)<\/i>/.exec(m.peopleLore(f).motto)?.[1];
     if (!life.signal.aborted) sync();
-  });
+  }, noteStale);
   sync();
   $<HTMLButtonElement>('.start').focus({ preventScroll: true });
 
