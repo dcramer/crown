@@ -48,7 +48,7 @@ export interface GameOptions {
   sides?: Faction[];
   /**
    * Where the expansions lie (veins, villages, ley stones, lairs): a seed of its own, the match `seed` when absent,
-   * so every match draws a fresh layout. 0 is the classic hand-placed map (the tutorial's). See world/mapgen.ts.
+   * so every match draws a fresh layout. 0 is the classic hand-placed map. See world/mapgen.ts.
    */
   layout?: number;
   /**
@@ -62,8 +62,6 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
-  /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
-  tutorial?: boolean;
   /**
    * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
    * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
@@ -170,7 +168,7 @@ export class Game {
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? (opts.tutorial ? 0 : this.seed));
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
     this.fog = new FogOfWar();
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
@@ -210,7 +208,7 @@ export class Game {
         this.players[i].harvestBonus = bonus(d);
         this.ais.push(new AI(this, this.players[i], d));
       });
-    } else if (!opts.online && !opts.tutorial) {
+    } else if (!opts.online) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }

@@ -572,7 +572,7 @@ export class HUD {
         delete b.dataset.cmd;
         return;
       }
-      // the tutorial finds buttons by title
+      // tests find buttons by title
       b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}${c.auto ? ' auto' : ''}`;
