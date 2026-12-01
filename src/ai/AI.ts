@@ -672,7 +672,8 @@ export class AI {
     // against a broken foe there is no reason to wait for a full wave
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * 0.9), this.cap() * 0.7));
+    // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need) {
       this.waveT = 25;

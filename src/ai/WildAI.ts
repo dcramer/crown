@@ -66,8 +66,12 @@ export class WildPlan {
     const dx = from.x - dest.x,
       dz = from.z - dest.z;
     const d = Math.hypot(dx, dz);
-    if (d < 70) return null;
-    return this.woodNear(dest.x + (dx / d) * 40, dest.z + (dz / d) * 40, 12, from);
+    if (d < 110) return null;
+    // far enough back that the foe's seat and towers don't pick the wave off while it gathers
+    const at = this.woodNear(dest.x + (dx / d) * 70, dest.z + (dz / d) * 70, 12, from);
+    const foe = this.game.players[1 - this.player.team];
+    if (at && foe.buildings.some((b) => !b.dead && (b.def.seat || b.def.weapon) && b.distTo(at.x, at.z) < 50)) return null;
+    return at;
   }
 
   /**
@@ -81,6 +85,15 @@ export class WildPlan {
     if (ph === 'dusk' || ph === 'dawn') return 0.75;
     const until = ph === 'day' ? D.day - p : D.day + D.dusk + D.night - p;
     return until < 80 ? 1.6 : 1;
+  }
+
+  /**
+   * The share of the foe's army a wave must match before it goes. The Thornwild fight outnumbered:
+   * they strike from hiding, with roots and woken trees, and are quickest at dusk and dawn.
+   */
+  matchShare(): number {
+    const ph = this.game.phase;
+    return ph === 'dusk' || ph === 'dawn' ? 0.55 : 0.7;
   }
 
   /** Plant groves beside our works and wells, and beside free veins and stones near home. */
