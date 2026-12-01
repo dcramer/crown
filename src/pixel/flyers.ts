@@ -291,6 +291,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   // (the drake's trailing root sits far out and low, so the membrane has depth to scallop)
   const lea = k.style === 'leather';
   for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * (lea ? 8 : 5), cy + (lea ? 6 : 3)], k);
+  // the Ember Drake's wings glow along their leading edge like a banked fire (in hide colours alone, the three
+  // drakes were one winged blob in three colours)
+  if (f === 'horn') for (const s of [-1, 1]) p.line(cx + s * 4, cy - 2, cx + s * 12, cy - 4 + Math.round(t * 0.7), k.belly[1]);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
