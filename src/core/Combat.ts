@@ -148,16 +148,25 @@ export class Combat {
         if (target instanceof Unit) g.polymorph(target);
         break;
       case 'heal':
+        // holy light washes over the target and the wounded around it: big armies need more than one mend
         if (target instanceof Unit && !target.dead) {
-          target.hp = Math.min(target.maxHp, target.hp + 40);
-          target.aimPoint(tmp);
-          g.fx.healSwirl(tmp);
-          g.fx.floatText(tmp.clone().setY(tmp.y + 1.5), '+40', '#ffe58a');
+          const near = g.spatial
+            .query(target.pos.x, target.pos.z, 2 * TILE)
+            .filter((e): e is Unit => e instanceof Unit && e !== target && !e.dead && e.team === caster.team && e.domain === 'land' && e.hp < e.maxHp)
+            .slice(0, 4);
+          for (const u of [target, ...near]) {
+            const amt = u === target ? 40 : 25;
+            u.hp = Math.min(u.maxHp, u.hp + amt);
+            u.aimPoint(tmp);
+            g.fx.healSwirl(tmp);
+            if (u === target) g.fx.floatText(tmp.clone().setY(tmp.y + 1.5), '+40', '#ffe58a');
+          }
         }
         break;
       case 'runes':
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * Math.PI * 2;
+        // three runes: in the dense armies of the big map five turned every cast into a massacre
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2;
           const rx = x + (i ? Math.cos(a) * 1.8 : 0),
             rz = z + (i ? Math.sin(a) * 1.8 : 0);
           const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -233,7 +242,7 @@ export class Combat {
         tmp.set(r.x, g.map.heightAt(r.x, r.z) + 0.3, r.z);
         g.fx.explosion(tmp, 1.2);
         g.sound.play('boom', tmp);
-        this.splashDamage(tmp, TILE * 1.5, r.team, () => 50, r.source, null);
+        this.splashDamage(tmp, TILE * 1.2, r.team, () => 30, r.source, null);
       }
       if (boom || r.life <= 0) {
         g.scene.remove(r.mesh);

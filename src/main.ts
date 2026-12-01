@@ -1,4 +1,5 @@
 import '@fontsource/cinzel/600.css';
+import { WarTable } from './ui/WarTable';
 import '@fontsource/cinzel/800.css';
 import '@fontsource/alegreya-sans/500.css';
 import '@fontsource/alegreya-sans/700.css';
@@ -17,7 +18,8 @@ function startGame(opts: GameOptions) {
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
-  game.run();
+  const table = new WarTable(game, input);
+  game.run((dt) => table.update(dt));
   const unlock = () => {
     game.sound.init();
     window.removeEventListener('pointerdown', unlock);
@@ -25,7 +27,7 @@ function startGame(opts: GameOptions) {
   };
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
-  Object.assign(window, { game, input, hud });
+  Object.assign(window, { game, input, hud, table });
   return game;
 }
 

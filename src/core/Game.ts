@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
@@ -52,6 +53,7 @@ export class Game {
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
+  private compactSel = false;
   /** Veins and ley stones waiting to reappear where their works or well was razed. */
   private pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
   /** Capture progress and tribute timers per village. */
@@ -824,6 +826,13 @@ export class Game {
   private frame(dt: number) {
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
+    // crowds and the 1× view get compact selection marks instead of bracket boxes
+    const compact = this.renderer.scale <= 1 || this.selection.length > 24;
+    if (compact !== this.compactSel) {
+      this.compactSel = compact;
+      setCompactRings(compact);
+      for (const e of this.selection) e.setSelected(true);
+    }
     this.rig.update(dt, this.state !== 'paused');
     // land every sprite on a whole art pixel so nothing shimmers
     for (const e of this.entities) {

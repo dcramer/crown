@@ -689,12 +689,16 @@ export class HUD {
       p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind) continue;
-      const w = Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       const f = e.hp / e.maxHp;
+      // in a crowd or at 1× only the wounded show a (slimmer) bar, so a big army isn't a wall of green
+      const crowd = e instanceof Unit && (g.renderer.scale <= 1 || g.selection.length > 24);
+      if (crowd && f >= 0.999 && e !== this.input.hovered) continue;
+      const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      const bh = crowd ? 2 : 4;
       ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(s.x - w / 2 - 1, s.y - 3, w + 2, 6);
+      ctx.fillRect(s.x - w / 2 - 1, s.y - bh / 2 - 1, w + 2, bh + 2);
       ctx.fillStyle = hpColor(f);
-      ctx.fillRect(s.x - w / 2, s.y - 2, w * f, 4);
+      ctx.fillRect(s.x - w / 2, s.y - bh / 2, w * f, bh);
       if (e instanceof Unit && e.maxMana && e.team === g.localTeam) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)';
         ctx.fillRect(s.x - w / 2 - 1, s.y + 4, w + 2, 4);

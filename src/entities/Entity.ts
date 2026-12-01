@@ -20,6 +20,16 @@ const ringGeo = new THREE.BufferGeometry().setAttribute(
     3,
   ),
 );
+/** Compact marker for crowds and the 1× view: a short underline at the unit's feet. */
+const footGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.32, 0, 0, 0.32, 0, 0, -0.22, -0.04, 0, 0.22, -0.04, 0], 3));
+let compactRings = false;
+/** Switch unit selection markers between corner brackets and compact underlines. */
+export function setCompactRings(on: boolean) {
+  compactRings = on;
+}
+export function unitRingGeometry() {
+  return compactRings ? footGeo : ringGeo;
+}
 const ringMats = new Map<string, THREE.LineBasicMaterial>();
 
 function thinRing() {
@@ -89,6 +99,7 @@ export abstract class Entity {
   setSelected(s: boolean) {
     this.selected = s;
     this.ring.visible = s && !this.dead;
+    if (s && this.kind === 'unit') this.ring.geometry = unitRingGeometry();
   }
 
   distTo(x: number, z: number): number {
