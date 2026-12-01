@@ -213,8 +213,9 @@ export class Building extends Entity {
     return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
   }
 
-  override aimPoint(out: THREE.Vector3) {
-    return out.set(this.cx + rand(-0.3, 0.3) * this.size * TILE, this.baseY + this.model.height * rand(0.2, 0.45), this.cz + rand(-0.3, 0.3) * this.size * TILE);
+  override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
+    const S = this.size * TILE;
+    return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
   }
 
   accepts(kind: 'gold' | 'lumber' | 'oil') {

@@ -18,7 +18,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { AI } from '../ai/AI';
-import { rand } from './util';
+import { srand, srange } from './rng';
 
 export interface GameOptions {
   faction: Faction;
@@ -166,7 +166,7 @@ export class Game {
       const ws: Unit[] = [];
       for (let k = 0; k < 4; k++) {
         const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
-        if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + rand(-0.3, 0.3), spot.z + rand(-0.3, 0.3)));
+        if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + srange(-0.3, 0.3), spot.z + srange(-0.3, 0.3)));
       }
       // a running start (Red Alert pace): works already raised on the home vein, two workers heading in
       const vein = this.entities
@@ -183,11 +183,11 @@ export class Game {
     // critters
     let placed = 0;
     for (let i = 0; i < 200 && placed < 14; i++) {
-      const tx = 5 + Math.floor(Math.random() * (N - 10)),
-        tz = 5 + Math.floor(Math.random() * (N - 10));
+      const tx = 5 + Math.floor(srand() * (N - 10)),
+        tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
       if (m.starts.some((s) => Math.hypot(s.tx - tx, s.tz - tz) < 12)) continue;
-      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), Math.random() * 6);
+      this.spawnUnit('critter', 2, 'crown', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
   }
@@ -233,7 +233,7 @@ export class Game {
   // double, spells cost half, towers' aim wavers; violet lightning walks the land.
 
   storm: 'calm' | 'gathering' | 'raging' = 'calm';
-  private stormT = 420 + Math.random() * 120;
+  private stormT = 420 + srand() * 120;
   private stormVis = 0;
   private flash = 0;
   private boltT = 0;
@@ -254,7 +254,7 @@ export class Game {
       this.sound.play('thunder');
     } else {
       this.storm = 'calm';
-      this.stormT = 360 + Math.random() * 120;
+      this.stormT = 360 + srand() * 120;
       for (const t of [0, 1] as Team[]) this.notify(t, 'The storm passes', 'info');
     }
   }
@@ -368,7 +368,7 @@ export class Game {
     }
     this.crateT -= step;
     if (this.crateT <= 0) {
-      this.crateT = 110 + Math.random() * 40;
+      this.crateT = 110 + srand() * 40;
       if (this.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
     }
   }
@@ -378,8 +378,8 @@ export class Game {
     const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')));
     const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
     for (let tries = 0; tries < 60; tries++) {
-      const tx = 4 + Math.floor(Math.random() * (N - 8)),
-        tz = 4 + Math.floor(Math.random() * (N - 8));
+      const tx = 4 + Math.floor(srand() * (N - 8)),
+        tz = 4 + Math.floor(srand() * (N - 8));
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
       if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
@@ -392,7 +392,7 @@ export class Game {
   private claimPickup(b: Building, u: Unit) {
     const team = u.team as Team;
     const p = this.players[team];
-    const r = Math.random();
+    const r = srand();
     let text: string;
     const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
       for (let i = 0; i < n; i++) {
@@ -423,7 +423,7 @@ export class Game {
         p.oil += 150;
         text = 'A cache of ley crystals: 150 aether';
       } else if (r < 0.85) {
-        near(Math.random() < 0.5 ? 'melee' : 'ranged', 2, team);
+        near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
         text = 'Two veterans answer the call';
       } else {
         text = 'A seer’s glass: the whole vale is revealed for 30 seconds';
@@ -645,7 +645,7 @@ export class Game {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
       if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
-      else u.command({ type: 'move', x: r.x + rand(-1, 1), z: r.z + rand(-1, 1) });
+      else u.command({ type: 'move', x: r.x + srange(-1, 1), z: r.z + srange(-1, 1) });
     }
     if (p.team === this.localTeam) {
       this.notify(p.team, `${u.name} ready`, 'good');
@@ -764,7 +764,7 @@ export class Game {
     for (let dz = -r; dz <= r; dz++)
       for (let dx = -r; dx <= r; dx++) {
         if (!this.map.landFree(tx + dx, tz + dz)) continue;
-        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + Math.random() * 0.5;
+        const d = Math.hypot(dx, dz) + (this.unitOnTile(tx + dx, tz + dz) ? 3 : 0) + srand() * 0.5;
         if (d < bd) {
           bd = d;
           best = { x: tc(tx + dx), z: tc(tz + dz) };

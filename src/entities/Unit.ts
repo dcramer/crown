@@ -7,8 +7,9 @@ import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
-import { angleDiff, rotateTowards, rand, clamp } from '../core/util';
+import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
+import { srand, srange } from '../core/rng';
 
 export type Order =
   | { type: 'idle' }
@@ -79,11 +80,11 @@ export class Unit extends Entity {
   readonly anim: Anim = newAnim();
   /** Orders queued with shift (e.g. a line of walls). */
   orderQueue: Order[] = [];
-  private cooldown = Math.random() * 0.3;
+  private cooldown = srand() * 0.3;
   private attackT = -1;
   private attackFor: Entity | null = null;
   private groundTarget: { x: number; z: number } | null = null;
-  private scanT = Math.random() * 0.4;
+  private scanT = srand() * 0.4;
   private repathT = 0;
   /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
   flow: FlowField | null = null;
@@ -93,7 +94,7 @@ export class Unit extends Entity {
   private workT = 0;
   private tick = 0;
   private corpseT = 0;
-  private wanderT = rand(2, 6);
+  private wanderT = srange(2, 6);
   private guard = new THREE.Vector3();
   private tilt = new THREE.Quaternion();
   private wakeT = 0;
@@ -253,7 +254,7 @@ export class Unit extends Entity {
     for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
       if (e === this || e.dead || e.team === this.team) continue;
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
-      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + Math.random() * 0.25)), this);
+      if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + srand() * 0.25)), this);
     }
     this.hp = 0;
     this.dead = true;
@@ -489,9 +490,9 @@ export class Unit extends Entity {
   private wander(dt: number) {
     this.wanderT -= dt;
     if (this.wanderT <= 0 && !this.moving) {
-      this.wanderT = rand(3, 8);
-      const x = this.guard.x + rand(-6, 6),
-        z = this.guard.z + rand(-6, 6);
+      this.wanderT = srange(3, 8);
+      const x = this.guard.x + srange(-6, 6),
+        z = this.guard.z + srange(-6, 6);
       if (this.game.map.landFree(toTile(x), toTile(z))) this.goTo(x, z);
     }
   }
@@ -509,7 +510,7 @@ export class Unit extends Entity {
     if (this.target) return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
-    this.scanT = 0.3 + Math.random() * 0.15;
+    this.scanT = 0.3 + srand() * 0.15;
     this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
   }
 
@@ -1073,7 +1074,7 @@ export class Unit extends Entity {
         if (spot) p.pos.set(spot.x, m.heightAt(spot.x, spot.z), spot.z);
         p.model.root.visible = true;
         p.command({ type: 'idle' });
-        if (spot) p.goTo(spot.x + rand(-1, 1), spot.z + rand(-1, 1));
+        if (spot) p.goTo(spot.x + srange(-1, 1), spot.z + srange(-1, 1));
       }
       this.order = { type: 'idle' };
       return;
@@ -1157,8 +1158,8 @@ export class Unit extends Entity {
         sx += (ox / d) * push;
         sz += (oz / d) * push;
       } else if (d <= 1e-4) {
-        sx += rand(-0.1, 0.1);
-        sz += rand(-0.1, 0.1);
+        sx += srange(-0.1, 0.1);
+        sz += srange(-0.1, 0.1);
       }
     }
     const maxPush = 3 * dt;

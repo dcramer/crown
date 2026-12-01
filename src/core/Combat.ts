@@ -6,6 +6,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
 import { rand } from './util';
+import { srand } from './rng';
 
 type PKind = ProjectileKind | 'fireball' | 'hex';
 
@@ -86,7 +87,7 @@ export class Combat {
       target.damage(damage(), attacker);
       return;
     }
-    const end = target.aimPoint(new THREE.Vector3());
+    const end = target.aimPoint(new THREE.Vector3(), srand);
     const dist = from.distanceTo(end);
     const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
     const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
@@ -136,7 +137,7 @@ export class Combat {
       }
       case 'hexbolt': {
         if (!target) return;
-        const end = target.aimPoint(new THREE.Vector3());
+        const end = target.aimPoint(new THREE.Vector3(), srand);
         this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: from.distanceTo(end) / 15, arc: 0.5 });
         break;
       }
@@ -201,7 +202,7 @@ export class Combat {
       const p = this.list[i];
       p.t += dt / p.dur;
       if (p.homing && p.target && !p.target.dead) {
-        p.target.aimPoint(tmp);
+        p.target.aimPoint(tmp, srand);
         p.end.lerp(tmp, Math.min(1, dt * 8));
       }
       prev.copy(p.pos);
