@@ -72,7 +72,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 ## Homage
 
-**The Rout** (Total War): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout.
+**The Rout** (built; Total War): a foe below 25% hp with three or more Tuskborn within 2 tiles breaks and flees home for 4 s, out of its owner's control. Units within 6 tiles of their own champion never rout. `routCheck` in `Tuskborn.ts`, on each Tuskborn blow that leaves a foe below a quarter of its health; a routed unit refuses orders (`Unit.command`) until it stops running.
 
 ## Counters and weaknesses
 
