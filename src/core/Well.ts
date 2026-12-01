@@ -5,7 +5,7 @@
  * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
  */
 import * as THREE from 'three';
-import { BUILDINGS, NEUTRAL, isSeat, rollDamage, type BuildingKey, type Faction, type Team } from './defs';
+import { BUILDINGS, NEUTRAL, isSeat, type BuildingKey, type Faction, type Team } from './defs';
 import type { Game } from './Game';
 import type { Player } from './Player';
 import { Building } from '../entities/Building';
@@ -186,7 +186,7 @@ export function surge(u: Unit, t: Entity | null) {
 /** The Spout's scalding jet hits every foe on the ground along three tiles of line through its target. */
 export function spout(u: Unit, t: Entity, basic: number, piercing: number) {
   const g = u.game;
-  t.damage(rollDamage(basic, piercing, g.armorOf(t)), u);
+  t.damage(g.combat.roll(u, t, basic, piercing), u);
   const dx = t.pos.x - u.pos.x,
     dz = t.pos.z - u.pos.z;
   const d = dhypot(dx, dz) || 1;
@@ -204,7 +204,7 @@ export function spout(u: Unit, t: Entity, basic: number, piercing: number) {
       rz = e.pos.z - u.pos.z;
     const along = rx * ux + rz * uz;
     if (along < a || along > b || Math.abs(rx * uz - rz * ux) > TILE * 0.6 + e.radius * 0.5) continue;
-    e.damage(rollDamage(basic, piercing, g.armorOf(e)), u);
+    e.damage(g.combat.roll(u, e, basic, piercing), u);
   }
   if (g.isVisible(u) || g.isVisible(t)) {
     for (let s = 0.3; s <= 1; s += 0.35) {
