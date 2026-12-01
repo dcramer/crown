@@ -41,7 +41,7 @@ export class AI {
     readonly player: Player,
     private diff: Diff,
   ) {
-    this.waveT = diff === 'easy' ? 420 : diff === 'hard' ? 230 : 300;
+    this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
   }
 
   onTrained(u: Unit) {
@@ -644,7 +644,7 @@ export class AI {
       if (b) sp.command({ type: 'attack', target: b });
     }
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
-    const base = this.diff === 'easy' ? 240 : this.diff === 'hard' ? 110 : 150;
+    const base = this.diff === 'easy' ? 200 : this.diff === 'hard' ? 90 : 120;
     this.waveT = Math.max(80, base - this.wave * 8);
   }
 

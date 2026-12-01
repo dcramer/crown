@@ -176,14 +176,15 @@ export interface SpellDef {
   radius?: number;
 }
 
-const T = 1; // time scale knob
+// time scale knob: Red Alert pacing wants quick production (20-35 minute games)
+const T = 0.75;
 
 export const UNITS: Record<UnitKey, UnitDef> = {
   worker: { key: 'worker', domain: 'land', hp: 30, armor: 0, basic: 3, piercing: 2, range: 1, sight: 4, speed: 1.45, cooldown: 1.2, cost: C(400), time: 16 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, worker: true },
-  melee: { key: 'melee', domain: 'land', hp: 60, armor: 2, basic: 6, piercing: 3, range: 1, sight: 4, speed: 1.45, cooldown: 1.0, cost: C(600), time: 20 * T, food: 1, producer: 'barracks', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.45 },
-  ranged: { key: 'ranged', domain: 'land', hp: 40, armor: 0, basic: 3, piercing: 6, range: 4, sight: 5, speed: 1.45, cooldown: 1.25, cost: C(500, 50), time: 21 * T, food: 1, producer: 'barracks', requires: ['mill'], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
-  cavalry: { key: 'cavalry', domain: 'land', hp: 90, armor: 4, basic: 8, piercing: 4, range: 1, sight: 4, speed: 2.1, cooldown: 1.0, cost: C(800, 100, 40), time: 28 * T, food: 1, producer: 'barracks', requires: ['stables'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65 },
-  siege: { key: 'siege', domain: 'land', hp: 110, armor: 0, basic: 80, piercing: 0, range: 8, minRange: 1, sight: 9, speed: 0.75, cooldown: 4.5, cost: C(900, 300, 60), time: 38 * T, food: 1, producer: 'barracks', requires: ['smith'], projectile: 'boulder', splash: 1.2, hitsAir: false, hitsGround: true, radius: 0.9 },
+  melee: { key: 'melee', domain: 'land', hp: 60, armor: 2, basic: 6, piercing: 3, range: 1, sight: 4, speed: 1.45, cooldown: 1.0, cost: C(450), time: 20 * T, food: 1, producer: 'barracks', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.45 },
+  ranged: { key: 'ranged', domain: 'land', hp: 40, armor: 0, basic: 3, piercing: 6, range: 4, sight: 5, speed: 1.45, cooldown: 1.25, cost: C(375, 50), time: 21 * T, food: 1, producer: 'barracks', requires: ['mill'], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
+  cavalry: { key: 'cavalry', domain: 'land', hp: 90, armor: 4, basic: 8, piercing: 4, range: 1, sight: 4, speed: 2.1, cooldown: 1.0, cost: C(600, 100, 40), time: 28 * T, food: 1, producer: 'barracks', requires: ['stables'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65 },
+  siege: { key: 'siege', domain: 'land', hp: 110, armor: 0, basic: 80, piercing: 0, range: 8, minRange: 1, sight: 9, speed: 0.75, cooldown: 4.5, cost: C(700, 300, 60), time: 38 * T, food: 1, producer: 'barracks', requires: ['smith'], projectile: 'boulder', splash: 1.2, hitsAir: false, hitsGround: true, radius: 0.9 },
   caster: { key: 'caster', domain: 'land', hp: 60, armor: 0, basic: 0, piercing: 9, range: 2, sight: 9, speed: 1.3, cooldown: 1.3, cost: C(900, 0, 150), time: 36 * T, food: 1, producer: 'arcane', requires: [], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.42, mana: 255 },
   air: { key: 'air', domain: 'air', hp: 100, armor: 5, basic: 16, piercing: 0, range: 4, sight: 6, speed: 2.3, cooldown: 1.6, cost: C(1800, 0, 250), time: 45 * T, food: 1, producer: 'aviary', requires: [], projectile: 'fire', hitsAir: true, hitsGround: true, radius: 1.3 },
   tanker: { key: 'tanker', domain: 'sea', hp: 90, armor: 10, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.4, cooldown: 1, cost: C(400, 200), time: 20 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.3, tanker: true },
@@ -224,7 +225,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
-  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(900), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 5 }, crew: 4, crewYield: { gold: 3 } },
+  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(700), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 5 }, crew: 4, crewYield: { gold: 3 } },
   leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 0.6 }, crew: 2, crewYield: { oil: 0.4 } },
   leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
   crate: { key: 'crate', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false, pickup: 'crate' },
@@ -233,6 +234,10 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
+
+// Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
+for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
+for (const u of Object.values(UNITS)) u.speed *= 1.15;
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
 BUILDINGS.tower.trains = undefined;
