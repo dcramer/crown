@@ -460,8 +460,9 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       const edge = lit || !src.has(x + 1, y) || !src.has(x, y + 1);
       if (!edge) continue;
       if (dead) {
-        // the fallen keep no team colour at all: a team trace still read as a living man lying down
-        q.px[y * W + x] = 0x1000000 | 0x221a14;
+        // the fallen keep no outline at all: a team trace read as a living man lying down, and an ink
+        // line round the body framed it as a black slab; without it the body sits in the ground
+        q.px[y * W + x] = 0;
         continue;
       }
       if (lit) {
