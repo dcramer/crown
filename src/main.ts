@@ -42,10 +42,15 @@ function menu() {
   const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
   game.rig.zoom = 70;
   let t = 0;
-  // drift slowly over the heart of the vale behind the title
+  // drift slowly over the land around the first seat of power: revealed (fog-of-war static made a
+  // black backdrop) and in the part of the map the terrain paints first
+  game.revealMap(true);
+  const seat = game.players[0].buildings[0];
+  const cx = seat ? seat.cx + 30 : 256,
+    cz = seat ? seat.cz - 10 : 256;
   game.run((dt) => {
     t += dt;
-    game.rig.lookAt(256 + Math.sin(t * 0.03) * 150, 256 + Math.cos(t * 0.021) * 130);
+    game.rig.lookAt(cx + Math.sin(t * 0.03) * 40, cz + Math.cos(t * 0.021) * 30);
   });
   installUiSounds(() => game.sound);
   const unlock = () => {
