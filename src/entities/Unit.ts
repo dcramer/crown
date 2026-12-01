@@ -12,7 +12,8 @@ import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
 import { cleave, lanternSightMul, sunsWatch } from '../core/Lionguard';
-import { dayBlind, nightCloaked, nightFury } from '../core/Tuskborn';
+import { dayBlind, drummed, nightCloaked, nightFury, panic, sweep, tuskerTick } from '../core/Tuskborn';
+import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -132,6 +133,10 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
+  drummedUntil = -1;
+  /** A Great Tusker bolting from fire until this time. */
+  stampedeUntil = -1;
   /** Rimebound chill (Rime.ts): stacks, until when they last, and Frozen solid until. */
   chill = 0;
   chillUntil = -1;
@@ -425,6 +430,7 @@ export class Unit extends Entity {
 
   override damage(amount: number, from: Entity | null) {
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+    if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
   }
 
   protected override onDamaged(from: Entity | null) {
@@ -510,6 +516,7 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.key === 'tusker') tuskerTick(this, dt);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -759,7 +766,7 @@ export class Unit extends Entity {
     const t = this.attackFor;
     // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
     // a foe Captain Nell fought dirty misses its next blow
@@ -774,6 +781,7 @@ export class Unit extends Entity {
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
+      else if (this.key === 'tusker') sweep(this, t, dmg);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
         g.fx.hit(tmp, t.kind === 'building', this.faction);
@@ -1357,6 +1365,8 @@ export class Unit extends Entity {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== this.def.domain) continue;
+      // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
+      if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       const ox = nx - u.pos.x,
         oz = nz - u.pos.z;
       const d = dhypot(ox, oz);

@@ -7,7 +7,9 @@ import { NEUTRAL, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
-import { TILE } from '../world/GameMap';
+import { N, TILE } from '../world/GameMap';
+import { srand } from './rng';
+import { dcos, dhypot, dsin } from './dmath';
 
 /** How close a foe must come to see a Tuskborn in the dark (tiles). */
 export const NIGHT_SPOTTED = 4;
@@ -89,3 +91,60 @@ export function stormStrike(b: Building, t: Entity): boolean {
   if (g.isVisible(t)) g.sound.play('zap', t.pos);
   return true;
 }
+
+// ---------------------------------------------------------------------------
+// The Great Tusker
+
+/** Self-repair below half health once left alone; the drum's reach and lift; the trample. */
+export const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
+const trampled = new WeakMap<Unit, number>();
+
+/** Every tick a Great Tusker mends, drums and tramples. */
+export function tuskerTick(u: Unit, dt: number) {
+  if (u.dead) return;
+  const g = u.game;
+  // like the old war machines: left alone below half, it patches itself back up to half
+  if (u.hp < u.maxHp * TUSKER.mendBelow && g.time - u.lastHitTime > TUSKER.mendAfter) u.hp = Math.min(u.maxHp * TUSKER.mendBelow, u.hp + TUSKER.mend * dt);
+  // the howdah's drum, twice a second
+  if (Math.floor(g.time * 2) !== Math.floor((g.time - dt) * 2))
+    for (const e of g.spatial.near(u.pos.x, u.pos.z, TUSKER.drum * TILE)) {
+      if (e.kind === 'unit' && !e.dead && g.allied(e.team, u.team) && e.distTo(u.pos.x, u.pos.z) <= TUSKER.drum * TILE) (e as Unit).drummedUntil = g.time + 0.6;
+    }
+  // it walks through foot soldiers, not round them; in a stampede it doesn't care whose
+  const wild = g.time < u.stampedeUntil;
+  if (!u.moving && !wild) return;
+  // (foot soldiers keep twice their combined radii from it, so that is how close it comes)
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius * 2 + 2)) {
+    if (e === u || e.dead || e.kind !== 'unit') continue;
+    const v = e as Unit;
+    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.5 || v.key === 'critter') continue;
+    if (!wild && (g.allied(v.team, u.team) || (v.team === NEUTRAL && !g.isMonster(v)))) continue;
+    if (dhypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) > (u.radius + v.radius) * 2 + 0.2 || (trampled.get(v) ?? -1) > g.time) continue;
+    trampled.set(v, g.time + 1);
+    v.damage(TUSKER.trample, u);
+  }
+}
+
+/** Fire panics it: it bolts in a direction of its own choosing for a few seconds, trampling friend and foe. */
+export function panic(u: Unit) {
+  const g = u.game;
+  if (g.time < u.stampedeUntil) return;
+  u.stampedeUntil = g.time + TUSKER.stampede;
+  const a = srand() * Math.PI * 2;
+  const lim = N * TILE - 4;
+  u.command({ type: 'move', x: Math.min(lim, Math.max(4, u.pos.x + dsin(a) * 12)), z: Math.min(lim, Math.max(4, u.pos.z + dcos(a) * 12)) });
+}
+
+/** Its tusks sweep: every foe on the ground within a tile of its target takes the blow too. */
+export function sweep(u: Unit, t: Entity, dmg: number) {
+  const g = u.game;
+  for (const e of g.spatial.query(t.pos.x, t.pos.z, TILE + 2)) {
+    if (e === t || e.dead || e.kind !== 'unit' || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e))) continue;
+    const v = e as Unit;
+    if (v.domain !== 'land' || v.hidden || v.distTo(t.pos.x, t.pos.z) > TILE) continue;
+    v.damage(dmg, u);
+  }
+}
+
+/** Allies near a Great Tusker strike harder. */
+export const drummed = (u: Unit) => (u.drummedUntil > u.game.time ? TUSKER.drumLift : 1);

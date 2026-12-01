@@ -1,6 +1,7 @@
 /**
  * The Lionguard's and the Tuskborn's champions in the computer's hands (docs/factions): raise the Lion Knight
- * or the Old Tusk once the keep stands (a fallen one waits four minutes), and use their gifts in a fight.
+ * or the Old Tusk once the keep stands (a fallen one waits four minutes), and use their gifts in a fight;
+ * the Tuskborn raise a Great Tusker once the Citadel stands.
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
@@ -41,6 +42,9 @@ export class ChampionPlan {
 
   raise() {
     const p = this.player;
+    // the Great Tusker once the Citadel stands and the stores can carry it
+    if (p.faction === 'horn' && p.has('castle') && p.gold >= 3000 && p.oil >= 450 && !p.units.some((u) => !u.dead && u.key === 'tusker'))
+      p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('tusker') && b.queue.length === 0)?.enqueue('unit', 'tusker');
     if (!this.due() || p.gold < 900 || p.oil < 100) return;
     p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes(this.key) && b.queue.length === 0)?.enqueue('unit', this.key);
   }

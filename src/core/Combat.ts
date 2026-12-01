@@ -11,6 +11,7 @@ import { awaken, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { BREACH, breachTarget } from './Lionguard';
 import { bloodDrum } from './Tuskborn';
+import { burning } from './fire';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -104,7 +105,7 @@ export class Combat {
         g.fx.breath(from, tmp);
         g.sound.play('fire', attacker.pos);
       }
-      target.damage(damage(target), attacker);
+      burning(() => target.damage(damage(target), attacker));
       return;
     }
     const end = target.aimPoint(new THREE.Vector3(), srand);
@@ -160,7 +161,7 @@ export class Combat {
         last.onImpact = (pt) => {
           g.fx.explosion(pt, 1.4, caster.faction);
           g.sound.play('boom', pt);
-          this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null);
+          burning(() => this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null));
         };
         break;
       }
