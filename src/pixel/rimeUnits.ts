@@ -342,7 +342,8 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const gape = swing < 0 ? 0 : swing === 0 ? 1 : swing === 1 ? 3 : 2;
+  // (the maw held open even at rest: a slit of a mouth left a grey slab on legs, a beast or a table)
+  const gape = swing < 0 ? 2 : swing === 0 ? 3 : swing === 1 ? 5 : 4;
   const lunge = swing === 2 ? 2 : 0;
   const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
   const by = 19 + bob;
