@@ -12,6 +12,9 @@ import WORLD from '../../docs/lore/WORLD.md?raw';
 import LIONGUARD from '../../docs/lore/LIONGUARD.md?raw';
 import TUSKBORN from '../../docs/lore/TUSKBORN.md?raw';
 import THORNWILD from '../../docs/lore/THORNWILD.md?raw';
+import WELLWROUGHT from '../../docs/lore/WELLWROUGHT.md?raw';
+import RIMEBOUND from '../../docs/lore/RIMEBOUND.md?raw';
+import FREE_COMPANIES from '../../docs/lore/FREE-COMPANIES.md?raw';
 
 /** Whose row a flavour line is: a people's, or everyone's (the wilds, the Vale's sites). */
 export type LoreOwner = Faction | 'any';
@@ -61,7 +64,7 @@ interface NamesData {
   places: { place: string; name: string; flavour: string }[];
 }
 
-const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, any: {} });
+const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, well: {}, rime: {}, coin: {}, any: {} });
 
 function parseNames(md: string): NamesData {
   const out: NamesData = { unit: empty(), building: empty(), research: {}, places: [] };
@@ -212,11 +215,12 @@ export function worldSections(): LoreSection[] {
   return out;
 }
 
-const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD };
+// the newer peoples have no lore file yet: their page is empty until one lands
+const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD, well: WELLWROUGHT, rime: RIMEBOUND, coin: FREE_COMPANIES };
 
 /** A people's file as one page: its motto, then who they are, what they believe and want, and their notables. */
 export function peopleLore(f: Faction): { motto: string; html: string } {
-  const md = PEOPLE[f];
+  const md = PEOPLE[f] ?? '';
   const motto = /^>\s*(.*(?:\n>.*)*)/m.exec(md)?.[1].replace(/\n>\s*/g, ' ') ?? '';
   const keep = /who they are|believe|want from|wage war|heroes|secret/i;
   const html = sections(md, 2)

@@ -5,7 +5,7 @@
  * It's a showcase on a throwaway local game, never online, so it may spawn freely.
  */
 import { Game } from '../core/Game';
-import { ALL_FACTIONS, FACTIONS, type Faction, type UnitKey } from '../core/defs';
+import { FACTIONS, type Faction, type UnitKey } from '../core/defs';
 import type { Unit } from '../entities/Unit';
 import { N, TILE, type GameMap } from '../world/GameMap';
 
@@ -44,9 +44,12 @@ function field(map: GameMap) {
   return best;
 }
 
+/** The peoples drawn in their own art so far (the newer three still borrow theirs): the showcase fights with these. */
+const SHOWN: Faction[] = ['crown', 'horn', 'wild'];
+
 export function titleBattle(app: HTMLElement, px: number): TitleBattle {
-  const a = ALL_FACTIONS[Math.floor(Math.random() * ALL_FACTIONS.length)];
-  const others = ALL_FACTIONS.filter((f) => f !== a);
+  const a = SHOWN[Math.floor(Math.random() * SHOWN.length)];
+  const others = SHOWN.filter((f) => f !== a);
   const b = others[Math.floor(Math.random() * others.length)];
   const game = new Game(app, { faction: a, enemyFaction: b, difficulty: 'normal', spectate: true });
   game.revealMap(true);

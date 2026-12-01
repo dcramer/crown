@@ -1743,6 +1743,16 @@ canvas.cur-build {
 }
 .lobby .lobby-panel {
   min-width: 520px;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+/* rooms of more than four: seats in two columns */
+.lobby .seats.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.lobby .seats.two .seat .facs button {
+  padding: 2px 5px;
 }
 .lobby .sub .code {
   letter-spacing: 0.2em;
@@ -1806,6 +1816,17 @@ canvas.cur-build {
 .lobby .seat .facs button {
   padding: 2px 8px;
 }
+.lobby .seat select {
+  font: inherit;
+  color: var(--gold-hi);
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+  padding: 2px 4px;
+}
+.lobby .seat.closed {
+  opacity: 0.35;
+}
 .lobby .seat .facs button.sel {
   color: var(--gold-hi);
   box-shadow: inset 0 0 0 2px var(--gold-hi);
@@ -1845,6 +1866,20 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   /* a visible brass thumb: a panel cut off mid-sentence must say that it scrolls */
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
+}
+.lobby .map-line {
+  margin: 4px 0 10px;
+  font-size: 0.9em;
+  opacity: 0.85;
+  text-align: left;
+}
+
+/* ==== field manual fit ======================================================== */
+/* wide and tight enough to fit a 1080p screen whole (it ran past the frame mid-sentence) */
+.modal.help .panel {
+  width: min(1280px, 96vw);
+  line-height: 1.28;
+  gap: 6px;
 }
 
 /* ==== front end: main menu, skirmish and multiplayer setup (src/ui/title.ts) ==== */
@@ -2228,18 +2263,18 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-factions {
   display: grid;
-  grid-template-columns: repeat(3, calc(112 * var(--px)));
-  gap: calc(8 * var(--px));
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
+  gap: calc(4 * var(--px));
 }
+/* a people: its banner and short name, a tab in the row */
 .fe-panel .fe-fac {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(8 * var(--px)) calc(6 * var(--px)) calc(8 * var(--px));
-  text-align: center;
-  font-family: 'Alegreya Sans', sans-serif;
-  font-weight: 500;
-  letter-spacing: 0;
+  gap: calc(3 * var(--px));
+  padding: calc(4 * var(--px)) calc(3 * var(--px)) calc(4 * var(--px));
+  font-size: calc(5.5 * var(--px));
   background: rgba(8, 6, 4, 0.75);
   box-shadow:
     0 0 0 var(--px) var(--ink),
@@ -2249,32 +2284,16 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-fac img {
   width: calc(var(--w) * var(--px));
   height: calc(var(--h) * var(--px));
-  filter: brightness(0.72) saturate(0.7);
+  filter: brightness(0.66) saturate(0.6);
   transition: filter 0.15s ease;
+}
+.fe-fac span {
+  color: var(--dim);
 }
 .fe-fac:hover img,
 .fe-fac:focus img,
 .fe-fac.on img {
   filter: none;
-}
-.fe-fac h3 {
-  margin: calc(6 * var(--px)) 0 calc(3 * var(--px));
-  font: 800 calc(8 * var(--px)) / 1.1 'Cinzel', serif;
-  letter-spacing: 0.04em;
-  color: var(--text);
-}
-.fe-fac .motto {
-  margin: 0 0 calc(3 * var(--px));
-  min-height: 1.25em;
-  font-style: italic;
-  color: var(--gold);
-  line-height: 1.25;
-}
-.fe-fac .line {
-  margin: 0;
-  font-size: calc(6.5 * var(--px));
-  line-height: 1.3;
-  color: var(--dim);
 }
 .fe-panel .fe-fac:hover,
 .fe-panel .fe-fac:focus {
@@ -2289,8 +2308,67 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     inset 0 0 0 calc(2 * var(--px)) var(--gold-lo),
     0 0 calc(10 * var(--px)) rgba(224, 200, 144, 0.18);
 }
-.fe-fac.on h3 {
+.fe-fac.on span {
   color: var(--gold-hi);
+}
+/* the chosen people, named under the row */
+.fe-who {
+  min-height: calc(40 * var(--px));
+  margin: calc(8 * var(--px)) 0 calc(2 * var(--px));
+  padding-left: calc(2 * var(--px));
+}
+.fe-who h3 {
+  margin: 0 0 calc(3 * var(--px));
+  font: 800 calc(11 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--gold-hi);
+  text-shadow: 0 var(--px) 0 #000;
+}
+.fe-who .motto {
+  margin: 0 0 calc(2 * var(--px));
+  font-style: italic;
+  color: var(--gold);
+}
+.fe-who .line {
+  margin: 0;
+  color: var(--dim);
+  line-height: 1.3;
+}
+/* the opponent: one choice shown, stepped with ‹ › (or left and right) */
+.fe-spin {
+  flex: 1;
+  display: flex;
+  gap: calc(2 * var(--px));
+}
+.fe-spin [data-v]:not(.on) {
+  display: none;
+}
+.fe-row .fe-spin [data-v] {
+  flex: 1;
+}
+/* always the chosen one, so it wears the plain slot, not the gilt of a picked button */
+.fe-panel .fe-spin [data-v].on {
+  color: var(--gold-hi);
+  background: var(--slot);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset var(--px) var(--px) 0 #4e3e2a,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-panel .fe-spin [data-v].on:focus,
+.fe-panel .fe-spin [data-v].on:hover {
+  background: #3a2c1c;
+  box-shadow:
+    0 0 0 var(--px) var(--gold),
+    inset var(--px) var(--px) 0 #5e4a32,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+}
+.fe-row .fe-spin .prev,
+.fe-row .fe-spin .next {
+  flex: none;
+  width: calc(15 * var(--px));
+  padding: 0;
+  font-size: calc(9 * var(--px));
 }
 .fe-row {
   display: flex;

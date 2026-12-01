@@ -4,7 +4,7 @@
  * all of it at one pixel scale (`--px`), the same scale the live battle behind it is drawn at, so
  * nothing on screen is a sprite blown up past its grid.
  */
-import type { Faction } from '../core/defs';
+import { ALL_FACTIONS, type Faction } from '../core/defs';
 import { Pix } from '../pixel/Pix';
 import { P, TEAM_RAMPS, bayer, grade, shadeOf, type Ramp } from '../pixel/palette';
 
@@ -16,6 +16,12 @@ const HERALDRY: Record<Faction, { field: Ramp; trim: Ramp; charge: Ramp }> = {
   crown: { field: TEAM_RAMPS[0], trim: P.gold, charge: P.gold },
   horn: { field: TEAM_RAMPS[1], trim: ramp('#2a170a', '#46280f', '#6a4318', '#8e6228', '#b08240', '#c9a060'), charge: P.bone },
   wild: { field: ramp('#0c180e', '#142616', '#1e3820', '#2b4c2a', '#3a6034', '#4c7440'), trim: ramp('#3a4030', '#56604a', '#76806a', '#98a088', '#b8bea4', '#d4d8c0'), charge: ramp('#3a4030', '#56604a', '#76806a', '#98a088', '#b8bea4', '#d4d8c0') },
+  // verdigris and pale limestone
+  well: { field: ramp('#0e2622', '#163a34', '#205048', '#2c665c', '#3e8072', '#569a8a'), trim: ramp('#4a463c', '#6a6456', '#8c8676', '#aca594', '#c8c2b0', '#e0dccb'), charge: ramp('#4a463c', '#6a6456', '#8c8676', '#aca594', '#c8c2b0', '#e0dccb') },
+  // pale violet and ice
+  rime: { field: ramp('#1a1828', '#262338', '#36324e', '#4a4568', '#615c84', '#7e7aa2'), trim: ramp('#3a4a58', '#5a7080', '#7a96a8', '#a0bccc', '#c8dee8', '#e6f2f8'), charge: ramp('#3a4a58', '#5a7080', '#7a96a8', '#a0bccc', '#c8dee8', '#e6f2f8') },
+  // ochre and leather
+  coin: { field: ramp('#2e1c08', '#4a2e0e', '#6a4414', '#8a5c1e', '#a8762c', '#c0903e'), trim: P.leather, charge: P.gold },
 };
 
 /** A canvas of the art through the game's colour grade, so it sits with the battle behind it. */
@@ -64,11 +70,17 @@ function stroke(p: Pix, a: [number, number], ctl: [number, number], b: [number, 
 }
 
 export const BANNER = { w: 52, h: 92 };
+const hash = (x: number, y: number) => {
+  const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 /**
  * A people's war banner on its crossbar: the Lionguard's dagged silk with the crowned lion, the
  * Tuskborn's torn hide with the bound tusks of the Red Mother, the Thornwild's leaf-cut weave with
- * the Gloaming Hart.
+ * the Gloaming Hart, the Wellwrought's weighted cloth with a well-head and its conduits, the
+ * Rimebound's icicle-hemmed pall with the frost star, the Free Companies' swallowtail with Orm's
+ * tallied coin.
  */
 export function banner(f: Faction): Pix {
   const { w: W, h: H } = BANNER;
@@ -94,6 +106,18 @@ export function banner(f: Faction): Pix {
         const tear = (x === 19 || x === 20 ? 10 : 0) + (x === 33 ? 7 : 0) + (x === 34 ? 4 : 0);
         const edge = y > 14 ? Math.round(Math.sin(y * 0.9) * 0.7) : 0;
         inside = x >= l - 1 + edge && x < r + 1 - edge && y < 80 + n - tear;
+      } else if (f === 'well') {
+        // a stiff engineered cloth, square at the hem (a bronze weight-bar is hung there below)
+        inside = x >= l && x < r && y < 78;
+      } else if (f === 'rime') {
+        // a pall hemmed in icicles of uneven length
+        const seg = Math.floor((x - l) / 4),
+          off = (x - l) % 4;
+        const len = [12, 5, 9, 3, 15, 7, 11, 4, 9][seg] ?? 6;
+        inside = x >= l && x < r && y < 66 + len * (1 - Math.abs(off - 1.5) / 2);
+      } else if (f === 'coin') {
+        // a company's swallowtail: a V cut up into the hem
+        inside = x >= l && x < r && y < 64 + 20 * Math.min(1, Math.abs(x + 0.5 - cx) / ((r - l) / 2));
       } else {
         // a leaf: straight shoulders, a long curved taper to a tip, the edge notched
         const hw = y < 46 ? 18 : 18 * Math.sqrt(Math.max(0, 1 - ((y - 46) / 42) ** 2));
@@ -111,14 +135,20 @@ export function banner(f: Faction): Pix {
     for (let x = 0; x < W; x++) {
       if (!cloth.has(x, y)) continue;
       const fold = Math.sin((x - l) * 0.52 + 0.6) * 0.16 + Math.sin((x - l) * 0.21) * 0.07;
-      let v = (f === 'wild' ? 0.62 : f === 'horn' ? 0.36 : 0.4) + fold - Math.max(0, (y - 60) / 120) - (y < top + 3 ? 0.18 : 0);
+      let v = ({ wild: 0.62, horn: 0.36, crown: 0.4, well: 0.44, rime: 0.5, coin: 0.42 } as Record<Faction, number>)[f] + fold - Math.max(0, (y - 60) / 120) - (y < top + 3 ? 0.18 : 0);
       if (f === 'horn') v += (Math.sin(x * 3.1 + y * 1.3) * Math.sin(y * 0.7)) * 0.08; // scraped hide
       if (f === 'wild') v += ((x * 7 + y * 3) % 5 === 0 ? -0.08 : 0) + ((y & 3) === 0 ? -0.06 : 0); // woven rush
       const d = edgeDist(x, y);
       let c = shadeOf(field, v, bayer(x, y));
-      if (f === 'crown') {
+      if (f === 'crown' || f === 'well') {
         if (d <= 2) c = shadeOf(trim, 0.5 + fold * 1.4 + (d === 1 ? 0.12 : 0), bayer(x, y));
         else if (d === 3) c = field[0];
+      } else if (f === 'rime') {
+        if (d === 1) c = trim[4];
+        else if (d === 2 && hash(x, y) < 0.4) c = trim[2]; // rime creeping in from the edge
+      } else if (f === 'coin') {
+        if (d === 1) c = trim[1];
+        else if (d === 2 && (x + y) % 2 === 0) c = trim[3]; // stitching
       } else if (f === 'horn') {
         if (d === 1) c = field[0];
         else if (d === 2 && (x + y) % 3 === 0) c = trim[1]; // sinew lacing
@@ -200,6 +230,52 @@ export function banner(f: Faction): Pix {
     m.ellipse(cx, cy + 19, 1.6, 2.6, C1);
     rim(p, m, P.ink);
     emboss(p, m, (cls, lt, x, y) => (cls === 3 ? 0x120806 : cls === 4 ? trim[[2, 3, 5][lt * 2]] : cls === 2 ? charge[3] : shadeOf(charge, 0.45 + lt * 0.4, bayer(x, y))));
+  } else if (f === 'well') {
+    const cy = 40;
+    // the proper way to draw a well: a limestone curb, bronze posts and beam, the rope and its bucket
+    m.rect(cx - 11, cy + 3, 22, 11, C1);
+    m.rect(cx - 12, cy + 2, 24, 2, C1);
+    for (const y of [cy + 7, cy + 11]) m.rect(cx - 10, y, 20, 1, C2);
+    for (const [x, y] of [[cx - 4, cy + 4], [cx + 5, cy + 4], [cx, cy + 8], [cx - 7, cy + 8], [cx + 7, cy + 8], [cx - 3, cy + 12], [cx + 3, cy + 12]]) m.rect(x, y, 1, 3, C2);
+    m.rect(cx - 10, cy - 13, 2, 15, C4);
+    m.rect(cx + 8, cy - 13, 2, 15, C4);
+    m.poly([[cx - 14, cy - 13], [cx, cy - 21], [cx + 14, cy - 13], [cx + 12, cy - 11], [cx, cy - 18], [cx - 12, cy - 11]], C4);
+    m.rect(cx - 9, cy - 11, 18, 2, C2);
+    m.rect(cx, cy - 9, 1, 6, C3);
+    m.rect(cx - 2, cy - 3, 5, 4, C4);
+    m.rect(cx - 2, cy - 3, 5, 1, C2);
+    rim(p, m, P.ink);
+    emboss(p, m, (cls, lt, x, y) => (cls === 3 ? 0x0a1416 : cls === 4 ? HERALDRY.horn.trim[[2, 3, 5][lt * 2]] : cls === 2 ? charge[2] : shadeOf(charge, 0.5 + lt * 0.4, 0.5)));
+  } else if (f === 'rime') {
+    const cy = 40;
+    // the frost star: six arms, barbed, round a hollow
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const ux = Math.cos(a),
+        uy = Math.sin(a);
+      stroke(m, [cx + ux * 4, cy + uy * 4], [cx + ux * 9, cy + uy * 9], [cx + ux * 15, cy + uy * 15], 1.3, 0.6, C1);
+      for (const [t, len] of [[8, 4], [12, 3]]) {
+        for (const s2 of [-1, 1]) {
+          const b = a + s2 * 0.9;
+          stroke(m, [cx + ux * t, cy + uy * t], [cx + ux * t + Math.cos(b) * len * 0.5, cy + uy * t + Math.sin(b) * len * 0.5], [cx + ux * t + Math.cos(b) * len, cy + uy * t + Math.sin(b) * len], 0.6, 0.5, C1);
+        }
+      }
+    }
+    m.ellipse(cx, cy, 5.5, 5.5, C1);
+    m.ellipse(cx, cy, 3.5, 3.5, C3);
+    rim(p, m, field[0]);
+    emboss(p, m, (cls, lt) => (cls === 3 ? 0x07060c : charge[[2, 4, 5][lt * 2]]));
+  } else if (f === 'coin') {
+    const cy = 38;
+    // Orm's coin, with a tally cut across it
+    m.ellipse(cx, cy, 13, 13, C2);
+    m.ellipse(cx, cy, 11, 11, C1);
+    for (let a = 0; a < 24; a += 2) m.set(cx + Math.cos((a / 24) * Math.PI * 2) * 12.6, cy + Math.sin((a / 24) * Math.PI * 2) * 12.6, C3); // milled edge
+    for (const dx of [-6, -2, 2, 6]) m.rect(cx + dx - 0.5, cy - 7, 1, 14, C3);
+    m.line(cx - 9, cy + 5, cx + 9, cy - 5, C3);
+    m.line(cx - 9, cy + 6, cx + 9, cy - 4, C3);
+    rim(p, m, P.ink);
+    emboss(p, m, (cls, lt, x, y) => (cls === 3 ? P.gold[1] : cls === 2 ? P.gold[[2, 3, 4][lt * 2]] : shadeOf(P.gold, 0.5 + lt * 0.35, bayer(x, y))));
   } else {
     const cy = 40;
     // the hour between: a pale ring of dusk behind the hart
@@ -266,6 +342,27 @@ export function banner(f: Faction): Pix {
       p.set(x, 22, P.bone[6]);
       p.ellipse(x, 14, 1, 1, P.red[3]);
     }
+  } else if (f === 'well') {
+    // bronze caps on the bar, and a bronze weight-bar with three plumb-weights at the hem
+    for (const x of [2, W - 3]) p.rect(x - 1, 3, 3, 6, HERALDRY.horn.trim[4]);
+    for (let x = l - 1; x <= r; x++) {
+      p.set(x, 78, HERALDRY.horn.trim[4]);
+      p.set(x, 79, HERALDRY.horn.trim[2]);
+    }
+    for (const x of [l + 3, cx - 0.5, r - 4]) {
+      p.set(x, 80, HERALDRY.horn.trim[1]);
+      p.rect(x - 1, 81, 3, 3, HERALDRY.horn.trim[3]);
+      p.set(x - 1, 81, HERALDRY.horn.trim[5]);
+    }
+  } else if (f === 'rime') {
+    // the bar rimed white
+    for (let x = 2; x < W - 2; x++) if (hash(x, 3) < 0.6) p.set(x, 4, HERALDRY.rime.trim[5]);
+    for (const x of [2, W - 3]) p.poly([[x - 2, 4], [x + 2, 4], [x, 12]], HERALDRY.rime.trim[3]);
+  } else if (f === 'coin') {
+    // iron finials, and the company's tally-cord tied off at one end
+    for (const x of [2, W - 3]) p.ellipse(x, 5.5, 2.2, 2.2, P.iron[4]);
+    for (let y = 8; y < 30; y++) p.set(W - 4 + (y % 6 < 3 ? 0 : 1), y, P.leather[3]);
+    for (const y of [14, 20, 26]) p.rect(W - 5, y, 3, 1, P.gold[4]);
   } else {
     // a living branch: knots, a twig and leaves at each end, a vine trailing down the cloth
     for (const [x, s] of [[2, -1], [W - 3, 1]] as [number, number][]) {
@@ -326,9 +423,7 @@ export function crest(): Pix {
     p.set(x - 2, 23, P.ink);
     p.set(x + 2, 23, P.ink);
   };
-  gem(12, TEAM_RAMPS[0]);
-  gem(cx, TEAM_RAMPS[1]);
-  gem(32, HERALDRY.wild.field.map((c, i) => HERALDRY.wild.field[Math.min(5, i + 1)] ?? c));
+  ALL_FACTIONS.forEach((f, i) => gem(10 + i * 5, f === 'crown' ? TEAM_RAMPS[0] : f === 'horn' ? TEAM_RAMPS[1] : HERALDRY[f].field.map((_, k, r) => r[Math.min(5, k + 1)])));
   return p;
 }
 

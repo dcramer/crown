@@ -40,6 +40,9 @@ const PLAY: Record<Faction, string> = {
   crown: 'Knights, longbowmen and magi. Builds in stone; strongest by day.',
   horn: 'Marauders, tusk riders and hexers. Raids at dusk, fights in the dark.',
   wild: 'Briarkin, elk riders and druids. Grows its halls; strikes at dusk.',
+  well: 'Pier guards, striders and the Undrunk. Stone-hard keepers of the wells.',
+  rime: 'Frostbitten, barrow hounds and whitesingers. Patient; the ground freezes where they stand.',
+  coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
 };
 
 const ENTRIES: { m: string; label: string; hint: string; minor?: boolean }[] = [
@@ -60,8 +63,9 @@ function flip(p: Pix, fx: boolean, fy: boolean) {
   return q;
 }
 /** The art, drawn once per page. */
-let art: { vars: string; banners: Record<Faction, string>; crest: string; rule: string } | null = null;
-function getArt() {
+type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
+let art: Art | null = null;
+function getArt(): Art {
   if (art) return art;
   const c = corner();
   const vars = [
@@ -73,7 +77,8 @@ function getArt() {
   ]
     .map(([k, p]) => `${k}:url(${url(p as Pix)})`)
     .join(';');
-  art = { vars, banners: { crown: url(banner('crown')), horn: url(banner('horn')), wild: url(banner('wild')) }, crest: url(crest()), rule: url(rule()) };
+  const banners = Object.fromEntries(ALL_FACTIONS.map((f) => [f, url(banner(f))])) as Record<Faction, string>;
+  art = { vars, banners, crest: url(crest()), rule: url(rule()) };
   return art;
 }
 
@@ -179,9 +184,9 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   const actions: Record<string, () => void> = {
     skirmish: () => openSkirmish(),
     multiplayer: () => openMp(),
-    // the guide teaches the village game, which the Thornwild don't play: they learn it as the Lionguard
+    // the guide is written for the Lionguard and the Tuskborn: the other peoples learn it as the Lionguard
     tutorial: () => {
-      const f: Faction = choice.f === 'wild' ? 'crown' : choice.f;
+      const f: Faction = choice.f === 'horn' ? 'horn' : 'crown';
       hooks.play({ faction: f, enemyFaction: f === 'crown' ? 'horn' : 'crown', difficulty: 'easy', spectate: false, tutorial: true });
     },
     watch: () => hooks.play(battle(choice, true)),
@@ -225,18 +230,34 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       b.setAttribute('aria-checked', String(onNow));
     });
     drawVale(mapCanvas, mapBase, game, choice);
+    $('.fe-who h3').textContent = FACTIONS[choice.f].name;
+    $('.fe-who .motto').textContent = mottos[choice.f] ?? '';
+    $('.fe-who .line').textContent = PLAY[choice.f];
     $('.fe-map .you').textContent = 'You';
-    $('.fe-map .foe').textContent = choice.e === 'any' ? 'Foe (random)' : FACTIONS[choice.e].short;
+    $('.fe-map .foe').textContent = choice.e === 'any' ? 'Foe' : FACTIONS[choice.e].short;
     save();
   };
   const pick = (row: HTMLElement, b: HTMLElement) => {
     (choice as unknown as Record<string, string>)[row.dataset.row!] = b.dataset.v!;
     sync();
   };
+  /** The next or previous choice in a row (the opponent's ‹ › selector). */
+  const step = (row: HTMLElement, d: number) => {
+    const items = [...row.querySelectorAll<HTMLElement>('[data-v]')];
+    const next = items[(items.findIndex((b) => b.classList.contains('on')) + d + items.length) % items.length];
+    pick(row, next);
+    return next;
+  };
   sk.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-v]');
-    const row = b?.closest<HTMLElement>('[data-row]');
-    if (b && row) pick(row, b);
+    const t = e.target as Element;
+    const row = t.closest<HTMLElement>('[data-row]');
+    const b = t.closest<HTMLElement>('[data-v], .prev, .next');
+    if (!row || !b) return;
+    // the selector's arrows step it; so does a click on the choice it shows
+    const keep = document.activeElement;
+    if (!b.dataset.v || row.dataset.row === 'e') step(row, b.classList.contains('prev') ? -1 : 1);
+    else pick(row, b);
+    if (row.dataset.row === 'e' && keep instanceof HTMLElement && keep.closest('.fe-spin')) row.querySelector<HTMLElement>('.on')!.focus();
   });
   const begin = () => hooks.play(battle(choice, false));
   $('.fe-sk .go').onclick = begin;
@@ -249,12 +270,8 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     const acts = [$('.fe-sk .back'), $('.fe-sk .go')];
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const d = e.key === 'ArrowRight' ? 1 : -1;
-      if (row) {
-        const items = [...row.querySelectorAll<HTMLElement>('[data-v]')];
-        const next = items[(items.indexOf(at!) + d + items.length) % items.length];
-        pick(row, next);
-        next.focus();
-      } else acts[(acts.indexOf(at!) + d + 2) % 2]?.focus();
+      if (row) step(row, d).focus();
+      else acts[(acts.indexOf(at!) + d + 2) % 2]?.focus();
       return true;
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -274,12 +291,10 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     backSk = view('skirmish', sk, skKey, sk.querySelector<HTMLElement>('.fe-factions .on'));
   };
   // each people's motto, from its lore file
+  const mottos: Partial<Record<Faction, string>> = {};
   void import('./lore').then((m) => {
-    for (const f of ALL_FACTIONS) {
-      const motto = /<i>(.*?)<\/i>/.exec(m.peopleLore(f).motto)?.[1];
-      const t = sk.querySelector(`[data-v="${f}"] .motto`);
-      if (motto && t) t.textContent = motto;
-    }
+    for (const f of ALL_FACTIONS) mottos[f] = /<i>(.*?)<\/i>/.exec(m.peopleLore(f).motto)?.[1];
+    if (!life.signal.aborted) sync();
   });
 
   // ---- multiplayer
@@ -309,7 +324,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   };
 }
 
-function skirmishHtml(A: NonNullable<typeof art>) {
+function skirmishHtml(A: Art) {
   const opt = (v: string, label: string) => `<button data-v="${v}" role="radio">${label}</button>`;
   return `<section class="fe-sk fe-view" aria-label="Skirmish">
     <div class="fe-panel">
@@ -317,14 +332,10 @@ function skirmishHtml(A: NonNullable<typeof art>) {
       <div class="fe-body">
         <div class="fe-left">
           <div class="fe-factions" data-row="f" role="radiogroup" aria-label="Your people">
-            ${ALL_FACTIONS.map(
-              (f) => `<button class="fe-fac" data-v="${f}" role="radio">
-                <img src="${A.banners[f]}" alt="" style="--w:${BANNER.w};--h:${BANNER.h}"/>
-                <h3>${FACTIONS[f].name}</h3><p class="motto"></p><p class="line">${PLAY[f]}</p>
-              </button>`,
-            ).join('')}
+            ${ALL_FACTIONS.map((f) => `<button class="fe-fac" data-v="${f}" role="radio" aria-label="${FACTIONS[f].name}"><img src="${A.banners[f]}" alt="" style="--w:${BANNER.w};--h:${BANNER.h}"/><span>${FACTIONS[f].short}</span></button>`).join('')}
           </div>
-          <div class="fe-row" data-row="e" role="radiogroup" aria-label="Against"><span class="lbl">Against</span>${opt('any', 'Random')}${ALL_FACTIONS.map((f) => opt(f, FACTIONS[f].short)).join('')}</div>
+          <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p></div>
+          <div class="fe-row" data-row="e" role="radiogroup" aria-label="Against"><span class="lbl">Against</span><div class="fe-spin"><button class="prev" aria-label="Previous" tabindex="-1">‹</button>${opt('any', 'Any other people')}${ALL_FACTIONS.map((f) => opt(f, FACTIONS[f].name)).join('')}<button class="next" aria-label="Next" tabindex="-1">›</button></div></div>
           <div class="fe-row" data-row="d" role="radiogroup" aria-label="Difficulty"><span class="lbl">Difficulty</span>${opt('easy', 'Easy')}${opt('normal', 'Normal')}${opt('hard', 'Hard')}</div>
         </div>
         <div class="fe-right">

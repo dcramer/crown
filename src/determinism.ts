@@ -7,9 +7,12 @@
  *    recorded with its frame. A second game on the same seed is then driven by the log alone, as the
  *    *other* player (localTeam 1), the way the other machine in a networked match is. Any difference
  *    means the sim is not a function of (seed, commands).
- *    The same again with four sides on the ring map (src/world/realm.ts), replayed as side 2.
+ *    The same again with four sides on the ring map (src/world/realm.ts), replayed as side 2, and two
+ *    against two there (alliances), replayed as side 3.
  *    And a staged fight where hiding matters (Thornwild in a wood, soldiers marching in), played once as
  *    each side: detection asked about by render code must never change what the sim decides.
+ *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
+ *    foe), played once as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
  * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
@@ -20,7 +23,7 @@
  */
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
-import { moveCmd, type Stamped } from './core/Commands';
+import { moveCmd, orderCmd, type Stamped } from './core/Commands';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
@@ -113,6 +116,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const byFrame4 = new Map<number, Stamped[]>();
   for (const s of rec4.log) byFrame4.get(s.f)?.push(s) ?? byFrame4.set(s.f, [s]);
   const rep4 = await play(host, { ...four, localTeam: 2 }, frames, (g) => byFrame4.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('four sides: replaying'));
+  // 1b': two against two on the ring: allies share sight, leave each other alone and take villages together
+  const twos: GameOptions = { ...online, sides: ['crown', 'wild', 'horn', 'wild'], alliances: [0, 1, 0, 1] };
+  const botsT = [0, 1, 2, 3].map((t) => new ScriptBot(t as Team, seed + 1));
+  const recT = await play(host, twos, frames, (g) => botsT.forEach((b) => b.update(g, (c) => g.apply(b.team, c))), true, say('two against two: recording'));
+  const byFrameT = new Map<number, Stamped[]>();
+  for (const s of recT.log) byFrameT.get(s.f)?.push(s) ?? byFrameT.set(s.f, [s]);
+  const repT = await play(host, { ...twos, localTeam: 3 }, frames, (g) => byFrameT.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('two against two: replaying'));
   // 1c: a staged fight where hiding matters: Thornwild archers and Briarkin wait in a wood, Lionguard soldiers
   // march in. Both runs stage it alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
@@ -142,6 +152,37 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const fight = Math.min(frames, 2 * 3600);
   const amb0 = await play(host, online, fight, charge, false, say('ambush: as side 0'), ambush);
   const amb1 = await play(host, { ...online, localTeam: 1 }, fight, charge, false, say('ambush: as side 1'), ambush);
+  // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
+  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops and a tallyman
+  // prices a foe
+  const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
+  const muster = (g: Game) => {
+    const h = g.players[0].buildings[0];
+    for (let i = 0; i < 10; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'coin', h.cx + 12 + (i % 5) * 1.5, h.cz + Math.floor(i / 5) * 1.5);
+    g.spawnUnit('caster', 0, 'coin', h.cx + 10, h.cz + 4).mana = 200;
+    for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'melee' : 'ranged', 1, 'crown', h.cx + 26 + (i % 4) * 1.5, h.cz + Math.floor(i / 4) * 1.5);
+  };
+  const contract = (g: Game) => {
+    const p = g.players[0];
+    const soldiers = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'caster' && u.key !== 'camp');
+    const foe = g.players[1].units.find((u) => !u.dead && !u.isWorker);
+    const hall = p.buildings.find((b) => b.key === 'hall');
+    const worker = p.units.find((u) => !u.dead && u.isWorker);
+    const tally = p.units.find((u) => !u.dead && u.key === 'caster');
+    if (g.frameNo === 30 && foe) g.apply(0, moveCmd(soldiers, foe.pos.x, foe.pos.z, 'attackMove'));
+    if (g.frameNo === 40 && tally && foe) g.apply(0, orderCmd([tally], { type: 'cast', spell: 'appraise', target: foe }));
+    if (g.frameNo === 50 && worker && foe) g.apply(0, orderCmd([worker], { type: 'cast', spell: 'caltrops', x: foe.pos.x, z: foe.pos.z }));
+    if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
+    if (g.frameNo === 600) {
+      const w = p.units.find((u) => !u.dead && u.key === 'camp');
+      if (!w) return;
+      const cx = Math.floor(w.pos.x / 2),
+        cz = Math.floor(w.pos.z / 2);
+      for (let r = 6; r < 20; r++) for (let dz = -r; dz <= r; dz += 2) for (const dx of [-r, r]) if (g.canPlace(0, 'hall', cx + dx, cz + dz, w)) return void g.apply(0, { k: 'unpack', u: [w.id], tx: cx + dx, tz: cz + dz });
+    }
+  };
+  const co0 = await play(host, company, fight, contract, false, say('companies: as side 0'), muster);
+  const co1 = await play(host, { ...company, localTeam: 1 }, fight, contract, false, say('companies: as side 1'), muster);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -153,7 +194,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

@@ -94,7 +94,7 @@ export function entangle(g: Game, caster: Unit, x: number, z: number, r: number)
   tmp.set(x, 0.4, z);
   if (g.fog.isVisible(x, z) || caster.team === g.localTeam) g.fx.magicBurst(tmp, GREEN, 26);
   for (const e of g.spatial.query(x, z, r + 2)) {
-    if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.domain !== 'land' || e.key === 'critter') continue;
+    if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, caster.team) || e.domain !== 'land' || e.key === 'critter') continue;
     if (dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
     root(e, 4);
     e.damage(10, caster);

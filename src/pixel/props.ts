@@ -242,7 +242,7 @@ const EMBER = 0x3a1c10;
 function debris(p: Pix, ox: number, t: number, n = 9) {
   for (let i = 0; i < n; i++) {
     const a = hash2(i, 1, 77) * Math.PI * 2;
-    const d = 6 + t * (8 + hash2(i, 2, 77) * 6);
+    const d = 4 + t * (5 + hash2(i, 2, 77) * 4);
     const x = Math.round(ox + 16 + Math.cos(a) * d),
       y = Math.round(16 + Math.sin(a) * d * 0.85 + t * t * 3);
     // only outside the fire: black specks inside the fireball read as holes punched in it
@@ -256,33 +256,35 @@ function debris(p: Pix, ox: number, t: number, n = 9) {
 /** Five 32×32 frames of a blast: flash, fireball, peak with a smoke ring, burn-out, drifting smoke. */
 
 export function explosionStrip(): Pix {
+  // the blast fills about 20 of its 32 px: shown 1:1 it is a man and a half across, so a fight stays readable
+  const K = 0.62;
   const out = new Pix(160, 32);
   const fire = (u: number) => (u < 0.22 ? WHITE : u < 0.42 ? F0 : u < 0.62 ? F1 : u < 0.82 ? F2 : F3);
   const smoke = (u: number, x: number, y: number) => (u < 0.55 ? G3 : hash2(x >> 1, y >> 1, 5) < 0.25 ? G3 : G4);
   const frames: ((p: Pix, ox: number) => void)[] = [
     // 0: white-hot flash
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 17, 6, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)), EMBER);
-      for (const [dx, dy] of [[-9, 0], [9, 0], [0, -8], [0, 9]]) p.set(ox + 16 + dx, 17 + dy, F0);
+      layer(p, (q) => blob(q, ox + 16, 17, 6 * K, 1, (u) => (u < 0.45 ? WHITE : u < 0.8 ? F0 : F1)), EMBER);
+      for (const [dx, dy] of [[-6, 0], [6, 0], [0, -5], [0, 6]]) p.set(ox + 16 + dx, 17 + dy, F0);
     },
     // 1: the fireball swells
     (p, ox) => {
-      layer(p, (q) => blob(q, ox + 16, 16, 10, 2, fire), EMBER);
+      layer(p, (q) => blob(q, ox + 16, 16, 10 * K, 2, fire), EMBER);
       debris(p, ox, 0.25);
     },
     // 2: peak: fireball inside a dark smoke ring
     (p, ox) => {
       layer(p, (q) => {
-        blob(q, ox + 16, 16, 12.5, 3, smoke);
-        blob(q, ox + 16, 15.5, 9.5, 4, (u) => (u < 0.18 ? WHITE : u < 0.38 ? F0 : u < 0.6 ? F1 : u < 0.8 ? F2 : F3));
+        blob(q, ox + 16, 16, 12.5 * K, 3, smoke);
+        blob(q, ox + 16, 15.5, 9.5 * K, 4, (u) => (u < 0.18 ? WHITE : u < 0.38 ? F0 : u < 0.6 ? F1 : u < 0.8 ? F2 : F3));
       }, EMBER);
       debris(p, ox, 0.55);
     },
     // 3: burning out: embers in a billowing cloud
     (p, ox) => {
       layer(p, (q) => {
-        blob(q, ox + 16, 15, 12.5, 5, smoke);
-        blob(q, ox + 16, 15, 8, 6, (u) => (u < 0.3 ? F1 : u < 0.6 ? F2 : u < 0.85 ? F3 : F4));
+        blob(q, ox + 16, 15, 12.5 * K, 5, smoke);
+        blob(q, ox + 16, 15, 8 * K, 6, (u) => (u < 0.3 ? F1 : u < 0.6 ? F2 : u < 0.85 ? F3 : F4));
       }, EMBER);
       debris(p, ox, 0.85);
     },
@@ -292,9 +294,9 @@ export function explosionStrip(): Pix {
         for (let i = 0; i < 7; i++) {
           if (i === 2) continue; // a gap where the ring has broken
           const a = (i / 7) * Math.PI * 2 + 0.4;
-          blob(q, ox + 16 + Math.cos(a) * 8.5, 14 + Math.sin(a) * 7, 3 + hash2(i, 4, 8) * 1.5, i, (u) => (u < 0.5 ? G3 : G4));
+          blob(q, ox + 16 + Math.cos(a) * 8.5 * K, 14 + Math.sin(a) * 7 * K, (3 + hash2(i, 4, 8) * 1.5) * K, i, (u) => (u < 0.5 ? G3 : G4));
         }
-        blob(q, ox + 16, 15, 4, 8, (u) => (u < 0.5 ? F3 : F4));
+        blob(q, ox + 16, 15, 4 * K, 8, (u) => (u < 0.5 ? F3 : F4));
       }, EMBER);
       debris(p, ox, 1, 6);
     },
@@ -310,4 +312,52 @@ export function explosionStrip(): Pix {
       }
   });
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// ground detail: what breaks up an open meadow (tufts, heather, pebbles), all small and low so
+// the plain keeps its value, only gains texture
+
+/** 16×16 stamps anchored like the other props: tufts of blades, heather clumps, pebble scatters. */
+export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: Pix[] } {
+  const BL = [0x2e3a26, 0x46553a, 0x63724e];
+  const tuft = (seed: number) => {
+    const p = new Pix(16, 16);
+    const n = 3 + Math.floor(hash2(seed, 1, 5) * 3);
+    for (let i = 0; i < n; i++) {
+      const x = 5 + Math.floor(hash2(seed, i, 6) * 6),
+        h = 2 + Math.floor(hash2(seed, i, 7) * 3),
+        lean = hash2(seed, i, 8) < 0.5 ? -1 : 1;
+      // mid-green blades with lit tips (a dark root on every one scattered black specks over the plain)
+      for (let j = 0; j < h; j++) p.set(x + (j === h - 1 ? lean : 0), 14 - j, j === h - 1 ? BL[2] : BL[1]);
+    }
+    return p;
+  };
+  const HE = [0x4a3c4a, 0x5e4a5c, 0x76607a];
+  const heather = (seed: number) => {
+    const p = new Pix(16, 16);
+    for (let i = 0; i < 6; i++) {
+      const x = 3 + Math.floor(hash2(seed, i, 11) * 10),
+        y = 11 + Math.floor(hash2(seed, i, 12) * 4);
+      p.set(x, y + 1, BL[1]);
+      p.set(x, y, HE[1 + (hash2(seed, i, 13) < 0.4 ? 1 : 0)]);
+      if (hash2(seed, i, 14) < 0.5) p.set(x + 1, y, HE[0]);
+    }
+    return p;
+  };
+  const ST = [0x3a3934, 0x56544c, 0x777468];
+  const pebbles = (seed: number) => {
+    const p = new Pix(16, 16);
+    const n = 2 + Math.floor(hash2(seed, 1, 21) * 3);
+    for (let i = 0; i < n; i++) {
+      const x = 3 + Math.floor(hash2(seed, i, 22) * 9),
+        y = 11 + Math.floor(hash2(seed, i, 23) * 4),
+        w = 2 + Math.floor(hash2(seed, i, 24) * 2);
+      p.rect(x, y, w, 1, ST[2]);
+      p.rect(x, y + 1, w, 1, ST[1]);
+      p.set(x + w, y + 1, ST[0]);
+    }
+    return p;
+  };
+  return { tufts: [1, 2, 3, 4].map(tuft), heather: [1, 2, 3].map(heather), pebbles: [1, 2, 3].map(pebbles) };
 }

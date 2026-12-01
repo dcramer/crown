@@ -64,7 +64,8 @@ export const TEAM_HUES = [220, 2, 45, 120, 275, 26, 320, 230];
 export const TEAM_TONE: [number, number][] = [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
 export const TEAM_RAMPS: Ramp[] = [
   // steel blue, not royal: the brightest, most saturated thing on screen was a Lionguard banner
-  ramp('#101c3a', '#1e3262', '#2e4a8a', '#4064aa', '#5c80c4', '#88a2d6'),
+  // (lifted in value so tabards and shields read as a mass at 2×, not navy blobs on green)
+  ramp('#121e3c', '#24386a', '#38569a', '#5072b8', '#6e8ed0', '#9ab2e2'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
   ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : hueRamp(h, 0.75))),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
@@ -147,8 +148,7 @@ function grim(r: number, g: number, b: number): [number, number, number] {
     return t * t * (3 - 2 * t);
   };
   const band = (x: number, a: number, b2: number) => ss(a - 0.03, a + 0.02, x) * (1 - ss(b2 - 0.02, b2 + 0.03, x));
-  const vivid = ss(0.38, 0.62, s);
-  const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * vivid;
+  const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * ss(0.24, 0.46, s);
   const leafy = band(h, 0.15, 0.45);
   const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s) * (1 - leafy);
   const keep = Math.min(1, Math.max(team * 0.85, glow));

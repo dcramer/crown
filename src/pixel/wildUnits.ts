@@ -5,7 +5,7 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { bow, carry, pick, staff, type FigureSpec } from './dollUnits';
+import { ASH, bow, carry, pick, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 import { Pix, hash2 } from './Pix';
 
@@ -37,18 +37,22 @@ const crook = staff(['nn.', 'n.e', 'n..', '.n.']);
 /** The Warden's staff: a living branch, still in leaf. */
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
 
+/** Plaited straw, weathered (kept under the red→team swap's threshold). */
+const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
+
 export const SEEDTENDER: FigureSpec = {
   squat: true,
-  mats: { h: LEAF, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
+  // a broad straw hat: the worker's silhouette (a leaf hood made every Thornwild role the same shape)
+  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
   head: {
-    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hskssksh', 'hhssssh.', '.hhsshh.'),
-    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhh.', 'hhhssss.', 'hhhssks.', '.hhsss..'),
+    down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
+    side: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '....sssss.', '....sssks.', '.....sss..'),
   },
   torso: {
-    down: P(5, 0, '..hhhhhh..', '.hcccccch.', 'cckcttckcc', 'cckcccckcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..hhhhhh..', '.hhhhhhhh.', 'cckcccckcc', 'cckcccckcc', 'cckttttkcc', 'sskcccckss'),
-    side: P(3, 0, '.hhh...', 'hhcccc.', 'ccccct.', '.cccct.', '.ttttt.', '.ccccc.'),
+    down: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    side: P(3, 0, '.hhh...', 'hhtttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
@@ -56,16 +60,17 @@ export const SEEDTENDER: FigureSpec = {
 };
 
 export const BRIARKIN: FigureSpec = {
-  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: BARK, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
+  // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
+  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
   head: {
     down: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
     up: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 5, '.n.....', 'nhhhh..', 'hhhhhh.', 'hhhhskh', 'hhhssss', '.hhsss.'),
   },
   torso: {
-    down: P(5, 0, '.hhbbbbhh.', 'hhhbttbhhh', '.bbbbttbb.', '.bbbttbbb.', '.bbiiiibb.', '.ssbbbbss.'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', '.bbbbbbbb.', '.bbbttbbb.', '.bbiiiibb.', '.ssbbbbss.'),
-    side: P(3, 0, '..hhh..', '.hhbbbb', 'bbbtbbb', '.bbbtb.', '.iiiii.', '.bbbbb.'),
+    down: P(5, 0, '.hhbbbbhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    side: P(3, 0, '..hhh..', '.htttbb', 'bbtttbb', '.btttb.', '.ittti.', '.bbbbb.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
   weapon: club,
@@ -73,16 +78,16 @@ export const BRIARKIN: FigureSpec = {
 
 export const THORN_ARCHER: FigureSpec = {
   build: 'lean',
-  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone },
+  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone },
   head: {
     down: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
     up: P(3, 5, '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.cccccccc.', 'bccccccccb', 'bbkttttkbb', 'bbkbbbbkbb', 'sskccccks.', '..cccccc..'),
-    up: P(5, 0, '.ccccnncc.', 'ccccccbbcc', 'bbkttbbkbb', 'bbkbbbbkbb', 'sskccccks.', '..cccccc..'),
-    side: P(3, 0, 'nccc...', 'bccccc.', 'bbtttt.', '.btttt.', '.bbbbb.', '.cccc..'),
+    down: P(5, 0, '.cccccccc.', 'bcttttttcb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
+    up: P(5, 0, '.ccccnncc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
+    side: P(3, 0, 'nccc...', 'bctttc.', 'bbtttt.', '.btttt.', '.btttb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
   weapon: bow,
@@ -97,9 +102,9 @@ export const DRUID: FigureSpec = {
     side: P(4, 6, '.n....n.', '..n..n..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkthhtkhh', 'hhkthhtkhh', 'hhkbbbbkhh', 'sskthhtkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkhhhhkhh', 'hhkhhhhkhh', 'hhkbbbbkhh', 'sskhhhhkss', '..hhhhhh..'),
-    side: P(3, 0, '.hhhh..', 'hhhhht.', '.hhhht.', '.bbbbbb', '.hhhht.', '.hhhht.'),
+    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
+    side: P(3, 0, '.hhhh..', 'hhtttt.', '.htttt.', '.btttbb', '.htttt.', '.hhhht.'),
   },
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'bbbbbbbbbb'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
@@ -115,9 +120,9 @@ export const GREEN_WARDEN: FigureSpec = {
     side: P(4, 6, '.n.n.n..', '..nnn...', '..ccn...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..csss..'),
   },
   torso: {
-    down: P(5, 0, 'cccccccccc', 'cchhtthhcc', 'cchhtthhcc', 'cchggggchc', 'ssshhhhsss', '.chhhhhhc.'),
-    up: P(5, 0, 'cccccccccc', 'cccccccccc', 'cccccccccc', 'ccccccccc.', 'sscccccss.', '.cccccccc.'),
-    side: P(3, 0, 'cccc...', 'cchhht.', 'cchhht.', 'cgggggg', 'cchhht.', '.chhht.'),
+    down: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'cctttttthc', 'sssttttsss', '.chhhhhhc.'),
+    up: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'ccttttttc.', 'sstttttss.', '.cccccccc.'),
+    side: P(3, 0, 'cccc...', 'cctttt.', 'cctttt.', 'cgtttgg', 'cctttt.', '.chhht.'),
   },
   robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'cccccccccc', 'llllllllll'),
   arm: P(1, 4, 'ccc', 'ccc', 'cc.', '.cc', '.ss'),
@@ -135,9 +140,9 @@ export const ROTBLOOM: FigureSpec = {
     side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..hssss.', '..hssks.', '...sss..'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhtbbbbthh', 'bbktbbtkbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', 'bbktbbtkbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
-    side: P(4, 0, '.hhhhh..', 'hhbbbtb.', 'bbbbbtb.', '.cccccc.', '.bbbbbb.', '.cccccc.'),
+    down: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
+    side: P(4, 0, '.hhhhh..', 'hhbtttb.', 'bbbtttb.', '.cctttc.', '.bbtttb.', '.cccccc.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
   weapon: [
