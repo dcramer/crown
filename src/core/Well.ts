@@ -5,7 +5,7 @@
  * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
  */
 import * as THREE from 'three';
-import { BUILDINGS, NEUTRAL, isSeat, type BuildingKey, type Faction, type Team } from './defs';
+import { BUILDINGS, NEUTRAL, REFINE, isSeat, type BuildingKey, type Faction, type Team } from './defs';
 import type { Game } from './Game';
 import type { Player } from './Player';
 import { Building } from '../entities/Building';
@@ -624,5 +624,29 @@ export function draw(u: Unit, dt: number) {
     u.anim.work = -1;
     s.home = true;
     s.repath = 0;
+  }
+}
+
+/** Cisterns set to refine (the `refine` command): gold in, aether out, every economy tick. */
+const refining = new WeakSet<Building>();
+export const isRefining = (b: Building) => refining.has(b);
+export function setRefining(b: Building, on: boolean) {
+  if (b.key !== 'leywell' || b.faction !== 'well') return 'Only a Cistern refines';
+  if (on) refining.add(b);
+  else refining.delete(b);
+  return null;
+}
+/** Each economy tick (`step` seconds): every refining Cistern takes its gold and pours its aether, while the gold lasts. */
+export function refine(g: Game, step: number) {
+  for (const p of g.players) {
+    if (p.faction !== 'well') continue;
+    for (const b of p.buildings) {
+      if (b.dead || !b.built || !refining.has(b)) continue;
+      const gold = REFINE.gold * step;
+      if (p.gold < gold) break;
+      p.gold -= gold;
+      p.oil += REFINE.aether * step;
+      p.stats.oil += REFINE.aether * step;
+    }
   }
 }

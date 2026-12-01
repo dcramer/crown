@@ -12,6 +12,7 @@ import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
+import { setRefining } from './Well';
 import * as THREE from 'three';
 import { SKILLS, type Skill } from './Nell';
 import { pester } from './Sheep';
@@ -52,6 +53,8 @@ export type Command =
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
   | { k: 'release'; b: number }
+  /** A Wellwrought Cistern refines gold into aether (src/core/Well.ts), or stops. */
+  | { k: 'refine'; b: number; on: 0 | 1 }
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
   | { k: 'pack'; b: number }
   /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
@@ -77,7 +80,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast', 'ping']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast', 'ping']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend', 'draw']);
 
 /**
@@ -97,6 +100,7 @@ export function validCommand(v: unknown): v is Command {
   if (c.k === 'autocast' && (typeof c.s !== 'string' || !Object.hasOwn(SPELLS, c.s) || (c.on !== 0 && c.on !== 1))) return false;
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
+  if (c.k === 'refine' && c.on !== 0 && c.on !== 1) return false;
   if (c.k === 'pester' && !Number.isSafeInteger(c.s)) return false;
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
@@ -247,6 +251,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'release':
       own(c.b, Building)?.releaseCrew();
       return null;
+    case 'refine': {
+      const b = own(c.b, Building);
+      return b ? setRefining(b, !!c.on) : null;
+    }
     case 'skill':
       return g.companies.nell.learn(team, c.s);
     case 'callin':

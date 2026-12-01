@@ -167,8 +167,9 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 - **Mechanic:**
   - hurt wrought around the hall are mended by Tenders, since they never heal alone;
   - gold buys Drawers, which carry aether in from free stones: one for every two Cisterns, plus one for every 2,000 gold banked, up to eight.
+  - every Cistern **refines** gold into aether (4 to 1) while more than 1,500 gold is banked beyond what's saved for.
 - **Champion and ultimate:** Ashlar is the Commander. She clears the pack off the next ley stone within 70 tiles (her lance takes two wargs at once), comes home below half health, and otherwise stays home laying conduits. The Golem Pit raises a Cistern Golem, and another every three pushes.
-- **What the map allows:** their gold has nothing aether-free to buy. On a layout with one home ley stone and the rest guarded 115+ tiles out, they bank gold however they play, and their supply is capped by the wells they can hold.
+- **What the map allows:** their supply is the wells they hold and the Wellhouses they raise once the stones run out. Their aether is wells, Drawers and Refine.
 - **Fears:** swarms, cut conduits, and raids on wells.
 
 ### Free Companies: the mercenaries

@@ -494,6 +494,12 @@ function gridStage() {
     guard.hp = 40;
     // a Drawer on its round: free stones first, then the pools the called storm leaves
     g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
+    // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
+    for (let r = 6; r < 14; r++)
+      if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {
+        g.spawnBuilding('leywell', 0, 'well', hall.tx - r, hall.tz, true);
+        break;
+      }
   };
   const drive = (g: Game) => {
     if (!conduit || !barracks) return;
@@ -505,6 +511,9 @@ function gridStage() {
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // a Cistern refines gold into aether for a while, then stops
+    const cistern = p.buildings.find((b) => b.key === 'leywell' && b.built && !b.dead);
+    if (cistern && (f === 60 || f === 1800)) g.apply(0, { k: 'refine', b: cistern.id, on: f === 60 ? 1 : 0 });
     // the knights ride in and cut the conduit while the barracks is training
     if (f === 600) g.apply(1, orderCmd(knights.filter((k) => !k.dead), { type: 'attack', target: conduit }));
     // and once they have moved on, a Tender raises it again

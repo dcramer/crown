@@ -29,7 +29,7 @@ import { makeBot, type Bot, type BotKind } from './StyleBot';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
-import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
+import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -444,6 +444,7 @@ export class Game {
       p.stats.oil += a * step;
       p.income = { gold: g, oil: a };
     }
+    refine(this, step);
     this.sites.tick(step);
   }
 

@@ -55,6 +55,8 @@ How the mechanics read in lore:
 
 **Economy:** units cost about half the usual gold plus a lot of aether, and ley wells pay +50% for them. Every well is also grid, so every well is a target.
 
+**Refine** (built; the coordinator's decision of 2026-12-01). A Cistern can be set to refine (its command card, F): every second it turns 4 gold into 1 aether while the gold lasts (`REFINE` in defs.ts, `refine` in Well.ts, the `refine` command). Before it, the AI banked 50k gold it had nothing to spend on, because every wrought costs aether. Now gold is never dead, and aether stays the scarce thing that defines them: one Cistern refining for a minute buys a single Pier Guard's aether. The AI refines at every Cistern while it holds more than 1,500 gold it isn't saving for anything.
+
 **Night:** neutral. **Magic:** engineered (wards, siphons, undertows). **Map twist:** they own the **ley storm**.
 
 ## Roster
