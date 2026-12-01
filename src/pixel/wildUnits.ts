@@ -33,7 +33,8 @@ const sickle: [Part, Part, Part] = [
   P(0, 1, '.....ww', 'dddww.w', '......w'),
 ];
 /** The druid's staff: a twisted crook with a cold light caught in its hook. */
-const crook = staff(['nn.', 'n.e', 'n..', '.n.']);
+// a bud of cold spirit-light on the crook (magic may glow): one pixel of it left the Druid an unarmed hood
+const crook = staff(['.ee', 'nee', 'n..', '.n.']);
 /** The Warden's staff: a living branch, still in leaf. */
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
 

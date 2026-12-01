@@ -447,7 +447,8 @@ export const HEXER: FigureSpec = {
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold, e: R.gold },
+  // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
+  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
@@ -461,9 +462,9 @@ export const BLASTKIN: FigureSpec = {
   arm: P(1, 4, 'ooo', '.oo', '.oo', '.aa', '.oo'),
   // a big round black bomb with a sputtering fuse
   weapon: [
-    P(2, 7, '...g.', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(2, 7, '.g...', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(0, 2, '.www...', 'wwwww..', 'wnwwwdg', 'wwwww..', '.www...'),
+    P(2, 8, '...f.', '...f.', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
+    P(2, 8, '.f...', '.f...', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
+    P(0, 2, '.www....', 'wwwww...', 'wnwwwdff', 'wwwww...', '.www....'),
   ],
 };
 
@@ -472,7 +473,9 @@ export const BLASTKIN: FigureSpec = {
 
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  // the boar's coat a step darker than the rider (in the same fur they fused into one brown lump), so
+  // its pale snout and bone tusks carry the read
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x221a12, 0x382a1e, 0x4e3c2c, 0x665040], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
   mount: BOAR,
 };
 
