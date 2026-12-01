@@ -197,6 +197,32 @@ Judged one by one in game at 3×:
 8. **Thornwild heart oak and lodge, Rimebound barrow, long hall and spire:** distinctive and
    readable (3.5). Left.
 
+### Independent review of batch 2
+
+Scores: trees 3, tents 3.5, limestone 3.5, Tuskborn hall 3, briar ward 2, Lionguard 4.
+
+**Fixed after the review:**
+
+- The pinewood read as wallpaper. Pines now come in six heights, each with its own value and a
+  little off the lattice.
+- The briar ward's pale thorn specks read as glitter and are gone.
+
+**Still open, ranked:**
+
+1. **Winter broadleaf** turns to flat blue-grey blobs that read as boulders. Snow should sit only
+   on the lit caps, over dark crowns.
+2. **The floor under woods** is a near-black plinth with a straight edge at the rim. It should
+   fade, with its shade toward the lower right.
+3. **The briar ward** is still short and unoutlined, and its team crescent reads as a stray "C".
+   It needs a taller tower silhouette and a banner.
+4. **The Tuskborn's team eave line** reads as stitching. It should be a solid band or a banner.
+   The tusks need rooting into the roof, and the barracks simplifying.
+5. **Stone buildings** need a shaded right-hand face. The Wellwrought hall and barracks need a
+   layout of their own, and their roof-edge blue slivers need removing.
+6. **The Thornwild barracks' crown** floats with no trunk. The heart oak's side canopies are
+   lollipops.
+7. **The Rimebound's pale snow ring** reads as a selection halo.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
