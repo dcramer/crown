@@ -2,12 +2,12 @@
  * The home screen is the match setup, as an RTS lobby is: the live battle behind; your people (banner,
  * motto, how they fight) and the small entries (watch, codex, settings, about) at the left; and the war
  * council. The map owns the seats, as in SC2 or AoE2: pick a map (and, where it holds a range, how many
- * play) and that many seats appear, each you, the computer at a difficulty, or open for a friend, with
- * their people and their team. Start; or, with an open seat, "Open the Room", which carries the seats into
- * the online room (src/ui/Lobby.ts) for friends to fill.
+ * seats it has) and that many seats appear, each you, the computer at a difficulty, open for a friend,
+ * or closed, with their people and their team. Start; or, with an open seat, "Open the Room", which
+ * carries the seats into the online room (src/ui/Lobby.ts) for friends to fill.
  *
- * A map is generated for exactly its number of sides, so there is no "closed" seat: fewer players is a
- * smaller count, or another map.
+ * A map is generated for the sides that play, so a closed seat leaves the map a side smaller, and the
+ * map's least number must still sit.
  *
  * Scale: lengths and type follow `--u` (the screen as 640×360 units, so text stays crisp at any size);
  * the HUD's frames show 1:1 (src/ui/hudArt.ts draws them fine), and the menu's own pixel art (banners,
@@ -33,8 +33,8 @@ import { plateFrame, slotFrame } from './hudArt';
 import { titleBattle } from './titleBattle';
 
 type Diff = GameOptions['difficulty'];
-/** Who sits in a seat: this player, the computer at a difficulty, or a friend online. */
-type Who = 'you' | Diff | 'open';
+/** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
+type Who = 'you' | Diff | 'open' | 'closed';
 type Pick = Faction | 'any';
 interface Seat {
   who: Who;
@@ -66,8 +66,8 @@ export interface TitleHooks {
 const SEATS = Math.max(...MAPS.map((m) => m.max));
 const TEAMS = 4;
 const AI: Diff[] = ['easy', 'normal', 'hard'];
-const WHO: Who[] = [...AI, 'open'];
-const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat' };
+const WHO: Who[] = [...AI, 'open', 'closed'];
+const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
 
 const PLAY: Record<Faction, string> = {
   crown: 'Knights, longbowmen and magi. Builds in stone; strongest by day.',
@@ -137,8 +137,6 @@ const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const cycle = <T>(a: readonly T[], v: T, d: number) => a[(a.indexOf(v) + d + a.length) % a.length];
 
 export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
-  // the in-game chrome themes the page by the last people played; the home screen is everyone's
-  document.body.classList.remove(...ALL_FACTIONS.map((f) => `theme-${f}`));
   const game = titleBattle(app);
   hooks.started(game);
   const A = getArt();
@@ -173,12 +171,9 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
             <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
             ${Array.from({ length: SEATS }, (_, i) => `<div class="fe-grid fe-seat" data-i="${i}"><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
           </div>
+          <div class="fe-notes"><p class="fe-cap"></p><div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div></div>
         </div>
-        <div class="fe-mapcol">
-          <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
-          <p class="fe-cap"></p>
-          <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
-        </div>
+        <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
       </div>
       <footer class="fe-foot">
         <span class="lbl">Join a room</span><input class="mp-code" maxlength="12" placeholder="Code" spellcheck="false" aria-label="Room code"/><button class="sec mp-join">Join</button>
@@ -213,9 +208,17 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   // ---- the seats
   const map = () => mapById(setup.map);
   const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
-  const playing = () => seats.slice(0, setup.n);
-  const anyOpen = () => playing().some((s) => s.who === 'open');
-  const ready = () => new Set(playing().map((_, i) => alliance(i))).size > 1;
+  /** The seats that play, with their seat index (closed seats sit out). */
+  const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
+  /** The side a seat plays: its place among the seats that play. */
+  const sideOf = (i: number) => playing().findIndex((p) => p.i === i);
+  const anyOpen = () => playing().some(({ s }) => s.who === 'open');
+  const why = (): string | null => {
+    const m = map();
+    if (playing().length < m.min) return `${m.name} needs ${m.min} players or more: open a closed seat`;
+    if (new Set(playing().map(({ i }) => alliance(i))).size < 2) return 'Everyone is on one team';
+    return null;
+  };
 
   const preview = $<HTMLCanvasElement>('.fe-map canvas');
   let mapKey = '';
@@ -232,26 +235,30 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const i = Number(row.dataset.i);
       const s = seats[i];
       row.hidden = i >= setup.n;
-      row.querySelector<HTMLElement>('.chip')!.style.background = TEAM_CSS[i];
+      const side = sideOf(i);
+      row.classList.toggle('closed', side < 0);
+      row.querySelector<HTMLElement>('.chip')!.style.background = side < 0 ? 'transparent' : TEAM_CSS[side];
       setCycler(row, 'who', WHO_NAME[s.who], i > 0);
-      setCycler(row, 'f', s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, s.who !== 'open');
-      setCycler(row, 'team', s.team ? `Team <span class="num">${s.team}</span>` : 'No team', true);
+      setCycler(row, 'f', side < 0 ? '' : s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, side >= 0 && s.who !== 'open');
+      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : 'No team', side >= 0);
     });
     $('.fe-cap').textContent = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;
-    const key = `${m.id}:${setup.n}:${layout}`;
+    const sides = Math.max(2, playing().length);
+    const key = `${m.id}:${sides}:${layout}`;
     if (key !== mapKey) {
       mapKey = key;
-      const g = mapLayout(layout, setup.n);
+      const g = mapLayout(layout, sides);
       starts = g.starts;
       mapBase = valeBase(g);
     }
-    drawSeats(preview, mapBase!, starts, setup.n);
+    drawSeats(preview, mapBase!, starts, sides);
     const open = anyOpen();
-    $('.fe-status').textContent = !ready() ? 'Everyone is on one team' : open ? 'Open seats wait for friends: open the room and send them its code' : `${m.name} · ${setup.n} players`;
+    const no = why();
+    $('.fe-status').textContent = no ?? (open ? 'Open seats wait for friends: open the room and send them its code' : `${m.name} · ${playing().length} players`);
     const go = $<HTMLButtonElement>('.start');
     go.textContent = open ? 'Open the Room' : 'Start Battle';
-    go.disabled = !ready();
+    go.disabled = !!no;
     // your people, large
     const mine = seats[0].f === 'any' ? null : seats[0].f;
     const ban = $<HTMLImageElement>('.fe-banner');
@@ -277,8 +284,8 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const m = map();
       setup.n = m.min + ((setup.n - m.min + d + (m.max - m.min + 1)) % (m.max - m.min + 1));
     } else if (k === 'who' && i > 0) seats[i].who = cycle(WHO, seats[i].who, d);
-    else if (k === 'f' && seats[i].who !== 'open') seats[i].f = cycle(FACT, seats[i].f, d);
-    else if (k === 'team') seats[i].team = (seats[i].team + d + TEAMS + 1) % (TEAMS + 1);
+    else if (k === 'f' && seats[i].who !== 'open' && seats[i].who !== 'closed') seats[i].f = cycle(FACT, seats[i].f, d);
+    else if (k === 'team' && seats[i].who !== 'closed') seats[i].team = (seats[i].team + d + TEAMS + 1) % (TEAMS + 1);
     sync();
   };
   const seatOf = (c: Element) => Number(c.closest<HTMLElement>('.fe-seat')?.dataset.i ?? -1);
@@ -290,7 +297,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 
   // ---- start
   const begin = () => {
-    if (!ready()) return;
+    if (why()) return;
     const f = (p: Pick): Faction => (p === 'any' ? randomOf(ALL_FACTIONS) : p);
     const used = playing();
     if (anyOpen()) {
@@ -298,21 +305,21 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const slots = Array.from({ length: SEATS }, (_, i): SlotChange => {
         const s = seats[i];
         if (i === 0) return {};
-        if (i >= setup.n) return { kind: 'closed' };
+        if (i >= setup.n || s.who === 'closed') return { kind: 'closed' };
         return s.who === 'open' ? { kind: 'open', alliance: alliance(i) } : { kind: 'ai', ai: s.who as Diff, faction: f(s.f), alliance: alliance(i) };
       });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
       return hooks.room(newRoomCode(), { me, slots, layout });
     }
-    const sides = used.map((s) => f(s.f));
+    const sides = used.map(({ s }) => f(s.f));
     hooks.play({
       faction: sides[0],
       enemyFaction: sides[1],
       sides,
-      alliances: used.map((_, i) => alliance(i)),
-      ai: used.map((s) => (isAI(s.who) ? s.who : null)),
-      difficulty: used.map((s) => s.who).find(isAI) ?? 'normal',
+      alliances: used.map(({ i }) => alliance(i)),
+      ai: used.map(({ s }) => (isAI(s.who) ? s.who : null)),
+      difficulty: used.map(({ s }) => s.who).find(isAI) ?? 'normal',
       spectate: false,
       layout,
     });

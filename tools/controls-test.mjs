@@ -2,7 +2,8 @@
 /**
  * The command shortcuts, driven through real keys and clicks in headless Chromium: shift-queued
  * right-clicks and targeted orders, Space through the alerts, the idle-worker and select-army keys,
- * Tab through a mixed selection, several barracks training together, spell autocast and follow.
+ * Tab through a mixed selection, several barracks training together, spell autocast and follow,
+ * and rebinding keys in Settings (swap on conflict, fixed camera keys, the card by position).
  *
  *   npx vite --port 5204 &
  *   CROWN_URL=http://localhost:5204 node tools/controls-test.mjs [--shot out.png]
@@ -172,6 +173,36 @@ const hu = await unit(hurt);
 check('the wounded friend is healed by itself', hu.hp > 10, `hp ${hu.hp}`);
 await page.locator('.card .cmd').nth(idx).click({ button: 'right' });
 check('right-click again turns it off', !(await unit(rider)).auto.length);
+
+// 8. rebinding (Settings → Keys): a taken key swaps, a camera key is refused, the new keys work
+await page.keyboard.press('Escape');
+await page.keyboard.press('F10');
+await page.click('.game-menu [data-a=settings]');
+const keyOf = (id) => page.textContent(`button.key[data-id=${id}]`);
+await page.click('button.key[data-id=menu]');
+await page.keyboard.press('F9');
+await page.click('button.key[data-id=idle]');
+await page.keyboard.press('F9');
+check('binding a held key swaps the two', (await keyOf('idle')) === 'F9' && (await keyOf('menu')) === '.', `${await keyOf('idle')} / ${await keyOf('menu')}`);
+await page.click('button.key[data-id=army]');
+await page.keyboard.press('d');
+check('a camera key is refused', (await keyOf('army')) === 'F2');
+await page.click('[data-seg=grid] button[data-v=grid]');
+await page.click('.shell-modal.settings .close');
+await page.keyboard.press('Escape');
+const menuOpen = () => ev(() => !document.querySelector('.game-menu').closest('.modal').classList.contains('hidden'));
+await page.keyboard.press('F10');
+check('the old menu key is free', !(await menuOpen()));
+await page.keyboard.press('Period');
+check('the new menu key opens it', await menuOpen());
+await page.keyboard.press('Escape');
+const hall = await ev(() => window.game.players[window.game.localTeam].buildings.find((b) => b.key === 'hall' && !b.dead)?.id);
+await select([hall]);
+await frames(6);
+const q0 = await ev((id) => window.game.entityById(id).queue.length, hall);
+await page.keyboard.press('r');
+check('by position, the first slot is R', (await ev((id) => window.game.entityById(id).queue.length, hall)) === q0 + 1);
+await ev(() => localStorage.removeItem('crown.keys.v1'));
 
 check('no page errors', !errors.length, errors.join(' | '));
 await browser.close();

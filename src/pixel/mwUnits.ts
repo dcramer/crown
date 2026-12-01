@@ -183,8 +183,15 @@ const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a645
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 // (the wing canvas in team colour, the scout's largest area: with team only on two struts it carried none)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kTk..........kTk', 'kTTk........kTTk', '.kTTk......kTTk.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kTTTTTkbbkTTTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '....kk....kk....', '................'],
+  ['................', '.k............k.', 'kTk..........kTk', 'kTTk........kTTk', '.kTTk......kTTk.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kTTTTTkbbkTTTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+];
+// in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
+// canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
+// (one sprite for all eight facings read as a beetle)
+const ORNITHOPTER_SIDE = [
+  ['.kk.............', '.kwTk...........', '.kwTTTk.........', '..kwTTTTk.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbbbbbbbbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkTTTTTTTkkwwbk', '.kbkkkkkkkbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
@@ -199,16 +206,19 @@ const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbyybbyybk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
 ];
 
-function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
-  const mk = (r: string[], dy = 0) => {
+/** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings. */
+function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][]): MWFrames {
+  const mk = (r: string[], dy = 0, flip = false) => {
     const p = new Pix(16, 16);
     p.stamp(0, dy, r, SCOUT_KEY);
-    return teamed(p, team);
+    return teamed(flip ? flipX(p) : p, team);
   };
-  const a = mk(rows[0]),
-    b = rows[1] ? mk(rows[1]) : mk(rows[0], bob ? 1 : 0);
+  const pair = (g: string[][], flip = false) => [mk(g[0], 0, flip), g[1] ? mk(g[1], 0, flip) : mk(g[0], bob ? 1 : 0, flip)];
   const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
+  for (let dir = 0; dir < 8; dir++) {
+    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : pair(rows);
+    frames.push([a, a, b, a, b, a, a, a, a, tint(a, 0.92, 14), tint(a, 0.85), tint(a, 0.76)]);
+  }
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
 
@@ -387,7 +397,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : undefined);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;

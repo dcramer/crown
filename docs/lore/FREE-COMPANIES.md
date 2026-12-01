@@ -72,6 +72,16 @@ Mobile raiders and mercenaries (`DESIGN-v2`).
   unlimber, fire and limber up again. A company that is made to stand and fight a real army at the
   wrong time is a company that is about to be dissolved.
 
+### Field notes
+
+*The Paymaster's ledger, page one.*
+
+- Camp Hands, three. A Claim on the nearest vein (pays less; the tallyman agrees).
+- Muster Post. Sellswords, cheap.
+- Outriders: find a lair, find a wagon, find anything that pays.
+- Pack the camp before they find it.
+- Item: Nell. Item: more Nell.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |

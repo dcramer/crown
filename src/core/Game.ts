@@ -15,6 +15,7 @@ import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
 import { Effects } from '../fx/Effects';
+import { attackNotice, lowSupply, workDone } from '../ui/notices';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
@@ -172,6 +173,8 @@ export class Game {
   voice = true;
   private fogT = 0;
   private lastAlert = -100;
+  /** Alarms in a row less than a minute apart (presentation only: the herald gets tired). */
+  private alertRun = 0;
   private lastFood = -100;
   private lastVoice = 0;
   private lastFrame = performance.now(); // determinism: view (the frame clock)
@@ -768,7 +771,7 @@ export class Game {
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
-      this.notify(this.localTeam, `${b.name} complete`, 'good');
+      this.notify(this.localTeam, workDone(b.faction, b.name), 'good');
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
@@ -818,18 +821,17 @@ export class Game {
     if (this.time - this.lastAlert < 12) return;
     const d = dhypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
     if (d < this.rig.currentZoom * 0.45) return;
+    this.alertRun = this.time - this.lastAlert < 60 ? this.alertRun + 1 : 0;
     this.lastAlert = this.time;
     this.sound.play('horn');
-    this.notify(this.localTeam, e instanceof Building ? 'Our town is under attack' : 'Our soldiers are under attack', 'bad');
+    this.notify(this.localTeam, attackNotice(e instanceof Building, this.alertRun), 'bad');
     this.speak('attacked', true);
   }
 
   warnFood(team: Team) {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
-    const f = this.players[team].faction;
-    const more = f === 'well' ? `raise another ${BUILDING_NAMES[f].leywell} or ${BUILDING_NAMES[f].hall}` : `${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s`;
-    this.notify(team, `Not enough supply: ${more} or claim a village`, 'warn');
+    this.notify(team, lowSupply(this.players[team].faction), 'warn');
     this.speak('lowFood', true);
   }
 

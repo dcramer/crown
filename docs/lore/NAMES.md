@@ -84,7 +84,7 @@ The Thornwild session named these; they stay.
 | `air` | Moss Drake | Moss Drake | Sleeps half the year under moss and fights the other half. |
 | `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
 | `scout` | Night Owl | Night Owl | Lantern-eyed, silent, and sees what hides. |
-| `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. |
+| `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
 | `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
 
@@ -104,7 +104,7 @@ The player is the **Keeper**. The wrought speak in tones; the Tenders and the Un
 | `scout` | Sounding Kite | Reads the ley from above. Sees what hides. Does not fight. |
 | `sapper` | Burst Cistern | A cistern built to fail. It walks to the wall and does. |
 | `golem` | Cistern Golem | A walking well-head. Wherever it stands, the grid stands, so it is always asked to stand very still. |
-| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". |
+| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. |
 
 ### The Rimebound
 
@@ -123,7 +123,7 @@ The player is **the Speaker**, who speaks for the Mouth. Quiet, slow, never crue
 | `scout` | White Crow | The Stair's crows, white since the trade. Sees what hides. |
 | `sapper` | Cold Seed | A shard of the Cold, carried to the wall and let go. |
 | `wearer` | Wearer | An Unfired wearing a dead troll like a coat. The head lolls. Nobody mentions it. |
-| `hild` | Hild Who Gave the Sun | Sees only the warmth of the living, very clearly. The only Rimebound who still seems sad. |
+| `hild` | Hild Who Gave the Sun | Sees only the warmth of the living, very clearly. The only Rimebound who still seems sad. Foes frozen: all of them, eventually. |
 | `hand` | The Mouth's Hand | Something that has watched the board for a long time, reaching in to take a turn. |
 
 ### The Free Companies
@@ -142,7 +142,7 @@ The player is the **Paymaster**, addressed "boss". Banter in prices ("What's it 
 | `scout` | Spyglass Balloon | A patched balloon and a camp hand who doesn't mind heights. |
 | `sapper` | Petardier | A bell-shaped charge you carry to a gate, and then regret. |
 | `lairbreaker` | Lairbreaker | Kills monsters, champions and summoned things for a living, and invoices for it. |
-| `captain` | Captain Nell Fourteen-Shares | Bought fourteen shares, three more than her captain. The vote took ten minutes. |
+| `captain` | Captain Nell Fourteen-Shares | Bought fourteen shares, three more than her captain. The vote took ten minutes. Kills: most of them. Debts: none she'll admit to. |
 | `camp` | Camp Wagon | A building folded onto wheels. Still counts as alive, which the other side finds unfair. |
 
 ### The wilds
