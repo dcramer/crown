@@ -217,6 +217,34 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
+  // 1f: a night fight: Tuskborn wait unseen in the dark (Nightsight), Lionguard march in under lanterns that give
+  // them away. Per-side sight decides who can strike whom, so each side watching must agree.
+  const night = (g: Game) => {
+    g.time = 410; // just after nightfall (Weather.DAY)
+    const m = g.map;
+    let best: [number, number] | null = null;
+    for (let r = 0; r < 100 && !best; r++)
+      for (let k = 0; k < 8 * Math.max(1, r) && !best; k++) {
+        const a = (k / (8 * Math.max(1, r))) * Math.PI * 2;
+        const tx = Math.round(128 + Math.cos(a) * r),
+          tz = Math.round(128 + Math.sin(a) * r);
+        let open = 0;
+        for (let dz = -2; dz <= 2; dz++) for (let dx = -12; dx <= 2; dx++) if (m.landFree(tx + dx, tz + dz)) open++;
+        if (open >= 70) best = [tx, tz];
+      }
+    if (!best) return;
+    const [tx, tz] = best;
+    for (let i = 0; i < 10; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 1, 'horn', tc(tx + (i % 5) - 2), tc(tz + Math.floor(i / 5) - 1));
+    for (let i = 0; i < 12; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'crown', tc(tx - 10 + (i % 4)), tc(tz + Math.floor(i / 4) - 1));
+  };
+  const nightCharge = (g: Game) => {
+    if (g.frameNo !== 30) return;
+    const mine = g.players[0].units.filter((u) => !u.dead && !u.isWorker && u.def.basic + u.def.piercing > 0);
+    const foe = g.players[1].units.find((u) => !u.dead && u.faction === 'horn' && !u.isWorker);
+    if (foe) g.apply(0, moveCmd(mine, foe.pos.x + 6, foe.pos.z, 'attackMove'));
+  };
+  const nf0 = await play(host, online, fight, nightCharge, false, say('night fight: as side 0'), night);
+  const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightCharge, false, say('night fight: as side 1'), night);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -228,7 +256,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare('Free Companies: bounty, shares, pack-up', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

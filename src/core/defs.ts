@@ -1,7 +1,7 @@
 import { srand } from './rng';
 // Game data for Crown.
 // Six peoples share unit and building keys; each differs by the per-faction overrides below
-// (FACTION_UNITS, FACTION_BUILDINGS). `well`, `rime` and `coin` start on the shared stats.
+// (FACTION_UNITS, FACTION_BUILDINGS) and by its own rules module (Lionguard.ts, Tuskborn.ts, Wild.ts, …).
 
 /** A player's side: up to eight in a match. */
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -322,6 +322,20 @@ type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
 type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 
 export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
+  // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
+  // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
+  crown: {
+    melee: { hp: 70, speed: 1.3 },
+    cavalry: { hp: 100, speed: 1.95 },
+    siege: { range: 9, speed: 0.65 },
+  },
+  // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
+  horn: {
+    melee: { armor: 1, time: 16 * T },
+    ranged: { hp: 45, range: 3, piercing: 7 },
+    cavalry: { hp: 105, armor: 3 },
+    siege: { range: 7, splash: 1.6 },
+  },
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
   wild: {
     melee: { armor: 3, speed: 1.55, cost: C(400) },
