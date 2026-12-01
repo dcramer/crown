@@ -15,8 +15,8 @@ export const MOUNT_CELL = 32;
 export const onCanvas = (top: number, ...rows: string[]): Part => part(MOUNT_CELL / 2, MOUNT_CELL - 1 - top, ...rows);
 
 /** A leg as the x of its left pixel on each row, from the body down to the hoof (fewer rows = lifted). */
-type Leg = number[];
-interface Gait {
+export type Leg = number[];
+export interface Gait {
   /** near hind, far hind, near fore, far fore */
   hn: Leg;
   hf: Leg;
@@ -25,7 +25,7 @@ interface Gait {
 }
 
 /** Plot four legs into `n` blank rows: far legs first (forced dark), near legs over them. */
-function legRows(n: number, g: Gait, coat: string, hoof = 'f', thick = 2, flare = true): string[] {
+export function legRows(n: number, g: Gait, coat: string, hoof = 'f', thick = 2, flare = true): string[] {
   const grid = Array.from({ length: n }, () => Array(MOUNT_CELL).fill('.'));
   const draw = (xs: Leg, near: boolean) =>
     xs.forEach((x, j) => {
@@ -86,7 +86,7 @@ const HORSE_FRONT_BODY = [
   '............cccccccc............', // 24 forearms
 ];
 /** Head-on gaits: the two forelegs (near), hind legs drawn behind them; a lifted leg is shorter. */
-const frontGait = (n: number, l: number, r: number): Gait[] => {
+export const frontGait = (n: number, l: number, r: number): Gait[] => {
   const leg = (x: number, lift: number) => Array(n - lift).fill(x);
   return [
     { fn: leg(l, 0), ff: leg(r, 0), hn: leg(l, 0), hf: leg(r, 0) },
@@ -96,7 +96,7 @@ const frontGait = (n: number, l: number, r: number): Gait[] => {
   ];
 };
 /** Head-on legs: both forelegs are on the near side. */
-const frontLegs = (n: number, g: Gait, coat: string, hoof = 'f') =>
+export const frontLegs = (n: number, g: Gait, coat: string, hoof = 'f') =>
   legRows(n, { hn: g.fn, fn: g.ff, hf: g.hn, ff: g.hf }, coat, hoof, 2, false);
 const horseFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...HORSE_FRONT_BODY, ...frontLegs(6, g, 'c')));
 /** The head, drawn over the rider's lap: ears, forelock, a steel blaze down the face, dark muzzle. */

@@ -26,6 +26,7 @@ section ends with the fix and an after capture taken at the same spot.
 | 16 | HUD misalignment: clipped single-selection panel, mixed icon scales, clipped glyphs, zig-zag ledger, text sitting high | `HUD.ts`, `icons.ts`, `style.css` | Fixed |
 | 17 | Odd shapes: candy dragons, a red-ball scout with a face, team-colour sail slabs, white sheep, loaf-shaped Horn roofs | `mwUnits.ts`, `weather.ts`, `hero/horn.ts` | Fixed |
 | 18 | Lone meadow trees still the pack's lollipops; cliff faces read as black tombstones | `PixelTerrain.ts` (terrain session) | Palette lightened; painter fixes reported |
+| 19 | Lair monsters used stand-ins; the lair was a grey igloo, the relic a gold bar | `monsters.ts` (new), `hero/sites.ts` | Fixed: troll, warg, lair, relic |
 
 ---
 

@@ -1,0 +1,338 @@
+/**
+ * The lair monsters (docs/ART-DIRECTION.md: grim, worn, no toy shapes): the hill troll, a stooped
+ * grey brute about 21px tall with a tree-branch club, and the warg, a big dark wolf about a horse's
+ * length. Both are drawn as shapes painted into part grids, then shaded and inked by the
+ * paper-doll kit (doll.ts), so they match the units' look. Views: down (front), up (back), side
+ * (facing right; left is mirrored), with a 4-pose walk and a 3-pose attack.
+ *
+ * Team colour (the pack-red placeholder in `R.team`) is a tattered rag on the troll and a leather
+ * collar on the warg, so a troll won by a relic shows its new master. Neutral monsters (team 2)
+ * get a dull undyed rag instead (see `neutralRags` in mwUnits.ts).
+ */
+import { Doll, R, part, type Mats, type Part, type View } from './doll';
+import { legRows, frontGait, frontLegs, type Gait } from './mounts';
+import type { Pix } from './Pix';
+
+/** A character grid the size of the canvas, painted with simple shapes, then turned into a Part. */
+class Grid {
+  readonly c: string[][];
+  constructor(
+    readonly w: number,
+    readonly h: number,
+  ) {
+    this.c = Array.from({ length: h }, () => Array(w).fill('.'));
+  }
+  set(x: number, y: number, ch: string) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.c[y][x] = ch;
+  }
+  ellipse(cx: number, cy: number, rx: number, ry: number, ch: string, rag = 0, seed = 1) {
+    for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++)
+      for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+        const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+        // a ragged (shaggy) edge: the rim wobbles by up to `rag` pixels
+        const wob = rag ? (Math.sin(x * 2.3 + y * 1.7 + seed) * 0.5 + 0.5) * rag : 0;
+        if (d <= 1 + wob / Math.max(rx, ry)) this.set(x, y, ch);
+      }
+  }
+  rect(x: number, y: number, w: number, h: number, ch: string) {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, ch);
+  }
+  /** A thick line, `w0` wide at the start tapering to `w1` at the end. */
+  line(x0: number, y0: number, x1: number, y1: number, ch: string, w0 = 1, w1 = w0) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = x0 + (x1 - x0) * t,
+        y = y0 + (y1 - y0) * t,
+        r = (w0 + (w1 - w0) * t) / 2;
+      for (let yy = Math.floor(y - r); yy <= y + r; yy++) for (let xx = Math.floor(x - r); xx <= x + r; xx++) if (Math.hypot(xx + 0.5 - x, yy + 0.5 - y) <= r + 0.25) this.set(xx, yy, ch);
+    }
+  }
+  rows() {
+    return this.c.map((r) => r.join(''));
+  }
+  part(): Part {
+    return part(0, 0, ...this.rows());
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hill troll
+
+export const TROLL_CELL = 30;
+const TROLL_FOOT = 28;
+
+const TROLL_MATS: Mats = {
+  // grey, lichen-stained hide: low saturation so it reads as stone-grey troll, not grass
+  s: [0x2e2f28, 0x47483c, 0x646654, 0x84866e],
+  d: R.hide,
+  t: R.team,
+  w: R.wood,
+  n: R.bone,
+  e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658],
+  m: [0x1c1c18, 0x2c2c26, 0x3e3e34, 0x52524a],
+};
+
+/** Club pose per attack frame: [hand x, hand y, head x, head y] in front/side space. */
+type Club = [number, number, number, number];
+
+function trollFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = TROLL_CELL;
+  const d = new Doll(W, W);
+  const cx = 15;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const lift = act === 'walk' ? (frame === 1 ? -1 : frame === 3 ? 1 : 0) : 0; // -1 left foot up, +1 right
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+
+  // ---- legs: short, bowed, thick; big flat feet
+  const legs = new Grid(W, W);
+  const leg = (x: number, up: boolean) => {
+    const top = 21 + bob;
+    const foot = TROLL_FOOT - (up ? 1 : 0);
+    legs.line(x, top, x + (x < cx ? -1 : 1), foot - 1, 's', 4, 3);
+    legs.rect(x + (x < cx ? -3 : -1), foot, 5, 1, 'S');
+  };
+  if (view === 'side') {
+    // profile: one leg forward, one back, by walk frame
+    const fwd = frame % 4 === 1 ? 2 : frame % 4 === 3 ? -2 : 0;
+    legs.line(13 - fwd, 21 + bob, 12 - fwd * 1.5, TROLL_FOOT - 1, 's', 4, 3);
+    legs.rect(11 - fwd * 1.5, TROLL_FOOT, 5, 1, 'S');
+    legs.line(16 + fwd, 21 + bob, 17 + fwd * 1.5, TROLL_FOOT - 1, 's', 4, 3);
+    legs.rect(16 + fwd * 1.5, TROLL_FOOT, 5, 1, 'S');
+  } else {
+    leg(cx - 3, lift < 0);
+    leg(cx + 3, lift > 0);
+  }
+  d.put(legs.part(), 0, 0, TROLL_MATS, 1);
+
+  // ---- body: a hunched hump over a pot belly; in profile the hump rides high at the back
+  const body = new Grid(W, W);
+  if (view === 'side') {
+    body.ellipse(13, 12 + bob, 6.5, 5, 's', 1.2, 3); // hump
+    body.ellipse(15, 17 + bob, 6, 5.2, 's'); // belly
+  } else {
+    // two rounded shoulder masses either side of the head (not one slab), over a pot belly
+    body.ellipse(cx - 5, 12 + bob, 4.2, 3.6, 's', 1, 3);
+    body.ellipse(cx + 5, 12 + bob, 4.2, 3.6, 's', 1, 4);
+    body.ellipse(cx, 13 + bob, 4, 3, 's');
+    body.ellipse(cx, 17 + bob, 6.6, 5.2, 's'); // belly
+  }
+  // a dark mossy mane along the spine (back view shows it best)
+  if (view === 'up') for (let y = 8; y < 16; y++) body.set(cx + ((y * 7) % 3) - 1, y + bob, 'm');
+  else if (view === 'side') for (let x = 8; x < 15; x++) body.set(x, 7 + bob + (x % 2), 'm');
+  // loincloth of hide, ragged hem, and the team rag knotted at the hip
+  const lc = view === 'side' ? 10 : 8;
+  body.rect(lc, 20 + bob, view === 'side' ? 10 : 15, 2, 'd');
+  for (let x = lc + 1; x < lc + (view === 'side' ? 9 : 14); x += 2) body.set(x, 22 + bob, 'd');
+  const rx = view === 'side' ? 11 : cx + 3;
+  body.rect(rx, 19 + bob, 3, 3, 't');
+  body.set(rx, 22 + bob, 't');
+  body.set(rx + 2, 23 + bob, 't');
+  d.put(body.part(), 0, 0, TROLL_MATS, 2);
+
+  // ---- head: small, low, sunk between the shoulders; heavy brow, underbite, two tusks
+  const head = new Grid(W, W);
+  if (view === 'down') {
+    // the head juts forward between the shoulders: a lank tuft, heavy brow, glinting eyes,
+    // an underbite wider than the brow with two tusks
+    head.ellipse(cx, 9 + bob, 3.4, 3, 's');
+    head.rect(cx - 2, 5 + bob, 5, 2, 'm');
+    head.rect(cx - 3, 8 + bob, 7, 1, 'S'); // brow
+    head.set(cx - 2, 9 + bob, 'e');
+    head.set(cx + 2, 9 + bob, 'e');
+    head.set(cx, 10 + bob, 'S'); // nose
+    head.rect(cx - 4, 11 + bob, 9, 2, 's'); // jaw
+    head.set(cx - 3, 10 + bob, 'n');
+    head.set(cx + 3, 10 + bob, 'n');
+    head.rect(cx - 1, 12 + bob, 3, 1, 'k');
+  } else if (view === 'side') {
+    // thrust forward and down from the hump
+    head.ellipse(20, 12 + bob, 3, 2.7, 's');
+    head.rect(19, 10 + bob, 4, 1, 'S');
+    head.set(21, 11 + bob, 'e');
+    head.rect(20, 14 + bob, 4, 1, 's');
+    head.set(22, 13 + bob, 'n');
+    head.set(23, 12 + bob, 'k'); // nostril
+  } else {
+    head.ellipse(cx, 9 + bob, 3, 2.4, 's');
+    head.rect(cx - 1, 7 + bob, 3, 1, 'm');
+  }
+  // ---- arms: long, hanging to the knees; the club arm by attack pose
+  const arms = new Grid(W, W);
+  const club = new Grid(W, W);
+  // the club: a knotted tree branch, thick at the head with a few stubs
+  const drawClub = ([hx, hy, kx, ky]: Club) => {
+    club.line(hx, hy, kx, ky, 'w', 2, 3.6);
+    club.ellipse(kx, ky, 2.4, 2.4, 'w');
+    club.set(kx - 2, ky - 2, 'W');
+    club.set(kx + 2, ky + 1, 'W');
+    club.set((hx + kx) / 2 + 1, (hy + ky) / 2, 'W');
+  };
+  if (view === 'side') {
+    // the near arm hangs before the belly, knuckles near the knee; the club rests on the shoulder
+    const poses: Club[] = [
+      [21, 21, 16, 4],
+      [22, 12, 18, 1],
+      [25, 16, 28, 9],
+      [24, 24, 28, 27],
+    ];
+    const [hx, hy] = (swing < 0 ? poses[0] : poses[swing + 1]) as Club;
+    arms.line(16, 10 + bob, (16 + hx) / 2 + 1, (10 + hy) / 2 + 2, 's', 3.4, 3);
+    arms.line((16 + hx) / 2 + 1, (10 + hy) / 2 + 2, hx, hy + bob, 's', 3, 3);
+    arms.ellipse(hx, hy + bob + 1, 1.8, 1.8, 's');
+    drawClub((swing < 0 ? [21, 21 + bob, 16, 4 + bob] : swing === 0 ? [22, 12, 18, 1] : swing === 1 ? [25, 16, 28, 9] : [24, 24, 28, 27]) as Club);
+  } else {
+    const sx = view === 'down' ? 1 : -1;
+    // the empty arm hangs, knuckles by the knee
+    const ex = cx - 8 * sx;
+    arms.line(ex, 10 + bob, ex - 1.5 * sx, 21 + bob, 's', 3.6, 3);
+    arms.ellipse(ex - 1.5 * sx, 22 + bob, 2, 1.8, 's');
+    // the club arm
+    const hx = cx + 8 * sx;
+    const poses: Club[] = [
+      [hx + sx, 20, hx + 3 * sx, 5], // at rest on the shoulder
+      [hx, 8, hx - 1 * sx, -1], // raised overhead
+      [hx - 1 * sx, 13, hx - 8 * sx, 6], // swinging across
+      [hx - 2 * sx, 19, hx - 6 * sx, 27], // smashed down in front
+    ];
+    const cp = swing < 0 ? poses[0] : poses[swing + 1];
+    arms.line(hx, 10 + bob, cp[0], cp[1] + bob, 's', 3.6, 3);
+    arms.ellipse(cp[0], cp[1] + bob + 1, 2, 1.8, 's');
+    drawClub([cp[0], cp[1] + bob, cp[2], cp[3] + bob]);
+  }
+  if (view === 'up') {
+    // from behind the club and its arm go first, then the bulk of the back over them
+    d.put(club.part(), 0, 0, TROLL_MATS, 0);
+    d.put(arms.part(), 0, 0, TROLL_MATS, 2.5);
+    d.put(head.part(), 0, 0, TROLL_MATS, 1.5);
+  } else {
+    d.put(head.part(), 0, 0, TROLL_MATS, 4);
+    d.put(arms.part(), 0, 0, TROLL_MATS, 5);
+    d.put(club.part(), 0, 0, TROLL_MATS, 5);
+  }
+  return d.render({ volume: true });
+}
+
+// ---------------------------------------------------------------------------
+// Warg
+
+export const WARG_CELL = 32;
+
+const WARG_MATS: Mats = {
+  // a dark, grizzled pelt with a darker ruff; pale amber eyes; old-bone teeth
+  f: [0x1e1b18, 0x332e28, 0x4a433a, 0x645a4c],
+  m: [0x121110, 0x201d1a, 0x302b26, 0x423b33],
+  q: R.dark,
+  e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658],
+  n: R.bone,
+  t: R.team,
+};
+
+/** Side gait (facing right), four poses: hind near/far, fore near/far, x of each leg row. */
+const WARG_GAIT: Gait[] = [
+  { hn: [8, 8, 8, 7, 7, 7], hf: [11, 11, 11, 10, 10, 10], fn: [21, 21, 21, 21, 21, 21], ff: [18, 18, 18, 18, 18, 18] },
+  { hn: [8, 7, 6, 5, 4, 3], hf: [11, 11, 12, 13, 14, 14], fn: [21, 22, 23, 24, 25, 26], ff: [18, 17, 16, 15, 15, 14] },
+  { hn: [8, 8, 8, 7, 7, 7], hf: [11, 11, 11, 10], fn: [21, 21, 21, 21, 21, 21], ff: [18, 18, 19, 18] },
+  { hn: [8, 9, 10, 11, 12, 12], hf: [11, 10, 9, 8, 7, 6], fn: [21, 20, 19, 18, 18, 17], ff: [18, 19, 20, 21, 22, 23] },
+];
+
+function wargFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = WARG_CELL;
+  const d = new Doll(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  // the lunge: crouch, spring forward, bite
+  const lunge = swing === 1 ? 2 : swing === 2 ? 3 : 0;
+  const crouch = swing === 0 ? 1 : 0;
+  const pose = act === 'walk' ? frame % 4 : swing === 1 || swing === 2 ? 1 : 0;
+
+  if (view === 'side') {
+    const g = new Grid(W, W);
+    const by = 19 + crouch,
+      dx = lunge;
+    // tail: a thick brush hanging from the rump, swaying with the walk
+    const sway = act === 'walk' ? [0, 1, 0, -1][frame % 4] : -1;
+    g.line(6 + dx, by - 2, 2 + dx + sway, by + 4, 'f', 3, 2);
+    g.set(1 + dx + sway, by + 5, 'm');
+    // body: deep chest, tucked waist
+    g.ellipse(12 + dx, by, 7, 3.4, 'f', 0.8, 2);
+    g.ellipse(19 + dx, by, 5, 4.2, 'f', 0.8, 5);
+    // ruff: a dark shaggy mane over the shoulders and neck
+    g.ellipse(20 + dx, by - 3, 4.2, 2.6, 'm', 1.4, 7);
+    for (let x = 9; x < 17; x += 2) g.set(x + dx, by - 4 + (x % 3 === 0 ? 0 : 1), 'm');
+    // team collar
+    g.rect(22 + dx, by - 3, 2, 4, 't');
+    // head: low and forward, long snout, ears back
+    const hy = by - 4 + crouch + (swing === 2 ? 1 : 0);
+    g.ellipse(25 + dx, hy, 3.2, 2.6, 'f');
+    g.rect(26 + dx, hy, 5, 2, 'f'); // snout
+    g.set(30 + dx, hy, 'k'); // nose
+    g.set(25 + dx, hy - 1, 'e');
+    g.line(23 + dx, hy - 2, 22 + dx, hy - 5, 'm', 2, 1); // ear
+    if (swing === 2) {
+      // jaws open on the bite
+      g.rect(26 + dx, hy + 2, 4, 1, 'k');
+      g.rect(26 + dx, hy + 3, 4, 1, 'f');
+      g.set(27 + dx, hy + 2, 'n');
+      g.set(29 + dx, hy + 2, 'n');
+    } else {
+      g.rect(27 + dx, hy + 1, 3, 1, 'F');
+      g.set(28 + dx, hy + 1, 'n');
+    }
+    // legs from the gait table, under the body
+    const rows = legRows(6, shiftGait(WARG_GAIT[pose], dx), 'f', 'q');
+    rows.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 3 + j - crouch, r[x]);
+    });
+    d.put(g.part(), 0, 0, WARG_MATS, 1);
+  } else {
+    // head-on or from behind: chest (or rump), ruff, head (or tail), forelegs
+    const g = new Grid(W, W);
+    const front = view === 'down';
+    const by = 20 + crouch;
+    const legs = frontLegs(7, frontGait(7, 12, 18)[act === 'walk' ? frame % 4 : 0], 'f', 'q');
+    legs.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 2 + j - (crouch ? 1 : 0), r[x]);
+    });
+    g.ellipse(16, by, 6, 4.4, 'f', 0.8, 3);
+    if (front) {
+      g.ellipse(16, by - 4, 6.2, 3.2, 'm', 1.6, 7); // ruff around the neck
+      g.rect(13, by - 1, 6, 1, 't'); // collar
+      const hy = by - 5 + crouch;
+      // a wolf's head: wide skull, short swept ears, a long muzzle tapering down to the nose
+      g.ellipse(16, hy - 1, 4, 2.8, 'f');
+      g.line(13, hy - 2, 11, hy - 4, 'm', 2, 1); // ears, laid back
+      g.line(19, hy - 2, 21, hy - 4, 'm', 2, 1);
+      g.set(14, hy - 1, 'e');
+      g.set(18, hy - 1, 'e');
+      g.rect(15, hy + 1, 3, 3, 'f'); // muzzle toward the viewer
+      g.rect(15, hy + 4, 3, 1, 'F');
+      g.set(16, hy + 4, 'k'); // nose
+      if (swing === 2) {
+        g.rect(15, hy + 5, 3, 1, 'k');
+        g.set(15, hy + 5, 'n');
+        g.set(17, hy + 5, 'n');
+      }
+    } else {
+      g.ellipse(16, by - 4, 5.4, 2.6, 'm', 1.4, 7);
+      g.ellipse(16, by - 6, 3.4, 2.4, 'f');
+      g.line(13, by - 7, 11, by - 9, 'm', 2, 1);
+      g.line(19, by - 7, 21, by - 9, 'm', 2, 1);
+      // tail hanging over the rump
+      g.line(16, by - 1, 16 + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), by + 6, 'm', 3, 2);
+    }
+    d.put(g.part(), 0, 0, WARG_MATS, 1);
+  }
+  return d.render({ volume: true });
+}
+
+function shiftGait(g: Gait, dx: number): Gait {
+  const s = (l: number[]) => l.map((x) => x + dx);
+  return { hn: s(g.hn), hf: s(g.hf), fn: s(g.fn), ff: s(g.ff) };
+}
+
+/** A monster frame: `kind` troll or warg, view, walk (frames 0..3) or attack (0..2). */
+export function monsterFrame(kind: 'troll' | 'warg', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  return kind === 'troll' ? trollFrame(view, act, frame) : wargFrame(view, act, frame);
+}
