@@ -2,7 +2,7 @@
 /**
  * One quick screenshot of any Crown URL, for iterating on a single sprite or panel.
  *
- *   node tools/audit/shoot.mjs '/?gallery=pixel&u=cavalry&f=both&scale=4' out.png [--eval 'js'] [--wait ms] [--full]
+ *   node tools/audit/shoot.mjs '/?gallery=pixel&u=cavalry&f=both&scale=4' out.png [--eval 'js'] [--wait ms] [--full] [--size 1366x768]
  *
  * `--eval` runs in the page once `window.game` (or the gallery) is ready; `--full` grows the
  * viewport to the page's content (galleries).
@@ -22,10 +22,11 @@ if (full) args.splice(args.indexOf('--full'), 1);
 const js = opt('--eval', '');
 const wait = Number(opt('--wait', '600'));
 const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5201');
+const [vw, vh] = opt('--size', '1920x1080').split('x').map(Number);
 const [path, out] = args;
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
-const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+const p = await b.newPage({ viewport: { width: vw, height: vh } });
 p.on('pageerror', (e) => console.error('pageerror:', e.message));
 await p.goto(base + path);
 if (path.includes('play=')) await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });

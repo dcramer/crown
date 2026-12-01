@@ -449,7 +449,17 @@ export class HUD {
       }
       this.infoKey = key;
       this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
-        <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b></div>
+        <div class="ledger">${(
+          [
+            ['Seat', tierName],
+            ['Workers', workers],
+            ['Warriors', army],
+            ['Buildings', blds],
+            ['Food', `${p.foodUsed} / ${p.foodCap}`],
+          ] as [string, string | number][]
+        )
+          .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
+          .join('')}</div>
         <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
           .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam)}"/><b>${n}</b></span>`)
           .join('')}</div></div>`;
@@ -556,7 +566,7 @@ export class HUD {
     if (key === this.infoKey) return;
     this.infoKey = key;
     const owner = e.team === 2 ? 'Neutral' : FACTIONS[g.players[e.team].faction].name;
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}</div><div class="owner">${owner}</div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
         (e as Building).cancelQueue(Number(im.dataset.i));
