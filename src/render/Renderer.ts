@@ -78,6 +78,8 @@ export class GameRenderer {
     this.renderer.domElement.style.imageRendering = 'pixelated';
     container.appendChild(this.renderer.domElement);
     this.scene.background = new THREE.Color(0x05070a);
+    // world matrices are brought up to date in render(), skipping what is hidden
+    this.scene.matrixWorldAutoUpdate = false;
     // fallback lighting for the few plain meshes left (projectile bodies, markers)
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.6));
     const sun = new THREE.DirectionalLight(0xfff0dd, 2.2);
@@ -330,6 +332,11 @@ export class GameRenderer {
     const cam = this.camera;
     (this.blitMat.uniforms.uView.value as THREE.Vector4).set(cam.cx, cam.cz, cam.viewW, cam.viewH);
     (this.blitMat.uniforms.uPx as { value: number }).value = this.scale;
+    // only what will be drawn: most of the scene at any moment is hidden pools (effects, selection marks), and
+    // three.js would recompose every one of their matrices each frame (anything reading a hidden object's
+    // place asks for it: getWorldPosition updates its own chain)
+    const kids = this.scene.children;
+    for (let i = 0; i < kids.length; i++) if (kids[i].visible) kids[i].updateMatrixWorld();
     r.setRenderTarget(this.rt);
     r.render(this.scene, cam);
     r.setRenderTarget(null);

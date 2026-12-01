@@ -1,0 +1,542 @@
+/**
+ * Every unit sprite in a handful of draw calls. A unit's body, its team base and a ship's wet patch and
+ * foam were each a mesh with its own material (two to four per unit, one draw each): at 600 units three.js
+ * spent most of a frame walking them. Now a unit owns a `UnitSprite` (plain numbers, no scene object), and
+ * once a frame, after the frame loop has snapped the roots to the art grid, `UnitSprites.build` writes the
+ * visible ones into one instanced quad per sprite sheet and draw mode, and one per side for the bases.
+ * View only: nothing here is read by the sim.
+ */
+import * as THREE from 'three';
+import { NEUTRAL } from '../core/defs';
+import { WORLD } from '../world/GameMap';
+import { PPU, type PixelCamera } from '../render/Renderer';
+import { Pix } from './Pix';
+import { R } from './doll';
+import { LIGHT_CYAN, toTeamHue } from './mw';
+import { TEAM_RAMPS } from './palette';
+
+/** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
+export interface BatchSheet {
+  tex: THREE.Texture;
+  fw: number;
+  fh: number;
+  cols: number;
+  rows: number;
+  ax: number;
+  ay: number;
+}
+
+/** One unit's sprite: where it stands, which cell of its sheet it shows, and how. */
+export class UnitSprite {
+  /** Followed each frame (its position and visibility); null once left lying as a corpse at x, y, z. */
+  root: THREE.Object3D | null;
+  x = 0;
+  y = 0;
+  z = 0;
+  col = 0;
+  row = 0;
+  /** A lift above the body's rest (a selected soldier standing a pixel straighter). */
+  dy = 0;
+  opacity = 1;
+  /** Hit flash 0..1 and the fallen's settle 0 (alive) .. 1. */
+  flash = 0;
+  dead = 0;
+  /** The team base under a land unit (hidden on the fallen). */
+  base: boolean;
+  /** Drawn over everything (a flyer in the air) or among the rest. */
+  air: boolean;
+  /** Done: the batch lets it go. */
+  gone = false;
+  readonly sea: boolean;
+  /** The body's offset from the root, in world units. */
+  readonly ox: number;
+  readonly oy: number;
+  /** The team base's width in art pixels. */
+  readonly baseW: number;
+  constructor(
+    readonly sheet: BatchSheet,
+    readonly team: number,
+    readonly domain: 'land' | 'sea' | 'air',
+    root: THREE.Object3D,
+  ) {
+    this.root = root;
+    this.base = domain === 'land';
+    this.air = domain === 'air';
+    this.sea = domain === 'sea';
+    this.ox = (sheet.fw / 2 - sheet.ax) / PPU;
+    this.oy = (sheet.ay - sheet.fh / 2) / PPU;
+    // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
+    this.baseW = sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75));
+  }
+  /** Lie where it is now, with no root to follow (pixel/corpses.ts). */
+  leave() {
+    const p = this.root!.position;
+    this.x = Math.round(p.x * PPU) / PPU;
+    this.y = Math.round(p.y * PPU) / PPU;
+    this.z = Math.round(p.z * PPU) / PPU;
+    this.root = null;
+    // (a downed flyer drew over everything; on the ground it sorts with the rest)
+    this.air = false;
+  }
+}
+
+export const UNIT_LIFT = 1.08;
+
+/**
+ * Canopy x-ray. The trees are baked into the terrain, so a unit among them is always drawn over the
+ * crowns and reads as standing on the treetops. A unit pixel whose view ray lands on a crown drawn by a
+ * tree standing in front of the unit's feet is drawn as a 50% art-pixel checker, so it reads as walking
+ * behind and under the trees; trees behind it stay behind. The mask comes from the terrain painter
+ * (`terrain.canopyTex`: R8, 0 bare, else 1 + the crown pixel's height over its tree's foot; UV = world
+ * xz / WORLD); until it is set, nothing changes.
+ */
+const canopyU = { value: null as THREE.Texture | null };
+export function setCanopyTexture(t: THREE.Texture | null) {
+  canopyU.value = t;
+}
+/**
+ * Torch and fire light on units: the ground light map (r torchlight, seen only in the dark; g
+ * firelight, any hour; UV = world xz / WORLD) sampled at the feet warms the edge facing the lit
+ * top-left, in three steps so it reads as a pixel rim, not a gradient. Unset, nothing changes.
+ */
+let nightOf = () => 0;
+const lightU = { value: null as THREE.Texture | null };
+const nightU = {
+  get value() {
+    return nightOf();
+  },
+};
+export function setUnitLight(t: THREE.Texture | null, night: () => number) {
+  lightU.value = t;
+  nightOf = night;
+}
+
+/**
+ * A side's colour for the night rim and ring: one saturation for every side, and a lightness found per
+ * side so its luminance sits just under the night grade's highlight line (0.5). Above it the grade drains
+ * a pixel toward grey, which took a light blue rim and ring to beige speckle while red, darker at the same
+ * lightness, stayed saturated; too far below, red sank to maroon. Raw, like the sprite texels (no sRGB
+ * decode). Null for the neutral side.
+ */
+const teamNights = new Map<number, THREE.Color | null>();
+function teamNight(team: number): THREE.Color | null {
+  if (teamNights.has(team)) return teamNights.get(team)!;
+  let tc: THREE.Color | null = null;
+  if (team < TEAM_RAMPS.length) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    tc = new THREE.Color().setHex(team === 0 ? LIGHT_CYAN[3] : team === 1 ? R.team[3] : TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
+    tc.getHSL(hsl, THREE.LinearSRGBColorSpace);
+    for (let l = 0.7; l > 0.3; l -= 0.02) {
+      tc.setHSL(hsl.h, Math.min(Math.max(hsl.s, 0.55), 0.7), l, THREE.LinearSRGBColorSpace);
+      if (0.299 * tc.r + 0.587 * tc.g + 0.114 * tc.b <= 0.42) break;
+    }
+  }
+  teamNights.set(team, tc);
+  return tc;
+}
+
+/**
+ * The contact shadow under a land unit, rimmed in its team's colour: a small team base, so an army
+ * reads as one side in a crowd and over dark forest even where the figures themselves are lost.
+ */
+function baseTexture(team: number) {
+  let p = new Pix(14, 6);
+  // an ink edge outside a band in the side's own cloth colour (the units' cyan or red, sides 2-7 re-hued
+  // from cyan), the shadow inside it: the band reads by contrast on grass and dirt alike (a lone
+  // mid-tone band matched the grass's value, 1.05:1; edged in the team's own dark, the red ring sank
+  // into brown dirt, and the steel-blue band was not the cyan the units wore)
+  if (team !== NEUTRAL) {
+    p.ellipse(7, 3, 7, 3, 0x1a1612);
+    p.ellipse(7, 3, 6.4, 2.5, team === 1 ? R.team[2] : LIGHT_CYAN[2]);
+  }
+  // (a dark green-brown, not near-black: feet and the base merged into one black slab)
+  // (the band a little thinner and the shadow a step lighter: thick, over a near-black fill, a fight was
+  // a carpet of team pucks with legless figures on them)
+  p.ellipse(7, 3, team !== NEUTRAL ? 5.6 : 7, team !== NEUTRAL ? 1.9 : 3, 0x2c3824);
+  if (team !== NEUTRAL && team > 1) p = toTeamHue(p, team);
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
+// Draw modes of a body batch. Bodies sit in the transparent pass so renderOrder holds: they land on top of
+// shadows (-3/-2), alpha-tested with depth written. The living write alpha 0 into the frame (colour blends
+// as usual): the screen grade reads that as a unit mask and grades them lighter than the land
+// (render/Renderer.ts); the fallen take the land's full grade again. A flyer draws over everything.
+const enum Mode {
+  Living,
+  Dead,
+  Air,
+  AirDead,
+  /** A ship's hull silhouette as a dark patch on the water, and its foam at the waterline. */
+  Wet,
+  Foam,
+}
+
+const VERT = /* glsl */ `
+attribute vec4 aPos; // root x, y, z; opacity
+attribute vec4 aCell; // column, row, lift, flash
+attribute float aDead;
+uniform vec4 uSheet; // cols, rows, frame width, height (world units)
+uniform vec3 uOff; // the body's centre from the root
+varying vec2 vMapUv;
+varying vec2 vGround;
+varying vec2 vFoot;
+varying float vOpacity;
+varying float vFlash;
+varying float vDead;
+void main() {
+  vec3 fw = aPos.xyz + vec3(0.0, aCell.z, 0.0);
+  vec3 wp = fw + uOff + vec3(position.xy * uSheet.zw, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vMapUv = vec2((uv.x + aCell.x) / uSheet.x, (uv.y + uSheet.y - 1.0 - aCell.y) / uSheet.y);
+  // the camera's forward ray, followed from this pixel down to the ground at the unit's feet
+  vec3 cd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  vec3 g = wp - cd * ((wp.y - fw.y) / min(cd.y, -0.05));
+  vGround = g.xz;
+  vFoot = fw.xz;
+  vOpacity = aPos.w;
+  vFlash = aCell.w;
+  vDead = aDead;
+}`;
+
+const FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform sampler2D uCanopy;
+uniform sampler2D uLight;
+uniform float uXray;
+uniform float uNightW;
+uniform vec3 uTeam;
+uniform float uTeamOn;
+uniform float uMode; // 0 a body, 1 a ship's wet patch, 2 its foam
+varying vec2 vMapUv;
+varying vec2 vGround;
+varying vec2 vFoot;
+varying float vOpacity;
+varying float vFlash;
+varying float vDead;
+void main() {
+  vec4 texel = texture2D(map, vMapUv);
+  if (uMode > 0.5) {
+    // the hull's own silhouette, dark on the water or a band of white surf
+    vec4 c = uMode < 1.5 ? vec4(vec3(0.0078, 0.0627, 0.1098) * texel.rgb, 0.45 * texel.a) : vec4(0.92, 0.97, 0.98, 0.55 * texel.a);
+    if (c.a < 0.2) discard;
+    gl_FragColor = c;
+    return;
+  }
+  vec4 diffuseColor = vec4(vec3(${UNIT_LIFT.toFixed(2)}), vOpacity) * texel;
+  if (diffuseColor.a < 0.5) discard;
+  vec2 uvF = vFoot / ${WORLD.toFixed(1)};
+  vec2 uvG = vGround / ${WORLD.toFixed(1)};
+  // the crown painted where this pixel's ray meets the ground belongs to a tree whose foot stands
+  // (texel - 1) terrain pixels below it: in front of the unit's feet, the tree hides the unit (feet-under-
+  // canopy alone missed every unit on a woodland path, and they stood on the treetops)
+  float cv = texture2D(uCanopy, uvG).r * 255.0;
+  float px = ${WORLD.toFixed(1)} / (2.0 * float(textureSize(uCanopy, 0).x));
+  if (uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+  // hit confirm: the whole silhouette in bone-white for a frame
+  // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
+  // panel for a frame, which read as a rendering fault at night)
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, vFlash * 0.5);
+  // at night the living lift a step before the screen grade darkens them with the ground: graded
+  // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
+  // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
+  if (vDead == 0.0) {
+    float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
+    float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
+    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.35 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
+  }
+  // after dusk the silhouette's top edge takes the team colour: by day the side reads from
+  // cloth and ring, but through the night grade the cloth sank and both armies went grey
+  vec2 ts = 1.0 / vec2(textureSize(map, 0));
+  vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
+  if (uTeamOn > 0.5 && uNightW > 0.0 && vDead == 0.0) {
+    // the team's own cloth lifted by hue, not value: a pixel whose colour leans the same way as the
+    // team colour, and well saturated, brightens toward it (the night grade left Tuskborn red brown-grey)
+    vec3 cc = diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333));
+    vec3 tcc = uTeam - dot(uTeam, vec3(0.333));
+    float sat = length(cc);
+    // (keyed tight, saturated cloth only, and drawn toward the capped team colour, never past it: a loose
+    // key caught brown boar hide and a max() lift flooded whole Tuskborn bodies to clipped orange)
+    if (sat > 0.14 && dot(normalize(cc), normalize(tcc)) > 0.96)
+      // (a quarter of the way, not half: at 0.55 the red cloth came out brighter at night than by day, salmon)
+      diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.25 * uNightW * smoothstep(0.14, 0.24, sat));
+    // (the top edge only: round the whole figure it was a sticker, and on the left too a packed army
+    // became a mesh of team-coloured lines with no unit picked out)
+    bool edge = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    // (a tinted dark line, not the full colour: full, every figure wore a neon cap and the rims and rings
+    // were all a night battle showed)
+    if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
+  }
+  // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
+  // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
+  vec2 lg = texture2D(uLight, uvF).rg;
+  float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
+  if (L > 0.0 && vDead == 0.0) {
+    bool rim = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
+    diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
+  }
+  // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below
+  // it: dark charred timber and ink went through the grade's contrast curve to solid black
+  // (lifted, not floored: a flat floor took ink, cloth and blood to one brown and the body to a blob;
+  // a raised base keeps the steps between them above the grade's crushed darks)
+  // (blood keeps its red, only brightened: lifted like the rest it went brown and read as dirt shadow;
+  // and the base a step lower, so the body's outline stays dark enough not to look ghosted)
+  if (vDead > 0.0) {
+    // (dark reds only: team red cloth caught by the same test clipped to a coral badge on every Tuskborn corpse)
+    bool blood = diffuseColor.r > diffuseColor.g * 2.2 && diffuseColor.r > 0.15 && diffuseColor.r < 0.42;
+    diffuseColor.rgb = blood ? min(diffuseColor.rgb * 1.6, vec3(1.0)) : mix(vec3(0.16, 0.12, 0.09) + diffuseColor.rgb * 0.8, vec3(0.3, 0.24, 0.19), vDead * 0.25);
+  }
+  gl_FragColor = diffuseColor;
+}`;
+
+const BASE_VERT = /* glsl */ `
+attribute vec4 aPos; // root x, y, z; width (world units)
+varying vec2 vUv;
+void main() {
+  vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / PPU).toFixed(4)}, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vUv = uv;
+}`;
+
+// after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
+// (fully over, at 70%, it glowed neon while the graded bodies went grey)
+const BASE_FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform float uNightW;
+uniform vec3 uTeamN;
+uniform float uTeamOn;
+varying vec2 vUv;
+void main() {
+  vec4 diffuseColor = vec4(1.0, 1.0, 1.0, 0.75) * texture2D(map, vUv);
+  if (uTeamOn > 0.5 && (diffuseColor.g < diffuseColor.r + 0.02 || diffuseColor.b > diffuseColor.g + 0.02)) {
+    if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW * 0.35);
+    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.82), uNightW);
+  }
+  gl_FragColor = diffuseColor;
+}`;
+
+const quad = new THREE.PlaneGeometry(1, 1);
+
+/**
+ * Instanced quads, their per-instance data interleaved in one buffer. Three buffers take turns, one a frame:
+ * rewriting a buffer the GPU may still be drawing from stalled ANGLE for ~50 µs an upload.
+ */
+class Batch {
+  readonly mesh: THREE.Mesh;
+  private sets: { geo: THREE.InstancedBufferGeometry; buf: THREE.InstancedInterleavedBuffer }[] = [];
+  private k = 0;
+  /** This frame's instance data: `stride` floats an instance. */
+  d: Float32Array<ArrayBufferLike> = new Float32Array(0);
+  n = 0;
+  constructor(
+    scene: THREE.Scene,
+    mat: THREE.ShaderMaterial,
+    private layout: [string, number][],
+  ) {
+    for (let i = 0; i < 3; i++) {
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.index = quad.index;
+      geo.setAttribute('position', quad.getAttribute('position'));
+      geo.setAttribute('uv', quad.getAttribute('uv'));
+      this.sets.push({ geo, buf: this.grow(geo, 64) });
+    }
+    this.mesh = new THREE.Mesh(this.sets[0].geo, mat);
+    this.mesh.frustumCulled = false;
+    // sorts first among its renderOrder (the far north): the depth test, not the draw order, puts bodies
+    // in front of one another, and additive glows and smoke at the same order then land on top
+    this.mesh.position.set(0, 0, -1e4);
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.updateMatrix();
+    scene.add(this.mesh);
+    this.begin();
+  }
+  get stride() {
+    return this.layout.reduce((a, [, n]) => a + n, 0);
+  }
+  private grow(geo: THREE.InstancedBufferGeometry, cap: number, old?: Float32Array) {
+    const stride = this.stride;
+    const data = new Float32Array(cap * stride);
+    if (old) data.set(old);
+    const buf = new THREE.InstancedInterleavedBuffer(data, stride).setUsage(THREE.DynamicDrawUsage);
+    let off = 0;
+    for (const [name, size] of this.layout) {
+      geo.setAttribute(name, new THREE.InterleavedBufferAttribute(buf, size, off));
+      off += size;
+    }
+    return buf;
+  }
+  /** Start this frame's instances, in the next buffer of the three. */
+  begin() {
+    this.k = (this.k + 1) % 3;
+    this.d = this.sets[this.k].buf.array as Float32Array;
+    this.n = 0;
+  }
+  /** The index of a new instance (the buffer grown as needed). */
+  next(): number {
+    const set = this.sets[this.k];
+    if ((this.n + 1) * set.buf.stride > this.d.length) {
+      set.buf = this.grow(set.geo, (this.d.length / set.buf.stride) * 2, this.d);
+      this.d = set.buf.array as Float32Array;
+    }
+    return this.n++;
+  }
+  /** Upload the instances written this frame. */
+  finish() {
+    const set = this.sets[this.k];
+    this.mesh.geometry = set.geo;
+    set.geo.instanceCount = this.n;
+    this.mesh.visible = this.n > 0;
+    if (!this.n) return;
+    set.buf.clearUpdateRanges();
+    set.buf.addUpdateRange(0, this.n * set.buf.stride);
+    set.buf.needsUpdate = true;
+  }
+}
+
+/** The batched unit sprites of one game's scene. */
+export class UnitSprites {
+  private list: UnitSprite[] = [];
+  /** By sheet texture (`unitSheet` hands each unit its own copy of the sheet record). */
+  private bodies = new Map<THREE.Texture, (Batch | null)[]>();
+  private bases = new Map<number, Batch>();
+  private used: Batch[] = [];
+  constructor(private scene: THREE.Scene) {}
+
+  add(s: UnitSprite) {
+    this.list.push(s);
+  }
+
+  private body(s: UnitSprite, mode: Mode): Batch {
+    let modes = this.bodies.get(s.sheet.tex);
+    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null]));
+    let b = modes[mode];
+    if (!b) {
+      const tc = teamNight(s.team);
+      const living = mode === Mode.Living || mode === Mode.Air;
+      const air = mode === Mode.Air || mode === Mode.AirDead;
+      const extra = mode === Mode.Wet || mode === Mode.Foam;
+      const sh = s.sheet;
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: VERT,
+        fragmentShader: FRAG,
+        uniforms: {
+          map: { value: sh.tex },
+          uSheet: { value: new THREE.Vector4(sh.cols, sh.rows, sh.fw / PPU, sh.fh / PPU) },
+          uOff: { value: new THREE.Vector3(s.ox + (mode === Mode.Wet ? 3 / PPU : 0), s.oy + (mode === Mode.Wet ? -4 / PPU : mode === Mode.Foam ? -2 / PPU : 0), 0) },
+          uCanopy: canopyU,
+          uLight: lightU,
+          uNightW: nightU,
+          uXray: { value: s.domain === 'land' ? 1 : 0 },
+          uTeam: { value: tc ?? new THREE.Color(0) },
+          uTeamOn: { value: tc ? 1 : 0 },
+          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
+        },
+        transparent: true,
+        depthTest: !air && !extra,
+        depthWrite: !extra,
+      });
+      if (living) {
+        mat.blending = THREE.CustomBlending;
+        mat.blendSrcAlpha = THREE.ZeroFactor;
+        mat.blendDstAlpha = THREE.ZeroFactor;
+      }
+      b = new Batch(this.scene, mat, [
+        ['aPos', 4],
+        ['aCell', 4],
+        ['aDead', 1],
+      ]);
+      b.mesh.renderOrder = air ? 30 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
+      modes[mode] = b;
+      this.used.push(b);
+    }
+    return b;
+  }
+
+  private base(team: number): Batch {
+    let b = this.bases.get(team);
+    if (!b) {
+      const tn = teamNight(team);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: BASE_VERT,
+        fragmentShader: BASE_FRAG,
+        uniforms: { map: { value: baseTexture(team) }, uNightW: nightU, uTeamN: { value: tn ?? new THREE.Color(0) }, uTeamOn: { value: tn ? 1 : 0 } },
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      b = new Batch(this.scene, mat, [['aPos', 4]]);
+      b.mesh.renderOrder = -2;
+      this.bases.set(team, b);
+      this.used.push(b);
+    }
+    return b;
+  }
+
+  private put(b: Batch, s: UnitSprite, x: number, y: number, z: number) {
+    const o = b.next() * 9,
+      d = b.d;
+    d[o] = x;
+    d[o + 1] = y;
+    d[o + 2] = z;
+    d[o + 3] = s.opacity;
+    d[o + 4] = s.col;
+    d[o + 5] = s.row;
+    d[o + 6] = s.dy;
+    d[o + 7] = s.flash;
+    d[o + 8] = s.dead;
+  }
+
+  /** Write every visible sprite into its batch (once a frame, after the roots are snapped). */
+  build(cam: PixelCamera) {
+    for (const b of this.used) b.begin();
+    const list = this.list;
+    // painter's order, north to south (the old per-mesh sort): it settles what overlaps where nothing is
+    // depth tested (bases, flyers). Insertion sort, since the order hardly changes between frames.
+    let w = 0;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (s.gone || (s.root && !s.root.parent)) continue;
+      if (s.root) {
+        const p = s.root.position;
+        s.x = p.x;
+        s.y = p.y;
+        s.z = p.z;
+      }
+      let j = w++;
+      while (j > 0 && list[j - 1].z > s.z) {
+        list[j] = list[j - 1];
+        j--;
+      }
+      list[j] = s;
+    }
+    list.length = w;
+    const hw = cam.viewW / 2 + 4,
+      hh = cam.viewH / 2 + 6;
+    for (const s of list) {
+      if ((s.root && !s.root.visible) || s.opacity <= 0) continue;
+      // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
+      if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
+      const dead = s.dead > 0;
+      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
+      if (s.sea) {
+        this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
+        this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);
+      }
+      if (s.base && !dead && s.root) {
+        const b = this.base(s.team);
+        const o = b.next() * 4;
+        b.d[o] = s.x;
+        b.d[o + 1] = s.y;
+        b.d[o + 2] = s.z;
+        b.d[o + 3] = s.baseW / PPU;
+      }
+    }
+    for (const b of this.used) b.finish();
+  }
+}
