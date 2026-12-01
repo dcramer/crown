@@ -15,7 +15,7 @@ routeb = sys.argv[sys.argv.index('--routeb') + 1] if '--routeb' in sys.argv else
 
 ROWS = [
     ('today', "Today: pixel dolls, PPU 8 drawn 3x (the live game's own frame)"),
-    (routeb, 'Route B: high-res pixel art (art session)'),
+    (routeb, 'Route B: hand-drawn high-res pixel art (art session), 16 px/unit drawn 1.5x'),
     ('tripo-a32', 'Route A (a): Tripo, straight bake at 32 px/unit, shown at 24'),
     ('tripo-b24', 'Route A (b): Tripo, stylised: 24 px/unit, game palette, selective outline, rim'),
     ('tripo-b12', 'Route A (b): the same at 12 px/unit, drawn 2x'),

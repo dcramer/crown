@@ -3,7 +3,7 @@
 Can units for Crown come from somewhere other than hand-built pixel dolls? Two routes, judged against the user's bar: great graphics, all on theme, no random pixel errors, enough fidelity to tell what things are, scaled well, good contrast, and neither too real nor too cartoon.
 
 - **Route A:** Tripo (AI 3D) models, baked into 2D sprites. Built in this folder's trial.
-- **Route B:** high-resolution pixel art, from the art session. Its row on the sheet is empty until that session publishes a capture.
+- **Route B:** hand-drawn high-resolution pixel art at 16 px/unit, from the art session. The code is in `src/pixel/hires/` and `tools/hires/`.
 
 [bakeoff-sheet.png](bakeoff-sheet.png) shows every route in the same game scene, at 24 screen px per world unit: a lineup of both peoples on both sides, and a 2×2 against 2×2 melee.
 
@@ -26,7 +26,7 @@ node tools/bakeoff/scene.mjs
 python3 tools/bakeoff/sheet.py
 ```
 
-Route B joins the sheet through `scene.mjs --extra routeb=<dir>`; the format is in the file's header. The GLBs, concepts and atlases live under the git-ignored `audit/tripo/`.
+Route B joins through `scene.mjs --extra routeb16=<dir>`, where `<dir>` is the art session's export (`tools/hires/export.mjs`; its `audit/hires/routeb16/`). Then run `sheet.py --routeb routeb16`. The format is in scene.mjs's header. The GLBs, concepts and atlases live under the git-ignored `audit/tripo/`.
 
 ## What it took that the brief didn't
 
@@ -59,6 +59,17 @@ Riders, beasts, siege engines and flyers make up about a quarter of the roster. 
 Credits are not the cost; the fix-up is. Each unit needs a concept picked, its carry tuned, its team mask checked, a value and saturation pass, an attack motion and a review. That is about 30 to 60 minutes of agent time per unit, and more where the preset motions don't fit the weapon (bows, casters, two-handed axes).
 
 ## Verdict
+
+**Route B wins the bake-off.** Its brightness matches today's dolls: in the scene, unit pixels have a median value of 57 against today's 58, and a 90th percentile of 166 against 181. Its style sits with the world, and the details that tell the peoples apart survive at 24 px/unit, which is where route A fails: faces, mail, the Marauder's green skin, tusks and horned helm, and both weapons in the melee. It costs no credits and about 20–25 minutes per unit, after a one-time layout.
+
+Route B's weaknesses, per its author and visible on the sheet:
+- Today's dolls still read bolder at a glance.
+- Team colour is weaker in the three-quarter views.
+- At 16 px/unit it draws at 1.5× on a 24 px/unit screen, so its pixels are uneven in size.
+
+The renderer change above applies to it as much as to route A.
+
+### Route A
 
 **Route A, as it stands, does not meet the bar.**
 
