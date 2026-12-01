@@ -401,6 +401,8 @@ export class Unit extends Entity {
       this.aimPoint(tmp);
       g.fx.explosion(tmp, 1.2);
     }
+    // the faction's own death: a shaft of light, embers, or seed (presentation only)
+    else if (this.team !== NEUTRAL && this.key !== 'critter' && g.isVisible(this)) g.fx.death(this.pos, this.faction);
     g.sound.play(this.key === 'critter' ? 'baa' : this.def.domain === 'land' && this.key !== 'siege' ? (this.faction === 'horn' ? 'growl' : 'death') : 'crash', this.pos);
   }
 
@@ -659,7 +661,7 @@ export class Unit extends Entity {
       t.damage(dmg, this);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
-        g.fx.hit(tmp, t.kind === 'building');
+        g.fx.hit(tmp, t.kind === 'building', this.faction);
         g.sound.play(this.key === 'worker' ? 'chop' : t.kind === 'building' ? 'thud' : 'clang', this.pos);
       }
       return;

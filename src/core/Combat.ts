@@ -131,7 +131,7 @@ export class Combat {
         this.add(p);
         const last = this.list[this.list.length - 1];
         last.onImpact = (pt) => {
-          g.fx.explosion(pt, 1.4);
+          g.fx.explosion(pt, 1.4, caster.faction);
           g.sound.play('boom', pt);
           this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null);
         };
@@ -239,10 +239,9 @@ export class Combat {
         if (m.userData.frames > 1) objectFrame(m, p.t * 14);
       }
       if (vis) {
-        if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull');
+        if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
-        else if (p.kind === 'bolt') g.fx.trail(p.pos, 'bolt');
-        else if (p.kind === 'hex') g.fx.trail(p.pos, 'hex');
+        else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
       this.list.splice(i, 1);
@@ -308,11 +307,10 @@ export class Combat {
     if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage() * 0.5), p.attacker, t);
     if (!vis) return;
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
-      g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0);
+      g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
       g.sound.play('boom', p.pos);
-    } else if (p.kind === 'bolt') g.fx.magicBurst(p.pos, [1.5, 3, 7], 8);
-    else if (p.kind === 'hex') g.fx.magicBurst(p.pos, [2, 6, 1], 12);
-    else g.fx.hit(p.pos, t?.kind === 'building');
+    } else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.boltHit(p.pos, p.attacker.faction);
+    else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction);
     if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }
 }
