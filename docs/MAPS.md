@@ -101,7 +101,24 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
   - **Layout:** three-fold. Each shard is a broad mesa with two halls, a ramp to the basin and one toward each canyon. The canyons between the shards are walled down the middle, so neighbours meet at a stair or in the basin, where the rich veins lie under lairs. By default it's two against two against two, a pair to each shard (`sides: 3`). It also plays 3v3 or each for themselves.
   - **Twist: the Slides.** From minute five, one of the three stairs is shut by rockfall at a time, four minutes each, with a warning before. Which shards border each other changes as the match goes on, and three teams keep having to pick a new neighbour to fight. Anyone on a stair when it comes down is thrown clear, a third of their health lighter.
 - **Seats.** Each map holds exactly its count (8, 8, 8, 6): seats are fair only when every one is filled. The Ring stays the map for any count from three to eight.
-- **Checked (2026-12-01):** see "Checks for a new map" below and docs/BALANCE.md (Per map).
+- **Checked (2026-12-01):**
+  - **Fair by symmetry.** The Tithefields and the Wheelfen are exact (a half and a quarter turn map tiles onto tiles). On the others, walks agree to the grid's limit. On the Hearthmouth, both neighbours of a hall are the same walk away (151 or 145 tiles), and the opposite hall is 199–206. On the Sherds, every hall is 102–110 tiles from the basin. Trees block in these walks; twist ground counts as open.
+  - **Determinism.** Each map's twist is staged under a fight in `/?determinism` (`src/determinismLarge.ts`), every seat filled, watched as the first side and the last.
+  - **The AI.** Every side is an AI, every people on a seat across the runs (`node tools/manyai.mjs --map <id>`, with `--teams` and `--mirror` for team maps). There were no page errors. Idle workers and soldiers, and movers stuck for 20 s, were in the Crowned Ring's range on the same harness, once a ramp bug on the Sherds was fixed (its mesas' ramps missed their cliffs). Team games end by 29–31 minutes. An eight-way free-for-all on the Hearthmouth outlasts 35 minutes, as it does on the Ring.
+  - **Budgets.** `node tools/perf-maps.mjs` on a production build, the real GPU, about 500–600 soldiers from every side brought together in the middle. The new maps sit with the Ring and the Vale on the same harness:
+
+    | Map | Units | fps | Sim step, mean / p95 | Fog update | Flow-field build, p95 | Startup | Terrain painted |
+    |---|---|---|---|---|---|---|---|
+    | Vale (2) | 679 | 39 | 5.3 / 9.3 ms | 0.06 ms | 17 ms | 9.9 s | 24 s |
+    | Ring (8) | 621 | 49 | 7.8 / 15.7 ms | 0.17 ms | 28 ms | 7.4 s | 21 s |
+    | Tithefields | 549 | 41 | 7.3 / 15.8 ms | 0.16 ms | 31 ms | 7.7 s | 23 s |
+    | Wheelfen | 583 | 53 | 6.6 / 12.5 ms | 0.19 ms | 32 ms | 7.3 s | 22 s |
+    | Hearthmouth | 519 | 47 | 6.5 / 11.8 ms | 0.16 ms | 23 ms | 7.4 s | 22 s |
+    | Sherds (6) | 499 | 45 | 6.6 / 13.0 ms | 0.24 ms | 49 ms | 7.4 s | 22 s |
+
+    - **Frame rate and startup.** This harness (headless Chromium on a machine shared with other sessions' runs) misses the 60 fps and 3 s budgets on the Vale too, so read those columns map against map.
+    - **Sim step.** With eight AIs thinking, the Ring and the new maps all run 6.5–8 ms a step at 500–620 units. That's over the 4 ms-at-400 budget, and the Ring is too. It's the cost of eight AIs, not of any one map, and an open item for whoever owns the AI and the hot paths.
+    - **The twists.** They add no per-frame work: they tick once a second, and land connectivity is recomputed only when a wall, a stair or a causeway changes.
 
 ### Later
 
@@ -113,5 +130,6 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
 
 - `node tools/maphash.mjs`: every map's land hash for a few layouts. A refactor leaves the old hashes alone; a new map shows it's seeded.
 - `node tools/determinism.mjs`: the determinism check plays a case on every map (`map=` in `/?determinism`).
+- For a map for many players: `node tools/manyai.mjs --map <id>` (every seat an AI; idle, stuck and who fell when), and `node tools/perf-maps.mjs` for the budgets against the Vale and the Ring.
 - `node tools/balance.mjs --map <id>` for a few pairings. Per-map flags go in `docs/BALANCE.md`.
 - An overview capture at 1920 (`tools/audit/`), and an AI-vs-AI spectate run to watch the AIs path, expand and attack.

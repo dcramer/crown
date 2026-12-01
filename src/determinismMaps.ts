@@ -12,6 +12,9 @@
  * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
  * both halves; lightning strikes beside them, and the fire burns through the wood and those in it.
  *
+ * The Long Ice (src/core/Shifts.ts `thin`): a band of each side meets on the river's middle stretch, enough of
+ * them to crack it; it breaks under them and they are hauled out.
+ *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
  * road a little way round from each den, and the packs run into them.
  */
@@ -143,5 +146,31 @@ export const fireStage = {
     if (g.frameNo !== 2 * 60) return;
     const w = deepWood(g);
     if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
+  },
+};
+
+export const thinStage = {
+  setup(g: Game) {
+    const g0 = g.map.shifts.filter((s) => s.kind === 'thin');
+    const mid = g0[g0.length >> 1]?.tiles ?? [];
+    if (!mid.length) return;
+    let sx = 0,
+      sz = 0;
+    for (const i of mid) (sx += i % N), (sz += (i / N) | 0);
+    const c = { x: tc(Math.round(sx / mid.length)), z: tc(Math.round(sz / mid.length)) };
+    // each band on its own bank, across the ice from the other (the crease runs x = z)
+    for (const t of [0, 1] as Team[])
+      for (let i = 0; i < 9; i++) {
+        const p = g.landNear(c.x + (t ? 16 : -16) + (i % 3) * 2, c.z + (t ? -16 : 16) + Math.floor(i / 3) * 2, 6);
+        if (p) g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+  },
+  drive(g: Game) {
+    if (g.frameNo !== 3 * 60) return;
+    // both bands march onto the ice at the middle
+    const mid = g.map.shifts.filter((s) => s.kind === 'thin');
+    const tiles = mid[mid.length >> 1]?.tiles ?? [];
+    const i = tiles[tiles.length >> 1] ?? 0;
+    for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(i % N), tc((i / N) | 0), 'attackMove'));
   },
 };

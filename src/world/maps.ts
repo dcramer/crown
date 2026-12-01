@@ -15,12 +15,13 @@ import { generateDrownedMarch } from './drownedmarch';
 import { generateCinderwaste } from './cinderwaste';
 import { generateHollowcrown } from './hollowcrown';
 import { generateMoot } from './moot';
+import { generateLongIce } from './longice';
 import { generateTithefields } from './tithefields';
 import { generateWheelfen } from './wheelfen';
 import { generateHearthmouth } from './hearthmouth';
 import { generateSherds } from './sherds';
 
-export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'moot' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
+export type MapId = 'vale' | 'winter' | 'march' | 'waste' | 'crown' | 'ring' | 'moot' | 'longice' | 'tithe' | 'wheel' | 'hearth' | 'sherds';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
 export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland' | 'autumn' | 'volcanic';
 
@@ -104,6 +105,16 @@ export const MAPS: readonly MapInfo[] = [
     sides: 2,
     theme: 'forest',
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
+  },
+  {
+    id: 'longice',
+    name: 'The Long Ice',
+    blurb: 'Two against two across a frozen river: the ice holds anywhere, just not under an army.',
+    min: 4,
+    max: 4,
+    sides: 2,
+    theme: 'winter',
+    generate: (map, seed, _sides, layout) => generateLongIce(map, seed, layout),
   },
   {
     id: 'tithe',
