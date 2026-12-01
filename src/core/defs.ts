@@ -224,7 +224,7 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   warg: { key: 'warg', domain: 'land', hp: 75, armor: 1, basic: 7, piercing: 2, range: 1, sight: 6, speed: 2.4, cooldown: 0.9, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.6, monster: true },
   wagon: { key: 'wagon', domain: 'land', hp: 160, armor: 4, basic: 0, piercing: 0, range: 0, sight: 3, speed: 1.1, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.7 },
   // the Green Warden (Thornwild hero) and the trees she wakes
-  warden: { key: 'warden', domain: 'land', hp: 320, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
+  warden: { key: 'warden', domain: 'land', hp: 380, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
@@ -293,9 +293,9 @@ type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
   // The Thornwild: lighter, quicker bodies that live in the woods; a hardier siege beast
   wild: {
-    melee: { hp: 55, armor: 1, basic: 6, piercing: 3, speed: 1.55, cost: C(425) },
+    melee: { speed: 1.55, cost: C(425) },
     ranged: { hp: 38, cost: C(350, 50) },
-    cavalry: { hp: 85, armor: 3, speed: 2.3, cost: C(575, 100, 40) },
+    cavalry: { armor: 3, speed: 2.3, cost: C(575, 100, 40) },
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8 },
     caster: { piercing: 7, range: 3 },
   },
@@ -349,7 +349,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-export const GROVE = { gold: 2, oil: 0.2, reach: 5, perSite: 2 };
+export const GROVE = { gold: 2.5, oil: 0.25, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },

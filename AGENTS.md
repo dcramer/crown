@@ -50,6 +50,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
   - Measure before and after anything on a hot path, and say so in the commit.
 - **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
+- **Screens and dialogs.** The page never reloads between screens: `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD, tutorial and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
 - **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
 - **Before every push**, run:
   - `npm run typecheck`;
