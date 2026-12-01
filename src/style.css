@@ -420,7 +420,7 @@ canvas.cur-build {
   box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12);
 }
 .army > span > img {
-  /* the 32×32 icon at 2× */
+  /* the 64×64 icon at 1× */
   display: block;
   width: 64px;
   height: 64px;
@@ -486,7 +486,7 @@ canvas.cur-build {
   color: #cdbd98;
 }
 .sel-side {
-  width: 300px;
+  width: 360px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -528,7 +528,7 @@ canvas.cur-build {
 }
 .queue > img,
 .cargo > img {
-  /* the 32×32 icon at 2× */
+  /* the 64×64 icon at 1× (cargo: 32×32 at 2×) */
   width: 64px;
   height: 64px;
   image-rendering: pixelated;

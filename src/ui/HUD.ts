@@ -368,7 +368,7 @@ export class HUD {
     this.info.classList.toggle('with-prod', idle && jobs.length > 0);
     if (!idle || !jobs.length) return;
     const f = this.me.faction;
-    this.prodEl.innerHTML = `<div class="prod-title">In production</div>${jobs
+    this.prodEl.innerHTML = `${jobs
       .map((b) => {
         const q = b.queue[0];
         const icon = !b.built ? cmdIcon('building', b.key, f, g.localTeam, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, g.localTeam, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, g.localTeam, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
@@ -448,7 +448,7 @@ export class HUD {
       this.info.innerHTML = `<div class="info-empty"><div class="emblem ${p.faction}"></div>
         <div class="ledger"><span>Seat</span><b>${tierName}</b><span>Workers</span><b>${workers}</b><span>Warriors</span><b>${army}</b><span>Buildings</span><b>${blds}</b><span>Food</span><b>${p.foodUsed} / ${p.foodCap}</b></div>
         <div class="army">${Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>))
-          .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, 'sm')}"/><b>${n}</b></span>`)
+          .map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam)}"/><b>${n}</b></span>`)
           .join('')}</div></div>`;
       return;
     }
@@ -532,7 +532,7 @@ export class HUD {
         const q = b.queue[0];
         const label = q.kind === 'unit' ? `Training ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
         side += `<div class="prog"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
-          .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, 'sm') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, 'sm') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
+          .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
       if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
@@ -566,7 +566,8 @@ export class HUD {
       const g = m.ground[i];
       // sample the painted map so the minimap matches the world's colours
       let col = grade(...this.game.terrain.tileColor(i % N, Math.floor(i / N)));
-      if (m.trees[i]) col = grade(118, 202, 109);
+      // woods in the terrain's muted olive (see terrainGrade in PixelTerrain.ts)
+      if (m.trees[i]) col = grade(70, 104, 56);
       void g;
       const v = 1;
       img.data[i * 4] = col[0] * v;

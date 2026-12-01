@@ -303,7 +303,7 @@ export class PixelTerrain {
 
   private put(px: number, py: number, c: number, water = false, foam = false) {
     const o = (py * SIZE + px) * 4;
-    const [r, g, b] = rgb(c);
+    const [r, g, b] = terrainGrade(c, water);
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
@@ -710,4 +710,53 @@ export class PixelTerrain {
     const o = ((tz * TPX + 8) * SIZE + tx * TPX + 8) * 4;
     return [this.data[o], this.data[o + 1], this.data[o + 2]];
   }
+}
+
+/**
+ * The land's colour grade (DESIGN.md §6): a quieter, more naturalistic ground so the armies stand
+ * out. Greens lean to olive and moss and lose a third of their saturation, earth to umber, water
+ * loses its glare and the surf is a soft off-white; the black ink around trees, rocks and bushes
+ * becomes a deep shadow-green so props sit in the land instead of being cut out of it.
+ */
+function terrainGrade(c: number, water: boolean): [number, number, number] {
+  let [r, g, b] = rgb(c);
+  // ink: neutral near-black
+  if (!water && r === g && g === b && r < 44) return [26 + (r >> 3), 34 + (r >> 3), 22 + (r >> 3)];
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  if (mx === mn) return [r, g, b];
+  // to HSV
+  const d = mx - mn;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h / 6 + 1) % 1;
+  let s = d / mx,
+    v = mx / 255;
+  if (water) {
+    s *= 0.82;
+    if (s < 0.12 && v > 0.8) v *= 0.9; // surf
+  } else if (h > 0.17 && h < 0.45) {
+    // greens: toward olive, less saturated, a touch darker
+    h -= (h - 0.21) * 0.35;
+    s *= 0.68;
+    v *= 0.93;
+  } else if (h < 0.17 || h > 0.95) {
+    // earth, sand and bark: umber, not orange
+    s *= 0.72;
+    v *= 0.95;
+  }
+  // back to RGB
+  const i = Math.floor(h * 6),
+    f = h * 6 - i,
+    p = v * (1 - s),
+    q = v * (1 - f * s),
+    t = v * (1 - (1 - f) * s);
+  const [R, G, B] = [
+    [v, t, p],
+    [q, v, p],
+    [p, v, t],
+    [p, q, v],
+    [t, p, v],
+    [v, p, q],
+  ][i % 6];
+  return [Math.round(R * 255), Math.round(G * 255), Math.round(B * 255)];
 }
