@@ -31,7 +31,8 @@ const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
 
 /** A knotted club studded with thorns: raised, mid-swing, struck. */
 const club: [Part, Part, Part] = [
-  P(2, 9, 'n.n.n', 'nwwwn', '.www.', 'nwwwn', '.www.', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (a head a row wider each side, so it breaks the outline: the Briarkin passed for the Druid)
+  P(3, 9, 'n.n.n.n', 'nwwwwwn', '.wwwww.', 'nwwwwwn', '.wwwww.', '...d...', '...d...', '...d...', '...d...', '...d...'),
   P(1, 5, '...n.n.', '...wwwn', '..nwww.', '..dwn..', '..d....', '.d.....', 'd......'),
   P(0, 1, '......n.n.', 'ddddddwwww', '......n.n.'),
 ];
@@ -106,7 +107,7 @@ export const BRIARKIN: FigureSpec = {
   // left him the archer's and the tender's outline
   shield: {
     front: P(3, 0, 'n.rr.n', 'rryyrr', 'ryttyr', 'ryttyr', 'nryyrn', '.rrrr.'),
-    side: P(1, 0, 'nr', 'rt', 'rt', 'ry', '.r'),
+    side: P(2, 0, 'nrr', 'rtt', 'rtt', 'ryy', '.rr'),
   },
 };
 
@@ -170,7 +171,7 @@ export const GREEN_WARDEN: FigureSpec = {
   weapon: branch,
 };
 
-const POD = ['..q.q..', '.ggqgg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
+const POD = ['.q.q.q.', '..qqq..', '.ggggg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
 /** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
