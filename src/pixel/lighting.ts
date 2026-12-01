@@ -18,7 +18,7 @@ import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { HEARTH_DARK } from './hero/horn';
-import { FLAME } from './hero/gags';
+import { AETHER, FLAME } from './hero/gags';
 import { bayer } from './palette';
 import { PPU } from '../render/Renderer';
 
@@ -66,6 +66,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
   if (LAMP.has(c)) return k === 'goldmine' || k === 'mineworks' ? 0 : WARM;
   if (c === 0x3a3a52 || c === 0x5a5a78) return PANE;
   if (c === HEARTH_DARK) return HEARTH;
+  if (c === AETHER) return MAGIC;
   const [h, s, l] = hsv(c);
   // (the Lionguard's greens are hedges and crops: magic is the Tuskborn's and the Thornwild's)
   if (l >= 0.75 && s >= 0.45 && (h >= 0.7 && h <= 0.9 || (h >= 0.25 && h <= 0.46 && f !== 'crown' && k !== 'farm'))) return MAGIC;

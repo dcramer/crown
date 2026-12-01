@@ -32,6 +32,8 @@ const R = 0xbc4e4e;
 const RD = 0xa43434;
 const RL = 0xd8746a;
 const RX = 0x7a2424;
+/** Copper (the Storm Totem's rod): saturated enough to survive weathering, not red enough for the team swap. */
+const COPPER = [0xb88030, 0xe0b060];
 
 type Lay = (l: Pix) => void;
 
@@ -1294,49 +1296,57 @@ function spearTower(): Pix {
   return p;
 }
 
-function brazierTower(): Pix {
+/**
+ * Storm Totem: a tall hide-and-bone pole on a mound of earth and timber, a crown of lashed tusks at
+ * its top round a bound lodestone, a copper rod at the tip where the storm's crackle gathers, team
+ * streamers hanging from the crown, a skull halfway up.
+ */
+function stormTotem(): Pix {
   const T = 24,
     S = 32;
   const p = new Pix(S, S + T);
-  // thick heaped-stone body, splayed at the foot
-  rubbleIn(p, [[6, 18], [26, 18], [28, 44], [31, 55], [1, 55], [4, 44]], 21);
-  // log bracing and iron spikes
+  const cx = 16;
+  // the mound: heaped earth ringed with sharpened stakes
+  layer(p, (l) => l.ellipse(cx, 50, 14, 5.5, (_x, _y, nx, ny) => (ny < -0.45 ? T2 : ny > 0.4 ? T5 : T4)));
+  for (const [x, lean] of [[4, -1], [9, 0], [23, 0], [28, 1]] as const) stake(p, x, 52, 9, lean);
+  // the pole: timber wrapped in bands of hide, bone rings between
   layer(p, (l) => {
-    l.rect(3, 40, 26, 2, T2);
-    l.rect(3, 42, 26, 1, T3);
-  });
-  for (const [x, y, d] of [[4, 28, -1], [27, 28, 1], [2, 46, -1], [29, 47, 1]] as const)
-    layer(p, (l) => {
-      l.line(x, y, x + d * 3, y - 2, B8);
-      l.set(x + d * 3, y - 3, W);
-    });
-  // team war-hide nailed to the front
-  layer(p, (l) => {
-    for (let j = 0; j < 13; j++) for (let i = 0; i < 10; i++) if (!(j === 12 && i % 2)) l.set(11 + i, 23 + j, j === 0 ? RL : i === 9 ? RD : R);
-    l.set(13, 26, W);
-    l.set(18, 26, W);
-    l.rect(14, 28, 4, 2, W);
-    l.rect(15, 30, 2, 2, W);
-  });
-  doorway(p, 12, 45, 8, 10, false);
-  // the great iron brazier
-  layer(p, (l) => {
-    l.poly([[1, 9], [31, 9], [26, 19], [6, 19]], B5);
-    l.rect(1, 9, 30, 1, B8);
-    l.rect(3, 12, 26, 1, B8);
-    for (let x = 3; x < 30; x += 6) l.rect(x, 13, 1, 5, B8);
-    // spikes rising from the rim
-    for (const x of [1, 30]) {
-      l.rect(x, 4, 1, 5, B8);
-      l.set(x, 3, W);
+    for (let y = 12; y < 50; y++) {
+      const band = Math.floor((y - 12) / 6) % 3;
+      const c = band === 1 ? T1 : T2;
+      l.rect(cx - 2, y, 5, 1, c);
+      l.set(cx - 2, y, band === 1 ? GL : T1);
+      l.set(cx + 2, y, T3);
+      if ((y - 12) % 6 === 0) l.rect(cx - 3, y, 7, 1, BN);
     }
   });
-  layer(p, (l) => l.rect(3, 9, 26, 1, K), false);
-  flame(p, 16, 9, 10);
-  flame(p, 9, 9, 7);
-  flame(p, 23, 9, 8);
+  smallSkull(p, cx, 30);
+  // the crown of tusks, lashed round the lodestone
+  tusk(p, cx - 3, 16, 10, -1, 3);
+  tusk(p, cx + 3, 16, 10, 1, 3);
+  tusk(p, cx - 2, 13, 7, -1, 2);
+  tusk(p, cx + 2, 13, 7, 1, 2);
+  layer(p, (l) => {
+    l.ellipse(cx, 10, 3.5, 3, (_x, _y, nx, ny) => (nx + ny < -0.5 ? B8 : B5));
+    l.rect(cx - 3, 10, 7, 1, T3);
+  });
+  // the copper rod at the tip
+  layer(p, (l) => {
+    l.rect(cx, 1, 1, 7, COPPER[0]);
+    l.set(cx, 1, COPPER[1]);
+    l.set(cx, 3, COPPER[1]);
+  }, false);
+  // leather streamers in team cloth, hanging from the crown
+  layer(p, (l) => {
+    for (const [x, d, len] of [[cx - 4, -1, 16], [cx + 4, 1, 13], [cx - 1, -1, 9]] as const)
+      for (let j = 0; j < len; j++) {
+        const sx = x + d * Math.round(Math.sin(j * 0.5) * 1.2 + j * 0.12);
+        l.set(sx, 15 + j, j % 4 === 0 ? RD : R);
+      }
+  }, false);
   return p;
 }
+
 
 function alchemistDen(): Pix {
   const T = 14,
@@ -1582,7 +1592,7 @@ export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   oilrig: { top: 24, draw: oilDerrick, emitters: [{ x: 24, y: 20, kind: 'steam' }] },
   tower: { top: 24, draw: lookout },
   guardtower: { top: 24, draw: spearTower },
-  cannontower: { top: 24, draw: brazierTower, emitters: [{ x: 16, y: -18, kind: 'fire' }] },
+  cannontower: { top: 24, draw: stormTotem, emitters: [{ x: 16, y: -22, kind: 'magic' }] },
   workshop: { top: 14, draw: alchemistDen, emitters: [{ x: 38, y: 30, kind: 'magic' }, { x: 22, y: -14, kind: 'smoke' }] },
   chapel: { top: 18, draw: altarOfBlood, emitters: [{ x: 5, y: 12, kind: 'fire' }, { x: 24, y: 2, kind: 'magic' }] },
   refinery: { top: 12, draw: tarPits, emitters: [{ x: 32, y: -8, kind: 'smoke' }, { x: 16, y: 38, kind: 'steam' }] },
