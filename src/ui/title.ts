@@ -23,7 +23,7 @@ import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
 import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
 import { mapLayout } from '../world/GameMap';
-import { MAPS, type MapInfo } from '../world/maps';
+import { MAPS, mapById, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
@@ -54,6 +54,8 @@ export interface RoomPreset {
   slots: SlotChange[];
   /** The layout this screen showed (its Reroll), which the room then plays. */
   layout?: number;
+  /** The map this screen showed. */
+  map?: MapInfo['id'];
 }
 
 export interface TitleHooks {
@@ -113,13 +115,13 @@ export function scales() {
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
 
-const mapById = (id: string) => MAPS.find((m) => m.id === id) ?? MAPS[0];
+const mapOf = (id: string) => mapById(id) ?? MAPS[0];
 function loadSetup(): Setup {
   const seat = (i: number): Seat => ({ who: i ? 'normal' : 'you', f: i ? 'any' : 'crown', team: 0 });
   const fresh: Setup = { map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)) };
   try {
     const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Setup;
-    const map = mapById(s.map);
+    const map = mapOf(s.map);
     if (!Array.isArray(s.seats) || s.seats.length !== SEATS) return fresh;
     const seats = s.seats.map((x, i) => ({
       who: i === 0 ? 'you' : WHO.includes(x.who) ? x.who : 'normal',
@@ -206,7 +208,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   addEventListener('resize', rescale, on);
 
   // ---- the seats
-  const map = () => mapById(setup.map);
+  const map = () => mapOf(setup.map);
   const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
   /** The seats that play, with their seat index (closed seats sit out). */
   const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
@@ -248,7 +250,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     const key = `${m.id}:${sides}:${layout}`;
     if (key !== mapKey) {
       mapKey = key;
-      const g = mapLayout(layout, sides);
+      const g = mapLayout(layout, sides, m.id);
       starts = g.starts;
       mapBase = valeBase(g);
     }
@@ -310,7 +312,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
-      return hooks.room(newRoomCode(), { me, slots, layout });
+      return hooks.room(newRoomCode(), { me, slots, layout, map: setup.map });
     }
     const sides = used.map(({ s }) => f(s.f));
     hooks.play({
@@ -322,6 +324,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       difficulty: used.map(({ s }) => s.who).find(isAI) ?? 'normal',
       spectate: false,
       layout,
+      map: setup.map,
     });
   };
   $<HTMLButtonElement>('.start').onclick = begin;

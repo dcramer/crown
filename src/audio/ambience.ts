@@ -111,8 +111,7 @@ export class Ambience {
       const n = Math.floor(decay * 5 * sr);
       const partials = noise > 0.5 ? [[1, 1]] : [
         [1, 1],
-        [2.76, 0.5],
-        [5.4, 0.25],
+        [2.76, 0.4],
       ];
       const gl = amp * (1 - pan) * 0.5,
         gr = amp * (1 + pan) * 0.5;
@@ -134,7 +133,7 @@ export class Ambience {
       const t = Math.random() * 4;
       const pan = rand(-0.8, 0.8);
       const r = Math.random();
-      if (r < 0.45) add(t, rand(1400, 3600), rand(0.015, 0.06), rand(0.02, 0.06), pan, 0.25); // steel
+      if (r < 0.45) add(t, rand(900, 2200), rand(0.015, 0.06), rand(0.02, 0.06), pan, 0.25); // steel
       else if (r < 0.75) add(t, rand(110, 260), rand(0.02, 0.05), rand(0.05, 0.12), pan, 0.6); // shield / body
       else add(t, rand(300, 800), rand(0.01, 0.03), rand(0.03, 0.08), pan, 0.9); // scuffs, footfalls
     }
@@ -148,7 +147,7 @@ export class Ambience {
     const storm = sc.storm === 'raging' ? 1 : sc.storm === 'gathering' ? 0.4 : 0;
     this.wind.gain.setTargetAtTime(0.012 + 0.05 * sc.height + 0.05 * storm, t, 1.2);
     this.water.gain.setTargetAtTime(0.11 * sc.water, t, 0.8);
-    this.fire.gain.setTargetAtTime(0.11 * sc.fire, t, 0.5);
+    this.fire.gain.setTargetAtTime(0.09 * sc.fire, t, 0.5);
     this.firePan.pan.setTargetAtTime(sc.firePan * 0.7, t, 0.3);
     // the bed fades in from a handful of fighters and is full by forty
     const b = clamp01((sc.fight - 3) / 35);
@@ -177,7 +176,7 @@ export class Ambience {
     // crickets after dusk in the grass
     if (night > 0.45) {
       const n = 1 + Math.floor(sc.grass * 3);
-      for (let i = 0; i < n; i++) if (p(1.4 * (night - 0.4))) this.cricket(t + rand(0, 0.1), 0.012 * night * (0.4 + sc.grass));
+      for (let i = 0; i < n; i++) if (p(1.4 * (night - 0.4))) this.cricket(t + rand(0, 0.1), 0.02 * night * (0.4 + sc.grass));
       if (sc.trees > 0.08 && p(0.05 * night)) this.owl(t);
       if (sc.marsh > 0.05 && p(0.8 * sc.marsh * night)) this.frog(t);
     }
@@ -185,7 +184,7 @@ export class Ambience {
     if (sc.water > 0.1 && p(1.2 * sc.water)) this.plip(t, 0.025 * sc.water);
     // fire: crackles and pops
     if (sc.fire > 0.02) {
-      const n = Math.floor(sc.fire * 6 * Math.random() * 2);
+      const n = Math.floor(sc.fire * 5 * Math.random() * 2);
       for (let i = 0; i < n; i++) this.crackle(t + rand(0, 0.12), sc.fire, sc.firePan);
     }
     // the battle: distant war cries over the roar
@@ -212,7 +211,7 @@ export class Ambience {
 
   private cricket(t: number, vol: number) {
     const out = this.panned(rand(-0.9, 0.9));
-    const f = rand(4300, 4900);
+    const f = rand(3600, 4200);
     const pulses = 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < pulses; i++) this.s.tone(out, t, { vol, f0: f, dur: 0.018, type: 'sine', attack: 0.003, at: i * 0.032 });
   }
@@ -220,15 +219,15 @@ export class Ambience {
   private owl(t: number) {
     const out = this.panned(rand(-0.7, 0.7));
     const f = rand(360, 420);
-    this.s.tone(out, t, { vol: 0.03, f0: f, f1: f * 0.94, dur: 0.35, attack: 0.08, rev: true });
-    this.s.tone(out, t, { vol: 0.025, f0: f * 1.03, f1: f * 0.92, dur: 0.6, attack: 0.1, rev: true, at: 0.55 });
+    this.s.tone(out, t, { vol: 0.06, f0: f, f1: f * 0.94, dur: 0.35, attack: 0.08, rev: true });
+    this.s.tone(out, t, { vol: 0.05, f0: f * 1.03, f1: f * 0.92, dur: 0.6, attack: 0.1, rev: true, at: 0.55 });
   }
 
   private frog(t: number) {
     const out = this.panned(rand(-0.8, 0.8));
     const f = rand(90, 140);
     const n = 3 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < n; i++) this.s.tone(out, t, { vol: 0.018, f0: f * 1.15, f1: f, dur: 0.05, type: 'square', attack: 0.004, at: i * 0.07 });
+    for (let i = 0; i < n; i++) this.s.tone(out, t, { vol: 0.04, f0: f * 1.15, f1: f, dur: 0.05, type: 'square', attack: 0.004, at: i * 0.07 });
   }
 
   private plip(t: number, vol: number) {
@@ -240,7 +239,7 @@ export class Ambience {
   private crackle(t: number, fire: number, pan: number) {
     const out = this.panned(pan * 0.7 + rand(-0.15, 0.15));
     const big = Math.random() < 0.15;
-    this.s.noise(out, t, { vol: (big ? 0.12 : 0.05) * (0.4 + fire), freq: big ? rand(900, 1800) : rand(2500, 6000), dur: big ? 0.05 : 0.012, type: big ? 'bandpass' : 'highpass', q: big ? 2 : 0.7, attack: 0.001 });
+    this.s.noise(out, t, { vol: (big ? 0.12 : 0.06) * (0.4 + fire), freq: big ? rand(900, 1800) : rand(1600, 3400), dur: big ? 0.05 : 0.014, type: 'bandpass', q: big ? 2 : 1.2, attack: 0.001, color: big ? 'white' : 'pink' });
   }
 
   private shout(t: number, level: number, pan: number) {

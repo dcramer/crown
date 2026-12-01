@@ -10,6 +10,7 @@
  */
 import { rgb } from './palette';
 import type { Pix } from './Pix';
+import type { Theme } from '../world/maps';
 
 /** Ground families, each a 4-step ramp dark→light. */
 export const GROUND = {
@@ -148,3 +149,78 @@ export function gradeStamp(p: Pix): Pix {
   }
   return q;
 }
+
+// ---------------------------------------------------------------------------
+// Themes (docs/MAPS.md): a map's land painted in another season or country. A theme is a colour transform the
+// terrain painter runs every pixel it writes through (after the grade, before light and shadow), so the painter
+// has no theme branches and the forest is drawn exactly as it always was.
+
+/** What a pixel is part of: 0 open ground (and props on it), 1 water, 2 a tree's crown. */
+export type ToneKind = 0 | 1 | 2;
+export type Tone = (r: number, g: number, b: number, kind: ToneKind) => [number, number, number];
+
+/** A frozen mere: the sheet dark→light, its fissures, and snow blown across it. */
+export const ICE = { sheet: [0x7e9098, 0x92a4aa, 0xa4b4b8, 0xb4c0c2], crack: 0x5a6c76, snow: 0xbcc0be };
+
+const lerp3 = (a: number, b: number, t: number): [number, number, number] => {
+  const [ar, ag, ab] = rgb(a),
+    [br, bg, bb] = rgb(b);
+  return [Math.round(ar + (br - ar) * t), Math.round(ag + (bg - ag) * t), Math.round(ab + (bb - ab) * t)];
+};
+/** A colour at `v` along stops of [value, colour]. */
+const along = (stops: [number, number][], v: number): [number, number, number] => {
+  if (v <= stops[0][0]) return rgb(stops[0][1]);
+  for (let k = 1; k < stops.length; k++) if (v <= stops[k][0]) return lerp3(stops[k - 1][1], stops[k][1], (v - stops[k - 1][0]) / (stops[k][0] - stops[k - 1][0]));
+  return rgb(stops[stops.length - 1][1]);
+};
+const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+/**
+ * Snow by the value of the green it replaces: blue-grey in the hollows, never white on top (ART-DIRECTION). Bluer
+ * than it reads: the screen grade warms the highlights and the plateau light lifts the reds, which made it cream.
+ */
+const SNOW: [number, number][] = [
+  [30, 0x343c4c],
+  [70, 0x5e6a7c],
+  [100, 0x7e8c9e],
+  [125, 0x95a2b2],
+  [150, 0xa6b2c0],
+  [190, 0xb4bece],
+];
+
+/**
+ * Winter: grass under snow, woods dark spruce with snow on the crowns, earth frozen to grey umber, rock a
+ * little colder, water slate. Value is kept, so the painter's dither, light and shadow still read.
+ */
+const winter: Tone = (r, g, b, kind) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (kind === 1) return [clamp8(r * 0.9), clamp8(g * 0.97), clamp8(b * 1.06)];
+  const green = g >= r && g >= b && sat > 0.1;
+  if (green && kind === 2) {
+    // a crown: deep blue-green spruce, snow lying on its lit side
+    const spruce: [number, number, number] = [clamp8(lum * 0.6), clamp8(lum * 0.86), clamp8(lum * 0.84)];
+    const t = Math.max(0, Math.min(1, (lum - 94) / 30));
+    if (!t) return spruce;
+    const s = along(SNOW, lum + 18);
+    return [Math.round(spruce[0] + (s[0] - spruce[0]) * t), Math.round(spruce[1] + (s[1] - spruce[1]) * t), Math.round(spruce[2] + (s[2] - spruce[2]) * t)];
+  }
+  if (green) {
+    // sward under snow; a drier (warmer) green leaves a faintly warmer snow
+    const s = along(SNOW, lum + 6);
+    const warm = (r - b) * 0.08;
+    return [clamp8(s[0] + warm), s[1], clamp8(s[2] - warm)];
+  }
+  if (sat > 0.12) {
+    // earth, sand, timber: frozen, greyer and a touch cold
+    const k = 0.5;
+    return [clamp8(lum + (r - lum) * k - 2), clamp8(lum + (g - lum) * k), clamp8(lum + (b - lum) * k + 5)];
+  }
+  // stone and ink: a little colder
+  return [clamp8(r - 2), g, clamp8(b + 5)];
+};
+
+/** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
+export const THEMES: Record<Theme, Tone | null> = { forest: null, winter };

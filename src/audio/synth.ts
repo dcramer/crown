@@ -43,7 +43,7 @@ export interface NoiseOpts {
   /** Filter frequency at the end of the hit. */
   sweep?: number;
   attack?: number;
-  /** 'white' (hiss, metal), 'pink' (air, fire), 'brown' (rumble). */
+  /** 'pink' (the default: air, fire, impacts), 'white' (hiss, only for a bright edge), 'brown' (rumble). */
   color?: 'white' | 'pink' | 'brown';
   rev?: boolean;
   /** Seconds after the call's start time. */
@@ -67,7 +67,7 @@ export class Synth {
   readonly brown: AudioBuffer;
 
   constructor(
-    readonly ctx: AudioContext,
+    readonly ctx: BaseAudioContext,
     /** Send into the shared hall reverb. */
     readonly revSend: AudioNode,
   ) {
@@ -103,7 +103,7 @@ export class Synth {
     }
   }
 
-  buf(color: 'white' | 'pink' | 'brown' = 'white') {
+  buf(color: 'white' | 'pink' | 'brown' = 'pink') {
     return color === 'pink' ? this.pink : color === 'brown' ? this.brown : this.white;
   }
 
@@ -142,7 +142,15 @@ export class Synth {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.vol), t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
-    osc.connect(g).connect(out);
+    if (osc.type === 'sawtooth' || osc.type === 'square') {
+      // raw saws and squares buzz: keep their lower harmonics only
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = Math.min(3200, Math.max(o.f0, o.f1 ?? 0) * 5);
+      lp.Q.value = 0.5;
+      osc.connect(lp).connect(g);
+    } else osc.connect(g);
+    g.connect(out);
     if (o.rev) g.connect(this.revSend);
     osc.start(t);
     osc.stop(t + o.dur + 0.05);
