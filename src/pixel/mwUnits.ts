@@ -494,7 +494,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
         if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
         if (rim[i - 1] || rim[i - W]) {
-          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.28 + 12));
+          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.36 + 14));
           q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
           // metal on the lit edge (grey, already light) is a candidate for the specular catch
           const r = (v >> 16) & 255,
