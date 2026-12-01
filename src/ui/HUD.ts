@@ -938,6 +938,8 @@ export class HUD {
  * the Crown, rough planks for the Horn. Drawn at 1:1 and scaled up crisply.
  */
 function panelTexture(f: 'crown' | 'horn') {
+  // docs/ART-DIRECTION.md: the chrome is part of the world. The Lionguard's is blackened iron
+  // plate with rivets and rust; the Tuskborn's is charred planking bound with iron bands.
   const S = 64;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -951,38 +953,58 @@ function panelTexture(f: 'crown' | 'horn') {
     return v - Math.floor(v);
   };
   if (f === 'crown') {
-    ctx.fillStyle = '#5d5d64';
+    ctx.fillStyle = '#1c1d21';
     ctx.fillRect(0, 0, S, S);
-    for (let r = 0; r < 8; r++) {
-      const off = (r & 1) * 5;
-      for (let x = -off; x < S; x += 10) {
-        const shade = h(x, r) < 0.33 ? '#55555c' : h(x, r) > 0.75 ? '#68686f' : '#5d5d64';
-        ctx.fillStyle = shade;
-        ctx.fillRect(x + 1, r * 8 + 1, 9, 7);
-        ctx.fillStyle = '#6f6f77';
-        ctx.fillRect(x + 1, r * 8 + 1, 9, 1);
-        ctx.fillStyle = '#3c3c42';
-        ctx.fillRect(x, r * 8, 1, 8);
-        ctx.fillRect(x, r * 8, 10, 1);
-        if (h(x + 3, r * 7) > 0.6) px(x + 3 + Math.floor(h(x, r * 3) * 5), r * 8 + 3 + Math.floor(h(r, x) * 3), '#4a4a50');
+    // iron plates, 32×16, offset by row; a lit top and left edge, a dark seam
+    for (let r = 0; r < 4; r++) {
+      const off = (r & 1) * 16;
+      for (let x = -off; x < S; x += 32) {
+        const base = h(x, r) < 0.5 ? '#26272c' : '#2a2b30';
+        ctx.fillStyle = base;
+        ctx.fillRect(x + 1, r * 16 + 1, 31, 15);
+        ctx.fillStyle = '#35363c';
+        ctx.fillRect(x + 1, r * 16 + 1, 31, 1);
+        ctx.fillRect(x + 1, r * 16 + 1, 1, 15);
+        ctx.fillStyle = '#121316';
+        ctx.fillRect(x, r * 16, 32, 1);
+        ctx.fillRect(x, r * 16, 1, 16);
+        // rivets in the corners
+        for (const [rx, ry] of [[3, 3], [29, 3], [3, 13], [29, 13]]) {
+          px(x + rx, r * 16 + ry, '#4a4b52');
+          px(x + rx + 1, r * 16 + ry + 1, '#101114');
+        }
+        // pitting and rust
+        for (let k = 0; k < 6; k++) {
+          const xx = x + 4 + Math.floor(h(x + k, r * 5) * 24),
+            yy = r * 16 + 4 + Math.floor(h(r + k, x) * 9);
+          px(xx, yy, h(xx, yy) < 0.3 ? '#3a2a20' : '#222327');
+        }
       }
     }
   } else {
-    ctx.fillStyle = '#6b4a2c';
+    ctx.fillStyle = '#1e1610';
     ctx.fillRect(0, 0, S, S);
     for (let i = 0; i < 8; i++) {
       const x = i * 8;
-      const base = h(i, 1) < 0.5 ? '#7a5634' : '#704e2f';
+      const base = h(i, 1) < 0.5 ? '#2c2018' : '#281d15';
       ctx.fillStyle = base;
       ctx.fillRect(x + 1, 0, 7, S);
-      ctx.fillStyle = '#3a2614';
+      ctx.fillStyle = '#120c08';
       ctx.fillRect(x, 0, 1, S);
-      ctx.fillStyle = '#86603a';
+      ctx.fillStyle = '#382a1f';
       ctx.fillRect(x + 1, 0, 1, S);
-      for (let y = 0; y < S; y += 3) if (h(i, y) > 0.7) px(x + 2 + Math.floor(h(y, i) * 5), y, '#5e4127');
-      const ky = Math.floor(h(i, 9) * 56) + 4;
-      px(x + 4, ky, '#3a2614');
-      px(x + 4, ky + 1, '#3a2614');
+      // grain and char
+      for (let y = 0; y < S; y += 3) if (h(i, y) > 0.68) px(x + 2 + Math.floor(h(y, i) * 5), y, h(y, i * 3) < 0.4 ? '#160f0a' : '#33261b');
+    }
+    // an iron band across the planks, nailed
+    for (const by of [14, 46]) {
+      ctx.fillStyle = '#24242a';
+      ctx.fillRect(0, by, S, 4);
+      ctx.fillStyle = '#34343a';
+      ctx.fillRect(0, by, S, 1);
+      ctx.fillStyle = '#0e0e10';
+      ctx.fillRect(0, by + 4, S, 1);
+      for (let x = 4; x < S; x += 8) px(x, by + 2, '#4a4a50');
     }
   }
   return c.toDataURL();
@@ -1003,7 +1025,7 @@ function pixelImage(text: string, color: string) {
 }
 
 function hpColor(f: number) {
-  return f > 0.6 ? '#2f9a44' : f > 0.3 ? '#b8901c' : '#b8302a';
+  return f > 0.6 ? '#3f8a3e' : f > 0.3 ? '#a8822a' : '#a8302a';
 }
 
 /** Camera keys: never handed out as command hotkeys. */

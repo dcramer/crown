@@ -47,7 +47,6 @@ const SOOT = 0x15120f;
 const MOSS = [0x2e3a24, 0x3c4a2e];
 
 export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
-  if (team === 2) return src;
   const p = src.clone();
   const W = p.w,
     H = p.h;
@@ -56,7 +55,8 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
   // 1. team-coloured roofs → slate or tar, keeping a team ridge; small team pieces stay
   const seen = new Uint8Array(W * H);
   const roofs = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) {
+  // (neutral sites have no team paint to strip, but weather like everything else)
+  for (let i = 0; i < W * H && team !== 2; i++) {
     if (seen[i] || !p.px[i] || !isTeam(p.px[i] & 0xffffff, team)) continue;
     const comp: number[] = [];
     const stack = [i];

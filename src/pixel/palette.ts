@@ -128,11 +128,13 @@ function grim(r: number, g: number, b: number): [number, number, number] {
   const band = (x: number, a: number, b2: number) => ss(a - 0.03, a + 0.02, x) * (1 - ss(b2 - 0.02, b2 + 0.03, x));
   const vivid = ss(0.38, 0.62, s);
   const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * vivid;
-  const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s);
+  const leafy = band(h, 0.15, 0.45);
+  const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s) * (1 - leafy);
   const keep = Math.min(1, Math.max(team * 0.85, glow));
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
   const k = GRIM_KEEP + (1 - GRIM_KEEP) * keep;
   const t = ss(0.12, 0.7, lum);
   const tint = [0.84 + (1.06 - 0.84) * t, 0.93 + (1.0 - 0.93) * t, 1.05 + (0.88 - 1.05) * t];
-  return [r, g, b].map((c, i) => Math.round(Math.min(1, Math.max(0, Math.pow(lum + (c - lum) * k, GRIM_MID) * tint[i])) * 255)) as [number, number, number];
+  const dark = 1 - 0.16 * leafy * (s >= 0.12 ? 1 : 0);
+  return [r, g, b].map((c, i) => Math.round(Math.min(1, Math.max(0, Math.pow((lum + (c - lum) * k) * dark, GRIM_MID) * tint[i])) * 255)) as [number, number, number];
 }

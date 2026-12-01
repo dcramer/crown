@@ -1,26 +1,33 @@
 /**
- * Small bespoke props in the flat MiniWorld style: terrain boulders, bushes and
- * stumps (16×16 stamps standing on row 15, centred on x 8) and the explosion strip.
- * Flat fills from the pack palette, a lit top row, a shade row, 1px ink outlines.
+ * Small bespoke props: terrain boulders, bushes and stumps (16×16 stamps standing on row 15,
+ * centred on x 8) and the explosion strip. The terrain props follow docs/ART-DIRECTION.md:
+ * lichen-dark granite, dark olive scrub, weathered stumps, edged in a deep shadow-green instead of
+ * black ink so they sit in the land. The explosion keeps the pack's hot palette.
  */
 import { Pix, hash2 } from './Pix';
 
 const INK = 0x171717;
 const WHITE = 0xf4f4f4;
-const G1 = 0xd8d8d8;
-const G2 = 0xb1b1b1;
-const G3 = 0x818181;
-const G4 = 0x515151;
-const W1 = 0xd3a061; // cut wood lit
-const W2 = 0xbc8b4d; // cut wood
-const W3 = 0x93674d; // bark lit
-const BARK = 0x99703b;
-const MUD = 0x50391c;
-const L1 = 0x96e06d;
-const L2 = 0x76ca6d;
-const L3 = 0x5d9c56;
-const L4 = 0x3f7a3a;
-const GOLD = 0xe8c560;
+// weathered granite, lit → shade
+const G1 = 0xa8a69a;
+const G2 = 0x86847a;
+const G3 = 0x64625a;
+const G4 = 0x46453f;
+const W1 = 0x8a7a60; // cut face, weathered grey-tan
+const W2 = 0x6e604c; // cut face
+const W3 = 0x5a4a38; // bark lit
+const BARK = 0x3e3226;
+const MUD = 0x2a221a;
+// dark olive scrub
+const L1 = 0x6a7a4a;
+const L2 = 0x52603a;
+const L3 = 0x3e4a2e;
+const L4 = 0x2a3420;
+/** Terrain props are edged in a deep shadow-green, not ink. */
+const PROP_EDGE = 0x1d2419;
+/** Hawthorn berries and dried heather in the scrub (the blossoms were candy white and gold). */
+const BERRY = 0x6e2420;
+const HEATHER = 0x5e4a52;
 // fire tones
 const F0 = 0xf4e4a0;
 const F1 = 0xe8c560;
@@ -29,10 +36,10 @@ const F3 = 0xc04a2a;
 const F4 = 0x7a2424;
 
 /** Draw on a fresh layer, ring it in ink, and stack it onto `p`. */
-function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
+function layer(p: Pix, fn: (q: Pix) => void, ink: boolean | number = true) {
   const q = new Pix(p.w, p.h);
   fn(q);
-  if (ink) q.outline(INK);
+  if (ink) q.outline(ink === true ? INK : ink);
   p.blit(q, 0, 0);
 }
 
@@ -62,9 +69,9 @@ function stone(q: Pix, cx: number, cy: number, rx: number, ry: number, dark = fa
 /** Moss cap: a few pixels of green over the stone's top, lit on top. */
 function moss(p: Pix, x: number, y: number, w: number) {
   for (let i = 0; i < w; i++) {
-    if (!p.has(x + i, y) || p.col(x + i, y) === INK) continue;
+    if (!p.has(x + i, y) || p.col(x + i, y) === INK || p.col(x + i, y) === PROP_EDGE) continue;
     p.set(x + i, y, i % 3 === 1 ? L2 : L3);
-    if (i > 0 && i < w - 1 && p.col(x + i, y + 1) !== INK && p.has(x + i, y + 1)) p.set(x + i, y + 1, i % 2 ? L4 : L3);
+    if (i > 0 && i < w - 1 && p.col(x + i, y + 1) !== INK && p.col(x + i, y + 1) !== PROP_EDGE && p.has(x + i, y + 1)) p.set(x + i, y + 1, i % 2 ? L4 : L3);
   }
 }
 
@@ -72,27 +79,27 @@ function crack(p: Pix, pts: [number, number][]) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const q = new Pix(p.w, p.h);
     q.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 1);
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && p.has(x, y) && p.col(x, y) !== INK) p.set(x, y, G4);
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && p.has(x, y) && p.col(x, y) !== INK && p.col(x, y) !== PROP_EDGE) p.set(x, y, G4);
   }
 }
 
 export function boulderStamps(): Pix[] {
   // a single squat boulder with a mossy crown
   const a = new Pix(16, 16);
-  layer(a, (q) => stone(q, 8, 11.5, 6, 3.6));
+  layer(a, (q) => stone(q, 8, 11.5, 6, 3.6), PROP_EDGE);
   moss(a, 4, 8, 6);
   crack(a, [[9, 10], [10, 12], [9, 14]]);
   // a big stone with a small one leaning on it
   const b = new Pix(16, 16);
-  layer(b, (q) => stone(q, 6.5, 11, 5, 4));
-  layer(b, (q) => stone(q, 12, 13, 3, 2.2, true));
+  layer(b, (q) => stone(q, 6.5, 11, 5, 4), PROP_EDGE);
+  layer(b, (q) => stone(q, 12, 13, 3, 2.2, true), PROP_EDGE);
   moss(b, 3, 7, 4);
   crack(b, [[6, 9], [7, 11]]);
   // a cluster of three low rocks
   const c = new Pix(16, 16);
-  layer(c, (q) => stone(q, 9.5, 11.5, 4.5, 3.2, true));
-  layer(c, (q) => stone(q, 5, 12.5, 3.6, 2.6));
-  layer(c, (q) => stone(q, 11.5, 13.8, 2.4, 1.4));
+  layer(c, (q) => stone(q, 9.5, 11.5, 4.5, 3.2, true), PROP_EDGE);
+  layer(c, (q) => stone(q, 5, 12.5, 3.6, 2.6), PROP_EDGE);
+  layer(c, (q) => stone(q, 11.5, 13.8, 2.4, 1.4), PROP_EDGE);
   moss(c, 8, 8, 4);
   return [a, b, c];
 }
@@ -110,11 +117,15 @@ function lobe(q: Pix, cx: number, cy: number, r: number, ry = r * 0.85) {
 }
 
 function bushLayer(p: Pix, lobes: [number, number, number][], flecks: [number, number][] = []) {
-  layer(p, (q) => {
-    for (const [x, y, r] of lobes) lobe(q, x, y, r);
-    edges(q, L3, L2, L4);
-    edges(q, L2, L1, null);
-  });
+  layer(
+    p,
+    (q) => {
+      for (const [x, y, r] of lobes) lobe(q, x, y, r);
+      edges(q, L3, L2, L4);
+      edges(q, L2, L1, null);
+    },
+    PROP_EDGE,
+  );
   for (const [x, y] of flecks) p.set(x, y, L1);
 }
 
@@ -125,12 +136,12 @@ export function bushStamps(): Pix[] {
   // a low wide hedge-bush
   const b = new Pix(16, 16);
   bushLayer(b, [[4, 12.5, 3], [8, 11, 3.6], [12, 12.5, 3]], [[7, 9], [11, 11], [3, 11]]);
-  // a small bush with pale blossoms
+  // a small thorn bush with berries and dried heather
   const c = new Pix(16, 16);
   bushLayer(c, [[6.5, 12, 3.2], [10, 11.5, 3.4]], [[9, 10]]);
   for (const [x, y] of [[6, 10], [10, 9], [11, 12]]) {
-    c.set(x, y, WHITE);
-    c.set(x + 1, y + 1, GOLD);
+    c.set(x, y, BERRY);
+    c.set(x + 1, y + 1, HEATHER);
   }
   return [a, b, c];
 }
@@ -168,7 +179,7 @@ function stump(p: Pix, x0: number, w: number, h: number, roots: [number, number]
       q.set(x0 + w - 2, top - 2, W3);
       q.set(x0 + w - 3, top - 1, W1);
     }
-  });
+  }, PROP_EDGE);
 }
 
 export function stumpStamps(): Pix[] {
@@ -187,11 +198,15 @@ export function stumpStamps(): Pix[] {
     [-1, 3],
     [1, 1],
   ]);
-  layer(c, (q) => {
-    q.set(12, 11, L3);
-    q.set(13, 10, L2);
-    q.set(12, 10, L2);
-  });
+  layer(
+    c,
+    (q) => {
+      q.set(12, 11, L3);
+      q.set(13, 10, L2);
+      q.set(12, 10, L2);
+    },
+    PROP_EDGE,
+  );
   return [a, b, c];
 }
 

@@ -142,9 +142,13 @@ export class GameRenderer {
           // what keeps its colour: team blue and red, fire, magic glows
           float vivid = smoothstep(0.38, 0.62, g2.y);
           float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * vivid;
-          float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y);
+          // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
+          float leafy = band(g2.x, 0.15, 0.45);
+          float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
           c = mix(vec3(lum), c, mix(uKeep, 1.0, keep));
+          // foliage and grass sit lower still: the land is darker than what stands on it
+          c *= 1.0 - 0.16 * leafy * sat;
           // a lower midtone curve: the world lives in the bottom half of the range
           c = pow(c, vec3(uMid));
           // cold shadows, dull-amber light

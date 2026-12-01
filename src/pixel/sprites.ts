@@ -307,6 +307,8 @@ function unitShadow(w: number) {
   return m;
 }
 
+const UNIT_LIFT = 1.16;
+
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
   tex.repeat.set(1 / sheet.cols, 1 / sheet.rows);
@@ -339,6 +341,9 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
   const domain = UNITS[key].domain;
+  // units are lifted a step above the land before the screen's grim grade, so armies read off the
+  // dark ground (docs/ART-DIRECTION.md: the world is dark, what stands on it is not)
+  (body.material as THREE.MeshBasicMaterial).color.setScalar(UNIT_LIFT);
   body.position.set((sheet.fw / 2 - sheet.ax) / PPU, (sheet.ay - sheet.fh / 2) / PPU, 0);
   root.add(body);
   let shadow: THREE.Mesh | null = null;

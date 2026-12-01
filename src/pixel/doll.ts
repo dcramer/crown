@@ -12,13 +12,14 @@ export const INK = 0x171717;
 export const R = {
   // grim materials (docs/ART-DIRECTION.md): dull, dark, worn; no pure white. Warm ramps stay under
   // toCyan's red-detection ratio (r < 1.45 g) so the team swap never catches them.
-  steel: [0x3a3d42, 0x5e636a, 0x8a9096, 0xc4c8c8],
-  iron: [0x1f2023, 0x34363a, 0x50535a, 0x74787e],
-  skin: [0x6a4a36, 0x8e6650, 0xac8264, 0xc49c7c],
-  // sickly grey-olive: reads as orc hide, stays off the grass hues and well darker than bone
-  orc: [0x3c4022, 0x585c30, 0x747840, 0x909454],
+  steel: [0x3a3d42, 0x646a72, 0x98a0a6, 0xd8dcd8],
+  iron: [0x222327, 0x3c3e44, 0x5e626a, 0x8a8e94],
+  skin: [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a],
+  // sickly yellow-brown: reads as orc hide, and its hue sits below the grade's foliage band (which
+  // darkens greens with the grass), so the Horn don't sink into the field
+  orc: [0x463c22, 0x6c5e34, 0x948448, 0xbcaa62],
   // dark hide trousers/boots: separates orc legs from skin by value
-  hide: [0x221b16, 0x352a22, 0x4a3b30, 0x5e4c3e],
+  hide: [0x241c16, 0x3a2e24, 0x54443a, 0x70604e],
   // the art pack's red: the placeholder the team swap keys on (never change these values)
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
   wood: [0x3a2c1e, 0x5a4532, 0x75604a, 0x8e7a60],
@@ -26,11 +27,11 @@ export const R = {
   cloth: [0x4a463e, 0x67625a, 0x85806f, 0xa29c88],
   green: [0x263424, 0x34462f, 0x46593c, 0x5a6e4a],
   purple: [0x2e2236, 0x43324e, 0x5a4668, 0x735c82],
-  bone: [0x6e6a5e, 0x948e7e, 0xb6ae98, 0xd2c9b0],
+  bone: [0x7a7466, 0xa09886, 0xc4baa0, 0xe0d6ba],
   // tarnished brass, not candy gold
   gold: [0x5a4422, 0x7e6030, 0xa08040, 0xbea060],
-  fur: [0x2e241a, 0x463628, 0x5e4a36, 0x766048],
-  dark: [0x121110, 0x232120, 0x38353a, 0x524e52],
+  fur: [0x30261c, 0x4c3a2a, 0x68523c, 0x866c50],
+  dark: [0x141312, 0x2a2826, 0x46424a, 0x6a6470],
 };
 export type Ramp = number[];
 
