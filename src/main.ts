@@ -183,6 +183,8 @@ async function show(next: Screen, nav: Nav = 'push') {
   if (!keepWorld) dropBackdrop();
   delete document.body.dataset.leave;
   await ready;
+  // a battle's HUD wears the baked glyphs; the title doesn't, and bakes them once it is up
+  if (next.to === 'play') await glyphs(false);
   if (my !== token) return;
   let u: Unmount;
   try {
@@ -209,6 +211,7 @@ async function show(next: Screen, nav: Nav = 'push') {
   }
   // the screen is up: fetch the rest of the game while idle, and offer a refresh if this page is out of date
   warmChunks();
+  void glyphs(true);
   if (next.to !== 'play') offerRefresh();
 }
 
@@ -405,8 +408,11 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
   };
 }
 
-// the sprite sheets, then the glyphs baked from them (both modules are in the main chunk: Game and the HUD use them)
-const ready = loadMW((n, of) => boot()?.at('art', n / of)).then(bakeGlyphs);
+// the sprite sheets (in the main chunk: Game and the HUD use them)
+const ready = loadMW((n, of) => boot()?.at('art', n / of));
+// the HUD's glyphs, baked from their SVGs (about a second): not before the first screen, and gently behind the title
+let baking: Promise<void> | null = null;
+const glyphs = (gently: boolean) => (baking ??= ready.then(() => bakeGlyphs(gently)));
 const first = routeOf(params);
 if (first) go(first, 'replace');
 else {
@@ -414,5 +420,5 @@ else {
   if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
   else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
   else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
-  else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
+  else glyphs(false).then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }
