@@ -4,6 +4,7 @@ import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground, TERRAIN_SEED } from '../world/GameMap';
+import type { MapId } from '../world/maps';
 import { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar } from '../world/FogOfWar';
 import { FogTexture, fowUniforms, fogOverlay } from '../render/FogView';
@@ -57,6 +58,8 @@ export interface GameOptions {
    * so every match draws a fresh layout. 0 is the classic hand-placed map. See world/mapgen.ts.
    */
   layout?: number;
+  /** Which map (src/world/maps.ts); absent, or one that can't hold the sides, the first map that can. */
+  map?: MapId;
   /**
    * Alliances: an alliance id per side, in side order ([0, 0, 1, 1] is two against two). Allies never fight,
    * share sight, take villages together and win together. Absent, every side stands alone.
@@ -210,7 +213,7 @@ export class Game {
     this.renderer = new GameRenderer(container, this.life.signal);
     this.scene = this.renderer.scene;
     this.camera = this.renderer.camera;
-    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map);
     this.fog = new FogOfWar(this.map.sightLevel);
     this.sight = opts.replay ? new FogOfWar(this.map.sightLevel) : this.fog;
     // paint the home ground first; the rest of the realm fills in behind the fog

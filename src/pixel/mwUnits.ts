@@ -184,9 +184,10 @@ const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a645
 // (weathered canvas wings with a team stripe at the root: all team, the wings were the most saturated
 // thing on screen and read as two blue blades; a team band along the hull keeps its side when the wings
 // beat level and the stripe goes thin)
+// (a pale canvas hull, not dark timber: at 1:1 the dark one was a box)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbTTTTTTbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kcccTTkbbkTTccck', '.kkkkbwwbbbkkkk.', '..kbbTTTTTTbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kcccck.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kcccTTkcckTTccck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
@@ -201,14 +202,16 @@ const ORNITHOPTER_SIDE = [
 // brown bag with a thin band carried no side, and a block with one slot read as a robot's face)
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
+// (in pale canvas gores stitched with dark hide seams: all dark hide, over the dirt it read as a standing
+// figure; all pale canvas, it was the Free Companies' balloon)
 const BALLOON = [
   // a narrow hide bag with two great tusks lashed along its band, curving down (no skull painted on the
   // front: at play scale its sockets and jaw were a smiley face in the middle of the horde) (curving up, they read as
   // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khThhhhThk...', '...khThhhhThk...', '...kThhhhhhTk...', '...kThhhhhhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkTccTkk....', '...kcThcchTck...', '...kcThcchTck...', '...kTchcchcTk...', '...kTchcchcTk...', '.nnkrrrrrrrrknn.', 'nn.kTchcchcTk.nn', 'n...kcTccTck...n', '.....khcchk.....', '......kcck......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khThhhhThk...', '...khThhhhThk...', '...kThhhhhhTk...', '...kThhhhhhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkTccTkk....', '...kcThcchTck...', '...kcThcchTck...', '...kTchcchcTk...', '...kTchcchcTk...', '.nnkrrrrrrrrknn.', 'nn.kTchcchcTk.nn', 'n...kcTccTck...n', '.....khcchk.....', '......kcck......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -390,7 +393,9 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   for (let y = H - 1; y >= 0; y--)
     for (let x = 0; x < W; x++) {
       const v = beast.px[y * W + x];
-      if (v) out.set(x, foot - Math.round((foot - y) * 0.45), v);
+      // (0.6 of its standing height, not 0.45: crushed flatter, the head sank into the barrel and a dead horse
+      // read as half a horse)
+      if (v) out.set(x, foot - Math.round((foot - y) * 0.6), v);
     }
   const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)

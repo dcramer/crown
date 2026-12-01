@@ -10,7 +10,7 @@ import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
-import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
+import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
 
 const TPX = 16;
@@ -30,7 +30,7 @@ const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
 const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
 const SIZE = N * TPX;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
-const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
+const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256, ice: 512 };
 const NG = SIZE / 2 + 2;
 /** The tallest a mountain stands on screen, in art pixels. */
 const MH = 72;
@@ -117,7 +117,7 @@ export class PixelTerrain {
     const bit = (i: number) => {
       const g = m.ground[i];
       return (
-        (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? F.water : 0) |
+        (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? F.water : 0) |
         (g === Ground.Dirt || this.wear[i] > 0 ? F.dirt : 0) |
         (m.level[i] ? F.level : 0) |
         (g === Ground.Marsh ? F.marsh : 0)
@@ -125,7 +125,7 @@ export class PixelTerrain {
     };
     const bit1 = (i: number) => {
       const g = m.ground[i];
-      return (g === Ground.Cliff ? F.cliff : 0) | (g === Ground.Rock ? F.rock : 0) | (m.trees[i] ? F.trees : 0) | (g === Ground.Bridge ? F.bridge : 0) | (g === Ground.Ford ? F.ford : 0);
+      return (g === Ground.Cliff ? F.cliff : 0) | (g === Ground.Rock ? F.rock : 0) | (m.trees[i] ? F.trees : 0) | (g === Ground.Bridge ? F.bridge : 0) | (g === Ground.Ford ? F.ford : 0) | (g === Ground.Ice ? F.ice : 0);
     };
     for (let tz = Math.max(0, tz0); tz <= Math.min(N - 1, tz1); tz++)
       for (let tx = Math.max(0, tx0); tx <= Math.min(N - 1, tx1); tx++) {
@@ -144,7 +144,7 @@ export class PixelTerrain {
   }
   private buildSoft() {
     const m = this.map;
-    const W = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? 1 : 0);
+    const W = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
     this.soft = {
       water: this.softMap((g) => W(g)),
       dirt: this.softMap((g) => (g === Ground.Dirt ? 1 : 0)),
@@ -174,6 +174,7 @@ export class PixelTerrain {
     private map: GameMap,
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
   ) {
+    this.tone = THEMES[map.theme];
     for (let i = 0; i < NG * NG; i++) {
       const x = i % NG,
         y = Math.floor(i / NG);
@@ -398,6 +399,11 @@ export class PixelTerrain {
   private shadowNext = 0;
   /** Graded colours, memoised: the terrain uses a few thousand distinct colours at most. */
   private graded = new Map<number, [number, number, number]>();
+  /** The map's theme (terrainPalette THEMES), null for the forest; its colours memoised (by the colour it is given). */
+  private tone: Tone | null = null;
+  private toned = new Map<number, number>();
+  /** What the next pixels are part of, for the theme: open ground, or (while a tree is stamped) a crown. */
+  private kind: ToneKind = 0;
   /** Write a colour from the dark terrain palette as is (it is already graded). */
   private putRaw(px: number, py: number, c: number, water = false) {
     this.put(px, py, c, water, false, true);
@@ -428,6 +434,20 @@ export class PixelTerrain {
       g = Math.min(255, g * (1 + this.lift * 0.22) + this.lift * 3);
       b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
     }
+    if (this.tone) {
+      // last, so the theme sees the plateau's light and the cliff's shadow as value, not as a warmer green
+      const kind = water ? 1 : this.kind;
+      const key = (((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) * 4 + kind;
+      let t = this.toned.get(key);
+      if (t === undefined) {
+        const [tr, tg, tb] = this.tone(r & 255, g & 255, b & 255, kind);
+        if (this.toned.size > 1 << 18) this.toned.clear();
+        this.toned.set(key, (t = (tr << 16) | (tg << 8) | tb));
+      }
+      r = t >> 16;
+      g = (t >> 8) & 255;
+      b = t & 255;
+    }
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
@@ -452,7 +472,7 @@ export class PixelTerrain {
     const m = this.map;
     const T = this.tiles;
     // fords and bridges sit in the river: the water is painted under (and through) them
-    const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? 1 : 0);
+    const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
     for (let y = R.y0; y < R.y1; y++)
       for (let x = R.x0; x < R.x1; x++) {
         const tx = x >> 4,
@@ -481,6 +501,13 @@ export class PixelTerrain {
               continue;
             }
             this.shadowNext = 1; // the deck's shadow on the water beside it
+          }
+          if (nf & F.ice) {
+            const ic = this.field(x, y, (g) => (g === Ground.Ice ? 1 : 0)) + jit * 0.5;
+            if (ic > 0.3) {
+              this.putRaw(x, y, this.iceAt(x, y, ic));
+              continue;
+            }
           }
           // domain-warped so depth contours and currents meander instead of stepping on the tile grid
           const qx = Math.round(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.25 + 40, y * 0.25) - 0.5) * 26))),
@@ -933,13 +960,16 @@ export class PixelTerrain {
         const deep = this.map.trees[tile - 1] && this.map.trees[tile + 1] && this.map.trees[tile - N] && this.map.trees[tile + N];
         if (n >= 3 || (deep && n >= 2)) fix.push(x, y);
       }
+    this.kind = 2;
     for (let i = 0; i < fix.length; i += 2) this.put(fix[i], fix[i + 1], 0x1c361b);
+    this.kind = 0;
   }
 
   /** `shade` < 1 darkens the stamp (crowns deep inside a wood sit in their neighbours' shade). */
   /** `crown` marks the stamp's pixels in the canopy mask. */
   private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false) {
     const p = st.pix;
+    this.kind = crown ? 2 : 0;
     for (let y = 0; y < p.h; y++) {
       const py = cy - st.ay + y;
       if (py < R.y0 || py >= R.y1) continue;
@@ -968,6 +998,7 @@ export class PixelTerrain {
         }
       }
     }
+    this.kind = 0;
   }
 
   /** Trees, stumps, boulders overlapping the rect, in painter's order. */
@@ -1445,6 +1476,29 @@ export class PixelTerrain {
     this.touch(Math.max(0, tx0), Math.max(0, tz0), Math.min(N - 1, tx1), Math.min(N - 1, tz1));
   }
 
+  /**
+   * Repaint a block of tiles over the next frames, a chunk at a time, ahead of any background painting: for edits
+   * too big to paint in one frame (a mere freezing over).
+   */
+  repaintSoon(tx0: number, tz0: number, tx1: number, tz1: number) {
+    this.buildNear(tx0 - 2, tz0 - 2, tx1 + 2, tz1 + 2);
+    const CH = 8;
+    for (let cz = Math.max(0, tz0 >> 3); cz <= Math.min(N / CH - 1, tz1 >> 3); cz++)
+      for (let cx = Math.max(0, tx0 >> 3); cx <= Math.min(N / CH - 1, tx1 >> 3); cx++)
+        this.queue.unshift({ x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX });
+  }
+
+  /** A pixel of a frozen mere: a pale sheet, darker where it is thin near the shore, cracked, snow blown over it. */
+  private iceAt(x: number, y: number, ic: number) {
+    if (ic < 0.42) return ICE.sheet[0];
+    const n = this.noise(this.noiseA, x * 0.6, y * 0.6);
+    const big = this.noise(this.noiseB, x * 0.35 + 300, y * 0.35);
+    // fissures: thin contours of the broad field, stepped on whole pixels
+    if (Math.abs(big - 0.5) < 0.007 || Math.abs(big - 0.32) < 0.005) return ICE.crack;
+    if (n > 0.68 && hash2(x >> 1, y, 41) < 0.8) return ICE.snow;
+    return ICE.sheet[Math.min(3, 1 + Math.floor(big * 2.2 + (bayer(x >> 1, y >> 1) - 0.5) * 0.6))];
+  }
+
   private touch(tx0: number, tz0: number, tx1: number, tz1: number) {
     const R: Rect = {
       x0: Math.max(0, tx0 * TPX - 16),
@@ -1532,12 +1586,24 @@ export class PixelTerrain {
     const d32 = new Uint32Array(this.data.buffer);
     // RGBA bytes on a little-endian Uint32: 0xAABBGGRR
     const abgr = (c: number) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
+    // a handful of colours in all, so each is toned once
+    const tones = new Map<number, number>();
+    const toned = (c: number, kind: ToneKind) => {
+      let v = tones.get(c * 4 + kind);
+      if (v === undefined) {
+        const [r, g, b] = this.tone!(...rgb(c), kind);
+        tones.set(c * 4 + kind, (v = abgr((r << 16) | (g << 8) | b)));
+      }
+      return v;
+    };
     for (let tz = 0; tz < N; tz++)
       for (let tx = 0; tx < N; tx++) {
         const i = tz * N + tx,
           g = m.ground[i];
         const c = m.trees[i]
           ? CANOPY.broadleaf[1]
+          : g === Ground.Ice
+            ? ICE.sheet[1]
           : g === Ground.Water
             ? WATER.depth[2]
             : g === Ground.Shallow || g === Ground.Ford
@@ -1553,7 +1619,7 @@ export class PixelTerrain {
                       : g === Ground.Bridge
                         ? HIGH.timber[2]
                         : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
-        const v = abgr(c);
+        const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
         for (let y = 0; y < TPX; y++) {
           const o = (tz * TPX + y) * SIZE + tx * TPX;
           d32.fill(v, o, o + TPX);

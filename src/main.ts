@@ -24,6 +24,7 @@ import { loadMW } from './pixel/mw';
 import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
+import { mapById } from './world/maps';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -70,7 +71,7 @@ function urlFor(s: Screen) {
   if (s.session) return `?room=${s.session.room}${keep}`;
   if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.map ? `&map=${o.map}` : ''}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
 /** The screen a URL names (null: a tool page, not a screen). */
@@ -84,9 +85,10 @@ function routeOf(q: URLSearchParams): Route | null {
     const f = (q.get('f') as Faction) ?? 'crown';
     const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
     const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
-    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate') } } : { to: 'title' };
+    const map = mapById(q.get('map') ?? undefined)?.id;
+    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map } } : { to: 'title' };
   }
-  return ['sim', 'determinism', 'gallery'].some((k) => q.has(k)) ? null : { to: 'title' };
+  return ['sim', 'determinism', 'gallery', 'audio'].some((k) => q.has(k)) ? null : { to: 'title' };
 }
 const go = (r: Route, nav: Nav) => (r.to === 'replay' ? void watch(r.id, r.at, nav) : void show(r, nav));
 
@@ -343,6 +345,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
         p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
         // the layout the home screen showed is the one the room plays
         if (p.layout) session.setLayout(p.layout);
+        if (p.map) session.setMap(p.map);
         return;
       }
       render(s);
@@ -367,6 +370,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       online: true,
       seed: s.seed,
       layout: s.layout,
+      map: s.map,
       localTeam: session.team,
     };
     void show({ to: 'play', opts, session }, 'replace');
@@ -388,5 +392,6 @@ else {
   boot()?.done();
   if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
   else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
+  else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
   else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }

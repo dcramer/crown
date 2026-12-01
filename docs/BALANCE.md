@@ -69,6 +69,61 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 - **Long Thornwild wars.** 3–7 of 48 Thornwild games still run past 50 minutes, but they now end; timeouts are 0–1 in 48 (see below).
 - **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
 
+## Per map
+
+The table above is the Sundered Vale. Other maps get their own runs here (`--map <id>`, docs/MAPS.md); a flag is a pairing a map moves past the 15–9 line.
+
+### The Winterfold (`--map winter`)
+
+24 games per run, frozen builds. Wins for the first-named people first:
+
+| Pairing | Vale, same build | Winterfold, 7-tile gates | No freezing | 13-tile gates | 12-tile gates (shipped) | + spruce at the gates (shipped) |
+|---|---|---|---|---|---|---|
+| Lionguard–Tuskborn | (table: 12–12) | 14–10 | | | 15–9 | |
+| Tuskborn–Thornwild | (table: 13–10) | 15–9 | | | 17–7 | 20–4 |
+| Thornwild–Rimebound, seeds 100 | 10–14 | **6–18** | 4–16 | 9–12 | 7–17 | 9–14 |
+| Thornwild–Rimebound, seeds 200 | | | | | 3–19 | 4–16 |
+| Wellwrought–Free Companies, seeds 100 | 10–14 | **6–18** | 5–18 | 8–15 | 8–16 | |
+| Wellwrought–Free Companies, seeds 200 | | | | | 8–16 | |
+
+- **What it was.**
+  - The mere isn't the cause: with it never freezing, the pairings didn't move.
+  - The gates were. At seven tiles, armies jammed in them. Widening them brought the Wellwrought back to 16–32 over 48 games (33%, near the line), so they're now twelve tiles.
+- **What's left is the Thornwild, and it's an AI matter that the map magnifies.**
+  - In `tools/mapai.mjs` traces, the Tuskborn and the Rimebound field 47–57 soldiers by minute 16 on the Winterfold, against 30–42 on the Vale. Behind two gates and a long walk, the greedy openings outgrow the Thornwild's.
+  - The Thornwild AI's economic opening (groves first, its first soldier at about minute 5) can't punish them through the gates.
+  - Spruce at the gates gave the Thornwild cover there but no clear gain.
+  - Routed to the AI-design session. The map flag stands: **Thornwild 30% or less on the Winterfold.**
+- **Seats are fair:** 47 of 96 to the south-west.
+- **Games run long:** means of 33–39 minutes.
+
+### The Drowned March (`--map march`), at the first build
+
+| Pairing | Wins | Mean length | Timeouts |
+|---|---|---|---|
+| Lionguard–Tuskborn | 15–6 | 40.7 min | 3 |
+| **Tuskborn–Thornwild** | **5–19** | 36.5 min | 0 |
+| **Wellwrought–Free Companies** | **4–20** | 42.1 min | 0 |
+| Thornwild–Rimebound | 10–11 | 40.9 min | 3 |
+
+- **Seats are fair:** 44 of 96 to the south-west.
+- **Flags:**
+  - Games run long: only 4–11 of each 24 end inside 20–35 minutes. Slow marsh and the tide's closings both stretch the walk.
+  - The Thornwild do best in the fens: their woods walking ignores the marsh.
+  - The Tuskborn and the Wellwrought do worst.
+
+### The Cinderwaste (`--map waste`), at the first build
+
+| Pairing | Wins | Mean length | Timeouts |
+|---|---|---|---|
+| **Lionguard–Tuskborn** | **17–7** | 34.3 min | 0 |
+| Tuskborn–Thornwild | 9–15 | 31.6 min | 0 |
+| Wellwrought–Free Companies | 10–13 | 32.9 min | 1 |
+| **Thornwild–Rimebound** | **7–17** | 37.1 min | 0 |
+
+- **Games land in the window:** 13–19 of each 24 end inside 20–35 minutes, the best of any map.
+- **Flag: seats.** The south-west seat won 57 of 96, nearly two standard deviations off even. The land is mirrored and the vents burst in mirrored pairs, so this wants a second seed set before anyone digs.
+
 ## What moved, and why (2026-12-01)
 
 1. **The reach fix** (c75870e): melee reach clears separation, so riders and champions land blows. On 0470d01, right after it, the Free Companies won everywhere: 20–4, 21–3, 22–2, 17–7, 16–8. The Rimebound beat everyone else: 17–5, 17–7, 18–4.

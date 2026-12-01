@@ -3418,3 +3418,40 @@ body[data-enter] .fe.room .fe-board {
     animation: none;
   }
 }
+
+/* ==== audio lab (/?audio=1) ==== */
+.audio-lab {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 16px 28px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.audio-lab h1 {
+  color: var(--gold);
+  margin: 0 0 4px;
+}
+.audio-lab table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.audio-lab th,
+.audio-lab td {
+  padding: 2px 12px;
+  text-align: right;
+}
+.audio-lab th:first-child,
+.audio-lab td:first-child,
+.audio-lab td:nth-child(2) {
+  text-align: left;
+}
+.audio-lab tbody tr {
+  cursor: pointer;
+}
+.audio-lab tbody tr:hover {
+  background: rgba(255, 220, 150, 0.08);
+}
+.audio-lab .off {
+  color: var(--gold-hi);
+}

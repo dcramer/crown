@@ -35,15 +35,22 @@ export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u
 
 export class IdleSampler {
   private idleSince = new Map<Unit, number>();
-  private n = [0, 0];
-  private sum = [this.acc(), this.acc()];
-  private first: (number | null)[] = [null, null];
+  private n: number[];
+  private sum: ReturnType<IdleSampler['acc']>[];
+  private first: (number | null)[];
   private nextSec = 1;
   private nextSample = 10;
-  private army: number[][] = [[], []];
-  private crew: number[][] = [[], []];
+  private army: number[][];
+  private crew: number[][];
 
-  constructor(private game: Game) {}
+  constructor(private game: Game) {
+    const sides = game.players.map(() => 0);
+    this.n = sides.map(() => 0);
+    this.sum = sides.map(() => this.acc());
+    this.first = sides.map(() => null);
+    this.army = sides.map(() => []);
+    this.crew = sides.map(() => []);
+  }
 
   private acc() {
     return { workers: 0, soldiers: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, capped: 0, producers: 0 };
@@ -60,14 +67,13 @@ export class IdleSampler {
         if (u.order.type === 'idle' && !u.hidden && !this.held(u)) {
           if (!this.idleSince.has(u)) this.idleSince.set(u, g.time);
         } else this.idleSince.delete(u);
-        if (this.first[p.team] === null && p.team < 2) this.first[p.team] = g.time / 60;
+        if (this.first[p.team] === null) this.first[p.team] = g.time / 60;
       }
     for (const u of this.idleSince.keys()) if (u.dead) this.idleSince.delete(u);
     if (g.time < this.nextSample) return;
     this.nextSample += 10;
     const minute = Math.round(g.time / 60);
     for (const p of g.players) {
-      if (p.team > 1) continue;
       const s = this.sum[p.team];
       this.n[p.team]++;
       let soldiers = 0;

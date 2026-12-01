@@ -2,6 +2,7 @@
 import type { Recording } from './log';
 import { validCommand } from '../core/Commands';
 import { ALL_FACTIONS, MAX_SIDES } from '../core/defs';
+import { mapById } from '../world/maps';
 
 export type Stored = Recording & { id: number };
 const DIFFS = ['easy', 'normal', 'hard'];
@@ -79,6 +80,7 @@ export async function fromFile(f: Blob): Promise<Recording> {
   if (o.online) opts.online = true;
   if (o.sides) opts.sides = o.sides;
   if (o.layout !== undefined) opts.layout = o.layout;
+  if (o.map) opts.map = o.map;
   if (o.alliances) opts.alliances = o.alliances;
   if (o.ai) opts.ai = o.ai;
   const out: Recording = { v: 1, build: r.build, opts, log: r.log.map((s) => ({ f: s.f, t: s.t, c: s.c })), frames: r.frames, hash: r.hash, result: r.result, at: r.at };
@@ -98,6 +100,7 @@ function valid(r: Recording) {
   if (!Array.isArray(sides) || sides.length < 2 || sides.length > MAX_SIDES || !sides.every((f) => ALL_FACTIONS.includes(f))) return false;
   if (!DIFFS.includes(o.difficulty) || !Number.isSafeInteger(o.seed)) return false;
   if (o.layout !== undefined && !Number.isSafeInteger(o.layout)) return false;
+  if (o.map !== undefined && !mapById(o.map)) return false;
   if (o.alliances !== undefined && !(Array.isArray(o.alliances) && o.alliances.length === sides.length && o.alliances.every((a) => Number.isSafeInteger(a) && a >= 0))) return false;
   if (o.ai !== undefined && !(Array.isArray(o.ai) && o.ai.length === sides.length && o.ai.every((d) => d === null || DIFFS.includes(d)))) return false;
   if (o.localTeam !== undefined && !(Number.isSafeInteger(o.localTeam) && o.localTeam >= 0 && o.localTeam < sides.length)) return false;
