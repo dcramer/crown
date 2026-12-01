@@ -224,8 +224,13 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
-  // the sellsword's string of old sides' pennants, streaming back from the saddle over the wing
+  // the sellsword's kit: a bedroll strapped behind the saddle and a crossbow slung across him (the same
+  // drake as the Tuskborn's otherwise), then his string of old sides' pennants over the wing
   if (f === 'coin') {
+    p.rect(10, cy - 5, 3, 2, R.cloth[2]);
+    p.set(10, cy - 5, R.cloth[3]);
+    p.line(13, cy - 9, 18, cy - 5, R.wood[2]);
+    p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
     const sway = [0, 1, 0, -1][beat];
     p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
     PATCHES.forEach((c, i) => {
