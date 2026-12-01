@@ -19,10 +19,10 @@ const W3 = 0x5a4a38; // bark lit
 const BARK = 0x3e3226;
 const MUD = 0x2a221a;
 // dark olive scrub
-const L1 = 0x6a7a4a;
-const L2 = 0x52603a;
-const L3 = 0x3e4a2e;
-const L4 = 0x2a3420;
+const L1 = 0x86945c;
+const L2 = 0x6a784a;
+const L3 = 0x54603c;
+const L4 = 0x3c462c;
 /** Terrain props are edged in a deep shadow-green, not ink. */
 const PROP_EDGE = 0x1d2419;
 /** Hawthorn berries and dried heather in the scrub (the blossoms were candy white and gold). */
