@@ -190,9 +190,11 @@ function stones(p: Pix, F: number, well: boolean) {
   layer(
     p,
     (q) =>
-      q.ellipse(16, F + 18, 15, 11, (x, y) => {
+      q.ellipse(16, F + 18, 15, 11, (x, y, nx, ny) => {
+        // turf a touch richer than the sward, its rim dithered away into it (a hard dark disc read as a hole)
+        if (nx * nx + ny * ny > 0.7 && (x + y) % 2) return null;
         const v = hash2(x, y, 21);
-        return v < 0.15 ? 0x34482c : v < 0.6 ? 0x40583a : 0x4a6640;
+        return v < 0.15 ? 0x3c5a34 : v < 0.6 ? 0x4a6e3e : 0x56803e;
       }),
     false,
   );

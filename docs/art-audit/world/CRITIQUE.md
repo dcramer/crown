@@ -251,6 +251,65 @@ sheet's last.
 5. **The heart oak's low lobes** sat on straight boughs like lollipops. They now overlap the crown.
 6. **The Rimebound's pale ring** is the frost overlay, a game mechanic, not building art. Left.
 
+## Batch 4: the coordinator's list
+
+### 10. Tuskborn hut trim
+
+The door's stripe went in batch 2 and the dashed eave in batch 3: the huts show a solid team hem
+and a hide flap. Checked on all six farm variants.
+
+### 11. The floor under woods (`PixelTerrain.ts`; `woodfloor-*`)
+
+1. **A black slab:** the leaf-litter floor ended in a hard edge on its darkest step, below and
+   beside the outer crowns, and read as a raised black block.
+
+**Fixed:** the floor's rim dithers into the sward over a band and steps lighter toward it, so it
+reads as shade. Vale brightness 58.0 to 58.4.
+
+### 12. Frames (`hero/construction.ts`; `frames-b4-*`)
+
+1. **Bright plaster:** the Lionguard frame's cream fill was brighter than finished buildings.
+2. **Loose team colour:** fragments of the cut roof's trim were left at the cut.
+3. **No Tuskborn identity:** the Tuskborn and Free Companies frames had the Lionguard's
+   scaffolding.
+
+**Fixed:**
+
+- Raw walls are a step dimmer.
+- Team colour within the top courses is stripped to bare timber.
+- Camp peoples' scaffolds are lashed with hide at every joint, under a horned skull.
+
+The mine works' headframe stays on the crag over its shaft. It reads as a headframe now, and the
+heap fills the footprint, so there is no flat ground left to stand it on.
+
+### 13. Village cottages (`hero/sites.ts`; `village-ley-*`)
+
+1. **Loaves:** flat tan thatch with no light.
+2. **Bright boxes:** plaster walls in one value, with no eave shadow.
+
+**Fixed:**
+
+- Roofs are hipped: the left hip is lit, the right hip is in shade, the straw is combed and the
+  eave is heavy.
+- Walls carry the eave's shadow across the top, and their right bay is in shade.
+
+### 14. Ley stones and the ley well (`hero/sites.ts`; `village-ley-*`)
+
+1. **A selection circle:** a full ring of violet dots read as a unit selection.
+2. **Flat posts:** the stones were three-column grey bars.
+3. **A white pixel:** the well's shard had a pure white glint.
+
+**Fixed:**
+
+- Menhirs taper to a broken top, lit down the left, shaded down the right and mossy at the foot,
+  with a glowing rune cut into each.
+- Faint broken ley veins run from an altar slab to each stone.
+- The turf's rim dithers into the grass.
+- The glint is the ley ramp's brightest step.
+
+**Still open:** the building cast shadow (`lighting.ts`) treats the flat turf as a solid shape, so
+a dark disc lies under the circle.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
