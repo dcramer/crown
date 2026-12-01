@@ -1512,8 +1512,9 @@ export class Unit extends Entity {
     this.anim.carry = this.carry;
     this.anim.cargo = this.passengers.length;
     this.model.animate(dt, this.anim);
-    // your own hidden Thornwild show faintly so you can still find them
-    const veil = this.concealed && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.62 : 1;
+    // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
+    // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
+    const veil = this.concealed && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.8 : 1;
     const bm = (this.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     if (bm.opacity !== veil) bm.opacity = veil;
     if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
