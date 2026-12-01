@@ -400,8 +400,11 @@ export class HUD {
       if (!c) {
         b.className = 'cmd empty';
         b.innerHTML = '';
+        delete b.dataset.cmd;
         return;
       }
+      // the tutorial finds buttons by title
+      b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
       b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;

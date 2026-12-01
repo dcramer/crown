@@ -34,6 +34,9 @@ async function startGame(opts: GameOptions) {
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
   Object.assign(window, { game, input, hud, table });
+  // a guided first game, or one-time tips in an ordinary one
+  if (params.has('tutorial')) void import('./ui/Tutorial').then((m) => m.startTutorial(game, input, table));
+  else void import('./ui/Tutorial').then((m) => m.startTips(game));
   return game;
 }
 
@@ -77,6 +80,7 @@ function menu() {
       <div class="menu-actions">
         <button class="go">Begin Skirmish</button>
         <button class="watch">Watch the AI Battle</button>
+        <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
         <button class="settings-btn">Settings</button>
       </div>
     </div>
@@ -129,6 +133,9 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
   el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
+  el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
+    location.search = `?play=1&f=${faction}&e=${faction === 'crown' ? 'horn' : 'crown'}&d=easy&tutorial=1`;
+  };
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
