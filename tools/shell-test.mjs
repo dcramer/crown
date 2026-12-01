@@ -16,7 +16,8 @@
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
  * menu can't pause); the war-table key (`) with the codex open doesn't open it.
  *
- * Part 4 sets up four seats (you and three computers, two teams) and starts a two-against-two.
+ * Part 4 sets up the Crowned Ring for four (you and three computers, two teams) and starts a
+ * two-against-two.
  */
 import { chromium } from 'playwright-core';
 
@@ -92,11 +93,11 @@ const atTitle = async () => {
   await page.waitForSelector('.title .start', { timeout: 120000 });
   await page.waitForTimeout(1500);
 };
-const focused = () => page.evaluate(() => { const a = document.activeElement; const sp = a?.closest('.fe-spin'); return sp ? `${sp.closest('.fe-seat').dataset.i}:${sp.dataset.k}` : a?.className; });
-const seats = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '[]'));
+const focused = () => page.evaluate(() => { const a = document.activeElement; const c = a?.closest('.fe-cycle'); return c ? `${c.closest('.fe-seat')?.dataset.i ?? '-'}:${c.dataset.k}` : a?.className; });
+const seats = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').seats ?? []);
 /** The same, by keyboard: change your people with left and right, walk down a control, Enter starts. */
 const beginByKeys = async () => {
-  await page.focus('.fe-seat[data-i="0"] .fe-spin[data-k=f] .val');
+  await page.focus('.fe-seat[data-i="0"] .fe-cycle[data-k=f] .val');
   const f0 = (await seats())[0]?.f;
   await page.keyboard.press('ArrowRight');
   const f1 = (await seats())[0].f;
@@ -228,13 +229,17 @@ await atTitle();
 await page.evaluate(() =>
   localStorage.setItem(
     'crown.match',
-    JSON.stringify([
-      { who: 'you', f: 'crown', team: 1 },
-      { who: 'easy', f: 'horn', team: 2 },
-      { who: 'normal', f: 'wild', team: 1 },
-      { who: 'hard', f: 'any', team: 2 },
-      ...Array.from({ length: 4 }, () => ({ who: 'closed', f: 'any', team: 0 })),
-    ]),
+    JSON.stringify({
+      map: 'ring',
+      n: 4,
+      seats: [
+        { who: 'you', f: 'crown', team: 1 },
+        { who: 'easy', f: 'horn', team: 2 },
+        { who: 'normal', f: 'wild', team: 1 },
+        { who: 'hard', f: 'any', team: 2 },
+        ...Array.from({ length: 4 }, () => ({ who: 'normal', f: 'any', team: 0 })),
+      ],
+    }),
   ),
 );
 await page.reload();
