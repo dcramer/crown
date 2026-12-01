@@ -469,18 +469,6 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   brood: { key: 'brood', cost: C(0), time: 1, at: 'barracks', requires: [] },
 };
 
-/** Peoples whose research is paid in gold instead of aether, at this many gold for each aether it would cost. */
-const RESEARCH_IN_GOLD: Partial<Record<Faction, number>> = {
-  // the Rimebound's aether is the Thinning's alone, kept for Hild, Wearers and the Whitesingers' songs
-  rime: 4,
-};
-/** What a research costs this people. */
-export function researchCost(f: Faction, k: ResearchKey): Cost {
-  const c = RESEARCH[k].cost,
-    x = RESEARCH_IN_GOLD[f];
-  return x && c.oil ? { gold: c.gold + c.oil * x, lumber: c.lumber, oil: 0 } : c;
-}
-
 export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
   blizzard: { key: 'blizzard', mana: 125, range: 9, target: 'ground', requires: 'spell2', radius: 2.2 },
