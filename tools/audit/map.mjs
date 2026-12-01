@@ -71,8 +71,9 @@ for (const at of (flag('--at', '') || '').split(';').filter(Boolean)) {
   await shoot(`at-${x}-${z}`, x * 2, z * 2);
 }
 if (spots.shift) {
-  // each kind's other state: the mere frozen at night, the tide in at high water
-  const other = { mere: 410, tide: 200 }[spots.shift.kind] ?? 0;
+  // each kind's other state: the mere frozen at night, the tide in at high water, the wall down, a causeway
+  // drained, a stair shut
+  const other = { mere: 410, tide: 200, truce: 425, sluice: 305, slide: 305 }[spots.shift.kind] ?? 0;
   await shoot(`${spots.shift.kind}-start`, spots.shift.x, spots.shift.z);
   await p.evaluate((t) => {
     game.time = t;

@@ -31,7 +31,8 @@ function toPix(img: HTMLImageElement): Pix {
   return p;
 }
 
-export async function loadMW(): Promise<void> {
+/** `onSheet` hears each sheet arrive (the boot loader's progress). */
+export async function loadMW(onSheet?: (done: number, of: number) => void): Promise<void> {
   if (sheets.size) return;
   await Promise.all(
     FILES.map(
@@ -40,6 +41,7 @@ export async function loadMW(): Promise<void> {
           const img = new Image();
           img.onload = () => {
             sheets.set(f, toPix(img));
+            onSheet?.(sheets.size, FILES.length);
             res();
           };
           img.onerror = () => rej(new Error('missing art ' + f));

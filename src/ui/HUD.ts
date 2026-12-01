@@ -1461,17 +1461,24 @@ export class HUD {
             });
             break;
           case 'quit':
-            confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
-              if (!online) return shell.toTitle();
-              // give the surrender a moment to reach the host before the link closes
-              g.issue({ k: 'surrender' });
-              setTimeout(() => shell.toTitle(), 400);
-            });
+            this.askQuit();
             break;
         }
       };
     });
     return el;
+  }
+
+  /** Leave the battle for the title, once the player says so (the menu's Quit, the browser's Back). */
+  askQuit() {
+    const g = this.game;
+    const online = g.opts.online;
+    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
+      if (!online) return shell.toTitle();
+      // give the surrender a moment to reach the host before the link closes
+      g.issue({ k: 'surrender' });
+      setTimeout(() => shell.toTitle(), 400);
+    });
   }
 
   private buildHelp() {
