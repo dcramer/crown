@@ -108,7 +108,7 @@ done." (both already in the game) are the model: blunt, complete and a little om
 
 - **Apostrophes:** the in-game pixel font (`src/ui/pixelFont.ts`) has **no glyph for the curly
   apostrophe `’`** and falls back to `?`. Several current strings use it ("The lair’s beasts…",
-  "A dragon’s hoard", "A seer’s glass", "an ally’s damage", "a village’s tribute"), so they likely
+  "A dragon’s hoard", "A seer’s glass", "an ally’s damage", "a village’s tribute", "Bowyer’s Glade"), so they likely
   render with a `?` in game. Until the font gains the glyph, **use the straight apostrophe `'`**
   in any text the HUD draws. (The title screen uses a web font and can take either.)
 - **Dashes:** the font has `—`; prefer a colon in notifications and a full stop in tooltips.
