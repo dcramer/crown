@@ -41,6 +41,10 @@ export function bake(model: THREE.Object3D, heading: number, w: number, h: numbe
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
   sun.position.copy(SUN);
   scene.add(sun);
+  // a cool rim from behind and above, so the far edge of a dark figure parts from the ground
+  const rim = new THREE.DirectionalLight(0xa8b8d0, 1.1);
+  rim.position.set(0.6, 0.7, -0.8);
+  scene.add(rim);
   const pivot = new THREE.Group();
   pivot.rotation.y = heading;
   pivot.add(model);
@@ -109,7 +113,7 @@ function outline(px: Uint8ClampedArray, W: number, H: number) {
         if (xx >= 0 && yy >= 0 && xx < W && yy < H) m = Math.max(m, a0[yy * W + xx]);
       }
       if (m < 128) continue;
-      const k = (m / 255) * 0.85;
+      const k = m / 255;
       const o = i * 4;
       const a = px[o + 3] / 255;
       // under a translucent edge pixel, the ring shows through

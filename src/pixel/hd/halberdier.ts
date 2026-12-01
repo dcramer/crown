@@ -7,36 +7,7 @@
 import * as THREE from 'three';
 import { R } from '../doll';
 import { LIGHT_CYAN } from '../mw';
-
-/** Four flat light bands: shaded, not modelled. */
-let steps: THREE.DataTexture | null = null;
-function toon(hex: number): THREE.MeshToonMaterial {
-  if (!steps) {
-    steps = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 130, 130, 130, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat);
-    steps.minFilter = steps.magFilter = THREE.NearestFilter;
-    steps.needsUpdate = true;
-  }
-  return new THREE.MeshToonMaterial({ color: new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace), gradientMap: steps });
-}
-
-const box = (w: number, h: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-const cyl = (r0: number, r1: number, h: number, m: THREE.Material, seg = 10) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m);
-const ball = (r: number, m: THREE.Material) => new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), m);
-
-export type Pose = { act: 'idle' } | { act: 'walk'; f: number } | { act: 'attack'; f: number } | { act: 'die'; f: number };
-
-/** A limb hung from a pivot at its top: rotate the pivot to swing it. */
-function limb(len: number, r: number, m: THREE.Material, foot?: THREE.Mesh) {
-  const pivot = new THREE.Group();
-  const l = cyl(r, r * 0.85, len, m);
-  l.position.y = -len / 2;
-  pivot.add(l);
-  if (foot) {
-    foot.position.y = -len;
-    pivot.add(foot);
-  }
-  return pivot;
-}
+import { ball, box, cyl, limb, toon, type Pose } from './kit';
 
 export function halberdier(team: number, pose: Pose): THREE.Group {
   const steel = toon(R.steel[2]),
@@ -87,6 +58,16 @@ export function halberdier(team: number, pose: Pose): THREE.Group {
   const head = ball(0.21, skin);
   head.position.y = 1.8 + bob;
   body.add(head);
+  // eyes and a nose-guard: a face to read under the brim
+  const ink = toon(0x1a1612);
+  for (const sd of [-1, 1]) {
+    const eye = box(0.05, 0.05, 0.02, ink);
+    eye.position.set(sd * 0.08, 1.84 + bob, 0.2);
+    body.add(eye);
+  }
+  const guard = box(0.04, 0.14, 0.03, steel);
+  guard.position.set(0, 1.86 + bob, 0.21);
+  body.add(guard);
   const crown = cyl(0.18, 0.21, 0.16, steel);
   crown.position.y = 2.04 + bob;
   body.add(crown);
