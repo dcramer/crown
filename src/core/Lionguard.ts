@@ -61,3 +61,39 @@ export function wardstoneTick(b: Building, dt: number) {
   const p = b.game.players[b.team as Team];
   if (p.oil > 0) p.oil = Math.max(0, p.oil - WARD.drain * dt);
 }
+
+// ---------------------------------------------------------------------------
+// The Lion Knight
+
+/** Her blows carry through: foot soldiers beside her target take two-fifths. */
+export function cleave(u: Unit, t: Entity, dmg: number) {
+  if (t.kind !== 'unit') return;
+  const g = u.game;
+  for (const e of g.spatial.query(t.pos.x, t.pos.z, TILE + 2)) {
+    if (e === t || e.dead || e.kind !== 'unit' || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e))) continue;
+    const v = e as Unit;
+    // infantry only: riders, beasts and engines are too big to be cut through
+    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.5 || v.distTo(t.pos.x, t.pos.z) > TILE) continue;
+    v.damage(Math.max(1, Math.round(dmg * 0.4)), u);
+  }
+}
+
+/** Where the Breaching Charge goes: the nearest enemy building within `r` (world units) of the point. */
+export function breachTarget(g: Game, caster: Unit, x: number, z: number, r: number): Building | null {
+  let best: Building | null = null,
+    bd = r;
+  for (const e of g.spatial.query(x, z, r + 8)) {
+    if (e.kind !== 'building' || e.dead || g.allied(e.team, caster.team)) continue;
+    const b = e as Building;
+    if (b.team === NEUTRAL ? !b.def.monster : b.def.capturable || b.def.pickup) continue;
+    const d = b.distTo(x, z);
+    if (d <= bd) {
+      bd = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+/** The charge: 400 after a three-second fuse. */
+export const BREACH = { fuse: 3, damage: 400 };

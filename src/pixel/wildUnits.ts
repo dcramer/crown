@@ -65,7 +65,8 @@ export const SEEDTENDER: FigureSpec = {
   pack: {
     down: P(-3, 5, '.y.y', 'ybyb', 'bbbb', 'bybb', 'bbbb'),
     side: P(7, 5, '.y.y...', 'ybybb..', 'bbbbb..', 'bybyb..', 'bbbbb..'),
-    up: P(3, 3, '.y.y.y', 'ybybyb', 'bbbbbb', 'bybybb', 'bbbbbb', '.bbbb.'),
+    // (team-dyed straps across the basket: from behind it hid the sash and the worker carried no colour)
+    up: P(3, 3, '.y.y.y', 'ybybyb', 'tttttt', 'bybybb', 'tttttt', '.bbbb.'),
   },
 };
 

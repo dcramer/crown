@@ -594,10 +594,15 @@ export class Effects {
    */
   death(pos: THREE.Vector3, faction: Faction) {
     const [heart, ember] = SPARK[faction];
-    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.5);
-    this.light(pos.x, pos.z, faction === 'crown' ? 7 : 5, faction === 'crown' ? 0.7 : 0.45, 1.2);
+    const holy = faction === 'crown';
+    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
+    this.light(pos.x, pos.z, holy ? 7 : 5, holy ? 0.7 : 0.45, 1.2);
     // the light under the pixels: a soft additive column (holy) or bloom (embers, spores) around the sprite
-    for (let i = 0; i < 4; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.4 + i * (faction === 'crown' ? 0.55 : 0.25), z: pos.z, vy: 0.6, life: 0.9, size: faction === 'crown' ? 0.9 : 0.7, sizeEnd: 0.2, r: heart[0] * 0.12, g: heart[1] * 0.12, b: heart[2] * 0.12 });
+    // (the holy column tapers: widest and brightest at the foot, fading as it rises)
+    for (let i = 0; i < 4; i++) {
+      const k = holy ? 0.12 * (1 - i * 0.22) : 0.12;
+      this.glow.spawn({ x: pos.x, y: pos.y + 0.4 + i * (holy ? 0.5 : 0.25), z: pos.z, vy: 0.6, life: holy ? 0.7 : 0.9, size: holy ? 0.9 - i * 0.17 : 0.7, sizeEnd: 0.15, r: heart[0] * k, g: heart[1] * k, b: heart[2] * k });
+    }
     this.dust(pos, 0.9);
     for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });

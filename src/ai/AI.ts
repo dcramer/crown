@@ -14,6 +14,7 @@ import { CompaniesPlan } from './CompaniesAI';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
+import { ChampionPlan } from './ChampionAI';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -67,6 +68,7 @@ export class AI {
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player, this.intel) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
+    this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -91,6 +93,7 @@ export class AI {
   onDeath(e: Entity) {
     if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
     if (e instanceof Unit && e.team === this.player.team) this.rime?.onDeath(e);
+    this.champion?.onDeath(e);
     if (e instanceof Unit) {
       this.attackers.delete(e);
       this.attackSent.delete(e);
@@ -100,6 +103,8 @@ export class AI {
 
   /** When the Green Warden last fell: a new one is raised no sooner than four minutes after. */
   private wardenFell = -1e9;
+  /** asymmetry (docs/factions): the Lion Knight or the Old Tusk; null for the other peoples. */
+  private champion: ChampionPlan | null;
   private wardenDue() {
     return !this.units('warden').length && this.game.time - this.wardenFell > 240;
   }
@@ -289,6 +294,7 @@ export class AI {
     // the Thornwild save for the Green Warden once the Elder Oak has grown
     if (this.wild && p.has('keep') && this.wardenDue() && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) this.reserve.gold += 900;
     if (this.rime) this.reserve.gold += this.rime.hildReserve();
+    if (this.champion) this.reserve.gold += this.champion.reserve();
   }
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
@@ -655,6 +661,11 @@ export class AI {
     if (this.wild && p.has('keep') && this.wardenDue() && p.gold >= 900 && p.oil >= 100) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
+    }
+    // asymmetry: the Lionguard's and the Tuskborn's champions
+    if (this.champion) {
+      this.champion.raise();
+      if (this.diff !== 'easy' || srand() < 0.6) this.champion.use();
     }
     if (this.rime) {
       this.rime.hero();

@@ -194,25 +194,31 @@ function sporeDot(p: Pix, x: number, y: number) {
   if (!p.has(x + 1, y + 2)) p.set(x + 1, y + 2, WILD.rim);
 }
 
-/** A Lionguard soul's shaft of light: `top` to the ground at y 19, 4 px wide with a 2 px white core. */
-function shaft(p: Pix, ox: number, oy: number, top: number, bottom = 19, dither = false) {
-  for (let y = top; y <= bottom; y++) {
-    if (dither && (y & 1)) continue;
-    const fade = y - top < 2;
-    // a dithered halo outside the edges: light, not a painted bar
-    if ((y + (dither ? 1 : 0)) & 1) {
-      p.set(ox + 9, oy + y, HOLY.rim);
-      p.set(ox + 14, oy + y + 1, HOLY.rim);
-    }
-    p.set(ox + 10, oy + y, (y & 1) ? HOLY.lo : HOLY.mid);
-    p.set(ox + 11, oy + y, fade ? HOLY.mid : HOLY.white);
-    p.set(ox + 12, oy + y, fade ? HOLY.mid : (y & 1) ? HOLY.white : HOLY.hi);
-    p.set(ox + 13, oy + y, (y & 1) ? HOLY.mid : HOLY.lo);
+/**
+ * A Lionguard soul's beam: a line of light from the ground at y 19 up to `top`, brightest and widest
+ * at the foot and thinning to a broken thread at the top, `dim` steps down the holy ramp. Never a
+ * solid bar with edges: several at once in a melee read as posts.
+ */
+const RAMP = [HOLY.white, HOLY.hi, HOLY.mid, HOLY.lo, HOLY.rim, HOLY.rim];
+function shaft(p: Pix, ox: number, oy: number, top: number, dim = 0) {
+  const c = (i: number) => RAMP[Math.min(RAMP.length - 1, i + dim)];
+  for (let y = top; y <= 19; y++) {
+    const k = (y - top) / Math.max(1, 19 - top); // 0 at the top, 1 at the foot
+    if (k > 0.7) {
+      p.set(ox + 11, oy + y, c(0));
+      p.set(ox + 12, oy + y, c(1));
+      if (y >= 18) {
+        p.set(ox + 10, oy + y, c(2));
+        p.set(ox + 13, oy + y, c(3));
+      }
+    } else if (k > 0.35) {
+      p.set(ox + 11, oy + y, c(1));
+      if (y & 1) p.set(ox + 12, oy + y, c(3));
+    } else if (y & 1) p.set(ox + 11 + ((y >> 1) & 1), oy + y, c(k > 0.15 ? 2 : 3));
   }
 }
 function halo(p: Pix, ox: number, oy: number) {
-  p.ellipse(ox + 11.5, oy + 20, 6, 2, (x, y) => ((x + y) & 1 ? HOLY.lo : HOLY.mid));
-  p.rect(ox + 9, oy + 20, 6, 1, HOLY.hi);
+  p.ellipse(ox + 11.5, oy + 20, 5, 1.5, (x, y) => ((x + y) & 1 ? HOLY.rim : HOLY.lo));
 }
 
 // deaths: the body sits at the cell's lower middle (12, 18); everything rises from there
@@ -220,7 +226,7 @@ const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
       halo(p, ox, oy);
-      p.rect(ox + 11, oy + 17, 2, 3, HOLY.white);
+      p.rect(ox + 11, oy + 18, 2, 2, HOLY.white);
     },
     (p, ox, oy) => {
       halo(p, ox, oy);
@@ -228,25 +234,19 @@ const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
     },
     (p, ox, oy) => {
       halo(p, ox, oy);
-      shaft(p, ox, oy, 2);
-      cross(p, ox + 12, oy + 2, 2, [HOLY.white, HOLY.hi]);
+      shaft(p, ox, oy, 3);
     },
     (p, ox, oy) => {
-      halo(p, ox, oy);
-      shaft(p, ox, oy, 1);
-      glint(p, ox + 7, oy + 8, HOLY.lo, HOLY.hi);
-      glint(p, ox + 17, oy + 12, HOLY.lo, HOLY.hi);
+      shaft(p, ox, oy, 2, 1);
+      p.set(ox + 8, oy + 9, HOLY.lo);
+      p.set(ox + 15, oy + 12, HOLY.lo);
     },
     (p, ox, oy) => {
-      // dissolving from the ground up
-      shaft(p, ox, oy, 1, 11);
-      shaft(p, ox, oy, 12, 19, true);
-      glint(p, ox + 8, oy + 5, HOLY.rim, HOLY.mid);
+      // thinning out from the top down
+      shaft(p, ox, oy, 7, 2);
+      p.set(ox + 9, oy + 6, HOLY.rim);
     },
-    (p, ox, oy) => {
-      shaft(p, ox, oy, 1, 6, true);
-      p.set(ox + 16, oy + 3, HOLY.lo);
-    },
+    (p, ox, oy) => shaft(p, ox, oy, 14, 3),
   ],
   horn: [
     (p, ox, oy) => burst(p, ox + 12, oy + 17, 3, 7, (u) => (u < 0.5 ? FIRE.hi : FIRE.mid)),

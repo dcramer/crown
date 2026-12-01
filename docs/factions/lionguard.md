@@ -48,9 +48,9 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Serf | Builds, repairs 50% faster, staffs works and wells. |
-| `melee` | Halberdier | The line: 75 hp, slower (1.3); Mail. |
+| `melee` | Halberdier | The line: 72 hp, slower (1.3); Mail. |
 | `ranged` | Longbowman → Wick Ranger | Shared stats; Wick Rangers add +1 range. |
-| `cavalry` | Knight → Paladin | 100 hp, slower (1.95); Plate. Paladins cast Sun's Mercy. |
+| `cavalry` | Knight → Paladin | Slower (1.95); Plate. Paladins cast Sun's Mercy. |
 | `siege` | Mangonel | Slower (shared range). |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
@@ -63,7 +63,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Champion and ultimates
 
-- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
+- **The Lion Knight** (built: `lionknight`; champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave: foot soldiers within a tile of her target take two-fifths (`cleave`). **Breaching Charge** (60 aether, cast at a point within 3 tiles): powder against the nearest enemy building there, bursting for 400 after 3 s (a `charge` area in Combat; refunds if there's no building). No regeneration. Plate, Blade.
 - **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
   - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
   - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.
@@ -104,5 +104,7 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 | Tuskborn trimmed (blood 8%, Spearhurler shared piercing) | 24–24 (pre-counter-web) | | |
 | + night cover 4 tiles, Tusk Rider shared hp, Marauder Light and 10% faster, Halberdier 75 hp | 25–23 | 31–13 | 28–19 |
 | + Lanterns keep 75% (was 85%), Sun's Watch on Halberdiers only, Mangonel shared range | **25–23** | **29–17** | (28–19, unchanged by these) |
+
+| Stage 3a on main with the reach fix (c75870e), AI intel and the Thornwild buff (0470d01): Lion Knight and Old Tusk in; Knights shared hp, Halberdier 72, cleave 40%, Tuskborn blood 10%, Tusk Rider 100 hp | **27–20** | **23–25** | **30–17** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).
