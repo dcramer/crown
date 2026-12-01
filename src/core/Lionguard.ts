@@ -145,9 +145,30 @@ export function colossusRise(b: Building) {
   g.spawnUnit('colossus', team, 'crown', b.cx, b.cz);
 }
 
-/** Those who fight beside the Colossus mend. */
+/** Longbowmen it carries (its gallery), the reach they gain up there, and their shooting rhythm. */
+export const GALLERY = { seats: 6, reach: 1, every: 1.25 };
+const volleys = new WeakMap<Unit, number>();
+const loose = new THREE.Vector3();
+
+/** Those who fight beside the Colossus mend; walls it walks into fall; its gallery of longbowmen shoots. */
 export function colossusTick(u: Unit, dt: number) {
   const g = u.game;
+  // walls are pebbles to it, its own included
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius + 2 * TILE)) {
+    if (e.kind !== 'building' || e.dead || (e as Building).key !== 'wall' || e.distTo(u.pos.x, u.pos.z) > u.radius + 0.6) continue;
+    e.damage(e.hp + 1, u);
+  }
+  // each longbowman in the gallery looses at whatever its side can see in reach (a foot further from up there)
+  if (u.passengers.length && g.time >= (volleys.get(u) ?? 0)) {
+    volleys.set(u, g.time + GALLERY.every);
+    for (const p of u.passengers) {
+      const s = p.stats;
+      const t = g.findTarget(u, (s.range + GALLERY.reach) * TILE + u.radius, true, true);
+      if (!t) break;
+      loose.set(u.pos.x, u.pos.y + u.model.height * 0.8, u.pos.z);
+      g.combat.launch(u, t, 'arrow', loose, (e) => g.combat.roll(p, e, s.basic, s.piercing), 0);
+    }
+  }
   for (const e of g.spatial.near(u.pos.x, u.pos.z, COLOSSUS.mendR * TILE + 2)) {
     if (e === u || e.dead || e.kind !== 'unit' || !g.allied(e.team, u.team) || e.hp >= e.maxHp || e.distTo(u.pos.x, u.pos.z) > COLOSSUS.mendR * TILE) continue;
     e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);

@@ -56,6 +56,8 @@ export class GameMap {
   readonly trees = new Uint8Array(N * N);
   /** Building/obstacle occupancy counts. */
   readonly occupied = new Uint8Array(N * N);
+  /** Tiles under a wall section (the Colossus walks through them; see Game.heavyPath). */
+  readonly walls = new Uint8Array(N * N);
   readonly heights = new Float32Array(VS * VS);
   /** Terrain level per tile: 0 lowland, 1 high ground (cliffs ring it, ramps climb it). */
   readonly level = new Uint8Array(N * N);

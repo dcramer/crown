@@ -177,11 +177,13 @@ export class Building extends Entity {
   }
 
   setOccupancy(delta: 1 | -1) {
-    const occ = this.game.map.occupied;
+    const occ = this.game.map.occupied,
+      walls = this.game.map.walls;
     for (let z = this.tz; z < this.tz + this.size; z++)
       for (let x = this.tx; x < this.tx + this.size; x++) {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
+        if (this.key === 'wall') walls[z * N + x] = Math.max(0, walls[z * N + x] + delta);
       }
     this.game.map.version++; // walkability changed: shared flow fields are stale
   }

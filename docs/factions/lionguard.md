@@ -1,6 +1,6 @@
 # The Lionguard (`crown`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's Watch, Lanterns) and stage 2 (defences) are built; stages 3–4 are planned. Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day and hp, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; every part of this design is built: stage 1 (stats, Sun's Watch, Lanterns), stage 2 (defences), stage 3 (the Lion Knight, the Colossus), stage 4 (the Herald) and the homage (the Chapel Friar). Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day and hp, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A wall of steel that wins by day and builds better than anyone.**
 
@@ -54,7 +54,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `siege` | Mangonel | Slower (shared range). |
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
-| `herald` | **Herald** (built; Barracks, needs the Keep, 600 gold) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. | It picks no fights of its own (`infiltrate` in `Lionguard.ts`; `findTarget` and the AI's focus-fire skip it). Not yet built: looking like the foe's own worker on their screen (a per-viewer model would have to keep the same height, or lockstep desyncs).
+| `herald` | **Herald** (built; Barracks, needs the Keep, 600 gold) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. | It picks no fights of its own (`infiltrate` in `Lionguard.ts`; `findTarget` and the AI's focus-fire skip it). Its deed takes 3 s at the building, and meanwhile anyone may strike it; a direct attack order always works. Each side it walks among sees it as one of its own workers (a view-only model swap: shots no longer read models).
 | `friar` | **Chapel Friar** (built; homage; Chapel of Light, 700 gold + 100 aether) | **Hymn of Turning** (`convert`, 150 aether, range 5): sings at one foe for 6 s; a blow on the friar, a dead foe or one more than 7 tiles off breaks it. At the last verse the foe comes over as it is (its people, its wounds), not as a death: no corpse, no kill (`startHymn`, `hymnTick`). Champions, ultimates, beasts, the Wellwrought's machines and the summoned don't listen. 40 hp, no weapon. The AI keeps two and sings at the dearest foe it has seen in reach. |
 
 **Buildings and defences.** Marshal's Hall → Keep → Castle, and the full tower line.
@@ -69,7 +69,8 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
   - It rises over 180 s of one Serf's work; the first Serf works inside and up to seven more work from beside the site, each adding the same again (`assistColossus`). Four Serfs raise it in about 45 s.
   - Its scaffold holds only a quarter of the walker's health (750) until it rises.
   - Raised (`colossusRise`): 3000 hp, armour 10, speed 0.55, Fortified/Siege fists that can't hit fliers. Allies within 5 tiles mend 4 hp/s. It paths on a land map without bridges (`Game.heavyPath`), so it keeps to the fords.
-  - Not yet built: garrisoning 6 Longbowmen (+1 range) and walking through walls.
+  - **The gallery:** up to 6 Lionguard Longbowmen board it (the board order, by right-clicking it; it lets them down with Unload). Each looses at whatever its side can see within its range +1, every 1.25 s, with its own upgrades (`GALLERY`, `colossusTick`). When the Colossus falls they climb out alive.
+  - **Walls are pebbles to it:** its pathfinder treats wall tiles as open (`GameMap.walls`, `Game.heavyPath`), and any wall it walks into, its own included, falls.
 
 ## Counters and weaknesses
 
@@ -113,5 +114,6 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 | Stage 4: Kesk's Loan (replacing Hex Bolt) and the Herald | **24–24** | **22–25** | **30–17** |
 | Shots off the model (c3b0334), Herald counterplay | **26–20** | **22–26** | **29–17** |
 | Homages: the Chapel Friar and the Rout | **29–19** | **23–24** | **24–23** |
+| The last details: the Colossus's gallery and wall-breaking, the Great Tusker's howdah spears (with Old Rowan in) | **28–20** | **20–27** | **22–25** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).
