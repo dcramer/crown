@@ -9,7 +9,9 @@
  *                         [--url http://localhost:5206]
  *
  * Peoples rotate by seat and by game, so a few games put every people on every seat. `--teams` gives the
- * alliances in seat order; absent, every side stands alone. Needs a dev server (it imports the sources).
+ * alliances in seat order; absent, every side stands alone. `--mirror` gives every team the same peoples on twin
+ * seats (seat i and seat i + sides/teams), so a team's wins measure the map, not the peoples. Needs a dev server
+ * (it imports the sources).
  */
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
@@ -24,6 +26,7 @@ const seed0 = Number(flag('--seed0', 300));
 const diff = flag('--d', 'normal');
 const teams = flag('--teams', null)?.split(',').map(Number) ?? null;
 const sides = Number(flag('--sides', teams?.length ?? 8));
+const per = args.includes('--mirror') && teams ? sides / new Set(teams).size : sides;
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 
 const browser = await chromium.launch({ ...(existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -44,13 +47,13 @@ try {
       await page.waitForTimeout(2000);
     }
     const r = await page.evaluate(
-      async ({ map, gi, max, seed, diff, teams, sides }) => {
+      async ({ map, gi, max, seed, diff, teams, sides, per }) => {
         const { Game } = await import('/src/core/Game.ts');
         const { ALL_FACTIONS } = await import('/src/core/defs.ts');
         const host = document.createElement('div');
         host.style.cssText = 'position:absolute;width:320px;height:200px;left:-10000px';
         document.body.appendChild(host);
-        const peoples = Array.from({ length: sides }, (_, i) => ALL_FACTIONS[(i + gi) % ALL_FACTIONS.length]);
+        const peoples = Array.from({ length: sides }, (_, i) => ALL_FACTIONS[((i % per) + gi) % ALL_FACTIONS.length]);
         const g = new Game(host, { faction: peoples[0], enemyFaction: peoples[1], sides: peoples, alliances: teams ?? undefined, ai: peoples.map(() => diff), difficulty: diff, spectate: true, headless: true, seed, map });
         const S = g.players.map(() => ({ idleW: 0, idleS: 0, n: 0, stuck: 0, fell: null }));
         const last = new Map();
@@ -110,7 +113,7 @@ try {
         g.dispose();
         return out;
       },
-      { map, gi, max, seed: seed0 + gi, diff, teams, sides },
+      { map, gi, max, seed: seed0 + gi, diff, teams, sides, per },
     );
     const standing = new Set(r.sides.filter((s) => s.fell === null).map((s) => s.team));
     console.log(`\n${map} game ${gi} seed ${seed0 + gi}: ${r.minutes} min, ${standing.size === 1 ? `team ${[...standing][0]} won` : `${standing.size} teams standing`}; step ${r.stepMs} ms mean, ${r.worstMs} worst; ${r.units} units at the end`);
@@ -118,6 +121,7 @@ try {
     r.sides.forEach((s, i) =>
       console.log(`${String(i).padStart(4)} ${s.people.padEnd(7)} ${String(s.team).padStart(4)} ${String(s.halls).padStart(4)} ${String(s.workers).padStart(3)} ${String(s.soldiers).padStart(4)} ${String(s.gold).padStart(7)} ${String(s.kills).padStart(5)} ${String(s.idleW).padStart(5)} ${String(s.idleS).padStart(5)} ${String(s.stuck).padStart(5)} ${s.fell ?? '-'}`),
     );
+    console.log(`RESULT ${JSON.stringify({ map, seed: seed0 + gi, minutes: r.minutes, won: standing.size === 1 ? [...standing][0] : null, fell: r.sides.map((s) => s.fell), stuck: r.sides.map((s) => s.stuck) })}`);
     await page.close();
   }
 } finally {

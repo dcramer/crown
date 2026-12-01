@@ -42,6 +42,7 @@ import { ALL_FACTIONS, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 import { driveMere, stageMere } from './determinismMere';
+import { largeCases } from './determinismLarge';
 
 interface Run {
   hashes: number[];
@@ -370,6 +371,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const winter: GameOptions = { ...online, enemyFaction: 'horn', map: 'winter' };
   const mere0 = await play(host, winter, Math.min(frames, 40 * 60), driveMere, false, say('frozen mere: as side 0'), stageMere);
   const mere1 = await play(host, { ...winter, localTeam: 1 }, Math.min(frames, 40 * 60), driveMere, false, say('frozen mere: as side 1'), stageMere);
+  // 1e: each map for many players, its twist staged under a fight, watched as the first side and the last
+  const large: ReturnType<typeof compare>[] = [];
+  for (const c of largeCases(seed)) {
+    const a = await play(host, c.opts, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side 0`), c.stage);
+    const b = await play(host, { ...c.opts, localTeam: c.last }, Math.min(frames, 40 * 60), c.drive, false, say(`${c.name}: as side ${c.last}`), c.stage);
+    large.push(compare(`${c.name}, either side watching`, a, b));
+  }
   // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
   const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
   const grid = gridStage();
@@ -396,7 +404,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

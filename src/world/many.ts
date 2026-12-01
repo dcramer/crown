@@ -213,13 +213,29 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
   }
 
   // ---------------------------------------------------------------- plateaus
-  const ramps = spec.plateaus.flatMap((p) => p.ramps.flatMap(copies));
+  // a ramp is a cut across the edge, along the line from the plateau's middle out through the ramp's point, so it
+  // still meets the cliff wherever the noise has moved it
+  const ramps: [P, P][] = spec.plateaus.flatMap((p) =>
+    p.ramps.flatMap((r) =>
+      copies(r).map((q, s): [P, P] => {
+        const c = turn(p.c, s);
+        const l = dhypot(q[0] - c[0], q[1] - c[1]) || 1;
+        const ux = (q[0] - c[0]) / l,
+          uz = (q[1] - c[1]) / l;
+        return [
+          [q[0] - ux * 7, q[1] - uz * 7],
+          [q[0] + ux * 7, q[1] + uz * 7],
+        ];
+      }),
+    ),
+  );
   for (const p of spec.plateaus)
     discs(p.c, Math.max(p.rx, p.rz) * 1.25, (x, z, _d, i) => {
-      // an ellipse turned with its copy: measured in sector 0 by turning the tile back
+      // an ellipse turned with its copy: measured in sector 0 by turning the tile back; its edge wanders by about
+      // three tiles whatever its size
       const s = nearestCopy(p.c, x + 0.5, z + 0.5);
       const [lx, lz] = turn([x + 0.5, z + 0.5], -s);
-      const v = 1 - dhypot((lx - p.c[0]) / p.rx, (lz - p.c[1]) / p.rz) + sym(nD, x, z, 0.1) * 0.18;
+      const v = (1 - dhypot((lx - p.c[0]) / p.rx, (lz - p.c[1]) / p.rz)) * Math.min(p.rx, p.rz) + sym(nD, x, z, 0.1) * 3;
       if (v > 0 && !wet(ground[i])) level[i] = 1;
     });
   function nearestCopy(p: P, x: number, z: number) {
@@ -231,7 +247,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     });
     return best;
   }
-  const nearRamp = (x: number, z: number) => ramps.some(([rx, rz]) => dhypot(x + 0.5 - rx, z + 0.5 - rz) < 3.4);
+  const nearRamp = (x: number, z: number) => ramps.some(([a, b]) => segDist(x + 0.5, z + 0.5, a, b) < 3.4);
   const cliffs: number[] = [];
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) {

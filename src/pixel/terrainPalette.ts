@@ -301,7 +301,8 @@ const volcanic: Tone = (r, g, b, kind) => {
   if (green && kind === 2) return [clamp8(lum * 0.42 + 6), clamp8(lum * 0.4 + 4), clamp8(lum * 0.4 + 2)];
   if (green) return along(ASH, lum);
   if (sat > 0.12) return [clamp8(lum * 0.9 + (r - lum) * 0.9 + 8), clamp8(lum * 0.78 + (g - lum) * 0.3), clamp8(lum * 0.7 + (b - lum) * 0.2)];
-  return [clamp8(r * 0.72), clamp8(g * 0.72), clamp8(b * 0.76)];
+  // basalt: dark, and the painter's snow on the peaks goes to grey ash
+  return [clamp8(lum * 0.5 + 8), clamp8(lum * 0.48 + 7), clamp8(lum * 0.5 + 8)];
 };
 
 /** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
