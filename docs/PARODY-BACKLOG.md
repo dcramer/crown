@@ -2,7 +2,7 @@
 
 Ranked candidates: real-time strategy tropes Crown doesn't parody yet.
 
-**Status:** the first batch is built (7e871c7): #1, #2, #4, #6, #14 in `src/ui/notices.ts`, #15 and #17 in the lore files the codex reads. Everything else is still a proposal. What's already built or
+**Status:** built: #1, #2, #4, #6, #8 (the notice), #14, #16 in `src/ui/notices.ts`; #3, #10, #11 in `src/ui/quips.ts`; #12, #13, #15, #17, #21 in the lore files the codex reads. Routed: the mechanics (#5 input, #7 and #8 the AI habits, #20, #22 audio) to the coordinator; the art gags (#9, #18, #19 and the PARODY.md sprite gags) to art-audit. What's already built or
 designed is in [PARODY.md](PARODY.md). Everything here is a proposal for the owner to pick from.
 
 Every row follows the PARODY.md rules: ours only (the source is named here, for us, never in the

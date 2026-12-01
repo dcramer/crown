@@ -603,7 +603,7 @@ export class Building extends Entity {
   }
 
   protected override onDamaged(from: Entity | null) {
-    if (this.team === this.game.localTeam && from) this.game.alertAttack(this);
+    if (this.team === this.game.localTeam && from) this.game.alertAttack(this, from);
   }
 
   protected onDeath() {

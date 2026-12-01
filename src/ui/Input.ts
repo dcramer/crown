@@ -11,6 +11,7 @@ import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
 import { pesterClick } from './pester';
+import { annoyClick, orderQuip } from './quips';
 
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' }
@@ -271,6 +272,7 @@ export class Input {
       if (hit instanceof Unit) g.say(hit, 'select');
       return;
     }
+    annoyClick(g, hit);
     if (hit === this.lastClick.e && now - this.lastClick.t < 350) {
       // every one of its kind on screen: soldiers, or buildings to train from together
       const same = g.entities.filter((e) => e.kind === hit.kind && e.team === this.local && !e.dead && !(e instanceof Unit && e.hidden) && (e as Unit | Building).key === (hit as Unit | Building).key && (!(e instanceof Building) || e.built) && this.onScreen(e.pos));
@@ -427,6 +429,7 @@ export class Input {
     const attacked = target && !g.allied(target.team, this.local) && target.team !== NEUTRAL;
     const followed = !attacked && target instanceof Unit && target.team === this.local && units.some((u) => given.get(u)?.type === 'follow');
     this.ack(units, attacked || followed ? target.pos : p, attacked ? 0xff4433 : followed ? 0x55aaff : 0x55ff88);
+    orderQuip(g, units.length, p);
   }
 
   private executeMode(x: number, y: number, shift: boolean) {

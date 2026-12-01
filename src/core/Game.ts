@@ -15,7 +15,7 @@ import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
 import { Effects } from '../fx/Effects';
-import { attackNotice, lowSupply, workDone } from '../ui/notices';
+import { RUSH, attackNotice, lowSupply, workDone } from '../ui/notices';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
@@ -175,6 +175,8 @@ export class Game {
   private lastAlert = -100;
   /** Alarms in a row less than a minute apart (presentation only: the herald gets tired). */
   private alertRun = 0;
+  /** The early-rush notice has been given (presentation only). */
+  private rushSaid = false;
   private lastFood = -100;
   private lastVoice = 0;
   private lastFrame = performance.now(); // determinism: view (the frame clock)
@@ -822,7 +824,11 @@ export class Game {
     u.dispose();
   }
 
-  alertAttack(e: Entity) {
+  alertAttack(e: Entity, from?: Entity | null) {
+    if (!this.rushSaid && from && from.team !== NEUTRAL && !this.allied(from.team, this.localTeam) && this.time < 240) {
+      this.rushSaid = true;
+      this.notify(this.localTeam, RUSH, 'warn');
+    }
     this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
     if (this.time - this.lastAlert < 12) return;
     const d = dhypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);

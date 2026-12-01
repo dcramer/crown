@@ -413,7 +413,7 @@ export class Unit extends Entity {
 
   protected override onDamaged(from: Entity | null) {
     if (this.dead || !from) return;
-    if (this.team === this.game.localTeam) this.game.alertAttack(this);
+    if (this.team === this.game.localTeam) this.game.alertAttack(this, from);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
       const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
