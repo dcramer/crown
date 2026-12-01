@@ -12,6 +12,7 @@ import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
+import { COIN_DOLLS } from './companiesUnits';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
@@ -208,10 +209,11 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
+  coin: COIN_DOLLS,
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
-const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
+const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger', coin: 'mangonel' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 /**
@@ -344,7 +346,7 @@ const outlined = (m: MWFrames, team: number): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
-  if (k === 'wagon') return outlined(wagonFrames(team), team);
+  if (k === 'wagon' || k === 'camp') return outlined(wagonFrames(team), team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);
@@ -471,6 +473,11 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
   for (let i = 0; i < q.px.length; i++) if (q.px[i] && isInk(q.px[i])) q.px[i] = 0x1000000 | 0x2a2018;
   // three tones inside the line: a rim of light along the lit edge, a step of shadow along the
   // shaded one (the living only; the fallen stay dull)
+  // the sprite's top row, and the two specular candidates (index, value)
+  const spec = [0, q.h];
+  for (let i = 0; i < q.px.length && spec[1] === q.h; i++) if (src.px[i]) spec[1] = Math.floor(i / W);
+  const specI = [-1, -1],
+    specV = [0, 0];
   if (!dead)
     for (let y = 1; y < q.h - 1; y++)
       for (let x = 1; x < W - 1; x++) {
@@ -479,10 +486,30 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
         if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
         if (rim[i - 1] || rim[i - W]) {
-          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.2 + 10));
+          const up = (c: number) => Math.min(Math.max(c, 0xe2), Math.round(c * 1.28 + 12));
           q.px[i] = 0x1000000 | (up((v >> 16) & 255) << 16) | (up((v >> 8) & 255) << 8) | up(v & 255);
-        } else if (shadeEdge[i + 1] || shadeEdge[i + W]) q.px[i] = dim(v, 0.78);
+          // metal on the lit edge (grey, already light) is a candidate for the specular catch
+          const r = (v >> 16) & 255,
+            g = (v >> 8) & 255,
+            b = v & 255;
+          const mx = Math.max(r, g, b),
+            mn = Math.min(r, g, b);
+          if (mx > 120 && mx - mn < 34 && y < spec[1] + 3) {
+            if (mx > specV[0]) {
+              specV[1] = specV[0];
+              specI[1] = specI[0];
+              specV[0] = mx;
+              specI[0] = i;
+            } else if (mx > specV[1]) {
+              specV[1] = mx;
+              specI[1] = i;
+            }
+          }
+        } else if (shadeEdge[i + 1] || shadeEdge[i + W]) q.px[i] = dim(v, 0.7);
       }
+  // a near-white catch of light on the brightest metal near the top (helmet crown, lit pauldron): the
+  // highlight that makes a figure read as an object under a light, not a flat ramp
+  if (!dead) for (const i of specI) if (i >= 0) q.px[i] = 0x1000000 | 0xdad6ca;
   return q;
 }
 

@@ -12,6 +12,7 @@ import { Pathfinder } from '../world/Pathfinder';
 import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
+import { Companies } from './Companies';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
@@ -122,6 +123,8 @@ export class Game {
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
+  /** The Free Companies' bounty, shares and camps (Companies.ts). */
+  readonly companies: Companies;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
@@ -175,6 +178,7 @@ export class Game {
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
+    this.companies = new Companies(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
@@ -404,6 +408,7 @@ export class Game {
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
+    this.companies.trained(u, b);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -655,6 +660,7 @@ export class Game {
   // Events
 
   onDeath(e: Entity, killer: Entity | null) {
+    this.companies.onDeath(e, killer);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
@@ -1064,6 +1070,7 @@ export class Game {
     for (const p of this.players) p.update();
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
+    this.companies.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.weather.tick(dt);
@@ -1131,7 +1138,7 @@ export class Game {
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam];
