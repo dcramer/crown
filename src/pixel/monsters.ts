@@ -390,7 +390,8 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
-    const hand = swing < 0 ? 5 : swing === 0 ? 2 : swing === 1 ? 3 : 14;
+    // (borne no higher than the boulder's own height below the cell's top: raised to row 2 it was cut flat)
+    const hand = swing < 0 ? 7 : swing === 0 ? 5 : swing === 1 ? 6 : 14;
     const reach = swing === 2 ? 9 : 4;
     // (from behind the boulder rides off-centre on the arm toward its throw, over a mossy shoulder line:
     // the back was the front with its eyes taken out)

@@ -380,7 +380,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
       const v = beast.px[y * W + x];
       if (v) out.set(x, foot - Math.round((foot - y) * 0.45), v);
     }
-  const r = fallen(rider, foot + 1, pool);
+  const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const v = r.px[y * W + x];

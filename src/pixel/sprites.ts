@@ -20,7 +20,7 @@ interface UnitSpriteSpec {
   ay: number;
   frames?: FrameSet[];
 }
-import { crop, sheet as mwSheet, toTeamHue } from './mw';
+import { crop, sealed, sheet as mwSheet, toTeamHue } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
 import { P, TEAM_RAMPS } from './palette';
@@ -99,7 +99,8 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0) {
   const key = f + k + team;
   let e = unitPix.get(key);
   if (!e) {
-    const mw = mwUnitFrames(f, k, team);
+    const raw = mwUnitFrames(f, k, team);
+    const mw = raw && sealed(raw);
     if (mw) {
       e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets } };
       unitPix.set(key, e);

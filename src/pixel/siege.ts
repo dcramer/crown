@@ -294,7 +294,8 @@ function front(st: Style, wheel: number, arm: number): Doll {
   // arm behind the crossbar: lying back loaded, then swinging up
   const a = new Sketch();
   if (arm === 0) a.fill(15, 12, 2, 4, 'd').stamp(14, 7, ammo).stamp(13, 10, cupRows(H, 6));
-  else if (arm === 1) a.fill(15, 4, 2, 12, 'd').stamp(14, 0, ammo).stamp(13, 2, cupRows(H, 6));
+  // (raised two rows short of the cell's top: at row 0 the stone and cup were cut flat with no outline)
+  else if (arm === 1) a.fill(15, 6, 2, 10, 'd').stamp(14, 2, ammo).stamp(13, 4, cupRows(H, 6));
   d.put(a.part(), 0, 0, m, 1);
 
   const f = new Sketch();

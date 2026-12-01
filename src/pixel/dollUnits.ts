@@ -55,7 +55,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  let cx = size / 2;
+  // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
+  let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
   const foot = size - 2;
   // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
   // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
@@ -108,7 +109,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // never moved; the swing frames' diagonals hid behind the back)
   if (view === 'up' && s.weapon) {
     const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
-    d.put(w0, handB.x, handB.y + (swing === 1 ? -4 : swing === 2 ? 1 : 0), m, 0, true);
+    d.put(w0, handB.x, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
   }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back

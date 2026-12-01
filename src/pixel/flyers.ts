@@ -4,7 +4,8 @@
  * plan, told apart by wing, head and tail: the Lionguard's grey hawk (splayed primaries, a hooked
  * beak, a fanned tail), the Tuskborn's drake (scalloped bat wings, a long horned neck, a barbed tail),
  * the Thornwild's Moss Drake (leaf-shaped wings with a pale midrib, a drake's neck and tail), the
- * Wellwrought's Kite Engine (a canvas diamond on bronze spars, see kite()), and the Rimebound's frost drake.
+ * Wellwrought's Kite Engine (a canvas diamond on bronze spars, see kite()), and the Rimebound's Rime
+ * Wraith (a frost spirit, see wraith()).
  *
  * Drawn on a 32px cell like the other mounts, ink-outlined, then shrunk to three-quarters with the
  * rest (mwUnits.ts). Team colour is the saddle cloth, the rider's plume and a patch on the wing.
@@ -16,8 +17,15 @@ import { buckle, flipX, teamed, tint } from './mw';
 import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
+/** Padding round the 32px drawing (tails, jaws and wingtips ran off its edges and lost their outline). */
+const PAD = 2; // (36 px: the shrink to three-quarters wants a multiple of four)
+const canvas = () => {
+  const p = new Pix(C + PAD * 2, C + PAD * 2);
+  p.ox = p.oy = PAD;
+  return p;
+};
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' | 'wraith' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
@@ -33,7 +41,9 @@ const KIND: Partial<Record<Faction, Kind>> = {
   // every side it has flown for (PATCHES)
   coin: { style: 'leather', body: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], wing: [0x2a2824, 0x403c34, 0x5a5448, 0x766e5e], head: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], beak: R.bone, belly: [0x988e78, 0xb0a68e] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
-  rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
+  // the Rime Wraith: no mount, a frost spirit (see wraith()): bone-white robe, frost-violet sleeves, ice talons
+  // and icicle crown (head), and a black hollow where the face should be
+  rime: { style: 'wraith', body: [0x5e5a66, 0x86828e, 0xaaa6b2, 0xc8c4ce], wing: [0x2c2840, 0x443e60, 0x5e5880, 0x7a74a0], head: [0x8a9aa6, 0xaabac4, 0xc8d6de, 0xe2eef2], beak: R.bone, belly: [0xaaa6b2, 0xc8c4ce] },
 };
 
 /** Old sides' cloth on a sellsword drake's saddle, muted (ochre, slate, moss), never a live team's colour. */
@@ -78,7 +88,9 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
     // a clawed thumb at the wrist
     if (!dark) p.set(Math.round(L(root, tip, 0.45)[0]), Math.round(L(root, tip, 0.45)[1]) - 1, R.bone[2]);
     // team colour on the membrane by the body
-    if (!dark) p.poly([root, out(L(root, f2, 0.5), 1), out(L(root, f3, 0.5), 1)].map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), R.team[1]);
+    // (two-thirds of the inner membrane: at half, a flyer carried 4-6% team colour and read as whoever's army
+    // was under it)
+    if (!dark) p.poly([root, out(L(root, f2, 0.68), 1), out(L(root, f3, 0.68), 1)].map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), R.team[1]);
     return;
   }
   // the Moss Drake: a pointed leaf from shoulder to tip, a pale midrib and two veins
@@ -98,7 +110,7 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
         p.line(a[0], a[1], b[0], b[1], w[3]);
       }
       const tb = at(0.2, 1);
-      p.rect(tb[0], tb[1], 2, 1, R.team[2]);
+      p.rect(tb[0], tb[1], 3, 2, R.team[2]);
     }
     return;
   }
@@ -118,6 +130,8 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       const bx = Math.round(root[0] + (hand[0] - root[0]) * 0.3),
         by = Math.round(root[1] + (hand[1] - root[1]) * 0.3);
       p.line(bx, by + 1, bx + Math.sign(back[0] - root[0]) * 2, by + 3, R.team[2]);
+      p.line(bx + 1, by + 1, bx + 1 + Math.sign(back[0] - root[0]) * 2, by + 3, R.team[1]);
+      p.line(bx + 2, by, bx + 2 + Math.sign(back[0] - root[0]) * 2, by + 2, R.team[2]);
     }
     return;
   }
@@ -139,7 +153,7 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
 
 /** Profile, facing right. */
 function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
-  const p = new Pix(C, C);
+  const p = canvas();
   const cy = 18;
   // far wing first, a shade darker
   const t = BEAT[beat];
@@ -253,7 +267,7 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
 
 /** Head-on (down) or from behind (up): wings spread either side, beating. */
 function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
-  const p = new Pix(C, C);
+  const p = canvas();
   const cy = 18,
     cx = 16;
   const t = BEAT[beat];
@@ -320,7 +334,7 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
  * and leaning into the wind. The beat ripples the ribbon and lifts the kite a pixel.
  */
 function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix {
-  const p = new Pix(C, C);
+  const p = canvas();
   const lift = [0, -1, 0, 1][beat];
   const side = view === 'side';
   // top, right, bottom, left points of the diamond, and the spar crossing
@@ -389,12 +403,59 @@ export function turned(src: Pix, tilt: number): Pix {
   return out;
 }
 
+/**
+ * The Rime Wraith (docs/factions/rimebound.md): not a winged mount but a frost spirit. A hood under an
+ * icicle crown over a black hollow where a face should be, frost-violet sleeves spread like wings with ice
+ * talons, a bone-white robe narrowing to tattered wisps instead of legs, the team band across its chest.
+ * Head-on or from behind it hangs upright; side on it leans into its flight with the wisps trailing.
+ * The beat lifts and drops the sleeves and ripples the wisps.
+ */
+function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix {
+  const p = canvas();
+  const arm = [-2, 0, 2, 0][beat],
+    wv = [0, 1, 0, -1][beat];
+  const HOLLOW = 0x0c0a10;
+  if (view === 'front') {
+    const cx = 16;
+    // sleeves spread wide, the far edge darker
+    for (const sd of [-1, 1]) {
+      p.poly([[cx + sd * 4, 11], [cx + sd * 13, 13 + arm], [cx + sd * 12, 16 + arm], [cx + sd * 5, 16]], k.wing[back ? 1 : 2]);
+      p.line(cx + sd * 4, 11, cx + sd * 13, 13 + arm, k.wing[3]);
+      if (!back) for (let i = 0; i < 3; i++) p.set(cx + sd * (11 + i), 17 + arm + (i & 1), k.head[3]);
+    }
+    // the robe, narrowing to wisps
+    p.poly([[cx - 5, 11], [cx + 5, 11], [cx + 4, 21], [cx, 23], [cx - 4, 21]], k.body[2]);
+    p.poly([[cx - 5, 11], [cx - 1, 11], [cx - 2, 21], [cx - 4, 21]], k.body[3]);
+    for (let i = -3; i <= 3; i += 2) p.line(cx + i, 21, cx + i + (i < 0 ? -1 : 1) + ((i + wv) & 1 ? wv : 0), 27 - Math.abs(i), k.body[1]);
+    p.rect(cx - 4, 13, 9, 2, R.team[2]);
+    // the hood, its crown, the hollow
+    p.ellipse(cx, 8, 4, 4, k.wing[1]);
+    p.ellipse(cx - 1, 7, 2.5, 2.5, k.wing[2]);
+    if (!back) p.ellipse(cx, 9, 2, 2.4, HOLLOW);
+    for (const [x0, y0, x1, y1] of [[cx - 3, 5, cx - 4, 2], [cx, 4, cx, 1], [cx + 3, 5, cx + 4, 2]]) p.line(x0, y0, x1, y1, k.head[3]);
+  } else {
+    // side on (facing right): leaning into the flight, the wisps trailing behind
+    p.poly([[18, 11], [21, 12], [28, 16 + arm], [26, 18 + arm], [19, 16]], k.wing[2]);
+    p.line(21, 12, 28, 16 + arm, k.wing[3]);
+    for (let i = 0; i < 3; i++) p.set(27 + (i & 1), 18 + arm + i, k.head[3]);
+    p.poly([[14, 11], [22, 11], [20, 19], [12, 23], [10, 21]], k.body[2]);
+    p.poly([[14, 11], [17, 11], [13, 21], [10, 21]], k.body[3]);
+    for (let i = 0; i < 3; i++) p.line(12 - i * 2, 21 + i, 3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0), k.body[1]);
+    p.rect(14, 13, 6, 2, R.team[2]);
+    p.ellipse(19, 8, 4, 4, k.wing[1]);
+    p.ellipse(18, 7, 2.5, 2.5, k.wing[2]);
+    p.ellipse(21, 9, 1.6, 2.2, HOLLOW);
+    for (const [x0, y0, x1, y1] of [[16, 5, 14, 2], [19, 4, 19, 1], [21, 5, 23, 2]]) p.line(x0, y0, x1, y1, k.head[3]);
+  }
+  p.outline(INK);
+  return p;
+}
+
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Brought down: squashed flat onto the ground line, not turned on end (a turned flyer stood up like a bush). */
-export function downed(src: Pix, pool: boolean, bellyUp = false): Pix {
+export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 4): Pix {
   const out = new Pix(src.w, src.h);
-  const foot = src.h - 4;
   // (the splats' brown-maroon, so a team ring parts from it by hue)
   if (pool) out.ellipse(src.w / 2, foot, 9, 2.2, 0x4a1c14);
   // `bellyUp`: a beast crashed onto its back, pale belly up and rider under it (squashed upright, a dead
@@ -419,7 +480,7 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
     const D = DIR8[dir];
     const draw = (beat: number, lunge = 0) => {
       const ud = D === 'down' || D === 'up';
-      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
+      let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', D === 'up') : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', D === 'up') : ud ? front(k, f, beat, D === 'up') : side(k, f, beat, lunge);
       // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away
       if (!ud && dir % 4 !== 2) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
       return teamed(D === 'left' ? flipX(p) : p, team);
@@ -436,10 +497,10 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
           // (the frame is already mirrored for the left facings, so the nose dips the other way)
           const b = buckle(hover, 0.8);
           const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
-          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true));
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true, C - 4 + PAD));
         }
       }
     frames.push(row);
   }
-  return { frames, w: C, h: C, ax: C / 2, ay: C - 4, sets: [...FRAMES] };
+  return { frames, w: C + PAD * 2, h: C + PAD * 2, ax: C / 2 + PAD, ay: C - 4 + PAD, sets: [...FRAMES] };
 }
