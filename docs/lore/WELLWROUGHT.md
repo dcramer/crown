@@ -86,6 +86,16 @@ Tech and magic: few elite machines on a ley power grid (`DESIGN-v2`).
 - **Few and dear.** A Wellwrought army is a dozen machines that each cost what a company of
   halberdiers does, and each one is worth it until somebody cuts the grid behind them.
 
+### Field notes
+
+*The Keeper's work order, in chalk.*
+
+- Tender. Tender. Conduit.
+- A Cistern on the nearest stones. A second Cistern before anything with a sword.
+- Wrighting Floor within six tiles of a live node. Check the node. Check it again.
+- Wait for a storm.
+- When the storm breaks: everything.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |
