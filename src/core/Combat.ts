@@ -16,7 +16,7 @@ import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
-type PKind = ProjectileKind | 'fireball' | 'hex';
+type PKind = ProjectileKind | 'fireball';
 
 interface Projectile {
   kind: PKind;
@@ -77,7 +77,6 @@ export class Combat {
       arrow: () => orient(objectSprite('arrow', 16, 16)),
       spear: () => orient(objectSprite('spear', 0, 0)),
       bolt: () => objectSprite('fireball', 32, 0),
-      hex: () => objectSprite('fireball', 48, 0),
       fireball: () => objectSprite('fireball', 0, 0),
       boulder: () => shotSprite('boulder'),
       skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
@@ -164,12 +163,6 @@ export class Combat {
           g.sound.play('boom', pt);
           burning(() => this.splashDamage(pt, sp.radius! * TILE, caster.team, () => 40, caster, null));
         };
-        break;
-      }
-      case 'hexbolt': {
-        if (!target) return;
-        const end = target.aimPoint(new THREE.Vector3(), srand);
-        this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 15, arc: 0.5 });
         break;
       }
       case 'blizzard':
@@ -326,7 +319,7 @@ export class Combat {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
         else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.streak(p.pos, p.attacker.faction);
-        else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.trail(p.pos, p.kind, p.attacker.faction);
+        else if (p.kind === 'bolt') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
       // it lands exactly where the sim aimed it: the start (a model's muzzle, built with Math.sin) only draws the arc
@@ -407,7 +400,7 @@ export class Combat {
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
       g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
       g.sound.play('boom', p.pos);
-    } else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.boltHit(p.pos, p.attacker.faction);
+    } else if (p.kind === 'bolt') g.fx.boltHit(p.pos, p.attacker.faction);
     else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction);
     if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }

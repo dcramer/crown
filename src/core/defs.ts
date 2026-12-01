@@ -151,7 +151,7 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood';
 
-export type SpellKey = 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
+export type SpellKey = 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -692,7 +692,6 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
   blizzard: { key: 'blizzard', mana: 125, range: 9, target: 'ground', requires: 'spell2', radius: 2.2 },
   polymorph: { key: 'polymorph', mana: 200, range: 8, target: 'enemy', requires: 'spell3' },
-  hexbolt: { key: 'hexbolt', mana: 100, range: 8, target: 'enemy', auto: true },
   bloodrage: { key: 'bloodrage', mana: 50, range: 7, target: 'ally', requires: 'spell2', auto: true },
   plague: { key: 'plague', mana: 150, range: 8, target: 'ground', requires: 'spell3', radius: 2.2 },
   heal: { key: 'heal', mana: 40, range: 6, target: 'ally', requires: 'paladin', auto: true },
@@ -789,7 +788,6 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   fireball: "Ashby's Fire",
   blizzard: 'Frostfall',
   polymorph: 'Shepherding',
-  hexbolt: 'Hex Bolt',
   bloodrage: 'Bloodrage',
   plague: "Kesk's Flies",
   heal: "Sun's Mercy",
@@ -824,7 +822,6 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   fireball: "The Arcanum's standard fireball, as Provost Ashby wrote it down: it bursts and burns all near it.",
   blizzard: 'Calls down shards of ice over an area.',
   polymorph: 'Turns an enemy into a sheep: the cheapest shape aether can hold.',
-  hexbolt: "A bolt of Kesk's magic that withers its target.",
   bloodrage: 'Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time.',
   plague: 'Kesk sends his flies: a stinging cloud that wounds all within it.',
   heal: 'Restores 40 health to an ally and 25 to up to four wounded allies beside it.',

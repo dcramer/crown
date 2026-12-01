@@ -15,6 +15,7 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
 import { ChampionPlan } from './ChampionAI';
+import { heraldHidden } from '../core/Lionguard';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -400,7 +401,7 @@ export class AI {
         bestF = 1.01;
       for (const e of g.spatial.query(u.pos.x, u.pos.z, reach)) {
         // (a Herald is never anyone's chosen target: it looks like one of their own)
-        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL || e.key === 'herald') continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL || heraldHidden(e)) continue;
         if (!g.canHit(u, e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {
