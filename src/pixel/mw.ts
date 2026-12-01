@@ -143,7 +143,7 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
     for (let y = foot - 2; y <= foot + 2; y++)
       for (let x = 0; x < src.w; x++) {
         const d = ((x - cx) / rx) ** 2 + ((y - foot) / 2.2) ** 2;
-        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a2016 : (x + y) % 3 ? 0x3e1a12 : 0x4a1c14);
+        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a1410 : (x + y) % 3 ? 0x3e1a12 : 0x4a1812);
       }
   }
   // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel
