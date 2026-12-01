@@ -236,6 +236,9 @@ export function tint(src: Pix, k: number, add = 0): Pix {
   for (let i = 0; i < p.px.length; i++) {
     const v = p.px[i];
     if (!v) continue;
+    // the team-colour placeholder (TEAM_KEY, 0xff00f0..f5) is swapped at bake time: tinting it
+    // would turn it into plain magenta that never gets swapped
+    if ((v & 0xfffff0) === 0xff00f0) continue;
     const r = Math.min(255, ((v >> 16) & 255) * k + add),
       g = Math.min(255, ((v >> 8) & 255) * k + add),
       b = Math.min(255, (v & 255) * k + add);

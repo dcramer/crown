@@ -295,7 +295,7 @@ export class HUD {
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -401,8 +401,11 @@ export class HUD {
       if (!c) {
         b.className = 'cmd empty';
         b.innerHTML = '';
+        delete b.dataset.cmd;
         return;
       }
+      // the tutorial finds buttons by title
+      b.dataset.cmd = c.title;
       const afford = !c.cost || !this.me.lacking(c.cost);
       b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}`;
       b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>`;
@@ -456,7 +459,7 @@ export class HUD {
             ['Workers', workers],
             ['Warriors', army],
             ['Buildings', blds],
-            ['Food', `${p.foodUsed} / ${p.foodCap}`],
+            ['Supply', `${p.foodUsed} / ${p.foodCap}`],
           ] as [string, string | number][]
         )
           .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
@@ -531,7 +534,7 @@ export class HUD {
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
-        extra += `<div class="stats"><span>Armor <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
+        extra += `<div class="stats"><span>Armour <b>${s.armor}</b></span>${hi ? `<span>Damage <b>${lo}-${hi}</b></span><span>Range <b>${s.range}</b></span>` : ''}<span>Sight <b>${s.sight}</b></span><span>Speed <b>${Math.round(e.def.speed * 7)}</b></span></div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
@@ -559,7 +562,7 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam) : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam) : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
-      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armor <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Food <b>+${b.def.food}</b></span>` : ''}</div>`;
+      if (b.team !== 2 && b.built) extra += `<div class="stats"><span>Armour <b>${b.def.armor}</b></span><span>Sight <b>${b.def.sight}</b></span><span>Size <b>${b.size}×${b.size}</b></span>${b.def.food ? `<span>Supply <b>+${b.def.food}</b></span>` : ''}</div>`;
       if (b.def.weapon) extra += `<div class="stats"><span>Damage <b>${Math.round((b.def.weapon.basic + b.def.weapon.piercing) / 2)}-${b.def.weapon.basic + b.def.weapon.piercing}</b></span><span>Range <b>${b.def.weapon.range}</b></span></div>`;
     }
     const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
@@ -567,7 +570,7 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === 2 ? 'Neutral' : FACTIONS[g.players[e.team].faction].name;
+    const owner = e.team === 2 ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
@@ -837,10 +840,10 @@ export class HUD {
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
-      <button data-a="help">How to Play</button>
+      <button data-a="help">Field Manual</button>
       </div>
       <div class="menu-group danger-group">
-      <button data-a="restart" class="danger">Restart Scenario</button>
+      <button data-a="restart" class="danger">Restart Battle</button>
       <button data-a="quit" class="danger">Quit to Main Menu</button></div></div>`;
     el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.onclick = () => {
@@ -909,8 +912,8 @@ export class HUD {
     const g = this.game;
     const [a, b] = g.players;
     const rows: [string, number, number][] = [
-      ['Units trained', a.stats.unitsTrained, b.stats.unitsTrained],
-      ['Units lost', a.stats.unitsLost, b.stats.unitsLost],
+      ['Troops mustered', a.stats.unitsTrained, b.stats.unitsTrained],
+      ['Troops lost', a.stats.unitsLost, b.stats.unitsLost],
       ['Enemies slain', a.stats.kills, b.stats.kills],
       ['Buildings raised', a.stats.buildingsBuilt, b.stats.buildingsBuilt],
       ['Buildings razed', a.stats.razed, b.stats.razed],
@@ -1118,12 +1121,12 @@ function researchGlyph(k: ResearchKey, f: Faction) {
 
 function researchDesc(k: ResearchKey) {
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
-  if (k.startsWith('armor')) return '+2 armor for infantry and cavalry.';
+  if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
   if (k === 'ranger') return 'Ranged troops gain +1 range and +3 sight.';
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k.startsWith('ship')) return '+5 damage for warships.';
-  if (k.startsWith('hull')) return '+5 armor for all ships.';
+  if (k.startsWith('hull')) return '+5 armour for all ships.';
   if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   return 'Teaches casters a new spell.';
 }
@@ -1136,7 +1139,7 @@ function buildingDesc(k: BuildingKey, f: Faction) {
     mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
     leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
-    smith: 'Researches weapons and armor. Needed for siege.',
+    smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: 'Seat of power: levies 6 gold a second in tolls. Trains workers.',
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
