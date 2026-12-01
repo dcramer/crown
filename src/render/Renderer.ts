@@ -204,7 +204,8 @@ export class GameRenderer {
           vec3 lamp = mix(vec3(lum), c, 0.5) * mix(vec3(1.2, 0.95, 0.66), vec3(1.5, 1.02, 0.56), smoothstep(0.45, 0.95, lit));
           vec3 nightC = mix(moon, lamp, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
-          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.8, 0.0, 1.0));
+          // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
+          nightC = mix(nightC, c * vec3(1.06, 1.0, 0.96), clamp(glow * 0.9 + team, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // firelight by day: a burning building warms the ground and walls round it, in steps
           float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);

@@ -17,12 +17,12 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 
 | # | Gap | Today | Size | Owner |
 |---|---|---|---|---|
-| 1 | **Six asymmetric factions** (the user: "no less than 6 factions"; three exist). Today the Lionguard and Tuskborn are mirrors | They share every unit and building stat; only their spells and names differ. The asymmetry in `DESIGN-v2.md` (Lanterns versus Nightsight, signature units and defences, a hero each) was never built. | L | asymmetry session (the user: "asymmetry is required") |
+| 1 | **Six asymmetric factions** (the user: "no less than 6 factions") | **In progress:** six factions exist. The Thornwild, Rimebound (with ultimate and homage, baf29a4/7a80b59) and Free Companies (with both ultimates, 019748d) are built. The Wellwrought are being built. The Lionguard/Tuskborn split is designed (docs/factions/) and stage 1 is in balance runs. | L | asymmetry, faction builders |
 | 2 | **No counter web** | There are no armour or damage classes, only the basic/piercing split. There's one air unit, and upgrades are narrow (armour covers only melee and cavalry). Armies come out as a random mix. | M | balance |
 | 3 | **The AI cheats and doesn't think** | It reads `foe.buildings` directly (a map-hack). Normal gets income ×1.05. It never scouts, never adapts its army to yours and never retreats. | M | balance (it owns `AI.ts`) |
 | 4 | **Pacing and balance** | Games run 37–44 minutes against the 20–35 target, and the Tuskborn win 15–7 and 20–4. Nothing breaks a stalemate. | M | balance, with CI making sims faster |
 | 5 | ~~**Core command shortcuts**~~ | **Done:** shift-queue on right-click and targeted orders (with waypoint lines), Space through recent alerts, `.` idle worker, F2 army, Tab through a mixed selection (the war table moved to `` ` ``), several barracks training together, spell autocast, right-click follow. Controls are listed in `src/ui/controls.ts`, tested by `tools/controls-test.mjs`. | M | controls session |
-| 6 | **Map variety** | The map seed is hard-coded to 7 (`Game.ts`), so every 1v1 is the same layout, and there's no map picker. | M | multiplayer (seeded resource zones), main-menu (picker) |
+| 6 | ~~**Map variety**~~ | **Done:** seeded resource layouts mirrored for fairness (0aa525d), a map list by player count, the Crowned Ring for 3–8, and Wellwright ruin sites. A map picker comes with the create-match screen. | — | multiplayer, main-menu |
 
 ## Ultimates
 
@@ -33,12 +33,12 @@ The user wants every faction to have one or two "ultimate" units, each working t
 | # | Gap | Today | Size |
 |---|---|---|---|
 | 7 | **Replays** | None. The deterministic command log already exists in `determinism.ts`, so this is cheap. | M |
-| 8 | **Teams and alliances**, and AI for 3–8 sides | Free-for-all only. The AI is 1v1 only (`1 - p.team`), so the ring map has no AI opponents. | M |
+| 8 | ~~**Teams and alliances**, and AI for 3–8 sides~~ | **Done:** alliances, shared vision, team victory and lobby slots for people or AI with teams (2f9a292). The AI fights `game.pickFoe()` across any number of sides (c18ad4c). | — |
 | 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
 | 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |
 | 11 | **End-game graphs** | A stats table only; no army, income or tech over time. | S |
 | 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
-| 13 | **Heroes and veterancy** | Only the Thornwild Warden, with no progression. | M (ties to #1) |
+| 13 | **Heroes and veterancy** | **In progress:** Free Companies veterancy and Captain Nell's levels, skills and items are built. The other champions and ultimates come with each faction. | M (ties to #1) |
 | 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
 | 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. | M |
 | 16 | **Single-player surrender** | Online only. | S |

@@ -125,6 +125,16 @@ export function boulderStamps(): Pix[] {
  * ground under it, PixelTerrain.stamp) and a few blades of grass growing over its lowest row.
  */
 function grounded(p: Pix): Pix {
+  // the edge line stays only where it is the prop's dark underside: along the lit top and left it
+  // takes the colour just inside (outlined all round, every rock read as a black-ringed sticker)
+  p = p.clone();
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++) {
+      if (!p.has(x, y) || p.col(x, y) !== PROP_EDGE) continue;
+      const open = !p.has(x, y - 1) || !p.has(x - 1, y);
+      const inner = p.has(x, y + 1) && p.col(x, y + 1) !== PROP_EDGE ? p.col(x, y + 1) : p.has(x + 1, y) && p.col(x + 1, y) !== PROP_EDGE ? p.col(x + 1, y) : -1;
+      if (open && inner >= 0 && p.has(x, y + 1) && p.has(x + 1, y)) p.set(x, y, inner);
+    }
   const out = new Pix(p.w, p.h);
   for (let x = 0; x < p.w; x++) {
     let foot = -1;
@@ -204,7 +214,7 @@ export function bushStamps(): Pix[] {
     c.set(x, y, BERRY);
     c.set(x + 1, y + 1, HEATHER);
   }
-  return [a, b, c];
+  return [a, b, c].map(grounded);
 }
 
 // ---------------------------------------------------------------------------

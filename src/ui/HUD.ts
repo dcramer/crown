@@ -5,7 +5,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -871,16 +871,23 @@ export class HUD {
         ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
       }
     }
+    // units: an ink square under every dot first (one fill colour for all), then each colour in one
+    // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
+    ctx.fillStyle = '#0c0a08';
+    for (const e of g.entities) {
+      if (e.dead || e instanceof Building || (e as Unit).hidden || !e.model.root.visible) continue;
+      const sz = e.team === NEUTRAL && !e.selected ? 3 : 5;
+      ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
+    }
     for (let team = 0; team <= NEUTRAL + 1; team++) {
-      // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map;
       // the selection last, in white, on top
       const sel = team === NEUTRAL + 1;
-      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : TEAM_CSS[team];
-      const sz = sel ? 5 : team === NEUTRAL ? 3 : 4;
+      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : (MINI_DOT[team] ??= liftCss(TEAM_CSS[team]));
+      const sz = !sel && team === NEUTRAL ? 3 : 5;
       for (const e of g.entities) {
         if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
         if ((e as Unit).hidden || !e.model.root.visible) continue;
-        ctx.fillRect(e.pos.x * k - sz / 2, e.pos.z * k - sz / 2, sz, sz);
+        ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
       }
     }
     if (!g.fog.revealAll) {
@@ -1515,6 +1522,14 @@ function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
 }
 
+/** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
+const MINI_DOT: string[] = [];
+function liftCss(css: string) {
+  const n = parseInt(css.slice(1), 16);
+  const [r, g, b] = lift([n >> 16, (n >> 8) & 255, n & 255]);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
 /** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
 function lift(c: [number, number, number]): [number, number, number] {
   return [Math.min(255, c[0] * 1.3 + 8), Math.min(255, c[1] * 1.3 + 8), Math.min(255, c[2] * 1.3 + 8)];
@@ -1577,6 +1592,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
     leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
+    pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
+    watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
+    mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
@@ -1610,7 +1628,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Mouth's Hand down over a spire.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
-      farm: 'The Mouth feeds four through it.',
+      farm: 'The Mouth keeps four more of them going through it.',
     };
     if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
     return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
