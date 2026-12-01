@@ -15,7 +15,8 @@
  * 3. **Headless vs drawn.** The same AI game with `headless: false`: skipping effects, terrain painting
  *    and animation (`GameOptions.headless`) must not move the sim.
  *
- * `seed=<n>` picks the seed. The result is left on `window.determinismResult`.
+ * `seed=<n>` picks the seed. The result is left on `window.determinismResult`, and each check's full hash
+ * sequence on `window.determinismHashes`, so runs in different browser engines can be compared.
  */
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
@@ -68,7 +69,10 @@ async function play(host: HTMLElement, opts: GameOptions, frames: number, drive:
   return { hashes, units, dead, commands: log.length, ms: Math.round(performance.now() - t0), log };
 }
 
+/** Every check's full hash sequence, for comparing engines (tools/determinism.mjs --engines). */
+const sequences: Record<string, number[]> = {};
 const compare = (name: string, a: Run, b: Run) => {
+  sequences[name] = a.hashes;
   let first: number | null = null;
   const n = Math.max(a.hashes.length, b.hashes.length);
   for (let i = 0; i < n; i++)
@@ -151,6 +155,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
 
   const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
+  Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
   progress.textContent = result.ok ? 'PASS' : 'FAIL';
   report.textContent = JSON.stringify(result, null, 2);
