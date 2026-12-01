@@ -9,6 +9,7 @@ import type { Game } from './Game';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { N, TILE, tc, toTile } from '../world/GameMap';
+import { srand } from './rng';
 
 const tmp = new THREE.Vector3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
@@ -117,7 +118,7 @@ export function growThicket(g: Game, caster: Unit, x: number, z: number, r: numb
       // never close over anyone standing there
       if (g.spatial.query(tc(tx), tc(tz), 2).some((e) => e instanceof Unit && !e.dead && !e.hidden && e.domain === 'land' && toTile(e.pos.x) === tx && toTile(e.pos.z) === tz)) continue;
       const b = g.spawnBuilding('thicket', caster.team as Team, 'wild', tx, tz, true);
-      b.expireAt = g.time + 25 + Math.random() * 2;
+      b.expireAt = g.time + 25 + srand() * 2;
       n++;
     }
   tmp.set(x, 0.5, z);
@@ -134,7 +135,7 @@ export function awaken(g: Game, caster: Unit, x: number, z: number, r: number) {
   for (let dz = -R; dz <= R; dz++)
     for (let dx = -R; dx <= R; dx++) {
       const d = Math.hypot(dx, dz);
-      if (d <= r && g.map.hasTree(ctx + dx, ctz + dz) && !g.map.occupied[(ctz + dz) * N + ctx + dx]) trees.push([ctx + dx, ctz + dz, d + Math.random()]);
+      if (d <= r && g.map.hasTree(ctx + dx, ctz + dz) && !g.map.occupied[(ctz + dz) * N + ctx + dx]) trees.push([ctx + dx, ctz + dz, d + srand()]);
     }
   trees.sort((a, b) => a[2] - b[2]);
   const woke = trees.slice(0, 4);

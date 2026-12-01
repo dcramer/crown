@@ -1,3 +1,4 @@
+import { srand } from './rng';
 // Game data for Crown.
 // Three peoples: the Lionguard and the Tuskborn share most of a roster (distinct names, art and spells);
 // the Thornwild (`wild`) differ in kind: per-faction overrides below (FACTION_UNITS, FACTION_BUILDINGS).
@@ -504,5 +505,5 @@ export function costString(c: Cost) {
 /** Classic damage formula: max(basic - armor, 0) + piercing, then 50-100%. */
 export function rollDamage(basic: number, piercing: number, armor: number) {
   const full = Math.max(basic - armor, 0) + piercing;
-  return Math.max(1, Math.round(full * (0.5 + Math.random() * 0.5)));
+  return Math.max(1, Math.round(full * (0.5 + srand() * 0.5)));
 }

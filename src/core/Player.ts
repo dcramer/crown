@@ -33,6 +33,8 @@ export class Player {
   bannerUntil = -1;
   ai = false;
   defeated = false;
+  /** Gave up (a lockstep match's surrender). */
+  surrendered = false;
 
   constructor(
     readonly team: Team,
