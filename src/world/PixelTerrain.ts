@@ -535,7 +535,8 @@ export class PixelTerrain {
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
-    this.data[o + 3] = foam ? 244 : water ? 250 : 255;
+    // (melt is not water to the shader: no surf, sway or glints over the crust)
+    this.data[o + 3] = water && this.lava ? 255 : foam ? 244 : water ? 250 : 255;
   }
 
   private pick(r: Ramp, v: number, x: number, y: number) {

@@ -414,6 +414,77 @@ Wheelfen, Winterfold.
    Their twists (vents bursting, bog lights, tide fords, sliding canyon walls) are transient and
    not captured yet.
 
+## Batch 8: winter woods and water glints
+
+### 24. Winter broadleaf (`terrainPalette.ts` `winter`; `winter-wood-*`)
+
+**Boulders, not trees:** the winter tone turned broadleaf crowns blue-grey, with snow only where a
+crown was lit as brightly as the wood's sunward rim. Inside a wood they read as heaped boulders.
+
+**Fixed:**
+
+- the crowns are a deeper spruce green;
+- snow settles on every crown's lit cap.
+
+Frame brightness 107.3 to 114.0.
+
+### 25. Glints on the melt (`PixelTerrain.ts`)
+
+**Water specks on lava:** the water shader's drifting glints (pale streaks, animated) also played
+over the Hearthmouth's lava, as white specks on the crust.
+
+**Fixed:** melt is not flagged as water, so it gets no surf, sway or glints.
+
+On water the glints stay. They are animated streaks that read as glitter in motion; still captures
+catch them mid-step as specks.
+
+## Batch 9: the Wellwrought's own architecture (`wellwrought-*`)
+
+**The asymmetry audit.** Every people's buildings were traced to the art each one draws.
+
+- **The Wellwrought** were the only people wearing another people's silhouettes:
+  - ten buildings recoloured Lionguard (hall, keep, castle, barracks, mill, smith, stables, arcane,
+    aviary, workshop);
+  - the Coping Wall, the Lionguard wall in limestone;
+  - their guard and cannon towers, which fell through to the Lionguard's.
+- **Rimebound, Free Companies and Thornwild** all draw their own. The only shared pieces are
+  neutral sites: the generic mine works and ley well, used by several peoples.
+
+**Fixed.** Every Wellwrought building is now its own drawing, from their faction and lore docs:
+square, arched and symmetrical; limestone ashlar, verdigris domes and copings, bronze ducts, aether
+in seams, channels and lenses.
+
+- **The halls:**
+  - Wellhouse: a domed cistern-house between square wings, spilling aether into a basin;
+  - Undercroft: adds vent stacks and arches;
+  - Council Seat: adds lens pylons and a second drum.
+- **The rest:**
+  - Wrighting Floor: a plated wrought half-built under a gantry;
+  - Mason's Lodge: dressed blocks and a hoist;
+  - Bronze Kiln: a bottle kiln in bronze hoops;
+  - Strider Gantry: a walker on jointed legs;
+  - Undrunk Cloister: built round its sleeper's stone;
+  - Kite Loft: a kite on a bronze boom;
+  - Golem Pit: a plated golem rising from the pit.
+- **The Spillgate:** a domed sluice tower with a forward-facing lens.
+- **The Sluice Works:** a dressed-stone portal and a pump-house.
+- **The Coping Wall:** flat-coped, with no merlons.
+- **Construction:** their sites and frames use green bronze, not timber.
+- **Ownership:** each building flies the owner's pennant.
+
+The recast code is gone.
+
+**Review:** first pass 3/5 (the Spillgate still a crenellated keep); second pass 3/5 overall, with
+no Lionguard shapes left. The third pass answered its top fixes:
+
+- bronze that weathering kept as metal, not timber brown;
+- team pennants;
+- plated constructs;
+- wider pylons with lenses;
+- fewer, larger arches;
+- the cloister's glow at the stone's foot;
+- the lens facing out.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
