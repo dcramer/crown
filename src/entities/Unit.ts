@@ -110,6 +110,8 @@ export class Unit extends Entity {
   private repathT = 0;
   /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
   flow: FlowField | null = null;
+  /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
+  pace = 0;
   private stuckT = 0;
   private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
@@ -236,6 +238,7 @@ export class Unit extends Entity {
     // a group move hands the field over just before commanding; any other order (or a queued one) drops it
     if (fromQueue || (o.type !== 'move' && o.type !== 'attackMove')) this.flow = null;
     this.order = o;
+    this.pace = 0;
     this.repathT = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
     switch (o.type) {
@@ -513,6 +516,7 @@ export class Unit extends Entity {
       case 'patrol':
         this.acquire(dt, this.sight * TILE * this.game.sightMul);
         if (this.target) {
+          this.pace = 0;
           if (!this.engage(dt, true)) {
             this.target = null;
             this.resumeMove();
@@ -1293,7 +1297,8 @@ export class Unit extends Entity {
         const diff = Math.abs(angleDiff(this.heading, h));
         const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
         this.heading = rotateTowards(this.heading, h, turn * dt);
-        want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
+        const t = this.order.type;
+        want = (this.pace && (t === 'move' || t === 'attackMove') ? this.pace : this.def.speed) * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
         // roads hurry soldiers along; fords and bog slow them
         if (this.def.domain === 'land') want *= this.game.map.speedAt(toTile(this.pos.x), toTile(this.pos.z));
         if (this.woods && g.map.hasTree(toTile(this.pos.x), toTile(this.pos.z))) want *= 0.7;

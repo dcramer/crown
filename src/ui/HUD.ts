@@ -26,6 +26,7 @@ import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
+import { lastWord, shrug } from './notices';
 
 export interface Cmd {
   icon: string;
@@ -313,7 +314,7 @@ export class HUD {
           cost: d.cost,
           desc: uk === 'keep' ? `Unlocks the ${BUILDING_NAMES[f].stables}, the ${BUILDING_NAMES[f].workshop} and ${RESEARCH_NAMES[f].ranger}.` : uk === 'castle' ? `Unlocks the ${BUILDING_NAMES[f].arcane}, the ${BUILDING_NAMES[f].aviary} and the ${BUILDING_NAMES[f].chapel}.` : d.weapon ? `Range ${d.weapon.range}, ${d.weapon.hitsAir ? 'hits air' : 'ground only'}` : '',
           enabled: missing.length === 0 && b.queue.length === 0,
-          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : b.queue.length ? 'Busy' : undefined,
+          reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}${shrug(uk, missing)}` : b.queue.length ? 'Busy' : undefined,
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
@@ -1337,7 +1338,7 @@ export class HUD {
         .join('')}
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>${many ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)}</p>`}
       ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();

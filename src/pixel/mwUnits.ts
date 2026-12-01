@@ -379,7 +379,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
   if (f === 'well' && (k === 'siege' || k === 'air' || k === 'scout')) {
     const m = mwUnitFrames('crown', k, team)!;
-    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team))) };
+    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team, k === 'siege'))) };
   }
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);

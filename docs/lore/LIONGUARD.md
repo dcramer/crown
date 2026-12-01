@@ -62,6 +62,16 @@ Red Alert's Allies in spirit (`DESIGN-v2`): mobile, clever, fragile, strongest b
   **Heralds**: spies in a worker's smock. **The Lion Knight**: their champion. **The Colossus**:
   their experimental (see Heroes).
 
+### Field notes
+
+*Quartermaster's notes, pinned inside the Marshal's tent.*
+
+- Serf. Serf. Serf. Farm. Serf.
+- Mine works on the near vein, two serfs inside. They will complain. Let them.
+- Barracks. Do not build a fourth farm yet. (You will build a fourth farm.)
+- Halberdiers in front, longbows behind, and the Keep before the bell rings twice.
+- Push in daylight. At night, light the lanterns and count the walls.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |

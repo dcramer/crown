@@ -486,8 +486,8 @@ export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
   // the boar's own coat, lit along the spine and dark at the belly (in the rider's fur they fused into
   // one lump, and a near-black coat made a rider over a hole); the pale snout and tusks carry the read
-  // (the snout a dark leather brown: salmon-pink was the most saturated patch and read as team red)
-  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: [0x4a4036, 0x6a5e50, 0x8a7e6c, 0xa89a84], q: R.dark, p: [0x3a281e, 0x52382a, 0x6a4a36, 0x806048] },
+  // (the snout a pale, dull hide: salmon-pink read as team red, and dark brown lost the face altogether)
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: [0x4a4036, 0x6a5e50, 0x8a7e6c, 0xa89a84], q: R.dark, p: [0x5a4438, 0x7a5e4e, 0x967a66, 0xb09684] },
   // a bare iron cap and a boar spear: the horned helm and pale axe were the Marauder's read, and the
   // brightest thing on the sprite, so the rider read as a Marauder on a table
   head: {
