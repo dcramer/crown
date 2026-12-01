@@ -201,7 +201,10 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // near wheels
   const w = new Sketch();
   w.stamp(5, 23, W[wheel]);
-  w.stamp(20, wreck ? 24 : 23, W[1 - wheel]);
+  // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
+  // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
+  if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+  else w.stamp(20, 23, W[1 - wheel]);
   d.put(w.part(), 0, 0, m, 5);
   return d;
 }

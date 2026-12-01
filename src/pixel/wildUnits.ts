@@ -77,6 +77,12 @@ export const BRIARKIN: FigureSpec = {
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
   weapon: club,
+  // a broad woven-bark shield with a moss boss and bone thorns at the rim: club and hood alone left
+  // him the archer's and the tender's outline
+  shield: {
+    front: P(3, 0, 'n.hh.n', 'hhhhhh', 'hhiihh', 'hhiihh', 'nhhhhn', '.hhhh.'),
+    side: P(1, 0, 'nh', 'hi', 'hi', 'hh', '.h'),
+  },
 };
 
 export const THORN_ARCHER: FigureSpec = {
