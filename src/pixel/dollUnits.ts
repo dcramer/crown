@@ -66,7 +66,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const small = !!opts?.compact && !mounted;
   const leg = legs(view, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
   const legY = foot - (leg.rows.length - 1);
-  const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
+  // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
+  // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
+  const tq = view === 'side' && opts?.turn && !mounted ? s.torso[opts.turn] : null;
+  const body = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
+  const torso = small ? shorter(body, body.rows.length >= 6 ? [2, 3] : [2], 5) : body;
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const hv = view === 'side' && opts?.turn ? opts.turn : view;
   const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
@@ -84,7 +88,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const weapon = weaponP && small ? trimShaft(weaponP, 5) : weaponP;
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
-  const handY = torsoY + arm.ay;
+  // the arm swings through the walk: the weapon hand a pixel higher on the second passing step (the two
+  // passing frames were one pose, so a 4-frame walk showed three)
+  const handY = torsoY + arm.ay + (act === 'walk' && frame % 4 === 2 ? -1 : 0);
   const handF = { x: cx + hx, y: handY };
   const handB = { x: cx - 1 - hx, y: handY };
   const handS = { x: cx + 3, y: handY };
@@ -103,7 +109,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx, foot, m, 1);
+  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
   else d.put(leg, cx, legY, m, 1);
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   if (s.pack && view !== 'up') d.put(s.pack[view], cx, torsoY, m, 0.5);
@@ -209,7 +215,8 @@ const axe: [Part, Part, Part] = [
 /** A halberd: spike and axe blade high on a long shaft, held upright at rest; raised, then chopped down. */
 const halberd: [Part, Part, Part] = [
   P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
-  P(3, 5, '.......ww', '......www', '.....wwdw', '....d.ww.', '...d.....', '..d......', '.d.......', 'd........'),
+  // the windup: heaved up and back over the shoulder at full length (a short diagonal read as a sword)
+  P(11, 10, 'ww..........', 'www.........', 'wwdw........', '.ww.d.......', '.....d......', '......d.....', '.......d....', '........d...', '.........d..', '..........d.', '...........d'),
   // the strike: a full-length chop forward and down at 45° (a level thrust hid half its shaft behind
   // the body and read as a 6px stub)
   P(3, 3, 'd..........', '.d.........', '..d........', '...d.......', '....d......', '.....d.....', '......d.ww.', '.......dwww', '........ww.', '.........w.'),
@@ -300,12 +307,13 @@ export const MARAUDER: FigureSpec = {
   build: 'stout',
   handX: -6,
   mats: { h: R.dark, o: R.orc, t: R.team, a: R.hide, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
+  // (horns a pixel past the helm, not out to the cell's edge: as wide as his body he looked a chibi toy)
   // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
-    down: P(5, 6, 'n........n', 'nn.hhhh.nn', '.nhhhhhhn.', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
-    up: P(5, 6, 'n........n', 'nn.hhhh.nn', '.nhhhhhhn.', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
-    side: P(3, 6, 'n.........', 'nn.hhh....', '.nhhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
+    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..hhhhhh..', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
+    side: P(3, 6, '.n........', '.nnhhh....', '..hhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
@@ -403,9 +411,10 @@ export const SAPPER: FigureSpec = {
   // a powder keg held at the hip, lit fuse
   weapon: [
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'vvvvvvv..', 'wvwvwvwff', 'vvvvvvv..', '.vvvvv...'),
+    // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
+    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvv...', 'tvtvtvt..', 'vvvvvvvff', 'tvtvtvt..', '.vvvvv...'),
   ],
   // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
   // (the keg at his hip hid his chest and read as a beard)
@@ -482,7 +491,8 @@ export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
   // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: FIRE, v: ASH },
+  // (a team-dyed hood over dull brass goggles: bright gold goggles under a hide cap read as a gold dome)
+  mats: { o: R.orc, h: R.team, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: [0x4e4028, 0x6a5834, 0x867044, 0xa08a56], f: FIRE, v: ASH },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),

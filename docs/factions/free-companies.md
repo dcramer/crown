@@ -126,9 +126,10 @@ AI vs AI, normal, 24 games per set (`node tools/balance.mjs --games 24 --fa coin
 | Build | Tuskborn | Lionguard | Thornwild | Wellwrought | Rimebound |
 |---|---|---|---|---|---|
 | Stage 2, bounty 15% (c2cfad0) | 6–9, 9 timeouts | 7–6, 11 | 9–13, 2 | 6–8, 10 | 24–0 (their AI stalled; fixed in 02314c5) |
-| **Now:** bounty 18% (8e122b8) | **8–10, 6** | **11–7, 6** | **9–10, 5** | **13–8, 3** | **11–2, 11** (after 02314c5) |
+| Bounty 18% (8e122b8) | 8–10, 6 | 11–7, 6 | 9–10, 5 | 13–8, 3 | 11–2, 11 (after 02314c5) |
+| **Now:** the AI strikes at 60% of the foe's army and hunts lairs with six | **9–11, 4** | (as above) | **8–9, 7** | (as above) | **13–8, 3** |
 
-Close to even against four of five within the noise of 24 games. The Rimebound matchup still leans to the Companies, which their builder is tuning. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
+Close to even against all five within the noise of 24 games. The Rimebound builder saw the Companies' AI never attack a bigger, slower army (timeouts); it now fights outnumbered, as a people that eats from bounty should, and those timeouts fell from 11 to 3. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
 
 ## Open questions
 
