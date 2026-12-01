@@ -494,3 +494,46 @@ export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   return m;
 }
 const shotGeo = new THREE.PlaneGeometry(1, 1);
+
+/**
+ * A caster's missile (and a ley tower's, a councillor's): a 7 px mote, white-hot at the heart and
+ * cooling through its people's colour to a dark rim. It replaced a colourless drop whose flat white
+ * fill, several in flight at once, stood over a melee as a cream column.
+ */
+const MOTE: Record<Faction, [number, number, number, number]> = {
+  crown: [0xfffbe6, 0xfff0b8, 0xe0b850, 0x6a4c18],
+  horn: [0xffeab0, 0xffb84a, 0xd85a1c, 0x5e1410],
+  wild: [0xeeff96, 0xa4ec2c, 0x4ea818, 0x163a0c],
+  well: [0xe8fffc, 0x8af0e6, 0x2aa8a4, 0x0c3c3e],
+  rime: [0xf4f0ff, 0xc4caff, 0x7078d8, 0x26285e],
+  coin: [0xfff4d0, 0xffd070, 0xc88020, 0x4e300e],
+};
+const MOTE_ORDER = Object.keys(MOTE) as Faction[];
+let moteTex: THREE.Texture | null = null;
+export function boltSprite(faction: Faction): THREE.Mesh {
+  if (!moteTex) {
+    const p = new Pix(8 * MOTE_ORDER.length, 8);
+    MOTE_ORDER.forEach((f, i) => {
+      const [core, hi, mid, rim] = MOTE[f];
+      const x = i * 8 + 3.5;
+      p.ellipse(x, 3.5, 3.2, 3.2, rim);
+      p.ellipse(x, 3.5, 2.4, 2.4, mid);
+      p.ellipse(x - 0.4, 3.1, 1.5, 1.5, hi);
+      p.set(i * 8 + 3, 3, core);
+    });
+    const t = new THREE.CanvasTexture(p.toCanvas());
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.colorSpace = THREE.NoColorSpace;
+    moteTex = t;
+  }
+  const map = moteTex.clone();
+  map.repeat.set(1 / MOTE_ORDER.length, 1);
+  map.offset.set(Math.max(0, MOTE_ORDER.indexOf(faction)) / MOTE_ORDER.length, 0);
+  const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
+  m.scale.set(8 / PPU, 8 / PPU, 1);
+  m.renderOrder = 25;
+  m.userData.frames = 1;
+  return m;
+}

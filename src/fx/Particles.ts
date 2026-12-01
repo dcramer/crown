@@ -136,7 +136,10 @@ export class ParticleSystem {
           float a = texture2D(uTex, vUv).a * vCol.a * smoothstep(0.35, 0.6, vFow);
           a = floor(a * 3.0 + bayer(gl_FragCoord.xy)) / 3.0;
           if (a <= 0.0) discard;
-          gl_FragColor = vec4(vCol.rgb * a, 1.0);
+          // a hot colour (a channel over 1) reaches its heat only at the core and keeps its hue at the
+          // edge: at full strength even the outer third-step summed to white, a flat cream disc
+          float m = max(1.0, max(vCol.r, max(vCol.g, vCol.b)));
+          gl_FragColor = vec4(vCol.rgb / m * a * mix(1.0, m, a * a), 1.0);
         }`
         : /* glsl */ `
         uniform sampler2D uTex;
