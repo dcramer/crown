@@ -6,7 +6,7 @@
  * report their state hash every second of game time; the host compares them as it would in any match,
  * and this script compares every hash the two pages have in common at the end.
  *
- *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--drop] [--shots dir]
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--observers 1] [--drop] [--shots dir]
  *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
  *
  * `--ai` adds computer seats after the players (one per difficulty listed, `hard:coin` to set its people); `--teams` puts slot i on team n
@@ -15,7 +15,8 @@
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
  * Firefox player share a match over real WebRTC.
  *
- * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on.
+ * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on; with
+ * `--observers`, it closes an observer instead and checks the players never wait at all.
  * Needs a dev server (`npx vite --port 5206 --strictPort`) or `vite preview` (same API).
  */
 import { chromium, firefox, webkit } from 'playwright-core';
@@ -31,6 +32,8 @@ const players = Number(flag('--players', '2'));
 const drop = args.includes('--drop');
 const ais = flag('--ai', '').split(',').filter(Boolean);
 const teams = flag('--teams', '').split(',').filter(Boolean).map(Number);
+// people who join to watch after the seats are set (the host closes the open seats first)
+const observers = Number(flag('--observers', 0));
 const shots = flag('--shots', '');
 const net = flag('--net', '') === 'bc' ? '&net=bc' : '';
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
@@ -77,6 +80,22 @@ await host.evaluate(
   { ais, teams, players },
 );
 await host.waitForFunction(() => window.net.readiness?.() === true || document.querySelector('[data-a=start]:not([disabled])'), null, { timeout: 30000 });
+if (observers) {
+  // a room the map fills: close the open seats, so whoever joins now watches
+  await host.evaluate(() => window.net.slots.forEach((sl, i) => sl.kind === 'open' && window.net.setSlot(i, { kind: 'closed' })));
+  for (let k = 0; k < observers; k++) {
+    const ctx = await (await browserFor(engines[(players + k) % engines.length])).newContext({ viewport: { width: 640, height: 400 } });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => log(`observer${k}`, 'pageerror', e.message));
+    p.on('console', (m) => {
+      if (m.type() === 'error' || m.text().startsWith('[net]')) log(`observer${k}`, m.text());
+    });
+    await p.goto(`${base}/?room=${room}${net}`);
+    pages.push(p);
+  }
+  await host.waitForFunction((n) => window.net.observers.length === n, observers, { timeout: 30000 });
+  log(`${observers} observer(s) watching`);
+}
 log(`room ${room}: ${players} players${ais.length ? ` and ${ais.length} AI` : ''} seated${teams.length ? `, teams ${teams.join(',')}` : ''}, starting`);
 const t0 = Date.now();
 await host.locator('[data-a=start]').click();
@@ -105,7 +124,20 @@ for (;;) {
     failed = `desync ${JSON.stringify(s.find((x) => x.desync).desync)}`;
     break;
   }
-  if (drop && !dropped && s[0].f > 3600) {
+  if (drop && !dropped && s[0].f > 3600 && observers) {
+    // an observer leaving must never hold the players up
+    log('closing an observer');
+    await pages.at(-1).close();
+    dropped = true;
+    const f0 = await host.evaluate(() => game.frameNo);
+    await new Promise((r) => setTimeout(r, 8000));
+    const [f1, waiting] = await host.evaluate(() => [game.frameNo, net.view.waiting]);
+    if (waiting || f1 - f0 < 240) {
+      failed = `players stalled after an observer left (${f1 - f0} frames in 8 s, waiting ${JSON.stringify(waiting)})`;
+      break;
+    }
+    log(`players played on: ${f1 - f0} frames in 8 s after the observer left`);
+  } else if (drop && !dropped && s[0].f > 3600) {
     log('closing the last guest');
     await pages.at(-1).close();
     dropped = true;
