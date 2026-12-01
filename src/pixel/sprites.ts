@@ -373,6 +373,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   root.add(muzzle);
   let heading = 0;
   let walkT = 0;
+  let deadT = 0;
   const height = Math.max(1.2, (spec.ay - 2) / PPU);
   return {
     root,
@@ -389,8 +390,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         f = 0;
       if (a.dead > 0 && lay.map.die) {
         action = 'die';
-        // the fallen lose their team base (a ring under a corpse read as a living man)
+        // the fallen lose their team base (a ring under a corpse read as a living man), and sink
+        // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
+        deadT += dt;
+        (body.material as THREE.MeshBasicMaterial).color.setScalar(UNIT_LIFT - Math.min(1, Math.max(0, deadT - 0.6) / 2.5) * 0.4);
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';
