@@ -5,6 +5,7 @@ import { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
 import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
+import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Effects } from '../fx/Effects';
@@ -48,6 +49,8 @@ export class Game {
   readonly fog: FogOfWar;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
+  /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
+  private flows = new Map<string, FlowField>();
   readonly spatial = new Spatial();
   readonly combat: Combat;
   readonly fx: Effects;
@@ -536,8 +539,34 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Group orders
 
+  /** A flow field to (x,z), reused while the map's walkability is unchanged. */
+  flowField(domain: 'land' | 'sea', x: number, z: number): FlowField | null {
+    const pf = domain === 'sea' ? this.seaPath : this.landPath;
+    const open = pf.nearestOpen(toTile(x), toTile(z), 12);
+    if (!open) return null;
+    const key = `${domain}:${open[0]},${open[1]}`;
+    const hit = this.flows.get(key);
+    if (hit && hit.version === this.map.version && this.time - hit.made < 60) return hit;
+    const f = new FlowField(pf, open[0], open[1], this.map.version, this.time);
+    this.flows.delete(key);
+    this.flows.set(key, f);
+    // keep only the most recent few (each is a full-map float array)
+    while (this.flows.size > 24) this.flows.delete(this.flows.keys().next().value!);
+    return f;
+  }
+
   issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol') {
     if (!units.length) return;
+    // groups share one flow field per domain instead of one A* search per soldier
+    if (type !== 'patrol' && units.length >= 3) {
+      const fields: Record<string, FlowField | null> = {};
+      for (const u of units) {
+        if (u.domain === 'air') continue;
+        const d = u.domain as 'land' | 'sea';
+        if (!(d in fields)) fields[d] = this.flowField(d, x, z);
+        u.flow = fields[d];
+      }
+    }
     const cx = units.reduce((s, u) => s + u.pos.x, 0) / units.length;
     const cz = units.reduce((s, u) => s + u.pos.z, 0) / units.length;
     const n = units.length;

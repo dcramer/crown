@@ -167,6 +167,7 @@ export class Building extends Entity {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
       }
+    this.game.map.version++; // walkability changed: shared flow fields are stale
   }
 
   occupiesTile(tx: number, tz: number) {
