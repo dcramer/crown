@@ -11,6 +11,7 @@ import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
+import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -121,7 +122,8 @@ function piece(p: Piece, team: number): Pix {
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const r = paintRaw(f, k, stage, team, links);
-  if (k === 'oilpatch') return r;
+  // the Thornwild's living buildings are drawn weathered already
+  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 
@@ -130,6 +132,13 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   const S = size * 16;
   if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: WALL_TOP };
   if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
+  // Thornwild: a planted seed, then a half-grown shape, then the grown thing (no scaffolds)
+  const grown = f === 'wild' ? WILD_HERO[k] : undefined;
+  if (grown) {
+    if (stage === 'site') return { pix: seedMound(size, grown.top), top: grown.top };
+    const full = teamed(grown.draw(), team);
+    return { pix: stage === 'frame' ? halfGrown(full) : full, top: grown.top };
+  }
   // farms are drawn per plot: `links` picks one of three variants
   const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
   if (hero && stage !== 'site') {
@@ -250,5 +259,5 @@ function oilSlick(): Pix {
   return p;
 }
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 export const mwEmitters = (f: Faction, k: BuildingKey) => heroFor(f, k)?.emitters ?? recipe(f, k)?.emitters ?? [];

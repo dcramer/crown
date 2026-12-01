@@ -56,9 +56,11 @@ Tuskborn are broken." / "The Lionguard have fallen."), then one line for the pla
 ## 3. Voice lines
 
 Applied to `VOICE` in `src/core/defs.ts`. Each set keeps the same number of lines as before.
-The Lionguard and Tuskborn lines have recorded clips in `public/voices/` that still say the old
-words; until those are re-recorded, the game plays the old clips and only the speech-synthesis
-fallback speaks the new text.
+The game speaks only recorded clips (there is no speech synthesis). The Lionguard and Tuskborn
+clips in `public/voices/` still say the old words, and `manifest.json` keeps the old text on
+purpose because it describes what the clips contain. To ship these lines, record them into
+`public/voices/` with the same names, kinds and counts and update the manifest text; no code
+change is needed. The Thornwild have no pack and use wordless calls.
 
 ### The Lionguard
 
