@@ -3,6 +3,7 @@ import { installUiSounds } from './ui/dialogs';
 import { mountTitle, type RoomPreset } from './ui/title';
 import { backLayer, clearLayers, layersOpen, pushLayer } from './ui/layer';
 import { boot, curtain, type Curtain } from './ui/curtain';
+import { chunks, noteStale, offerRefresh, warmChunks } from './ui/chunks';
 import { titleBattle } from './ui/titleBattle';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -146,6 +147,7 @@ addEventListener('popstate', () => {
   go(to, 'none');
 });
 
+shell.inBattle = () => last?.to === 'play' && !last.replay;
 shell.toTitle = () => {
   if (ours()?.overTitle) {
     leaving = true;
@@ -205,6 +207,9 @@ async function show(next: Screen, nav: Nav = 'push') {
     await frames(2);
     await v.lift();
   }
+  // the screen is up: fetch the rest of the game while idle, and offer a refresh if this page is out of date
+  warmChunks();
+  if (next.to !== 'play') offerRefresh();
 }
 
 /** The live battle behind the title and the room. Building it blocks for a moment: under a curtain. */
@@ -271,7 +276,14 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
     const to = Math.min(replay.at, replay.rec.frames);
     if (!(await pb.catchUp(to, (f) => veil.progress(0.7 + (0.25 * f) / Math.max(1, to)), () => my !== token))) return gone;
   }
-  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } }, 'replace')) : null;
+  // (a page older than the site can't load the viewer: back to the title, which offers the refresh)
+  const view = replay ? await chunks.viewer().catch(noteStale) : null;
+  if (replay && !view) {
+    gone();
+    setTimeout(() => shell.toTitle());
+    return () => {};
+  }
+  const viewer = replay && pb && view ? view.mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } }, 'replace')) : null;
   // every match is kept as a replay
   const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
@@ -287,9 +299,9 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
   // one-time tips: the game's onboarding (not while watching a replay)
-  void import('./ui/Tips').then((m) => {
+  void chunks.tips().then((m) => {
     if (!game.life.signal.aborted && !replay) m.startTips(game);
-  });
+  }, noteStale);
   return () => {
     kept?.finish();
     viewer?.();
