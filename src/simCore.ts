@@ -41,6 +41,8 @@ export interface SideResult {
   defeated: number | null;
   /** The idle report (`idle`): see src/simIdle.ts. */
   idle?: IdleReport;
+  /** What this side has standing at the end: the cost of its living units and buildings, gold plus aether. */
+  worth: number;
 }
 
 export interface GameResult {
@@ -52,6 +54,12 @@ export interface GameResult {
   /** The winning alliance; null at the time limit. */
   winAlliance: number | null;
   sides: SideResult[];
+  /**
+   * At the time limit, the alliance ahead on worth (the cost of everything it still has standing: units and
+   * buildings, gold plus aether) by at least a third over the next; null if decided, or nobody is that far ahead.
+   * Short games (the CI gate) count it as a win on points.
+   */
+  leader: number | null;
   /** `Game.stateHash()` when the game ended: a Node run and a browser run of one spec must agree on it. */
   hash: number;
   frames: number;
@@ -108,12 +116,23 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const decided = over();
   const winAlliance = decided && standing.length ? game.alliance[standing[0].team] : null;
   const won = (t: number) => winAlliance !== null && game.alliance[t] === winAlliance;
+  const worth = game.players.map((p) => {
+    let w = 0;
+    for (const u of p.units) if (!u.dead) w += u.def.cost.gold + u.def.cost.oil;
+    for (const b of p.buildings) if (!b.dead) w += b.def.cost.gold + b.def.cost.oil;
+    return w;
+  });
+  const byAlliance = new Map<number, number>();
+  game.players.forEach((p, t) => byAlliance.set(game.alliance[t], (byAlliance.get(game.alliance[t]) ?? 0) + worth[t]));
+  const ranked = [...byAlliance].sort((a, b) => b[1] - a[1]);
+  const leader = winAlliance === null && ranked.length > 1 && ranked[0][1] >= ranked[1][1] * (4 / 3) ? ranked[0][0] : null;
   const result: GameResult = {
     index: spec.index,
     seed: game.seed,
     minutes: game.time / 60,
     winner: winAlliance === null ? null : game.players.find((p) => won(p.team))!.faction,
     winAlliance,
+    leader,
     sides: game.players.map((p, t) => ({
       faction: p.faction,
       difficulty: ds[t],
@@ -126,6 +145,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
       seatFell: seatFell[t],
       defeated: defeated[t],
       idle: sampler?.report(t),
+      worth: worth[t],
     })),
     hash: game.stateHash() >>> 0,
     frames: game.frameNo,

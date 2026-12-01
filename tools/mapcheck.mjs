@@ -10,7 +10,11 @@
  *                           [--tol 0.1] [--json] [--verbose] [--jobs N]
  *
  * Default: every map, at each seat count it holds (the Ring at 3, 4, 6 and 8), on layouts 100–109 (the balance
- * runs' seeds draw these layouts). `--seats` picks one count; `--teams` gives alliances (0,0,1,1 is two against two).
+ * runs' seeds draw these layouts). A team map plays its own teams (MapInfo.sides: seats split in order); `--seats`
+ * picks one count; `--teams` gives alliances outright (0,0,1,1 is two against two).
+ *
+ * Free for all, every seat must match; on a team map each team must hold the same positions, so each team's seat
+ * values are sorted and compared rank by rank across the teams (a front seat with a front seat).
  *
  * Two verdicts per map and seat count:
  *   FAIL  a metric whose seat averages over all the layouts differ beyond tolerance: the map itself favours a seat.
@@ -21,7 +25,7 @@
 import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
 import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
-import { CORE, judge } from './fastsim/fairness.mjs';
+import { CORE, judge, mapCases } from './fastsim/fairness.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
@@ -39,12 +43,7 @@ const log = (s) => process.stderr.write(s + '\n');
 const sim = await loadSim({ log });
 const want = flag('--map', 'all');
 const seatsArg = flag('--seats', null) ?? (teams ? String(teams.length) : null);
-const cases = [];
-for (const m of sim.MAPS) {
-  if (want !== 'all' && m.id !== want) continue;
-  const counts = seatsArg ? [Number(seatsArg)] : m.min === m.max ? [m.min] : [...new Set([m.min, 4, 6, m.max].filter((n) => n >= m.min && n <= m.max))];
-  for (const seats of counts) if (seats >= m.min && seats <= m.max) cases.push({ map: m.id, seats, alliances: teams });
-}
+const cases = mapCases(sim.MAPS, { only: want, seats: seatsArg ? Number(seatsArg) : null, teams });
 if (!cases.length) {
   log(`no map matches --map ${want}${seatsArg ? ` --seats ${seatsArg}` : ''}`);
   process.exit(2);
@@ -64,7 +63,7 @@ cases.forEach((c, ci) => {
   out.push({ ...j, between: reports[ci].map((r) => ({ layout: r.layout, between: r.between })) });
   if (json) return;
   // the table: one row per metric, a column per seat (mean over layouts), then the verdicts
-  log(`\n${j.name} (${c.map}) · ${seats} seats${c.alliances ? ` · teams ${c.alliances.join(',')}` : ''} · layouts ${layouts[0]}..${layouts.at(-1)} · ${j.fails.length ? `FAIL ${j.fails.length}` : 'no systematic flags'} · ${j.warns.length} metric(s) uneven on some layouts`);
+  log(`\n${j.name} (${c.map}) · ${seats} seats${c.alliances ? ` · teams ${c.alliances.join(',')} (team against team, rank by rank)` : ''} · layouts ${layouts[0]}..${layouts.at(-1)} · ${j.fails.length ? `FAIL ${j.fails.length}` : 'no systematic flags'} · ${j.warns.length} metric(s) uneven on some layouts`);
   const shown = verbose ? metrics : metrics.filter((m) => m.systematic || m.flaggedLayouts.length || CORE.includes(m.key));
   log(`  ${'metric'.padEnd(12)}${Array.from({ length: seats }, (_, t) => `seat ${t}`.padStart(8)).join('')}   verdict`);
   for (const m of shown) {

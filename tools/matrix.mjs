@@ -15,7 +15,7 @@
  *
  *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
  *                         [--seed0 100] [--max 60] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
- *                         [--line 0.62] [--jobs N] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
+ *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
  *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
  *
  * Maps: an id plays its seats one against one (pairs). `id:2v2`, `id:3v3`, `id:4v4` play teams of one people
@@ -23,11 +23,15 @@
  * plays N seats free for all, the peoples rotating round the seats (one cell per map: each people's share of
  * wins against 1/N). Default: every one-against-one map. `all` adds 2v2 and ffa4 on every map that holds four.
  *
+ * `--points`: a game at the time limit counts for the side clearly ahead on worth (a third more standing, by cost).
+ *
  * Gate (`--gate`): on every one-against-one map, three pairings that cover the six peoples once (a different split
  * on each map, so five maps cover all fifteen), 8 games of up to 30 minutes each, plus the map check. Short games
- * keep it cheap on CI: a lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. It fails on a pairing past the line with 95% confidence, a map-fairness
+ * keep it cheap on CI, so the gate judges on points (`--points`): a game still going at 30 minutes counts for
+ * the side a third ahead on worth, and for nobody when it's closer. It fails on a pairing past the line with 95% confidence, a map-fairness
  * FAIL not accepted in tools/balance-baseline.json, or an idle regression against the baseline's idle report.
- * `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers).
+ * `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers);
+ * `--maps-baseline` rewrites only the accepted map flags, from the map check alone (seconds).
  */
 import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
@@ -37,7 +41,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
 import { openCache, gameKey, appendRun, runs } from './fastsim/cache.mjs';
 import { verdict, offShare, mean, median, r2 } from './fastsim/stats.mjs';
-import { judge } from './fastsim/fairness.mjs';
+import { judge, mapCases, teamsOf } from './fastsim/fairness.mjs';
 import { root } from './fastsim/build.mjs';
 import { renderHtml, renderDocs, trendFor } from './fastsim/report.mjs';
 
@@ -71,6 +75,8 @@ const S = {
   minGames: Number(fixed ?? flag('--min-games', 16)),
   minFine: Number(fixed ?? flag('--min-fine', 24)),
   maxGames: Number(fixed ?? flag('--max-games', 48)),
+  // a game at the time limit counts for the side clearly ahead on worth (src/simCore.ts `leader`)
+  points: gate || has('--points'),
 };
 if (fixed) S.batch = Number(fixed);
 const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
@@ -78,16 +84,26 @@ const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.f
 const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
 const useCache = !has('--no-cache');
 
-/** Map setups: `vale`, `ring:2v2`, `ring:0,1,0,1`, `ring:ffa4`. */
+/**
+ * Map setups: `vale`, `ring:2v2`, `ring:0,1,0,1`, `ring:ffa4`. A bare id plays the map as it's made: one against
+ * one, its own teams (MapInfo.sides: two sides as pairings, more as peoples rotating round the sides), or free
+ * for all at its fewest seats.
+ */
 function setups() {
-  const want = flag('--maps', gate ? null : null);
+  const want = flag('--maps', null);
+  const natural = (info) => {
+    if (info.min <= 2 && info.max >= 2) return { id: info.id, map: info.id, kind: 'pair', seats: 2, alliances: undefined, name: info.name };
+    const alliances = teamsOf(info, info.min);
+    if (info.sides === 2) return { id: info.id, map: info.id, kind: 'pair', seats: info.min, alliances, name: info.name };
+    return { id: info.id, map: info.id, kind: 'ffa', seats: info.min, alliances, name: info.name };
+  };
   const duels = sim.MAPS.filter((m) => m.min <= 2 && m.max >= 2).map((m) => m.id);
-  const list = !want ? duels : want === 'all' ? [...duels, ...sim.MAPS.filter((m) => m.min <= 4 && m.max >= 4).flatMap((m) => [`${m.id}:2v2`, `${m.id}:ffa4`])] : want.split(/,(?![0-9])/);
+  const list = !want ? duels : want === 'all' ? sim.MAPS.map((m) => m.id) : want.split(/,(?![0-9])/);
   return list.map((s) => {
     const [map, how] = s.split(':');
     const info = sim.MAPS.find((m) => m.id === map);
     if (!info) throw new Error(`no map ${map} (maps: ${sim.MAPS.map((m) => m.id).join(', ')})`);
-    if (!how) return { id: s, map, kind: 'pair', seats: 2, alliances: undefined, name: info.name };
+    if (!how) return natural(info);
     const ffa = how.match(/^ffa(\d)$/);
     if (ffa) return { id: s, map, kind: 'ffa', seats: Number(ffa[1]), name: info.name };
     const vs = how.match(/^(\d)v\1$/);
@@ -105,7 +121,11 @@ for (const s of SETUPS) {
 /** The spec of game i of a cell. Pairs alternate which people holds which seats; free-for-all rotates them. */
 function specOf(cell, i) {
   const base = { index: i, seed: (S.seed0 + i) >>> 0, maxMin: Math.max(5, S.max), map: cell.setup.map, idle: true };
-  if (cell.setup.kind === 'ffa') return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + k) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal') };
+  if (cell.setup.kind === 'ffa') {
+    // each side (a seat, or a team's seats) a people, rotating with the game
+    const side = (k) => cell.setup.alliances?.[k] ?? k;
+    return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal'), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
+  }
   if (!cell.setup.alliances) return sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true });
   return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
 }
@@ -120,7 +140,7 @@ const commit = (() => {
     return 'unknown';
   }
 })();
-const pool = await createPool({ jobs, label: gate ? 'matrix --gate' : 'matrix', log });
+const pool = await createPool({ jobs, lock: !has('--no-lock'), label: gate ? 'matrix --gate' : 'matrix', log });
 const cache = openCache(pool.hash, { enabled: useCache });
 let played = 0,
   cached = 0,
@@ -164,14 +184,22 @@ async function carry(cell) {
   } else cell.carryFailed = prior.hash;
 }
 
-/** Wins for a pair cell: games where a's side won, b's, and time limits. */
+/** The alliance a game counts for: its winner, or with `--points` the side clearly ahead at the time limit; else null. */
+const winOf = (r) => r.winAlliance ?? (S.points ? (r.leader ?? null) : null);
+/** The faction of the alliance a game counts for. */
+const winFaction = (r) => (winOf(r) === null ? null : r.sides.find((s) => s.alliance === winOf(r)).faction);
+/** The seat a game counts for (the first of its alliance's). */
+const winSeat = (r) => r.sides.findIndex((s) => s.alliance === winOf(r));
+
+/** Wins for a pair cell: games that count for a's side, for b's, and time limits that count for neither. */
 function tally(cell) {
   let a = 0,
     b = 0,
     t = 0;
   for (const r of cell.games) {
-    if (r.winAlliance === null || r.winAlliance === undefined) t++;
-    else if (r.winner === cell.a) a++;
+    const f = winFaction(r);
+    if (f === null) t++;
+    else if (f === cell.a) a++;
     else b++;
   }
   return { a, b, t };
@@ -196,12 +224,23 @@ async function runCell(cell) {
 
 // the map check runs beside the games (seconds of work), once per map, seat count and alliances
 const fairKey = (s) => `${s.map}:${s.seats}${s.alliances ? `:${s.alliances.join('')}` : ''}`;
+const fairCases = gate ? mapCases(sim.MAPS) : [...new Map(SETUPS.map((s) => [fairKey(s), s])).values()].map((s) => ({ map: s.map, seats: s.seats, alliances: s.alliances }));
 const fairnessP = Promise.all(
-  [...new Map(SETUPS.map((s) => [fairKey(s), s])).values()].map(async (s) => {
-    const reports = await Promise.all(Array.from({ length: 10 }, (_, k) => pool.fairness({ map: s.map, seats: s.seats, layout: S.seed0 + k, alliances: s.alliances })));
-    return { key: fairKey(s), setup: s.id, ...judge(reports) };
+  fairCases.map(async (c) => {
+    const reports = await Promise.all(Array.from({ length: 10 }, (_, k) => pool.fairness({ ...c, layout: S.seed0 + k })));
+    return { key: fairKey(c), ...judge(reports) };
   }),
 );
+if (has('--maps-baseline')) {
+  // just the map check, into the baseline's accepted flags (the idle numbers stay)
+  const basePath = join(root, 'tools/balance-baseline.json');
+  const base = existsSync(basePath) ? JSON.parse(readFileSync(basePath, 'utf8')) : { idle: {} };
+  base.mapFlags = Object.fromEntries((await fairnessP).map((f) => [f.key, f.fails]));
+  writeFileSync(basePath, JSON.stringify(base, null, 1) + '\n');
+  await pool.close();
+  say(`baseline map flags written for ${fairCases.length} map/seat cases: ${basePath}`);
+  process.exit(0);
+}
 await Promise.all(cells.map(runCell));
 const fairness = await fairnessP;
 await pool.close();
@@ -240,9 +279,9 @@ const summary = {
     const mine = cells.filter((c) => c.setup === setup);
     const games = mine.flatMap((c) => c.games);
     // seats (one against one) or sides of the table (teams): who wins from where
-    const slots = setup.kind === 'ffa' || !setup.alliances ? setup.seats : 2;
-    const slotOf = (r) => (setup.kind === 'ffa' || !setup.alliances ? r.sides.findIndex((s) => s.won) : r.winAlliance);
-    const decided = games.filter((r) => r.winAlliance !== null && r.winAlliance !== undefined);
+    const slots = setup.alliances ? new Set(setup.alliances).size : setup.seats;
+    const slotOf = (r) => (setup.alliances ? winOf(r) : winSeat(r));
+    const decided = games.filter((r) => winOf(r) !== null);
     const seat = Array.from({ length: slots }, (_, k) => ({ seat: k, wins: decided.filter((r) => slotOf(r) === k).length, n: decided.length }));
     for (const s of seat) Object.assign(s, offShare(s.wins, s.n, 1 / slots));
     const out = { id: setup.id, map: setup.map, name: setup.name, kind: setup.kind, seats: setup.seats, alliances: setup.alliances ?? null, seat, length: lengthOf(games), idle: idleOf(games) };
@@ -250,8 +289,8 @@ const summary = {
       const fs = [...new Set(games.flatMap((r) => r.sides.map((s) => s.faction)))];
       out.factions = fs.map((f) => {
         const n = decided.filter((r) => r.sides.some((s) => s.faction === f)).length;
-        const wins = decided.filter((r) => r.winner === f).length;
-        return { faction: f, wins, n, ...offShare(wins, n, 1 / setup.seats) };
+        const wins = decided.filter((r) => winFaction(r) === f).length;
+        return { faction: f, wins, n, ...offShare(wins, n, 1 / slots) };
       });
     } else
       out.cells = mine.map((c) => {
