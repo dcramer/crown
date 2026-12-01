@@ -1,13 +1,17 @@
 /**
- * The room screen for a networked match (`/?room=<CODE>`): the invite link, the seats, each player's
- * faction, and the host's Start. Everyone who opens the same link is in the same room, as in slag; the
- * first to arrive hosts.
+ * The room screen for a networked match (`/?room=<CODE>`): the second half of the home screen's War Council
+ * (src/ui/title.ts), in its board, seat rows, ‹ › selectors and parchment map, which it borrows rather than
+ * copies. The seats are the session's slots (src/net/session.ts): the host seats the computer, opens or
+ * closes seats and rerolls the layout; each player picks their own people and team; up to four watch.
+ * Everyone who opens the same link is in the same room, as in slag; the first to arrive hosts.
  */
 import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
-import { TEAM_BASE, type LobbyState, type NetSession } from '../net/session';
+import { MAX_OBSERVERS, TEAM_BASE, type LobbyState, type NetSession, type Slot } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
 import { TEAM_CSS } from '../pixel/palette';
 import { mapFor } from '../world/maps';
+import { mapLayout } from '../world/GameMap';
+import { MAP, cycler, drawSeats, getArt, scales, setCycler, valeBase, type CycleKey } from './title';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 
@@ -37,8 +41,11 @@ const STATUS: Record<string, string> = {
 export class Lobby {
   readonly el: HTMLDivElement;
   private state: LobbyState | null = null;
-
   private pop: () => void;
+  private mapKey = '';
+  private mapBase: HTMLCanvasElement | null = null;
+  private starts: { tx: number; tz: number }[] = [];
+  private life = new AbortController();
 
   /** `leave` backs out to the title (the Leave button, or Esc). */
   constructor(
@@ -46,99 +53,152 @@ export class Lobby {
     private leave: () => void = () => shell.toTitle(),
   ) {
     this.el = document.createElement('div');
-    this.el.className = 'modal lobby';
-    // up at once, before the signaling server answers
-    this.el.innerHTML = `<div class="panel lobby-panel"><h2>War Council</h2><p class="sub">Room <b class="code">${esc(session.room)}</b> · Connecting…</p><div class="row"><button data-a="leave">Leave</button></div></div>`;
-    this.el.querySelector<HTMLButtonElement>('[data-a=leave]')!.onclick = () => this.leave();
+    this.el.className = 'fe room';
+    this.el.setAttribute('style', getArt().vars);
+    // the board is up at once, before the signaling server answers
+    this.el.innerHTML = `<div class="fe-shade"></div>
+      <main class="fe-board">
+        <header class="fe-head"><h2>War Council</h2><span class="fe-status">Room <b class="code">${esc(session.room)}</b> · Finding the room…</span></header>
+        <div class="fe-body">
+          <div class="fe-left">
+            <div class="fe-well">
+              <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
+              ${Array.from({ length: 8 }, (_, i) => `<div class="fe-grid fe-seat" data-slot="${i}" hidden><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
+            </div>
+            <p class="fe-watchers"><span></span><button class="sec" data-a="watch">Watch instead</button></p>
+          </div>
+          <div class="fe-mapcol">
+            <h4 class="fe-maptitle"></h4>
+            <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
+            <p class="fe-cap"></p>
+            <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
+          </div>
+        </div>
+        <footer class="fe-foot fe-room-foot">
+          <span class="lbl">Your name</span><input data-a="name" maxlength="24" spellcheck="false" aria-label="Your name"/>
+          <span class="lbl">Invite</span><input data-a="link" readonly aria-label="Invite link"/><button class="sec" data-a="copy">Copy</button>
+          <button class="sec" data-a="leave">Leave</button><button class="go start" disabled>Start Battle</button>
+        </footer>
+      </main>`;
     document.body.appendChild(this.el);
-    this.pop = pushLayer({ el: this.el, back: () => this.leave(), dismiss: () => this.close() });
-    session.onLobby = (s) => this.render(s);
-  }
-
-  private render(s: LobbyState) {
-    this.state = s;
-    // don't snatch the name field from someone typing in it
-    const typing = document.activeElement === this.el.querySelector('[data-a=name]') ? (document.activeElement as HTMLInputElement).value : null;
-    const link = `${location.origin}${location.pathname}?room=${s.room}${new URLSearchParams(location.search).get('net') === 'bc' ? '&net=bc' : ''}`;
-    const mine = s.seats.find((x) => x.peer === s.self);
-    // each filled slot is a side, in slot order: its colour is that side's
-    let side = 0;
-    const teamName = (a: number) => (a >= TEAM_BASE ? `Team ${a - TEAM_BASE}` : 'On their own');
-    const teamPick = (i: number, a: number) =>
-      `<select data-team="${i}" title="Team">${[`<option value="${i}"${a < TEAM_BASE ? ' selected' : ''}>On their own</option>`, ...[1, 2, 3, 4].map((n) => `<option value="${TEAM_BASE + n}"${a === TEAM_BASE + n ? ' selected' : ''}>Team ${n}</option>`)].join('')}</select>`;
-    const seats = s.slots
-      .map((sl, i) => {
-        if (sl.kind === 'open' || sl.kind === 'closed') {
-          const kind = s.isHost
-            ? `<select data-kind="${i}">${['open', 'closed', 'easy', 'normal', 'hard'].map((k) => `<option value="${k}"${k === sl.kind ? ' selected' : ''}>${k === 'open' ? 'Open' : k === 'closed' ? 'Closed' : `${k[0].toUpperCase()}${k.slice(1)} AI`}</option>`).join('')}</select>`
-            : '';
-          return `<div class="seat ${sl.kind}"><i></i><span class="who">${sl.kind === 'open' ? 'Open seat' : 'Closed'}</span>${kind}</div>`;
-        }
-        const colour = TEAM_CSS[side++];
-        const me = sl.kind === 'human' && sl.peer === s.self;
-        const host = i === 0 && sl.kind === 'human';
-        let facs: string;
-        if (me) facs = `<span class="facs">${ALL_FACTIONS.map((f) => `<button data-f="${f}" class="${f === sl.faction ? 'sel' : ''}">${FACTIONS[f].short}</button>`).join('')}</span>`;
-        else if (sl.kind === 'ai' && s.isHost) facs = `<select data-fac="${i}">${ALL_FACTIONS.map((f) => `<option value="${f}"${f === sl.faction ? ' selected' : ''}>${FACTIONS[f].short}</option>`).join('')}</select>`;
-        else facs = `<span class="fac">${FACTIONS[sl.faction].short}</span>`;
-        const kind = sl.kind === 'ai' && s.isHost ? `<select data-kind="${i}">${['open', 'closed', 'easy', 'normal', 'hard'].map((k) => `<option value="${k}"${k === sl.ai ? ' selected' : ''}>${k === 'open' ? 'Open' : k === 'closed' ? 'Closed' : `${k[0].toUpperCase()}${k.slice(1)} AI`}</option>`).join('')}</select>` : '';
-        const team = me || s.isHost ? teamPick(i, sl.alliance) : `<span class="fac">${teamName(sl.alliance)}</span>`;
-        const label = [sl.name, host ? 'host' : '', me ? 'you' : ''].filter(Boolean).join(' · ');
-        return `<div class="seat${me ? ' me' : ''}"><i style="background:${colour}"></i><span class="who">${esc(label)}</span>${kind}${facs}${team}</div>`;
-      })
-      .join('');
-    const ready = s.ready === true;
-    const why = s.refused ?? (s.status === 'unavailable' ? `${STATUS.unavailable}${s.detail === 'unconfigured' ? ': this server has no signaling store set up' : s.detail ? ` (${s.detail})` : ''}` : '');
-    this.el.innerHTML = `<div class="panel lobby-panel"><h2>War Council</h2>
-      <p class="sub">Room <b class="code">${s.room}</b> · ${why ? `<span class="bad">${esc(why)}</span>` : STATUS[s.status]}</p>
-      <div class="invite"><input readonly value="${link}"/><button data-a="copy">Copy Link</button></div>
-      <label class="name">Your name <input data-a="name" maxlength="24" value="${esc(mine?.name ?? playerName())}"/></label>
-      <div class="seats">${seats}</div>
-      <p class="map-line">${(() => {
-        const m = mapFor(Math.max(2, s.seats.length));
-        return `${m.name} (${m.min === m.max ? `${m.min} players` : `${m.min} to ${m.max} players`}): ${m.blurb} Its veins, villages and lairs are drawn anew each battle.`;
-      })()}</p>
-      <div class="row">${
-        s.isHost
-          ? `<button data-a="start" class="primary" ${ready ? '' : 'disabled'}>${ready ? 'Start the Battle' : esc(s.ready as string)}</button>`
-          : `<button disabled>${mine ? 'The host will start the battle' : 'Joining…'}</button>`
-      }<button data-a="leave">Leave</button></div></div>`;
-    this.el.querySelector<HTMLButtonElement>('[data-a=copy]')!.onclick = () => void navigator.clipboard?.writeText(link);
-    this.el.querySelector<HTMLButtonElement>('[data-a=leave]')!.onclick = () => this.leave();
-    this.el.querySelector<HTMLButtonElement>('[data-a=start]')?.addEventListener('click', () => this.session.start());
-    this.el.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => this.session.pick(b.dataset.f as Faction)));
-    this.el.querySelectorAll<HTMLSelectElement>('[data-kind]').forEach((sel) => {
-      sel.onchange = () => {
-        const v = sel.value;
-        this.session.setSlot(Number(sel.dataset.kind), v === 'open' || v === 'closed' ? { kind: v } : { kind: 'ai', ai: v as 'easy' | 'normal' | 'hard' });
-      };
-    });
-    this.el.querySelectorAll<HTMLSelectElement>('[data-fac]').forEach((sel) => (sel.onchange = () => this.session.setSlot(Number(sel.dataset.fac), { faction: sel.value as Faction })));
-    this.el.querySelectorAll<HTMLSelectElement>('[data-team]').forEach((sel) => {
-      sel.onchange = () => {
-        const i = Number(sel.dataset.team);
-        const sl = s.slots[i];
-        if (sl.kind === 'human' && sl.peer === s.self) this.session.pick({ alliance: Number(sel.value) });
-        else this.session.setSlot(i, { alliance: Number(sel.value) });
-      };
-    });
-    const name = this.el.querySelector<HTMLInputElement>('[data-a=name]')!;
-    if (typing !== null) {
-      name.value = typing;
-      name.focus();
-    }
+    const rescale = () => {
+      const { u, px } = scales();
+      this.el.style.setProperty('--u', `${u}px`);
+      this.el.style.setProperty('--px', `${px}px`);
+    };
+    rescale();
+    addEventListener('resize', rescale, { signal: this.life.signal });
+    this.$('[data-a=leave]').onclick = () => this.leave();
+    this.$('[data-a=copy]').onclick = () => void navigator.clipboard?.writeText(this.$<HTMLInputElement>('[data-a=link]').value);
+    this.$('[data-a=watch]').onclick = () => this.state && session.watch(!this.state.watching);
+    this.$('.start').onclick = () => session.start();
+    this.$('.reroll').onclick = () => session.setLayout(1 + Math.floor(Math.random() * 9999));
+    const name = this.$<HTMLInputElement>('[data-a=name]');
+    name.value = playerName();
     name.onchange = () => {
       const n = name.value.trim().slice(0, 24);
       if (!n) return;
       localStorage.setItem('crown.name', n);
-      this.session.rename(n);
+      session.rename(n);
     };
+    this.$('.fe-well').addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const c = t.closest<HTMLElement>('.fe-cycle');
+      const row = t.closest<HTMLElement>('.fe-seat[data-slot]');
+      if (c && row && !c.classList.contains('fixed')) this.step(Number(row.dataset.slot), c.dataset.k as CycleKey, t.closest('.prev') ? -1 : 1);
+    });
+    this.pop = pushLayer({ el: this.el, back: () => this.leave(), dismiss: () => this.close() });
+    session.onLobby = (s) => this.render(s);
+  }
+
+  private $<T extends HTMLElement = HTMLElement>(sel: string) {
+    return this.el.querySelector<T>(sel)!;
+  }
+
+  /** The ‹ › selectors: who sits in a seat (the host's call), their people and their team. */
+  private step(i: number, k: CycleKey, d: number) {
+    const s = this.state;
+    const sl = s?.slots[i];
+    if (!s || !sl) return;
+    const mine = sl.kind === 'human' && sl.peer === s.self;
+    const cycle = <T>(list: readonly T[], at: T) => list[(list.indexOf(at) + d + list.length) % list.length];
+    if (k === 'who' && s.isHost && sl.kind !== 'human') {
+      const next = cycle(WHO, sl.kind === 'ai' ? sl.ai : sl.kind);
+      this.session.setSlot(i, next === 'open' || next === 'closed' ? { kind: next } : { kind: 'ai', ai: next });
+    } else if (k === 'f' && (sl.kind === 'human' || sl.kind === 'ai')) {
+      const f = cycle(ALL_FACTIONS, sl.faction);
+      if (mine) this.session.pick(f);
+      else if (s.isHost && sl.kind === 'ai') this.session.setSlot(i, { faction: f });
+    } else if (k === 'team' && (sl.kind === 'human' || sl.kind === 'ai') && (mine || s.isHost)) {
+      const team = cycle([0, 1, 2, 3, 4], sl.alliance >= TEAM_BASE ? sl.alliance - TEAM_BASE : 0);
+      const alliance = team ? TEAM_BASE + team : i;
+      if (mine) this.session.pick({ alliance });
+      else this.session.setSlot(i, { alliance });
+    }
+  }
+
+  private render(s: LobbyState) {
+    this.state = s;
+    const why = s.refused ?? (s.status === 'unavailable' ? `${STATUS.unavailable}${s.detail === 'unconfigured' ? ': this server has no signaling store set up' : s.detail ? ` (${s.detail})` : ''}` : '');
+    const link = `${location.origin}${location.pathname}?room=${s.room}${new URLSearchParams(location.search).get('net') === 'bc' ? '&net=bc' : ''}`;
+    this.$<HTMLInputElement>('[data-a=link]').value = link;
+    // the seats: every filled slot, then (for the host) one closed slot after them to add another
+    const lastFilled = s.slots.reduce((m, sl, i) => (sl.kind !== 'closed' ? i : m), 0);
+    let side = 0;
+    this.el.querySelectorAll<HTMLElement>('.fe-seat[data-slot]').forEach((row) => {
+      const i = Number(row.dataset.slot);
+      const sl: Slot | undefined = s.slots[i];
+      row.hidden = !sl || (sl.kind === 'closed' && !(s.isHost && i === lastFilled + 1));
+      if (!sl) return;
+      const filled = sl.kind === 'human' || sl.kind === 'ai';
+      const mine = sl.kind === 'human' && sl.peer === s.self;
+      row.classList.toggle('closed', sl.kind === 'closed');
+      row.classList.toggle('me', mine);
+      row.querySelector<HTMLElement>('.chip')!.style.background = filled ? TEAM_CSS[side++] : 'transparent';
+      // a person's seat shows their name (the column is narrow); who hosts and who you are go in the tooltip
+      const who = sl.kind === 'human' ? esc(sl.name) : sl.kind === 'ai' ? WHO_NAME[sl.ai] : sl.kind === 'closed' ? '+ Add a seat' : WHO_NAME.open;
+      setCycler(row, 'who', who, s.isHost && sl.kind !== 'human');
+      row.title = sl.kind === 'human' ? [sl.name, i === 0 ? 'the host' : '', mine ? 'you' : ''].filter(Boolean).join(', ') : '';
+      setCycler(row, 'f', filled ? FACTIONS[sl.faction].short : sl.kind === 'open' ? 'Their choice' : '', mine || (s.isHost && sl.kind === 'ai'));
+      setCycler(row, 'team', filled ? (sl.alliance >= TEAM_BASE ? `Team <span class="num">${sl.alliance - TEAM_BASE}</span>` : 'No team') : '', filled && (mine || s.isHost));
+    });
+    this.$('.fe-watchers span').textContent = s.observers.length
+      ? `Watching (${s.observers.length} of ${MAX_OBSERVERS}): ${s.observers.map((o) => (o.peer === s.self ? `${o.name} (you)` : o.name)).join(', ')}`
+      : `Up to ${MAX_OBSERVERS} may watch`;
+    this.$('[data-a=watch]').textContent = s.watching ? 'Take a seat' : 'Watch instead';
+    // the map the seats call for, with the host's layout
+    const n = s.seats.length;
+    const map = mapFor(Math.max(2, n));
+    this.$('.fe-maptitle').textContent = map.name;
+    this.$('.fe-cap').textContent = map.blurb;
+    this.$('.fe-layout b').textContent = `#${s.layout}`;
+    this.$('.reroll').hidden = !s.isHost;
+    const key = `${map.id}:${n}:${s.layout}`;
+    if (key !== this.mapKey) {
+      this.mapKey = key;
+      const m = mapLayout(s.layout, Math.max(2, n));
+      this.starts = m.starts;
+      this.mapBase = valeBase(m);
+    }
+    drawSeats(this.$<HTMLCanvasElement>('.fe-map canvas'), this.mapBase!, this.starts, n);
+    // the head says where the room stands; Start is the host's
+    const ready = s.ready === true;
+    const where = why || (s.status !== 'open' ? STATUS[s.status] : s.isHost ? (ready ? `${n} sides on ${map.name}` : String(s.ready)) : s.watching ? 'You are watching: the host will start the battle' : 'The host will start the battle');
+    this.$('.fe-status').innerHTML = `Room <b class="code">${esc(s.room)}</b> · ${esc(where)}`;
+    const go = this.$<HTMLButtonElement>('.start');
+    go.hidden = !s.isHost;
+    go.disabled = !ready;
   }
 
   close() {
+    this.life.abort();
     this.el.remove();
     this.pop();
   }
 }
+
+/** Who may sit in a slot that isn't a person's, in the order the host's ‹ › walks them. */
+const WHO = ['open', 'closed', 'easy', 'normal', 'hard'] as const;
+const WHO_NAME: Record<(typeof WHO)[number], string> = { open: 'Open seat', closed: 'Closed', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI' };
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

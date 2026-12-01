@@ -1,7 +1,7 @@
 import { srand } from './rng';
 // Game data for Crown.
 // Six peoples share unit and building keys; each differs by the per-faction overrides below
-// (FACTION_UNITS, FACTION_BUILDINGS). `well`, `rime` and `coin` start on the shared stats.
+// (FACTION_UNITS, FACTION_BUILDINGS). `rime` and `coin` start on the shared stats.
 
 /** A player's side: up to eight in a match. */
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -49,6 +49,10 @@ export type UnitKey =
   | 'warden'
   /** A tree the Green Warden has woken: fights for a short time. */
   | 'treant'
+  /** Wellwrought: the Cistern Golem, a walking power node. */
+  | 'golem'
+  /** The Wellwrought champion, Councillor Ashlar. */
+  | 'councillor'
   /** Free Companies: an elite monster hunter. */
   | 'lairbreaker'
   /** Free Companies champion, Captain Nell Fourteen-Shares. */
@@ -100,6 +104,8 @@ export type BuildingKey =
   | 'grove'
   /** Thornwild: a druid's short-lived wall of thorns. */
   | 'thicket'
+  /** Wellwrought: a 1×1 node that carries power on from the hall and the wells. */
+  | 'conduit'
   /** Wellwright ruins (Sites.ts): neutral, taken by presence like villages, each with a small boon. */
   | 'pumphouse'
   | 'watchfire'
@@ -125,7 +131,7 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -257,6 +263,10 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   // the Green Warden (Thornwild hero) and the trees she wakes
   warden: { key: 'warden', domain: 'land', hp: 380, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
+  // the Wellwrought's Cistern Golem and their champion, Councillor Ashlar
+  golem: { key: 'golem', domain: 'land', hp: 600, armor: 8, basic: 16, piercing: 4, range: 1, sight: 6, speed: 0.8, cooldown: 1.6, cost: C(700, 0, 300), time: 50 * T, food: 3, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
+  // Ashlar starts the game on the field and builds like a Tender, only faster; re-woken at the Council Seat
+  councillor: { key: 'councillor', domain: 'land', hp: 900, armor: 5, basic: 3, piercing: 5, range: 4, sight: 8, speed: 1.05, cooldown: 1.4, cost: C(1500, 0, 400), time: 40 * T, food: 1, producer: 'castle', requires: ['castle'], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.5, mana: 200, hero: true, worker: true },
   // the Free Companies' own: the Lairbreaker, Captain Nell, and a camp packed into a wagon
   lairbreaker: { key: 'lairbreaker', domain: 'land', hp: 160, armor: 3, basic: 11, piercing: 4, range: 1, sight: 6, speed: 1.5, cooldown: 1.1, cost: C(850, 0, 50), time: 32 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, hunter: true },
   captain: { key: 'captain', domain: 'land', hp: 400, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
@@ -304,6 +314,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
   grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
+  conduit: { key: 'conduit', size: 1, hp: 170, armor: 10, cost: C(150), time: 10 * T, sight: 3, requires: [], placement: 'land', buildable: true },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
   pumphouse: { key: 'pumphouse', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, capturable: true, yields: { oil: 0.4 } },
   watchfire: { key: 'watchfire', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 14, requires: [], placement: 'land', buildable: false, capturable: true },
@@ -347,6 +358,16 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8 },
     caster: { piercing: 7, range: 3 },
   },
+  // The Wellwrought: very few, very tough stone machines, half the gold and a lot of aether
+  // (src/core/Well.ts). Tenders are apprentices, not wrought: they take no supply.
+  well: {
+    worker: { food: 0 },
+    melee: { hp: 125, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 60) },
+    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 4, cooldown: 2.0, cost: C(290, 0, 70) },
+    cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'] },
+    siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
+    caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
+  },
   // The Free Companies: quick, fragile and cheap; they get better by killing (Companies.ts)
   coin: {
     worker: { speed: 1.6 },
@@ -376,6 +397,18 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     castle: { trains: ['worker', 'warden'] },
     // the Briar Ward: a living defence that strikes with roots and holds what it hits
     tower: { hp: 260, armor: 12, cost: C(600, 150), time: 30 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(5, 4, 5, 2.0, 'none', false) },
+  },
+  // the Wellwrought: supply from the hall and the wells (no farms); everything else sits on the grid
+  well: {
+    hall: { food: 6 },
+    keep: { food: 6 },
+    castle: { food: 6, trains: ['worker', 'councillor'] },
+    leywell: { food: 8 },
+    workshop: { trains: ['golem', 'scout', 'sapper'] },
+    // the Spillgate: a beam that spends a drop of aether a shot
+    tower: { hp: 320, armor: 15, cost: C(450, 0, 50), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(16, 6, 8, 1.6, 'bolt', true) },
+    // the Coping Wall carries power like a conduit
+    wall: { hp: 110, cost: C(100) },
   },
   // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 30% less
   coin: {
@@ -438,7 +471,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   horn: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
-  well: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
   // no ley wells (the Thinning feeds them) and no chapel
   rime: { basic: ['mineworks', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
   coin: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
@@ -482,6 +515,11 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   thicket: { key: 'thicket', mana: 80, range: 9, target: 'ground', requires: 'spell2', radius: 1.4 },
   wildgrowth: { key: 'wildgrowth', mana: 110, range: 7, target: 'ground', requires: 'spell3', radius: 2.4 },
   awaken: { key: 'awaken', mana: 100, range: 7, target: 'ground', radius: 4 },
+  ward: { key: 'ward', mana: 60, range: 7, target: 'ground', radius: 1.5 },
+  siphon: { key: 'siphon', mana: 20, range: 7, target: 'ground', requires: 'spell2', radius: 2 },
+  undertow: { key: 'undertow', mana: 110, range: 7, target: 'ground', requires: 'spell3', radius: 2.5 },
+  callstorm: { key: 'callstorm', mana: 0, range: 999, target: 'ground' },
+  sluice: { key: 'sluice', mana: 60, range: 6, target: 'ground' },
   appraise: { key: 'appraise', mana: 50, range: 8, target: 'enemy' },
   paywounded: { key: 'paywounded', mana: 30, range: 6, target: 'ground', requires: 'spell2', radius: 2 },
   writ: { key: 'writ', mana: 120, range: 6, target: 'enemy', requires: 'spell3' },
@@ -497,15 +535,15 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
 };
 
 /** Spells cavalry learn from the chapel research. */
-// `well`, `rime` and `coin` borrow Lionguard spells until their own are built
-export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'heal', rime: 'heal', coin: 'heal' };
+// `rime` and `coin` borrow Lionguard spells until their own are built; the Wellwrought have no rider spell (no chapel)
+export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'ward', rime: 'heal', coin: 'heal' };
 export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Bloodsworn Rider', wild: 'Wild Hunter', well: 'Strider', rime: 'Barrow Hounds', coin: 'Outrider' };
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   crown: ['fireball', 'blizzard', 'polymorph'],
   horn: ['hexbolt', 'bloodrage', 'plague'],
   wild: ['entangle', 'thicket', 'wildgrowth'],
-  well: ['fireball', 'blizzard', 'polymorph'],
+  well: ['ward', 'siphon', 'undertow'],
   rime: ['stealwarmth', 'whiteout', 'opensky'],
   coin: ['appraise', 'paywounded', 'writ'],
 };
@@ -523,35 +561,37 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
-  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
-  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon" },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Sluice Barge', destroyer: 'Ram Lock', transport: 'Ferry Lock', battleship: 'Dry Dock', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Diving Bell', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar' },
 };
 
-export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
+export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'High Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
 
 /** Is this building a seat of power (hall, keep, castle)? */
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
 /** Gold a tribute wagon carries from a village to its lord's hall. */
 export const TRIBUTE = 400;
+/** The share of shots fired up onto higher ground that miss (fliers aim true and are never uphill). */
+export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
-  horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
-  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
-  well: { hall: 'Wellhouse', keep: 'Undercroft', castle: 'Council Seat', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Sluice Works', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
-  rime: { hall: 'Barrow', keep: 'Deep Barrow', castle: 'Throne of Rime', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cairn', barracks: 'Long Hall', mill: 'Shard Cutter', smith: 'Cold Forge', stables: 'Hound Barrow', arcane: 'Choir Stair', aviary: 'Wraith Roost', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Rime Spire', guardtower: 'Rime Spire', cannontower: 'Rime Spire', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
-  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House' },
+  crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
+  horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
+  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
+  well: { hall: 'Wellhouse', keep: 'Undercroft', castle: 'Council Seat', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Sluice Works', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
+  rime: { hall: 'Barrow', keep: 'Deep Barrow', castle: 'Throne of Rime', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cairn', barracks: 'Long Hall', mill: 'Shard Cutter', smith: 'Cold Forge', stables: 'Hound Barrow', arcane: 'Choir Stair', aviary: 'Wraith Roost', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Rime Spire', guardtower: 'Rime Spire', cannontower: 'Rime Spire', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
+  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
   crown: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
   horn: { brood: 'Hired Brood', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
   wild: { brood: 'Hired Brood', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
-  well: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  well: { brood: 'Hired Brood', melee1: 'Bronze Fists', melee2: 'Ashlar Fists', armor1: 'Dressed Stone', armor2: 'Bonded Stone', ranged1: 'Hotter Spouts', ranged2: 'Scalding Spouts', ranger: 'High Pressure', siege1: 'Ground Lenses', siege2: 'True Lenses', ship1: 'Ram Locks', ship2: 'Iron Rams', hull1: 'Stone Hulls', hull2: 'Bronze Hulls', spell2: 'Siphon', spell3: 'Undertow', paladin: 'Strider Gantry' },
   rime: { brood: 'Hired Brood', melee1: 'Rimed Edges', melee2: 'Black Ice Edges', armor1: 'Hoarfrost Hides', armor2: 'Glacier Plate', ranged1: 'Ice-Tipped Arrows', ranged2: 'Shard Arrows', ranger: 'Stair Watchers', siege1: 'Deeper Maws', siege2: 'Hungering Maws', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt' },
   coin: { brood: 'Hired Brood', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order' },
 };
@@ -569,6 +609,11 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   thicket: 'Thicket',
   wildgrowth: 'Wild Growth',
   awaken: 'Wake the Wood',
+  ward: 'Ward',
+  siphon: 'Siphon',
+  undertow: 'Undertow',
+  callstorm: 'Call the Storm',
+  sluice: 'Sluice Lance',
   appraise: 'Appraise',
   paywounded: 'Pay the Wounded',
   writ: 'Writ of Seizure',
@@ -596,6 +641,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   thicket: 'Grows a wall of thorns that blocks a path or a bridge for half a minute.',
   wildgrowth: 'Green light mends every ally in the area over six seconds.',
   awaken: 'The trees around the target wake and fight for thirty seconds.',
+  ward: 'A skin of bound aether over every ally in the area: it soaks the next 60 damage each.',
+  siphon: "Draws up to 50 aether from every foe caster in the area into the Undrunk's own store.",
+  undertow: 'A pull like a sluice opening: every foe in the area is dragged to its centre.',
+  callstorm: 'Ashlar opens the old valves: the next ley storm breaks in twenty seconds. Once every eight minutes.',
+  sluice: 'A two-tile jet of raw ley, five tiles long: 400 to everything on the ground in it, friend or foe. Twenty seconds to build pressure again.',
   appraise: 'The tallyman puts a price on a foe: for 15 seconds it takes a quarter more damage and its bounty pays double.',
   paywounded: 'Spends 150 gold to mend every ally within two tiles by 50.',
   writ: 'Seizes an enemy building under 30% health, unless it is a seat of power. It is yours now; the paperwork says so.',
@@ -611,11 +661,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
-  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield.',
-  melee: 'Sturdy front-line infantry. Holds the line so others can kill.',
+  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield. Answers every order. Every one.',
+  melee: 'Sturdy front-line infantry. Comes in dozens; leaves in dozens.',
   ranged: 'Strikes from afar, and can hit fliers.',
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
-  siege: 'Wrecks buildings from long range. Cannot hit fliers.',
+  siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
   caster: 'Spends aether on battle-spells. Fragile.',
   air: 'Flies over everything. Breathes fire.',
   tanker: 'Builds oil platforms and hauls oil.',
@@ -623,7 +673,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   transport: 'Carries up to six land units across water.',
   battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
   sapper: 'Bursts against the enemy, wrecking walls and buildings. Single use.',
-  scout: 'Fast unarmed flier. Sees what hides.',
+  scout: 'Fast unarmed flier. Sees what hides. Does not fight; do not ask it to.',
   submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
   wagon: "Carries a village's tribute to the nearest hall. Easy prey for raiders.",
@@ -631,9 +681,11 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
+  golem: 'A walking cistern of stone and bronze. Buildings near it count as powered, and it tops up the Undrunk around it.',
+  councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
-  camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
+  camp: 'A company building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',

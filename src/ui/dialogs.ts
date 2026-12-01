@@ -3,7 +3,8 @@
  * prompts and the loading card. Shared by the main menu and the in-game HUD.
  */
 import type { Sound } from '../audio/Sound';
-import { setSetting, settings, type Settings } from '../core/settings';
+import { onSettings, setSetting, settings, type Settings } from '../core/settings';
+import { ACTIONS, assign, bound, gridKeys, keyLabel, resetKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
 import { pushLayer } from './layer';
 
 let current: () => Sound | null = () => null;
@@ -48,13 +49,37 @@ function modal(inner: string, cls = '') {
 
 let settingsOpen: (() => void) | null = null;
 
-/** Settings: volumes and camera scrolling, saved between visits. One at a time. */
+/**
+ * The chrome's size as drawn (style.css zooms the HUD by --ui-scale): the setting, held down so the
+ * console always lays out at least 1280 px wide, or its centre panel crowds and overlaps.
+ */
+let drawnScale = 1;
+export const uiScale = () => drawnScale;
+const scaleUi = () => {
+  drawnScale = Math.max(UI_SIZES[0], Math.min(settings.uiScale, window.innerWidth / 1280));
+  document.documentElement.style.setProperty('--ui-scale', String(drawnScale));
+};
+
+/** The palette is fixed at load (pixel/palette.ts), so the dialog says when a change waits for the next one. */
+const cbAtLoad = settings.colourBlind;
+/** The frame art is pixel art: 100% and 150% land its pixels whole; 85% and 125% soften it a little. */
+const UI_SIZES = [0.85, 1, 1.25, 1.5];
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+scaleUi();
+onSettings(scaleUi);
+window.addEventListener('resize', scaleUi);
+
+/** Settings: sound, camera, the interface and the keys, saved between visits. One at a time. */
 export function openSettings(onClose?: () => void) {
   if (settingsOpen) return;
   const slider = (k: keyof Settings, label: string, max = 1, step = 0.05) =>
     `<label class="set-row"><span>${label}</span><input type="range" min="0" max="${max}" step="${step}" data-k="${k}" value="${settings[k]}"/><b data-v="${k}"></b></label>`;
+  const check = (k: keyof Settings, label: string) => `<label class="set-row check"><span>${label}</span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}/></label>`;
+  const choice = (name: string, label: string, opts: [string, string][], on: string) =>
+    `<div class="set-row choice"><span>${label}</span><div class="seg" data-seg="${name}">${opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div></div>`;
   const el = modal(
     `<h2>Settings</h2>
+    <div class="set-cols"><div>
     <div class="set-group"><h3>Sound</h3>
       ${slider('master', 'Master volume')}
       ${slider('music', 'Music')}
@@ -63,17 +88,31 @@ export function openSettings(onClose?: () => void) {
     </div>
     <div class="set-group"><h3>Camera</h3>
       ${slider('scrollSpeed', 'Scroll speed', 2, 0.1)}
-      <label class="set-row check"><span>Scroll at the screen edge</span><input type="checkbox" data-k="edgeScroll" ${settings.edgeScroll ? 'checked' : ''}/></label>
+      ${check('edgeScroll', 'Scroll at the screen edge')}
     </div>
-    <p class="set-note">WASD or the arrow keys scroll · wheel to zoom · zoom out past the widest view (or press <kbd>\`</kbd>, below Esc) for the war table</p>
+    <div class="set-group"><h3>Interface</h3>
+      ${choice('uiScale', 'Interface size', UI_SIZES.map((v) => [String(v), pct(v)]), String(UI_SIZES.reduce((a, b) => (Math.abs(b - settings.uiScale) < Math.abs(a - settings.uiScale) ? b : a))))}
+      <p class="set-note size-note hidden"></p>
+      ${choice('healthBars', 'Health bars', [['selected', 'Selected'], ['damaged', 'Wounded'], ['always', 'Always']], settings.healthBars)}
+      ${check('colourBlind', 'Colour-blind side colours')}
+      <p class="set-note cb-note${settings.colourBlind === cbAtLoad ? ' hidden' : ''}">Side colours change the next time Crown loads.</p>
+    </div>
+    </div><div class="set-group keys"><h3>Keys</h3>
+      ${choice('grid', 'Command card', [['name', 'By name'], ['grid', 'By position']], gridKeys() ? 'grid' : 'name')}
+      <div class="key-slots"></div>
+      <div class="key-list"></div>
+      <p class="set-note key-note">Click a key, then press the new one. Taking a key another shortcut holds swaps the two.</p>
+      <button class="key-reset">Reset keys</button>
+    </div></div>
+    <p class="set-note">WASD or the arrow keys scroll · 1–9 recall groups · wheel to zoom · zoom out past the widest view (or press <kbd>${keyLabel(bound('warTable'))}</kbd>) for the war table</p>
     <button class="close primary">Done</button>`,
     'settings',
   );
   const show = () =>
-    el.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => {
+    el.querySelectorAll<HTMLElement>('b[data-v]').forEach((b) => {
       const k = b.dataset.v as keyof Settings;
       const v = settings[k] as number;
-      b.textContent = k === 'scrollSpeed' ? `${v.toFixed(1)}×` : `${Math.round(v * 100)}%`;
+      b.textContent = k === 'scrollSpeed' ? `${v.toFixed(1)}×` : pct(v);
     });
   show();
   el.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((inp) => {
@@ -84,7 +123,81 @@ export function openSettings(onClose?: () => void) {
     // a sample of the effect level as you let go
     inp.onchange = () => current()?.play(inp.dataset.k === 'voices' ? 'ack' : 'uiSelect');
   });
-  el.querySelector<HTMLInputElement>('input[type=checkbox]')!.onchange = (e) => setSetting('edgeScroll', (e.target as HTMLInputElement).checked);
+  el.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((inp) => {
+    inp.onchange = () => {
+      setSetting(inp.dataset.k as 'edgeScroll', inp.checked);
+      el.querySelector('.cb-note')!.classList.toggle('hidden', settings.colourBlind === cbAtLoad);
+    };
+  });
+  const seg = (name: string, pick: (v: string) => void) =>
+    el.querySelectorAll<HTMLButtonElement>(`[data-seg=${name}] button`).forEach((b, _, all) => {
+      b.onclick = () => {
+        all.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        pick(b.dataset.v!);
+      };
+    });
+  seg('healthBars', (v) => setSetting('healthBars', v as Settings['healthBars']));
+  const sizeNote = () => {
+    const n = el.querySelector<HTMLElement>('.size-note')!;
+    n.textContent = `Held at ${pct(uiScale())} on a screen this narrow.`;
+    n.classList.toggle('hidden', uiScale() >= settings.uiScale - 0.001);
+  };
+  sizeNote();
+  seg('uiScale', (v) => {
+    setSetting('uiScale', Number(v));
+    sizeNote();
+  });
+  seg('grid', (v) => {
+    setGridKeys(v === 'grid');
+    drawKeys();
+  });
+
+  // ---- keys
+  const note = el.querySelector<HTMLElement>('.key-note')!;
+  const keyBtn = (id: string, label: string) => `<button class="key" data-id="${id}" title="${label}">${keyLabel(bound(id as Binding))}</button>`;
+  const drawKeys = () => {
+    el.querySelector('.key-list')!.innerHTML = (Object.keys(ACTIONS) as Action[]).map((a) => `<div class="set-row key-row"><span>${ACTIONS[a][0]}</span>${keyBtn(a, ACTIONS[a][0])}</div>`).join('');
+    const slots = el.querySelector<HTMLElement>('.key-slots')!;
+    slots.classList.toggle('hidden', !gridKeys());
+    slots.innerHTML = Array.from({ length: 9 }, (_, i) => keyBtn(slotId(i), `Card slot ${i + 1}`)).join('');
+    el.querySelectorAll<HTMLButtonElement>('button.key').forEach((b) => (b.onclick = () => capture(b.dataset.id!, b.title)));
+  };
+  // waiting for a key is a layer of its own: Esc backs out of it, and every other key is the answer
+  const capture = (id: string, label: string) => {
+    const ask = document.createElement('div');
+    ask.className = 'modal shell-modal key-capture';
+    ask.innerHTML = `<div class="panel"><h2>${label}</h2><p>Press a key · Esc to keep <kbd>${keyLabel(bound(id as Binding))}</kbd></p></div>`;
+    document.body.appendChild(ask);
+    const done = () => {
+      ask.remove();
+      pop();
+    };
+    const pop = pushLayer({
+      el: ask,
+      back: done,
+      key: (e) => {
+        if (/^(Shift|Control|Alt|Meta)/.test(e.code)) return true;
+        const r = assign(id as Binding, e.code);
+        done();
+        const kb = (c: string) => `<kbd>${keyLabel(c)}</kbd>`;
+        if (!r.ok) note.textContent = `${r.why}.`;
+        else note.innerHTML = r.swapped ? `${label}: ${kb(e.code)}. ${nameOf(r.swapped)} moved to ${kb(bound(r.swapped))}.` : `${label}: ${kb(e.code)}.`;
+        note.classList.toggle('warn', !r.ok || !!r.swapped);
+        drawKeys();
+        return true;
+      },
+    });
+  };
+  const nameOf = (id: string) => (id in ACTIONS ? ACTIONS[id as Action][0] : `Card slot ${Number(id.slice(4)) + 1}`);
+  el.querySelector<HTMLButtonElement>('.key-reset')!.onclick = () => {
+    resetKeys();
+    el.querySelectorAll<HTMLButtonElement>('[data-seg=grid] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'name')));
+    note.textContent = 'Every key is back to its default.';
+    note.classList.remove('warn');
+    drawKeys();
+  };
+  drawKeys();
+
   const close = () => {
     el.remove();
     pop();

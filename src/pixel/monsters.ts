@@ -372,13 +372,11 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   g.ellipse(cx, 16 + bob, 8, 7, 'r', 0.8, 4);
   g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 0.8, 6);
   for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
-  // a knot face: two ember eyes and a split mouth (front and side only)
-  if (view !== 'up') {
-    const fx = view === 'side' ? cx + 4 : cx;
-    g.set(fx - 2, 15 + bob, 'e');
-    g.set(fx + 2, 15 + bob, 'e');
-    g.rect(fx - 1, 18 + bob, 3, 1, 'k');
-  }
+  // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
+  // creeping down the bark instead
+  const fx = view === 'side' ? cx + 4 : cx;
+  if (view !== 'up') g.rect(fx - 1, 18 + bob, 3, 1, 'k');
+  else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
   // the branch arm and its boulder: resting at the side, raised high, then flung forward
@@ -387,7 +385,16 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
   if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
   d.put(g.part(), 0, 0, WOOD_MATS, 1);
-  return d.render({ volume: true });
+  const out = d.render({ volume: true });
+  // the ember eyes after shading: in profile they sit on the shaded right flank, and the volume ramp
+  // put them out (the face showed only on the mirrored, west-facing frames)
+  if (view !== 'up')
+    // (two by two: single pixels fell out in the shrink to three-quarters on some facings)
+    for (const x of view === 'side' ? [fx - 2, fx + 2] : [fx - 3, fx + 2]) {
+      out.rect(x, 14 + bob, 2, 2, WOOD_MATS.e[2]);
+      out.set(x, 14 + bob, WOOD_MATS.e[3]);
+    }
+  return out;
 }
 
 export const OAK_CELL = 32;

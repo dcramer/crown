@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
 import { shotSprite } from '../fx/factionFx';
-import { rollDamage, SPELLS, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
+import { rollDamage, SPELLS, UPHILL_MISS, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
+import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -91,10 +92,17 @@ export class Combat {
       return;
     }
     const end = target.aimPoint(new THREE.Vector3(), srand);
+    // shooting up onto higher ground, a share of shots fall short and wide
+    const miss = g.uphill(attacker, target) && srand() < UPHILL_MISS;
+    if (miss) {
+      const a = srand() * Math.PI * 2;
+      end.x += dsin(a) * TILE * 0.8;
+      end.z += dcos(a) * TILE * 0.8;
+    }
     const dist = from.distanceTo(end);
     const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
     const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
-    this.add({ kind, start: from.clone(), end, target, homing: kind !== 'boulder' && kind !== 'skull' && kind !== 'cannon', attacker, damage, splash, dur: Math.max(0.15, dist / speed), arc });
+    this.add({ kind, start: from.clone(), end, target: miss ? null : target, homing: !miss && kind !== 'boulder' && kind !== 'skull' && kind !== 'cannon', attacker, damage, splash, dur: Math.max(0.15, dist / speed), arc });
     if (vis) g.sound.play(kind === 'arrow' ? 'bow' : kind === 'spear' ? 'throw' : kind === 'bolt' ? 'zap' : kind === 'cannon' ? 'cannon' : 'catapult', attacker.pos);
     if (vis && kind === 'cannon') g.fx.explosion(from, 0.35);
   }
@@ -200,6 +208,21 @@ export class Combat {
           caster.mana += g.manaCost(sp.mana);
           g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
         }
+        break;
+      case 'ward':
+        ward(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'siphon':
+        siphon(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'undertow':
+        undertow(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'callstorm':
+        callStorm(g, caster);
+        break;
+      case 'sluice':
+        if (!sluice(g, caster, x, z)) caster.mana += g.manaCost(sp.mana);
         break;
       case 'stealwarmth':
         if (target instanceof Unit) g.rime.stealWarmth(caster, target);

@@ -1567,110 +1567,7 @@ canvas.cur-build {
   margin-top: 14px;
 }
 
-/* ---------------------------------------------------------------- multiplayer: lobby, net banner */
-.lobby input {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 2px var(--gold-lo);
-  padding: 6px 8px;
-}
-.lobby .lobby-panel {
-  min-width: 520px;
-  max-height: 94vh;
-  overflow-y: auto;
-}
-/* rooms of more than four: seats in two columns */
-.lobby .seats.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.lobby .seats.two .seat .facs button {
-  padding: 2px 5px;
-}
-.lobby .sub .code {
-  letter-spacing: 0.2em;
-  color: var(--gold-hi);
-}
-.lobby .sub .bad {
-  color: #ff8a70;
-}
-.lobby .invite {
-  display: flex;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .invite input {
-  flex: 1;
-}
-.lobby .name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .seats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 10px 0;
-}
-.lobby .seat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  background: rgba(0, 0, 0, 0.3);
-}
-.lobby .seat.open {
-  opacity: 0.5;
-}
-.lobby .seat.me {
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
-.lobby .seat i {
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-.lobby .seat .who {
-  flex: 1;
-  text-align: left;
-}
-.lobby .seat small {
-  display: inline;
-  opacity: 0.6;
-  margin-left: 4px;
-  font-size: 0.8em;
-}
-.lobby .seat .facs {
-  display: flex;
-  gap: 4px;
-}
-.lobby .seat .facs button {
-  padding: 2px 8px;
-}
-.lobby .seat select {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
-  padding: 2px 4px;
-}
-.lobby .seat.closed {
-  opacity: 0.35;
-}
-.lobby .seat .facs button.sel {
-  color: var(--gold-hi);
-  box-shadow: inset 0 0 0 2px var(--gold-hi);
-}
-.lobby .row {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
+/* ---------------------------------------------------------------- multiplayer: the net banner (the room wears the War Council's look) */
 .net-banner {
   position: fixed;
   top: 52px;
@@ -1701,12 +1598,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   /* a visible brass thumb: a panel cut off mid-sentence must say that it scrolls */
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
-}
-.lobby .map-line {
-  margin: 4px 0 10px;
-  font-size: 0.9em;
-  opacity: 0.85;
-  text-align: left;
 }
 
 /* ==== field manual fit ======================================================== */
@@ -2075,35 +1966,53 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 
 /* ==== front end: the home screen is the match setup (src/ui/title.ts) =========== */
 /* Lengths and type are in --u (the screen as 640×360 units), so words stay crisp at any size; the
-   pixel art (crest, wordmark, banners, the HUD's plate and slot frames) sits at whole pixels, --px,
-   finer than the battle's 2×. */
+   HUD's plate and slot frames show 1:1; the menu's own pixel art sits at whole pixels, --px.
+   Three shapes of control: the cycler (one slot-framed field, its value between ‹ and ›), the
+   secondary button (the same field, a word), and the one primary button. Two faces: Cinzel small caps
+   for names and labels, Alegreya for prose (italic for flavour) and every digit. */
 .fe {
   --u: 2px;
   --px: 1px;
+  --field-h: calc(16 * var(--u));
   position: fixed;
   inset: 0;
   z-index: 30;
   overflow: hidden;
-  font-size: calc(6.5 * var(--u));
+  font-size: max(12px, calc(6.2 * var(--u)));
 }
 .fe img,
 .fe canvas {
   image-rendering: pixelated;
 }
+/* key hints: the HUD's hotkey chip */
 .fe kbd {
   display: inline-block;
-  min-width: calc(7 * var(--u));
-  margin: 0 calc(0.5 * var(--u));
-  padding: 0 calc(1.5 * var(--u));
-  font: 700 calc(5 * var(--u)) / calc(7 * var(--u)) 'Alegreya Sans', sans-serif;
+  min-width: 18px;
+  margin: 0 2px;
+  padding: 0 4px;
+  font: 700 13px/18px 'Alegreya Sans', sans-serif;
   text-align: center;
   color: var(--gold-hi);
-  background: rgba(20, 16, 12, 0.9);
+  background: #0c0a08;
   box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 -1px 0 var(--gold-lo);
+    0 0 0 1px var(--gold-lo),
+    inset 0 -2px 0 #1c1712;
 }
-/* the battle stays in view: dark under the words, a light wash and vignette elsewhere */
+.fe .lbl {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+}
+/* digits in the text face: Cinzel's 1 and 0 read as I and O */
+.fe .num,
+.fe-layout b {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* the battle stays in view: dark under the words, a light vignette elsewhere */
 .fe-shade {
   position: absolute;
   inset: 0;
@@ -2188,40 +2097,14 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-who .line {
   margin: 0;
-  font-size: calc(6 * var(--u));
   line-height: 1.3;
   color: var(--dim);
-}
-/* four of your people's soldiers, as they are drawn in battle, on a strip of ground */
-.fe-army {
-  display: flex;
-  align-items: flex-end;
-  gap: calc(3 * var(--u));
-  margin-top: calc(6 * var(--u));
-  padding: 0 calc(2 * var(--u));
-  background: linear-gradient(180deg, transparent calc(100% - 8 * var(--u)), rgba(60, 70, 40, 0.35) calc(100% - 8 * var(--u)), rgba(30, 34, 20, 0.5));
-  box-shadow: inset 0 -1px 0 var(--gold-lo);
-}
-.fe-army figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-}
-.fe-army canvas {
-  width: calc(var(--w) * var(--px));
-  height: calc(var(--h) * var(--px));
-}
-.fe-army figcaption {
-  font-size: calc(4.6 * var(--u));
-  color: var(--dim);
-  white-space: nowrap;
 }
 .fe-more {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-top: auto;
+  margin-top: calc(22 * var(--u));
 }
 .fe-more button {
   position: relative;
@@ -2255,15 +2138,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   opacity: 1;
 }
 
-/* ---- the war council: a board in the HUD's plate */
+/* ---- the war council: a board in the HUD's plate, as tall as what it holds */
 .fe-board {
   position: absolute;
   right: calc(16 * var(--u));
   top: calc(14 * var(--u));
   width: calc(410 * var(--u));
-  display: flex;
-  flex-direction: column;
-  padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
   background:
     linear-gradient(180deg, rgba(14, 11, 8, 0.72), rgba(8, 6, 4, 0.86)),
     var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
@@ -2274,10 +2155,10 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-board::before {
   content: '';
   position: absolute;
-  inset: calc(-4 * var(--px));
+  inset: -4px;
   pointer-events: none;
-  border: calc(10 * var(--px)) solid transparent;
-  border-image: var(--fe-plate) 10 / calc(10 * var(--px)) repeat;
+  border: 20px solid transparent;
+  border-image: var(--fe-plate) 20 / 20px repeat;
   image-rendering: pixelated;
 }
 .fe-head {
@@ -2285,7 +2166,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   align-items: baseline;
   gap: calc(8 * var(--u));
   padding-bottom: calc(5 * var(--u));
-  margin-bottom: calc(6 * var(--u));
+  margin-bottom: calc(7 * var(--u));
   background: linear-gradient(90deg, var(--gold-lo), var(--gold) 50%, var(--gold-lo)) bottom / 100% 1px no-repeat;
 }
 .fe-head h2 {
@@ -2300,147 +2181,211 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   font-style: italic;
 }
 .fe-body {
-  flex: 1;
   display: grid;
-  grid-template-columns: 1fr calc(130 * var(--u));
+  grid-template-columns: 1fr auto;
+  align-items: start;
   gap: calc(12 * var(--u));
 }
-/* a pixel button: the HUD's slot frame round a flat fill, lit (the hot slot) under the hand */
-.fe-board button {
-  border: calc(3 * var(--px)) solid transparent;
-  border-image: var(--fe-slot) 3 / calc(3 * var(--px)) repeat;
-  border-radius: 0;
-  cursor: pointer;
-  outline: none;
-  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
-  letter-spacing: 0.04em;
-  color: var(--text);
+.fe-left {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  min-width: 0;
+}
+
+/* one field: the HUD's slot round a flat fill. A cycler is this field with its arrows inside; a
+   secondary button is this field with a word; both light (the hot slot) under the hand. */
+.fe-cycle,
+.fe-board .sec,
+.fe-board input {
+  height: var(--field-h);
+  border: 6px solid transparent;
+  border-image: var(--fe-slot) 6 / 6px repeat;
   background: var(--slot) padding-box;
   image-rendering: pixelated;
 }
-.fe-board button:not([disabled]):hover,
-.fe-board button:not([disabled]):focus {
-  color: var(--gold-hi);
-  background: #33271a padding-box;
-  border-image-source: var(--fe-slot-hot);
+.fe-cycle {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
 }
-.fe-board button:not([disabled]):active {
+.fe-cycle button,
+.fe-board .sec {
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  font: 800 calc(5.6 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+.fe-cycle button {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.fe-cycle .val {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-cycle .prev,
+.fe-cycle .next {
+  flex: none;
+  width: calc(10 * var(--u));
+  font-size: calc(8 * var(--u));
+  color: var(--gold);
+}
+.fe-cycle:hover,
+.fe-cycle:focus-within,
+.fe-board .sec:hover,
+.fe-board .sec:focus,
+.fe-board input:focus {
+  border-image-source: var(--fe-slot-hot);
+  background-color: #2e2318;
+}
+.fe-cycle:focus-within .val,
+.fe-cycle:hover .val,
+.fe-cycle .prev:hover,
+.fe-cycle .next:hover,
+.fe-board .sec:hover,
+.fe-board .sec:focus {
+  color: var(--gold-hi);
+}
+/* a fixed value (your own seat, a map's only count): the same field, quiet, no arrows */
+.fe-cycle.fixed {
+  border-image-source: var(--fe-slot);
+  background-color: rgba(20, 16, 12, 0.6);
+}
+.fe-cycle.fixed .prev,
+.fe-cycle.fixed .next {
+  visibility: hidden;
+}
+.fe-cycle.fixed .val {
+  cursor: default;
+  color: var(--gold-hi);
+}
+.fe-board .sec {
+  padding: 0 calc(7 * var(--u));
+}
+.fe-board .sec:active,
+.fe-cycle button:active {
   transform: translateY(1px);
 }
-.fe-board button[disabled] {
-  cursor: default;
+.fe-board input {
+  min-width: 0;
+  padding: 0 calc(3 * var(--u));
+  outline: none;
+  font: 700 max(12px, calc(5.6 * var(--u))) 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
 }
+.fe-board input::placeholder {
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: none;
+  font-style: italic;
+  font-weight: 500;
+}
+.fe-board input.bad {
+  border-image: none;
+  border-color: #a83020;
+}
+/* the one primary button */
 .fe-board .go {
+  height: calc(24 * var(--u));
+  min-width: calc(128 * var(--u));
+  border: 6px solid transparent;
+  border-image: var(--fe-slot-hot) 6 / 6px repeat;
+  border-radius: 0;
+  cursor: pointer;
+  outline: none;
+  font: 800 calc(9.5 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: #f6ead0;
   background: linear-gradient(180deg, #6e5228 0 50%, #5a4019 50%) padding-box;
-  border-image-source: var(--fe-slot-hot);
   text-shadow: 0 1px 0 #1a0e02;
+  image-rendering: pixelated;
 }
 .fe-board .go:not([disabled]):hover,
 .fe-board .go:not([disabled]):focus {
   background: linear-gradient(180deg, #84632f 0 50%, #6c4e1f 50%) padding-box;
   box-shadow: 0 0 calc(8 * var(--u)) rgba(224, 200, 144, 0.25);
 }
+.fe-board .go:not([disabled]):active {
+  transform: translateY(1px);
+}
 .fe-board .go[disabled] {
+  cursor: default;
   color: var(--dim);
   background: var(--slot) padding-box;
   border-image-source: var(--fe-slot);
 }
 
-/* the seats: a colour, then who, their people and their team, each a ‹ value › selector */
-.fe-seats {
-  display: flex;
-  flex-direction: column;
-  gap: calc(3 * var(--u));
-}
-.fe-seat {
+/* rows on one grid, so the headers stand over their fields */
+.fe-grid {
   display: grid;
-  grid-template-columns: calc(7 * var(--u)) 1fr 1fr calc(62 * var(--u));
   align-items: center;
   gap: calc(4 * var(--u));
-  height: calc(17 * var(--u));
+}
+.fe-seat,
+.fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(64 * var(--u));
+}
+.fe-mapsel {
+  grid-template-columns: auto 1fr auto calc(48 * var(--u));
+}
+.fe-cols {
+  padding-bottom: calc(1 * var(--u));
+}
+.fe-cols span {
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: center;
 }
 .fe-seat[hidden] {
   display: none;
 }
-.fe-cols {
-  height: auto;
-  font: 800 calc(4.6 * var(--u)) 'Cinzel', serif;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.fe-cols span:not(:first-child) {
-  padding-left: calc(12 * var(--u));
-}
 .fe-seat .chip {
-  width: calc(7 * var(--u));
-  height: calc(7 * var(--u));
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
   box-shadow:
     0 0 0 1px var(--ink),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.fe-seat.closed .chip {
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
-}
-.fe-spin {
-  display: flex;
-  gap: calc(1 * var(--u));
-  height: 100%;
-  min-width: 0;
-}
-.fe-spin .val {
+/* the seats sit in a recessed well of the board's own stone, which fills down to the map's foot */
+.fe-well {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(3 * var(--u));
-  white-space: nowrap;
-  overflow: hidden;
-}
-.fe-spin .val img {
-  width: calc(9 * var(--px));
-  height: calc(11 * var(--px));
-}
-.fe-board .fe-spin .prev,
-.fe-board .fe-spin .next {
-  flex: none;
-  width: calc(11 * var(--u));
-  padding: 0;
-  font-size: calc(8 * var(--u));
-  color: var(--gold);
-}
-.fe-spin.off {
-  opacity: 0.45;
-}
-.fe-spin.off .prev,
-.fe-spin.off .next {
-  visibility: hidden;
-}
-.fe-seat.closed .fe-spin[data-k='who'] .val {
-  font-style: italic;
-  color: var(--dim);
-}
-.fe-note {
-  margin: calc(2 * var(--u)) 0 0;
-  font-size: calc(5.5 * var(--u));
-  font-style: italic;
-  color: var(--dim);
-}
-
-/* the map: the war table's parchment by lamplight, its name, its layout */
-.fe-mapcol {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: calc(3 * var(--u));
+  padding: calc(5 * var(--u)) calc(6 * var(--u));
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 30%, rgba(10, 7, 4, 0.2), rgba(10, 7, 4, 0.6)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px var(--gold-lo),
+    0 1px 0 rgba(255, 230, 180, 0.06);
 }
-.fe-maptitle {
-  margin: 0 0 calc(4 * var(--u));
-  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
-  letter-spacing: 0.06em;
-  color: var(--text);
+
+/* a closed seat: its colour and its people and team stand empty */
+.fe-seat.closed .chip,
+.fe-seat.closed .fe-cycle[data-k='f'],
+.fe-seat.closed .fe-cycle[data-k='team'] {
+  visibility: hidden;
 }
+.fe-seat.closed .fe-cycle[data-k='who'] .val {
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* the map: the war table's parchment by lamplight; under the seats, what kind of map it is and its layout */
 .fe-map {
   margin: 0;
   box-shadow:
@@ -2450,125 +2395,89 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-map canvas {
   display: block;
-  width: calc(192 * var(--px));
-  height: calc(192 * var(--px));
-  max-width: calc(128 * var(--u));
-  max-height: calc(128 * var(--u));
+  width: calc(160 * var(--px));
+  height: calc(160 * var(--px));
   filter: brightness(0.74) sepia(0.2);
 }
-.fe-cap {
-  margin: calc(4 * var(--u)) 0;
-  font-size: calc(5.5 * var(--u));
-  line-height: 1.3;
-  color: var(--dim);
-  text-align: center;
-}
-.fe-layout {
+/* the room's map column (src/ui/Lobby.ts): the parchment, its description and layout stacked under it */
+.fe-mapcol {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: calc(5 * var(--u));
-  font-size: calc(5.5 * var(--u));
-  color: var(--dim);
+  width: calc(160 * var(--px));
 }
-.fe-layout b {
+.fe-mapcol .fe-cap {
+  text-align: center;
+}
+.fe-maptitle {
+  margin: 0;
+  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
+  letter-spacing: 0.06em;
   color: var(--text);
-  font-variant-numeric: tabular-nums;
 }
-.fe-board .reroll {
-  height: calc(14 * var(--u));
-  padding: 0 calc(6 * var(--u));
-}
-
-/* the foot: join a friend's room, and the one big button */
-.fe-foot {
+.fe-notes {
   display: flex;
   align-items: center;
   gap: calc(10 * var(--u));
-  margin-top: calc(8 * var(--u));
+}
+.fe-cap {
+  flex: 1;
+  margin: 0;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.fe-layout {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  color: var(--text);
+}
+
+/* the foot: join a room by its code, and the one big button */
+.fe-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  margin-top: calc(9 * var(--u));
   padding-top: calc(8 * var(--u));
   background: linear-gradient(90deg, transparent, var(--gold-lo) 20%, var(--gold-lo) 80%, transparent) top / 100% 1px no-repeat;
 }
-.fe-join {
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--u));
-  color: var(--dim);
+.fe-foot input {
+  width: calc(54 * var(--u));
 }
-.fe-join span {
-  font-style: italic;
+.fe-foot .lbl {
   margin-right: calc(2 * var(--u));
 }
-.fe-join input {
-  width: calc(52 * var(--u));
-  height: calc(15 * var(--u));
-  padding: 0 calc(4 * var(--u));
-  border: 0;
-  outline: none;
-  font: 700 calc(6 * var(--u)) 'Alegreya Sans', sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.5);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px var(--gold-lo);
-}
-.fe-join input:focus {
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px var(--gold);
-}
-.fe-join input.bad {
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 0 0 1px #d83030;
-}
-.fe-board .mp-join {
-  height: calc(15 * var(--u));
-  padding: 0 calc(7 * var(--u));
-}
-.fe-board .start {
+.fe-foot .start {
   margin-left: auto;
-  min-width: calc(130 * var(--u));
-  height: calc(24 * var(--u));
-  font-size: calc(9.5 * var(--u));
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* ---- the foot of the screen */
 .fe-keys,
-.fe-live,
 .fe > .build-tag {
   position: absolute;
-  font-size: calc(5.5 * var(--u));
   color: rgba(216, 204, 176, 0.62);
   text-shadow: 0 1px 0 #000;
 }
 .fe-keys {
   right: calc(16 * var(--u));
   bottom: calc(10 * var(--u));
-}
-.fe-live {
-  left: calc(214 * var(--u));
-  bottom: calc(10 * var(--u));
   display: flex;
   align-items: center;
-  gap: calc(3 * var(--u));
+  gap: 4px;
+  font-size: 13px;
 }
-.fe-live i {
-  width: calc(4 * var(--u));
-  height: calc(4 * var(--u));
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.fe-live span {
-  color: var(--dim);
-  font-style: italic;
+/* each word stands clear of its chips and of the next */
+.fe-keys span {
+  margin: 0 10px 0 2px;
 }
 .fe > .build-tag {
   right: calc(4 * var(--u));
   bottom: calc(2 * var(--u));
-  font-size: calc(4 * var(--u));
+  font-size: 11px;
   color: rgba(216, 204, 176, 0.32);
   font-variant-numeric: tabular-nums;
 }
@@ -2753,4 +2662,546 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   border-image: var(--hf-slot) 6 / 3px repeat;
   background-clip: padding-box;
   box-shadow: none;
+}
+
+/* ==== end screen tabs and graphs (src/ui/endGraphs.ts) ========================= */
+/* tabs and panes wear the HUD's slot rim (the frame kit: --hf-slot, --hf-slot-hot) */
+.end-tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.modal .end-tabs button {
+  position: relative;
+  padding: 6px 16px;
+  font: 600 15px / 1.2 'Alegreya Sans', sans-serif;
+  color: var(--dim);
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.end-tabs button::after,
+.end-pane::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+}
+.modal .end-tabs button:hover,
+.modal .end-tabs button[aria-selected='true'] {
+  color: var(--gold-hi);
+  background: #3a2c1c;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.end-tabs button:hover::after,
+.end-tabs button[aria-selected='true']::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.end-pane {
+  position: relative;
+}
+/* the tally's table already sits in a dark well; the graph gets the same, at about its height */
+.end-graph {
+  padding: 12px 14px 10px;
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow: 0 0 0 2px var(--ink);
+  text-align: left;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.eg-plot {
+  position: relative;
+}
+.end-graph canvas {
+  display: block;
+  width: 100%;
+  height: 250px;
+  cursor: crosshair;
+}
+.eg-labels span {
+  position: absolute;
+  font: 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--dim);
+  pointer-events: none;
+}
+.eg-labels .v {
+  transform: translateY(-50%);
+}
+.eg-labels .t {
+  transform: translateX(-50%);
+}
+.eg-tip {
+  position: absolute;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  font: 600 13px / 1.3 'Alegreya Sans', sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(8, 6, 4, 0.92);
+  box-shadow:
+    0 0 0 1px var(--gold-lo),
+    0 0 0 3px var(--ink);
+}
+.eg-tip b {
+  color: var(--gold-hi);
+}
+.eg-tip em {
+  font-style: normal;
+  color: var(--text);
+}
+.eg-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.eg-head b {
+  font: 600 16px 'Cinzel', serif;
+  color: var(--gold-hi);
+}
+.eg-head span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.eg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  justify-content: center;
+  font-size: 14px;
+}
+.eg-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* ==== hud panel material (fx-hud) =============================================== */
+/* the info well is the faction's own material (dressed stone, charred planks, bark) under a dark
+   wash that deepens to the edges: a recessed panel of the same stuff as the frame, not a black slab */
+.info {
+  background:
+    radial-gradient(ellipse 70% 90% at 45% 40%, rgba(10, 7, 4, 0.18), rgba(10, 7, 4, 0.62)),
+    var(--panel-tex, none) var(--board);
+  background-size: auto, 128px 128px;
+}
+
+/* ==== settings: interface size, keys (src/ui/dialogs.ts, src/ui/keybinds.ts) ===== */
+/* the interface size scales the chrome, never the field: the bar, the top strip, messages, the tooltip, the docked tip and the HUD's dialogs, together so the tooltip and plates stay on the wings */
+.hud > .console,
+.hud > .topbar,
+.hud > .messages,
+.hud > .status,
+.hud > .modal > .panel,
+.shell-modal.tut-dock {
+  zoom: var(--ui-scale, 1);
+}
+.shell-modal.settings .panel {
+  width: min(860px, 96vw);
+}
+.set-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  text-align: left;
+}
+.shell-modal .set-row.choice,
+.shell-modal .set-row.key-row {
+  grid-template-columns: 1fr auto;
+}
+.shell-modal .seg {
+  display: flex;
+  gap: 4px;
+}
+.shell-modal .seg button,
+.shell-modal button.key {
+  padding: 3px 10px;
+  font-size: 14px;
+  color: var(--dim, #9a8e76);
+}
+.shell-modal .seg button[aria-pressed='true'] {
+  background: #5a4218;
+  color: var(--gold-hi, #e0c890);
+  box-shadow:
+    0 0 0 2px var(--ink, #0c0906),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+.shell-modal button.key {
+  min-width: 64px;
+  font: 600 14px / 1.4 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi, #e0c890);
+}
+.shell-modal .key-row {
+  font-size: 14px;
+}
+/* the card's slots as the card lays them out */
+.key-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  justify-content: end;
+  margin: 2px 0 6px;
+}
+.shell-modal .set-note.warn {
+  color: #e0a050;
+  opacity: 1;
+}
+.shell-modal .key-reset {
+  align-self: flex-end;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.key-capture {
+  z-index: 45;
+}
+.key-capture .panel {
+  min-width: 340px;
+}
+@media (max-width: 760px) {
+  .set-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==== replays (src/replay/) ===================================================== */
+.replay-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 15px;
+}
+.replay-bar button,
+.replay-bar select {
+  min-width: 34px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--board-hi);
+  border: 1px solid var(--gold-lo);
+  cursor: pointer;
+}
+.replay-bar button:hover,
+.replay-bar select:hover {
+  border-color: var(--gold);
+}
+.replay-bar .rp-speeds {
+  display: flex;
+  gap: 2px;
+}
+.replay-bar .rp-speeds .sel {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+}
+/* the timeline: every side's army over the match, with the seek control laid invisibly over it */
+.replay-bar .rp-tl {
+  position: relative;
+  width: 300px;
+  height: 34px;
+  background: var(--board-lo);
+  border: 1px solid var(--gold-lo);
+}
+.replay-bar .rp-tl canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.replay-bar .rp-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.replay-bar .rp-tl:focus-within {
+  border-color: var(--gold);
+}
+/* the observer panel: every side's economy and army, as SC2's observers see it */
+.replay-obs {
+  position: fixed;
+  z-index: 30;
+  right: 10px;
+  top: 104px;
+  padding: 4px 8px;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 14px;
+  pointer-events: none;
+}
+.replay-obs th {
+  padding: 0 6px;
+  font-weight: 500;
+  color: #a8987a;
+  text-align: right;
+}
+.replay-obs td {
+  padding: 1px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.replay-obs td:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+.replay-obs tr.out {
+  opacity: 0.45;
+}
+.replay-bar .rp-time {
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar.seeking .rp-time::after {
+  content: ' seeking…';
+  color: var(--gold);
+}
+.replay-bar .rp-note:empty {
+  display: none;
+}
+/* the result sits under the bar, so the bar keeps its width */
+.replay-bar .rp-note {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  background: var(--board);
+  border: 1px solid var(--gold-lo);
+}
+.replay-bar .rp-note.ok {
+  color: var(--gold-hi);
+}
+.replay-bar .rp-note.bad {
+  color: #d0705a;
+}
+/* the command card has nothing to command in a replay */
+.hud.replaying .card {
+  visibility: hidden;
+}
+.archive .panel {
+  width: min(720px, 92vw);
+}
+.archive .ar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.archive .ar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #3a2e22;
+}
+.archive .ar-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.archive .ar-what small {
+  color: #a8987a;
+}
+.archive .ar-what .ar-old,
+.archive .ar-empty.bad {
+  color: #d0705a;
+}
+.archive .ar-empty {
+  color: #a8987a;
+  text-align: center;
+}
+
+/* ==== hud while replaying (fx-hud) ============================================== */
+/* the card wing is hidden in a replay: its shoulder would step down into nothing */
+.hud.replaying .shoulder.r {
+  display: none;
+}
+
+/* ---- the online room (src/ui/Lobby.ts): the War Council board, centred on a dark field */
+.fe.room {
+  background: #050403;
+}
+.fe.room .fe-shade {
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.fe.room .fe-board {
+  right: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.fe.room .code {
+  font-style: normal;
+  letter-spacing: 0.2em;
+  color: var(--gold-hi);
+}
+.fe-seat.me .fe-cycle[data-k='who'] .val {
+  color: var(--gold-hi);
+}
+.fe-watchers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--dim);
+  font-style: italic;
+}
+.fe-room-foot input {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.fe-room-foot [data-a='name'] {
+  width: calc(70 * var(--u));
+}
+.fe-room-foot {
+  flex-wrap: wrap;
+  row-gap: calc(6 * var(--u));
+}
+.fe-room-foot [data-a='link'] {
+  flex: 1;
+  min-width: calc(110 * var(--u));
+}
+.fe-room-foot .start {
+  margin-left: auto;
+}
+.fe.room .fe-maptitle {
+  margin: 0 0 calc(3 * var(--u));
+  text-align: center;
+  color: var(--gold-hi);
+}
+
+/* ==== group panel (fx-hud) ===================================================== */
+/* a group fills the bar like WC3's: its chips on the left (one row of full chips while they fit,
+   else two rows of small ones), the group well on the right in three columns: pooled health and
+   aether, what it is made of, and its blows a round and average armour */
+.multi-wrap {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  column-gap: 16px;
+}
+.multi-main {
+  min-width: 0;
+  overflow: hidden;
+}
+.multi-head {
+  margin-bottom: 4px;
+}
+.multi.compact {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 6px;
+}
+.multi.compact .chip {
+  width: 40px;
+  padding: 2px 2px 3px;
+}
+.multi.compact .chip > img {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+}
+.chip .chip-mana {
+  height: 3px;
+  margin: 2px 2px 0;
+}
+.chip .chip-mana i {
+  background: #3a6ad8;
+}
+.group-sum {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, max-content) max-content;
+  align-items: center;
+  gap: 0 14px;
+  padding: 8px 12px;
+  overflow: hidden;
+  background: rgba(10, 7, 4, 0.45);
+}
+.group-sum::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+  image-rendering: pixelated;
+}
+.gs-bars small {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.gs-bars .bar {
+  height: 8px;
+  margin: 0 2px 8px;
+}
+.group-sum > .stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gs-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--dim);
+}
+.gs-kinds span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gs-kinds img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.gs-kinds b {
+  color: var(--text);
+}
+.gs-kinds .more {
+  height: 18px;
+  line-height: 18px;
+  font-size: 14px;
 }

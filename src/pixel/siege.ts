@@ -6,6 +6,7 @@
  */
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
+import { ASH } from './dollUnits';
 import { flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
@@ -85,9 +86,9 @@ const TIMBER = [0x4e3e2c, 0x6e5a42, 0x8e7858, 0xa8926e];
 const LOGS = [0x463828, 0x64523c, 0x84704f, 0x9e8866];
 const STYLE: Record<SiegeKind, Style> = {
   // d timber, i iron, r rope skein, b leather pad, t team, s stone
-  mangonel: { horn: false, mats: { d: TIMBER, i: R.steel, r: R.cloth, b: R.leather, t: R.team, s: R.cloth, g: R.gold } },
+  mangonel: { horn: false, mats: { p: ASH, d: TIMBER, i: R.steel, r: R.cloth, b: R.leather, t: R.team, s: R.cloth, g: R.gold } },
   // d bark logs, e cut ends, b hide lashings, n bone, t team, s skull ammo
-  skullflinger: { horn: true, mats: { d: LOGS, e: TIMBER, i: LOGS, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
+  skullflinger: { horn: true, mats: { p: ASH, d: LOGS, e: TIMBER, i: LOGS, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
 };
 
 // ---------------------------------------------------------------------------
@@ -152,9 +153,11 @@ function side(st: Style, wheel: number, arm: number): Doll {
     if (arm === 0) a.stamp(2, 11, ammo);
     if (arm === 1) a.stamp(11, 2, ammo);
   } else {
-    // snapped arm lying across the frame
+    // snapped arm lying across the frame, its broken ends splintered in fresh pale wood: the one light
+    // accent on a wreck (all scorched timber, it read as a mud pile)
     a.line(6, 20, 16, 18, 'd', 2);
     a.line(17, 17, 23, 16, 'd');
+    a.stamp(15, 16, ['.p.', 'pp.', '.pp']).stamp(17, 15, ['p.', '.p']);
   }
   d.put(a.part(), 0, 0, m, 2);
 
@@ -201,7 +204,10 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // near wheels
   const w = new Sketch();
   w.stamp(5, 23, W[wheel]);
-  w.stamp(20, wreck ? 24 : 23, W[1 - wheel]);
+  // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
+  // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
+  if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+  else w.stamp(20, 23, W[1 - wheel]);
   d.put(w.part(), 0, 0, m, 5);
   return d;
 }
