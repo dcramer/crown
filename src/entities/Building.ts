@@ -59,6 +59,8 @@ export class Building extends Entity {
   built = false;
   progress = 0;
   builder: Unit | null = null;
+  /** A Herald blinded this tower until this time (Lionguard.ts). */
+  blindUntil = -1;
   queue: QueueItem[] = [];
   rally: THREE.Vector3 | null = null;
   gold = 0;
@@ -575,8 +577,8 @@ export class Building extends Entity {
     const w = this.def.weapon!;
     const g = this.game;
     this.cooldown -= dt;
-    // inside a whiteout a tower falls silent
-    if (g.rime.silenced(this)) return;
+    // inside a whiteout a tower falls silent, and one a Herald visited is blind for a while
+    if (g.rime.silenced(this) || this.blindUntil > g.time) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {

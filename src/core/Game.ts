@@ -30,7 +30,7 @@ import { canPlantGrove, groveYield } from './Wild';
 import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, lanternLit } from './Lionguard';
-import { NIGHT_SPOTTED, bloodBack } from './Tuskborn';
+import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -699,6 +699,8 @@ export class Game {
       if (air ? !hitsAir : !hitsGround) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
+      // nobody raises a hand to a Herald: it looks like one of their own
+      if (e instanceof Unit && e.key === 'herald') continue;
       const d = e.distTo(x, z);
       if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
@@ -783,6 +785,7 @@ export class Game {
       if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
     }
     bloodBack(e, killer);
+    fallen(e);
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     if (e instanceof Building) powerChanged(this, e);

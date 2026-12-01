@@ -10,7 +10,7 @@ import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { BREACH, breachTarget } from './Lionguard';
-import { bloodDrum } from './Tuskborn';
+import { bloodDrum, kesksLoan } from './Tuskborn';
 import { burning } from './fire';
 import { rand } from './util';
 import { srand } from './rng';
@@ -267,6 +267,12 @@ export class Combat {
       }
       case 'blooddrum':
         bloodDrum(caster, sp.radius! * TILE);
+        break;
+      case 'kesksloan':
+        if (!kesksLoan(caster, x, z, sp.radius! * TILE)) {
+          caster.mana += g.manaCost(sp.mana);
+          g.notify(caster.team as 0 | 1, 'No fresh dead there to borrow', 'warn');
+        }
         break;
       case 'appraise':
       case 'paywounded':
