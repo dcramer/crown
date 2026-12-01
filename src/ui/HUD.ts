@@ -846,6 +846,8 @@ export class HUD {
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
       <button data-a="help">Field Manual</button>
+      <button data-a="codex">Codex</button>
+      <button data-a="about">About</button>
       </div>
       <div class="menu-group danger-group">
       ${online ? '<button data-a="surrender" class="danger">Surrender</button>' : '<button data-a="restart" class="danger">Restart Battle</button>'}
@@ -876,6 +878,12 @@ export class HUD {
             break;
           case 'settings':
             openSettings();
+            break;
+          case 'codex':
+            void import('./codex').then((m) => m.openCodex({}, { faction: this.me.faction }));
+            break;
+          case 'about':
+            void import('./about').then((m) => m.openAbout());
             break;
           case 'restart':
             confirmDialog('Restart the battle?', 'Restart', () => location.reload());
@@ -1134,7 +1142,7 @@ function nameOf(f: Faction, k: string) {
   return BUILDING_NAMES[f][k as BuildingKey];
 }
 
-function researchGlyph(k: ResearchKey, f: Faction) {
+export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1146,7 +1154,7 @@ function researchGlyph(k: ResearchKey, f: Faction) {
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
-function researchDesc(k: ResearchKey) {
+export function researchDesc(k: ResearchKey) {
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
   if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
@@ -1158,17 +1166,21 @@ function researchDesc(k: ResearchKey) {
   return 'Teaches casters a new spell.';
 }
 
-function buildingDesc(k: BuildingKey, f: Faction) {
+export function buildingDesc(k: BuildingKey, f: Faction) {
+  // numbers come from the data, so the text can't drift from the balance
+  const mw = buildingDef(f, 'mineworks'),
+    lw = buildingDef(f, 'leywell');
+  const tax = buildingDef(f, 'hall').tax ?? 0;
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four soldiers (+4 supply).',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: 'Built on a gold vein. Yields 5 gold a second, plus 3 for each of up to four workers inside.',
-    leywell: 'Built on ley stones. Yields 0.6 aether a second, plus 0.4 for each of up to two workers inside.',
+    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
+    leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
-    hall: 'Seat of power: levies 6 gold a second in tolls. Trains workers.',
+    hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
     lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
@@ -1187,7 +1199,7 @@ function buildingDesc(k: BuildingKey, f: Faction) {
   };
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
-      hall: 'Seat of the wood: levies 6 gold a second. Trains Seedtenders and the Green Warden.',
+      hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
       farm: 'Feeds four.',
     };

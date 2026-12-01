@@ -8,7 +8,7 @@
  * other commands.
  */
 import type { Game } from './Game';
-import { BUILDINGS, type BuildingKey, type Team, NEUTRAL } from './defs';
+import { isSeat, BUILDINGS, type BuildingKey, type Team, NEUTRAL } from './defs';
 import type { Command } from './Commands';
 import { moveCmd, orderCmd } from './Commands';
 import { Unit } from '../entities/Unit';
@@ -38,7 +38,7 @@ export class ScriptBot {
     const mine = (e: unknown): e is Unit => e instanceof Unit && e.team === this.team && !e.dead && !e.hidden;
     const units = p.units.filter(mine);
     const blds = p.buildings.filter((b) => !b.dead);
-    const hall = blds.find((b) => b.key === 'hall' || b.key === 'keep' || b.key === 'castle');
+    const hall = blds.find((b) => isSeat(b.key));
     const workers = units.filter((u) => u.isWorker);
     const soldiers = units.filter((u) => !u.isWorker && u.def.basic + u.def.piercing > 0);
     const has = (k: BuildingKey) => blds.some((b) => b.key === k);

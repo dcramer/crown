@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -29,6 +29,7 @@ export class AI {
   /** Village → the squad sent to claim it (keyed by footprint). */
   private squads = new Map<string, Unit[]>();
   private squadT = new Map<string, number>();
+  private squadB = new Map<string, Building>();
   private rigTanker = new Set<Unit>();
   /** Hold resources back for an expansion or tier upgrade. */
   private saving = false;
@@ -72,6 +73,7 @@ export class AI {
   onDeath(e: Entity) {
     if (e instanceof Unit) {
       this.attackers.delete(e);
+      this.attackSent.delete(e);
       this.rigTanker.delete(e);
     }
   }
@@ -81,7 +83,7 @@ export class AI {
   }
 
   private hall(): Building | undefined {
-    return this.player.buildings.find((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) ?? this.player.buildings.find((b) => !b.dead);
+    return this.player.buildings.find((b) => !b.dead && b.built && isSeat(b.key)) ?? this.player.buildings.find((b) => !b.dead);
   }
 
   /** Build orders handed out (worker -> when, where); a site never started is abandoned. */
@@ -125,7 +127,7 @@ export class AI {
 
   private enemyBase(): { x: number; z: number } {
     const foe = this.game.players[1 - this.player.team];
-    const b = foe.buildings.find((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) ?? foe.buildings.find((b) => !b.dead);
+    const b = foe.buildings.find((b) => !b.dead && isSeat(b.key)) ?? foe.buildings.find((b) => !b.dead);
     if (b) return { x: b.cx, z: b.cz };
     // no buildings left: go after the surviving units (workers first: they decide defeat)
     const left = foe.units.filter((u) => !u.dead && !u.hidden && u.domain === 'land');
@@ -168,8 +170,6 @@ export class AI {
     if (!hall) return;
     const workers = this.units('worker');
     const tier = p.tier();
-    const works = this.count('mineworks');
-    void works;
     // a few builders, plus enough hands to staff every works and well we hold
     const builders = this.diff === 'easy' ? 3 : this.diff === 'hard' ? 5 : 4;
     const sites = p.buildings.filter((b) => !b.dead && b.built && b.def.crew);
@@ -227,7 +227,7 @@ export class AI {
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
   private safeSite(key: 'goldmine' | 'leystone', hall: Building, ok: (b: Building) => boolean): Building | null {
     const foe = this.game.players[1 - this.player.team];
-    const threats = foe.buildings.filter((b) => !b.dead && (b.def.weapon || b.key === 'hall' || b.key === 'keep' || b.key === 'castle'));
+    const threats = foe.buildings.filter((b) => !b.dead && (b.def.weapon || isSeat(b.key)));
     const foeArmy = foe.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land');
     return (
       this.game.entities
@@ -255,10 +255,12 @@ export class AI {
     if (!hall) return;
     const done = (b: Building) => b.dead || (b.key === 'village' ? b.team === p.team : b.key === 'lair' ? false : this.monstersNear(b.cx, b.cz, 18) === 0);
     for (const [k, sq] of this.squads) {
-      const b = g.entities.find((e): e is Building => e instanceof Building && `${e.key}:${e.tx},${e.tz}` === k);
+      const b = this.squadB.get(k);
       const alive = sq.filter((u) => !u.dead);
       if (!b || done(b) || !alive.length || g.time - (this.squadT.get(k) ?? 0) > 150) {
         this.squads.delete(k);
+        this.squadB.delete(k);
+        this.squadT.delete(k);
         continue;
       }
       // keep them at it: a lair is struck down, other places are held until taken or cleared
@@ -287,7 +289,10 @@ export class AI {
     type Job = { b: Building; need: number };
     const jobs: Job[] = [];
     for (const e of g.entities) {
-      if (!(e instanceof Building) || e.dead || this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
+      // only places worth sending a squad to: test the cheap things before the spatial query
+      if (!(e instanceof Building) || e.dead) continue;
+      if (e.key !== 'village' && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair') continue;
+      if (this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
       const guards = this.monstersNear(e.cx, e.cz, 18);
       // the Thornwild cannot take a village, only free one the foe holds
       if (e.key === 'village' && e.team !== p.team && !(this.wild && e.team === NEUTRAL)) {
@@ -304,6 +309,7 @@ export class AI {
     const sq = idle.sort((a, b) => v.distTo(a.pos.x, a.pos.z) - v.distTo(b.pos.x, b.pos.z)).slice(0, job.need);
     const k = `${v.key}:${v.tx},${v.tz}`;
     this.squads.set(k, sq);
+    this.squadB.set(k, v);
     this.squadT.set(k, g.time);
     if (v.key === 'lair') for (const u of sq) u.command({ type: 'attack', target: v });
     else g.issueMove(sq, v.cx, v.cz + v.size + 2, 'attackMove');
@@ -440,7 +446,7 @@ export class AI {
     const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
-    const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || e.key === 'hall' || e.key === 'keep' || e.key === 'castle') && Math.hypot(e.cx - x, e.cz - z) < 50);
+    const keepOut = g.entities.filter((e): e is Building => e instanceof Building && !e.dead && (e.key === 'goldmine' || isSeat(e.key)) && Math.hypot(e.cx - x, e.cz - z) < 50);
     const cands: [number, number, number][] = [];
     for (let r = minR; r <= maxR; r++)
       for (let dz = -r; dz <= r; dz++)

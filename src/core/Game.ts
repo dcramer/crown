@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Sites } from './Sites';
+import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
@@ -13,7 +15,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side } from './defs';
+import { isSeat, BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -21,7 +23,6 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
-import { rand } from './util';
 
 export interface GameOptions {
   faction: Faction;
@@ -88,16 +89,10 @@ export class Game {
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
-  /** Daylight 0 (deep night) … 1 (full day), from the clock. */
-  light = 1;
-  private nightSaid = false;
   private compactSel = false;
-  /** Veins and ley stones waiting to reappear where their works or well was razed. */
-  private pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
-  /** Capture progress and tribute timers per village. */
-  private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
+  /** Villages, tribute, treasure, lairs' relics, bridges and razed sites coming back: see Sites.ts. */
+  readonly sites = new Sites(this);
   /** Gold each tribute wagon carries. */
-  readonly wagonCargo = new Map<Unit, number>();
   readonly spatial = new Spatial();
   readonly combat: Combat;
   readonly fx: Effects;
@@ -126,7 +121,7 @@ export class Game {
     this.seed = opts.seed ?? (Math.random() * 2 ** 32) >>> 0;
     resetEntityIds();
     seedSim(this.seed);
-    this.stormT = 420 + srand() * 120;
+    this.weather = new Weather(this);
     const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
     this.renderer = new GameRenderer(container);
     this.scene = this.renderer.scene;
@@ -263,98 +258,27 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Flow economy: taxes and works pay every second; villages change hands by presence and send tribute.
 
-  /**
-   * The day: six minutes of light, dusk, three minutes of night, dawn (10.5 minutes in all).
-   * At night units' sight (and the reach at which they notice foes) falls to 60%.
-   */
-  static readonly DAY = { day: 360, dusk: 45, night: 180, dawn: 45 };
-  private daylight(t: number) {
-    const D = Game.DAY;
-    const p = t % (D.day + D.dusk + D.night + D.dawn);
-    if (p < D.day) return 1;
-    if (p < D.day + D.dusk) return 1 - (p - D.day) / D.dusk;
-    if (p < D.day + D.dusk + D.night) return 0;
-    return (p - D.day - D.dusk - D.night) / D.dawn;
+  /** The sky (day and night, ley storms): see Weather.ts. These read through for the many callers. */
+  readonly weather: Weather;
+  static readonly DAY = DAY;
+  get light() {
+    return this.weather.light;
   }
-  // ---------------------------------------------------------------------------
-  // Ley storms: every 6-8 minutes, announced a minute ahead, a storm rages for a minute. Wells pay
-  // double, spells cost half, towers' aim wavers; violet lightning walks the land.
-
-  storm: 'calm' | 'gathering' | 'raging' = 'calm';
-  private stormT: number;
-  private stormVis = 0;
-  private flash = 0;
-  private boltT = 0;
-  manaCost(base: number) {
-    return this.storm === 'raging' ? Math.ceil(base / 2) : base;
+  get storm() {
+    return this.weather.storm;
   }
-  private tickStorm(dt: number) {
-    this.stormT -= dt;
-    if (this.stormT > 0) return;
-    if (this.storm === 'calm') {
-      this.storm = 'gathering';
-      this.stormT = 60;
-      for (const t of this.teams()) this.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
-    } else if (this.storm === 'gathering') {
-      this.storm = 'raging';
-      this.stormT = 60;
-      for (const t of this.teams()) this.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
-      this.sound.play('thunder');
-    } else {
-      this.storm = 'calm';
-      this.stormT = 360 + srand() * 120;
-      for (const t of this.teams()) this.notify(t, 'The ley storm passes', 'info');
-    }
-  }
-  /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
-  private stormFrame(dt: number) {
-    const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
-    this.stormVis += (want - this.stormVis) * Math.min(1, dt * 0.8);
-    this.flash = Math.max(0, this.flash - dt * 4);
-    if (this.storm === 'raging' && this.state === 'playing') {
-      this.boltT -= dt;
-      if (this.boltT <= 0) {
-        this.boltT = 1.5 + Math.random() * 3.5;
-        this.flash = 1;
-        const f = this.rig.focus;
-        const p = new THREE.Vector3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
-        this.fx.magicBurst(p.clone().setY(1.2), [1.2, 0.9, 2.2], 18);
-        this.fx.scorch(p, 1.2);
-        this.sound.play('thunder');
-      }
-    }
-    this.renderer.setStorm(this.stormVis + this.flash * 0.8);
-  }
-
-  /** Where in the day we are, for the clock. */
-  get phase(): 'day' | 'dusk' | 'night' | 'dawn' {
-    const D = Game.DAY;
-    const p = this.time % (D.day + D.dusk + D.night + D.dawn);
-    return p < D.day ? 'day' : p < D.day + D.dusk ? 'dusk' : p < D.day + D.dusk + D.night ? 'night' : 'dawn';
+  get phase(): Phase {
+    return this.weather.phase;
   }
   get sightMul() {
-    return 0.6 + 0.4 * this.light;
+    return this.weather.sightMul;
   }
-  private tickDay() {
-    this.light = this.daylight(this.time);
-    const night = this.light < 0.5;
-    if (night !== this.nightSaid) {
-      this.nightSaid = night;
-      if (!this.opts.spectate) this.notify(this.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks: sight returns', 'info');
-    }
+  manaCost(base: number) {
+    return this.weather.manaCost(base);
   }
 
   private economy(dt: number) {
-    for (let i = this.pendingSites.length - 1; i >= 0; i--) {
-      const ps = this.pendingSites[i];
-      if (this.time < ps.t) continue;
-      let clear = true;
-      for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.map.occupied[z * N + x]) clear = false;
-      if (!clear) continue;
-      this.pendingSites.splice(i, 1);
-      const b = this.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
-      if (ps.key === 'goldmine') b.gold = 1e9;
-    }
+    this.sites.respawn();
     this.econT += dt;
     if (this.econT < 1) return;
     const step = this.econT;
@@ -365,7 +289,7 @@ export class Game {
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // every seat of power levies a small tax
-        if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 6;
+        g += b.def.tax ?? 0;
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
@@ -389,274 +313,12 @@ export class Game {
       p.stats.oil += a * step;
       p.income = { gold: g, oil: a };
     }
-    this.tendVillages(step);
-    this.tendPickups(step);
-    this.mendBridges();
+    this.sites.tick(step);
   }
 
-  // ---------------------------------------------------------------------------
-  // Treasure: crates turn up in the wilds in mirrored pairs; relics are what a razed lair leaves.
-
-  private crateT = 90;
-  private revealUntil = -1;
-
-  private tendPickups(step: number) {
-    if (this.revealUntil > 0 && this.time > this.revealUntil) {
-      this.revealUntil = -1;
-      if (!this.opts.spectate) this.fog.revealAll = false;
-    }
-    for (const b of [...this.entities]) {
-      if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
-      // the first soldier or worker to reach it claims it
-      let who: Unit | null = null;
-      for (const e of this.spatial.query(b.cx, b.cz, 3)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain === 'air' || e.key === 'wagon') continue;
-        if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
-      }
-      if (who) this.claimPickup(b, who);
-    }
-    this.crateT -= step;
-    if (this.crateT <= 0) {
-      this.crateT = 110 + srand() * 40;
-      if (this.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
-    }
-  }
-
-  private spawnCratePair() {
-    const m = this.map;
-    const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')));
-    const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
-    for (let tries = 0; tries < 60; tries++) {
-      const tx = 4 + Math.floor(srand() * (N - 8)),
-        tz = 4 + Math.floor(srand() * (N - 8));
-      const mx = N - 1 - tx,
-        mz = N - 1 - tz;
-      if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
-      this.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
-      this.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
-      return;
-    }
-  }
-
-  private claimPickup(b: Building, u: Unit) {
-    const team = u.team as Team;
-    const p = this.players[team];
-    const r = srand();
-    let text: string;
-    const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
-      for (let i = 0; i < n; i++) {
-        const s = this.freeTileNear(b, 'land', u.pos);
-        if (s) this.spawnUnit(k, t, p.faction, s.x, s.z);
-      }
-    };
-    if (b.def.pickup === 'relic') {
-      if (r < 0.3) {
-        p.gold += 2000;
-        text = "A drake's hoard: 2,000 gold";
-      } else if (r < 0.6) {
-        p.bannerUntil = this.time + 180;
-        text = 'A war banner: your army strikes harder for three minutes';
-      } else if (r < 0.8) {
-        for (const x of p.units) if (!x.dead) x.hp = x.maxHp;
-        for (const x of p.buildings) if (!x.dead && x.built) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * 0.5);
-        text = 'A mending stone: your army is made whole and your buildings half-mended';
-      } else {
-        near('troll', 2, team);
-        text = 'The brood bends the knee: two hill trolls join you';
-      }
-    } else {
-      if (r < 0.4) {
-        p.gold += 500;
-        text = 'A strongbox of gold: 500';
-      } else if (r < 0.6) {
-        p.oil += 150;
-        text = 'A cache of ley crystals: 150 aether';
-      } else if (r < 0.85) {
-        near(srand() < 0.5 ? 'melee' : 'ranged', 2, team);
-        text = 'Two lost veterans were guarding it: they join you';
-      } else {
-        text = "A seer's glass: the whole Vale is revealed for 30 seconds";
-        if (team === this.localTeam && !this.opts.spectate) {
-          this.fog.revealAll = true;
-          this.revealUntil = this.time + 30;
-        }
-        this.revealed[team] = this.time + 30;
-      }
-    }
-    this.notify(team, text, 'good');
-    if (b.def.pickup === 'relic') for (const t of this.teams()) if (t !== team) this.notify(t, 'The enemy has claimed a relic', 'warn');
-    this.sound.play('coin', b.pos);
-    this.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
-    b.dead = true;
-    b.setOccupancy(-1);
-    b.dispose();
-  }
-
-  private seatOf(team: Team, x: number, z: number): Building | null {
-    let best: Building | null = null,
-      bd = 1e9;
-    for (const b of this.players[team].buildings) {
-      if (b.dead || !b.built || !(b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) continue;
-      const d = b.distTo(x, z);
-      if (d < bd) {
-        bd = d;
-        best = b;
-      }
-    }
-    return best;
-  }
-
-  private tendVillages(step: number) {
-    const R = 5 * TILE;
-    for (const v of [...this.entities]) {
-      if (!(v instanceof Building) || v.key !== 'village' || v.dead || v.removed) continue;
-      let st = this.villageState.get(v);
-      if (!st) {
-        st = { who: -1, prog: 0, tribute: 25 };
-        this.villageState.set(v, st);
-      }
-      const near = this.players.map(() => 0);
-      // the Thornwild never take a village; their presence only contests it, or frees one held by a foe
-      const wild = this.players.map(() => 0);
-      let guarded = false;
-      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
-        // a village's monster guards must fall before anyone can claim it
-        if (e.def.monster) {
-          if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
-          continue;
-        }
-        if (e.team === NEUTRAL || v.distTo(e.pos.x, e.pos.z) > R) continue;
-        if (e.faction === 'wild') wild[e.team]++;
-        else near[e.team]++;
-      }
-      // one side alone takes it; two or more contest it
-      const here = near.map((n, t) => n + wild[t]);
-      const present = here.flatMap((n, t) => (n ? [t] : []));
-      const holder = guarded || present.length !== 1 ? -1 : present[0];
-      const frees = holder >= 0 && !near[holder];
-      if (holder >= 0 && holder !== v.team && !(frees && v.team === NEUTRAL)) {
-        if (st.who !== holder) {
-          st.who = holder;
-          st.prog = 0;
-        }
-        // a few soldiers take it faster than one; ten seconds for one alone
-        st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
-        if (st.prog >= 10) {
-          this.claimVillage(v, frees ? NEUTRAL : (holder as Team), holder as Team);
-          continue;
-        }
-      } else st.prog = Math.max(0, st.prog - step * 2);
-      if (v.team !== NEUTRAL) {
-        st.tribute -= step;
-        if (st.tribute <= 0) {
-          st.tribute = 45;
-          this.sendTribute(v);
-        }
-      }
-    }
-    // wagons that reach a hall pay out; lost ones head for the nearest one again
-    for (const p of this.players)
-      for (const u of p.units) {
-        if (u.dead || u.key !== 'wagon') continue;
-        const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
-        if (!seat) continue;
-        if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {
-          const amt = this.wagonCargo.get(u) ?? 300;
-          p.gold += amt * p.harvestBonus;
-          p.stats.gold += amt * p.harvestBonus;
-          this.wagonCargo.delete(u);
-          if (p.team === this.localTeam) this.fx.floatText(u.pos.clone().setY(1.5), `+${Math.round(amt * p.harvestBonus)}`, '#ffe58a');
-          u.dead = true;
-          u.setSelected(false);
-          u.dispose();
-        } else if (u.order.type === 'idle') u.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
-      }
-  }
-
-  private claimVillage(v: Building, team: Side, by: Team = team as Team) {
-    const { tx, tz } = v;
-    const was = v.team;
-    if (was !== NEUTRAL) {
-      const list = this.players[was].buildings;
-      const i = list.indexOf(v);
-      if (i >= 0) list.splice(i, 1);
-    }
-    v.setOccupancy(-1);
-    v.dead = true;
-    v.setSelected(false);
-    v.dispose();
-    this.villageState.delete(v);
-    const nv = this.spawnBuilding('village', team, team === NEUTRAL ? 'crown' : this.players[team].faction, tx, tz, true);
-    this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
-    if (team === NEUTRAL) this.notify(by, 'A village is freed from the foe', 'good');
-    else this.notify(team, 'A village swears fealty', 'good');
-    if (was !== NEUTRAL) this.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
-  }
-
-  private sendTribute(v: Building) {
-    const team = v.team as Team;
-    const seat = this.seatOf(team, v.cx, v.cz);
-    if (!seat) return;
-    const spot = this.freeTileNear(v, 'land', new THREE.Vector3(seat.cx, 0, seat.cz));
-    if (!spot) return;
-    const w = this.spawnUnit('wagon', team, this.players[team].faction, spot.x, spot.z);
-    this.wagonCargo.set(w, 300);
-    w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Bridges burn: the deck falls into the river (taking anyone on it), and workers can rebuild it.
-
-  private crossingOf(b: Building) {
-    return this.map.crossings.find((c) => c.kind === 'bridge' && Math.floor(c.x) === b.tx && Math.floor(c.z) === b.tz) ?? null;
-  }
-
-  /** The bank end of a bridge nearest a point: workers rebuild from the shore. */
-  bridgeEnd(b: Building, x: number, z: number): { x: number; z: number } | null {
-    const c = this.crossingOf(b);
-    if (!c) return null;
-    const ends = [1, -1].map((s) => ({ x: tc(0) - TILE / 2 + (c.x + c.ux * c.len * s) * TILE, z: (c.z + c.uz * c.len * s) * TILE }));
-    return ends.sort((a, e) => Math.hypot(a.x - x, a.z - z) - Math.hypot(e.x - x, e.z - z))[0];
-  }
-
-  breakBridge(b: Building) {
-    const c = this.crossingOf(b);
-    if (!c) return;
-    const m = this.map;
-    c.broken = true;
-    c.tiles = [];
-    const r = Math.ceil(c.len + 2);
-    for (let z = Math.floor(c.z) - r; z <= c.z + r; z++)
-      for (let x = Math.floor(c.x) - r; x <= c.x + r; x++) {
-        if (!m.inBounds(x, z) || m.ground[z * N + x] !== Ground.Bridge) continue;
-        m.ground[z * N + x] = Ground.Water;
-        c.tiles.push(z * N + x);
-      }
-    m.version++;
-    // anyone on the deck goes into the river
-    const on = new Set(c.tiles);
-    for (const p of this.players)
-      for (const u of p.units) if (!u.dead && !u.hidden && u.domain === 'land' && on.has(toTile(u.pos.z) * N + toTile(u.pos.x))) u.damage(u.hp + 999, null);
-    this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
-    this.sound.play('collapse', b.pos);
-    for (let i = 0; i < 6; i++) this.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
-    for (const t of this.teams()) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge burns: the crossing is cut', 'warn');
-  }
-
-  private mendBridges() {
-    for (const e of this.entities) {
-      if (!(e instanceof Building) || e.key !== 'bridge' || !e.broken || e.hp < e.maxHp * 0.5) continue;
-      const c = this.crossingOf(e);
-      if (!c) continue;
-      for (const i of c.tiles ?? []) this.map.ground[i] = Ground.Bridge;
-      c.broken = false;
-      e.broken = false;
-      this.map.version++;
-      const r = Math.ceil(c.len + 2);
-      this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
-      this.notify(this.localTeam, 'A bridge stands again: the crossing is open', 'info');
-    }
+  /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
+  sitePending(key: BuildingKey) {
+    return this.sites.pendingSites.some((s) => s.key === key);
   }
 
   /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
@@ -955,12 +617,12 @@ export class Game {
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
-      this.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
+      this.sites.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
-      this.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
+      this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
     }
     if (e.team !== NEUTRAL) {
       const p = this.players[e.team];
@@ -980,7 +642,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
-      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && (h.key === 'hall' || h.key === 'keep' || h.key === 'castle'));
+      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
@@ -1006,7 +668,7 @@ export class Game {
 
   depleteMine(b: Building) {
     if (b.dead) return;
-    const near = this.players[this.localTeam].buildings.some((h) => (h.key === 'hall' || h.key === 'keep' || h.key === 'castle') && h.distTo(b.cx, b.cz) < 30);
+    const near = this.players[this.localTeam].buildings.some((h) => isSeat(h.key) && h.distTo(b.cx, b.cz) < 30);
     if (near) this.notify(this.localTeam, 'A gold vein runs thin', 'warn');
     b.damage(b.hp + 1, null);
   }
@@ -1224,8 +886,8 @@ export class Game {
 
   /** What each side sees, by tile, in a lockstep match (null otherwise): soldiers only target what their side sees. */
   private vision: Uint8Array[] | null = null;
-  /** Until when each side's seer's glass shows it everything. */
-  private revealed: number[] = [];
+  /** Until when each side sees the whole map (a seer's glass from a chest). */
+  readonly revealed: number[] = [];
 
   private updateVision(team: Team) {
     const vis = this.vision![team];
@@ -1289,29 +951,8 @@ export class Game {
     requestAnimationFrame(loop);
   }
 
-  private perf = { start: 0, frames: 0, done: false };
-  /** After a few seconds of play, step down from High if the frame rate is poor. */
-  private autoQuality(now: number) {
-    const p = this.perf;
-    if (p.done || this.state !== 'playing') return;
-    if (!p.start) {
-      p.start = now + 3000; // let shaders compile first
-      return;
-    }
-    if (now < p.start) return;
-    p.frames++;
-    if (now - p.start < 5000) return;
-    p.done = true;
-    const fps = (p.frames / (now - p.start)) * 1000;
-    if (fps < 40 && this.renderer.quality === 'high') {
-      this.renderer.setQuality('medium');
-      this.hud?.message('Graphics set to Medium for smoother play', 'info');
-    }
-  }
-
   private frame(dt: number) {
-    this.renderer.setNight(1 - this.light);
-    this.stormFrame(dt);
+    this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
     // crowds and the 1× view get compact selection marks instead of bracket boxes
@@ -1367,8 +1008,7 @@ export class Game {
     this.combat.update(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
-    this.tickDay();
-    this.tickStorm(dt);
+    this.weather.tick(dt);
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;
@@ -1378,7 +1018,7 @@ export class Game {
     for (const e of this.entities) {
       if (e.team === this.localTeam || e.removed) continue;
       if (e instanceof Unit) {
-        if (!e.hidden) e.model.root.visible = this.isVisible(e) || (e.dead && this.fog.isExplored(e.pos.x, e.pos.z) && this.isVisible(e));
+        if (!e.hidden) e.model.root.visible = this.isVisible(e);
       } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
     }
     if (this.entities.some((e) => e.removed)) {

@@ -185,7 +185,7 @@ export class Building extends Entity {
       if (this.hp - amount <= 0) {
         this.hp = 1;
         this.broken = true;
-        this.game.breakBridge(this);
+        this.game.sites.breakBridge(this);
         return;
       }
     }
@@ -214,7 +214,6 @@ export class Building extends Entity {
       u.ejectFrom(this);
       u.command({ type: 'idle' });
     }
-    this.inside = 0;
   }
 
   occupiesTile(tx: number, tz: number) {
@@ -416,6 +415,7 @@ export class Building extends Entity {
         return;
       }
     }
+    if (!it.started && it.kind === 'unit') p.foodStale = true;
     it.started = true;
     it.progress += dt / it.time;
     if (it.progress < 1) return;

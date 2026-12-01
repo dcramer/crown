@@ -10,6 +10,7 @@ import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
 import { portrait } from './ui/icons';
 import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
+import { buildTag } from './build';
 import { NetSession } from './net/session';
 import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
@@ -149,6 +150,8 @@ function menu() {
         <span>or join</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false"/><button class="mp-join">Join</button>
       </div>
     </div>
+    <div class="menu-corner"><button class="codex-btn" title="Every people, unit, building and spell, and the lore of the Vale">Codex</button><button class="about-btn" title="Credits and build">About</button></div>
+    <div class="build-tag">${buildTag}</div>
     <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
   // key art: each faction's seat of power with its champion, drawn from the game's own sprites
@@ -219,6 +222,13 @@ function menu() {
   el.querySelector<HTMLButtonElement>('.mp-join')!.onclick = join;
   codeIn.onkeydown = (e) => e.key === 'Enter' && join();
   el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
+  // the codex and About keep the URL hash on what's open, so a link reopens them (#codex/units/crown/cavalry, #about)
+  const codex = (link = '') => void import('./ui/codex').then((m) => m.openCodex(m.parseCodexLink(link), { permalink: true, faction }));
+  const about = () => void import('./ui/about').then((m) => m.openAbout({ permalink: true }));
+  el.querySelector<HTMLButtonElement>('.codex-btn')!.onclick = () => codex();
+  el.querySelector<HTMLButtonElement>('.about-btn')!.onclick = about;
+  if (location.hash.startsWith('#codex')) codex(location.hash.slice(7));
+  else if (location.hash === '#about') about();
   el.querySelector<HTMLButtonElement>('.tutorial-btn')!.onclick = () => {
     // the guide teaches the village game, which the Thornwild don't play: they learn it as the Lionguard
     const f: Faction = faction === 'wild' ? 'crown' : faction;

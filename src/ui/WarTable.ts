@@ -1,3 +1,4 @@
+import { isSeat } from '../core/defs';
 /**
  * The war table: zoom out past 1× and the realm becomes an inked parchment map on the commander's
  * table. Armies are heraldic tokens (one shield per cluster, with its strength), buildings are seals,
@@ -235,7 +236,7 @@ export class WarTable {
         ctx.lineWidth = 1;
         ctx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
         ctx.strokeRect(s.x - r + 0.5, s.y - r + 0.5, r * 2 - 1, r * 2 - 1);
-        if (e.key === 'hall' || e.key === 'keep' || e.key === 'castle') this.crown(s.x, s.y - r - 2, r);
+        if (isSeat(e.key)) this.crown(s.x, s.y - r - 2, r);
         else if (e.key === 'mineworks') this.diamond(s.x, s.y, r * 0.5, '#f0c848', INK);
         else if (e.key === 'leywell') this.diamond(s.x, s.y, r * 0.5, '#c8a8ff', INK);
       }
