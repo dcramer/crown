@@ -309,8 +309,9 @@ const skullStaff: [Part, Part, Part] = [
 ];
 /** A miner's pick held upright, its curved head at face height. */
 export const pick: [Part, Part, Part] = [
-  P(2, 7, '.www.', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
-  P(1, 4, '...ww', '..dw.', '..d.w', '.d...', '.d...', 'd....'),
+  // the head a solid T standing over the worker's own (a thin hooked head at face height never read at 1:1)
+  P(2, 10, 'wwwww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 4, '..www', '..dww', '..d.w', '.d...', '.d...', 'd....'),
   P(0, 1, '......w', 'ddddddw', '......w'),
 ];
 /** Haul on the back: a gold sack or a bundle of logs. */
@@ -438,10 +439,13 @@ export const MAGUS: FigureSpec = {
 };
 
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
+// a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
+// sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
+const KEG = ['..f.f..', '...f...', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
-  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
-  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'uvvvu..', 'vvvvv..', 'uvvvu..', 'vvvvv..'),
-  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
+  down: P(3, 10, ...KEG),
+  side: P(8, 10, ...KEG),
+  up: P(3, 10, ...KEG),
 };
 export const SAPPER: FigureSpec = {
   build: 'stout',
@@ -507,6 +511,7 @@ export const DRUDGE: FigureSpec = {
 };
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
+const JAVELINS = ['w.w.w', 'w.w.w', 'd.d.d', 'd.d.d', 'd.d.d', 'tdtdt', 'd.d.d', 'd.d.d', 'd.d.d', 'd.d.d', '.d.d.'];
 export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
@@ -524,6 +529,9 @@ export const SPEARHURLER: FigureSpec = {
   arm: P(1, 4, 'ttt', 'fff', 'ooo', 'aaa', 'oo.'),
   handX: -5,
   weapon: spear,
+  // a bundle of javelins over the shoulder, points above his head, team-wrapped: the thrower's tell (with
+  // one spear held upright he read as a Drudge with a tool)
+  pack: { down: P(-3, 10, ...JAVELINS), side: P(7, 10, ...JAVELINS), up: P(7, 10, ...JAVELINS) },
 };
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
@@ -548,6 +556,7 @@ export const HEXER: FigureSpec = {
 };
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
+const BOMB = ['...ff..', '...fd..', '.wwwww.', 'wnnwwww', 'wnwwwww', 'uuuuuuu', 'wwwwwww', 'wwwwwww', '.wwwww.'];
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -573,7 +582,9 @@ export const BLASTKIN: FigureSpec = {
     P(3, 9, '..f....', '..f....', '...d...', '.wwwww.', 'wwwwwww', 'wnwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '...o...'),
     P(0, 3, '.wwwww...', 'wwwwwww..', 'wnwwwwwdf', 'wwwwwww..', '.wwwww...'),
   ],
-  pack: KEG_PACK,
+  // a great iron bomb on his back over his head, team-banded, the fuse sputtering: his own outline (with
+  // the Lionguard's keg he was their sapper in olive)
+  pack: { down: P(3, 10, ...BOMB), side: P(8, 10, ...BOMB), up: P(3, 10, ...BOMB) },
 };
 
 // ---------------------------------------------------------------------------

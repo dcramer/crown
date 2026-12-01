@@ -959,7 +959,8 @@ export class PixelTerrain {
         }
         this.put(px, py, c, false, false, raw);
         this.foot[(py - R.y0) * (R.x1 - R.x0) + (px - R.x0)] = cy;
-        if (crown) this.canopy[(py >> 1) * CS + (px >> 1)] = 255;
+        // (the crown's height over its own foot, +1, so the unit shader can tell a tree in front from one behind)
+        if (crown) this.canopy[(py >> 1) * CS + (px >> 1)] = Math.min(255, cy - py + 1);
         if (shade !== 1) {
           this.data[o] = Math.min(255, this.data[o] * shade);
           this.data[o + 1] = Math.min(255, this.data[o + 1] * shade);

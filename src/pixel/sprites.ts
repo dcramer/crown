@@ -356,11 +356,11 @@ const UNIT_LIFT = 1.08;
 
 /**
  * Canopy x-ray. The trees are baked into the terrain, so a unit among them is always drawn over the
- * crowns and reads as standing on the treetops. When a unit's feet are under canopy, the pixels whose
- * view ray lands on canopy are drawn as a 50% art-pixel checker, so it reads as walking under the
- * trees; a unit in front of a wood (feet in the open) draws whole. The mask comes from the terrain
- * painter (`terrain.canopyTex`: R8, 1 under a crown or trunk, UV = world xz / WORLD); until it is set,
- * nothing changes.
+ * crowns and reads as standing on the treetops. A unit pixel whose view ray lands on a crown drawn by a
+ * tree standing in front of the unit's feet is drawn as a 50% art-pixel checker, so it reads as walking
+ * behind and under the trees; trees behind it stay behind. The mask comes from the terrain painter
+ * (`terrain.canopyTex`: R8, 0 bare, else 1 + the crown pixel's height over its tree's foot; UV = world
+ * xz / WORLD); until it is set, nothing changes.
  */
 const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
 export function setCanopyTexture(t: THREE.Texture | null) {
@@ -411,7 +411,12 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
   {
     vec2 uvF = vFoot / ${WORLD.toFixed(1)};
     vec2 uvG = vGround / ${WORLD.toFixed(1)};
-    if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+    // the crown painted where this pixel's ray meets the ground belongs to a tree whose foot stands
+    // (texel - 1) terrain pixels below it: in front of the unit's feet, the tree hides the unit (feet-under-
+    // canopy alone missed every unit on a woodland path, and they stood on the treetops)
+    float cv = texture2D(uCanopy, uvG).r * 255.0;
+    float px = ${WORLD.toFixed(1)} / (2.0 * float(textureSize(uCanopy, 0).x));
+    if (uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
     // hit confirm: the whole silhouette in bone-white for a frame
     // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
     // panel for a frame, which read as a rendering fault at night)
@@ -423,7 +428,7 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
       // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
       float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
-      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.6 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
+      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.35 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
     }
     // after dusk the silhouette's top edge takes the team colour: by day the side reads from
     // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -567,7 +572,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   const muzzle = new THREE.Object3D();
   muzzle.position.set(0, (spec.ay * 0.55) / PPU, 0);
   root.add(muzzle);
-  let heading = 0;
+  let heading = 0,
+    turned = false;
   let walkT = 0;
   let deadT = 0;
   // parody, all view-side: a worker idle for a minute sits down (idle time counted here from the
@@ -598,7 +604,10 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
       if (flashLeft > 0) flashLeft--;
       heading = root.rotation.y;
       root.rotation.set(0, 0, 0);
-      const row = dirOf(heading);
+      // a unit that has never turned stands three-quarter on, not head-on (view only: the sim's heading
+      // is untouched): head-on, a rider was a tall figure on a stool and every role showed its flattest side
+      if (heading !== 0) turned = true;
+      const row = dirOf(turned ? heading : Math.PI / 4);
       let action = 'idle',
         f = 0;
       if (a.dead > 0 && lay.map.die) {
