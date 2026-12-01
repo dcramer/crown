@@ -36,6 +36,9 @@ import {
   SPELLS,
   UNIT_DESC,
   UNIT_NAMES,
+  ARMOUR_NAMES,
+  DAMAGE_NAMES,
+  againstText,
   unitDef,
   type UnitKey,
 } from '../core/defs';
@@ -186,8 +189,9 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
       variants.join('') +
       stats([
         ['Health', d.hp],
-        ['Armour', d.armor],
-        ['Damage', dmg],
+        ['Armour', `${d.armor}, ${ARMOUR_NAMES[d.armourClass]}`],
+        ['Damage', dmg && `${dmg}, ${DAMAGE_NAMES[d.damageKind]}`],
+        ['Counters', dmg && againstText(d.damageKind)],
         ['Hits', hits],
         ['Range', d.range > 1 ? `${d.range} tiles${d.minRange ? ` (not within ${d.minRange})` : ''}` : d.basic ? 'Melee' : undefined],
         ['Sight', `${d.sight} tiles`],
@@ -224,14 +228,15 @@ function buildingEntry(f: Faction | null, k: BuildingKey): Entry {
       rule(buildingDesc(k, owner), fl) +
       stats([
         ['Health', d.hp],
-        ['Armour', d.armor],
+        ['Armour', `${d.armor}, Fortified`],
         ['Size', `${d.size} × ${d.size}`],
         ['Cost', f && d.buildable ? costText(d.cost) : f && (d.cost.gold || d.cost.oil) ? `${costText(d.cost)} (upgrade)` : undefined],
         ['Builds in', f && (d.buildable || d.cost.gold) ? time(d.time) : undefined],
         ['Supply', d.food ? `+${d.food}` : undefined],
         ['Yields', yields || undefined],
         ['Crew', crew],
-        ['Weapon', w ? `${w.basic} + ${w.piercing} piercing, range ${w.range}, ${w.hitsAir ? 'hits air' : 'ground only'}` : undefined],
+        ['Weapon', w ? `${w.basic} + ${w.piercing} piercing, ${DAMAGE_NAMES[w.kind]}, range ${w.range}, ${w.hitsAir ? 'hits air' : 'ground only'}` : undefined],
+        ['Counters', w ? againstText(w.kind) : undefined],
         ['Requires', f ? reqs(f, d.requires) : undefined],
         ['Trains', f && d.trains?.length ? d.trains.filter((u) => !NAVY.has(u)).map((u) => link('units', f, u, UNIT_NAMES[f][u])).join(', ') : undefined],
         ['Researches', f && d.researches?.length ? d.researches.filter((r) => !/^(ship|hull)/.test(r)).map((r) => link('research', f, r, RESEARCH_NAMES[f][r])).join(', ') : undefined],

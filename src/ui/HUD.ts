@@ -5,7 +5,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, ARMOUR_NAMES, unitCounterLine, counterLine } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -271,7 +271,7 @@ export class HUD {
           title: `Train ${unitName(f, uk, p.researched)}`,
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
-          desc: UNIT_DESC[uk],
+          desc: `${UNIT_DESC[uk]} ${unitCounterLine(d)}`,
           enabled: missing.length === 0 && room < 5,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
           run: () => this.queue(b, 'unit', uk),
@@ -718,7 +718,7 @@ export class HUD {
       const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
         hi = s.basic + s.piercing;
       if (e.key !== 'critter') {
-        stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', 'Armour', s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
+        stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
@@ -756,10 +756,11 @@ export class HUD {
       }
       if (b.team !== NEUTRAL && b.built) {
         const w = b.def.weapon;
-        stats = `<div class="stats">${w ? stat('damage', 'Damage', `${Math.round((w.basic + w.piercing) / 2)}-${w.basic + w.piercing}`) : ''}${stat('armour', 'Armour', b.def.armor)}${w ? stat('range', 'Range', w.range) : ''}${stat('sight', 'Sight', b.def.sight)}${stat('size', 'Size', `${b.size}×${b.size}`)}${b.def.food ? stat('supply', 'Supply', `+${b.def.food}`) : ''}</div>`;
+        stats = `<div class="stats">${w ? stat('damage', 'Damage', `${Math.round((w.basic + w.piercing) / 2)}-${w.basic + w.piercing}`) : ''}${stat('armour', 'Armour (Fortified)', b.def.armor)}${w ? stat('range', 'Range', w.range) : ''}${stat('sight', 'Sight', b.def.sight)}${stat('size', 'Size', `${b.size}×${b.size}`)}${b.def.food ? stat('supply', 'Supply', `+${b.def.food}`) : ''}</div>`;
       }
     }
-    const blurb = e instanceof Unit ? UNIT_DESC[e.key] : buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '');
+    const w = e instanceof Building ? e.def.weapon : undefined;
+    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${UNIT_DESC[e.key]} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;

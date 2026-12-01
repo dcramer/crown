@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { objectSprite, objectFrame } from '../pixel/sprites';
 import { shotSprite } from '../fx/factionFx';
-import { rollDamage, SPELLS, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
+import { rollDamage, SPELLS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
+import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { rand } from './util';
@@ -26,7 +27,8 @@ interface Projectile {
   homing: boolean;
   attacker: Entity;
   team: number;
-  damage: () => number;
+  /** What it does to whoever it lands on (splash asks again for each foe caught). */
+  damage: (e: Entity) => number;
   splash: number;
   onImpact?: (p: THREE.Vector3) => void;
 }
@@ -77,8 +79,18 @@ export class Combat {
     };
   }
 
+  /**
+   * A weapon's blow: the classic armour roll, scaled by the counter web (docs/COUNTERS.md). Every
+   * unit's and tower's weapon comes through here; spells and a sapper's blast don't.
+   */
+  roll(a: Unit | Building, t: Entity, basic: number, piercing: number, pen = 0) {
+    const kind = a instanceof Unit ? a.def.damageKind : (a.def.weapon?.kind ?? 'pierce');
+    const cls = t instanceof Unit ? t.def.armourClass : 'fortified';
+    return rollDamage(basic, piercing, Math.max(0, this.game.armorOf(t) - pen), COUNTER[kind][cls]);
+  }
+
   /** Fire a weapon at a target entity. */
-  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: THREE.Vector3, damage: () => number, splash: number) {
+  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: THREE.Vector3, damage: (e: Entity) => number, splash: number) {
     const g = this.game;
     const vis = g.isVisible(attacker) || g.isVisible(target);
     if (kind === 'fire') {
@@ -87,7 +99,7 @@ export class Combat {
         g.fx.breath(from, tmp);
         g.sound.play('fire', attacker.pos);
       }
-      target.damage(damage(), attacker);
+      target.damage(damage(target), attacker);
       return;
     }
     const end = target.aimPoint(new THREE.Vector3(), srand);
@@ -100,7 +112,7 @@ export class Combat {
   }
 
   /** Siege attack-ground. */
-  launchGround(attacker: Entity, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
+  launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
     const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
     const dist = from.distanceTo(end);
     this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
@@ -116,7 +128,7 @@ export class Combat {
     const p: Projectile = { ...o, pos: o.start.clone(), t: 0, mesh, team: o.attacker.team };
     if (o.basic !== undefined) {
       const basic = o.basic;
-      p.onImpact = (pt) => this.splashDamage(pt, p.splash * TILE, p.team, (e) => rollDamage(basic, 0, this.game.armorOf(e)), p.attacker, null);
+      p.onImpact = (pt) => this.splashDamage(pt, p.splash * TILE, p.team, (e) => this.roll(p.attacker as Unit, e, basic, 0), p.attacker, null);
     }
     this.list.push(p);
   }
@@ -326,8 +338,8 @@ export class Combat {
       return;
     }
     const t = p.target;
-    if (t && !t.dead && (p.homing || t.distTo(p.pos.x, p.pos.z) < 1.6)) t.damage(p.damage(), p.attacker);
-    if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage() * 0.5), p.attacker, t);
+    if (t && !t.dead && (p.homing || t.distTo(p.pos.x, p.pos.z) < 1.6)) t.damage(p.damage(t), p.attacker);
+    if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage(e) * 0.5), p.attacker, t);
     if (!vis) return;
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
       g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);

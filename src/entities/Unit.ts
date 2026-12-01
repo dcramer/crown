@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, rollDamage, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
+import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
@@ -726,7 +726,7 @@ export class Unit extends Entity {
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
-      const dmg = rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen));
+      const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
@@ -737,7 +737,7 @@ export class Unit extends Entity {
     }
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
-    if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, Math.max(0, g.armorOf(t) - pen)), this.def.splash ?? 0);
+    if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
 
