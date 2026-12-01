@@ -8,7 +8,7 @@
  *   node tools/manyai.mjs --map hearth [--games 2] [--max 30] [--seed0 300] [--d normal] [--teams 0,0,1,1,...]
  *                         [--url http://localhost:5206]
  *
- * Peoples rotate by seat and by game, so a few games put every people on every seat. `--teams` gives the
+ * Peoples rotate by seat and by seed, so a few games put every people on every seat. `--teams` gives the
  * alliances in seat order; absent, every side stands alone. `--mirror` gives every team the same peoples on twin
  * seats (seat i and seat i + sides/teams), so a team's wins measure the map, not the peoples. Needs a dev server
  * (it imports the sources).
@@ -53,7 +53,7 @@ try {
         const host = document.createElement('div');
         host.style.cssText = 'position:absolute;width:320px;height:200px;left:-10000px';
         document.body.appendChild(host);
-        const peoples = Array.from({ length: sides }, (_, i) => ALL_FACTIONS[((i % per) + gi) % ALL_FACTIONS.length]);
+        const peoples = Array.from({ length: sides }, (_, i) => ALL_FACTIONS[((i % per) + seed) % ALL_FACTIONS.length]);
         const g = new Game(host, { faction: peoples[0], enemyFaction: peoples[1], sides: peoples, alliances: teams ?? undefined, ai: peoples.map(() => diff), difficulty: diff, spectate: true, headless: true, seed, map });
         const S = g.players.map(() => ({ idleW: 0, idleS: 0, n: 0, stuck: 0, fell: null }));
         const last = new Map();
