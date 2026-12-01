@@ -239,13 +239,13 @@ const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 's
  * colour, drawn only on empty pixels, so a melee reads as blows landing and not one still blob.
  */
 function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
-  if (view === 'up') return p;
   const q = p.clone();
   const cx = q.w / 2 + (view === 'side' ? 1 : 0),
     cy = q.h * 0.6,
     r = q.w * 0.36;
-  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs
-  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [2.0, 4.3];
+  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs;
+  // from behind: over the head (a blow struck up-screen showed nothing at all)
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : view === 'up' ? [-2.7, -0.6] : [2.0, 4.3];
   let k = 0;
   // two pixels thick (a 1px arc vanished in a crowd): a bone-white leading third fading back to steel
   for (const rr of [r, r - 1])

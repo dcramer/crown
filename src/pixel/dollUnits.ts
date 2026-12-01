@@ -90,7 +90,12 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
 
   // back-most first
   // seen from behind, the weapon is the front view's mirror image
-  if (view === 'up' && s.weapon) d.put(small ? trimShaft(s.weapon[0], 5) : s.weapon[0], handB.x, handB.y, m, 0, true);
+  // a blow struck up-screen: the weapon heaved up over the head, then brought down (drawn at rest it
+  // never moved; the swing frames' diagonals hid behind the back)
+  if (view === 'up' && s.weapon) {
+    const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
+    d.put(w0, handB.x, handB.y + (swing === 1 ? -4 : swing === 2 ? 1 : 0), m, 0, true);
+  }
   if (view === 'down' && load) d.put(load, cx + 3, torsoY - 2, m, 0.5);
   // the kite shield hangs on the far arm, peeking out behind the back
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
@@ -196,11 +201,13 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
-/** A halberd: spike and axe blade high on a long shaft, held upright at rest; a chop, then a thrust. */
+/** A halberd: spike and axe blade high on a long shaft, held upright at rest; raised, then chopped down. */
 const halberd: [Part, Part, Part] = [
   P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
   P(3, 5, '.......ww', '......www', '.....wwdw', '....d.ww.', '...d.....', '..d......', '.d.......', 'd........'),
-  P(5, 2, '..........ww.', '..........www', 'ddddddddddwww', '..........ww.'),
+  // the strike: a full-length chop forward and down at 45° (a level thrust hid half its shaft behind
+  // the body and read as a 6px stub)
+  P(3, 3, 'd..........', '.d.........', '..d........', '...d.......', '....d......', '.....d.....', '......d.ww.', '.......dwww', '........ww.', '.........w.'),
 ];
 export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
