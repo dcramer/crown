@@ -210,21 +210,24 @@ const ORNITHOPTER_SIDE = [
 // figure; all pale canvas, it was the Free Companies' balloon)
 // (round: a bag the same width from crown to band read as a barrel, a sausage in the field)
 // (lit from the upper left, its far gores in shadow: flat, it was an icon beside the shaded dolls)
+// a tusked bone skull painted on its front gore: brow, sockets, a nose cut and a row of teeth (a round
+// skull with no tusks read as a smiley; with none at all, the Skull Balloon was a striped vase)
 const BALLOON = [
   // a round hide bag with two great tusks lashed along its flanks (jutting off the band, they read as arms) (no skull painted on the
   // front: at play scale its sockets and jaw were a smiley face in the middle of the horde) (curving up, they read as
   // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kcTnnnnnnTck..', '.kncnkknnkkncnk.', '.kncTnnkknnTcnk.', '..knnknknknnnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kcTnnnnnnTck..', '.kncnkknnkkncnk.', '.kncTnnkknnTcnk.', '..knnknknknnnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
 // band round its middle, and a brass spyglass poking out of the basket
 // (mostly pale canvas, the darker cloths as patches: all mid grey and brown, it read as a boulder)
+// (clean vertical panels of canvas and hide: patched in blotches it read as a spotted mushroom)
 const SPYGLASS = [
-  ['.....kkkkkk.....', '...kkwCCwwhkk...', '..kwCCwwhhhhwk..', '.kwCCwwhhhhwwCk.', 'kwwCwwhhhhwwwCCk', 'kTTTTTTTTTTTTTTk', 'kwwCCwwwwCCwhhwk', '.kwCCwwwwCCwhhk.', '..kwwwCCwwwwwk..', '...kkwwCCwwkk...', '.....kwwwwwk....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkwhwwhwkk...', '..khwwhwwhwwhk..', '.kwhwwhwwhwwhwk.', 'kwwhwwhwwhwwhwwk', 'kTTTTTTTTTTTTTTk', 'kwwhwwhwwhwwhwwk', '.kwhwwhwwhwwhwk.', '..khwwhwwhwwhk..', '...kkwhwwhwkk...', '.....khwwhwk....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbkyyk', '...kbBbbbbBbk...', '....kkkkkkkk....'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
@@ -267,7 +270,7 @@ const bar = (r: string, i: number) => r.split('').map((c, x) => (c === 'b' && (x
 const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replace(/[yon]/g, 'b'), i) : i === 7 || i === 8 ? bar(r.replace(/w/g, 'b'), i) : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
 const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
-function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false): MWFrames {
+function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false, diagFront = false): MWFrames {
   // (a pixel of margin all round: the grids run edge to edge, and the edge sealing then doubled their ink
   // outline into black tabs beside and over the balloons)
   const mk = (r: string[], dy = 0, flip = false, tilt = 0) => {
@@ -284,7 +287,10 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
     // (a balloon looks alike from every side: squashed and sheared on the diagonals, where units stand
     // until they first turn, it was a barrel leaning over)
     const tilt = round ? 0 : dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    const [a, b, mid] = side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
+    // (the crow and the ornithopter show their spread wings on the diagonals, head-on or from behind: their
+    // profiles at a slant read as a pillow and as wreckage in blind tests)
+    const diag = dir % 2 === 1;
+    const [a, b, mid] = diagFront && diag ? (dir > 2 && dir < 6 && back ? pair(back) : pair(rows)) : side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
     const c = mid ?? a;
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
     // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
@@ -696,7 +702,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the ornithopter a step larger: at the scouts' 4/3 a flying machine was a wedge smaller than a footman)
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS), grid === ORNITHOPTER ? 1.6 : 4 / 3);
+    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS, grid === CROW || grid === ORNITHOPTER), grid === ORNITHOPTER ? 1.6 : 4 / 3);
   }
   const d = mwDesc(f, k);
   if (!d) return null;

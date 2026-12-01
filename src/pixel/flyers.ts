@@ -29,7 +29,8 @@ type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; be
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
+  // (the wings a step lighter: dark, the Skyhawk sank into the woods it flies over)
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x4a4436, 0x6a6250, 0x8a8068, 0xaaa084], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
   // the Ember Drake's membranes rust-brown over a belly glowing amber like banked coals (all hide-brown, it
   // was a brown smear over the pines; any redder and the team-0 swap turns it cyan as team paint)
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2e1c14, 0x4e2c1c, 0x6e4c2c, 0x8e6438], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xb07a34, 0xd89a44], style: 'leather' },

@@ -708,7 +708,8 @@ const WOOD_MATS: Mats = {
   // (a step lighter, near the map's own broadleaf crowns: darker, the Woken Oak's canopy was a black hole)
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
-  g: [0x4e4e4a, 0x6a6a64, 0x86867e, 0xa4a49a], // stone
+  // (a lighter stone: mid-grey on bark, the boulder that names the Stoneroot was lost and it read as a crate)
+  g: [0x6a6a64, 0x86867e, 0xa4a49a, 0xbebeb4], // stone
   t: R.team,
 };
 
@@ -744,12 +745,14 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
+  // stones gripped in the roots at its feet
+  for (const x of [cx - 6, cx + 5]) g.ellipse(x, 25 + bob, 1.8, 1.4, 'g');
   if (view === 'side') {
     // in profile, the branch arm and its boulder: resting at the side, raised high, then flung forward
     const arm =
       swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
     g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
-    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 4, 3.4, 'g');
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
@@ -760,7 +763,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     // the back was the front with its eyes taken out)
     const bx = view === 'up' ? 2 : 0;
     for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach + bx, hand + bob, 'r', 2.6, 2);
-    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 4, 3, 'g');
+    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 5, 3.6, 'g');
     if (view === 'up') g.line(cx - 7, 11 + bob, cx + 7, 11 + bob, 'm', 2, 1);
   }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);
