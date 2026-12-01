@@ -3097,3 +3097,111 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   text-align: center;
   color: var(--gold-hi);
 }
+
+/* ==== group panel (fx-hud) ===================================================== */
+/* a group fills the bar like WC3's: its chips on the left (one row of full chips while they fit,
+   else two rows of small ones), the group well on the right in three columns: pooled health and
+   aether, what it is made of, and its blows a round and average armour */
+.multi-wrap {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  column-gap: 16px;
+}
+.multi-main {
+  min-width: 0;
+  overflow: hidden;
+}
+.multi-head {
+  margin-bottom: 4px;
+}
+.multi.compact {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 6px;
+}
+.multi.compact .chip {
+  width: 40px;
+  padding: 2px 2px 3px;
+}
+.multi.compact .chip > img {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+}
+.chip .chip-mana {
+  height: 3px;
+  margin: 2px 2px 0;
+}
+.chip .chip-mana i {
+  background: #3a6ad8;
+}
+.group-sum {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(0, max-content) max-content;
+  align-items: center;
+  gap: 0 14px;
+  padding: 8px 12px;
+  overflow: hidden;
+  background: rgba(10, 7, 4, 0.45);
+}
+.group-sum::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+  image-rendering: pixelated;
+}
+.gs-bars small {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.gs-bars .bar {
+  height: 8px;
+  margin: 0 2px 8px;
+}
+.group-sum > .stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gs-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--dim);
+}
+.gs-kinds span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gs-kinds img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.gs-kinds b {
+  color: var(--text);
+}
+.gs-kinds .more {
+  height: 18px;
+  line-height: 18px;
+  font-size: 14px;
+}
