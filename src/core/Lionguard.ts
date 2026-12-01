@@ -10,14 +10,14 @@ import type { Building } from '../entities/Building';
 import { NEUTRAL, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 
-/** Sun's Watch: in full day the Lionguard's line and knights stand a little harder. */
+/** Sun's Watch: in full day the Lionguard's line stands a little harder. */
 export function sunsWatch(u: Unit) {
-  return u.faction === 'crown' && (u.key === 'melee' || u.key === 'cavalry') && u.team !== NEUTRAL && u.game.phase === 'day' ? 1 : 0;
+  return u.faction === 'crown' && u.key === 'melee' && u.team !== NEUTRAL && u.game.phase === 'day' ? 1 : 0;
 }
 
-/** Lanterns: at night they keep 85% of their sight, where everyone else keeps 60%. */
+/** Lanterns: at night they keep 75% of their sight, where everyone else keeps 60%. */
 export function lanternSightMul(g: Game) {
-  return 0.85 + 0.15 * g.weather.light;
+  return 0.75 + 0.25 * g.weather.light;
 }
 
 /** Tiles around a lantern-bearer that every foe sees after dark. */
