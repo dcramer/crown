@@ -101,7 +101,7 @@ const frames = (page, n = 10) =>
 
 await check('menu', '/', async (page) => {
   await page.waitForSelector('.title .start');
-  await page.waitForSelector('.fe-army canvas', { state: 'attached' });
+  await page.waitForSelector('.fe-map canvas', { state: 'attached' });
   await frames(page);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;

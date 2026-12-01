@@ -192,7 +192,7 @@ a mother or a forest.
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **A chartered society of monster-hunters.** Organised hunters with ranks, contracts and politics: ours are lairbreakers under Orm's charter, audited by his tallymen.
 - **Monster cores and loot that make you stronger.** Bounty paid on **heartstones**; **pennyweight** essences from lair-runts; relics from the bottom of a lair's **fold**.

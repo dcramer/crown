@@ -4,7 +4,7 @@
  * first to arrive hosts.
  */
 import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
-import { TEAM_BASE, type LobbyState, type NetSession } from '../net/session';
+import { MAX_OBSERVERS, TEAM_BASE, type LobbyState, type NetSession } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
 import { TEAM_CSS } from '../pixel/palette';
 import { mapFor } from '../world/maps';
@@ -94,6 +94,8 @@ export class Lobby {
       <div class="invite"><input readonly value="${link}"/><button data-a="copy">Copy Link</button></div>
       <label class="name">Your name <input data-a="name" maxlength="24" value="${esc(mine?.name ?? playerName())}"/></label>
       <div class="seats">${seats}</div>
+      <p class="watchers">${s.observers.length ? `Watching (${s.observers.length} of ${MAX_OBSERVERS}): ${esc(s.observers.map((o) => (o.peer === s.self ? `${o.name} (you)` : o.name)).join(', '))}` : `No one watching yet (up to ${MAX_OBSERVERS} may)`}
+        <button data-a="watch">${s.watching ? 'Take a seat' : 'Watch instead'}</button></p>
       <p class="map-line">${(() => {
         const m = mapFor(Math.max(2, s.seats.length));
         return `${m.name} (${m.min === m.max ? `${m.min} players` : `${m.min} to ${m.max} players`}): ${m.blurb} Its veins, villages and lairs are drawn anew each battle.`;
@@ -101,9 +103,10 @@ export class Lobby {
       <div class="row">${
         s.isHost
           ? `<button data-a="start" class="primary" ${ready ? '' : 'disabled'}>${ready ? 'Start the Battle' : esc(s.ready as string)}</button>`
-          : `<button disabled>${mine ? 'The host will start the battle' : 'Joining…'}</button>`
+          : `<button disabled>${mine || s.watching ? 'The host will start the battle' : 'Joining…'}</button>`
       }<button data-a="leave">Leave</button></div></div>`;
     this.el.querySelector<HTMLButtonElement>('[data-a=copy]')!.onclick = () => void navigator.clipboard?.writeText(link);
+    this.el.querySelector<HTMLButtonElement>('[data-a=watch]')!.onclick = () => this.session.watch(!s.watching);
     this.el.querySelector<HTMLButtonElement>('[data-a=leave]')!.onclick = () => this.leave();
     this.el.querySelector<HTMLButtonElement>('[data-a=start]')?.addEventListener('click', () => this.session.start());
     this.el.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => this.session.pick(b.dataset.f as Faction)));

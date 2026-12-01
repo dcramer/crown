@@ -19,13 +19,17 @@ mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 // four seats in two teams: you and a computer, against a computer and a friend's open seat
-const FOUR = JSON.stringify([
-  { who: 'you', f: 'crown', team: 1 },
-  { who: 'hard', f: 'horn', team: 2 },
-  { who: 'normal', f: 'wild', team: 1 },
-  { who: 'open', f: 'any', team: 2 },
-  ...Array.from({ length: 4 }, () => ({ who: 'closed', f: 'any', team: 0 })),
-]);
+const FOUR = JSON.stringify({
+  map: 'ring',
+  n: 4,
+  seats: [
+    { who: 'you', f: 'crown', team: 1 },
+    { who: 'hard', f: 'horn', team: 2 },
+    { who: 'normal', f: 'wild', team: 1 },
+    { who: 'open', f: 'any', team: 2 },
+    ...Array.from({ length: 4 }, () => ({ who: 'normal', f: 'any', team: 0 })),
+  ],
+});
 for (const [w, h] of [[1920, 1080], [1280, 720]]) {
   const p = await browser.newPage({ viewport: { width: w, height: h } });
   p.on('pageerror', (e) => console.log('pageerror', e.message));
