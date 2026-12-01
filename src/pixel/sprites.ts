@@ -320,8 +320,9 @@ function unitShadow(w: number, team: number) {
     unitShadowTexs.set(team, tex);
   }
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
-  // after dusk the ring goes opaque and its bright band takes the side's night colour, the same as the
-  // rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's
+  // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
+  // (fully over, at 70%, it glowed neon while the graded bodies went grey)
+  // (originally: the same as the rim's (at 70% over dark ground the red ring sank; brightened, the pale blue band crossed the grade's
   // highlight line and dithered to a beige checker)
   const tn = teamNight(team);
   mat.onBeforeCompile = (sh) => {
@@ -334,8 +335,8 @@ function unitShadow(w: number, team: number) {
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
   if (uTeamOn > 0.5 && (diffuseColor.g < diffuseColor.r + 0.02 || diffuseColor.b > diffuseColor.g + 0.02)) {
-    if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW * 0.7);
-    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.7), uNightW);
+    if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW * 0.35);
+    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.82), uNightW);
   }`,
       );
   };
@@ -413,7 +414,7 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
     if (uDead == 0.0) {
       float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.4 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl))) + 0.03 * uNightW, vec3(1.0));
+      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.6 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl))) + 0.04 * uNightW, vec3(1.0));
     }
     // after dusk the silhouette's top edge takes the team colour: by day the side reads from
     // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -432,7 +433,9 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       // (the top edge only: round the whole figure it was a sticker, and on the left too a packed army
       // became a mesh of team-coloured lines with no unit picked out)
       bool edge = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
-      if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, smoothstep(0.0, 0.5, uNightW));
+      // (a tinted dark line, not the full colour: full, every figure wore a neon cap and the rims and rings
+      // were all a night battle showed)
+      if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
     }
     // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
     // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
