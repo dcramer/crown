@@ -375,11 +375,12 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
-  // the Wellwrought (wellUnits.ts): the golem recut from the troll; their engines and fliers recast in stone and bronze
+  // the Wellwrought (wellUnits.ts): the golem recut from the troll; their engine and scout recast in stone and
+  // bronze (the Kite Engine is drawn in flyers.ts)
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
-  if (f === 'well' && (k === 'siege' || k === 'air' || k === 'scout')) {
+  if (f === 'well' && (k === 'siege' || k === 'scout')) {
     const m = mwUnitFrames('crown', k, team)!;
-    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team))) };
+    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team, k === 'siege'))) };
   }
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);

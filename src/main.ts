@@ -210,6 +210,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
         preset = undefined;
         session.pick(p.me);
         p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
+        // the layout the home screen showed is the one the room plays
+        if (p.layout) session.setLayout(p.layout);
         return;
       }
       render(s);
