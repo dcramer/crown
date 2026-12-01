@@ -23,25 +23,27 @@ On main at 22c027d: the reach fix, Intel, and the Free Companies and Rimebound t
 | **Rimebound** | | | | 10–13, 1 | 11–13 |
 | **Wellwrought** | | | | | 10–14 |
 
-**With Old Rowan** (c7497cd, the Thornwild's ultimate), 48 games, seeds 100–123 and 200–223:
-- **My runs:**
-  - Thornwild–Rimebound 16–29 (3 timeouts)
-  - Thornwild–Wellwrought 27–16 (5)
-  - Thornwild–Free Companies 21–24 (3)
-- **The asymmetry session's runs:**
-  - Lionguard–Thornwild 20–27
-  - Tuskborn–Thornwild 22–25
+**With Old Rowan** (c7497cd, the Thornwild's ultimate), 48 games, seeds 100–123 and 200–223.
+
+My runs, with the Rowan-stall fix below:
+- Thornwild–Rimebound 17–30 (1 timeout)
+- Thornwild–Wellwrought 31–17 (0)
+- Thornwild–Free Companies 22–25 (1)
+
+The asymmetry session's runs:
+- Lionguard–Thornwild 20–27
+- Tuskborn–Thornwild 22–25
 
 Every pairing is within about 15–9 of 24, or its 48-game equivalent. The two closest to the line are both Thornwild pairs, and both sit inside the noise:
 - **Thornwild–Rimebound:** 36% Thornwild on 48 games.
-- **Thornwild–Wellwrought:** 63% Thornwild.
+- **Thornwild–Wellwrought:** 65% Thornwild.
 
 Mean game length is 33–39 minutes. In 38–71% of each pairing's games the game finishes inside 20–35 minutes.
 
 ## Open
 
 - **Thornwild–Rimebound** has leaned toward the Rimebound in every run; worth a look if it stays there.
-- **Long Thornwild games with Rowan.** With Old Rowan, 6–8 of 48 Thornwild games against the Wellwrought and the Free Companies run past 50 minutes, against 1–2 before.
+- **Long Thornwild wars.** 3–7 of 48 Thornwild games still run past 50 minutes, but they now end; timeouts are 0–1 in 48 (see below).
 - **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
 
 ## What moved, and why (2026-12-01)
@@ -63,6 +65,16 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
    - bounty 12% (was 18%).
 3. **The Rimebound:** Frostbitten 70 hp (was 85; they're Mail since the counter web), wave bar 0.7 (was 0.65).
 4. **Old Rowan** brought Thornwild–Free Companies from 5–19 to 21–24 over 48.
+5. **Rowan stalls** (48 games each, Thornwild against the Wellwrought and the Free Companies).
+
+   | | Timeouts | Past 50 min |
+   |---|---|---|
+   | Old Rowan, unfixed | 5 and 3 | 8 and 6 |
+   | Recall fix only | 4 and 1 | 11 and 3 |
+   | **Both fixes** | **0 and 1** | **7 and 3** |
+
+   - **Recall:** Rowan's recall pulled the Thornwild's own attack wave home mid-strike. It now spares units out on a wave, and needs 6 seen foes near him.
+   - **Yield:** the Thornwild's victims never yielded, for two reasons. They couldn't see the army beating them (it hides in the woods and in Rowan's glade). And the Wellwrought always had gold for a hall (they bank 20–60k), though they never rebuilt one. Now, 90 seconds after its seat falls, a side yields whatever it sees, and gold counts as hope only while a new seat is actually rising.
 
 ## AI changes that shift every pairing
 

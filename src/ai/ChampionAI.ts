@@ -158,7 +158,8 @@ export class RowanPlan {
     private intel: Intel,
   ) {}
 
-  act() {
+  /** `busy`: units out on a wave (AI.ts's attackers), which a recall must never pull home. */
+  act(busy: (u: Unit) => boolean = () => false) {
     const p = this.player,
       g = this.game;
     const rowan = p.units.find((u) => !u.dead && u.key === 'rowan');
@@ -167,8 +168,9 @@ export class RowanPlan {
         p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('rowan') && b.queue.length === 0)?.enqueue('unit', 'rowan');
     } else if (rowan.mana >= g.manaCost(SPELLS.recall.mana) && rowan.order.type !== 'cast') {
       // facing foes it has seen, Rowan gathers a band that is far off
-      const foes = g.foes(rowan.team).some((t) => this.intel.armyOf(t).some((e) => !e.dead && e.distTo(rowan.pos.x, rowan.pos.z) <= 10 * TILE));
-      const far = p.units.filter((u) => !u.dead && u.woods && !u.isWorker && u.distTo(rowan.pos.x, rowan.pos.z) > 20 * TILE);
+      // (a real threat only, and never a band out on a wave: recalling the attack home mid-strike stalled games)
+      const foes = g.foes(rowan.team).reduce((n: number, t) => n + this.intel.armyOf(t).filter((e) => !e.dead && e.distTo(rowan.pos.x, rowan.pos.z) <= 10 * TILE).length, 0) >= 6;
+      const far = p.units.filter((u) => !u.dead && u.woods && !u.isWorker && !busy(u) && u.distTo(rowan.pos.x, rowan.pos.z) > 20 * TILE);
       if (foes && far.length >= 6) {
         const x = far.reduce((s, u) => s + u.pos.x, 0) / far.length,
           z = far.reduce((s, u) => s + u.pos.z, 0) / far.length;

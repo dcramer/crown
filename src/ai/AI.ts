@@ -668,7 +668,7 @@ export class AI {
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
     // asymmetry: the Lionguard's and the Tuskborn's champions, the Thornwild's Old Rowan
-    this.rowan?.act();
+    this.rowan?.act((u) => this.attackers.has(u));
     if (this.champion) {
       this.champion.raise();
       this.champion.herald();
@@ -899,7 +899,14 @@ export class AI {
     const soldiers = (pl: Player) => pl.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter').length;
     const mine = soldiers(p);
     const theirs = this.foesAll().reduce((n, f) => n + this.intel.armyOf(f.team).length, 0);
-    if (mine >= 6 || theirs < 20 || theirs < mine * 4 || p.canAfford(buildingDef(p.faction, 'hall').cost)) return false;
+    // a seat long gone with no army and no gold to rebuild is beaten even by a foe it can't see (the
+    // Thornwild hide in the woods and in Old Rowan's glade: their victims never saw them coming)
+    const blind = g.time - this.seatGoneAt >= 90;
+    // gold for a hall is hope only with a worker left to raise it, and, once a while has passed, only if a
+    // new seat is actually going up (a side banking gold it can't spend never yielded, and dragged on)
+    const rising = p.buildings.some((b) => !b.dead && !b.built && isSeat(b.key));
+    const canRebuild = (rising || !blind) && p.canAfford(buildingDef(p.faction, 'hall').cost) && p.units.some((u) => !u.dead && u.isWorker);
+    if (mine >= 6 || (!blind && (theirs < 20 || theirs < mine * 4)) || canRebuild) return false;
     g.surrender(p.team);
     for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');
     return true;
