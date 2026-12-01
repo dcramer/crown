@@ -298,7 +298,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   hexbolt: 'A bolt of dark magic that withers its target.',
   bloodrage: 'Doubles an ally’s damage and speeds it for a time.',
   plague: 'A cloud of stinging flies that wounds all within it.',
-  heal: 'Restores 40 health to a wounded ally.',
+  heal: 'Restores 40 health to an ally and 25 to up to four wounded allies beside it.',
   runes: 'Lays hidden runes that explode beneath enemies.',
 };
 
