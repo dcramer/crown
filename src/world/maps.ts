@@ -150,7 +150,7 @@ export const MAPS: readonly MapInfo[] = [
   {
     id: 'hearth',
     name: 'The Hearthmouth',
-    blurb: 'Eight for themselves, eight valleys round a pit of the Deep Hearth: the middle is rich, and at nightfall it spills on the weakest.',
+    blurb: 'Eight for themselves, eight valleys round a pit of the Deep Hearth: the middle is rich, and its pit raids the strongest, then late in the war hunts the weakest.',
     min: 8,
     max: 8,
     theme: 'volcanic',
