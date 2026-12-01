@@ -3,6 +3,7 @@ import { buildingDef, unitDef, RESEARCH, UNITS, type BuildingDef, type BuildingK
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
+import { veinStage, type Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
 import { patchFog } from '../render/FogView';
@@ -64,6 +65,9 @@ export class Building extends Entity {
   queue: QueueItem[] = [];
   rally: THREE.Vector3 | null = null;
   gold = 0;
+  /** View only: the gold a vein first showed, and the stage drawn for what is left (updateVeinLook). */
+  private veinStart = 0;
+  private veinLook: Stage = 'built';
   inside = 0;
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
@@ -526,6 +530,7 @@ export class Building extends Entity {
       }
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
+      if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
@@ -537,6 +542,20 @@ export class Building extends Entity {
       }
     }
     if (!this.game.opts.headless) this.model.animate(dt, this.anim);
+  }
+
+  /**
+   * A vein's look follows what is left in it (view only: reads gold, changes nothing the sim sees).
+   * The first gold seen is the vein's start (gold is set just after the building spawns, so not in
+   * the constructor); a works runs thin at a quarter of it, and a mine left with none is spent.
+   */
+  private updateVeinLook() {
+    if (this.gold > 0 && this.veinStart === 0) this.veinStart = this.gold;
+    if (this.key === 'mineworks' && this.veinStart === 0) return;
+    const st = this.key === 'goldmine' ? (this.gold <= 0 ? 'spent' : 'built') : veinStage(this.gold, this.veinStart);
+    if (st === this.veinLook) return;
+    this.veinLook = st;
+    this.sprite.setStage(st);
   }
 
   /** Broken timbers and stones pile up as the building takes damage. */
