@@ -36,33 +36,34 @@ Multipliers on a weapon's damage, after armour points are taken off:
 
 | | Light | Mail | Plate | Fortified |
 |---|---|---|---|---|
-| **Blade** | **1.15** | 0.9 | 1 | 1 |
-| **Pierce** | **1.15** | **1.1** | 0.7 | 0.6 |
+| **Blade** | **1.15** | 1 | 1 | 1 |
+| **Pierce** | **1.15** | 1 | 0.7 | 0.6 |
 | **Siege** | 0.85 | 1 | **1.15** | **1.4** |
 | **Ley** | 1 | 1 | **1.35** | 0.75 |
 
 The numbers are gentle on purpose: until the AI scouts and trains counters (its owner is wiring
 `counterValue` in), a harsh table only rewards whichever people's default mix happens to fit it. A
-first cut at ±50% swung Lionguard–Tuskborn from 10–14 to 3–21. Sharpen it once the AI answers.
+first cut at ±50% swung Lionguard–Tuskborn from 10–14 to 3–21, and a Pierce bonus against Mail
+still handed the Tuskborn spears the Lionguard line (5–19). Sharpen it once the AI answers.
 
-Read it by row: Blade runs down the light troops; Pierce shreds anything not in plate; Siege
-breaks buildings and heavy, slow things; Ley burns through plate. Read it by column: Light dies to
-blades and arrows; Mail turns blades but not arrows; Plate shrugs off arrows but not magic or
-siege; Fortified falls only to siege.
+Read it by row: Blade and Pierce run down the light troops, and Pierce glances off plate and
+stone; Siege breaks buildings and heavy, slow things; Ley burns through plate. Read it by column:
+Light dies to blades and arrows; Mail is the even class, the line that nothing bites extra; Plate
+shrugs off arrows but not magic or siege; Fortified falls fastest to siege.
 
 ## The loop
 
 | Role | Wears / strikes | Beats | Hard counter | Soft counter |
 |---|---|---|---|---|
-| Infantry | Mail / Blade | Cavalry (takes 0.9 from them, deals 1), siege engines, casters | Archers (Pierce ×1.1) | Siege splash |
-| Archers | Light / Pierce | Infantry, fliers, casters, light raiders | Cavalry (Blade ×1.15, takes Pierce ×0.7) | Other archers, Outriders |
-| Cavalry | Plate / Blade | Archers, casters, siege engines | Casters (Ley ×1.35) | Infantry, siege (×1.15) |
+| Infantry | Mail / Blade | Archers, casters, siege engines (Blade ×1.15) | Massed archers that kite it (even trade at range) | Siege splash, casters' area spells |
+| Archers | Light / Pierce | Fliers, casters, light raiders | Cavalry (Blade ×1.15, takes Pierce ×0.7) | Infantry that closes, Outriders |
+| Cavalry | Plate / Blade | Archers, casters, siege engines | Casters (Ley ×1.35) | Siege (×1.15), and infantry, which it can't out-trade |
 | Casters | Light / Ley | Cavalry, champions, plate heavies | Cavalry raids (Blade ×1.15) | Archers |
 | Siege | Light / Siege | Buildings, clumped heavies | Cavalry (Blade ×1.15) | Archers |
 | Fliers | Light / Ley | Plate | Archers and arrow towers | Casters |
 
-So an all-cavalry army loses to casters behind infantry, an all-archer army to cavalry, an
-all-infantry army to archers, and a plate army to casters, and none of them takes a town without
+So an all-cavalry army loses to casters behind infantry, an all-archer army to cavalry, a
+plate army to casters, and an army of light troops to anything with a blade, and none of them takes a town without
 siege.
 
 ## Who sits where

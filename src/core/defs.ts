@@ -147,8 +147,8 @@ export const ARMOUR_NAMES: Record<ArmourClass, string> = { light: 'Light', mail:
 export const DAMAGE_NAMES: Record<DamageKind, string> = { blade: 'Blade', pierce: 'Pierce', siege: 'Siege', ley: 'Ley' };
 /** Damage multiplier by kind, then by the target's armour class. */
 export const COUNTER: Record<DamageKind, Record<ArmourClass, number>> = {
-  blade: { light: 1.15, mail: 0.9, plate: 1, fortified: 1 },
-  pierce: { light: 1.15, mail: 1.1, plate: 0.7, fortified: 0.6 },
+  blade: { light: 1.15, mail: 1, plate: 1, fortified: 1 },
+  pierce: { light: 1.15, mail: 1, plate: 0.7, fortified: 0.6 },
   siege: { light: 0.85, mail: 1, plate: 1.15, fortified: 1.4 },
   ley: { light: 1, mail: 1, plate: 1.35, fortified: 0.75 },
 };
