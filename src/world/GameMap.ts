@@ -1,7 +1,6 @@
 import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
-import { generateVale } from './mapgen';
-import { generateRealm } from './realm';
+import { mapFor } from './maps';
 import { dhypot } from '../core/dmath';
 
 export const N = 256;
@@ -82,7 +81,7 @@ export class GameMap {
   readonly shore = new Float32Array(N * N);
 
   /**
-   * `seed` shapes the terrain; `sides`: two play the Vale, three to eight the Crowned Ring (realm.ts); `layout`
+   * `seed` shapes the terrain; `sides` picks the map (maps.ts: two play the Vale, three to eight the Ring); `layout`
    * places the expansions (veins, villages, ley stones, lairs) from a seed of their own, 0 being the classic map.
    */
   constructor(seed = 7, sides = 2, layout = 0) {
@@ -141,8 +140,7 @@ export class GameMap {
   }
 
   private generate(seed: number, sides: number, layout: number) {
-    if (sides > 2) generateRealm(this, seed, sides, layout);
-    else generateVale(this, seed, layout);
+    mapFor(sides).generate(this, seed, sides, layout);
     const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
       nB = createNoise2D(rng),
