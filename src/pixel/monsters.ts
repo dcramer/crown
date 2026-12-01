@@ -515,13 +515,19 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   g.rect(cx - 4, 5 + bob, 8, 7, 'k');
   g.set(cx - 4, 5 + bob, 's');
   g.set(cx + 3, 5 + bob, 's');
-  g.rect(cx - 3, 5 + bob, 6, 1, 'w');
-  const bx = cx + swing;
-  // (the bell in lit gilt bronze, not dark bronze: in brown it read as a figure standing in a window)
-  g.rect(bx - 1, 6 + bob, 2, 1, 'g');
-  g.rect(bx - 2, 7 + bob, 4, 3, 'g');
-  g.rect(bx - 3, 10 + bob, 6, 1, 'g');
-  g.set(bx - swing, 11 + bob, 'b');
+  if (back) {
+    // from behind, timber louvres close the arch and the bell is hidden (the same open belfry front and
+    // back, the tower never turned)
+    for (let y = 6; y < 12; y += 2) g.rect(cx - 3, y + bob, 6, 1, 'w');
+  } else {
+    g.rect(cx - 3, 5 + bob, 6, 1, 'w');
+    const bx = cx + swing;
+    // (the bell in lit gilt bronze, not dark bronze: in brown it read as a figure standing in a window)
+    g.rect(bx - 1, 6 + bob, 2, 1, 'g');
+    g.rect(bx - 2, 7 + bob, 4, 3, 'g');
+    g.rect(bx - 3, 10 + bob, 6, 1, 'g');
+    g.set(bx - swing, 11 + bob, 'b');
+  }
   for (let y = 0; y < 4; y++) g.rect(cx - 1 - y * 2, y + bob, 2 + y * 4, 1, 'S');
   g.set(cx, -1 + bob, 's');
   // shoulders (their banners go on after the arms, or the arms hid them)
@@ -751,10 +757,10 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   // the ember eyes after shading: in profile they sit on the shaded right flank, and the volume ramp
   // put them out (the face showed only on the mirrored, west-facing frames)
   if (face)
-    // (two by two: single pixels fell out in the shrink to three-quarters on some facings)
+    // (narrow ember slits deep in the knots: round yellow eyes tipped into cartoon)
     for (const x of view === 'side' ? [fx - 2, fx + 2] : [fx - 3, fx + 2]) {
-      out.rect(x, 14 + bob, 2, 2, WOOD_MATS.e[2]);
-      out.set(x, 14 + bob, WOOD_MATS.e[3]);
+      out.rect(x, 15 + bob, 2, 1, WOOD_MATS.e[1]);
+      out.set(x, 15 + bob, WOOD_MATS.e[2]);
     }
   return out;
 }
