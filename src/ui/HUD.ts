@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { confirmDialog, openSettings } from './dialogs';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type ResearchKey, type Team, type UnitKey, type SpellKey } from '../core/defs';
@@ -824,6 +825,7 @@ export class HUD {
       <button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
+      <button data-a="settings">Settings</button>
       <button data-a="help">How to Play</button>
       </div>
       <div class="menu-group danger-group">
@@ -853,11 +855,14 @@ export class HUD {
           case 'help':
             this.helpEl.classList.remove('hidden');
             break;
+          case 'settings':
+            openSettings();
+            break;
           case 'restart':
-            location.reload();
+            confirmDialog('Restart the battle?', 'Restart', () => location.reload());
             break;
           case 'quit':
-            location.href = location.pathname;
+            confirmDialog('Leave the battle for the main menu?', 'Quit', () => (location.href = location.pathname));
             break;
         }
       };

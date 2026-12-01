@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { onSettings, settings } from '../core/settings';
 
 export type SoundName =
   | 'clang'
@@ -30,7 +31,12 @@ export type SoundName =
   | 'horn'
   | 'coin'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'uiHover'
+  | 'uiSelect'
+  | 'uiBack'
+  | 'parchment'
+  | 'bird';
 
 /** Procedural WebAudio effects plus a generative medieval score. */
 export class Sound {
@@ -107,7 +113,22 @@ export class Sound {
     wind.connect(wf).connect(wg).connect(this.master);
     wind.start();
     this.nextBeat = ctx.currentTime + 0.5;
-    setInterval(() => this.scheduleMusic(), 120);
+    setInterval(() => {
+      this.scheduleMusic();
+      // the odd bird in the woods, now and then
+      if (Math.random() < 0.012) this.play('bird');
+    }, 120);
+    this.applySettings();
+    onSettings(() => this.applySettings());
+  }
+
+  /** Bus levels from the player's settings (and the mute / music toggles). */
+  applySettings() {
+    if (!this.ctx) return;
+    this.master.gain.value = this.muted ? 0 : 0.75 * settings.master;
+    this.sfx.gain.value = settings.sfx;
+    this.voiceBus.gain.value = 1.1 * settings.voices;
+    this.musicBus.gain.value = this.musicOn ? 0.36 * settings.music : 0;
   }
 
   private async loadVoices() {
@@ -176,12 +197,12 @@ export class Sound {
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.6;
+    this.applySettings();
     return this.muted;
   }
   toggleMusic() {
     this.musicOn = !this.musicOn;
-    if (this.musicBus) this.musicBus.gain.value = this.musicOn ? 0.22 : 0;
+    this.applySettings();
     return this.musicOn;
   }
 
@@ -286,6 +307,29 @@ export class Sound {
       case 'click':
         T(0.1, 900, 700, 0.05, 'triangle');
         break;
+      case 'uiHover':
+        // a soft wooden tick as the pointer passes over a control
+        T(0.035, 1500, 1300, 0.03, 'sine');
+        N(0.03, 3000, 0.02, 'bandpass', 3);
+        break;
+      case 'uiSelect':
+        T(0.08, 523, 523, 0.14, 'triangle', true);
+        T(0.07, 784, 784, 0.2, 'triangle', true, 0.06);
+        N(0.05, 2200, 0.04, 'bandpass', 2);
+        break;
+      case 'uiBack':
+        T(0.08, 620, 392, 0.14, 'triangle', true);
+        break;
+      case 'parchment':
+        // a sheet unrolled across the table
+        N(0.14, 2600, 0.4, 'bandpass', 1.2, false, 700);
+        N(0.06, 500, 0.3, 'lowpass', 1);
+        break;
+      case 'bird': {
+        const f = 2600 + Math.random() * 1400;
+        for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) T(0.018, f, f * (1.15 + Math.random() * 0.2), 0.07, 'sine', true, i * 0.11);
+        break;
+      }
       case 'ack':
         T(0.07, 660, 660, 0.08, 'triangle');
         T(0.07, 880, 880, 0.1, 'triangle', false, 0.07);
