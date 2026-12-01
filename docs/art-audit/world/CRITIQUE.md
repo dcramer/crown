@@ -109,29 +109,62 @@ theme. Brightness is unchanged: vale 58.0 to 58.2 and autumn 96.6 to 97.2 (mean 
 - Shutters are timber. Ownership now shows in the team roof ridge and the door.
 - The barn has a planked shed roof over posts and a shaded bay.
 
+### Independent review of batch 1
+
+An unanchored reviewer, shown only the after captures and the bar, scored the batch 2.5 to 3.5
+out of 5. A second pass then fixed most of its points:
+
+- **The gold:** the ore pockets were spread evenly and read as rivets. The gold now runs in three
+  seams of linked lumps.
+- **The mine's scree:** inked dark ovals read as tyres. They are now flat chips of lit stone, each
+  with a shadow on the apron.
+- **The mine works' owner** was hard to tell. It now flies a second banner.
+- **The site's pegs** read as holes. They are now tall stakes with pale tops.
+- **The site's string** vanished on the dirt. It is now a solid line.
+- **The site's flag** read as a hook. It is now a triangular pennant on a tall pole.
+- **Field boulders** read as "open books". Small stones now weigh the stone's own curve over
+  facets and get a soft crevice, not a black notch.
+- **Bushes** were as dark as the stones. They now carry more lit leaf.
+- **The wheat** dithered into a gravel column. It is now drawn in rows: lit ears, ears in shade,
+  a furrow.
+- **The cabbages** lost their ink ring.
+- **The front fence** was inked all round and read as a black bar. It now has no ink ring.
+
+Still open from the review:
+
+- the mine works' headframe on the crest (it should stand on the ground over its shaft);
+- the Lionguard frame's cream fill, which is brighter than finished buildings;
+- the Tuskborn frame's lack of Tuskborn materials;
+- the Tuskborn hut's cyan door stripe and eave;
+- autumn tufts all the same size;
+- a dark slab under the crowns at the south edge of woods.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
 when its batch is fixed.
 
-1. **Village cottages** (`hero/sites.ts` `cottage`, on most maps): the farms' old flaws, with bright
+1. **From the review:** the Tuskborn hut's team stripe and cyan eave (on every farm), the dark
+   slab under the crowns at the south edge of woods, the headframe's footing, and the frame
+   stage's bright fill and Tuskborn identity.
+2. **Village cottages** (`hero/sites.ts` `cottage`, on most maps): the farms' old flaws, with bright
    tan thatch, a toy palette and flat walls.
-2. **Ley stones and the ley well** (every base): flat pale pillars with no light direction on a
+3. **Ley stones and the ley well** (every base): flat pale pillars with no light direction on a
    dark disc. The ring of dots reads as a UI selection circle, not carved stone.
-3. **Wellwrought limestone** (`hero/well.ts` recasts): its cream values sit above the rest of the
+4. **Wellwrought limestone** (`hero/well.ts` recasts): its cream values sit above the rest of the
    world, close to the "no plaster stays pure white" line. It reads too bright and clean next to
    the grim Lionguard grey.
-4. **Tuskborn hide huts and team trim** (farms, hall): a saturated team-blue rim runs round every
+5. **Tuskborn hide huts and team trim** (farms, hall): a saturated team-blue rim runs round every
    hide dome, which makes the trim the loudest thing on the building.
-5. **The damaged stage:** only a tint, scorch decals and fire. Walls and roofs never break, so a
+6. **The damaged stage:** only a tint, scorch decals and fire. Walls and roofs never break, so a
    building at 20% looks like a clean building on fire.
-6. **Cliffs** (`PixelTerrain.ts`): a grey cobble band under a flat pale top line, with no light
+7. **Cliffs** (`PixelTerrain.ts`): a grey cobble band under a flat pale top line, with no light
    direction or strata.
-7. **The Free Companies' frame stage:** pure black pixels (pixelcheck: 10 to 20 per hall, keep,
+8. **The Free Companies' frame stage:** pure black pixels (pixelcheck: 10 to 20 per hall, keep,
    castle and tower). Its art is not weathered, so the ink stays pure black.
-8. **The lair:** a dark cone round a black mouth with two red eyes. The skull stakes are very small.
-9. **Crate and relic:** 16px objects that are hard to read at 3×.
-10. **Walls,** per people: not yet judged in a scene.
-11. **Map-twist objects** (vents, tide fords, the mere, bog lights, the Tithe Wall, the wheel,
+9. **The lair:** a dark cone round a black mouth with two red eyes. The skull stakes are very small.
+10. **Crate and relic:** 16px objects that are hard to read at 3×.
+11. **Walls,** per people: not yet judged in a scene.
+12. **Map-twist objects** (vents, tide fords, the mere, bog lights, the Tithe Wall, the wheel,
     canyon walls): not yet captured.
-12. **Projectiles and effects:** not yet captured.
+13. **Projectiles and effects:** not yet captured.

@@ -37,7 +37,7 @@ const T4 = 0x99703b; // dirt
 const T5 = 0x50391c; // mud / shadow
 const GL = 0xe8c560; // gold, ripe wheat, lit straw
 // crop greens, muted (the pack's were candy bright)
-const G1 = 0x7c9050;
+const G1 = 0x8ea25a;
 const G2 = 0x5e7040;
 const G3 = 0x44522e;
 // ripe straw, kept under weather.ts's timber saturation band so it stays straw, not mud
@@ -234,33 +234,29 @@ function field(p: Pix, x: number, y: number, w: number, h: number, crop: 'wheat'
       for (let xx = x + (((yy - y) / 4) & 1) * 2; xx + 4 <= x + w + 1; xx += 5) cabbage(p, xx, yy);
     return;
   }
-  // standing crop: staggered tufts of stalks, each an ear over a stem, drawn back to front
+  // standing crop in rows across the plot: a lit row of ears, a row in shade, a dark furrow
+  // (staggered single tufts dithered into noise at 3x)
   const [lit, mid, dk] = crop === 'wheat' ? [STRAW[3], STRAW[2], STRAW[1]] : [G1, G2, G3];
-  const stem = crop === 'wheat' ? STRAW[0] : G3;
-  for (let yy = y - 1, row = 0; yy < y + h - 3; yy += 3, row++)
-    for (let xx = x + (row & 1 ? 1 : -1); xx < x + w; xx += 3) {
-      const j = hash2(xx, row, seed) < 0.3 ? 1 : 0;
-      const tx = xx + j;
-      const px = (a: number, b: number, c: number) => {
-        if (a >= x && a < x + w) p.set(a, b, c);
-      };
-      px(tx + 1, yy, lit);
-      px(tx, yy + 1, lit);
-      px(tx + 1, yy + 1, mid);
-      px(tx + 2, yy + 1, dk);
-      px(tx + 1, yy + 2, mid);
-      px(tx, yy + 2, dk);
-      px(tx + 1, yy + 3, stem);
+  const furrow = crop === 'wheat' ? STRAW[0] : T5;
+  for (let yy = y; yy < y + h; yy++) {
+    const r = (yy - y) % 3;
+    for (let xx = x; xx < x + w; xx++) {
+      const j = hash2(xx, yy, seed);
+      p.set(xx, yy, r === 0 ? (j < 0.2 ? mid : lit) : r === 1 ? (j < 0.25 ? dk : mid) : j < 0.15 ? dk : furrow);
     }
+  }
 }
 
 function cabbage(p: Pix, x: number, y: number) {
-  p.stamp(x, y, ['.kkk.', 'kabak', 'kbbck', '.kck.'], { k: K, a: G1, b: G2, c: G3 });
+  p.stamp(x, y, ['.ddd.', 'dabad', 'dbbcd', '.dcd.'], { d: T5, a: G1, b: G2, c: G3 });
 }
 
 /** Split-rail fence along a row: posts every 5px with ink caps. */
 function fenceH(p: Pix, x: number, y: number, w: number) {
-  layer(p, (l) => {
+  // (inked all round, the fence was a black bar under every farm)
+  layer(
+    p,
+    (l) => {
     // (a heavy double-rail fence read as a bench across the front)
     l.rect(x, y + 2, w, 1, T1);
     l.rect(x, y + 4, w, 1, T3);
@@ -269,7 +265,9 @@ function fenceH(p: Pix, x: number, y: number, w: number) {
       l.set(xx, y + 1, T1);
     }
     l.rect(x + w - 1, y + 1, 1, 5, T2);
-  });
+    },
+    false,
+  );
 }
 
 /** A fence line running up the screen: a rail seen from above with posts every 5px. */
