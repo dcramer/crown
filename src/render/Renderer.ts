@@ -65,7 +65,8 @@ export class GameRenderer {
    * in the dark, and firelight (1), which warms the ground by day too. Painted by Weather.
    */
   readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 2);
-  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
+  /** The light map as a texture (r torchlight, seen only in the dark; g firelight), sampled at xz / WORLD. */
+  readonly lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
