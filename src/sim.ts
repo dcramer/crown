@@ -12,6 +12,7 @@
  * The raw results are also left on `window.simResults` for scripting.
  */
 import { Game } from './core/Game';
+import { mapById } from './world/maps';
 import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, isSeat, type Faction } from './core/defs';
 import type { GameOptions } from './core/Game';
 import { IdleSampler, type IdleReport } from './simIdle';
@@ -49,6 +50,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
   const seed0 = params.has('seed0') ? Number(params.get('seed0')) : null;
   const first = Math.max(0, Number(params.get('first')) || 0);
   const layout = params.has('layout') ? Number(params.get('layout')) : undefined;
+  const map = mapById(params.get('map') ?? undefined)?.id;
   const idle = params.has('idle');
   const fa = (params.get('fa') ?? 'crown,horn').split(',').filter((f): f is Faction => ALL_FACTIONS.includes(f as Faction));
   FACS = fa.length === 2 && fa[0] !== fa[1] ? fa : ['crown', 'horn'];
@@ -70,7 +72,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
     const swap = vs ? Math.floor(i / 2) % 2 === 1 : false;
     const d0 = vs ? (swap ? vs : diff) : diff,
       d1 = vs ? (swap ? diff : vs) : diff;
-    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true, seed: seed0 === null ? undefined : (seed0 + i) >>> 0, layout });
+    const game = new Game(host, { faction: f0, enemyFaction: f1, difficulty: d1, difficulty0: d0, spectate: true, headless: true, seed: seed0 === null ? undefined : (seed0 + i) >>> 0, layout, map });
     const trained: [Record<string, number>, Record<string, number>] = [{}, {}];
     game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
     const seatFell: (number | null)[] = game.players.map(() => null);

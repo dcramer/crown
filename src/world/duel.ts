@@ -125,7 +125,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
       r = spec.mere;
     for (let z = Math.floor(C - r - 4); z <= C + r + 4; z++)
       for (let x = Math.floor(C - r - 4); x <= C + r + 4; x++) {
-        const d = dhypot(x + 0.5 - C, z + 0.5 - C) - r * (1 + sym(nD, x, z, 0.2) * 0.25);
+        const d = dhypot(x + 0.5 - C, z + 0.5 - C) - r * (1 + sym(nD, x, z, 0.07) * 0.2);
         if (d >= 0) continue;
         ground[at(x, z)] = d < -1.2 ? Ground.Water : Ground.Shallow;
         map.ice.push(at(x, z));

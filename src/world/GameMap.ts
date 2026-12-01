@@ -86,6 +86,8 @@ export class GameMap {
   readonly ice: number[] = [];
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
+  /** The map's name, for the war table's title. */
+  name = '';
   minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;
@@ -165,6 +167,7 @@ export class GameMap {
   private generate(seed: number, sides: number, layout: number, id?: MapId) {
     const info = mapFor(sides, id);
     this.theme = info.theme;
+    this.name = info.name;
     info.generate(this, seed, sides, layout);
     const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
