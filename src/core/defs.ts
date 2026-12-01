@@ -232,9 +232,9 @@ export const UNITS: Record<UnitKey, UnitDef> = {
 const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number) => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash });
 
 export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  hall: { key: 'hall', size: 4, seat: true, tax: 6, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
-  keep: { key: 'keep', size: 4, seat: true, tax: 6, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
-  castle: { key: 'castle', size: 4, seat: true, tax: 6, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
+  hall: { key: 'hall', size: 4, seat: true, tax: 8, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
+  keep: { key: 'keep', size: 4, seat: true, tax: 8, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
+  castle: { key: 'castle', size: 4, seat: true, tax: 8, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
   farm: { key: 'farm', size: 2, hp: 400, armor: 20, cost: C(500, 250), time: 25 * T, sight: 3, food: 4, requires: [], placement: 'land', buildable: true },
   barracks: { key: 'barracks', size: 3, hp: 800, armor: 20, cost: C(700, 450), time: 40 * T, sight: 3, requires: [], trains: ['melee', 'ranged', 'cavalry', 'siege'], placement: 'land', buildable: true },
   mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], accepts: ['lumber'], placement: 'land', buildable: true },
@@ -254,7 +254,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
-  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(700), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 5 }, crew: 4, crewYield: { gold: 3 } },
+  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(700), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 7 }, crew: 4, crewYield: { gold: 4 } },
   leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 0.6 }, crew: 2, crewYield: { oil: 0.4 } },
   leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
   crate: { key: 'crate', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false, pickup: 'crate' },
@@ -349,7 +349,8 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 };
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-export const GROVE = { gold: 2.5, oil: 0.25, reach: 5, perSite: 2 };
+// gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
+export const GROVE = { gold: 3.3, oil: 0.25, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
@@ -415,7 +416,7 @@ export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', hor
 /** Is this building a seat of power (hall, keep, castle)? */
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
 /** Gold a tribute wagon carries from a village to its lord's hall. */
-export const TRIBUTE = 300;
+export const TRIBUTE = 400;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },

@@ -6,7 +6,7 @@
  * scored by join order), `crown:<ROOM>:p:<peer>` liveness (holds the peer's current order, renewed by
  * `beat`), `crown:<ROOM>:b:<peer>` the peer's mailbox of handshakes.
  */
-import type { Store } from './store';
+import type { Store } from './store.js';
 import {
   DEFAULT_ICE,
   isSignal,
@@ -26,7 +26,7 @@ import {
   type SignalErrorCode,
   type SignalOp,
   type SignalReply,
-} from '../signal-protocol';
+} from '../signal-protocol.js';
 
 export class ApiError extends Error {
   constructor(
