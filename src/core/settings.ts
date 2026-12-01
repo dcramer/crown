@@ -9,7 +9,7 @@ export interface Settings {
   edgeScroll: boolean;
   /** Camera scroll speed multiplier (keys and edge). */
   scrollSpeed: number;
-  /** The in-game chrome's size (console, top bar, dialogs), 0.8..1.3. */
+  /** The in-game chrome's size (console, top bar, tooltips, tips, the HUD's dialogs): 0.85, 1, 1.25 or 1.5. */
   uiScale: number;
   /** Which health bars the field shows: the selection's, also every wounded one, or all. */
   healthBars: 'selected' | 'damaged' | 'always';

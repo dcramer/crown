@@ -1,5 +1,5 @@
 import { pressed } from './keybinds';
-import { settings } from '../core/settings';
+import { uiScale } from './dialogs';
 import { isSeat } from '../core/defs';
 /**
  * The war table: zoom out past 1× and the realm becomes an inked parchment map on the commander's
@@ -132,7 +132,7 @@ export class WarTable {
   private layout() {
     const c = this.canvas;
     // the console's height (style.css --hud-h) at the player's interface size
-    const hudH = Math.round(156 * settings.uiScale);
+    const hudH = Math.round(156 * uiScale());
     const W = window.innerWidth,
       H = window.innerHeight - hudH;
     if (c.width !== W || c.height !== H) {

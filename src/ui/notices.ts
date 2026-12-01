@@ -42,6 +42,12 @@ export const attackNotice = (building: boolean, repeat: number) =>
 /** #6: the one prerequisite nobody can justify (the seat's last tier wants the archery yard). */
 export const shrug = (upgradeTo: string, missing: readonly string[]) => (upgradeTo === 'castle' && missing.includes('mill') ? '. Nobody knows why.' : '');
 
+/** #8: the first blow from a rival player before minute four. */
+export const RUSH = 'That was quick.';
+
+/** #16: the Hard computer's mines really do pay more; the end screen admits it. */
+export const hadHelp = (bonus: number) => (bonus >= 1.3 ? `They had help: the Hard computer gathers ${Math.round((bonus - 1) * 100)}% more.` : '');
+
 /** #14: the beaten side's last word on the end screen. */
 const GG: Record<Faction, string> = {
   crown: 'Good war.',
