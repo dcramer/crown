@@ -43,7 +43,11 @@ export const CELL = 24;
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean }): Pix {
+/**
+ * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
+ * away from the viewer), which otherwise repeat the plain profile.
+ */
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
@@ -62,7 +66,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const legY = foot - (leg.rows.length - 1);
   const torso = small ? shorter(s.torso[view], s.torso[view].rows.length >= 6 ? [2, 3] : [2], 5) : s.torso[view];
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
-  const headP = small ? shorter(s.head[view], [Math.max(1, s.head[view].ay - 4)], 5) : s.head[view];
+  const hv = view === 'side' && opts?.turn ? opts.turn : view;
+  const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
   const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
@@ -257,8 +262,8 @@ export const FOOTMAN: FigureSpec = {
     side: P(3, 5, '.tt....', 'hhhhh..', 'hhhhhh.', 'ihhhskh', 'iihssss', '.iisss.'),
   },
   torso: {
-    down: P(5, 0, '.hhtttthh.', 'hhhtttthhh', '.iittttii.', '.iittttii.', '.iittttii.', '.ssttttss.'),
-    up: P(5, 0, '.hhtttthh.', 'hhhtttthhh', '.iittttii.', '.iittttii.', '.iittttii.', '.ssttttss.'),
+    down: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
+    up: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
     side: P(3, 0, '..ttt..', '.tttttt', 'itttttt', '.ttttt.', '.btttb.', '.ttttt.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ii', '.ii', '.ss'),
@@ -285,8 +290,8 @@ export const MARAUDER: FigureSpec = {
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, fur kilt
   torso: {
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhffttttffhhhh', 'oookatttttaakooo', 'aaakaattttaakaaa', 'oookaatttttakooo', '....ffffffff....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhffttttffhhhh', 'oookaatttttakooo', 'aaakaattttaakaaa', 'oookatttttaakooo', '....ffffffff....'),
+    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
+    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.ffffffff.'),
   },
   arm: P(2, 4, 'nhnh', 'hhhh', 'oooo', 'aaa.', 'ooo.'),
@@ -305,8 +310,8 @@ export const SERF: FigureSpec = {
     side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.ccttttcc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..cccccc..', '.ccttttcc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    down: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
     side: P(3, 0, '.cccc..', 'cctttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
@@ -324,8 +329,8 @@ export const LONGBOWMAN: FigureSpec = {
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhhtttthhb', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..tttttt..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhhttttbhh', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..tttttt..'),
+    down: P(5, 0, '.hhhhhhhh.', 'bhtttttthb', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
+    up: P(5, 0, '.hhhhhnnh.', 'hhtttttthh', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
     side: P(3, 0, 'nhhh...', 'bhttth.', 'bbtttt.', '.btttt.', '.btttb.', '.tttt..'),
   },
   arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),
@@ -392,8 +397,8 @@ export const DRUDGE: FigureSpec = {
     side: P(3, 4, '..hhhh...', '.hhhhhh..', 'ohhhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
   },
   torso: {
-    down: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okattttako', '..aaaaaa..'),
-    up: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okattttako', '..aaaaaa..'),
+    down: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okttttttko', '..aaaaaa..'),
+    up: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okttttttko', '..aaaaaa..'),
     side: P(3, 0, '.ttt...', 'tttttt.', 'tttttt.', '.ttttt.', '.attta.', '.aaaaa.'),
   },
   arm: P(1, 4, 'oo', 'oo', 'oo', 'aa', 'oo'),
@@ -411,8 +416,8 @@ export const SPEARHURLER: FigureSpec = {
     side: P(3, 6, '..ttt....', '.hhhhh...', 'hhhhhhh..', 'hhhhhko..', 'hhhooooo.', 'hhoonOn..', '.hoooonoo', '..oooooo.'),
   },
   torso: {
-    down: P(6, 0, 'fffoooooofff', 'ffffttttffff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
-    up: P(6, 0, 'fffoooooofff', 'ffffttttffff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
+    down: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
+    up: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
     side: P(4, 0, 'ffff....', 'fffttth.', '.hhttth.', '.hhttth.', '.tttttt.', '.ffffff.'),
   },
   arm: P(1, 4, 'fff', 'fff', 'ooo', 'aaa', 'oo.'),
@@ -429,8 +434,8 @@ export const HEXER: FigureSpec = {
     side: P(3, 5, '.hhh.....', 'hhhhhh...', 'hhhhhhhh.', 'hhhhhoeo.', 'hhhhoooo.', 'hhhonOn..', '.hhooono.'),
   },
   torso: {
-    down: P(5, 0, '.hhnnnnhh.', 'hhhtttthhh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhtttthhh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..hhhhhh..'),
+    down: P(5, 0, '.hhnnnnhh.', 'hhtttttthh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..thhhht..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..hhhhhh..'),
     side: P(3, 0, 'hhhhn..', 'hhtttt.', 'hhtttt.', '.tttttt', '.htttt.', '.hhhht.'),
   },
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'hhhhhhhhhh'),
@@ -449,8 +454,8 @@ export const BLASTKIN: FigureSpec = {
     side: P(4, 4, '..hhhh...', '.hhhhhew.', 'oohhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
   },
   torso: {
-    down: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..atttta..'),
-    up: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..atttta..'),
+    down: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..tttttt..'),
+    up: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..tttttt..'),
     side: P(4, 0, '..aaaa..', '.atttta.', 'oaattta.', '.aattta.', '.aattta.'),
   },
   arm: P(1, 4, 'ooo', '.oo', '.oo', '.aa', '.oo'),
@@ -483,7 +488,7 @@ const lance: [Part, Part, Part] = [
 export const KNIGHT: FigureSpec = {
   // a dull bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold;
   // a brighter tan horse outshone its rider and the team colour)
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark },
+  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark, n: R.bone },
   head: {
     down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
     up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),

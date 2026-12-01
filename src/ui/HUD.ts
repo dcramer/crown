@@ -597,7 +597,7 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : FACTIONS[g.players[e.team].faction].name;
+    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].name}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
@@ -682,6 +682,12 @@ export class HUD {
       if (e instanceof Building) {
         ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
         ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
+        // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
+        if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
+          ctx.strokeStyle = '#40d0e0';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
+        }
       } else {
         // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
         ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];

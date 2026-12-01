@@ -7,7 +7,8 @@
  *    recorded with its frame. A second game on the same seed is then driven by the log alone, as the
  *    *other* player (localTeam 1), the way the other machine in a networked match is. Any difference
  *    means the sim is not a function of (seed, commands).
- *    The same again with four sides on the ring map (src/world/realm.ts), replayed as side 2.
+ *    The same again with four sides on the ring map (src/world/realm.ts), replayed as side 2, and two
+ *    against two there (alliances), replayed as side 3.
  *    And a staged fight where hiding matters (Thornwild in a wood, soldiers marching in), played once as
  *    each side: detection asked about by render code must never change what the sim decides.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
@@ -113,6 +114,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const byFrame4 = new Map<number, Stamped[]>();
   for (const s of rec4.log) byFrame4.get(s.f)?.push(s) ?? byFrame4.set(s.f, [s]);
   const rep4 = await play(host, { ...four, localTeam: 2 }, frames, (g) => byFrame4.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('four sides: replaying'));
+  // 1b': two against two on the ring: allies share sight, leave each other alone and take villages together
+  const twos: GameOptions = { ...online, sides: ['crown', 'wild', 'horn', 'wild'], alliances: [0, 1, 0, 1] };
+  const botsT = [0, 1, 2, 3].map((t) => new ScriptBot(t as Team, seed + 1));
+  const recT = await play(host, twos, frames, (g) => botsT.forEach((b) => b.update(g, (c) => g.apply(b.team, c))), true, say('two against two: recording'));
+  const byFrameT = new Map<number, Stamped[]>();
+  for (const s of recT.log) byFrameT.get(s.f)?.push(s) ?? byFrameT.set(s.f, [s]);
+  const repT = await play(host, { ...twos, localTeam: 3 }, frames, (g) => byFrameT.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('two against two: replaying'));
   // 1c: a staged fight where hiding matters: Thornwild archers and Briarkin wait in a wood, Lionguard soldiers
   // march in. Both runs stage it alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
@@ -153,7 +161,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, () => {}, false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('AI vs AI', ai1, ai2), compare('headless vs drawn', ai1, drawn)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   Object.assign(window, { determinismHashes: sequences });
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;

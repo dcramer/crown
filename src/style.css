@@ -2153,6 +2153,17 @@ canvas.cur-build {
 .lobby .seat .facs button {
   padding: 2px 8px;
 }
+.lobby .seat select {
+  font: inherit;
+  color: var(--gold-hi);
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+  padding: 2px 4px;
+}
+.lobby .seat.closed {
+  opacity: 0.35;
+}
 .lobby .seat .facs button.sel {
   color: var(--gold-hi);
   box-shadow: inset 0 0 0 2px var(--gold-hi);

@@ -74,8 +74,8 @@ export class ScriptBot {
 
     // the army: gather, sometimes patrol or stop, and march once it's big enough
     // the first waves clear the nearest monsters; later ones go for the enemy's hall
-    // the nearest rival still standing
-    const rivals = g.players.filter((q) => q.team !== this.team && !q.defeated).map((q) => g.map.starts[q.team]);
+    // the nearest foe still standing (allies are left alone)
+    const rivals = g.players.filter((q) => !g.allied(q.team, this.team) && !q.defeated).map((q) => g.map.starts[q.team]);
     const enemy = rivals.sort((x, y) => dhypot(x.tx - hall.tx, x.tz - hall.tz) - dhypot(y.tx - hall.tx, y.tz - hall.tz))[0] ?? g.map.starts[this.team];
     let ex = tc(enemy.tx) + 2,
       ez = tc(enemy.tz) + 2;
