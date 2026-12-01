@@ -382,7 +382,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   // The Rimebound: slow and patient; their blows chill (Rime.ts). Barrow Hounds come two to a training.
   rime: {
     worker: { speed: 1.3 },
-    melee: { hp: 85, armor: 2, speed: 1.2, cost: C(400) },
+    melee: { hp: 85, armor: 2, speed: 1.3, cost: C(400) },
     cavalry: { hp: 45, armor: 1, basic: 6, piercing: 3, speed: 2.4, radius: 0.5, cost: C(500) },
     caster: { cost: C(900, 0, 60) },
     // the Cold Maw: a crawling mouth that eats buildings (a quarter of its bite against the living)
@@ -430,7 +430,7 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     // the Maw Pit raises the Unfired: Cold Maws and Wearers
     workshop: { trains: ['siege', 'wearer', 'scout', 'sapper'] },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
-    tower: { hp: 300, armor: 15, cost: C(650, 100), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true) },
+    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true) },
     // the Ice Wall: cheap, and it weeps in a ley storm
     wall: { cost: C(40), time: 4 * T },
   },
@@ -501,6 +501,18 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   // no building researches it: a Free Company earns it by razing a lair (Companies.ts)
   brood: { key: 'brood', cost: C(0), time: 1, at: 'barracks', requires: [] },
 };
+
+/** Peoples whose research is paid in gold instead of aether, at this many gold for each aether it would cost. */
+const RESEARCH_IN_GOLD: Partial<Record<Faction, number>> = {
+  // the Rimebound's aether is the Thinning's alone, kept for Hild, Wearers and the Whitesingers' songs
+  rime: 4,
+};
+/** What a research costs this people. */
+export function researchCost(f: Faction, k: ResearchKey): Cost {
+  const c = RESEARCH[k].cost,
+    x = RESEARCH_IN_GOLD[f];
+  return x && c.oil ? { gold: c.gold + c.oil * x, lumber: c.lumber, oil: 0 } : c;
+}
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
@@ -727,7 +739,7 @@ export const WARE_NAMES: Record<WareKey, string> = {
 export const WARE_DESC: Record<WareKey, string> = {
   farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
   mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
-  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
+  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds. Read it walking.',
   lairbreaker: 'A lairbreaker signs on with you: double damage to monsters, champions and summoned things. Paid up front.',
 };
 

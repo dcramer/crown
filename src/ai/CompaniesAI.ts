@@ -96,8 +96,8 @@ export class CompaniesPlan {
   callin(hall: Building | undefined, enemy: Pt) {
     const g = this.game,
       p = this.player;
-    if (g.companies.callinError(p.team) || p.gold < 2400 + 600) return;
-    const push = hall ? g.players[1 - p.team].units.filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 40 * TILE) : [];
+    if (g.companies.callinError(p.team) || p.gold < 2400 + 600 || g.pickFoe(p.team) === null) return;
+    const push = hall ? this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 40 * TILE) : [];
     if (push.length >= 8) {
       const x = push.reduce((s, e) => s + e.pos.x, 0) / push.length,
         z = push.reduce((s, e) => s + e.pos.z, 0) / push.length;
@@ -110,7 +110,10 @@ export class CompaniesPlan {
       p = this.player;
     // a broken building within reach: seize it
     if (p.researched.has('spell3') && u.mana >= g.manaCost(120)) {
-      const b = g.players[1 - p.team].buildings.find((x) => !x.dead && x.built && !isSeat(x.key) && x.hp < x.maxHp * 0.28 && x.distTo(u.pos.x, u.pos.z) < 9 * TILE);
+      const b = g
+        .foes(p.team)
+        .flatMap((t) => g.players[t].buildings)
+        .find((x) => !x.dead && x.built && !isSeat(x.key) && x.hp < x.maxHp * 0.28 && x.distTo(u.pos.x, u.pos.z) < 9 * TILE);
       if (b) return u.command({ type: 'cast', spell: 'writ', target: b });
     }
     // a knot of wounded: pay them
@@ -123,7 +126,7 @@ export class CompaniesPlan {
     let best: Unit | null = null,
       bv = 0;
     for (const e of g.spatial.query(u.pos.x, u.pos.z, 9 * TILE)) {
-      if (!(e instanceof Unit) || e.dead || e.hidden || e.team === p.team || e.team === NEUTRAL || dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > 8 * TILE || !g.canHit(u, e)) continue;
+      if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, p.team) || e.team === NEUTRAL || dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > 8 * TILE || !g.canHit(u, e)) continue;
       const v = unitDef(e.faction, e.key).cost.gold + (e.def.hero ? 2000 : 0);
       if (v > bv) {
         bv = v;
@@ -138,7 +141,7 @@ export class CompaniesPlan {
     const g = this.game,
       p = this.player;
     if (g.time < this.caltropsT || p.gold < 400) return;
-    const near = g.players[1 - p.team].units.filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 30);
+    const near = this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 30);
     if (near.length < 5) return;
     const cx = near.reduce((s, e) => s + e.pos.x, 0) / near.length,
       cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;
@@ -156,8 +159,8 @@ export class CompaniesPlan {
     const g = this.game,
       p = this.player;
     if (hall && isSeat(hall.key) && hall.built && hall.packAt < 0 && hall.hp < hall.maxHp * 0.3) {
-      const foes = this.count2(hall, 1 - p.team, 14 * TILE);
-      if (foes >= 6 && foes > this.count2(hall, p.team, 14 * TILE) * 2) g.apply(p.team, { k: 'pack', b: hall.id });
+      const foes = this.count2(hall, false, 14 * TILE);
+      if (foes >= 6 && foes > this.count2(hall, true, 14 * TILE) * 2) g.apply(p.team, { k: 'pack', b: hall.id });
     }
     for (const w of p.units) {
       if (w.dead || w.order.type !== 'idle') continue;
@@ -178,14 +181,20 @@ export class CompaniesPlan {
   private count(k: UnitKey) {
     return this.player.units.filter((u) => !u.dead && u.key === k).length;
   }
-  private count2(at: Building, team: number, r: number) {
-    return this.game.spatial.query(at.cx, at.cz, r + at.radius).filter((e) => e instanceof Unit && !e.dead && !e.isWorker && e.team === team && at.distTo(e.pos.x, e.pos.z) < r).length;
+  /** Every standing foe's units (all sides not allied with ours). */
+  private foeUnits() {
+    return this.game.foes(this.player.team).flatMap((t) => this.game.players[t].units.filter((u) => !u.dead));
+  }
+  /** Soldiers within `r` of a building: ours and our allies', or our foes'. */
+  private count2(at: Building, friends: boolean, r: number) {
+    const g = this.game;
+    return g.spatial.query(at.cx, at.cz, r + at.radius).filter((e) => e instanceof Unit && !e.dead && !e.isWorker && e.team !== NEUTRAL && g.allied(e.team, this.player.team) === friends && at.distTo(e.pos.x, e.pos.z) < r).length;
   }
   private allies(at: Pt, r: number) {
     return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && !e.isWorker && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
   private foes(at: Pt, r: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== this.player.team && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== NEUTRAL && !this.game.allied(e.team, this.player.team) && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
   private hurt(at: Pt, r: number) {
     return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && e.hp < e.maxHp * 0.7 && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;

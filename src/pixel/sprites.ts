@@ -338,7 +338,10 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // hit confirm: the whole silhouette in bone-white for a frame
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
     // the fallen settle toward the warm ink, lifting the darkest pixels rather than multiplying to black
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.55);
+    // and from the moment they fall nothing on them goes below a warm brown: dark charred timber and
+    // ink went through the grade's contrast curve to solid black (siege wrecks read as missing art)
+    if (uDead > 0.0) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.22, 0.18, 0.14));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.16, 0.13), uDead * 0.35);
   }`,
       );
   };
@@ -463,7 +466,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         // toward the ground's value over a few seconds so the dead drop out of a fight at a glance
         if (base) base.visible = false;
         deadT += dt;
-        deadU.value = Math.min(1, Math.max(0, deadT - 0.6) / 2.5);
+        deadU.value = Math.max(0.001, Math.min(1, Math.max(0, deadT - 0.6) / 2.5));
         f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';

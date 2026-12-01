@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, researchCost, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -152,18 +152,30 @@ export class AI {
   }
 
   private enemyBase(): { x: number; z: number } {
-    const foe = this.game.players[1 - this.player.team];
+    const foe = this.foe();
+    if (!foe) return { x: this.player.buildings[0]?.cx ?? 0, z: this.player.buildings[0]?.cz ?? 0 };
     const b = foe.buildings.find((b) => !b.dead && isSeat(b.key)) ?? foe.buildings.find((b) => !b.dead);
     if (b) return { x: b.cx, z: b.cz };
     // no buildings left: go after the surviving units (workers first: they decide defeat)
     const left = foe.units.filter((u) => !u.dead && !u.hidden && u.domain === 'land');
     const prey = left.find((u) => u.isWorker) ?? left[0];
     if (prey) return { x: prey.pos.x, z: prey.pos.z };
-    const s = this.game.map.starts[1 - this.player.team];
+    const s = this.game.map.starts[foe.team];
     return { x: tc(s.tx + 2), z: tc(s.tz + 2) };
   }
 
+  /** The side this AI is fighting (the nearest standing foe; re-picked every update), or null if none stands. */
+  private foeT: Team | null = null;
+  private foe(): Player | null {
+    return this.foeT === null ? null : this.game.players[this.foeT];
+  }
+  /** Every standing foe (not allied): threats near home and claims count all of them. */
+  private foesAll(): Player[] {
+    return this.game.foes(this.player.team).map((t) => this.game.players[t]);
+  }
+
   update(dt: number) {
+    this.foeT = this.game.pickFoe(this.player.team);
     this.expireBuildOrders();
     this.waveT -= dt;
     this.thinkT -= dt;
@@ -181,7 +193,7 @@ export class AI {
     // a clear edge is pressed at once rather than waiting out the wave timer
     if (this.waveT > 30 && this.diff !== 'easy') {
       const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
-      const theirs = this.game.players[1 - this.player.team].units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
+      const theirs = this.foesAll().reduce((n, f) => n + f.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length, 0);
       if (mine >= theirs * 2 + 6) this.waveT = 30;
     }
     this.raid();
@@ -258,9 +270,9 @@ export class AI {
 
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
   private safeSite(key: 'goldmine' | 'leystone', hall: Building, ok: (b: Building) => boolean): Building | null {
-    const foe = this.game.players[1 - this.player.team];
-    const threats = foe.buildings.filter((b) => !b.dead && (b.def.weapon || isSeat(b.key)));
-    const foeArmy = foe.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land');
+    const foes = this.foesAll();
+    const threats = foes.flatMap((f) => f.buildings.filter((b) => !b.dead && (b.def.weapon || isSeat(b.key))));
+    const foeArmy = foes.flatMap((f) => f.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
     return (
       this.game.entities
         .filter((e): e is Building => e instanceof Building && e.key === key && !e.dead && e.team === NEUTRAL)
@@ -285,7 +297,7 @@ export class AI {
     const g = this.game;
     const hall = this.hall();
     if (!hall) return;
-    const done = (b: Building) => b.dead || (b.key === 'village' ? b.team === p.team : b.key === 'lair' ? false : this.monstersNear(b.cx, b.cz, 18) === 0);
+    const done = (b: Building) => b.dead || (b.key === 'village' ? g.allied(b.team, p.team) : b.key === 'lair' ? false : this.monstersNear(b.cx, b.cz, 18) === 0);
     for (const [k, sq] of this.squads) {
       const b = this.squadB.get(k);
       const alive = sq.filter((u) => !u.dead);
@@ -316,7 +328,7 @@ export class AI {
     const busy = new Set([...this.squads.values()].flat());
     const idle = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter' && u.key !== 'wagon' && u.order.type === 'idle' && !this.attackers.has(u) && !busy.has(u));
     const base = this.diff === 'easy' ? 2 : this.diff === 'hard' ? 4 : 3;
-    const foe = g.players[1 - p.team];
+    const foeUnits = this.foesAll().flatMap((f) => f.units);
     const reach = (b: Building) => g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size);
     type Job = { b: Building; need: number };
     const jobs: Job[] = [];
@@ -327,8 +339,8 @@ export class AI {
       if (this.squads.has(`${e.key}:${e.tx},${e.tz}`)) continue;
       const guards = this.monstersNear(e.cx, e.cz, 18);
       // the Thornwild cannot take a village, only free one the foe holds
-      if (e.key === 'village' && e.team !== p.team && !(this.wild && e.team === NEUTRAL)) {
-        if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
+      if (e.key === 'village' && !g.allied(e.team, p.team) && !(this.wild && e.team === NEUTRAL)) {
+        if (foeUnits.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
       else if (e.key === 'lair' && this.coin?.lairBand(idle.length)) jobs.push({ b: e, need: this.coin.lairBand(idle.length) });
@@ -358,7 +370,7 @@ export class AI {
       let best: Unit | null = null,
         bestF = 1.01;
       for (const e of g.spatial.query(u.pos.x, u.pos.z, reach)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === u.team || e.team === NEUTRAL) continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
         if (!g.canHit(u, e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {
@@ -572,7 +584,7 @@ export class AI {
     for (const r of wants) {
       if (p.researched.has(r) || this.game.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
-      if (!at || !this.canSpend(RESEARCH[r].cost, true)) continue;
+      if (!at || !this.canSpend(researchCost(p.faction, r), true)) continue;
       if (at.enqueue('research', r) === null) return;
     }
   }
@@ -592,6 +604,7 @@ export class AI {
       if (b.key === 'barracks') {
         const opts: UnitKey[] = ['melee', 'melee'];
         if (p.has('mill')) opts.push('ranged', 'ranged');
+        if (this.rime && p.has('mill')) opts.push('ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         if (this.coin) opts.push(...this.coin.troops());
@@ -711,7 +724,8 @@ export class AI {
 
   private attack() {
     const p = this.player;
-    const foeP = this.game.players[1 - p.team];
+    const foeP = this.foe();
+    if (!foeP) return;
     const mopUp = !foeP.buildings.some((b) => !b.dead) && foeP.units.some((u) => !u.dead);
     if (mopUp) {
       // endgame: every idle soldier chases the nearest straggler until none are left
@@ -736,7 +750,7 @@ export class AI {
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.well?.matchShare() ?? 0.9)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
@@ -745,7 +759,7 @@ export class AI {
     this.wave++;
     const keep = Math.min(3, Math.floor(army.length * 0.2));
     const group = army.slice(keep);
-    const foe = this.game.players[1 - p.team];
+    const foe = foeP;
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
     const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
     const near = (x: number, z: number) => (a: Building, b: Building) => a.distTo(x, z) - b.distTo(x, z);
@@ -795,7 +809,8 @@ export class AI {
     const g = this.game;
     const riders = p.units.filter((u) => !u.dead && u.key === 'cavalry' && u.order.type === 'idle' && !this.attackers.has(u));
     if (riders.length < 4) return;
-    const foe = g.players[1 - p.team];
+    const foe = this.foe();
+    if (!foe) return;
     const towers = foe.buildings.filter((b) => !b.dead && b.def.weapon);
     const prey = foe.buildings
       .filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell') && !towers.some((t) => t.distTo(b.cx, b.cz) < 24))

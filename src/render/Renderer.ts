@@ -65,7 +65,8 @@ export class GameRenderer {
    * in the dark, and firelight (1), which warms the ground by day too. Painted by Weather.
    */
   readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 2);
-  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
+  /** The light map as a texture (r torchlight, seen only in the dark; g firelight), sampled at xz / WORLD. */
+  readonly lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -204,7 +205,15 @@ export class GameRenderer {
           vec3 lamp = mix(vec3(lum), c, 0.5) * mix(vec3(1.2, 0.95, 0.66), vec3(1.5, 1.02, 0.56), smoothstep(0.45, 0.95, lit));
           vec3 nightC = mix(moon, lamp, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
-          nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.8, 0.0, 1.0));
+          // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
+          // blue team pixels also lift a value step: the moonlit ground is blue too, and steel-blue
+          // sank into it while oxblood stood out
+          // highlights (steel edges, bone, weapon tips, a lit rim) keep most of their day value, so unit
+          // types still read apart at night; foliage never counts as a highlight
+          float hiLite = smoothstep(0.5, 0.7, lum) * (1.0 - leafy * sat);
+          nightC = mix(nightC, mix(vec3(lum), c, 0.6) * 0.75, hiLite * 0.75);
+          float blueTeam = band(g2.x, 0.56, 0.7) * smoothstep(0.24, 0.46, g2.y);
+          nightC = mix(nightC, c * vec3(1.06, 1.0, 0.96) * (1.0 + 0.45 * blueTeam), clamp(glow * 0.9 + team, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // firelight by day: a burning building warms the ground and walls round it, in steps
           float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);

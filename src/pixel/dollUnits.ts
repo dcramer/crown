@@ -196,6 +196,12 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
+/** A halberd: spike and axe blade high on a long shaft, held upright at rest; a chop, then a thrust. */
+const halberd: [Part, Part, Part] = [
+  P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
+  P(3, 5, '.......ww', '......www', '.....wwdw', '....d.ww.', '...d.....', '..d......', '.d.......', 'd........'),
+  P(5, 2, '..........ww.', '..........www', 'ddddddddddwww', '..........ww.'),
+];
 export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
   P(3, 5, '........w', '.......ww', '......tt.', '.....d...', '....d....', '...d.....', '..d......', '.d.......', 'd........'),
@@ -254,7 +260,7 @@ export const carry = {
 };
 
 // ---------------------------------------------------------------------------
-// Crown footman: crested helm, steel pauldrons over a team tabard, kite shield and sword
+// Crown Halberdier: crested helm, steel pauldrons over a team tabard, a halberd held high
 
 export const FOOTMAN: FigureSpec = {
   mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.iron, s: R.skin, w: R.steel, d: R.wood },
@@ -269,11 +275,9 @@ export const FOOTMAN: FigureSpec = {
     side: P(3, 0, '..ttt..', '.tttttt', 'itttttt', '.ttttt.', '.btttb.', '.ttttt.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ii', '.ii', '.ss'),
-  weapon: sword,
-  shield: {
-    front: P(2, 0, 'wwwww', 'wtgtw', 'wgggw', 'wtgtw', 'wtgtw', '.wtw.', '..w..'),
-    side: P(2, 0, '.ww', 'wtw', 'wgw', 'wtw', 'wtw', '.ww', '..w'),
-  },
+  // the Halberdier's polearm, held upright well over the helm (lore: a levy with a polearm and a
+  // breastplate); two-handed, so no shield. With a short sword he read as a generic footman.
+  weapon: halberd,
 };
 
 // ---------------------------------------------------------------------------
@@ -376,9 +380,10 @@ export const SAPPER: FigureSpec = {
   arm: P(1, 4, 'bbb', 'bbb', '.bb', '.bb', '.ss'),
   // a powder keg held at the hip, lit fuse
   weapon: [
-    P(2, 7, '..f..', '..f..', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
-    P(2, 7, '...f.', '..ff.', '..g..', '.vvv.', 'wwwww', 'vvvvv', '.vvv.', '..s..'),
-    P(1, 2, '.vvv....', 'vvvvv...', 'wvwvwgff', 'vvvvv...', '.vvv....'),
+    // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
+    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
+    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvv...', 'vvvvvvv..', 'wvwvwvwff', 'vvvvvvv..', '.vvvvv...'),
   ],
 };
 
@@ -466,9 +471,10 @@ export const BLASTKIN: FigureSpec = {
   arm: P(1, 4, 'ooo', '.oo', '.oo', '.aa', '.oo'),
   // a big round black bomb with a sputtering fuse
   weapon: [
-    P(2, 8, '...f.', '...f.', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(2, 8, '.f...', '.f...', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(0, 2, '.www....', 'wwwww...', 'wnwwwdff', 'wwwww...', '.www....'),
+    // a bomb wider than his fist, so it breaks his outline
+    P(3, 9, '....f..', '....f..', '...d...', '.wwwww.', 'wwwwwww', 'wnwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '...o...'),
+    P(3, 9, '..f....', '..f....', '...d...', '.wwwww.', 'wwwwwww', 'wnwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '...o...'),
+    P(0, 3, '.wwwww...', 'wwwwwww..', 'wnwwwwwdf', 'wwwwwww..', '.wwwww...'),
   ],
 };
 
@@ -477,9 +483,9 @@ export const BLASTKIN: FigureSpec = {
 
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  // the boar's coat a step darker than the rider (in the same fur they fused into one brown lump), so
-  // its pale snout and bone tusks carry the read
-  mats: { ...MARAUDER.mats, h: R.iron, f: [0x221a12, 0x382a1e, 0x4e3c2c, 0x665040], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  // the boar's own coat, lit along the spine and dark at the belly (in the rider's fur they fused into
+  // one lump, and a near-black coat made a rider over a hole); the pale snout and tusks carry the read
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
   mount: BOAR,
 };
 
