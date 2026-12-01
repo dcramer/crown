@@ -1,6 +1,6 @@
 /**
  * How the computer plays the Thornwild, beside the shared AI (AI.ts calls in at a few points):
- * groves on every vein and ley stone it can reach, armies that gather hidden in the woods and
+ * groves on every vein and ley stone it can reach, armies that wait hidden in the woods and
  * strike at dusk and dawn, the Green Warden waking the trees, druids rooting clumps of foes and
  * walling off an advance with thickets.
  */
@@ -61,19 +61,6 @@ export class WildPlan {
     return best;
   }
 
-  /** Where a wave gathers before it strikes: woods some way short of the target, on our side. */
-  stagePoint(dest: Pt, from: Pt): Pt | null {
-    const dx = from.x - dest.x,
-      dz = from.z - dest.z;
-    const d = Math.hypot(dx, dz);
-    if (d < 110) return null;
-    // far enough back that the foe's seat and towers don't pick the wave off while it gathers
-    const at = this.woodNear(dest.x + (dx / d) * 70, dest.z + (dz / d) * 70, 12, from);
-    const foe = this.game.players[1 - this.player.team];
-    if (at && foe.buildings.some((b) => !b.dead && (b.def.seat || b.def.weapon) && b.distTo(at.x, at.z) < 50)) return null;
-    return at;
-  }
-
   /**
    * Twilight belongs to the Thornwild: a wave that is ready close to dusk or dawn waits for it,
    * and one that is nearly ready at twilight goes anyway. Returns a multiplier on the wave's size.
@@ -93,7 +80,7 @@ export class WildPlan {
    */
   matchShare(): number {
     const ph = this.game.phase;
-    return ph === 'dusk' || ph === 'dawn' ? 0.55 : 0.7;
+    return ph === 'dusk' || ph === 'dawn' ? 0.65 : 0.75;
   }
 
   /** Plant groves beside our works and wells, and beside free veins and stones near home. */

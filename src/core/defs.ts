@@ -291,11 +291,11 @@ type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
 type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 
 export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
-  // The Thornwild: lighter, quicker bodies that live in the woods; a hardier siege beast
+  // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
   wild: {
-    melee: { speed: 1.55, cost: C(400) },
-    ranged: { cost: C(325, 50) },
-    cavalry: { speed: 2.3, cost: C(550, 100, 40) },
+    melee: { armor: 3, speed: 1.55, cost: C(400) },
+    ranged: { hp: 45, cost: C(325, 50) },
+    cavalry: { hp: 100, speed: 2.3, cost: C(550, 100, 40) },
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8 },
     caster: { piercing: 7, range: 3 },
   },

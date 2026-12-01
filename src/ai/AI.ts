@@ -40,8 +40,6 @@ export class AI {
   private blocked = { gold: 0, lumber: 0, oil: 0 };
   /** The Thornwild's own tactics (groves, woods, twilight, spells); null for the other peoples. */
   private wild: WildPlan | null;
-  /** A Thornwild wave gathering in the woods before it strikes. */
-  private strike: { units: Unit[]; dest: { x: number; z: number }; t: number } | null = null;
 
   constructor(
     private game: Game,
@@ -166,7 +164,6 @@ export class AI {
     }
     this.raid();
     if (this.waveT <= 0) this.attack();
-    this.releaseStrike();
   }
 
   // ---------------------------------------------------------------------------
@@ -711,13 +708,7 @@ export class AI {
     }
     const sappers = group.filter((u) => u.def.explodes);
     const rest = group.filter((u) => !u.def.explodes);
-    // the Thornwild gather in a wood short of the target, then strike from it
-    const from = { x: rest.reduce((s, u) => s + u.pos.x, 0) / Math.max(1, rest.length), z: rest.reduce((s, u) => s + u.pos.z, 0) / Math.max(1, rest.length) };
-    const stage = this.wild && rest.length ? this.wild.stagePoint(dest, from) : null;
-    if (stage) {
-      this.game.issueMove(rest, stage.x, stage.z, 'attackMove');
-      this.strike = { units: rest, dest, t: this.game.time };
-    } else this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
+    this.game.issueMove(rest, dest.x, dest.z, 'attackMove');
     for (const sp of sappers) {
       const b = targets.filter((t) => t.key !== 'wall').sort((a, c) => (a.def.weapon ? 0 : 1) - (c.def.weapon ? 0 : 1) || a.distTo(sp.pos.x, sp.pos.z) - c.distTo(sp.pos.x, sp.pos.z))[0];
       if (b) sp.command({ type: 'attack', target: b });
@@ -752,22 +743,6 @@ export class AI {
     }
   }
 
-  /** A gathered Thornwild wave leaves the woods once most of it has arrived (or it waited long enough). */
-  private releaseStrike() {
-    const s = this.strike;
-    if (!s) return;
-    const alive = s.units.filter((u) => !u.dead && this.attackers.has(u));
-    const waiting = alive.filter((u) => u.order.type === 'idle').length;
-    if (!alive.length) {
-      this.strike = null;
-      return;
-    }
-    if (waiting < alive.length * 0.7 && this.game.time - s.t < 60) return;
-    this.strike = null;
-    for (const u of alive) this.attackSent.set(u, this.game.time);
-    this.game.issueMove(alive, s.dest.x, s.dest.z, 'attackMove');
-  }
-
   /** Rally idle troops at home against intruders. */
   private defend() {
     const p = this.player;
@@ -790,7 +765,7 @@ export class AI {
     }
     for (const u of this.attackers) {
       const stuck = this.game.time - (this.attackSent.get(u) ?? this.game.time) > 150 && u.order.type !== 'attack';
-      if (u.dead || (u.order.type === 'idle' && !this.strike?.units.includes(u)) || stuck) {
+      if (u.dead || u.order.type === 'idle' || stuck) {
         this.attackers.delete(u);
         this.attackSent.delete(u);
         if (stuck && !u.dead) u.command({ type: 'idle' } as never);
