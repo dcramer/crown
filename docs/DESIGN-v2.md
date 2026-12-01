@@ -1,6 +1,13 @@
 # Crown — design v2: Red Alert with a crown
 
-Status: **proposal for discussion** (2026-12-01). It supersedes the open questions in [DESIGN.md](DESIGN.md), which stays as the record of what's built: the big map, the flow economy, staffed works, villages, day/night and the war table.
+Status: **decisions recorded below** (2026-12-01). It supersedes the open questions in [DESIGN.md](DESIGN.md), which stays as the record of what's built: the big map, the flow economy, staffed works, villages, day/night and the war table.
+
+## Decisions (2026-12-01)
+
+- **Workers keep building.** Building does not move to a sidebar; workers walk out to build, staff works, repair and capture.
+- **Every playable faction is asymmetric.** There are **no traditional superweapons**: the Doom Comet, Waygate and Bloodrage Drum below are out as superweapons. Each faction instead gets signature units, defences, a hero, and its own relation to night and magic (Lanterns, Nightsight, Necromancy, Heralds, Storm Totems, Wardstones).
+- **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
+- **Pace: 20–35-minute games.**
 
 ## The target
 
