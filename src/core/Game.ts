@@ -235,7 +235,7 @@ export class Game {
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
     const diff = opts.difficulty;
-    const bonus = (d: GameOptions['difficulty']) => (d === 'easy' ? 0.8 : d === 'hard' ? 1.35 : 1.05);
+    const bonus = (d: GameOptions['difficulty']) => (d === 'easy' ? 0.8 : d === 'hard' ? 1.35 : 1);
     if (opts.ai) {
       // seats the computer plays, created in side order so every machine builds the same ones
       opts.ai.forEach((d, i) => {
@@ -244,12 +244,12 @@ export class Game {
         this.ais.push(new AI(this, this.players[i], d));
       });
     } else if (!opts.online) {
-      this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
+      this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1;
       this.ais.push(new AI(this, this.players[1], diff));
     }
     if (opts.spectate && !opts.online && !opts.ai) {
       const d0 = opts.difficulty0 ?? diff;
-      this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1.05;
+      this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1;
       this.ais.push(new AI(this, this.players[0], d0));
       this.fog.revealAll = true;
       this.sight.revealAll = true;

@@ -12,6 +12,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { grovesAt, treesNear } from '../core/Wild';
+import type { Intel } from './Intel';
 import { dhypot } from '../core/dmath';
 
 type Pt = { x: number; z: number };
@@ -23,6 +24,8 @@ export class WildPlan {
   constructor(
     private game: Game,
     private player: Player,
+    /** What the side has seen of its foes (AI.ts owns it): no map-hack here either. */
+    private intel: Intel,
   ) {}
 
   /** A deep patch of wood between home and the enemy: where new troops wait, unseen. */
@@ -97,7 +100,7 @@ export class WildPlan {
     const foes = g.foes(p.team).map((t) => g.players[t]);
     const sites = g.entities
       .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL)))
-      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foes.some((f) => f.buildings.some((b) => !b.dead && (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30)))
+      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foes.some((f) => this.intel.buildingsOf(f.team).some((b) => (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30)))
       .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
     for (const s of sites) {
       if (grovesAt(g, p.team, s) >= GROVE.perSite) continue;
@@ -141,7 +144,7 @@ export class WildPlan {
   /** An enemy column closing on the hall: grow a thicket across its way. */
   private thicketHome(u: Unit, hall: Building) {
     const g = this.game;
-    const near = g.foes(this.player.team).flatMap((t) => g.players[t].units).filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 45);
+    const near = g.foes(this.player.team).flatMap((t) => this.intel.unitsOf(t)).filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 45);
     if (near.length < 5) return false;
     const cx = near.reduce((s, e) => s + e.pos.x, 0) / near.length,
       cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;

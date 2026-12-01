@@ -278,7 +278,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
   // 1f: a night fight: Tuskborn wait unseen in the dark (Nightsight), Lionguard march in under lanterns that give
-  // them away, from under a Wardstone's dome into a Storm Totem's lightning. Per-side sight decides who can strike whom, so each side watching must agree.
+  // them away, from under a Wardstone's dome into a Storm Totem's lightning; the Lion Knight breaches the totem and
+  // the Old Tusk beats her drum. Per-side sight decides who can strike whom, so each side watching must agree.
   const night = (g: Game) => {
     g.time = 410; // just after nightfall (Weather.DAY)
     const m = g.map;
@@ -299,6 +300,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // stage 2: a Wardstone over the Lionguard's line, a Storm Totem behind the Tuskborn
     g.spawnBuilding('wardstone', 0, 'crown', tx - 12, tz - 3, true);
     g.spawnBuilding('cannontower', 1, 'horn', tx + 2, tz + 2, true);
+    // stage 3: the champions, the Lion Knight riding in with the line and the Old Tusk among her warband
+    g.spawnUnit('lionknight', 0, 'crown', tc(tx - 11), tc(tz + 2)).mana = 200;
+    g.spawnUnit('oldtusk', 1, 'horn', tc(tx), tc(tz)).mana = 200;
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -306,8 +310,16 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const foe = g.players[1].units.find((u) => !u.dead && u.faction === 'horn' && !u.isWorker);
     if (foe) g.apply(0, moveCmd(mine, foe.pos.x + 6, foe.pos.z, 'attackMove'));
   };
-  const nf0 = await play(host, online, fight, nightCharge, false, say('night fight: as side 0'), night);
-  const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightCharge, false, say('night fight: as side 1'), night);
+  const nightOrders = (g: Game) => {
+    nightCharge(g);
+    const knight = g.players[0].units.find((u) => !u.dead && u.key === 'lionknight'),
+      tusk = g.players[1].units.find((u) => !u.dead && u.key === 'oldtusk'),
+      totem = g.players[1].buildings.find((b) => !b.dead && b.key === 'cannontower');
+    if (g.frameNo === 90 && knight && totem) g.apply(0, orderCmd([knight], { type: 'cast', spell: 'breach', x: totem.cx, z: totem.cz }));
+    if (g.frameNo === 600 && tusk) g.apply(1, orderCmd([tusk], { type: 'cast', spell: 'blooddrum', x: tusk.pos.x, z: tusk.pos.z }));
+  };
+  const nf0 = await play(host, online, fight, nightOrders, false, say('night fight: as side 0'), night);
+  const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightOrders, false, say('night fight: as side 1'), night);
   // 1d: the Wellwrought grid cut mid-production. Both runs stage it alike; one watches as side 0, the other as side 1.
   const wellOpts: GameOptions = { ...online, faction: 'well', enemyFaction: 'crown' };
   const grid = gridStage();
