@@ -5,7 +5,8 @@
  * and apply it to art that only exists in red (orcs, dragons, orc buildings).
  */
 import { Pix } from './Pix';
-import { TEAM_HUES, TEAM_TONE } from './palette';
+import { R } from './doll';
+import { TEAM_HUES, TEAM_KEY, TEAM_TONE } from './palette';
 
 const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
@@ -67,10 +68,11 @@ export async function loadMW(): Promise<void> {
   // the figures' own team placeholder (doll R.team) gets a lighter cyan than the pack learned, so a
   // Lionguard tabard holds its value after the grade turns it blue, at night above all, where it sank
   // to the ground's value
-  const DOLL_TEAM = [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a];
-  const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
-  DOLL_TEAM.forEach((c, i) => redToCyan!.set(c, LIGHT_CYAN[i]));
+  R.team.forEach((c, i) => redToCyan!.set(c, LIGHT_CYAN[i]));
 }
+
+/** The doll team ramp as side 0 wears it (see the swap above). */
+const LIGHT_CYAN = [0x285670, 0x3a7896, 0x56a0bc, 0x8cc8dc];
 
 export function sheet(name: string): Pix {
   const s = sheets.get(name);
@@ -191,6 +193,9 @@ export const shrinkKeep = (i: number, phase = 1) => i % 4 !== phase;
 /** Where row/column `i` of the source lands after `shrink34` (for anchors). */
 export const shrunkIndex = (i: number, phase = 1) => i - Math.floor((i + 3 - phase) / 4);
 /** `phase` picks which row of every four goes (move it to save a detail, e.g. a sheep's legs). */
+/** Team colour as the shrink sees it: the doll's team ramp, side 0's cyan swap of it, and the placeholder key. */
+const TEAM_PX = new Set([...R.team, ...LIGHT_CYAN, ...TEAM_KEY]);
+
 export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
   const q = src.clone();
   const has = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && !!src.px[y * q.w + x];
@@ -203,13 +208,21 @@ export function shrink34(src: Pix, ink = 0x171717, phase = 1): Pix {
   // interior ink on a row or column about to go (eyes, visors, belts, seams) moves into the kept
   // neighbour, so faces don't lose their eyes
   const isInk = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && (q.px[y * q.w + x] & 0xffffff) === ink && !!q.px[y * q.w + x];
+  // team colour on a row or column about to go moves the same way, and carried ink never covers it: a seam
+  // carried over a team band blanked it on every other walk frame, and a unit's colour blinked
+  const isTeam = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && !!q.px[y * q.w + x] && TEAM_PX.has(q.px[y * q.w + x] & 0xffffff);
+  const carry = (x: number, y: number, nx: number, ny: number) => {
+    if (!q.px[ny * q.w + nx]) return;
+    if (isTeam(x, y) && !isTeam(nx, ny) && !isInk(nx, ny)) q.px[ny * q.w + nx] = q.px[y * q.w + x];
+    else if (isInk(x, y) && !isInk(nx, ny) && !isTeam(nx, ny)) q.px[ny * q.w + nx] = q.px[y * q.w + x];
+  };
   for (let y = 0; y < q.h; y++) {
     if (shrinkKeep(y, phase) || y + 1 >= q.h) continue;
-    for (let x = 0; x < q.w; x++) if (isInk(x, y) && q.px[(y + 1) * q.w + x] && !isInk(x, y + 1)) q.px[(y + 1) * q.w + x] = q.px[y * q.w + x];
+    for (let x = 0; x < q.w; x++) carry(x, y, x, y + 1);
   }
   for (let x = 0; x < q.w; x++) {
     if (shrinkKeep(x, phase) || x + 1 >= q.w) continue;
-    for (let y = 0; y < q.h; y++) if (isInk(x, y) && q.px[y * q.w + x + 1] && !isInk(x + 1, y)) q.px[y * q.w + x + 1] = q.px[y * q.w + x];
+    for (let y = 0; y < q.h; y++) carry(x, y, x + 1, y);
   }
   const xs = [...Array(q.w).keys()].filter((i) => shrinkKeep(i, phase)),
     ys = [...Array(q.h).keys()].filter((i) => shrinkKeep(i, phase));

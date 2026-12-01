@@ -10,7 +10,7 @@ import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
-import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
+import { monsterFrame, woodFrame, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
@@ -439,8 +439,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
-  const sz = kind === 'troll' ? TROLL_CELL : WARG_CELL;
+function monsterFrames(kind: 'troll' | 'warg' | 'mammoth', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
+  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -457,7 +457,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) =>
     const body = walk[0];
     // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
     // nose-down like a dark post)
-    const lie = (pool: boolean) => (kind === 'warg' ? downed(body, pool) : fallen(body, undefined, pool));
+    const lie = (pool: boolean) => (kind === 'troll' ? fallen(body, undefined, pool) : downed(body, pool));
     frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };

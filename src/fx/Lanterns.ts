@@ -26,21 +26,18 @@ function tex(p: Pix) {
 }
 
 /**
- * The lantern's pool: a 24×12 ellipse in three Bayer-dithered rings of amber, added to the ground.
- * Strong in the texture because the night grade takes most of it back: what shows is a dim warm patch.
+ * The lantern's pool: a 24×12 ellipse in three solid stepped bands of dim amber, added to the ground.
+ * No dither: a checker of lit pixels under every soldier read as screen-door noise across an army.
+ * Kept to a small lift (about +15% value through the night grade): a warm patch, not a spotlight.
  */
 function poolTex() {
   const W = 24,
     H = 12;
   const p = new Pix(W, H);
-  const bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const d = Math.hypot((x + 0.5 - W / 2) / (W / 2), (y + 0.5 - H / 2) / (H / 2));
-      if (d >= 1) continue;
-      const k = 1 - d;
-      const b = (bay[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-      if (k > 0.55 || (k > 0.25 && b < 0.6) || b < k * 1.5) p.set(x, y, k > 0.55 ? 0xa05a18 : k > 0.25 ? 0x6a3a0e : 0x3a2008);
+      if (d < 1) p.set(x, y, d < 0.45 ? 0x30200c : d < 0.75 ? 0x201408 : 0x120c04);
     }
   return tex(p);
 }
@@ -88,7 +85,8 @@ export class Lanterns {
   private eyesUsed = 0;
 
   constructor(scene: THREE.Scene) {
-    this.pools = pool(scene, poolTex(), 24, 12, true, 0);
+    // on the ground under the shadows and team marks
+    this.pools = pool(scene, poolTex(), 24, 12, true, -5);
     // over the unit sprites (which draw above the effects' 12), under the fog overlay at 50
     this.flames = pool(scene, flameTex(), 3, 5, false, 40);
     this.eyes = pool(scene, eyesTex(), 3, 1, true, 40);
