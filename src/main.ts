@@ -1,4 +1,5 @@
 import '@fontsource/cinzel/600.css';
+import { installUiSounds, openSettings, showLoading } from './ui/dialogs';
 import { WarTable } from './ui/WarTable';
 import '@fontsource/cinzel/800.css';
 import '@fontsource/alegreya-sans/500.css';
@@ -13,13 +14,18 @@ import { FACTIONS, type Faction } from './core/defs';
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
 
-function startGame(opts: GameOptions) {
+async function startGame(opts: GameOptions) {
+  // the card paints before the (blocking) generation starts
+  const card = showLoading();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const game = new Game(app, opts);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
   game.run((dt) => table.update(dt));
+  installUiSounds(() => game.sound);
+  setTimeout(() => card.done(), 300);
   const unlock = () => {
     game.sound.init();
     window.removeEventListener('pointerdown', unlock);
@@ -36,10 +42,19 @@ function menu() {
   const game = new Game(app, { faction: 'crown', enemyFaction: 'horn', difficulty: 'normal', spectate: true });
   game.rig.zoom = 70;
   let t = 0;
+  // drift slowly over the heart of the vale behind the title
   game.run((dt) => {
     t += dt;
-    game.rig.lookAt(96 + Math.sin(t * 0.03) * 60, 96 + Math.cos(t * 0.021) * 55);
+    game.rig.lookAt(256 + Math.sin(t * 0.03) * 150, 256 + Math.cos(t * 0.021) * 130);
   });
+  installUiSounds(() => game.sound);
+  const unlock = () => {
+    game.sound.init();
+    window.removeEventListener('pointerdown', unlock);
+    window.removeEventListener('keydown', unlock);
+  };
+  window.addEventListener('pointerdown', unlock);
+  window.addEventListener('keydown', unlock);
   game.simulate(60);
   const el = document.createElement('div');
   el.className = 'title';
@@ -62,9 +77,10 @@ function menu() {
       <div class="menu-actions">
         <button class="go">Begin Skirmish</button>
         <button class="watch">Watch the AI Battle</button>
+        <button class="settings-btn">Settings</button>
       </div>
     </div>
-    <div class="foot">One map · 1 versus 1 · Gold, lumber &amp; oil · Press F1 in game for the field manual</div>`;
+    <div class="foot">The Sundered Vale · 1 versus 1 · Gold, aether &amp; villages · Press F1 in game for the field manual</div>`;
   document.body.appendChild(el);
   // key art: each faction's seat of power with its champion, drawn from the game's own sprites
   void Promise.all([import('./pixel/sprites'), import('./pixel/palette')]).then(([sp, pal]) => {
@@ -112,6 +128,7 @@ function menu() {
   };
   el.querySelector<HTMLButtonElement>('.go')!.onclick = () => go(false);
   el.querySelector<HTMLButtonElement>('.watch')!.onclick = () => go(true);
+  el.querySelector<HTMLButtonElement>('.settings-btn')!.onclick = () => openSettings();
 }
 
 const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());

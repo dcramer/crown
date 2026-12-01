@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { settings } from './settings';
 import { clamp, damp, lerp } from './util';
 import { WORLD, type GameMap } from '../world/GameMap';
 import type { GameRenderer } from '../render/Renderer';
@@ -77,7 +78,7 @@ export class CameraRig {
       if (k.has('s') || k.has('arrowdown')) mz += 1;
       if (k.has('a') || k.has('arrowleft')) mx -= 1;
       if (k.has('d') || k.has('arrowright')) mx += 1;
-      if (this.edgeScroll && this.mouse.inside) {
+      if (this.edgeScroll && settings.edgeScroll && this.mouse.inside) {
         const e = 8;
         if (this.mouse.x <= e) mx -= 1;
         if (this.mouse.x >= window.innerWidth - e) mx += 1;
@@ -85,7 +86,7 @@ export class CameraRig {
         if (this.mouse.y >= window.innerHeight - e) mz += 1;
       }
       if (mx || mz) {
-        const speed = this.r.viewSize.w * 1.1 * dt;
+        const speed = this.r.viewSize.w * 1.1 * dt * settings.scrollSpeed;
         this.target.x += mx * speed;
         this.target.z += mz * speed;
       }

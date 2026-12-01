@@ -78,8 +78,8 @@ export class WarTable {
     this.game.rig.mouse.inside = false;
     if (on) {
       this.fogT = 0;
-      this.game.sound.play('click');
-    }
+      this.game.sound.play('parchment');
+    } else this.game.sound.play('uiBack');
   }
 
   /** Back down to the field at the point under the cursor. */
