@@ -202,8 +202,9 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.line(hx, hy - 2, hx + 3, hy - 6, R.bone[1]);
     p.line(hx + 1, hy - 2, hx + 5, hy - 5, R.bone[0]);
   } else {
+    // (the Moss Drake's neck rises three rows higher than the Ember Drake's: one skeleton read as one beast)
     const hx = 28 + lunge,
-      hy = cy - 7 + Math.round(lunge / 2);
+      hy = cy - (k.style === 'leaf' ? 10 : 7) + Math.round(lunge / 2);
     p.line(20, cy - 1, 24, cy - 5, k.body[2]);
     p.line(20, cy, 25, cy - 4, k.body[1]);
     p.line(24, cy - 5, hx - 2, hy, k.body[2]);

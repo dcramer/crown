@@ -166,8 +166,9 @@ const quad = new THREE.PlaneGeometry(1, 1);
 // effect sprites (flames, smoke, blasts, projectiles) are alpha-tested but marked transparent so they
 // share the transparent pass with shadows: renderOrder only orders within a pass, and an opaque
 // flame would otherwise always be dimmed by a 50% building shadow drawn after it.
-// a flyer's shadow: a soft darkening of the ground, not a black disc (with a ring round it, it read as a pit)
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false });
+// a flyer's shadow: a soft darkening of the ground, no team ring (a ring with nothing over it read as the
+// marker of a unit that had vanished; a black disc read as a pit)
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.28, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
   g.rotateX(-Math.PI / 2);
@@ -300,10 +301,9 @@ function teamNight(team: number): THREE.Color | null {
   return tc;
 }
 
-/** The team ring and shadow under a unit; `hollow` (flyers): the ring alone, open in the middle. */
-function unitShadow(w: number, team: number, hollow = false) {
-  const key = team + (hollow ? 100 : 0);
-  let tex = unitShadowTexs.get(key);
+/** The team ring and shadow under a land unit. */
+function unitShadow(w: number, team: number) {
+  let tex = unitShadowTexs.get(team);
   if (!tex) {
     const p = new Pix(14, 6);
     const ramp = TEAM_RAMPS[team] ?? TEAM_RAMPS[0];
@@ -315,10 +315,8 @@ function unitShadow(w: number, team: number, hollow = false) {
     }
     // (a dark green-brown, not near-black: feet and the base merged into one black slab)
     p.ellipse(7, 3, team !== NEUTRAL ? 5.2 : 7, team !== NEUTRAL ? 1.7 : 3, 0x24301e);
-    // (a flyer's: no dark disc in it, which with the ring round it read as a pit)
-    if (hollow) p.ellipse(7, 3, 5.2, 1.7, (x, y) => (p.clear(x, y), null));
     tex = makeTexture(p.toCanvas());
-    unitShadowTexs.set(key, tex);
+    unitShadowTexs.set(team, tex);
   }
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
   // after dusk the ring goes opaque and its bright band takes the side's night colour, the same as the
@@ -539,9 +537,6 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     shadow.scale.set(2.2, 1, 1.1);
     shadow.renderOrder = 2;
     root.add(shadow);
-    // its team ring round the shadow, so the shadow is tied to its flyer and carries the side
-    base = unitShadow(20, team, true);
-    root.add(base);
   }
   const muzzle = new THREE.Object3D();
   muzzle.position.set(0, (spec.ay * 0.55) / PPU, 0);
@@ -605,7 +600,6 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
       const L = lay.map[action] ?? lay.map.idle;
       setCell(body, sheet, L.start + f, row);
       if (shadow) shadow.position.y = -root.position.y + 0.01;
-      if (shadow && base) base.position.set(0, -root.position.y - 0.05, -0.01);
     },
   };
 }
