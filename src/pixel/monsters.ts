@@ -351,7 +351,8 @@ const ROWAN_MATS: Mats = {
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // fern and sapling leaf
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes deep in the knots
   // rowan berries: a dark, old red, kept at r <= 90 so the team swap never takes them for team cloth
-  b: [0x3a0e0a, 0x4a1410, 0x5a1a12, 0x5a2216],
+  // (amber-orange and a step brighter, kept under the team swap's red: dark red, the berries were lost)
+  b: [0x5a3e1a, 0x7a5822, 0x9a6c26, 0xb88430],
   d: [0x2a2016, 0x3e3022, 0x54432f, 0x6a5840], // soil
   t: R.team,
 };
@@ -378,8 +379,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
-    g.rect(x - 1, y + bob - 1, 2, 2, 'b');
-    g.set(x + 1, y + bob, 'b');
+    g.rect(x - 1, y + bob - 1, 3, 3, 'b');
+    g.set(x + 2, y + bob + 1, 'b');
     if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
   }
   // roots for legs, trailing and dragged in turn

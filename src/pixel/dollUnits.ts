@@ -513,7 +513,8 @@ export const MAGUS: FigureSpec = {
 // a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
 // (a cord with a small spark off to one side: a three-pronged flare read as a gold crown)
-const KEG = ['....ff.', '....k..', '.vvvkv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
+// (no team band round the keg: with its bright hoops it read as a blue and white bundle)
+const KEG = ['....ff.', '....k..', '.vvvkv.', 'vuuuuuv', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
   // (over one shoulder, not centred: a flare straight over the head read as a gold crown)
   down: P(-1, 10, ...KEG),

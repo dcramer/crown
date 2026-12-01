@@ -110,9 +110,11 @@ function scorchTexture() {
       const u = Math.hypot(dx, dy) / r;
       if (u < 0.45) p.set(x, y, h(x * 31 + y) < 0.15 ? 0x3a2f24 : 0x2e261e);
       else if (u < 0.75) p.set(x, y, h(x + y * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      // the rim ragged in 2x2 clumps, not a one-pixel checker: at 3x a checkerboard read as screen-door noise, a
+      // random pixel error under every fight
       else if (u < 1) {
-        if ((x + y) & 1) p.set(x, y, 0x4c3e2e);
-      } else if (u < 1.35 && (x + y) % 3 === 0 && h(x * 7 + y * 3) < 0.5) p.set(x, y, 0x4c3e2e);
+        if (h((x >> 1) * 7 + (y >> 1) * 13) < 0.7) p.set(x, y, 0x4c3e2e);
+      } else if (u < 1.3 && h((x >> 1) * 11 + (y >> 1) * 5) < 0.22) p.set(x, y, 0x4c3e2e);
     }
   // blast rays thrown out past the rim
   for (let i = 0; i < 7; i++) {

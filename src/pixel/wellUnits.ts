@@ -96,7 +96,7 @@ export const PIER_GUARD: FigureSpec = {
     // the thing a blind test saw, a mace, and the slab was lost)
     // (full height, shoulder to shin: shorter, beside the arm it read as a hammer head)
     front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
-    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', 'pv', 'pv', 'pv', '.v'),
+    side: P(2, 2, 'vvvv', 'pppv', 'pppv', 'pppv', 'ptpv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', '.vv.'),
   },
 };
 

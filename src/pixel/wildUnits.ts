@@ -180,8 +180,9 @@ export const GREEN_WARDEN: FigureSpec = {
     // pale face under white antlers read as a cow's skull)
     // (the rack wider than the head: at the Druid's width the champion was the Druid a few pixels taller)
     // (tines branching outward in a V each side: a level row of points read as battlements, a rook)
-    down: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
-    up: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
+    // (pale bone forks: in bark beside the face the tines read as a rook's battlements)
+    down: P(5, 6, 'n.n....n.n', '.n......n.', '..nn..nn..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
+    up: P(5, 6, 'n.n....n.n', '.n......n.', '..nn..nn..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
     side: P(4, 6, '.l.d.l..', '..ddd...', '..ccd...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..chhh..'),
   },
   torso: {
