@@ -93,8 +93,9 @@ export const PIER_GUARD: FigureSpec = {
   shield: {
     // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
     // the thing a blind test saw, a mace, and the slab was lost)
-    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
-    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', '.v'),
+    // (full height, shoulder to shin: shorter, beside the arm it read as a hammer head)
+    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
+    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', 'pv', 'pv', 'pv', '.v'),
   },
 };
 
@@ -453,7 +454,8 @@ export function lanceFrames(team: number): MWFrames {
  * sounding line knotted with ribbons and a brass plumb at its end (a box kite of two stacked cells read
  * as a red map pin) (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk.
  */
+// a box kite, two cells on struts (a diamond like the Kite Engine's, the two kites were told apart only by name)
 export const SOUNDING_KITE = [
-  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
-  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
 ];
