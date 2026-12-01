@@ -1069,6 +1069,8 @@ export class Unit extends Entity {
         const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
         this.heading = rotateTowards(this.heading, h, turn * dt);
         want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
+        // roads hurry soldiers along; fords and bog slow them
+        if (this.def.domain === 'land') want *= this.game.map.speedAt(toTile(this.pos.x), toTile(this.pos.z));
         if (diff > 1.0 && this.def.domain !== 'land') want *= 0.3;
       }
       this.stuckT += dt;

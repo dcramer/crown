@@ -14,6 +14,9 @@ type Diff = 'easy' | 'normal' | 'hard';
  * build order through the tech tiers, upgrades, a small navy and escalating
  * attack waves.
  */
+/** The navy is parked (see docs/DESIGN.md): the AI raises no shipyards. */
+const NAVY: boolean = false;
+
 export class AI {
   private thinkT = 1;
   private waveT: number;
@@ -254,7 +257,8 @@ export class AI {
       return;
     }
     const sites = p.buildings.filter((b) => !b.dead && !b.built).length;
-    const maxSites = p.tier() >= 2 ? 2 : 1;
+    // a rich treasury raises more buildings at once
+    const maxSites = (p.tier() >= 2 ? 2 : 1) + Math.min(2, Math.floor(p.gold / 4000));
     if (sites >= maxSites) return;
     // halls: upgrades
     if (hall.built && hall.queue.length === 0) {
@@ -264,7 +268,9 @@ export class AI {
     const food = p.foodCap - p.foodUsed;
     const farming = p.buildings.some((b) => b.key === 'farm' && !b.built && !b.dead);
     let want: BuildingKey | null = null;
-    if (food <= 3 && !farming && p.foodCap < 200) want = 'farm';
+    const producers = p.buildings.filter((b) => !b.dead && (b.key === 'barracks' || b.key === 'stables')).length;
+    // farms run ahead of production: every barracks can eat a farm's worth of food at once
+    if (food <= 2 + producers * 2 && (!farming || food <= 0) && p.foodCap < 200) want = 'farm';
     else {
       const order: [BuildingKey, number][] = [
         ['barracks', 1],
@@ -284,9 +290,13 @@ export class AI {
         ['aviary', 1],
         ['farm', 10],
       ];
+      // then keep adding production while gold piles up: big wars need many barracks
+      const rich = Math.floor(p.gold / 2500);
+      if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
         if (this.count(k) >= n) continue;
-        if (k === 'shipyard' && this.diff === 'easy') continue;
+        // the navy is parked while the land war is redesigned
+        if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
         const def = BUILDINGS[k];
         if (!p.meets(def.requires)) continue;
         want = k;
@@ -431,7 +441,8 @@ export class AI {
   private army() {
     const p = this.player;
     const armySize = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
-    const cap = this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28;
+    // armies in the hundreds: food (200) is the real ceiling
+    const cap = this.diff === 'easy' ? 50 : this.diff === 'hard' ? 160 : 110;
     if (armySize >= cap) return;
     const reserve = 300 + this.reserve.gold + this.blocked.gold;
     for (const b of p.buildings) {
@@ -443,9 +454,9 @@ export class AI {
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         const k = pick(opts);
         if (p.gold - UNITS[k].cost.gold > reserve && p.lumber - this.reserve.lumber - this.blocked.lumber >= UNITS[k].cost.lumber) b.enqueue('unit', k);
-      } else if (b.key === 'arcane' && this.units('caster').length < 4) {
+      } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
-      } else if (b.key === 'aviary' && this.units('air').length < 4) {
+      } else if (b.key === 'aviary' && this.units('air').length < 4 + Math.floor(this.wave / 3)) {
         if (p.gold - reserve > 2500) b.enqueue('unit', 'air');
       } else if (b.key === 'workshop') {
         if (this.units('scout').length < 1 && p.gold - reserve > 500) b.enqueue('unit', 'scout');
@@ -539,7 +550,11 @@ export class AI {
     }
     const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     // a starved side can't grow its army any further, so it fights with whatever it has
-    const need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 6 : 8, 4 + this.wave * 2);
+    // waves grow as the war goes on, so late attacks are real armies
+    let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
+    // against a broken foe there is no reason to wait for a full wave
+    const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
+    need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need) {
       this.waveT = 25;
       return;

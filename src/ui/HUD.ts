@@ -606,7 +606,7 @@ export class HUD {
     const ctx = this.mctx;
     const S = this.mini.width;
     const k = S / WORLD;
-    const ver = g.map.version;
+    const ver = g.map.version * 4096 + g.terrain.painted;
     if (ver !== this.terrainVer) {
       this.terrainVer = ver;
       this.renderTerrain();

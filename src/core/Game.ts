@@ -79,7 +79,8 @@ export class Game {
     this.camera = this.renderer.camera;
     this.map = new GameMap(7);
     this.fog = new FogOfWar();
-    this.terrain = new PixelTerrain(this.map);
+    // paint the home ground first; the rest of the realm fills in behind the fog
+    this.terrain = new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     this.terrain.renderer = this.renderer.renderer;
     this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
@@ -235,9 +236,11 @@ export class Game {
       return this.entities.some((e) => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
     }
     if (tx < 1 || tz < 1 || tx + def.size > N - 1 || tz + def.size > N - 1) return false;
+    const lv = m.level[tz * N + tx];
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
-        if (!m.landFree(x, z)) return false;
+        // firm ground on one level: not astride a ramp, a ford or a bridge
+        if (!m.buildable(x, z) || m.level[z * N + x] !== lv) return false;
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
@@ -263,7 +266,7 @@ export class Game {
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
         if (def.placement === 'oil') out.push(this.map.groundAt(x, z) === Ground.Water);
-        else out.push(this.map.landFree(x, z));
+        else out.push(this.map.buildable(x, z));
       }
     return out;
   }

@@ -61,10 +61,17 @@ export class PixelTerrain {
   private depth = new Float32Array(N * N);
   private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
   private dirty: Rect | null = null;
+  /** Chunks still to paint (a 256-tile map is too big to paint in one go at startup). */
+  private queue: Rect[] = [];
+  /** Bumped as background chunks land, so the minimap can redraw. */
+  painted = 0;
   private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() } };
   renderer: THREE.WebGLRenderer | null = null;
 
-  constructor(private map: GameMap) {
+  constructor(
+    private map: GameMap,
+    focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
+  ) {
     for (let i = 0; i < NG * NG; i++) {
       const x = i % NG,
         y = Math.floor(i / NG);
@@ -174,7 +181,7 @@ export class PixelTerrain {
       const q: number[] = [];
       for (let i = 0; i < N * N; i++) {
         const g = map.ground[i];
-        const w = g === Ground.Water || g === Ground.Shallow;
+        const w = g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge;
         this.depth[i] = w ? 1e9 : 0;
         if (!w) q.push(i);
       }
@@ -214,7 +221,19 @@ export class PixelTerrain {
           this.depth[i] = Math.max(0.5, s / c);
         }
     }
-    this.repaint({ x0: 0, y0: 0, x1: SIZE, y1: SIZE });
+    // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
+    {
+      const CH = 8;
+      const chunks: { R: Rect; d: number }[] = [];
+      for (let cz = 0; cz < N / CH; cz++)
+        for (let cx = 0; cx < N / CH; cx++)
+          chunks.push({ R: { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX }, d: Math.hypot(cx * CH + CH / 2 - focus.tx, cz * CH + CH / 2 - focus.tz) });
+      chunks.sort((a, b) => a.d - b.d);
+      for (const c of chunks) {
+        if (c.d < 40) this.repaint(c.R);
+        else this.queue.push(c.R);
+      }
+    }
     this.tex = new THREE.DataTexture(this.data, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.tex.magFilter = THREE.NearestFilter;
     this.tex.minFilter = THREE.NearestFilter;
@@ -301,9 +320,26 @@ export class PixelTerrain {
     return arr[i] + (arr[i + 1] - arr[i]) * fx + (arr[i + NG] - arr[i]) * fy + (arr[i] - arr[i + 1] - arr[i + NG] + arr[i + NG + 1]) * fx * fy;
   }
 
+  /** High-ground brightening for the pixel being painted (0 lowland … 1 plateau). */
+  private lift = 0;
+  /** Darken the next painted pixel (cast shadow at a cliff's foot). */
+  private shadowNext = false;
   private put(px: number, py: number, c: number, water = false, foam = false) {
     const o = (py * SIZE + px) * 4;
-    const [r, g, b] = rgb(c);
+    let [r, g, b] = rgb(c);
+    if (this.shadowNext) {
+      this.shadowNext = false;
+      r *= 0.62;
+      g *= 0.66;
+      b *= 0.74;
+    }
+    if (this.lift > 0 && !water) {
+      // high ground catches more light: a touch brighter and warmer
+      const k = 1 + this.lift * 0.13;
+      r = Math.min(255, r * k + this.lift * 6);
+      g = Math.min(255, g * k);
+      b = Math.min(255, b * (1 + this.lift * 0.02));
+    }
     this.data[o] = r;
     this.data[o + 1] = g;
     this.data[o + 2] = b;
@@ -327,11 +363,14 @@ export class PixelTerrain {
   private repaint(R: Rect) {
     const m = this.map;
     const T = this.tiles;
-    const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow ? 1 : 0);
+    // fords and bridges sit in the river: the water is painted under (and through) them
+    const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge ? 1 : 0);
     for (let y = R.y0; y < R.y1; y++)
       for (let x = R.x0; x < R.x1; x++) {
         const tx = x >> 4,
           tz = y >> 4;
+        const tg = m.ground[tz * N + tx];
+        this.lift = 0;
         const nA = this.noise(this.noiseA, x * 2, y * 2),
           nB = this.noise(this.noiseB, x * 2, y * 2);
         // wavy edges, stepped on a 2px grid like the pack's own coastlines
@@ -343,6 +382,14 @@ export class PixelTerrain {
           sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
         const w = this.field(sx2, sy2, isW) + jit;
         if (w > 0.5) {
+          const br = tg === Ground.Bridge || this.nearKind(tx, tz, Ground.Bridge) ? this.bridgeAt(x, y) : null;
+          if (br) {
+            if (br.solid) {
+              this.put(x, y, br.c);
+              continue;
+            }
+            this.shadowNext = true; // the deck's shadow on the water beside it
+          }
           // domain-warped so depth contours and currents meander instead of stepping on the tile grid
           const qx = Math.round(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.25 + 40, y * 0.25) - 0.5) * 26))),
             qy = Math.round(Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.25, y * 0.25 + 40) - 0.5) * 26)));
@@ -359,6 +406,20 @@ export class PixelTerrain {
             const cv = cur + (bayer(x, y) - 0.5) * 0.12;
             if (cv > 0.66 && band > 2) band -= 1; // currents never lift open water to the shallows tone
             else if (cv < 0.3 && band < 4) band += 1;
+          }
+          // a ford runs pale and shallow, its stepping stones breaking the surface
+          const ff = tg === Ground.Ford || this.nearKind(tx, tz, Ground.Ford) ? this.field(x, y, (g) => (g === Ground.Ford ? 1 : 0)) + jit * 0.6 : 0;
+          if (ff > 0.5) {
+            band = Math.min(band, ff > 0.62 ? 1 : 2);
+            const st = hash2(x >> 2, y >> 2, 63);
+            if (st < 0.22) {
+              const lx = x & 3,
+                ly = y & 3;
+              if (ly < 2 && lx > 0) {
+                this.put(x, y, ly === 0 ? 0xa8a090 : 0x6a6458);
+                continue;
+              }
+            }
           }
           // e saturates near 0.5 inside water: keep these thresholds well below it
           if (e < 0.16) band = 0;
@@ -394,11 +455,70 @@ export class PixelTerrain {
           this.put(x, y, e < 0.07 ? ((((sc >> 16) & 255) * 0.78) << 16) | ((((sc >> 8) & 255) * 0.78) << 8) | ((sc & 255) * 0.78) : sc);
           continue;
         }
+        this.lift = m.level[tz * N + tx] ? this.field(x, y, (_g, i) => m.level[i]) : this.nearLevel(tx, tz) ? this.field(x, y, (_g, i) => m.level[i]) * 0.9 : 0;
+        // cliffs: where high ground drops away, a rock face (south-facing) or a rocky rim
+        const cf = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff) ? this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.5 : 0;
+        // cliffs, from a smoothed "plateau interior" field H so edges follow curves, not the grid:
+        // under a south edge the band of cliff tiles is a rock face; elsewhere it is a scree slope
+        const nearCliff = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff);
+        if (nearCliff) {
+          const H = (px: number, py: number) => this.field(px, Math.max(0, py), (g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0)) + jit * 0.25;
+          const h0 = H(x, y);
+          const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
+          if (h0 >= 0.5 && h0 < 0.57) {
+            // the lit rim along the top of every edge
+            this.lift = 0;
+            this.put(x, y, h0 < 0.53 ? 0xc2baa2 : 0x9c9480);
+            continue;
+          }
+          if (h0 < 0.5 && cf > 0.45) {
+            let d = 0;
+            for (const k of [3, 6, 9, 12, 15, 18]) if (H(x, y - k) >= 0.5) {
+              d = k;
+              break;
+            }
+            this.lift = 0;
+            const crack = hash2(x >> 1, (y >> 3) * 3 + 7, 64) < 0.14;
+            if (d) {
+              // face: banded strata, darkening toward the foot, with vertical cracks
+              let c = d <= 3 ? 0x8e8676 : d <= 6 ? 0x7a7366 : d <= 12 ? 0x655f54 : 0x524d44;
+              if ((y + (x >> 3)) % 7 === 0 && hash2(x >> 2, y, 65) < 0.6) c = 0x3e3a33;
+              if (crack) c = 0x35312b;
+              this.put(x, y, c);
+            } else {
+              // scree: broken grey rock and tufts on the slope down to the lowland
+              const hg = hash2(x, y, 66);
+              const t = hash2(x >> 1, y >> 1, 67);
+              this.put(x, y, t < 0.22 ? GRASS[0][1] : hg < 0.25 ? 0x56524a : hg > 0.82 ? 0x928b78 : 0x6e695d);
+            }
+            continue;
+          }
+        }
+        // the shadow a face throws at its foot
+        if (tz > 0 && m.ground[(tz - 1) * N + tx] === Ground.Cliff && tg !== Ground.Cliff && m.level[tz * N + tx] === 0 && (y & 15) < 4 && hash2(x, y, 71) < 0.9 - (y & 15) * 0.18) this.shadowNext = true;
         const rock = this.field(x, y, (g) => (g === Ground.Rock ? 1 : 0)) + jit;
         if (rock > 0.5) {
           // stony ground under the boulders: speckled grey-brown grit, no tile seams or ink lines
           const hg = hash2(x, y, 66);
           this.put(x, y, hg < 0.18 ? 0x5e5a50 : hg > 0.86 ? 0x8e887a : hash2(x >> 1, y >> 1, 67) < 0.5 ? 0x74705f : 0x6c6858);
+          continue;
+        }
+        const mf =
+          tg === Ground.Marsh || this.nearKind(tx, tz, Ground.Marsh)
+            ? this.field(Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.3 + 31, y * 0.3) - 0.5) * 22)), Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseB, x * 0.3, y * 0.3 + 57) - 0.5) * 22)), (g) => (g === Ground.Marsh ? 1 : 0)) + jit
+            : 0;
+        if (mf > 0.5) {
+          // bog: an olive, tussocky sward with small dark pools and clumps of reeds
+          const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
+          const hb2 = hash2(x, y, 68);
+          let c = hb2 < 0.18 ? 0x5a7440 : hb2 > 0.9 ? 0x8aa060 : 0x6c8448;
+          if (hash2(x, y - 1, 68) > 0.9) c = 0x5a7440;
+          if (pool > 0.75) c = pool > 0.78 ? (hash2(x >> 2, y, 69) < 0.1 ? 0x7a9a90 : 0x3a5248) : 0x4e6438;
+          else {
+            const rc = hash2(x >> 1, y >> 2, 70);
+            if (rc < 0.1 && (x & 1) === 0) c = (y & 3) === 0 ? 0xb4b870 : 0x6e7c3c;
+          }
+          this.put(x, y, c);
           continue;
         }
         // 2px-cluster rag on the earth line
@@ -612,6 +732,49 @@ export class PixelTerrain {
     return w >= 4;
   }
 
+  /** A bridge deck pixel, if (px,py) lies on one: planks across the line of travel, rails along the sides. */
+  private bridgeAt(px: number, py: number): { c: number; solid: boolean } | null {
+    const x = px / TPX,
+      z = py / TPX;
+    for (const b of this.map.crossings) {
+      if (b.kind !== 'bridge') continue;
+      const dx = x - b.x,
+        dz = z - b.z;
+      const a = dx * b.ux + dz * b.uz; // along the bridge
+      const l = -dx * b.uz + dz * b.ux; // across it
+      const hw = b.hw * 0.78;
+      if (Math.abs(a) > b.len || Math.abs(l) > hw + 0.22) continue;
+      if (Math.abs(l) > hw) {
+        // shadow of the deck on the water, on the down-sun side only
+        return l > 0 ? { c: 0x1e3a56, solid: false } : null;
+      }
+      const ap = a * TPX,
+        lp = (hw - Math.abs(l)) * TPX;
+      if (lp < 2) return { c: lp < 1 ? 0x3e2814 : 0xa47a4c, solid: true }; // rail and its lit top
+      if (lp < 3) return { c: 0x4a3020, solid: true }; // rail shadow on the deck
+      const plank = Math.floor(ap / 3);
+      let c = plank & 1 ? 0x8e6440 : 0x7e5836;
+      if (((Math.floor(ap) % 3) + 3) % 3 === 0) c = 0x55381e;
+      else if (hash2(plank, Math.floor(lp / 5), 61) < 0.12) c = 0x9c7248;
+      // posts where the rails meet the piers
+      if (lp < 4 && ((Math.floor(ap) % 18) + 18) % 18 < 2) c = 0x3a2412;
+      return { c, solid: true };
+    }
+    return null;
+  }
+
+  /** Any tile of this kind among the 3×3 around (tx,tz)? Skips field sampling far from it. */
+  private nearKind(tx: number, tz: number, k: Ground) {
+    const m = this.map;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.groundAt(tx + dx, tz + dz) === k) return true;
+    return false;
+  }
+  private nearLevel(tx: number, tz: number) {
+    const m = this.map;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
+    return false;
+  }
+
   private nearRock(tx: number, tz: number) {
     for (let dz = -1; dz <= 1; dz++)
       for (let dx = -1; dx <= 1; dx++) if (this.map.groundAt(tx + dx, tz + dz) === Ground.Rock) return true;
@@ -674,8 +837,29 @@ export class PixelTerrain {
 
   clear(_tx: number, _tz: number, _size: number) {}
 
+  /** Paint queued chunks for up to `budgetMs`. Returns true while work remains. */
+  paintSome(budgetMs: number) {
+    if (!this.queue.length) return false;
+    const t0 = performance.now();
+    while (this.queue.length && performance.now() - t0 < budgetMs) {
+      const R = this.queue.shift()!;
+      this.repaint(R);
+      // each chunk uploads on its own: a union of a ring of chunks would balloon into a full upload
+      this.upload(R);
+      if (this.queue.length % 32 === 0) this.painted++;
+    }
+    if (!this.queue.length) this.painted++;
+    return this.queue.length > 0;
+  }
+
+  /** Finish all background painting now (tests, captures). */
+  paintAll() {
+    while (this.paintSome(1000));
+  }
+
   update(t: number) {
     this.uniforms.uTime.value = t;
+    this.paintSome(5);
     if (this.dirty) {
       this.upload(this.dirty);
       this.dirty = null;

@@ -1,7 +1,8 @@
 import { createNoise2D } from 'simplex-noise';
-import { mulberry32, smoothstep, clamp, lerp } from '../core/util';
+import { mulberry32, smoothstep, clamp } from '../core/util';
+import { generateVale } from './mapgen';
 
-export const N = 96;
+export const N = 256;
 export const TILE = 2;
 export const WORLD = N * TILE;
 export const VS = WORLD + 1;
@@ -12,7 +13,17 @@ export const enum Ground {
   Shallow = 2,
   Water = 3,
   Rock = 4,
+  /** The drop at the edge of high ground: impassable, drawn as a rock face. */
+  Cliff = 5,
+  /** Shallow river crossing: walkable, slow. */
+  Ford = 6,
+  Bridge = 7,
+  /** Boggy lowland: walkable, slow, no building. */
+  Marsh = 8,
 }
+
+/** Walking speed on each ground (roads add their own bonus). */
+export const GROUND_SPEED: Record<number, number> = { [Ground.Ford]: 0.6, [Ground.Marsh]: 0.65 };
 
 export const tc = (t: number) => t * TILE + TILE / 2;
 export const toTile = (w: number) => Math.floor(w / TILE);
@@ -33,6 +44,12 @@ export class GameMap {
   /** Building/obstacle occupancy counts. */
   readonly occupied = new Uint8Array(N * N);
   readonly heights = new Float32Array(VS * VS);
+  /** Terrain level per tile: 0 lowland, 1 high ground (cliffs ring it, ramps climb it). */
+  readonly level = new Uint8Array(N * N);
+  /** River crossings in tile units: centre, unit vector across the river, half-width, half-length. */
+  readonly crossings: { x: number; z: number; ux: number; uz: number; hw: number; len: number; kind: 'bridge' | 'ford' }[] = [];
+  /** Road tiles: quicker going. */
+  readonly road = new Uint8Array(N * N);
   readonly starts: { tx: number; tz: number }[] = [];
   readonly mines: MineSpot[] = [];
   readonly oil: { tx: number; tz: number }[] = [];
@@ -61,14 +78,26 @@ export class GameMap {
   }
   isLandTile(tx: number, tz: number) {
     const g = this.groundAt(tx, tz);
+    return g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh;
+  }
+  /** Firm, level ground a building can stand on. */
+  buildable(tx: number, tz: number) {
+    if (!this.landFree(tx, tz)) return false;
+    const g = this.ground[tz * N + tx];
     return g === Ground.Grass || g === Ground.Dirt;
+  }
+  /** Speed multiplier for a land unit standing on this tile. */
+  speedAt(tx: number, tz: number) {
+    if (!this.inBounds(tx, tz)) return 1;
+    const i = tz * N + tx;
+    return this.road[i] ? 1.2 : (GROUND_SPEED[this.ground[i]] ?? 1);
   }
   /** Ground units can stand here. */
   landFree(tx: number, tz: number) {
     if (!this.inBounds(tx, tz)) return false;
     const i = tz * N + tx;
     const g = this.ground[i];
-    return (g === Ground.Grass || g === Ground.Dirt) && this.trees[i] === 0 && this.occupied[i] === 0;
+    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh) && this.trees[i] === 0 && this.occupied[i] === 0;
   }
   /** Ships can sail here. */
   seaFree(tx: number, tz: number) {
@@ -82,177 +111,11 @@ export class GameMap {
   }
 
   private generate(seed: number) {
-    const rng = mulberry32(seed);
+    generateVale(this, seed);
+    const rng = mulberry32(seed + 1);
     const nA = createNoise2D(rng),
       nB = createNoise2D(rng),
-      nC = createNoise2D(rng),
-      nD = createNoise2D(rng);
-    // symmetric noise (180° rotation)
-    const sym = (n: (x: number, y: number) => number, x: number, z: number, f: number) => (n(x * f, z * f) + n((N - x) * f, (N - z) * f)) * 0.5;
-
-    const cx = N / 2,
-      cz = N / 2;
-    const uMaj = [Math.SQRT1_2, Math.SQRT1_2]; // NW -> SE
-    const uMin = [-Math.SQRT1_2, Math.SQRT1_2]; // NE -> SW
-    const seaA = 31,
-      seaB = 12.5;
-    const seaField = (x: number, z: number) => {
-      const dx = x - cx,
-        dz = z - cz;
-      const a = dx * uMaj[0] + dz * uMaj[1];
-      const b = dx * uMin[0] + dz * uMin[1];
-      const wob = sym(nA, x, z, 0.09) * 0.16 + sym(nB, x, z, 0.21) * 0.07;
-      return Math.sqrt((a / seaA) ** 2 + (b / seaB) ** 2) - 1 + wob; // <0 inside
-    };
-    const islandC = { x: cx, z: cz };
-    const islandField = (x: number, z: number) => Math.hypot(x - islandC.x, z - islandC.z) / 5.2 - 1 + sym(nC, x, z, 0.3) * 0.15;
-
-    // starting halls (top-left tile), mirrored
-    const s0 = { tx: 13, tz: 77 };
-    this.starts.push(s0, { tx: mirror(s0.tx, 4), tz: mirror(s0.tz, 4) });
-    // expansion mines get a wide clearing for a hall; the main sits snug against the start
-    const clearR = new Map<string, number>();
-    const addMine = (tx: number, tz: number, gold: number, both = true, clear = 9) => {
-      this.mines.push({ tx, tz, gold });
-      clearR.set(`${tx},${tz}`, clear);
-      if (both) {
-        this.mines.push({ tx: mirror(tx, 3), tz: mirror(tz, 3), gold });
-        clearR.set(`${mirror(tx, 3)},${mirror(tz, 3)}`, clear);
-      }
-    };
-    addMine(16, 68, 70000, true, 4.2); // main
-    addMine(36, 85, 40000); // natural expansion, a short walk east of the main
-    addMine(9, 18, 50000); // NW corner expansion (mirrors to SE)
-    addMine(46, 46, 50000, false); // island
-    const addOil = (tx: number, tz: number) => {
-      this.oil.push({ tx, tz }, { tx: mirror(tx, 3), tz: mirror(tz, 3) });
-    };
-    addOil(34, 50);
-    addOil(52, 64);
-
-    // ground types
-    for (let z = 0; z < N; z++)
-      for (let x = 0; x < N; x++) {
-        const px = x + 0.5,
-          pz = z + 0.5;
-        const sea = seaField(px, pz);
-        const isl = islandField(px, pz);
-        let g: Ground = Ground.Grass;
-        if (sea < 0 && isl > 0) g = sea > -0.12 || isl < 0.25 ? Ground.Shallow : Ground.Water;
-        else if (sym(nD, px, pz, 0.11) > 0.66) g = Ground.Dirt;
-        this.ground[z * N + x] = g;
-      }
-    // keep a shallow ring between land and deep water
-    const copy = this.ground.slice();
-    for (let z = 0; z < N; z++)
-      for (let x = 0; x < N; x++) {
-        if (copy[z * N + x] !== Ground.Water) continue;
-        for (let dz = -1; dz <= 1; dz++)
-          for (let dx = -1; dx <= 1; dx++) {
-            const g = this.inBounds(x + dx, z + dz) ? copy[(z + dz) * N + x + dx] : Ground.Water;
-            if (g === Ground.Grass || g === Ground.Dirt) this.ground[z * N + x] = Ground.Shallow;
-          }
-      }
-    // oil patches must be deep water
-    for (const o of this.oil)
-      for (let dz = -1; dz <= 3; dz++)
-        for (let dx = -1; dx <= 3; dx++) if (this.inBounds(o.tx + dx, o.tz + dz)) this.ground[(o.tz + dz) * N + o.tx + dx] = Ground.Water;
-
-    // Rock outcrops
-    const rockSpots = [
-      [30, 86, 2.3],
-      [4, 50, 2.6],
-      [26, 8, 2.2],
-      [40, 30, 1.8],
-    ];
-    for (const [rx, rz, r] of rockSpots)
-      for (const [qx, qz] of [
-        [rx, rz],
-        [N - 1 - rx, N - 1 - rz],
-      ])
-        for (let z = Math.floor(qz - r - 1); z <= qz + r + 1; z++)
-          for (let x = Math.floor(qx - r - 1); x <= qx + r + 1; x++) {
-            if (!this.inBounds(x, z) || !this.isLandTile(x, z)) continue;
-            if (Math.hypot(x - qx, z - qz) + nC(x * 0.5, z * 0.5) * 0.6 < r) this.ground[z * N + x] = Ground.Rock;
-          }
-
-    // Forests: noise, dense near edges, clear around bases, mines and paths.
-    const keepClear: { x: number; z: number; r: number }[] = [];
-    for (const s of this.starts) keepClear.push({ x: s.tx + 2, z: s.tz + 2, r: 10.5 });
-    for (const m of this.mines) keepClear.push({ x: m.tx + 1.5, z: m.tz + 1.5, r: clearR.get(`${m.tx},${m.tz}`) ?? 9 });
-    for (let z = 0; z < N; z++)
-      for (let x = 0; x < N; x++) {
-        if (!this.isLandTile(x, z)) continue;
-        const edge = Math.min(x, z, N - 1 - x, N - 1 - z);
-        let d = sym(nB, x, z, 0.075) * 0.7 + sym(nA, x + 30, z, 0.19) * 0.3;
-        d += smoothstep(7, 0, edge) * 0.9;
-        // shore is mostly open
-        const sea = seaField(x + 0.5, z + 0.5);
-        if (sea < 0.12) d -= 0.6;
-        let clear = false;
-        for (const k of keepClear) if (Math.hypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r) clear = true;
-        if (!clear && d > 0.04) this.trees[z * N + x] = 1;
-      }
-    // guaranteed woodlines behind each base
-    for (const s of [this.starts[0]]) {
-      for (let z = 0; z < N; z++)
-        for (let x = 0; x < N; x++) {
-          const d = Math.hypot(x - (s.tx - 4), z - (s.tz + 8));
-          if (d < 9 && d > 0 && Math.hypot(x - (s.tx + 2), z - (s.tz + 2)) > 9 && this.isLandTile(x, z)) {
-            this.trees[z * N + x] = 1;
-            this.trees[(N - 1 - z) * N + (N - 1 - x)] = 1;
-          }
-        }
-    }
-    // carve winding roads around both ends of the sea
-    const roads = [
-      [
-        [s0.tx + 2, s0.tz + 2],
-        [14, 50],
-        [12, 26],
-        [26, 12],
-        [50, 14],
-        [mirror(s0.tx, 4) + 2, mirror(s0.tz, 4) + 2],
-      ],
-    ];
-    const carve = (pts: number[][], r: number) => {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i],
-          [bx, bz] = pts[i + 1];
-        const steps = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
-        for (let k = 0; k <= steps; k++) {
-          const t = k / steps;
-          const x = lerp(ax, bx, t) + nC(t * 3 + i, 0) * 2,
-            z = lerp(az, bz, t) + nC(0, t * 3 + i) * 2;
-          for (let dz = -r; dz <= r; dz++)
-            for (let dx = -r; dx <= r; dx++) {
-              if (dx * dx + dz * dz > r * r + 0.5) continue;
-              for (const [qx, qz] of [
-                [Math.round(x + dx), Math.round(z + dz)],
-                [N - 1 - Math.round(x + dx), N - 1 - Math.round(z + dz)],
-              ]) {
-                if (!this.inBounds(qx, qz)) continue;
-                this.trees[qz * N + qx] = 0;
-                if (this.ground[qz * N + qx] === Ground.Rock) this.ground[qz * N + qx] = Ground.Dirt;
-                if (this.ground[qz * N + qx] === Ground.Grass && Math.abs(dx) + Math.abs(dz) <= 1) this.ground[qz * N + qx] = Ground.Dirt;
-              }
-            }
-        }
-      }
-    };
-    for (const r of roads) carve(r, 2);
-    // no trees on non-land
-    for (let i = 0; i < N * N; i++) if (this.ground[i] !== Ground.Grass && this.ground[i] !== Ground.Dirt) this.trees[i] = 0;
-    // map border is rock/trees: keep 1-tile border impassable
-    for (let i = 0; i < N; i++)
-      for (const [x, z] of [
-        [i, 0],
-        [i, N - 1],
-        [0, i],
-        [N - 1, i],
-      ])
-        if (this.isLandTile(x, z)) this.trees[z * N + x] = 1;
-
+      nC = createNoise2D(rng);
     this.computeShore();
     this.computeHeights(nA, nB, nC);
     this.computeComponents();
