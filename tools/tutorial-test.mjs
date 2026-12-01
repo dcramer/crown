@@ -56,7 +56,7 @@ async function expectStep(id) {
     await shot('stuck');
     throw new Error(`expected step ${id}, at ${s}`);
   }
-  log(`  step: ${id}`);
+  log(`  step: ${id} (game time ${Math.round(await ev(() => window.game.time))}s, gold ${Math.round(await ev(() => window.game.players[0].gold))})`);
   const card = await ev(() => document.querySelector('.tut-card h2')?.textContent ?? null);
   if (!card) fail(`no card for ${id}`);
 }
@@ -179,12 +179,15 @@ const hint = await ev(() => ({ hint: !!document.querySelector('.tut-card .tut-hi
 if (hint.busy && !hint.hint) fail('with every worker busy, the card should say how to get another');
 if (hint.busy) log('  every worker busy: the card says to train another');
 if (!(await selectFreeWorker())) fail('no worker came free for the farm and barracks');
-await page.waitForTimeout(400);
-const glowBuild = await ev(() => !!document.querySelector('.cmd.tut-glow[data-cmd="Build Basic Structure"]'));
-if (!glowBuild) fail('Build Basic Structure should glow');
+// headless frames are slow: give the card a few to redraw and the guide one more to light it
+const glowing = (sel) => page.waitForSelector(sel, { timeout: 4000 }).then(() => true, () => false);
+const glowBuild = await glowing('.cmd.tut-glow[data-cmd="Build Basic Structure"]');
+if (!glowBuild) {
+  const d = await ev(() => ({ cmds: [...document.querySelectorAll('.hud .card .cmd')].map((b) => `${b.dataset.cmd ?? '-'}${b.classList.contains('tut-glow') ? '*' : ''}`), sel: window.game.selection.map((e) => `${e.key}:${e.order?.type}:${e.hidden}`), step: window.tutorial.step?.id }));
+  fail(`Build Basic Structure should glow ${JSON.stringify(d)}`);
+}
 await page.click('.cmd[data-cmd="Build Basic Structure"]');
-await page.waitForTimeout(400);
-const glowFarm = await ev(() => !!document.querySelector('.cmd.tut-glow[data-cmd="Build Farm"]'));
+const glowFarm = await glowing('.cmd.tut-glow[data-cmd="Build Farm"]');
 if (!glowFarm) fail('Build Farm should glow');
 await shot('06-base');
 await page.keyboard.press('Escape');
@@ -221,9 +224,8 @@ if (!(await until('train', 200, 2, async () => {
     return b.queue.length + window.tutorial.soldiers().length < 4;
   });
   if (!ready) return;
-  await page.waitForTimeout(300);
+  if (!(await glowing('.cmd.tut-glow[data-cmd^="Train"]'))) return fail('the Train button should glow');
   const btn = await page.$('.cmd.tut-glow[data-cmd^="Train"]');
-  if (!btn) return fail('the Train button should glow');
   await btn.click();
 }))) fail('train step did not advance');
 

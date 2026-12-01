@@ -11,6 +11,7 @@ npm run typecheck      # tsc --noEmit (must pass before every push)
 npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
 npm run ci             # what CI runs: typecheck, build, smoke
+node tools/balance.mjs --games 40 --max 60 --seed0 100   # AI-vs-AI games in parallel pages, fixed seeds; JSON per game + summary (--url to test another server)
 ```
 
 Useful URLs on any server:
@@ -20,7 +21,7 @@ Useful URLs on any server:
 | `/` | Title screen (a live AI-vs-AI battle behind it) |
 | `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
 | `/?play=1&f=crown&e=horn&d=easy&tutorial=1` | The guided first game (`src/ui/Tutorial.ts`) |
-| `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties) |
+| `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
 
@@ -55,6 +56,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
 - **Before every push**, run:
   - `npm run typecheck`;
   - `npm run smoke` if you touched loading, menus or the build;
+  - `tools/shell-test.mjs` (against a dev server, `--gpu` for real frame rates) if you touched screens, dialogs or what a game sets up and tears down;
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
   - before/after captures (`tools/audit/`) if you touched visuals.

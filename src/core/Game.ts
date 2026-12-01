@@ -5,7 +5,8 @@ import { resetEntityIds, setCompactRings } from '../entities/Entity';
 import { GameRenderer } from '../render/Renderer';
 import { GameMap, N, TILE, tc, toTile, Ground } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
-import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
+import { FogOfWar } from '../world/FogOfWar';
+import { FogTexture, fowUniforms, fogOverlay } from '../render/FogView';
 import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
 import { FlowField } from '../world/FlowField';
@@ -90,6 +91,8 @@ export class Game {
   readonly forest: PixelTerrain;
   readonly decor: PixelTerrain;
   readonly fog: FogOfWar;
+  /** The fog as drawn (null when headless). */
+  private readonly fogView: FogTexture | null;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
   /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
@@ -150,7 +153,8 @@ export class Game {
     this.forest = this.terrain;
     this.decor = this.terrain;
     fowUniforms.uFowOn.value = 0;
-    this.scene.add(fogOverlay(this.fog));
+    this.fogView = opts.headless ? null : new FogTexture(this.fog);
+    if (this.fogView) this.scene.add(fogOverlay(this.fogView));
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
@@ -972,7 +976,7 @@ export class Game {
     this.weather.frame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000); // determinism: view (terrain shimmer)
-    this.fog.refreshTexture();
+    this.fogView?.refresh();
     // crowds and the 1× view get compact selection marks instead of bracket boxes
     const compact = this.renderer.scale <= 1 || this.selection.length > 24;
     if (compact !== this.compactSel) {
