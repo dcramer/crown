@@ -14,6 +14,7 @@ npm run ci             # what CI runs: typecheck, build, smoke
 node tools/mapcheck.mjs [--map id]                     # static map fairness per seat, seconds, no games: run it before any sim on a map
 node tools/matrix.mjs [--pairs a-b] [--maps id] [--write-docs]   # the balance matrix: cached by build, stops early, HTML report (docs/BALANCE.md "How to measure")
 node tools/balance.mjs --games 40 --fa a,b --seed0 100   # one pairing's AI-vs-AI games, in Node from source; JSON per game + summary (--check N vs Chromium)
+node tools/perf-scene.mjs [--url a,b] [--night] [--uncapped] # the frame budget: a fixed 600-unit fight on the real GPU, fps, frame-time percentiles, ms per part (docs/PERF.md)
 ```
 
 Useful URLs on any server:
@@ -51,8 +52,9 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - 60 fps with 600 units fighting on screen;
   - a sim step under about 4 ms with 400 units;
   - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
-  - Measure before and after anything on a hot path, and say so in the commit.
+  - Measure before and after anything on a hot path, and say so in the commit (`tools/perf-scene.mjs` A/B against main's build, docs/PERF.md).
 - **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
+- **Draw calls, not pixels, are the frame's cost** (the GPU needs about 1 ms). Anything drawn once per unit, lantern, mark or effect goes through an instanced batch (`src/render/QuadBatch.ts`, as `src/pixel/unitBatch.ts` and `src/fx/Lanterns.ts` do), never a mesh and material each. CI holds the 600-unit night fight under 400 draws.
 - **Screens and dialogs.** The page never reloads between screens (only the "Something Broke" card's Reload does, and the stale-page note's Refresh, never in a battle): `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. The title and the room share one live backdrop; a change of world holds the old one's last frame as a curtain with real progress and dissolves it onto the new one (`src/ui/curtain.ts`), and the first screen does the same from the boot loader inline in `index.html` (`crownBoot`). Each screen is a history entry, so the browser's Back stays in the game: it closes the top dialog, asks before leaving a battle, and the codex's and About's hashes are entries of their own (`hashDialog` in `src/shell.ts`). Audio crossfades on its own (`Sound.dispose` fades out). Lazy chunks load through `chunks` in `src/ui/chunks.ts`, warmed after the first screen: a deploy renames them, and one that fails to load says Crown was updated rather than doing nothing. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
 - **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
 - **Before every push**, run:
@@ -62,6 +64,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - `tools/tips-test.mjs` if you touched the tips;
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
+  - `tools/perf-scene.mjs` if you touched rendering, effects, the HUD or a hot path;
   - before/after captures (`tools/audit/`) if you touched visuals.
 - **The coordinating session reviews what lands on `main`** and routes fixes back to the session that owns the code. If you're asked to fix something in your area, fix it before starting new work.
 

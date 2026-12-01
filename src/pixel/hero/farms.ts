@@ -478,7 +478,7 @@ function doorway(p: Pix, x: number, y: number, w: number, h: number) {
       // (the interior is marked as hearth-lit: it glows from inside at night, pixel/lighting.ts)
       for (let i = inset; i < w - inset; i++) l.set(x + i, y + j, j < 1 || i < 1 ? K : HEARTH_DARK);
     }
-    for (let j = 1; j < h - 1; j++) for (let i = 0; i < Math.max(1, Math.floor((w * (h - j)) / h / 2.5)); i++) l.set(x + w - 1 - i, y + j, i === 0 ? RD : R);
+    for (let j = 1; j < h - 1; j++) for (let i = 0; i < Math.max(1, Math.floor((w * (h - j)) / h / 2.5)); i++) l.set(x + w - 1 - i, y + j, i === 0 ? T3 : j < 3 ? T1 : T2);
   });
 }
 

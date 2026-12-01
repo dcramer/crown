@@ -3,7 +3,9 @@
  * A sheet of baked building sprites, weathered as the game bakes them, on a flat ground colour:
  * every variant side by side, for looking at form without the terrain.
  *
- *   node tools/audit/sprites.mjs out.png crown:farm:0-5 horn:farm:0-5 [--scale 4] [--bg 3a4634]
+ *   node tools/audit/sprites.mjs out.png crown:farm:0-5 horn:farm:0-5,horn:hall [--scale 4] [--bg 3a4634]
+ *
+ * Each argument is a row; commas put several specs on one row. A spec is people:key[:variants[:stage]].
  */
 import { chromium } from 'playwright-core';
 const args = process.argv.slice(2);
@@ -26,13 +28,15 @@ await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 
 const url = await p.evaluate(
   async ({ specs, scale, bg }) => {
     const { paintMW } = await import('/src/pixel/mwBuildings.ts');
-    const rows = specs.map((s) => {
-      const [f, k, r = '0', stage = 'built'] = s.split(':');
-      const [a, z = a] = r.split('-').map(Number);
-      const out = [];
-      for (let v = a; v <= z; v++) out.push(paintMW(f, k, stage, 0, v).pix.toCanvas(0, scale));
-      return out;
-    });
+    const rows = specs.map((row) =>
+      row.split(',').flatMap((s) => {
+        const [f, k, r = '0', stage = 'built'] = s.split(':');
+        const [a, z = a] = r.split('-').map(Number);
+        const out = [];
+        for (let v = a; v <= z; v++) out.push(paintMW(f, k, stage, 0, v).pix.toCanvas(0, scale));
+        return out;
+      }),
+    );
     const W = Math.max(...rows.map((r) => r.reduce((s, c) => s + c.width + 8, 8))),
       H = rows.reduce((s, r) => s + Math.max(...r.map((c) => c.height)) + 8, 8);
     const c = document.createElement('canvas');
@@ -44,8 +48,10 @@ const url = await p.evaluate(
     let y = 8;
     for (const r of rows) {
       let x = 8;
+      const rh = Math.max(...r.map((s) => s.height));
       for (const s of r) {
-        g.drawImage(s, x, y);
+        // bottoms aligned: every footprint on one ground line
+        g.drawImage(s, x, y + rh - s.height);
         x += s.width + 8;
       }
       y += Math.max(...r.map((s) => s.height)) + 8;
