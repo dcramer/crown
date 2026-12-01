@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
+import { isSeat, FACTIONS, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -10,7 +10,7 @@ import { WildPlan } from './WildAI';
 import { WellPlan } from './WellAI';
 import { RimePlan } from './RimeAI';
 import { CompaniesPlan } from './CompaniesAI';
-import { dhypot } from '../core/dmath';
+import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
 
@@ -59,6 +59,8 @@ export class AI {
     private diff: Diff,
   ) {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
+    // personality: a Hard AI sometimes tries one early rush (seeded chance and timing; other levels draw nothing)
+    if (diff === 'hard' && srand() < 0.5) this.rushAt = 170 + srand() * 80;
     this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
@@ -192,12 +194,15 @@ export class AI {
     this.navy();
     this.rime?.think(this.hall(), this.enemyBase());
     // a clear edge is pressed at once rather than waiting out the wave timer
-    if (this.waveT > 30 && this.diff !== 'easy') {
+    // (pacing: an edge of 40% is enough, so a side that wins a defence counter-pushes while the foe rebuilds)
+    if (this.waveT > 10 && this.diff !== 'easy') {
       const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
       const theirs = this.foesAll().reduce((n, f) => n + f.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length, 0);
-      if (mine >= theirs * 2 + 6) this.waveT = 30;
+      if (mine >= theirs * 1.4 + 4) this.waveT = 10;
     }
     this.raid();
+    if (this.rushAt > 0 && this.game.time >= this.rushAt) this.rush();
+    if (this.yields()) return;
     if (this.waveT <= 0) this.attack();
     useNeutrals(this.game, this.player); // map homages: pedlar, ruins, eel (src/ai/neutralsAI.ts)
   }
@@ -434,8 +439,12 @@ export class AI {
       ];
       if (this.rime) order.push(['tower', this.rime.spires()]);
       // then keep adding production while gold piles up: big wars need many barracks
+      // a treasury piling up becomes production at once, not after the whole tech list (pacing: AIs banked 20-50k)
       const rich = Math.floor(p.gold / 2500);
-      if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
+      if (rich > 0) {
+        order.splice(order.findIndex(([k, n]) => k === 'barracks' && n === 2) + 1, 0, ['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)]);
+        order.push(['farm', 40]);
+      }
       for (const [k, n] of order) {
         if (this.count(k) >= n || this.coin?.skip(k)) continue;
         // the navy is parked while the land war is redesigned
@@ -473,7 +482,7 @@ export class AI {
         dz = e.z - hall.cz,
         d = dhypot(dx, dz);
       spot = this.rime ? this.rime.towerSpot(hall, e, (k, x, z, a, b) => this.findSpot(k, x, z, a, b)) : this.findSpot('tower', hall.cx + (dx / d) * 18, hall.cz + (dz / d) * 18, 0, 8);
-    } else spot = this.findSpot(want, hall.cx, hall.cz, 5, 16);
+    } else spot = (want === 'farm' && this.diff === 'easy' ? this.farmWallSpot(hall) : null) ?? this.findSpot(want, hall.cx, hall.cz, 5, 16);
     // the Rimebound build only on their rime: any rime near any of their buildings
     if (!spot && this.rime) spot = this.rime.spot(want, hall, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
     // no room on the rime: raise a Rime Spire at its edge to spread more
@@ -753,7 +762,7 @@ export class AI {
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? 0.9)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? 0.75)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
@@ -827,6 +836,64 @@ export class AI {
     }
   }
 
+  /**
+   * A lost game is conceded, as an RTS AI does, instead of making the winner raze every farm: the seat of
+   * power has been gone a while, there is no army to speak of against a big one, and no gold to rebuild.
+   * (Pacing: the hunt for the last buildings took 6-9 minutes of every decided game.)
+   */
+  private seatGoneAt = -1;
+  private yields(): boolean {
+    const p = this.player,
+      g = this.game;
+    if (p.defeated) return true;
+    if (p.buildings.some((b) => !b.dead && isSeat(b.key))) {
+      this.seatGoneAt = -1;
+      return false;
+    }
+    if (this.seatGoneAt < 0) this.seatGoneAt = g.time;
+    if (g.time - this.seatGoneAt < 45) return false;
+    const soldiers = (pl: Player) => pl.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter').length;
+    const mine = soldiers(p);
+    const theirs = this.foesAll().reduce((n, f) => n + soldiers(f), 0);
+    if (mine >= 6 || theirs < 20 || theirs < mine * 4 || p.canAfford(buildingDef(p.faction, 'hall').cost)) return false;
+    g.surrender(p.team);
+    for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');
+    return true;
+  }
+
+  /** Hard personality: the early rush. When its moment comes, every soldier it has goes, once. */
+  private rushAt = -1;
+  private rush() {
+    const army = this.player.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter' && !this.attackers.has(u) && u.def.basic + u.def.piercing > 0);
+    const late = this.game.time > this.rushAt + 90;
+    if (army.length < 5 && !late) return;
+    this.rushAt = -1;
+    const foe = this.foe();
+    if (!foe || army.length < 3) return;
+    const dest = this.enemyBase();
+    for (const u of army) {
+      this.attackers.add(u);
+      this.attackSent.set(u, this.game.time);
+    }
+    this.game.issueMove(army, dest.x, dest.z, 'attackMove');
+    this.wave++;
+  }
+
+  /**
+   * Easy personality: farms go up in a ring round the hall, as if to wall it in, with gaps where the
+   * plan was lost. The ring point is picked by how many farms stand, so it is deterministic.
+   */
+  private farmWallSpot(hall: Building): [number, number] | null {
+    const n = this.count('farm');
+    const slots = 16;
+    // every fourth slot is skipped: the gaps in a wall built badly
+    const slot = n + Math.floor(n / 3);
+    if (slot >= slots * 2) return null;
+    const a = ((slot % slots) / slots) * Math.PI * 2;
+    const r = (hall.size / 2 + 5 + Math.floor(slot / slots) * 3) * TILE;
+    return this.findSpot('farm', hall.cx + dcos(a) * r, hall.cz + dsin(a) * r, 0, 1);
+  }
+
   /** Rally idle troops at home against intruders. */
   private defend() {
     const p = this.player;
@@ -840,7 +907,8 @@ export class AI {
         if (u.dead || u.isWorker || u.hidden || this.attackers.has(u) || u.key === 'critter') continue;
         if (u.order.type === 'attack' || !(u.def.basic + u.def.piercing) || u.def.explodes) continue;
         if (!g.canHit(u, foe)) continue;
-        if (dhypot(u.pos.x - b.cx, u.pos.z - b.cz) < 50) u.command({ type: 'attack', target: foe });
+        // pacing: only the troops close by answer (it was 50: every soldier piled on, and attackers died 2:1)
+        if (dhypot(u.pos.x - b.cx, u.pos.z - b.cz) < 30) u.command({ type: 'attack', target: foe });
       }
       // desperate: workers fight back near the hall
       if (p.units.filter((u) => !u.dead && !u.isWorker).length < 2 && foe instanceof Unit && foe.domain === 'land') {

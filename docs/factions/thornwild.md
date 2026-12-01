@@ -59,27 +59,34 @@ What each mechanic does in the code:
 - **Roots.** The Briar Ward and Entangle root land units (`rootedUntil`): rooted units can't move but can still fight. **Entangle** (70 mana) roots every foe in 1.8 tiles for 4 seconds and deals 10 damage. **Thicket** (80 mana) grows thorn tiles over open ground within about 1.8 tiles, bridges included, but never on a unit; it refunds its mana if there's no room. **Wild Growth** (110 mana) heals allies in the area 9 hp a second for 6 seconds.
 - **Twilight.** At dusk and dawn (`game.phase`), Thornwild units move ×1.2 and see ×1.3. Full day and full night are neutral for them.
 - **The Green Warden.** **Wake the Wood** (100 mana) wakes up to four trees within 4 tiles of the target point as Woken Oaks. With no trees in reach it refunds its mana.
-- **Economy.** **Groves** (450 gold, 2×2) are planted within 5 tiles of a gold vein or mine works (2.5 gold/s), or of ley stones or a ley well (0.25 aether/s), whoever owns the site. They need no crew, and up to two groves can draw on one site. The Thornwild **never claim villages**. Their presence contests a capture, and standing alone at a village a foe holds sets it free (it goes back to neutral). They still raise mine works and ley wells.
+- **Economy.** **Groves** (450 gold, 2×2) are planted within 5 tiles of a gold vein or mine works (3.8 gold/s), or of ley stones or a ley well (0.28 aether/s), whoever owns the site. They need no crew, and up to two groves can draw on one site. The Thornwild **never claim villages**. Their presence contests a capture, and standing alone at a village a foe holds sets it free (it goes back to neutral). They still raise mine works and ley wells.
 
 **The AI** (`WildPlan`):
 - Plants groves beside its own works and wells and beside free sites near home.
 - Rallies new troops in a deep wood between home and the enemy.
-- Gathers each wave in a forest short of its target, then strikes from it.
+- Strikes outnumbered: a wave goes at 0.62× the foe's army (0.54× at dusk or dawn), where the other peoples wait for 0.75×. Without that, the Thornwild never attacked.
 - Times waves to twilight: a wave that is ready close to dusk or dawn waits for it, and one that is three-quarters ready at twilight goes anyway.
 - Raises the Green Warden early and has her wake trees in fights.
 - Has druids entangle clumps (or cavalry and siege), mend hurt knots with Wild Growth, and grow thickets across a column closing on the hall.
 - Frees foe-held villages instead of claiming neutral ones.
 
-**Balance log** (AI vs AI, normal, 6 games per run, `?sim=6&d=normal&fa=<f>,<f>&max=50`; a run caps at 50 minutes and counts as a timeout):
+**Balance log.** Early runs used `?sim=6`; from the second table on, `tools/balance.mjs`, 24 fixed-seed games, normal, max 60 minutes. A 24-game set swings about ±2.5 wins on noise alone.
 
-| Step | Lionguard–Thornwild | Tuskborn–Thornwild |
+| Step (6-game sims) | Lionguard–Thornwild | Tuskborn–Thornwild |
 |---|---|---|
 | First pass: groves 3.5 gold, three a site, AI planting up to 14 | 0–6 | (not run) |
 | Groves 2 gold, two a site, cost 450 | 4–2 | 4–2 |
-| Warden needs the Elder Oak (her retraining starved the tier-up) | (not run) | 4–1, 1 timeout |
-| **Now:** Briarkin and Elk Rider at base toughness, Warden 380 hp, groves 2.5 gold, AI waits 4 min to replace a fallen Warden | **2–0, 4 timeouts** | **3–2, 1 timeout** |
+| Warden needs the Elder Oak (her retraining cost the tier-up gold) | (not run) | 4–1, 1 timeout |
 
-In the current Lionguard runs the Thornwild out-killed the Lionguard in three of the four timeouts (292–229, 280–229, 263–226), so the matchup reads as close, not one-sided. Six games is a small sample. Across every run, the side whose AI stays at tier 1 loses; that pattern is in the shared AI, not specific to the Thornwild. Many games also run past 45 minutes, against the 20–35 target.
+| Step (balance.mjs, 24 games) | Lionguard–Thornwild | Tuskborn–Thornwild |
+|---|---|---|
+| main's 0.9×-foe wave gate: the Thornwild never attacked | 0–10 (coordinator's run) | — |
+| `matchShare`, cheaper and tougher tier-I (Briarkin armour 3, 400 gold; Thorn Archer 45 hp, 325; Elk Rider 100 hp, 550), no wave staging (it lengthened games) | 7–4, 1 timeout (12 games) | 8–4 (12 games) |
+| Rune Trap cut to two runes at 22 (horn–wild was 16–8 with three runes at 30, 11–11 with none) | 16–8 | 13–10 |
+| Groves 3.3 → 4.0 gold | 8–15 | 8–13 |
+| **Groves 3.8** (on main with high ground and formations) | **10–13**, 1 timeout | **12–11**, 1 timeout |
+
+Note: the loser always shows tier 1 at the end of a run. That's because its keep or castle is razed by then, not because it never teched.
 
 ## Ultimate (planned): Old Rowan Walks (StarCraft II Mothership)
 
