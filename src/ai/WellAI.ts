@@ -82,9 +82,15 @@ export class WellPlan {
     }
   }
 
-  /** The Cistern Golem from the Golem Pit, and Ashlar re-woken at the Council Seat. */
+  /** Drawers for the aether, the Cistern Golem from the Golem Pit, and Ashlar re-woken at the Council Seat. */
   train(wave: number) {
     const p = this.player;
+    // a Drawer for every two Cisterns, up to three
+    const wells = p.buildings.filter((b) => !b.dead && b.built && b.key === 'leywell').length;
+    if (p.units.filter((u) => !u.dead && u.key === 'drawer').length + p.buildings.filter((b) => b.queue.some((q) => q.key === 'drawer')).length < Math.min(3, Math.ceil(wells / 2))) {
+      const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('drawer') && b.queue.length === 0);
+      if (seat && p.gold >= 900) seat.enqueue('unit', 'drawer');
+    }
     const golems = p.units.filter((u) => !u.dead && u.key === 'golem').length;
     if (golems < 1 + Math.floor(wave / 3)) {
       const pit = p.buildings.find((b) => b.built && !b.dead && b.key === 'workshop' && b.queue.length === 0);

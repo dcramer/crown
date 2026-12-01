@@ -13,7 +13,8 @@
  *    each side: detection asked about by render code must never change what the sim decides.
  *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
- *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
+ *    then Ashlar falls, shatters and puts the whole grid out for 90 s; a Drawer fills at the ley stones and
+ *    the pools the storm leaves and carries the aether home. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
@@ -277,7 +278,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
   // 1f: a night fight: Tuskborn wait unseen in the dark (Nightsight), Lionguard march in under lanterns that give
-  // them away. Per-side sight decides who can strike whom, so each side watching must agree.
+  // them away, from under a Wardstone's dome into a Storm Totem's lightning. Per-side sight decides who can strike whom, so each side watching must agree.
   const night = (g: Game) => {
     g.time = 410; // just after nightfall (Weather.DAY)
     const m = g.map;
@@ -295,6 +296,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const [tx, tz] = best;
     for (let i = 0; i < 10; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 1, 'horn', tc(tx + (i % 5) - 2), tc(tz + Math.floor(i / 5) - 1));
     for (let i = 0; i < 12; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'crown', tc(tx - 10 + (i % 4)), tc(tz + Math.floor(i / 4) - 1));
+    // stage 2: a Wardstone over the Lionguard's line, a Storm Totem behind the Tuskborn
+    g.spawnBuilding('wardstone', 0, 'crown', tx - 12, tz - 3, true);
+    g.spawnBuilding('cannontower', 1, 'horn', tx + 2, tz + 2, true);
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -392,6 +396,8 @@ function gridStage() {
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
+    // a Drawer on its round: free stones first, then the pools the called storm leaves
+    g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
   };
   const drive = (g: Game) => {
     if (!conduit || !barracks) return;

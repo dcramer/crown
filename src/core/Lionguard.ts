@@ -1,10 +1,13 @@
 /**
- * The Lionguard's own rules (docs/DESIGN-v2.md, "The Lionguard"): the day is theirs, and they carry
- * the Sun's light into the dark.
+ * The Lionguard's own rules (docs/factions/lionguard.md): the day is theirs, they carry the Sun's light
+ * into the dark, and they build better than anyone. Type-only entity imports: Entity.ts calls in here.
  */
 import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
-import { NEUTRAL } from './defs';
+import type { Entity } from '../entities/Entity';
+import type { Building } from '../entities/Building';
+import { NEUTRAL, type Team } from './defs';
+import { TILE } from '../world/GameMap';
 
 /** Sun's Watch: in full day the Lionguard's line and knights stand a little harder. */
 export function sunsWatch(u: Unit) {
@@ -22,4 +25,35 @@ export const LANTERN_GLOW = 1.5;
 /** Does this unit's lantern give it away? */
 export function lanternLit(u: Unit) {
   return u.faction === 'crown' && u.team !== NEUTRAL && !u.dead && !u.hidden && u.domain === 'land' && u.game.phase === 'night';
+}
+
+// ---------------------------------------------------------------------------
+// Wardstones
+
+/** A Wardstone's dome: its reach in tiles from the stone's edge, the share of a ranged blow it turns, and its aether a second. */
+export const WARD = { r: 2.5, cut: 0.4, drain: 0.15 };
+
+/**
+ * Under an allied Wardstone's dome, blows struck from range (arrows, shot, bolts, breath, spells, towers) land
+ * lighter, as long as the stone's owner has aether to feed it.
+ */
+export function wardstoned(e: Entity, amount: number, from: Entity | null) {
+  if (!from || e.team === NEUTRAL) return amount;
+  if (from.kind === 'unit' && (from as Unit).def.range <= 1) return amount;
+  const g = e.game;
+  if (!g.players.some((p) => p.faction === 'crown')) return amount;
+  for (const s of g.spatial.query(e.pos.x, e.pos.z, WARD.r * TILE + 4)) {
+    if (s.kind !== 'building' || s.dead) continue;
+    const b = s as Building;
+    if (b.key !== 'wardstone' || !b.built || !g.allied(b.team, e.team) || g.players[b.team as Team].oil <= 0) continue;
+    if (b.distTo(e.pos.x, e.pos.z) <= WARD.r * TILE) return amount * (1 - WARD.cut);
+  }
+  return amount;
+}
+
+/** A standing Wardstone drinks aether from its owner's treasury; with none, its dome is dark. */
+export function wardstoneTick(b: Building, dt: number) {
+  if (!b.built || b.team === NEUTRAL) return;
+  const p = b.game.players[b.team as Team];
+  if (p.oil > 0) p.oil = Math.max(0, p.oil - WARD.drain * dt);
 }

@@ -5,7 +5,7 @@
  * Views: down (front), up (back), side (facing right; left is mirrored).
  */
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
-import type { Pix } from './Pix';
+import { Pix } from './Pix';
 import { turned } from './flyers';
 import { ASH } from './dollUnits';
 import { flipX, teamed, tint } from './mw';
@@ -101,11 +101,6 @@ const WHEEL_IRON = [
   ['..iii..', '.i.d.i.', 'i..d..i', 'iddDddi', 'i..d..i', '.i.d.i.', '..iii..'],
   ['..iii..', '.id.di.', 'i.d.d.i', 'i..D..i', 'i.d.d.i', '.id.di.', '..iii..'],
 ];
-// log-slice wheel with bone studs that roll round
-const WHEEL_LOG = [
-  ['..ddd..', '.deeed.', 'deeeeed', 'dEEbEEd', 'deeeeed', '.deeed.', '..ddd..'],
-  ['..ddd..', '.deEed.', 'deeEeed', 'deebeed', 'deeEeed', '.deEed.', '..ddd..'],
-];
 const SKULL = ['.nnn.', 'nnnnn', 'nkdkn', '.nnn.', '.n.n.'];
 const STONE = ['.ss.', 'ssss', 'ssss', '.ss.'];
 const SKULL_AMMO = ['.ss.', 'ssss', 'sksk', '.ss.'];
@@ -126,13 +121,18 @@ function side(st: Style, wheel: number, arm: number): Doll {
   const m = st.mats;
   const H = st.horn;
   const wreck = arm === 3;
-  const W = H ? WHEEL_LOG : WHEEL_IRON;
+  const W = WHEEL_IRON;
 
   // far side: post and wheels
   const back = new Sketch();
   if (!wreck) back.fill(20, 11, 2, 10, 'd');
-  back.stamp(7, 21, W[wheel]);
-  back.stamp(22, wreck ? 22 : 21, W[1 - wheel]);
+  // the Tuskborn engine is dragged on a sledge of log runners, the Lionguard's rolls on iron-shod wheels
+  // (two carts on the same wheels were one silhouette in two palettes)
+  if (H) back.fill(4, 26, 24, 2, 'e').stamp(27, 24, ['.e', 'ee', 'e.']);
+  else {
+    back.stamp(7, 21, W[wheel]);
+    back.stamp(22, wreck ? 22 : 21, W[1 - wheel]);
+  }
   d.put(back.part(), 0, 0, far(m), 0);
 
   // banner on top of the far post
@@ -204,13 +204,19 @@ function side(st: Style, wheel: number, arm: number): Doll {
   sk.stamp(13, 20, ['.r.', 'rrr', 'rir', 'rrr']);
   d.put(sk.part(), 0, 0, m, 4);
 
-  // near wheels
+  // near wheels, or the near runner curling up at the front, lashed in hide
   const w = new Sketch();
-  w.stamp(5, 23, W[wheel]);
-  // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
-  // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
-  if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
-  else w.stamp(20, 23, W[1 - wheel]);
+  if (H) {
+    w.fill(2, 26, 26, 2, 'e').stamp(27, 23, ['.ee', 'ee.', 'e..']);
+    for (const x of [6, 14, 22]) w.fill(x, 25, 1, 3, 'b');
+    if (wreck) w.stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+  } else {
+    w.stamp(5, 23, W[wheel]);
+    // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
+    // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
+    if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+    else w.stamp(20, 23, W[1 - wheel]);
+  }
   d.put(w.part(), 0, 0, m, 5);
   return d;
 }
@@ -223,9 +229,10 @@ const EDGE_IRON = [
   ['.i.', 'idi', 'iDi', 'idi', 'iDi', 'idi', 'iDi', 'idi', '.i.'],
   ['.i.', 'iDi', 'idi', 'iDi', 'idi', 'iDi', 'idi', 'iDi', '.i.'],
 ];
+// the Skullflinger's log runners seen end-on: a lashed log low on the ground, no wheel
 const EDGE_LOG = [
-  ['.d.', 'ddd', 'dDd', 'ddd', 'ddd', 'dDd', 'ddd', 'ddd', '.d.'],
-  ['.d.', 'ddd', 'ddd', 'dDd', 'ddd', 'ddd', 'dDd', 'ddd', '.d.'],
+  ['...', '...', '...', '...', '.d.', 'ddd', 'dbd', 'ddd', '.d.'],
+  ['...', '...', '...', '...', '.d.', 'ddd', 'dbd', 'ddd', '.d.'],
 ];
 
 const cupRows = (H: boolean, w: number) => {
@@ -347,6 +354,13 @@ function back(st: Style, wheel: number, arm: number): Doll {
   return d;
 }
 
+/** The whole engine a pixel lower: a wheel dropping into a rut. */
+function jolt(p: Pix): Pix {
+  const q = new Pix(p.w, p.h);
+  for (let y = p.h - 2; y >= 0; y--) for (let x = 0; x < p.w; x++) q.px[(y + 1) * p.w + x] = p.px[y * p.w + x];
+  return q;
+}
+
 function draw(kind: SiegeKind, view: View, wheel: number, arm: number): Pix {
   const st = STYLE[kind];
   return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render({ flat: true });
@@ -368,8 +382,9 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
     for (const s of SETS)
       for (let i = 0; i < s.n; i++) {
         if (s.action === 'idle') row.push(fx(draw(kind, view, 0, 0)));
-        else if (s.action === 'walk') row.push(fx(draw(kind, view, i % 2, 0)));
-        else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 2][i])));
+        // the wheels turn between frames, and the frame jolts a pixel on the second turn (a two-frame toggle)
+        else if (s.action === 'walk') row.push(fx(i === 2 ? jolt(draw(kind, view, 0, 0)) : draw(kind, view, i % 2, 0)));
+        else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 1][i])));
         else {
           // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a
           // dark arch under the flames that read as nothing

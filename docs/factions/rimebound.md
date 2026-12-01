@@ -142,8 +142,9 @@ Where it lives:
 | Research in gold, burn 0.5 hp/s to 10 hp, waves at 65% of the foe | 6–7, 11 | 6–11, 7 | | | |
 | **Now:** research back on aether with the rime trickle; Wearers gold-only and in the waves; more Cold Maws | **12–8, 4** | **13–9, 2** | **13–4, 7** | **9–8, 7** | **5–7, 12** |
 | (tried: trickle 0.0008 a tile; worse on both counts, so reverted) | 8–8, 8 | 8–14, 2 | 8–6, 10 | | |
+| After the Companies AI learned to strike back (main 5904b1f) | | | | | **11–8, 5** |
 
-Each cell is Rimebound–foe, then timeouts. Still open: timeouts run above a quarter against the Thornwild, the Wellwrought and the Companies. Both sides turtle on rime and Spillgates. In a Companies timeout game (seed 100) the Companies AI never launched a wave in 45 minutes, while the Rimebound sent 25 and couldn't finish camps that pack up and move; the Companies session has the details. The Thornwild matchup leans to the Rimebound. With 24 games a set, the split between runs swings by about 4 games.
+Each cell is Rimebound–foe, then timeouts. Still open: timeouts run above a quarter against the Thornwild and the Wellwrought (both sides turtle on rime and Spillgates). The Companies timeouts came from their AI never launching a wave; it now strikes at 60% of the foe's army. The Thornwild matchup leans to the Rimebound. With 24 games a set, the split between runs swings by about 4 games.
 
 ## Open questions
 

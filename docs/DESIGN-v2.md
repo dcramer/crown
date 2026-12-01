@@ -105,6 +105,20 @@ The sidebar is what makes Red Alert feel fast, and it fits scale: less worker ba
 - Cheap tier-I units in quantity, plus a small number of signature units per side.
 - 200–400 soldiers at the peak, with the war table for command.
 
+**Pacing in the AI** (2026-12-01; Lionguard–Tuskborn, `tools/balance.mjs`, 24 fixed seeds):
+- **Where the time went.** Almost nothing was decided before minute 16–18. Waves waited to match 0.9× the foe's army, so both sides grew in step. AIs banked 20–50k gold they couldn't spend, and after the deciding battle the winner needed 6–9 more minutes to raze every last building.
+
+| Change | Mean | Median | In 20–35 |
+|---|---|---|---|
+| Baseline | 36.9 | 36.6 | 42% |
+| A rich treasury builds barracks at once; a side 40% ahead (+4) counter-pushes at once | 35.8 | 35.5 | 46% |
+| + only troops within 30 answer an attack (was 50: every defender piled on, and attackers died 2:1); waves go at 0.75× the foe (was 0.9×) | 36.3 | 34.5 | 54% |
+| + **a beaten AI yields**: its seat has been gone 45 s, it has under 6 soldiers against at least 20 (and four times its own), and it can't afford a new hall | 34.8 | 32.9 | 54% |
+| Earlier tier-ups (keep at 200 s, castle at 400 s) | no effect; not kept | | |
+
+Still open: about one game in eight is a stalemate of 50+ minutes, which pulls the mean up.
+- **AI personalities:** a Hard AI may try one early rush per game (seeded chance and timing, minute 3–4). An Easy AI rings its hall with farms, badly, with gaps.
+
 ## What changes from today
 
 | Keep | Change |

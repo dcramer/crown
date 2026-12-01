@@ -1,6 +1,6 @@
 # The Tuskborn (`horn`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nightsight, blood given back) is built, and stages 2–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nightsight, blood given back) and stage 2 (defences) are built; stages 3–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A landslide with a drum in it, out of the dark.**
 
@@ -57,8 +57,8 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | new | **Borrowed Dead** (stage 4) | Raised corpses: 50 hp, 40 s. |
 
 **Buildings and defences.** Drum Hall → Tusk Hold → Citadel.
-- **Storm Totem** (stage 2; replaces the Brazier Tower as the Lookout's second upgrade). Chain lightning that arcs from its target to up to three more foes within 2 tiles. Each strike costs 2 aether; with none it falls silent.
-- **Palisade:** half the cost and build time of a Stone Wall, 0.6× hp.
+- **Storm Totem** (built; replaces the Brazier Tower as the Lookout's second upgrade, +50 aether). Every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last. Each strike costs 2 aether; with none it falls silent (`stormStrike` in `src/core/Tuskborn.ts`). It borrows the Brazier Tower's sprite until its own art lands; the arc effect is with fx-hud.
+- **Palisade** (built): half the cost and build time of the shared wall, 0.6× hp.
 
 ## Champion and ultimate
 

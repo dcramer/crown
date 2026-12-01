@@ -5,18 +5,20 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, bow, carry, pick, staff, type FigureSpec } from './dollUnits';
+import { ASH, carry, pick, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 import { Pix, hash2 } from './Pix';
 
 const P = part;
 
 /** Ramps, dark → light. Warm ones stay under the team swap's red threshold (r < 1.45 g). */
-const BARK = [0x2a2018, 0x40322a, 0x5a4a3a, 0x766450];
-const LEAF = [0x232c1c, 0x34422a, 0x4a5a38, 0x627048];
+// (a step lighter than they were: 42-46% of a Thornwild sprite was outline-dark and a dozen round the
+// Heart Oak merged into one black mass)
+const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
+const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale, cool, a little grey-green. */
 const FEY = [0x4e5248, 0x6e7466, 0x8e9484, 0xaeb2a0];
-const MOSSY = [0x2c3424, 0x3e4a30, 0x55603e, 0x6c7650];
+const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
 const WISPR = [0x4e6a3a, 0x7a9a50, 0xa8c878, 0xd4ec9a];
 const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
 
@@ -44,7 +46,7 @@ const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
 export const SEEDTENDER: FigureSpec = {
   squat: true,
   // a broad straw hat: the worker's silhouette (a leaf hood made every Thornwild role the same shape)
-  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold, y: LEAF },
   head: {
     down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
     up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
@@ -58,6 +60,13 @@ export const SEEDTENDER: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
+  // a woven seed basket on the back, sprouts showing over the rim: with the hat alone the Seedtender
+  // was the Serf's outline in another colour
+  pack: {
+    down: P(-3, 5, '.y.y', 'ybyb', 'bbbb', 'bybb', 'bbbb'),
+    side: P(7, 5, '.y.y...', 'ybybb..', 'bbbbb..', 'bybyb..', 'bbbbb..'),
+    up: P(3, 3, '.y.y.y', 'ybybyb', 'bbbbbb', 'bybybb', 'bbbbbb', '.bbbb.'),
+  },
 };
 
 export const BRIARKIN: FigureSpec = {
@@ -101,7 +110,8 @@ export const THORN_ARCHER: FigureSpec = {
     side: P(3, 0, 'nccc...', 'bctttc.', 'bbtttt.', '.btttt.', '.btttb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
-  weapon: bow,
+  // a short thorn bow, not the Lionguard's longbow: with the same bow the two archers were one doll
+  weapon: shortbow,
 };
 
 export const DRUID: FigureSpec = {
@@ -114,8 +124,9 @@ export const DRUID: FigureSpec = {
     side: P(4, 6, 'n.n.n.n.', '.nn.nn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
+    // a mantle of leaves jutting past the shoulders, points down: the Druid's own shoulder line
+    down: P(6, 0, 'h.hhhhhhhh.h', 'hhhkttttkhhh', '.hhkttttkhh.', '..hkttttkh..', '.sskttttkss.', '...thhhht...'),
+    up: P(6, 0, 'h.hhhhhhhh.h', 'hhhhhhhhhhhh', '.hhkttttkhh.', '..hkttttkh..', '.sskttttkss.', '...hhhhhh...'),
     side: P(3, 0, '.hhhh..', 'hhtttt.', '.htttt.', '.btttbb', '.htttt.', '.hhhht.'),
   },
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'bbbbbbbbbb'),
