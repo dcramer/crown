@@ -187,17 +187,18 @@ const SCOUT_KEY: Record<string, number> = { W: 0xd2d4dc, V: 0xa6a9b6, U: 0x7c7f8
 // beat level and the stripe goes thin)
 // (a pale canvas hull, not dark timber: at 1:1 the dark one was a box)
 // (a pilot's capped head between the wing roots: a canvas tub with wings read as a beetle or a box)
+// (no landing skids in flight: on the diagonals the shear tore them off the hull into a dark stub)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTkkkkTTTk..', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk...kk...kkkk', 'kTTTTkkTTkkTTTTk', 'kcccTTknnkTTccck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTkkkkTTTk..', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk...kk...kkkk', 'kTTTTkkTTkkTTTTk', 'kcccTTknnkTTccck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
 // (one sprite for all eight facings read as a beetle)
 // (its hull canvas like the front view's: in dark wood it was a dark blob on the grass)
 const ORNITHOPTER_SIDE = [
-  ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkcccccccckwwck', '.kcTTTTTTcckwwck', '..kCcccccccccck.', '...kCCCCCCCCCk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
-  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwck', '.kckkkkkkkckwwck', '..kCTTTTTTcccck.', '...kCCCCCCCCCk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkcccccccckwwck', '.kcTTTTTTcckwwck', '..kCcccccccccck.', '...kCCCCCCCCCk..', '....kkkkkkkkk...', '................', '................', '................'],
+  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwck', '.kckkkkkkkckwwck', '..kCTTTTTTcccck.', '...kCCCCCCCCCk..', '....kkkkkkkkk...', '................', '................', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
@@ -267,9 +268,11 @@ const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replac
 const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false): MWFrames {
+  // (a pixel of margin all round: the grids run edge to edge, and the edge sealing then doubled their ink
+  // outline into black tabs beside and over the balloons)
   const mk = (r: string[], dy = 0, flip = false, tilt = 0) => {
-    let p = new Pix(16, 16);
-    p.stamp(0, dy, r, SCOUT_KEY);
+    let p = new Pix(18, 18);
+    p.stamp(1, 1 + dy, r, SCOUT_KEY);
     if (tilt) p = turned(p, tilt);
     return teamed(flip ? flipX(p) : p, team);
   };
@@ -288,7 +291,7 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
     // (no blood pool: most are machines, and a bird's is the splat's job)
     frames.push([a, a, c, b, c, b, c, b, c, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
   }
-  return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
+  return { frames, w: 18, h: 18, ax: 9, ay: 14, sets: [...FRAMES] };
 }
 
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
@@ -682,8 +685,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team);
   const doll = DOLLS[f]?.[k];
-  // (the Green Warden a further step: on foot in a robe at the champions' 4/3 he was the Druid a few pixels taller)
-  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' ? 1.6 : 4 / 3);
+  // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
+  // Druid and Ashlar the Undrunk a few pixels taller)
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' ? 1.6 : 4 / 3);
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)

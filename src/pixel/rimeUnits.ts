@@ -51,8 +51,6 @@ const cutterPick: [Part, Part, Part] = [
   P(1, 5, '...www', '..hw.w', '..h..w', '.h....', '.h....', 'h.....'),
   P(0, 1, '.......w', 'hhhhhhhw', '.......w', '.......w'),
 ];
-/** The Whitesinger's staff: a bone fork holding a violet light. */
-const singerStaff = staff(['n.n', 'nen', '.e.', '.n.']);
 /** Hild's staff: cold light caught in ice. */
 const hildStaff = staff(['geg', 'eee', 'geg', '.g.']);
 /** The Cold Seed: a frozen orb with a violet heart, carried at the hip. */
@@ -144,7 +142,8 @@ export const WHITESINGER: FigureSpec = {
   },
   robe: P(5, 4, '.hghhhhgh.', '.hghhhhgh.', 'hhghhhhghh', 'hhghhhhghh', 'gggggggggg'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
-  weapon: singerStaff,
+  // (no staff: she sings, and with a staff under her crescent she was Hild's double in a blind test)
+  weapon: undefined,
 };
 
 /** Hild Who Gave the Sun: tall, a crown of ice spikes over a hollow, a violet mantle, cold light in ice. */
@@ -171,7 +170,9 @@ export const HILD: FigureSpec = {
 export const COLD_SEED: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: BONEW, n: ICE, s: DEAD, t: R.team, b: FROST, l: FROST, d: HOLLOW, w: ICE, g: GLOW, c: BONEW, q: HOLLOW, e: GLOW },
+  // (a frost-violet hood, the orb the one pale thing on it: in pale bone wool its wide hood read as the Pale
+  // Hand's brim)
+  mats: { h: FROST, n: ICE, s: DEAD, t: R.team, b: FROST, l: FROST, d: HOLLOW, w: ICE, g: GLOW, c: BONEW, q: HOLLOW, e: GLOW },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),

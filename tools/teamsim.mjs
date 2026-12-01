@@ -5,7 +5,9 @@
  * team's wins measure its seats rather than its peoples. Prints wins by team, how often each seat was the first of
  * its team to fall, and game lengths; `--json` writes every result.
  *
- *   node tools/teamsim.mjs --map tithe [--games 12] [--seed0 400] [--max 60] [--d normal] [--json out.json]
+ *   node tools/teamsim.mjs --map tithe [--games 12] [--seed0 400] [--max 60] [--d normal] [--same] [--json out.json]
+ *
+ * `--same` seats one people everywhere (a mirror match, the people rotating by seed): seat fairness alone.
  *
  * Games queue for the machine-wide sim slots like tools/balance.mjs.
  */
@@ -30,7 +32,7 @@ const teams = info.sides ?? n;
 const per = n / teams;
 const alliances = Array.from({ length: n }, (_, i) => Math.floor(i / per));
 // twin seats share a people on a team map; in a free-for-all every seat has its own, rotated by seed
-const twins = info.sides ? per : n;
+const twins = args.includes('--same') ? 1 : info.sides ? per : n;
 const specs = Array.from({ length: games }, (_, g) => {
   const seed = seed0 + g;
   return {

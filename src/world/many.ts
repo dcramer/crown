@@ -44,7 +44,7 @@ export interface ManySpec {
   /** Mountain walls along a polyline, `w` tiles from it, broken by passes (discs of radius `passR`, 4.5). */
   ridges: { pts: P[]; w: number; pass: P[]; passR?: number }[];
   /** High ground: centre, radii, ramps up. */
-  plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
+  plateaus: { c: P; rx: number; rz: number; ramps: P[]; /** Half the ramps' width (4.2). */ rampW?: number }[];
   /** Boggy ground: [x, z, radius]; rivers grow their own along the banks when `riverMarsh`. */
   marsh: [number, number, number][];
   riverMarsh?: boolean;
@@ -220,21 +220,18 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
   // ---------------------------------------------------------------- plateaus
   // a ramp is a cut across the edge on the line from the plateau's middle out through the ramp's point: slid onto
   // the ellipse's edge along that line, and long enough to meet the cliff wherever the noise has moved it
-  const ramps: [P, P][] = spec.plateaus.flatMap((p) =>
+  const ramps: [P, P, number][] = spec.plateaus.flatMap((p) =>
     p.ramps.flatMap((r0) => {
       const ex = r0[0] - p.c[0],
         ez = r0[1] - p.c[1];
       const k = 1 / dhypot(ex / p.rx, ez / p.rz);
       const edge: P = [p.c[0] + ex * k, p.c[1] + ez * k];
-      return copies(edge).map((q, s): [P, P] => {
+      return copies(edge).map((q, s): [P, P, number] => {
         const c = turn(p.c, s);
         const l = dhypot(q[0] - c[0], q[1] - c[1]) || 1;
         const ux = (q[0] - c[0]) / l,
           uz = (q[1] - c[1]) / l;
-        return [
-          [q[0] - ux * 7, q[1] - uz * 7],
-          [q[0] + ux * 7, q[1] + uz * 7],
-        ];
+        return [[q[0] - ux * 7, q[1] - uz * 7], [q[0] + ux * 7, q[1] + uz * 7], p.rampW ?? 4.2];
       });
     }),
   );
@@ -256,7 +253,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     });
     return best;
   }
-  const nearRamp = (x: number, z: number) => ramps.some(([a, b]) => segDist(x + 0.5, z + 0.5, a, b) < 4.2);
+  const nearRamp = (x: number, z: number) => ramps.some(([a, b, w]) => segDist(x + 0.5, z + 0.5, a, b) < w);
   const cliffs: number[] = [];
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) {

@@ -1330,12 +1330,16 @@ export class Game {
     const at = home ? { x: home.cx, z: home.cz } : { x: tc(this.map.starts[team].tx) + 2, z: tc(this.map.starts[team].tz) + 2 };
     let best: Team | null = null,
       bd = Infinity;
+    // a near tie (two neighbours on an evenly spaced ring) goes to the next seat round the table, not the lowest:
+    // by seat order every side would pile onto the low seats and leave the high ones alone
+    const n = this.players.length;
+    const after = (t: number) => (t - team + n) % n;
     for (const t of this.foes(team)) {
       const seat = this.players[t].buildings.find((b) => !b.dead && isSeat(b.key));
       const s = seat ? { x: seat.cx, z: seat.cz } : { x: tc(this.map.starts[t].tx) + 2, z: tc(this.map.starts[t].tz) + 2 };
       const d = dhypot(s.x - at.x, s.z - at.z);
-      if (d < bd) {
-        bd = d;
+      if (d < bd - 4 || (d < bd + 4 && best !== null && after(t) < after(best))) {
+        bd = Math.min(bd, d);
         best = t;
       }
     }
