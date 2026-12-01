@@ -32,6 +32,7 @@
  * median length (decided games), the share of all games decided within 20–35 minutes, wins per
  * faction, time-limit games and games per minute. Progress goes to stderr, so `> out.jsonl` keeps only the JSON.
  */
+import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
 import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
 import { createBrowserPool } from './fastsim/browser.mjs';
@@ -92,7 +93,7 @@ if (check) {
 }
 
 const pool = engine === 'browser' ? await createBrowserPool({ jobs, url, dist, lock, label: `balance ${fa}` }) : await createPool({ jobs, lock, label: `balance ${fa}`, log });
-log(`balance: ${games} games · ${fa} · ${diff}${vs ? ` vs ${vs}` : ''} · max ${max} min · seeds ${seed0}..${seed0 + games - 1} · ${jobs} ${engine === 'browser' ? `pages · ${pool.base}` : 'Node workers'}`);
+log(`balance: ${games} games · ${fa} · ${diff}${vs ? ` vs ${vs}` : ''} · max ${max} min · seeds ${seed0}..${seed0 + games - 1} · ${jobs} ${engine === 'browser' ? `pages · ${pool.base}` : `Node ${process.version} workers`}`);
 
 const t0 = Date.now();
 const results = [];
