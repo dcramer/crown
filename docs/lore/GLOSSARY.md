@@ -78,6 +78,10 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
 | **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Thornwild druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
+| **rime**, **chill**, **frozen** | Rimebound: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimebound tooltips and notices. |
+| **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimebound feed on it. | Rimebound economy text. |
+| **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
+| **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Spark, Ember, Brand). | Free Companies tooltips. |
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Thornwild: unrooted, sapling, greenwood, oakheart, old growth,
@@ -108,6 +112,10 @@ mechanic's name unless a building or spell is already named for them.
 | **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
 | **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
 | **the Thornwild** (`wild`) | **Keep** | The forest covenant of **the Hush**. Never "elf". |
+| **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
+| **the Rimebound** (`rime`) | **Planned** | The clans of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth. Never "undead" or "ice elves". |
+| **the Free Companies** (`coin`) | **Planned** | Lairbreaker companies under Orm's charter. Singular "a company"; a soldier is "a companyman" or "a sellsword". |
+| The player (Wellwrought / Rimebound / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
 | The player (Thornwild) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |

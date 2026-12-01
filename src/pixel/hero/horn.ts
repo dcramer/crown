@@ -172,11 +172,14 @@ function planks(l: Pix, x: number, y: number, w: number, h: number) {
 }
 
 /** A dark doorway, round-topped, with a hide flap pulled aside. */
+/** A doorway's dark interior: T5 to the eye, but marked so the hearth behind it glows at night (pixel/lighting.ts). */
+export const HEARTH_DARK = 0x50391d;
+
 function doorway(p: Pix, x: number, y: number, w: number, h: number, flap = true) {
   layer(p, (l) => {
     for (let j = 0; j < h; j++) {
       const inset = j === 0 ? 2 : j === 1 ? 1 : 0;
-      for (let i = inset; i < w - inset; i++) l.set(x + i, y + j, j < 1 || i < 1 ? K : T5);
+      for (let i = inset; i < w - inset; i++) l.set(x + i, y + j, j < 1 || i < 1 ? K : HEARTH_DARK);
     }
     if (flap) for (let j = 1; j < h - 1; j++) for (let i = 0; i < Math.max(1, Math.floor((w * (h - j)) / h / 2.5)); i++) l.set(x + w - 1 - i, y + j, i === 0 ? RD : R);
   });
@@ -340,6 +343,15 @@ function flame(p: Pix, cx: number, by: number, h: number) {
 }
 
 /** Sharpened stake leaning by `lean` px over its height. */
+/** A torch on a short post: a crossbar of iron and a small flame. */
+function torch(p: Pix, x: number, by: number, h = 7) {
+  layer(p, (l) => {
+    l.rect(x, by - h, 1, h, T3);
+    l.rect(x - 1, by - h - 1, 3, 1, B8);
+  });
+  flame(p, x, by - h - 1, 4);
+}
+
 function stake(p: Pix, x: number, y: number, h: number, lean = 0, iron = false) {
   layer(p, (l) => {
     for (let j = 0; j < h; j++) {
@@ -658,6 +670,8 @@ function greatHall(): Pix {
   tusk(p, 40, 81, 14, 1, 4);
   skull(p, 31, 55);
   banner(p, 6, 58, 25);
+  torch(p, 18, 82);
+  torch(p, 45, 82);
   return p;
 }
 
@@ -713,6 +727,8 @@ function stronghold(): Pix {
   stake(p, 59, 66, 18);
   smallSkull(p, 60, 63);
   banner(p, 18, 42, 42);
+  torch(p, 21, 86);
+  torch(p, 50, 86);
   return p;
 }
 
@@ -772,6 +788,8 @@ function citadel(): Pix {
     stake(p, x, 68, 18, lean);
     smallSkull(p, x + lean + 1, 65);
   }
+  torch(p, 15, 86);
+  torch(p, 40, 86);
   return p;
 }
 
@@ -821,6 +839,8 @@ function warCamp(): Pix {
     l.set(45, 41, W);
   });
   banner(p, 3, 26, 24);
+  torch(p, 11, 63);
+  torch(p, 38, 63);
   return p;
 }
 
@@ -1232,6 +1252,8 @@ function lookout(): Pix {
   layer(p, (l) => {
     for (let x = 3; x < 30; x += 3) l.set(x, 12 - Math.round((x - 2) * 0.1), RD);
   }, false);
+  // a fire-basket on the railing
+  flame(p, 28, 14, 4);
   lean(p, 50, 0.06);
   return p;
 }

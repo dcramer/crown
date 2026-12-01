@@ -8,6 +8,8 @@ export type Quality = 'high' | 'medium' | 'low';
 
 /** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
 export const PPU = 8;
+/** The night light map's side: one texel per world unit, so a window's pool is a few texels wide. */
+export const LIGHT_N = N * 2;
 
 /**
  * The map's oblique projection: ground maps 1:1 to the screen, height lifts things
@@ -58,9 +60,9 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
-  /** Night light: one byte per tile, 0 dark … 255 torchlit. Painted by Weather while it's dark. */
-  readonly lightMap = new Uint8Array(N * N);
-  private lightTex = new THREE.DataTexture(this.lightMap, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  /** Night light: one byte per world unit (LIGHT_N²), 0 dark … 255 torchlit. Painted by Weather while it's dark. */
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N);
+  private lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RedFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -184,8 +186,8 @@ export class GameRenderer {
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
-          // (six steps, so the dither between them is fine: three left a visible screen-door of warm and cold dots)
-          lit = clamp(floor(lit * 6.0 + bayer(gl_FragCoord.xy / uPx)) / 6.0, 0.0, 1.0);
+          // (twelve steps, so the dither between them is fine: fewer left a visible screen-door of warm and cold dots)
+          lit = clamp(floor(lit * 12.0 + bayer(gl_FragCoord.xy / uPx)) / 12.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);
