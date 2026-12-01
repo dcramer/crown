@@ -55,7 +55,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `caster` | Magus | Ashby's Fire, Frostfall, Shepherding. |
 | `air`, `scout`, `sapper` | Skyhawk Rider, Ornithopter, Powder Sapper | Shared stats. |
 | `herald` | **Herald** (built; Barracks, needs the Keep, 600 gold) | Foes' units, towers *and the AI* never auto-target it. Sent into a foe building it is spent: it steals 15% of the gold at a seat (at most 500), blinds a tower for 30 s, or reveals the area. | It picks no fights of its own (`infiltrate` in `Lionguard.ts`; `findTarget` and the AI's focus-fire skip it). Not yet built: looking like the foe's own worker on their screen (a per-viewer model would have to keep the same height, or lockstep desyncs).
-| new | **Chapel Friar** (homage) | Converts a foe after a 6 s chant. Damage breaks it; champions, ultimates and monsters can't be turned. 40 hp. |
+| `friar` | **Chapel Friar** (built; homage; Chapel of Light, 700 gold + 100 aether) | **Hymn of Turning** (`convert`, 150 aether, range 5): sings at one foe for 6 s; a blow on the friar, a dead foe or one more than 7 tiles off breaks it. At the last verse the foe comes over as it is (its people, its wounds), not as a death: no corpse, no kill (`startHymn`, `hymnTick`). Champions, ultimates, beasts, the Wellwrought's machines and the summoned don't listen. 40 hp, no weapon. The AI keeps two and sings at the dearest foe it has seen in reach. |
 
 **Buildings and defences.** Marshal's Hall → Keep → Castle, and the full tower line.
 - **Wardstone** (built; 2×2; needs a Barracks; 600 gold + 50 aether). A dome reaching 2.5 tiles out from the stone, in which allies take 40% less from any blow struck from range: arrows, shot, bolts, breath, spells and towers. Melee is untouched. It drains 0.15 aether/s and goes dark when the treasury has none (`wardstoned` in `src/core/Lionguard.ts`, applied in `Entity.damage`). The sprite is a stand-in until the building art lands; the dome effect is with fx-hud.
@@ -111,5 +111,7 @@ AI vs AI, normal, 48 games (seeds 100–123 and 200–223), `tools/balance.mjs -
 | Stage 3a on main with the reach fix (c75870e), AI intel and the Thornwild buff (0470d01): Lion Knight and Old Tusk in; Knights shared hp, Halberdier 72, cleave 40%, Tuskborn blood 10%, Tusk Rider 100 hp | **27–20** | **23–25** | **30–17** |
 | Stage 3b: the Colossus of Saint Oswy and the Great Tusker in (AI lays the Colossus with four Serfs, raises a Tusker at the Citadel); AI reads only its side's intel | **21–26** | **27–19** | **29–19** |
 | Stage 4: Kesk's Loan (replacing Hex Bolt) and the Herald | **24–24** | **22–25** | **30–17** |
+| Shots off the model (c3b0334), Herald counterplay | **26–20** | **22–26** | **29–17** |
+| Homages: the Chapel Friar and the Rout | **29–19** | **23–24** | **24–23** |
 
 Notes: end-of-game tier in the balance output is an artifact (the loser's keep is gone by then). Dearer Lionguard soldiers (an early cut) collapsed them 1–13, so costs stay shared. Nightsight is the Tuskborn's strongest lever against the Thornwild (off: 33–15 vs on at 2.5 tiles: 41–7).

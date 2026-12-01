@@ -9,10 +9,10 @@ import { SPELLS, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
-import { colossusAllowed } from '../core/Lionguard';
+import { colossusAllowed, hearsHymn } from '../core/Lionguard';
 import type { Intel } from './Intel';
 import type { Building } from '../entities/Building';
-import { buildingDef, type BuildingKey, type Team } from '../core/defs';
+import { buildingDef, unitDef, type BuildingKey, type Team } from '../core/defs';
 
 export class ChampionPlan {
   private fell = -1e9;
@@ -107,6 +107,31 @@ export class ChampionPlan {
         }
       }
     if (best) h.command({ type: 'attack', target: best });
+  }
+
+  /** The Lionguard keep two Chapel Friars once the Chapel stands; each sings at the dearest foe it has seen in reach. */
+  friars() {
+    const p = this.player,
+      g = this.game;
+    if (p.faction !== 'crown' || !p.has('chapel')) return;
+    const fs = p.units.filter((u) => !u.dead && u.key === 'friar');
+    if (fs.length < 2 && p.gold >= 1400 && p.oil >= 200 && !p.buildings.some((b) => b.queue.some((q) => q.key === 'friar')))
+      p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('friar') && b.queue.length === 0)?.enqueue('unit', 'friar');
+    for (const f of fs) {
+      if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
+      let best: Unit | null = null,
+        worth = 0;
+      for (const t of g.foes(f.team))
+        for (const e of this.intel.armyOf(t)) {
+          if (!hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 5 * TILE) continue;
+          const w = unitDef(e.faction, e.key).cost.gold;
+          if (w > worth) {
+            worth = w;
+            best = e;
+          }
+        }
+      if (best) f.command({ type: 'cast', spell: 'convert', target: best });
+    }
   }
 
   /** The Lionguard lay the Colossus near home once they can, and put four Serfs on it together. */

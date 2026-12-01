@@ -312,6 +312,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // stage 4: a Herald for the Storm Totem, and a hexer to borrow the fallen
     g.spawnUnit('herald', 0, 'crown', tc(tx - 9), tc(tz + 4));
     g.spawnUnit('caster', 1, 'horn', tc(tx + 4), tc(tz + 1)).mana = 255;
+    // homages: a Chapel Friar to sing a marauder over (the Rout happens in the melee by itself)
+    g.spawnUnit('friar', 0, 'crown', tc(tx - 8), tc(tz - 2)).mana = 200;
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -331,6 +333,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     }
     const herald = g.players[0].units.find((u) => !u.dead && u.key === 'herald'),
       hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
+    const friar = g.players[0].units.find((u) => !u.dead && u.key === 'friar'),
+      marauder = g.players[1].units.find((u) => !u.dead && u.key === 'melee');
+    if (g.frameNo === 150 && friar && marauder) g.apply(0, orderCmd([friar], { type: 'cast', spell: 'convert', target: marauder }));
     if (g.frameNo === 40 && herald && totem) g.apply(0, orderCmd([herald], { type: 'attack', target: totem }));
     if (g.frameNo === 2400 && hexer) {
       const fallen = g.players[0].units.find((u) => !u.dead && !u.isWorker) ?? hexer;

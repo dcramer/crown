@@ -9,7 +9,7 @@ import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
-import { BREACH, breachTarget } from './Lionguard';
+import { BREACH, breachTarget, startHymn } from './Lionguard';
 import { bloodDrum, kesksLoan } from './Tuskborn';
 import { burning } from './fire';
 import { rand } from './util';
@@ -259,6 +259,9 @@ export class Combat {
         this.areas.push({ kind: 'charge', target: b, x: caster.pos.x, z: caster.pos.z, r: 0, waves: 1, interval: BREACH.fuse, t: BREACH.fuse, dmg: BREACH.damage, team: caster.team, source: caster });
         break;
       }
+      case 'convert':
+        if (target instanceof Unit) startHymn(caster, target);
+        break;
       case 'blooddrum':
         bloodDrum(caster, sp.radius! * TILE);
         break;

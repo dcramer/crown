@@ -173,7 +173,7 @@ function ledger(g: Game) {
 
 /** Whoever falls on the ground (friend or foe; not the summoned, the borrowed or the Wellwrought's machines) goes in the ledger. */
 export function fallen(e: Entity) {
-  if (!(e instanceof Unit) || e.domain !== 'land' || e.def.lifetime || e.key === 'critter' || e.inside || wrought(e)) return;
+  if (!(e instanceof Unit) || e.domain !== 'land' || e.def.lifetime || e.key === 'critter' || e.key === 'herald' || e.inside || wrought(e)) return;
   const g = e.game,
     l = ledger(g);
   while (l.list.length && g.time - l.list[0].t > LOAN.lasts) l.list.shift();
@@ -193,4 +193,31 @@ export function kesksLoan(caster: Unit, x: number, z: number, r: number) {
     if (g.isVisible(u)) g.fx.bones(u.pos);
   }
   return near.length;
+}
+
+// ---------------------------------------------------------------------------
+// The Rout
+
+/** Below this share of its health, mobbed by this many Tuskborn within `near` tiles, a foe breaks for `flee` seconds. */
+export const ROUT = { below: 0.25, mob: 3, near: 2, flee: 4, steady: 6 };
+
+/** A Tuskborn blow lands: a badly hurt, mobbed foe may break and run home, out of its owner's hands. */
+export function routCheck(v: Unit, from: Entity) {
+  const g = v.game;
+  if (v.dead || v.hp >= v.maxHp * ROUT.below || v.team === NEUTRAL || v.domain !== 'land' || v.def.hero || v.def.monster || v.def.lifetime || g.time < v.routUntil + ROUT.flee) return;
+  let mob = 0,
+    steady = false;
+  for (const e of g.spatial.query(v.pos.x, v.pos.z, ROUT.steady * TILE + 2)) {
+    if (e.dead || e.kind !== 'unit') continue;
+    const u = e as Unit;
+    // a champion of its own side close by and nobody runs: they'd never hear the end of it
+    if (u.def.hero && g.allied(u.team, v.team) && u.distTo(v.pos.x, v.pos.z) <= ROUT.steady * TILE) steady = true;
+    else if (u.faction === 'horn' && g.allied(u.team, from.team) && u.distTo(v.pos.x, v.pos.z) <= ROUT.near * TILE) mob++;
+  }
+  if (steady || mob < ROUT.mob) return;
+  const home = g.players[v.team as Team].buildings.filter((b) => !b.dead && b.built && b.def.seat).sort((a, b) => a.distTo(v.pos.x, v.pos.z) - b.distTo(v.pos.x, v.pos.z))[0];
+  const d = dhypot(v.pos.x - from.pos.x, v.pos.z - from.pos.z) || 1;
+  const lim = N * TILE - 4;
+  v.command({ type: 'move', x: home ? home.cx : Math.min(lim, Math.max(4, v.pos.x + ((v.pos.x - from.pos.x) / d) * 16)), z: home ? home.cz + home.size * TILE : Math.min(lim, Math.max(4, v.pos.z + ((v.pos.z - from.pos.z) / d) * 16)) });
+  v.routUntil = g.time + ROUT.flee;
 }

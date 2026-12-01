@@ -668,6 +668,7 @@ export class AI {
     if (this.champion) {
       this.champion.raise();
       this.champion.herald();
+      this.champion.friars();
       this.champion.colossus(this.hall() ?? null, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
       if (this.diff !== 'easy' || srand() < 0.6) this.champion.use();
     }

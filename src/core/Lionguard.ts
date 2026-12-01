@@ -7,7 +7,7 @@ import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
-import { NEUTRAL, type Team } from './defs';
+import { NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { announce } from './announce';
 
@@ -195,4 +195,50 @@ export function infiltrate(h: Unit, b: Building) {
   } else g.notify(h.team as Team, `The Herald reports on the ${b.name}`, 'good');
   g.sites.sights.push({ team: h.team as Team, x: b.cx, z: b.cz, r: HERALD.revealR, until: g.time + HERALD.reveal });
   h.wither();
+}
+
+// ---------------------------------------------------------------------------
+// The Chapel Friar
+
+/** The hymn's length, and how far the singer and the foe may drift apart before it breaks (tiles). */
+export const HYMN = { time: 6, reach: 7 };
+
+/** Who can be sung over: soldiers and workers on the ground; not champions, beasts, machines or the summoned. */
+export function hearsHymn(t: Unit) {
+  return !t.dead && t.domain === 'land' && t.team !== NEUTRAL && !t.def.hero && !t.def.monster && !t.def.lifetime && t.key !== 'critter' && !(t.faction === 'well' && t.key !== 'worker');
+}
+
+/** The friar starts to sing at a foe (Combat's convert cast). */
+export function startHymn(f: Unit, t: Unit) {
+  if (!hearsHymn(t)) {
+    f.mana += f.game.manaCost(SPELLS.convert.mana);
+    f.game.notify(f.team as Team, 'That one will not listen', 'warn');
+    return;
+  }
+  f.hymnOn = t;
+  f.hymnFrom = f.game.time;
+}
+
+/** Each tick a singing friar keeps on; a blow on him, a dead or distant foe ends it; the last verse turns the foe. */
+export function hymnTick(f: Unit) {
+  const t = f.hymnOn;
+  if (!t) return;
+  const g = f.game;
+  if (t.dead || f.lastHitTime >= f.hymnFrom || t.distTo(f.pos.x, f.pos.z) > HYMN.reach * TILE || g.allied(t.team, f.team)) {
+    f.hymnOn = null;
+    return;
+  }
+  if (g.time - f.hymnFrom < HYMN.time) return;
+  f.hymnOn = null;
+  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill)
+  const u = g.spawnUnit(t.key, f.team as Team, t.faction, t.pos.x, t.pos.z, t.heading);
+  u.hp = Math.min(u.maxHp, t.hp);
+  u.mana = t.mana;
+  if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
+  g.notify(t.team as Team, `A ${t.name} has gone over to the Lionguard`, 'bad');
+  t.hp = 0;
+  t.dead = true;
+  t.setSelected(false);
+  g.deselect(t);
+  t.dispose();
 }
