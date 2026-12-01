@@ -12,7 +12,7 @@ import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter', 'wagon', 'troll', 'warg'];
-const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair'];
+const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'oilpatch', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'grove', 'thicket'];
 
 /**
  * Debug sheet of painted sprites on grass.
