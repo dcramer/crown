@@ -136,7 +136,8 @@ export class PixelTerrain {
       water: this.softMap((g) => W(g)),
       dirt: this.softMap((g) => (g === Ground.Dirt ? 1 : 0)),
       rock: this.softMap((g) => (g === Ground.Rock ? 1 : 0)),
-      marsh: this.softMap((g) => (g === Ground.Marsh ? 1 : 0)),
+      // (two passes: a bog's outline at one pass still showed its tiles as a rounded rectangle)
+      marsh: this.softMap((g) => (g === Ground.Marsh ? 1 : 0), 2),
       level: this.softMap((_g, i) => m.level[i], 2),
       plateau: this.softMap((g, i) => (m.level[i] && g !== Ground.Cliff ? 1 : 0)),
       rockDist: this.softMap((_g, i) => this.rockDist[i]),
@@ -464,7 +465,7 @@ export class PixelTerrain {
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
           const dv = shore + (bayer(x, y) - 0.5) * 0.9;
-          let band = dv < 1.8 ? 1 : dv < 3.2 ? 2 : dv < 5 ? 3 : 4;
+          let band = dv < 2.2 ? 1 : dv < 3.4 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
             const cur = this.noise(this.noiseB, (qx & ~1) * 0.9 + 20, (qy & ~1) * 1.6 + 20);
@@ -537,6 +538,11 @@ export class PixelTerrain {
           continue;
         }
         const e = 0.5 - w;
+        if (e < 0.2 && nf & F.dirt && this.sf(this.soft.dirt, x, y) > 0.42) {
+          // a road runs on into the water as churned wet mud (a strip of sand across it cut it off)
+          this.put(x, y, e < 0.08 ? DIRT[0] : hash2(x >> 1, y >> 1, 87) < 0.5 ? DIRT[0] : DIRT[1]);
+          continue;
+        }
         if (e < 0.2) {
           // dark wet sand at the waterline, dry sand above it
           // a narrow, dark strand: wet sand at the waterline, dull sand above (no bright outline)
@@ -667,7 +673,9 @@ export class PixelTerrain {
                 return this.sf(this.soft.marsh, mx, my) * 0.6 + this.field(Math.max(0, Math.min(SIZE - 1, mx)), Math.max(0, Math.min(SIZE - 1, my)), (g) => (g === Ground.Marsh ? 1 : 0)) * 0.4 + jit;
               })()
             : 0;
-        if (mf > 0.5) {
+        // the bog's rim: tussocks of marsh sward clumping out into the meadow, thinning away from it
+        const rim = mf > 0.36 && mf <= 0.5 && hash2(x >> 1, y >> 1, 88) < ((mf - 0.36) / 0.14) ** 1.5;
+        if (mf > 0.5 || rim) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
           // a calm olive sward (per-pixel noise made a dark carpet) with sparse 2×2 tussocks
