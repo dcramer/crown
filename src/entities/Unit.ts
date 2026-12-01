@@ -300,6 +300,14 @@ export class Unit extends Entity {
   protected override onDamaged(from: Entity | null) {
     if (this.dead || !from) return;
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
+    // workers caught in the open run for the nearest hall rather than fight
+    if (this.isWorker && this.order.type === 'idle' && this.team !== 2) {
+      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
+      if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
+        this.command({ type: 'move', x: home.cx, z: home.cz + home.size });
+        return;
+      }
+    }
     if (this.def.basic + this.def.piercing > 0 && !this.target && (this.order.type === 'idle' || this.order.type === 'standGround') && this.game.canHit(this, from)) {
       this.target = from;
     }

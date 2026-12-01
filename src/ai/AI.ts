@@ -154,6 +154,9 @@ export class AI {
     const want = (this.diff === 'easy' ? 4 : this.diff === 'hard' ? 8 : 6) + Math.min(3, Math.floor(works / 2));
     if (workers.length < want && hall.built && hall.queue.length === 0 && p.foodUsed < p.foodCap && p.gold >= 400) hall.enqueue('unit', 'worker');
 
+    // idle workers left at a far site walk home, out of raiders' way
+    for (const w of workers) if (!w.hidden && w.order.type === 'idle' && hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (Math.random() - 0.5) * 8, z: hall.cz + hall.size + 2 });
+
     // claim sites: mine works on the safest veins first, then a ley well or three for aether
     const claiming = (key: BuildingKey, b: Building) => p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === key && u.order.tx === b.tx && u.order.tz === b.tz);
     // one claim at a time, and only home veins until the barracks stands: the army comes first
