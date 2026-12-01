@@ -69,6 +69,29 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 - **Long Thornwild wars.** 3–7 of 48 Thornwild games still run past 50 minutes, but they now end; timeouts are 0–1 in 48 (see below).
 - **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
 
+## Per map
+
+The table above is the Sundered Vale. Other maps get their own runs here (`--map <id>`, docs/MAPS.md); a flag is a pairing a map moves past the 15–9 line.
+
+### The Winterfold (`--map winter`), 2026-12-01, at e9263f2
+
+24 games per pairing, seeds 100–123, frozen build. Wins for the first-named people first:
+
+| Pairing | Winterfold | Vale, same build and seeds | Mean length (Winterfold) |
+|---|---|---|---|
+| Lionguard–Tuskborn | 14–10 | (table: 12–12) | 33.5 min |
+| Tuskborn–Thornwild | 15–9 | (table: 13–10) | 35.8 min |
+| **Thornwild–Rimebound** | **6–18** | 10–14 | 39.8 min |
+| **Wellwrought–Free Companies** | **6–18** | 10–14 | 36.7 min |
+
+- **Seats are fair.** The south-west seat won 47 of 96 games, and nothing timed out.
+- **Games run longer.** The walk between halls is about a quarter longer by day than the Vale's, through two narrow gates, so means are 2–6 minutes up.
+- **Flags:**
+  - Thornwild–Rimebound and Wellwrought–Free Companies each lose four wins to the map against the same seeds on the Vale.
+  - Both were already the Vale's closest pairings (see Open).
+  - Neither is traced yet. Two candidates: the Rimebound and the Free Companies gain most from the long, gated approach; the Thornwild get fewer woods to hide in.
+  - 48 games, or a second seed set, should confirm before anyone tunes for it.
+
 ## What moved, and why (2026-12-01)
 
 1. **The reach fix** (c75870e): melee reach clears separation, so riders and champions land blows. On 0470d01, right after it, the Free Companies won everywhere: 20–4, 21–3, 22–2, 17–7, 16–8. The Rimebound beat everyone else: 17–5, 17–7, 18–4.

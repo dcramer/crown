@@ -48,6 +48,12 @@ Warcraft II's four tilesets become four themes: forest (the Vale), winter, swamp
   - At nightfall it freezes: a broad, direct road across the middle for the three and a half minutes the dark lasts. That is when the Tuskborn and the Thornwild want to strike anyway.
   - At dawn a notice warns that the ice groans. At full light it goes: anyone still on it is hauled out at the nearest shore, a third of their health lighter.
 - **Theme:** snow for grass, dark spruce with snow on the crowns, frozen umber roads, slate water, and pale ice with cracks.
+- **Checked (2026-12-01):**
+  - The walk between the halls is 336 tiles by day and 275 by night, 18% shorter over the ice.
+  - In headless AI-vs-AI runs (Lionguard–Tuskborn, Thornwild–Rimebound, Wellwrought–Free Companies, 24 minutes each), every AI takes 4 to 7 veins, crosses into the other half by minute 8–12, and marches over the ice in each night.
+  - The south-west seat won 42% of the balance games, inside the noise.
+  - Balance flags are in `docs/BALANCE.md`.
+- **Not done:** the online room plays the map the home screen chose, but the host can't change it inside the room.
 
 ### 2. The Moot: 2v2, forest, open central plain
 
