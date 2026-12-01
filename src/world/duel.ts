@@ -39,6 +39,8 @@ export interface DuelSpec {
   run?: P[];
   /** Lightning sets the woods alight now and then (src/core/Wildfire.ts). */
   wildfire?: boolean;
+  /** Pairs of bog lights drifting over the marsh (src/core/Wisps.ts). */
+  wisps?: number;
   /** Vents that burst now and then (src/core/Vents.ts): tiles, each with its mirror. */
   vents?: P[];
   /** Open ground where wild woods give way: [x, z, radius], each with its mirror. */
@@ -586,6 +588,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   }
 
   map.wildfire = !!spec.wildfire;
+  map.wisps = spec.wisps ?? 0;
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

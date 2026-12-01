@@ -15,6 +15,9 @@
  * The Long Ice (src/core/Shifts.ts `thin`): a band of each side meets on the river's middle stretch, enough of
  * them to crack it; it breaks under them and they are hauled out.
  *
+ * The Mirefields' bog lights (src/core/Wisps.ts): once the lights are lit, a band of each side turns up under the
+ * first pair, and marches on through the marsh.
+ *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
  * road a little way round from each den, and the packs run into them.
  */
@@ -172,5 +175,20 @@ export const thinStage = {
     const tiles = mid[mid.length >> 1]?.tiles ?? [];
     const i = tiles[tiles.length >> 1] ?? 0;
     for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(i % N), tc((i / N) | 0), 'attackMove'));
+  },
+};
+
+export const wispStage = {
+  setup() {},
+  drive(g: Game) {
+    const l = g.sites.wisps?.lights;
+    if (!l || l.length < 2) return;
+    if (g.frameNo === 2 * 60)
+      for (const t of [0, 1] as Team[])
+        for (let i = 0; i < 6; i++) {
+          const p = g.landNear(l[t].x + ((i % 3) - 1) * 1.5, l[t].z + (Math.floor(i / 3) - 0.5) * 1.5, 3);
+          if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+        }
+    if (g.frameNo === 4 * 60) for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), l[t].x + 12, l[t].z, 'move'));
   },
 };
