@@ -5,7 +5,7 @@
  * It's a showcase on a throwaway local game, never online, so it may spawn freely.
  */
 import { Game } from '../core/Game';
-import { FACTIONS, type Faction, type UnitKey } from '../core/defs';
+import type { Faction, UnitKey } from '../core/defs';
 import type { Unit } from '../entities/Unit';
 import { N, TILE, type GameMap } from '../world/GameMap';
 
@@ -159,6 +159,3 @@ export function titleBattle(app: HTMLElement, px: number): TitleBattle {
   });
   return out;
 }
-
-/** "The Lionguard and the Tuskborn", for the caption. */
-export const matchup = ([a, b]: [Faction, Faction]) => `${FACTIONS[a].name} and ${FACTIONS[b].name.replace(/^The /, 'the ')}`;

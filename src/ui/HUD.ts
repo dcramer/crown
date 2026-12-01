@@ -1594,7 +1594,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
     watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
-    mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second.`,
+    mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,

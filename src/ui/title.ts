@@ -8,18 +8,20 @@
  */
 import type { Game, GameOptions } from '../core/Game';
 import type { Building } from '../entities/Building';
-import { ALL_FACTIONS, FACTIONS, isSeat, type Faction } from '../core/defs';
+import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, isSeat, type Faction, type UnitKey } from '../core/defs';
 import { ROOM_RE } from '../net/signal-protocol';
 import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
-import { TEAM_RAMPS } from '../pixel/palette';
+import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
+import { portraitCanvas } from '../pixel/sprites';
 import { WORLD } from '../world/GameMap';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen, pushLayer } from './layer';
 import { paintVellum } from './WarTable';
-import { BANNER, FIELD, banner, corner, crest, pip, rule, seatShield, toCanvas } from './heraldry';
-import { BIAS, matchup, titleBattle } from './titleBattle';
+import { BANNER, FIELD, banner, crest, graded, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
+import { plateFrame, slotFrame } from './hudArt';
+import { BIAS, titleBattle } from './titleBattle';
 
 export interface TitleHooks {
   play(opts: GameOptions): void;
@@ -56,30 +58,48 @@ const ENTRIES: { m: string; label: string; hint: string; minor?: boolean }[] = [
 ];
 
 const url = (p: Pix) => toCanvas(p).toDataURL();
-/** A copy mirrored left-right and/or top-bottom (frame corners from the one drawing). */
-function flip(p: Pix, fx: boolean, fy: boolean) {
-  const q = new Pix(p.w, p.h);
-  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) q.px[y * p.w + x] = p.px[(fy ? p.h - 1 - y : y) * p.w + (fx ? p.w - 1 - x : x)];
-  return q;
-}
-/** The art, drawn once per page. */
-type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
+/** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts), in the Lionguard's stone and gold. */
+type Art = { vars: string; banners: Record<Faction, string>; shields: Record<Faction | 'any', string>; crest: string; rule: string };
 let art: Art | null = null;
 function getArt(): Art {
   if (art) return art;
-  const c = corner();
   const vars = [
-    ['--c-tl', c],
-    ['--c-tr', flip(c, true, false)],
-    ['--c-bl', flip(c, false, true)],
-    ['--c-br', flip(c, true, true)],
-    ['--pip', pip()],
+    ['--fe-plate', plateFrame('crown')],
+    ['--fe-slot', slotFrame('crown')],
+    ['--fe-slot-hot', slotFrame('crown', true)],
+    ['--fe-tile', url(panelTile())],
+    ['--pip', url(pip())],
   ]
-    .map(([k, p]) => `${k}:url(${url(p as Pix)})`)
+    .map(([k, u]) => `${k}:url(${u})`)
     .join(';');
   const banners = Object.fromEntries(ALL_FACTIONS.map((f) => [f, url(banner(f))])) as Record<Faction, string>;
-  art = { vars, banners, crest: url(crest()), rule: url(rule()) };
+  const shields = Object.fromEntries([...ALL_FACTIONS.map((f) => [f, url(seatShield(FIELD(f)))]), ['any', url(seatShield(TEAM_RAMPS[8]))]]) as Record<Faction | 'any', string>;
+  art = { vars, banners, shields, crest: url(crest()), rule: url(rule()) };
   return art;
+}
+/** The wordmark waits for its face to load, then is drawn once. */
+let word: Promise<Pix> | null = null;
+const getWord = () => (word ??= document.fonts.load('800 30px Cinzel').then(() => wordmark('Crown')));
+
+/** A people's line: four of its soldiers, as drawn in battle, for the setup. */
+const ARMY: UnitKey[] = ['melee', 'ranged', 'cavalry', 'caster'];
+const armies = new Map<Faction, HTMLElement[]>();
+function army(f: Faction) {
+  let a = armies.get(f);
+  if (!a) {
+    a = ARMY.map((k) => {
+      const fig = document.createElement('figure');
+      const c = graded(portraitCanvas('unit', k, f, 0));
+      c.style.setProperty('--w', String(c.width));
+      c.style.setProperty('--h', String(c.height));
+      const cap = document.createElement('figcaption');
+      cap.textContent = UNIT_NAMES[f][k];
+      fig.append(c, cap);
+      return fig;
+    });
+    armies.set(f, a);
+  }
+  return a;
 }
 
 /** Art pixels per screen pixel: as large as fits a 640×360 art screen, 1–4. */
@@ -125,7 +145,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     <nav class="fe-main">
       <header class="fe-brand">
         <img class="fe-crest" src="${A.crest}" alt=""/>
-        <h1 class="logo" data-t="Crown">Crown</h1>
+        <h1 class="logo"><img class="fe-word" alt="Crown"/></h1>
         <img class="fe-rule" src="${A.rule}" alt=""/>
         <div class="tagline">The War for the Sundered Vale</div>
       </header>
@@ -138,7 +158,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       <p class="fe-hint"></p>
       <div class="fe-keys"><kbd>↑</kbd><kbd>↓</kbd> choose <kbd>Enter</kbd> select</div>
     </nav>
-    <div class="fe-live"><i></i>${matchup(bt.sides)}, at war behind the menu</div>
+    <div class="fe-live">${bt.sides.map((f, t) => `<i style="background:${TEAM_CSS[t]}"></i>${t ? FACTIONS[f].name.replace(/^The /, 'the ') : FACTIONS[f].name}`).join(' <span>against</span> ')}</div>
     <div class="build-tag">${buildTag}</div>
     ${skirmishHtml(A)}
     ${mpHtml()}`;
@@ -146,6 +166,13 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   const life = new AbortController();
   const on = { signal: life.signal };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
+
+  void getWord().then((p) => {
+    const img = $<HTMLImageElement>('.fe-word');
+    img.src = url(p);
+    img.style.setProperty('--w', String(p.w));
+    img.style.setProperty('--h', String(p.h));
+  });
 
   // ---- scale: one pixel size for the art and the battle
   const rescale = () => {
@@ -233,6 +260,9 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     $('.fe-who h3').textContent = FACTIONS[choice.f].name;
     $('.fe-who .motto').textContent = mottos[choice.f] ?? '';
     $('.fe-who .line').textContent = PLAY[choice.f];
+    $('.fe-army').replaceChildren(...army(choice.f));
+    // the board takes the chosen people's metal, as the battle's chrome will
+    $('.fe-sk .fe-panel').style.setProperty('--fe-plate', `url(${plateFrame(choice.f)})`);
     $('.fe-map .you').textContent = 'You';
     $('.fe-map .foe').textContent = choice.e === 'any' ? 'Foe' : FACTIONS[choice.e].short;
     save();
@@ -328,19 +358,20 @@ function skirmishHtml(A: Art) {
   const opt = (v: string, label: string) => `<button data-v="${v}" role="radio">${label}</button>`;
   return `<section class="fe-sk fe-view" aria-label="Skirmish">
     <div class="fe-panel">
-      <header class="fe-head"><h2>Skirmish</h2><span>The Sundered Vale · one against one</span><button class="back">Back <kbd>Esc</kbd></button></header>
+      <header class="fe-head"><h2>Skirmish</h2><span>One against the computer</span><button class="back">Back <kbd>Esc</kbd></button></header>
       <div class="fe-body">
         <div class="fe-left">
           <div class="fe-factions" data-row="f" role="radiogroup" aria-label="Your people">
             ${ALL_FACTIONS.map((f) => `<button class="fe-fac" data-v="${f}" role="radio" aria-label="${FACTIONS[f].name}"><img src="${A.banners[f]}" alt="" style="--w:${BANNER.w};--h:${BANNER.h}"/><span>${FACTIONS[f].short}</span></button>`).join('')}
           </div>
-          <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p></div>
-          <div class="fe-row" data-row="e" role="radiogroup" aria-label="Against"><span class="lbl">Against</span><div class="fe-spin"><button class="prev" aria-label="Previous" tabindex="-1">‹</button>${opt('any', 'Any other people')}${ALL_FACTIONS.map((f) => opt(f, FACTIONS[f].name)).join('')}<button class="next" aria-label="Next" tabindex="-1">›</button></div></div>
+          <div class="fe-who"><div><h3></h3><p class="motto"></p><p class="line"></p></div><div class="fe-army"></div></div>
+          <div class="fe-row" data-row="e" role="radiogroup" aria-label="Against"><span class="lbl">Against</span><div class="fe-spin"><button class="prev" aria-label="Previous" tabindex="-1">‹</button>${opt('any', `<img src="${A.shields.any}" alt=""/>Any other people`)}${ALL_FACTIONS.map((f) => opt(f, `<img src="${A.shields[f]}" alt=""/>${FACTIONS[f].name}`)).join('')}<button class="next" aria-label="Next" tabindex="-1">›</button></div></div>
           <div class="fe-row" data-row="d" role="radiogroup" aria-label="Difficulty"><span class="lbl">Difficulty</span>${opt('easy', 'Easy')}${opt('normal', 'Normal')}${opt('hard', 'Hard')}</div>
         </div>
         <div class="fe-right">
+          <h4 class="fe-maptitle">The Sundered Vale</h4>
           <figure class="fe-map"><canvas width="128" height="128"></canvas><b class="you"></b><b class="foe"></b></figure>
-          <p class="fe-cap">The river splits the Vale corner to corner: one bridge at its heart, a ford on each flank, villages to take on both banks.</p>
+          <p class="fe-cap">A river splits it corner to corner: one bridge, two fords, and villages on both banks.</p>
           <button class="go">Begin</button>
           <div class="fe-keys"><kbd>←</kbd><kbd>→</kbd> choose <kbd>Enter</kbd> begin</div>
         </div>
@@ -352,10 +383,12 @@ function skirmishHtml(A: Art) {
 function mpHtml() {
   return `<section class="fe-mp fe-view" aria-label="Multiplayer">
     <div class="fe-panel">
-      <header class="fe-head"><h2>Multiplayer</h2><button class="back">Back <kbd>Esc</kbd></button></header>
-      <p class="fe-cap">Raise a war camp and send its code to a friend, or join theirs. Choose your people in the camp.</p>
-      <button class="go mp-new">Create a Game</button>
-      <div class="fe-join"><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false" aria-label="Game code"/><button class="mp-join">Join</button></div>
+      <header class="fe-head"><h2>Multiplayer</h2><span>Two to eight, over the wire</span><button class="back">Back <kbd>Esc</kbd></button></header>
+      <div class="fe-mp-cols">
+        <div><h3>Raise a Camp</h3><p class="fe-cap">Host a battle, and send its code to the friends you want in it.</p><button class="go mp-new">Create a Game</button></div>
+        <div><h3>Join a Camp</h3><p class="fe-cap">Enter the code a friend sent you.</p><div class="fe-join"><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false" aria-label="Game code"/><button class="mp-join">Join</button></div></div>
+      </div>
+      <p class="fe-foot">You choose your people and your side in the camp.</p>
     </div>
   </section>`;
 }

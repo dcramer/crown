@@ -2268,7 +2268,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5, 4, 3, 0.9) 0, rgba(5, 4, 3, 0.8) calc(150 * var(--px)), rgba(5, 4, 3, 0) calc(250 * var(--px))),
+    linear-gradient(90deg, rgba(5, 4, 3, 0.92) 0, rgba(5, 4, 3, 0.84) calc(170 * var(--px)), rgba(5, 4, 3, 0) calc(270 * var(--px))),
     radial-gradient(ellipse 80% 75% at 60% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 14%, transparent 84%, rgba(0, 0, 0, 0.55));
   transition: background-color 0.25s ease;
@@ -2315,32 +2315,17 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: calc(9 * var(--px));
   margin-top: calc(3 * var(--px));
 }
-/* the wordmark: a dark cut edge, with the banded gilt laid over it as a copy (clipped to the glyphs) */
+/* the wordmark is pixel art too (heraldry.ts wordmark), at the same scale as the crest */
 .fe .logo {
-  position: relative;
   margin: 0;
-  font: 800 calc(30 * var(--px)) / 1 'Cinzel', serif;
-  letter-spacing: 0.1em;
-  margin-right: -0.1em;
-  text-transform: uppercase;
-  color: #2a1606;
-  text-shadow:
-    var(--px) 0 0 #2a1606,
-    calc(-1 * var(--px)) 0 0 #2a1606,
-    0 var(--px) 0 #2a1606,
-    0 calc(-1 * var(--px)) 0 #2a1606,
-    0 calc(3 * var(--px)) 0 #0c0602,
-    0 calc(4 * var(--px)) calc(10 * var(--px)) rgba(0, 0, 0, 0.8);
+  line-height: 0;
 }
-.fe .logo::after {
-  content: attr(data-t);
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  text-shadow: none;
-  background: linear-gradient(180deg, #f4e2a6 0 30%, #d9b062 30% 54%, #b0843a 54% 78%, #7e5622 78%);
-  -webkit-background-clip: text;
-  background-clip: text;
+.fe-word {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+}
+.fe-word:not([src]) {
+  visibility: hidden;
 }
 .fe .tagline {
   margin-top: calc(4 * var(--px));
@@ -2407,7 +2392,8 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(168, 135, 74, 0.3), rgba(168, 135, 74, 0.1) 55%, transparent 90%),
+    linear-gradient(90deg, var(--gold) 0 var(--px), transparent var(--px)),
+    linear-gradient(90deg, rgba(20, 14, 6, 0.85), rgba(168, 135, 74, 0.22) 12%, rgba(168, 135, 74, 0.08) 60%, transparent 92%),
     linear-gradient(90deg, var(--gold), transparent 80%) top / 100% var(--px) no-repeat,
     linear-gradient(90deg, var(--gold-lo), transparent 80%) bottom / 100% var(--px) no-repeat;
   opacity: 0;
@@ -2426,15 +2412,22 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe-list button:active {
   transform: translateY(var(--px));
 }
+/* a small slot-framed tab, in the HUD's frame language */
 .fe-new {
   padding: calc(1 * var(--px)) calc(3 * var(--px));
-  font: 700 calc(5 * var(--px)) 'Alegreya Sans', sans-serif;
+  font: 800 calc(5 * var(--px)) / 1.2 'Cinzel', serif;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #1a1206;
-  background: var(--gold);
-  box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
-  text-shadow: none;
+  color: var(--gold-hi);
+  background: #3a2a12 padding-box;
+  border: calc(3 * var(--px)) solid transparent;
+  border-image: var(--fe-slot-hot) 3 / calc(3 * var(--px)) repeat;
+  text-shadow: 0 var(--px) 0 #000;
+  animation: fe-glint 3s steps(3) infinite;
+}
+@keyframes fe-glint {
+  50% {
+    color: #fff0c8;
+  }
 }
 .fe-hint {
   min-height: calc(18 * var(--px));
@@ -2467,16 +2460,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   gap: calc(3 * var(--px));
 }
 .fe-live i {
-  width: calc(3 * var(--px));
-  height: calc(3 * var(--px));
-  background: #c84a32;
+  width: calc(4 * var(--px));
+  height: calc(4 * var(--px));
   box-shadow: 0 0 0 calc(0.5 * var(--px)) var(--ink);
-  animation: fe-live 2.4s steps(2) infinite;
 }
-@keyframes fe-live {
-  50% {
-    opacity: 0.25;
-  }
+.fe-live span {
+  color: var(--dim);
+  font-style: italic;
 }
 .fe > .build-tag {
   bottom: calc(8 * var(--px));
@@ -2508,13 +2498,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-panel {
   position: relative;
-  padding: calc(12 * var(--px)) calc(16 * var(--px)) calc(14 * var(--px));
-  background: linear-gradient(180deg, rgba(26, 22, 18, 0.96), rgba(13, 11, 9, 0.96));
+  padding: calc(14 * var(--px)) calc(18 * var(--px)) calc(16 * var(--px));
+  background:
+    linear-gradient(180deg, rgba(255, 240, 200, 0.03), rgba(0, 0, 0, 0.25)),
+    var(--fe-tile) 0 0 / calc(32 * var(--px)) repeat;
+  image-rendering: pixelated;
   box-shadow:
     0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold-lo),
-    inset 0 0 0 calc(2 * var(--px)) var(--gold),
-    inset 0 0 0 calc(3 * var(--px)) var(--ink),
     0 calc(6 * var(--px)) calc(24 * var(--px)) rgba(0, 0, 0, 0.7);
   transform: translateY(calc(4 * var(--px)));
   transition: transform 0.2s ease;
@@ -2523,16 +2513,14 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .fe[data-view='multiplayer'] .fe-mp .fe-panel {
   transform: none;
 }
+/* the board's frame: the HUD's plate (a 32-pixel 9-slice with corner ornaments) at the art scale */
 .fe-panel::before {
   content: '';
   position: absolute;
-  inset: calc(-2 * var(--px));
+  inset: calc(-4 * var(--px));
   pointer-events: none;
-  background:
-    var(--c-tl) left top / calc(16 * var(--px)) no-repeat,
-    var(--c-tr) right top / calc(16 * var(--px)) no-repeat,
-    var(--c-bl) left bottom / calc(16 * var(--px)) no-repeat,
-    var(--c-br) right bottom / calc(16 * var(--px)) no-repeat;
+  border: calc(10 * var(--px)) solid transparent;
+  border-image: var(--fe-plate) 10 / calc(10 * var(--px)) repeat;
   image-rendering: pixelated;
 }
 .fe-head {
@@ -2554,54 +2542,40 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   color: var(--dim);
   font-style: italic;
 }
-/* a pixel button: flat slot, bevel, ink outline (as the in-game dialogs, at the art scale) */
+/* a pixel button: the HUD's slot frame round a flat fill, lit (the hot slot) when chosen or under the hand */
 .fe-panel button {
-  border: 0;
+  border: calc(3 * var(--px)) solid transparent;
+  border-image: var(--fe-slot) 3 / calc(3 * var(--px)) repeat;
   border-radius: 0;
   cursor: pointer;
   outline: none;
   font: 800 calc(6.5 * var(--px)) / 1 'Cinzel', serif;
   letter-spacing: 0.05em;
   color: var(--text);
-  background: var(--slot);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #4e3e2a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: var(--slot) padding-box;
+  image-rendering: pixelated;
 }
 .fe-panel button:hover,
-.fe-panel button:focus-visible,
 .fe-panel button:focus {
   color: var(--gold-hi);
-  background: #3a2c1c;
-  box-shadow:
-    0 0 0 var(--px) var(--gold),
-    inset var(--px) var(--px) 0 #5e4a32,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: #33271a padding-box;
+  border-image-source: var(--fe-slot-hot);
 }
 .fe-panel button:active {
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #16100a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #4e3e2a;
+  transform: translateY(var(--px));
 }
 .fe-panel button.on,
 .fe-panel .go {
   color: #f6ead0;
-  background: #5e4420;
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #b8985a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+  background: linear-gradient(180deg, #6e5228 0 50%, #5a4019 50%) padding-box;
+  border-image-source: var(--fe-slot-hot);
+  text-shadow: 0 var(--px) 0 #1a0e02;
 }
 .fe-panel button.on:focus,
 .fe-panel .go:hover,
 .fe-panel .go:focus {
-  background: #6e5228;
-  box-shadow:
-    0 0 0 var(--px) var(--gold-hi),
-    inset var(--px) var(--px) 0 #d8b870,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #3a2608;
+  background: linear-gradient(180deg, #84632f 0 50%, #6c4e1f 50%) padding-box;
+  box-shadow: 0 0 calc(8 * var(--px)) rgba(224, 200, 144, 0.22);
 }
 .fe-head .back {
   margin-left: auto;
@@ -2629,13 +2603,9 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   flex-direction: column;
   align-items: center;
   gap: calc(3 * var(--px));
-  padding: calc(4 * var(--px)) calc(3 * var(--px)) calc(4 * var(--px));
+  padding: calc(2 * var(--px)) 0 calc(2 * var(--px));
   font-size: calc(5.5 * var(--px));
-  background: rgba(8, 6, 4, 0.75);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 var(--board-lo),
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 var(--board-hi);
+  background: rgba(8, 6, 4, 0.7) padding-box;
 }
 .fe-fac img {
   width: calc(var(--w) * var(--px));
@@ -2653,25 +2623,50 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-panel .fe-fac:hover,
 .fe-panel .fe-fac:focus {
-  background: rgba(30, 24, 16, 0.85);
+  background: rgba(40, 30, 18, 0.85) padding-box;
 }
 .fe-panel .fe-fac.on,
 .fe-panel .fe-fac.on:focus {
-  background: linear-gradient(180deg, rgba(94, 68, 32, 0.45), rgba(30, 22, 12, 0.85));
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold-hi),
-    inset 0 0 0 calc(2 * var(--px)) var(--gold-lo),
-    0 0 calc(10 * var(--px)) rgba(224, 200, 144, 0.18);
+  background: linear-gradient(180deg, rgba(110, 82, 40, 0.55), rgba(30, 22, 12, 0.9)) padding-box;
+  box-shadow: 0 0 calc(10 * var(--px)) rgba(224, 200, 144, 0.2);
+  text-shadow: none;
 }
 .fe-fac.on span {
   color: var(--gold-hi);
 }
 /* the chosen people, named under the row */
 .fe-who {
-  min-height: calc(40 * var(--px));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(8 * var(--px));
+  min-height: calc(44 * var(--px));
   margin: calc(8 * var(--px)) 0 calc(2 * var(--px));
   padding-left: calc(2 * var(--px));
+}
+/* four of the chosen people's soldiers, as they are drawn in battle */
+.fe-army {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(4 * var(--px));
+  flex: none;
+}
+.fe-army figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+.fe-army canvas {
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  image-rendering: pixelated;
+}
+.fe-army figcaption {
+  margin-top: calc(1 * var(--px));
+  font-size: calc(5.5 * var(--px));
+  color: var(--dim);
+  white-space: nowrap;
 }
 .fe-who h3 {
   margin: 0 0 calc(3 * var(--px));
@@ -2696,28 +2691,34 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   display: flex;
   gap: calc(2 * var(--px));
 }
-.fe-spin [data-v]:not(.on) {
-  display: none;
-}
+
 .fe-row .fe-spin [data-v] {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--px));
+}
+.fe-row .fe-spin [data-v]:not(.on) {
+  display: none;
+}
+.fe-spin img {
+  width: calc(9 * var(--px));
+  height: calc(11 * var(--px));
+  margin: calc(-2 * var(--px)) 0;
 }
 /* always the chosen one, so it wears the plain slot, not the gilt of a picked button */
 .fe-panel .fe-spin [data-v].on {
   color: var(--gold-hi);
-  background: var(--slot);
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset var(--px) var(--px) 0 #4e3e2a,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: var(--slot) padding-box;
+  border-image-source: var(--fe-slot);
+  text-shadow: none;
 }
 .fe-panel .fe-spin [data-v].on:focus,
 .fe-panel .fe-spin [data-v].on:hover {
-  background: #3a2c1c;
-  box-shadow:
-    0 0 0 var(--px) var(--gold),
-    inset var(--px) var(--px) 0 #5e4a32,
-    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 #16100a;
+  background: #33271a padding-box;
+  border-image-source: var(--fe-slot-hot);
+  box-shadow: none;
 }
 .fe-row .fe-spin .prev,
 .fe-row .fe-spin .next {
@@ -2749,6 +2750,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   flex-direction: column;
   width: calc(136 * var(--px));
 }
+.fe-maptitle {
+  margin: 0 0 calc(4 * var(--px));
+  font: 800 calc(7 * var(--px)) / 1 'Cinzel', serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--text);
+}
 .fe-map {
   position: relative;
   align-self: center;
@@ -2766,7 +2774,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: 100%;
   image-rendering: pixelated;
   /* the war table's parchment, by lamplight: it shouldn't outshine the banners */
-  filter: brightness(0.84) sepia(0.15);
+  filter: brightness(0.74) sepia(0.2);
 }
 .fe-map b {
   position: absolute;
@@ -2804,15 +2812,35 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 
 /* ---- multiplayer */
 .fe-mp .fe-panel {
+  width: calc(330 * var(--px));
+}
+.fe-mp-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(14 * var(--px));
+}
+.fe-mp-cols > div {
   display: flex;
   flex-direction: column;
-  width: calc(230 * var(--px));
 }
-.fe-mp .fe-cap {
-  margin-top: 0;
+.fe-mp-cols h3 {
+  margin: 0 0 calc(3 * var(--px));
+  font: 800 calc(8 * var(--px)) / 1.1 'Cinzel', serif;
+  color: var(--gold-hi);
+}
+.fe-mp-cols .fe-cap {
+  margin: 0 0 calc(8 * var(--px));
+  flex: 1;
 }
 .fe-mp .go {
-  margin: calc(2 * var(--px)) 0 calc(8 * var(--px));
+  height: calc(18 * var(--px));
+  margin: 0;
+  font-size: calc(7 * var(--px));
+}
+.fe-foot {
+  margin: calc(10 * var(--px)) 0 0;
+  font-style: italic;
+  color: var(--dim);
 }
 .fe-join {
   display: flex;
@@ -2822,7 +2850,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   flex: 1;
   min-width: 0;
   padding: 0 calc(5 * var(--px));
-  height: calc(16 * var(--px));
+  height: calc(18 * var(--px));
   border: 0;
   outline: none;
   font: 700 calc(7 * var(--px)) 'Alegreya Sans', sans-serif;
