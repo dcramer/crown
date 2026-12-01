@@ -44,15 +44,6 @@ export interface FigureSpec {
 
 /** Infantry cell. */
 export const CELL = 24;
-
-/**
- * The first full-doll row the walk's bob leaves still: the hips (or a rider's seat). Everything above it
- * drops a pixel on the passing steps.
- */
-export function bobRow(s: FigureSpec): number {
-  const size = s.mount ? MOUNT_CELL : CELL;
-  return s.mount ? size - 1 - s.mount.seat : size - 2 - (4 - (s.squat ? 1 : 0));
-}
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
@@ -60,13 +51,12 @@ export { MOUNT_CELL };
  * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
  * away from the viewer), which otherwise repeat the plain profile.
  */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up'; noBob?: boolean }): Pix {
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
   const m = s.mats;
-  // (`noBob`: the caller bobs the frame after the shrink; see bobRow)
-  const bob = !opts?.noBob && act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
   let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
   const foot = size - 2;

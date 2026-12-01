@@ -520,7 +520,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     flashAt = -1e9;
   xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y), domain === 'land' ? 1 : 0, flashU, deadU, team);
   if (domain === 'land') {
-    base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
+    // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
+    base = unitShadow(sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75)), team);
     base.position.set(0.1, -0.05, -0.01);
     root.add(base);
   }
