@@ -423,7 +423,8 @@ export class Input {
           order(u, { type: 'mend', target });
           continue;
         }
-        if (target instanceof Unit && target.team === this.local && target.key === 'transport' && u.domain === 'land') {
+        // (Lionguard longbowmen climb into the Colossus's gallery the same way)
+        if (target instanceof Unit && target.team === this.local && ((target.key === 'transport' && u.domain === 'land') || (target.key === 'colossus' && u.key === 'ranged' && u.faction === 'crown'))) {
           order(u, { type: 'board', transport: target });
           continue;
         }
@@ -513,7 +514,7 @@ export class Input {
         break;
       }
       case 'unload':
-        g.issue(orderCmd(units.filter((u) => u.key === 'transport'), { type: 'unload', x: p.x, z: p.z }, shift));
+        g.issue(orderCmd(units.filter((u) => u.key === 'transport' || u.key === 'colossus'), { type: 'unload', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0x55aaff);
         break;
       case 'scroll': {
