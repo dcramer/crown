@@ -7,19 +7,26 @@
  * render call) plus the GPU's time for the render where the driver exposes a timer.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
- *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--json] [--min-fps n]
+ *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
+ *     [--json] [--min-fps n] [--max-draws n]
  *
- * Give two urls (a production build of each side: `npm run build && npx vite preview --port …`) for an A/B:
- * runs alternate between them, so whatever else loads the machine falls on both. `--uncapped` lifts vsync and
- * the frame-rate cap, so the number is the headroom rather than 60. `--min-fps n` exits 1 if a url's mean is
- * below n. Prints the load average: on a busy machine, compare A/B runs rather than numbers across hours.
+ * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
+ * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
+ * on both. `--uncapped` lifts vsync and the frame-rate cap, so the number is the headroom rather than 60. Prints
+ * the load average: on a busy machine, compare A/B runs rather than numbers across hours.
+ *
+ * Gates: `--min-fps n` (the real GPU only: on CI's software GL a frame is ~120 ms of software rasterising and
+ * the rate swings by a fifth between runs) and `--max-draws n`, the most draw calls in any sampled frame, which
+ * holds steady anywhere: CI runs it (--swiftshader --night) to catch per-unit meshes creeping back.
  */
 import os from 'node:os';
 import { chromium } from 'playwright-core';
+import { serveDist, browserPath } from './smoke/serve.mjs';
 
 const args = process.argv.slice(2);
 const flag = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
-const urls = flag('--url', 'http://localhost:5206').split(',').map((u) => u.replace(/\/$/, ''));
+const served = args.includes('--url') ? null : await serveDist();
+const urls = (served ? served.url : flag('--url', '')).split(',').map((u) => u.replace(/\/$/, ''));
 const runs = Number(flag('--runs', 1));
 const secs = Number(flag('--secs', 12));
 const units = Number(flag('--units', 600));
@@ -30,9 +37,10 @@ const uncapped = args.includes('--uncapped');
 const night = args.includes('--night');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
-const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
-const gpu = ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'];
-const browser = await chromium.launch({ executablePath: exe, args: [...gpu, ...(uncapped ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
+const maxDraws = Number(flag('--max-draws', 0));
+// the real GPU, or CI's software GL (--swiftshader)
+const gpu = args.includes('--swiftshader') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'];
+const browser = await chromium.launch({ executablePath: browserPath(), args: [...gpu, ...(uncapped ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 
 async function measure(base) {
   const page = await browser.newPage({ viewport: { width: vw, height: vh } });
@@ -94,6 +102,9 @@ async function measure(base) {
       wrap(g.fogView, 'refresh', 'fog view');
       wrap(g.hud, 'update', 'HUD & minimap');
       wrap(g.sound, 'update', 'sound');
+      // a unit's pose for the frame (once a frame since the sprites were batched; inside the sim step before)
+      const someUnit = g.entities.find((e) => e.kind === 'unit');
+      if (someUnit) wrap(Object.getPrototypeOf(someUnit), 'draw', 'unit posing');
       wrap(g.sprites, 'build', 'sprite batches');
       wrap(g.renderer, 'render', 'render call');
       // the GPU's time for the render call, where the driver offers a timer
@@ -133,12 +144,14 @@ async function measure(base) {
       };
       const iv = [];
       const unitsOnScreen = [];
+      const draws = [];
       let last = performance.now();
       await new Promise((done) => {
         const end = last + secs * 1000;
         const tick = (now) => {
           iv.push(now - last);
           last = now;
+          if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
           if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && e.model.root.visible && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
           if (now < end) requestAnimationFrame(tick);
           else done();
@@ -166,7 +179,7 @@ async function measure(base) {
         units: g.entities.filter((e) => e.kind === 'unit' && !e.dead).length,
         onScreen: Math.round(mean(unitsOnScreen)),
         scale: g.renderer.scale,
-        draws: g.renderer.renderer.info.render.calls,
+        draws: Math.max(...draws),
       };
     },
     [units, scale, secs, night],
@@ -190,11 +203,12 @@ for (let i = 0; i < runs; i++)
         .join(', ');
       console.log(
         `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
-          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ~${r.onScreen} on screen, ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
+          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ~${r.onScreen} on screen, up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
       );
     }
   }
 await browser.close();
+served?.server.close();
 if (json) console.log(JSON.stringify(Object.fromEntries(results), null, 1));
 let fail = false;
 for (const [u, rs] of results) {
@@ -203,6 +217,11 @@ for (const [u, rs] of results) {
   if (!json && rs.length > 1) console.log(`${u}: mean of ${rs.length} runs ${fps.toFixed(1)} fps, main-thread work ${work.toFixed(1)} ms`);
   if (minFps && fps < minFps) {
     console.error(`${u}: ${fps.toFixed(1)} fps is under the ${minFps} fps floor`);
+    fail = true;
+  }
+  const draws = Math.max(...rs.map((r) => r.draws));
+  if (maxDraws && draws > maxDraws) {
+    console.error(`${u}: ${draws} draw calls in a frame, over the ${maxDraws} ceiling (a mesh per unit, lantern or effect again?)`);
     fail = true;
   }
 }
