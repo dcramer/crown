@@ -480,9 +480,11 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   // buttress legs: stepped stone piers, wider at the foot; they step in turn
   const st = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
   for (const [lx, lift] of side ? [[cx - 4 + st * 2, st > 0 ? 1 : 0], [cx + 3 - st * 2, st < 0 ? 1 : 0]] : [[cx - 6, st > 0 ? 1 : 0], [cx + 6, st < 0 ? 1 : 0]]) {
-    g.rect(lx - 3, 30 + bob, 6, F - 30 - bob - lift, 's');
-    g.rect(lx - 4, F - 3 - lift, 8, 3, 's');
-    g.rect(lx - 3, 30 + bob, 1, F - 30 - bob - lift, 'S');
+    // (tapered piers splaying to a stepped foot, a joint course at the knee: square pillars made a toy)
+    g.line(lx, 30 + bob, lx, F - 6 - lift, 's', 5, 7);
+    g.rect(lx - 4, F - 3 - lift, 9, 3, 's');
+    g.rect(lx - 3, 35 + bob, 7, 1, 'S');
+    g.line(lx - 2, 30 + bob, lx - 3, F - 5 - lift, 'S', 1, 1);
   }
   // the tower body, coursed, with moss in the joints
   g.rect(cx - hw, 12 + bob, hw * 2, 19, 's');
@@ -493,7 +495,10 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       if ((x * 7 + y * 3) % 6) g.set(x, y + bob, 'S');
       if ((x + y * 2) % 5 === 0 && y + 1 < 31) g.set(x, y + 1 + bob, 'S');
     }
-  for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29]]) g.set(x, y + bob, 'm');
+  // moss in the joints and down the weather side, and two old cracks (clean, even blocks read as a fridge)
+  for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29], [cx - hw + 1, 18], [cx - hw + 2, 23], [cx + hw - 3, 28], [cx + 1, 21]]) g.set(x, y + bob, 'm');
+  g.line(cx + hw - 3, 13 + bob, cx + hw - 5, 19 + bob, 'S', 1, 1);
+  g.line(cx - hw + 3, 24 + bob, cx - hw + 5, 29 + bob, 'S', 1, 1);
   // the saint's window: a pointed lancet, faintly gold (from behind, shuttered dark stone)
   if (!back) {
     const wx = side ? cx + 1 : cx;
