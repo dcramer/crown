@@ -137,7 +137,8 @@ export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'b
     }
     return { pix, top: hero.top };
   }
-  const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : recipe(f, k)!;
+  // hero-only buildings (no pack recipe) still need a staked-out plot at the site stage
+  const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: hero?.top ?? 0, pieces: [] });
   const pix = new Pix(S, S + r.top);
   if (stage === 'site') {
     // staked-out plot: plank floor and a few crates

@@ -167,6 +167,7 @@ export class Building extends Entity {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
       }
+    this.game.map.version++; // walkability changed: shared flow fields are stale
   }
 
   occupiesTile(tx: number, tz: number) {
@@ -325,7 +326,7 @@ export class Building extends Entity {
       time = d.time;
     }
     const lack = p.lacking(cost);
-    if (lack) return `Not enough ${lack}`;
+    if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
     p.spend(cost);
     this.queue.push({ kind, key, progress: 0, time, cost, started: false });
     return null;

@@ -5,6 +5,7 @@ import { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar, fowUniforms, fogOverlay } from '../world/FogOfWar';
 import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
+import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Effects } from '../fx/Effects';
@@ -48,6 +49,15 @@ export class Game {
   readonly fog: FogOfWar;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
+  /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
+  private flows = new Map<string, FlowField>();
+  private econT = 0;
+  /** Veins and ley stones waiting to reappear where their works or well was razed. */
+  private pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
+  /** Capture progress and tribute timers per village. */
+  private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
+  /** Gold each tribute wagon carries. */
+  readonly wagonCargo = new Map<Unit, number>();
   readonly spatial = new Spatial();
   readonly combat: Combat;
   readonly fx: Effects;
@@ -76,7 +86,8 @@ export class Game {
     this.camera = this.renderer.camera;
     this.map = new GameMap(7);
     this.fog = new FogOfWar();
-    this.terrain = new PixelTerrain(this.map);
+    // paint the home ground first; the rest of the realm fills in behind the fog
+    this.terrain = new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     this.terrain.renderer = this.renderer.renderer;
     this.scene.add(this.terrain.mesh);
     this.forest = this.terrain;
@@ -118,6 +129,8 @@ export class Game {
       b.gold = mine.gold;
     }
     for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
+    for (const v of m.villages) this.spawnBuilding('village', 2, 'crown', v.tx, v.tz, true);
+    for (const l of m.leys) this.spawnBuilding('leystone', 2, 'crown', l.tx, l.tz, true);
     this.players.forEach((p, i) => {
       const s = m.starts[i];
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
@@ -158,7 +171,164 @@ export class Game {
     return b;
   }
 
+  // ---------------------------------------------------------------------------
+  // Flow economy: taxes and works pay every second; villages change hands by presence and send tribute.
+
+  private economy(dt: number) {
+    for (let i = this.pendingSites.length - 1; i >= 0; i--) {
+      const ps = this.pendingSites[i];
+      if (this.time < ps.t) continue;
+      let clear = true;
+      for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.map.occupied[z * N + x]) clear = false;
+      if (!clear) continue;
+      this.pendingSites.splice(i, 1);
+      const b = this.spawnBuilding(ps.key, 2, 'crown', ps.tx, ps.tz, true);
+      if (ps.key === 'goldmine') b.gold = 1e9;
+    }
+    this.econT += dt;
+    if (this.econT < 1) return;
+    const step = this.econT;
+    this.econT = 0;
+    for (const p of this.players) {
+      let g = 0,
+        a = 0;
+      for (const b of p.buildings) {
+        if (b.dead || !b.built) continue;
+        // every seat of power levies a small tax
+        if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 5;
+        const y = b.def.yields;
+        if (y) {
+          g += y.gold ?? 0;
+          a += y.oil ?? 0;
+        }
+      }
+      g *= p.harvestBonus;
+      a *= p.harvestBonus;
+      p.gold += g * step;
+      p.oil += a * step;
+      p.stats.gold += g * step;
+      p.stats.oil += a * step;
+      p.income = { gold: g, oil: a };
+    }
+    this.tendVillages(step);
+  }
+
+  private seatOf(team: Team, x: number, z: number): Building | null {
+    let best: Building | null = null,
+      bd = 1e9;
+    for (const b of this.players[team].buildings) {
+      if (b.dead || !b.built || !(b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) continue;
+      const d = b.distTo(x, z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  private tendVillages(step: number) {
+    const R = 5 * TILE;
+    for (const v of [...this.entities]) {
+      if (!(v instanceof Building) || v.key !== 'village' || v.dead || v.removed) continue;
+      let st = this.villageState.get(v);
+      if (!st) {
+        st = { who: -1, prog: 0, tribute: 25 };
+        this.villageState.set(v, st);
+      }
+      const near = [0, 0];
+      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
+        if (v.distTo(e.pos.x, e.pos.z) > R) continue;
+        near[e.team]++;
+      }
+      const holder = near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
+      if (holder >= 0 && holder !== v.team) {
+        if (st.who !== holder) {
+          st.who = holder;
+          st.prog = 0;
+        }
+        // a few soldiers take it faster than one; ten seconds for one alone
+        st.prog += step * Math.min(3, 0.6 + near[holder] * 0.4);
+        if (st.prog >= 10) {
+          this.claimVillage(v, holder as Team);
+          continue;
+        }
+      } else st.prog = Math.max(0, st.prog - step * 2);
+      if (v.team !== 2) {
+        st.tribute -= step;
+        if (st.tribute <= 0) {
+          st.tribute = 45;
+          this.sendTribute(v);
+        }
+      }
+    }
+    // wagons that reach a hall pay out; lost ones head for the nearest one again
+    for (const p of this.players)
+      for (const u of p.units) {
+        if (u.dead || u.key !== 'wagon') continue;
+        const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
+        if (!seat) continue;
+        if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {
+          const amt = this.wagonCargo.get(u) ?? 300;
+          p.gold += amt * p.harvestBonus;
+          p.stats.gold += amt * p.harvestBonus;
+          this.wagonCargo.delete(u);
+          if (p.team === this.localTeam) this.fx.floatText(u.pos.clone().setY(1.5), `+${Math.round(amt * p.harvestBonus)}`, '#ffe58a');
+          u.dead = true;
+          u.setSelected(false);
+          u.dispose();
+        } else if (u.order.type === 'idle') u.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+      }
+  }
+
+  private claimVillage(v: Building, team: Team) {
+    const { tx, tz } = v;
+    const was = v.team;
+    if (was !== 2) {
+      const list = this.players[was].buildings;
+      const i = list.indexOf(v);
+      if (i >= 0) list.splice(i, 1);
+    }
+    v.setOccupancy(-1);
+    v.dead = true;
+    v.setSelected(false);
+    v.dispose();
+    this.villageState.delete(v);
+    const nv = this.spawnBuilding('village', team, this.players[team].faction, tx, tz, true);
+    this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
+    this.notify(team, 'A village swears fealty', 'good');
+    if (was !== 2) this.notify(was as Team, 'A village has been taken', 'bad');
+  }
+
+  private sendTribute(v: Building) {
+    const team = v.team as Team;
+    const seat = this.seatOf(team, v.cx, v.cz);
+    if (!seat) return;
+    const spot = this.freeTileNear(v, 'land', new THREE.Vector3(seat.cx, 0, seat.cz));
+    if (!spot) return;
+    const w = this.spawnUnit('wagon', team, this.players[team].faction, spot.x, spot.z);
+    this.wagonCargo.set(w, 300);
+    w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+  }
+
+  /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
+  siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
+    const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;
+    if (!want) return null;
+    return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz) ?? null;
+  }
+
   startConstruction(key: BuildingKey, team: Team, tx: number, tz: number): Building {
+    if (key === 'mineworks' || key === 'leywell') {
+      // the works stands on the vein (or the well on its stones); they come back if it is razed
+      const site = this.siteFor(key, tx, tz);
+      if (site) {
+        site.setOccupancy(-1);
+        site.dead = true;
+        site.dispose();
+      }
+    }
     if (key === 'oilrig') {
       const patch = this.entities.find((e): e is Building => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
       if (patch) {
@@ -185,8 +355,7 @@ export class Game {
     if (b.rally) {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
-      if (u.isWorker && target instanceof Building && target.key === 'goldmine') u.command({ type: 'gather', res: 'gold', source: target });
-      else if (u.isWorker && this.map.hasTree(toTile(r.x), toTile(r.z))) u.command({ type: 'gather', res: 'lumber', tile: toTile(r.z) * N + toTile(r.x) });
+      if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
       else u.command({ type: 'move', x: r.x + rand(-1, 1), z: r.z + rand(-1, 1) });
     }
     if (p.team === this.localTeam) {
@@ -228,13 +397,13 @@ export class Game {
   canPlace(team: Team, key: BuildingKey, tx: number, tz: number, builder?: Unit): boolean {
     const def = BUILDINGS[key];
     const m = this.map;
-    if (def.placement === 'oil') {
-      return this.entities.some((e) => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
-    }
+    if (def.placement === 'oil' || def.placement === 'mine' || def.placement === 'ley') return !!this.siteFor(key, tx, tz);
     if (tx < 1 || tz < 1 || tx + def.size > N - 1 || tz + def.size > N - 1) return false;
+    const lv = m.level[tz * N + tx];
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
-        if (!m.landFree(x, z)) return false;
+        // firm ground on one level: not astride a ramp, a ford or a bridge
+        if (!m.buildable(x, z) || m.level[z * N + x] !== lv) return false;
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
@@ -260,7 +429,8 @@ export class Game {
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
         if (def.placement === 'oil') out.push(this.map.groundAt(x, z) === Ground.Water);
-        else out.push(this.map.landFree(x, z));
+        else if (def.placement === 'mine' || def.placement === 'ley') out.push(!!this.siteFor(key, tx, tz));
+        else out.push(this.map.buildable(x, z));
       }
     return out;
   }
@@ -333,6 +503,8 @@ export class Game {
 
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
+    // villages change hands by presence, never by the sword
+    if (e instanceof Building && e.def.capturable) return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
   }
@@ -410,6 +582,11 @@ export class Game {
   // Events
 
   onDeath(e: Entity, killer: Entity | null) {
+    // a razed works leaves its vein, a razed well its stones
+    if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
+      const b = e;
+      this.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
+    }
     if (e.team !== 2) {
       const p = this.players[e.team];
       if (e instanceof Building) p.stats.buildingsLost++;
@@ -536,8 +713,34 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Group orders
 
+  /** A flow field to (x,z), reused while the map's walkability is unchanged. */
+  flowField(domain: 'land' | 'sea', x: number, z: number): FlowField | null {
+    const pf = domain === 'sea' ? this.seaPath : this.landPath;
+    const open = pf.nearestOpen(toTile(x), toTile(z), 12);
+    if (!open) return null;
+    const key = `${domain}:${open[0]},${open[1]}`;
+    const hit = this.flows.get(key);
+    if (hit && hit.version === this.map.version && this.time - hit.made < 60) return hit;
+    const f = new FlowField(pf, open[0], open[1], this.map.version, this.time);
+    this.flows.delete(key);
+    this.flows.set(key, f);
+    // keep only the most recent few (each is a full-map float array)
+    while (this.flows.size > 24) this.flows.delete(this.flows.keys().next().value!);
+    return f;
+  }
+
   issueMove(units: Unit[], x: number, z: number, type: 'move' | 'attackMove' | 'patrol') {
     if (!units.length) return;
+    // groups share one flow field per domain instead of one A* search per soldier
+    if (type !== 'patrol' && units.length >= 3) {
+      const fields: Record<string, FlowField | null> = {};
+      for (const u of units) {
+        if (u.domain === 'air') continue;
+        const d = u.domain as 'land' | 'sea';
+        if (!(d in fields)) fields[d] = this.flowField(d, x, z);
+        u.flow = fields[d];
+      }
+    }
     const cx = units.reduce((s, u) => s + u.pos.x, 0) / units.length;
     const cz = units.reduce((s, u) => s + u.pos.z, 0) / units.length;
     const n = units.length;
@@ -659,6 +862,7 @@ export class Game {
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     for (const ai of this.ais) ai.update(dt);
+    this.economy(dt);
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;

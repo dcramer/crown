@@ -32,7 +32,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: s
 const RES_ICON = {
   gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
   lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
-  oil: `<svg viewBox="0 0 32 32"><path d="M16 3c6 9 10 13 10 18a10 10 0 0 1-20 0c0-5 4-9 10-18z" fill="#2c4256" stroke="#a8c4d8"/><path d="M11 20c0 4 2 6 5 6" stroke="#d0e4f0" stroke-width="2" fill="none"/></svg>`,
+  // the oil slot carries aether: a violet ley crystal
+  oil: `<svg viewBox="0 0 32 32"><path d="M16 2l7 11-7 17-7-17z" fill="#7c529b" stroke="#2e1a42" stroke-width="1.5"/><path d="M16 2l7 11-7 3z" fill="#c8a8ff"/><path d="M16 2l-7 11 7 3z" fill="#9c70b8"/><path d="M16 16l7-3-7 17z" fill="#5f3a7c"/><circle cx="14" cy="9" r="1.3" fill="#fff"/></svg>`,
   food: `<svg viewBox="0 0 32 32"><path d="M6 14h20l-2 12H8z" fill="#8a5a2a" stroke="#3a2210"/><circle cx="12" cy="12" r="4" fill="#d8402a"/><circle cx="19" cy="11" r="4.5" fill="#e6b830"/><path d="M15 10c2-4 6-5 8-4" stroke="#4a8a2a" stroke-width="2" fill="none"/></svg>`,
 };
 
@@ -113,11 +114,11 @@ export class HUD {
 
     // top bar
     const top = h('div', 'topbar');
-    for (const k of ['gold', 'lumber', 'oil', 'food'] as const) {
+    for (const k of ['gold', 'oil', 'food'] as const) {
       const cell = h('div', `res res-${k}`, `<i>${RES_ICON[k]}</i>`);
       const v = h('span', 'v', '0');
       cell.appendChild(v);
-      cell.title = k[0].toUpperCase() + k.slice(1);
+      cell.title = k === 'gold' ? 'Gold (income per second)' : k === 'oil' ? 'Aether, from ley wells (per second)' : 'Supply';
       this.res[k] = v;
       top.appendChild(cell);
     }
@@ -245,7 +246,7 @@ export class HUD {
     const units = sel.filter((e): e is Unit => e instanceof Unit);
     const workers = units.filter((u) => u.isWorker);
     if (this.submenu && workers.length) {
-      const list: BuildingKey[] = this.submenu === 'basic' ? ['farm', 'barracks', 'mill', 'smith', 'tower', 'wall', 'hall'] : ['shipyard', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'refinery', 'foundry'];
+      const list: BuildingKey[] = this.submenu === 'basic' ? ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'] : ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'];
       list.forEach((k, i) => {
         const d = BUILDINGS[k];
         const missing = p.missing(d.requires);
@@ -341,7 +342,7 @@ export class HUD {
     if (c.cost) {
       const lack = this.me.lacking(c.cost);
       if (lack) {
-        this.message(`Not enough ${lack}`, 'warn');
+        this.message(`Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
         this.game.sound.play('error');
         return;
       }
@@ -525,7 +526,8 @@ export class HUD {
     } else {
       const b = e as Building;
       img = cmdIcon('building', b.key, b.faction, b.team as 0 | 1 | 2, 'xl');
-      if (b.key === 'goldmine') side += `<div class="carry">Gold left <b>${b.gold.toLocaleString()}</b> <i>${RES_ICON.gold}</i></div>`;
+      if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
+      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (own && b.queue.length) {
@@ -610,7 +612,7 @@ export class HUD {
     const ctx = this.mctx;
     const S = this.mini.width;
     const k = S / WORLD;
-    const ver = g.map.version;
+    const ver = g.map.version * 4096 + g.terrain.painted;
     if (ver !== this.terrainVer) {
       this.terrainVer = ver;
       this.renderTerrain();
@@ -860,7 +862,8 @@ export class HUD {
       <dt>Ctrl + 1-9 / 1-9</dt><dd>Assign / recall group (tap twice to jump)</dd>
       <dt>WASD, arrows, screen edge, middle drag</dt><dd>Scroll the map</dd>
       <dt>Wheel</dt><dd>Zoom</dd><dt>Space</dt><dd>Center on selection</dd><dt>+ / -</dt><dd>Game speed</dd><dt>F10</dt><dd>Game menu</dd></dl></div>
-      <div><h3>Economy</h3><p>Workers mine <em>gold</em> and fell trees for <em>lumber</em>, returning loads to your hall (or a sawmill). Oil barges haul <em>oil</em> from platforms built on offshore seeps back to a shipyard.</p>
+      <div><h3>Economy</h3><p>Gold flows in by the second: raise <em>Mine Works</em> on gold veins (right-click a vein with a worker), and every hall levies a small tax. <em>Aether</em> comes from <em>Ley Wells</em> on ley stones and pays for magic, fliers and tier upgrades.</p>
+      <p>Park soldiers by a <em>village</em> to claim it: it adds supply and sends tribute wagons to your nearest hall. Wagons can be raided.</p>
       <p>Every unit eats one <em>food</em>; farms feed four. Upgrade your hall to unlock stronger units, and research upgrades at the smithy, sawmill, shipyard and arcanum.</p>
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker.</p></div></div>
@@ -878,9 +881,8 @@ export class HUD {
       ['Enemies slain', a.stats.kills, b.stats.kills],
       ['Buildings raised', a.stats.buildingsBuilt, b.stats.buildingsBuilt],
       ['Buildings razed', a.stats.razed, b.stats.razed],
-      ['Gold mined', a.stats.gold, b.stats.gold],
-      ['Lumber harvested', a.stats.lumber, b.stats.lumber],
-      ['Oil hauled', a.stats.oil, b.stats.oil],
+      ['Gold earned', Math.round(a.stats.gold), Math.round(b.stats.gold)],
+      ['Aether drawn', Math.round(a.stats.oil), Math.round(b.stats.oil)],
     ];
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
@@ -901,9 +903,8 @@ export class HUD {
     const m = Math.floor(this.game.time / 60),
       sec = Math.floor(this.game.time % 60);
     const vals: [HTMLElement, string][] = [
-      [this.res.gold, Math.floor(p.gold).toLocaleString()],
-      [this.res.lumber, Math.floor(p.lumber).toLocaleString()],
-      [this.res.oil, Math.floor(p.oil).toLocaleString()],
+      [this.res.gold, `${Math.floor(p.gold).toLocaleString()} +${Math.round(p.income.gold)}`],
+      [this.res.oil, `${Math.floor(p.oil).toLocaleString()} +${Math.round(p.income.oil)}`],
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
       [this.tbClock, `${m}:${String(sec).padStart(2, '0')}`],
     ];
@@ -1050,10 +1051,13 @@ function buildingDesc(k: BuildingKey, f: 'crown' | 'horn') {
   const d: Partial<Record<BuildingKey, string>> = {
     farm: 'Feeds four units.',
     barracks: 'Trains infantry, archers, cavalry and siege.',
-    mill: 'Accepts lumber. Researches ranged upgrades.',
+    mill: 'Needed for archers. Researches ranged upgrades.',
+    mineworks: 'Built on a gold vein. Yields 10 gold a second.',
+    leywell: 'Built on ley stones. Yields 1 aether a second.',
+    village: 'Claimed by standing troops nearby. Adds supply and sends tribute wagons.',
     smith: 'Researches weapons and armor. Needed for siege.',
     tower: 'Lookout post. Upgrade into a guard or cannon tower.',
-    hall: 'Accepts gold and lumber. Trains workers.',
+    hall: 'Seat of power: levies 5 gold a second. Trains workers.',
     shipyard: 'Must be built on the coast. Builds ships, accepts oil.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,

@@ -5,6 +5,7 @@ import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
+import type { FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, rand, clamp } from '../core/util';
 import { Building } from './Building';
@@ -82,6 +83,8 @@ export class Unit extends Entity {
   private groundTarget: { x: number; z: number } | null = null;
   private scanT = Math.random() * 0.4;
   private repathT = 0;
+  /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
+  flow: FlowField | null = null;
   private stuckT = 0;
   private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
@@ -175,6 +178,8 @@ export class Unit extends Entity {
     if (this.dead || this.hidden) return;
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
+    // a group move hands the field over just before commanding; any other order drops it
+    if (o.type !== 'move' && o.type !== 'attackMove') this.flow = null;
     this.order = o;
     this.repathT = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
@@ -261,11 +266,22 @@ export class Unit extends Entity {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
       const pf = d === 'sea' ? this.game.seaPath : this.game.landPath;
-      this.path = pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
+      const f = this.flow;
+      const shared = !goalTest && f && f.version === this.game.map.version && Math.hypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
+      this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
     }
     this.pathIdx = 0;
     this.stuckT = 0;
     this.lastPos.copy(this.pos);
+  }
+
+  /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
+  private clearLine(x: number, z: number, maxDist: number) {
+    if (Math.hypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
+    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.game.landPath;
+    const a = toTile(this.pos.z) * N + toTile(this.pos.x),
+      b = toTile(z) * N + toTile(x);
+    return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
   }
 
   /** Path to a tile adjacent to a building (or any tile satisfying test). */
@@ -500,7 +516,13 @@ export class Unit extends Entity {
       this.repathT = 0.7;
       this.chaseGoal.copy(t.pos);
       if (t instanceof Building && this.domain !== 'air') this.goAdjacent(t, Math.max(1, Math.floor(this.stats.range)));
-      else this.goTo(t.pos.x, t.pos.z);
+      else if (this.domain !== 'air' && this.clearLine(t.pos.x, t.pos.z, 16)) {
+        // a foe a few strides away in the open: charge straight at it, no search needed
+        this.path = [{ x: t.pos.x, z: t.pos.z }];
+        this.pathIdx = 0;
+        this.stuckT = 0;
+        this.lastPos.copy(this.pos);
+      } else this.goTo(t.pos.x, t.pos.z);
     }
     return true;
   }
@@ -849,7 +871,7 @@ export class Unit extends Entity {
       }
       const lack = p.lacking(def.cost);
       if (lack) {
-        g.notify(this.team as Team, `Not enough ${lack}`, 'warn');
+        g.notify(this.team as Team, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
         return this.idle();
       }
       p.spend(def.cost);
@@ -1047,6 +1069,8 @@ export class Unit extends Entity {
         const turn = this.def.domain === 'land' ? (this.key === 'siege' ? 4 : 10) : 3;
         this.heading = rotateTowards(this.heading, h, turn * dt);
         want = this.def.speed * speedMul * (last ? clamp(d / 1.5 + 0.3, 0, 1) : 1);
+        // roads hurry soldiers along; fords and bog slow them
+        if (this.def.domain === 'land') want *= this.game.map.speedAt(toTile(this.pos.x), toTile(this.pos.z));
         if (diff > 1.0 && this.def.domain !== 'land') want *= 0.3;
       }
       this.stuckT += dt;

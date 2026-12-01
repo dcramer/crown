@@ -5,12 +5,16 @@ export type Team = 0 | 1;
 export type Faction = 'crown' | 'horn';
 export type Domain = 'land' | 'air' | 'sea';
 
+/**
+ * Gold flows from mine works, taxes and village tribute; `oil` is the aether resource (from ley wells:
+ * the navy's oil economy is parked). Lumber is retired: legacy lumber prices fold into gold at half rate.
+ */
 export interface Cost {
   gold: number;
   lumber: number;
   oil: number;
 }
-const C = (gold: number, lumber = 0, oil = 0): Cost => ({ gold, lumber, oil });
+const C = (gold: number, lumber = 0, oil = 0): Cost => ({ gold: gold + Math.round((lumber * 0.5) / 25) * 25, lumber: 0, oil });
 
 export type UnitKey =
   | 'worker'
@@ -27,7 +31,8 @@ export type UnitKey =
   | 'sapper'
   | 'scout'
   | 'submarine'
-  | 'critter';
+  | 'critter'
+  | 'wagon';
 
 export type BuildingKey =
   | 'hall'
@@ -51,7 +56,11 @@ export type BuildingKey =
   | 'refinery'
   | 'foundry'
   | 'goldmine'
-  | 'oilpatch';
+  | 'oilpatch'
+  | 'mineworks'
+  | 'leywell'
+  | 'leystone'
+  | 'village';
 
 export type ResearchKey =
   | 'melee1'
@@ -124,7 +133,12 @@ export interface BuildingDef {
   researches?: ResearchKey[];
   upgradesTo?: BuildingKey[];
   accepts?: ('gold' | 'lumber' | 'oil')[];
-  placement: 'land' | 'coast' | 'oil';
+  /** land/coast: open ground; oil: on a seep; mine: on a gold vein; ley: on ley stones. */
+  placement: 'land' | 'coast' | 'oil' | 'mine' | 'ley';
+  /** Income while standing and complete, per second. */
+  yields?: { gold?: number; oil?: number };
+  /** Neutral site that changes hands by presence rather than being destroyed. */
+  capturable?: boolean;
   tier?: number;
   weapon?: { basic: number; piercing: number; range: number; cooldown: number; projectile: ProjectileKind; hitsAir: boolean; splash?: number };
   buildable: boolean;
@@ -150,20 +164,21 @@ export interface SpellDef {
 const T = 1; // time scale knob
 
 export const UNITS: Record<UnitKey, UnitDef> = {
-  worker: { key: 'worker', domain: 'land', hp: 30, armor: 0, basic: 3, piercing: 2, range: 1, sight: 4, speed: 1.45, cooldown: 1.2, cost: C(400), time: 16 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.55, worker: true },
-  melee: { key: 'melee', domain: 'land', hp: 60, armor: 2, basic: 6, piercing: 3, range: 1, sight: 4, speed: 1.45, cooldown: 1.0, cost: C(600), time: 20 * T, food: 1, producer: 'barracks', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.6 },
-  ranged: { key: 'ranged', domain: 'land', hp: 40, armor: 0, basic: 3, piercing: 6, range: 4, sight: 5, speed: 1.45, cooldown: 1.25, cost: C(500, 50), time: 21 * T, food: 1, producer: 'barracks', requires: ['mill'], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.55 },
-  cavalry: { key: 'cavalry', domain: 'land', hp: 90, armor: 4, basic: 8, piercing: 4, range: 1, sight: 4, speed: 2.1, cooldown: 1.0, cost: C(800, 100), time: 28 * T, food: 1, producer: 'barracks', requires: ['stables'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
-  siege: { key: 'siege', domain: 'land', hp: 110, armor: 0, basic: 80, piercing: 0, range: 8, minRange: 1, sight: 9, speed: 0.75, cooldown: 4.5, cost: C(900, 300), time: 38 * T, food: 1, producer: 'barracks', requires: ['smith'], projectile: 'boulder', splash: 1.2, hitsAir: false, hitsGround: true, radius: 1.1 },
-  caster: { key: 'caster', domain: 'land', hp: 60, armor: 0, basic: 0, piercing: 9, range: 2, sight: 9, speed: 1.3, cooldown: 1.3, cost: C(1200), time: 36 * T, food: 1, producer: 'arcane', requires: [], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.55, mana: 255 },
-  air: { key: 'air', domain: 'air', hp: 100, armor: 5, basic: 16, piercing: 0, range: 4, sight: 6, speed: 2.3, cooldown: 1.6, cost: C(2500), time: 45 * T, food: 1, producer: 'aviary', requires: [], projectile: 'fire', hitsAir: true, hitsGround: true, radius: 1.3 },
+  worker: { key: 'worker', domain: 'land', hp: 30, armor: 0, basic: 3, piercing: 2, range: 1, sight: 4, speed: 1.45, cooldown: 1.2, cost: C(400), time: 16 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, worker: true },
+  melee: { key: 'melee', domain: 'land', hp: 60, armor: 2, basic: 6, piercing: 3, range: 1, sight: 4, speed: 1.45, cooldown: 1.0, cost: C(600), time: 20 * T, food: 1, producer: 'barracks', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.45 },
+  ranged: { key: 'ranged', domain: 'land', hp: 40, armor: 0, basic: 3, piercing: 6, range: 4, sight: 5, speed: 1.45, cooldown: 1.25, cost: C(500, 50), time: 21 * T, food: 1, producer: 'barracks', requires: ['mill'], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
+  cavalry: { key: 'cavalry', domain: 'land', hp: 90, armor: 4, basic: 8, piercing: 4, range: 1, sight: 4, speed: 2.1, cooldown: 1.0, cost: C(800, 100, 40), time: 28 * T, food: 1, producer: 'barracks', requires: ['stables'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65 },
+  siege: { key: 'siege', domain: 'land', hp: 110, armor: 0, basic: 80, piercing: 0, range: 8, minRange: 1, sight: 9, speed: 0.75, cooldown: 4.5, cost: C(900, 300, 60), time: 38 * T, food: 1, producer: 'barracks', requires: ['smith'], projectile: 'boulder', splash: 1.2, hitsAir: false, hitsGround: true, radius: 0.9 },
+  caster: { key: 'caster', domain: 'land', hp: 60, armor: 0, basic: 0, piercing: 9, range: 2, sight: 9, speed: 1.3, cooldown: 1.3, cost: C(900, 0, 150), time: 36 * T, food: 1, producer: 'arcane', requires: [], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.42, mana: 255 },
+  air: { key: 'air', domain: 'air', hp: 100, armor: 5, basic: 16, piercing: 0, range: 4, sight: 6, speed: 2.3, cooldown: 1.6, cost: C(1800, 0, 250), time: 45 * T, food: 1, producer: 'aviary', requires: [], projectile: 'fire', hitsAir: true, hitsGround: true, radius: 1.3 },
   tanker: { key: 'tanker', domain: 'sea', hp: 90, armor: 10, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.4, cooldown: 1, cost: C(400, 200), time: 20 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.3, tanker: true },
   destroyer: { key: 'destroyer', domain: 'sea', hp: 100, armor: 10, basic: 35, piercing: 0, range: 4, sight: 8, speed: 1.8, cooldown: 2.2, cost: C(700, 350, 700), time: 30 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'cannon', hitsAir: true, hitsGround: true, radius: 1.5 },
   transport: { key: 'transport', domain: 'sea', hp: 150, armor: 0, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.5, cooldown: 1, cost: C(600, 200, 500), time: 25 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.6, capacity: 6 },
   battleship: { key: 'battleship', domain: 'sea', hp: 150, armor: 15, basic: 130, piercing: 0, range: 6, sight: 8, speed: 1.1, cooldown: 4.5, cost: C(1000, 500, 1000), time: 45 * T, food: 1, producer: 'shipyard', requires: ['keep', 'foundry'], projectile: 'cannon', splash: 1, hitsAir: false, hitsGround: true, radius: 2.0 },
-  sapper: { key: 'sapper', domain: 'land', hp: 40, armor: 0, basic: 400, piercing: 0, range: 1, sight: 4, speed: 1.6, cooldown: 1, cost: C(700, 250), time: 25 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', splash: 1.3, hitsAir: false, hitsGround: true, radius: 0.55, explodes: true },
+  sapper: { key: 'sapper', domain: 'land', hp: 40, armor: 0, basic: 400, piercing: 0, range: 1, sight: 4, speed: 1.6, cooldown: 1, cost: C(700, 250), time: 25 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', splash: 1.3, hitsAir: false, hitsGround: true, radius: 0.42, explodes: true },
   scout: { key: 'scout', domain: 'air', hp: 150, armor: 2, basic: 0, piercing: 0, range: 0, sight: 9, speed: 3.0, cooldown: 1, cost: C(500, 100), time: 20 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.2, detector: true },
   submarine: { key: 'submarine', domain: 'sea', hp: 60, armor: 0, basic: 50, piercing: 0, range: 4, sight: 5, speed: 1.3, cooldown: 3.2, cost: C(800, 150, 800), time: 35 * T, food: 1, producer: 'shipyard', requires: ['workshop'], projectile: 'cannon', hitsAir: false, hitsGround: true, radius: 1.3, stealth: true },
+  wagon: { key: 'wagon', domain: 'land', hp: 160, armor: 4, basic: 0, piercing: 0, range: 0, sight: 3, speed: 1.1, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.7 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -176,7 +191,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   farm: { key: 'farm', size: 2, hp: 400, armor: 20, cost: C(500, 250), time: 25 * T, sight: 3, food: 4, requires: [], placement: 'land', buildable: true },
   barracks: { key: 'barracks', size: 3, hp: 800, armor: 20, cost: C(700, 450), time: 40 * T, sight: 3, requires: [], trains: ['melee', 'ranged', 'cavalry', 'siege'], placement: 'land', buildable: true },
   mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], accepts: ['lumber'], placement: 'land', buildable: true },
-  smith: { key: 'smith', size: 3, hp: 775, armor: 20, cost: C(800, 450, 100), time: 40 * T, sight: 3, requires: [], researches: ['melee1', 'melee2', 'armor1', 'armor2', 'siege1', 'siege2'], placement: 'land', buildable: true },
+  smith: { key: 'smith', size: 3, hp: 775, armor: 20, cost: C(800, 450), time: 40 * T, sight: 3, requires: [], researches: ['melee1', 'melee2', 'armor1', 'armor2', 'siege1', 'siege2'], placement: 'land', buildable: true },
   stables: { key: 'stables', size: 3, hp: 500, armor: 20, cost: C(1000, 300), time: 40 * T, sight: 3, requires: ['keep'], placement: 'land', buildable: true },
   arcane: { key: 'arcane', size: 3, hp: 500, armor: 20, cost: C(1000, 200), time: 45 * T, sight: 3, requires: ['castle'], trains: ['caster'], researches: ['spell2', 'spell3'], placement: 'land', buildable: true },
   aviary: { key: 'aviary', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 45 * T, sight: 3, requires: ['castle'], trains: ['air'], placement: 'land', buildable: true },
@@ -192,6 +207,10 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
+  mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(900), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 10 } },
+  leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 1 } },
+  leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
+  village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
@@ -211,9 +230,9 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   ship2: { key: 'ship2', cost: C(2000, 250, 3000), time: 60, at: 'foundry', requires: ['ship1', 'keep'] },
   hull1: { key: 'hull1', cost: C(500, 500), time: 50, at: 'foundry', requires: [] },
   hull2: { key: 'hull2', cost: C(1500, 900), time: 60, at: 'foundry', requires: ['hull1', 'keep'] },
-  spell2: { key: 'spell2', cost: C(2000), time: 50, at: 'arcane', requires: [] },
-  spell3: { key: 'spell3', cost: C(2500), time: 60, at: 'arcane', requires: [] },
-  paladin: { key: 'paladin', cost: C(1000), time: 60, at: 'chapel', requires: ['stables'] },
+  spell2: { key: 'spell2', cost: C(1600, 0, 300), time: 50, at: 'arcane', requires: [] },
+  spell3: { key: 'spell3', cost: C(2000, 0, 400), time: 60, at: 'arcane', requires: [] },
+  paladin: { key: 'paladin', cost: C(800, 0, 200), time: 60, at: 'chapel', requires: ['stables'] },
 };
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
@@ -245,15 +264,15 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart' },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Warden', horn: 'Trapper' };
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Sawmill', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
-  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Timber Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Mine', oilpatch: 'Oil Seep' },
+  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village' },
+  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Stones', leystone: 'Ley Stones', village: 'Village' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
@@ -284,7 +303,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
-  worker: 'Gathers gold and lumber, builds and repairs.',
+  worker: 'Builds and repairs. Raise mine works on gold veins and ley wells on ley stones.',
   melee: 'Sturdy front-line infantry.',
   ranged: 'Strikes from afar. Can hit flying units.',
   cavalry: 'Fast, heavily armoured cavalry.',
@@ -299,6 +318,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   scout: 'Fast unarmed flyer. Spots hidden submarines.',
   submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
+  wagon: 'Carries a village’s tribute to the nearest hall. Easy prey for raiders.',
 };
 
 export const VOICE: Record<Faction, { select: string[]; ack: string[]; ready: string; workDone: string; attacked: string; lowFood: string; built: string }> = {
