@@ -3,7 +3,7 @@
  *
  * Layout (south-west start vs north-east start), the chokepoint map of docs/MAPS.md:
  * - no river: the crease is a mountain spine, the Rimewall, corner to corner, cut by two narrow gates;
- * - the Hoarmere at its heart: open water by day, ice by night (src/core/Thaw.ts), the only broad way across;
+ * - the Hoarmere at its heart: open water by day, ice by night (src/core/Shifts.ts), the only broad way across;
  * - each base on a plateau with two ramps; a ridge splits each half into a north lane and a south lane;
  * - roads from each base to each gate, woods (spruce, in this theme) belting the edges.
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
@@ -22,8 +22,9 @@ export const WINTERFOLD: DuelSpec = {
   ],
   ridges: [
     // the Rimewall: the spine along the crease, from the far corner into the mere (which stops it), cut by the
-    // north gate (its mirror is the south gate)
-    { pts: [[0, 0], [60, 62], [96, 94], [128, 128]], w: 6.5, pass: [[58, 58]], passR: 3.5, slot: true },
+    // north gate (its mirror is the south gate). Twelve tiles wide: at seven, armies jammed in it and the
+    // Thornwild and the Wellwrought lost 6-18 (docs/BALANCE.md)
+    { pts: [[0, 0], [60, 62], [96, 94], [128, 128]], w: 6.5, pass: [[58, 58]], passR: 6, slot: true },
     // between the north and south lanes, broken by a pass
     { pts: [[70, 196], [94, 176], [118, 160]], w: 3.6, pass: [[96, 174]] },
   ],
@@ -31,13 +32,12 @@ export const WINTERFOLD: DuelSpec = {
     [76, 142, 5],
     [152, 206, 5],
   ],
-  start: [34, 212],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
     // a knoll over the south gate road
     { c: [140, 188], rx: 9, rz: 8, ramps: [[132, 194]] },
   ],
-  home: { vein: [37, 202], ley: [22, 198] },
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198] }],
   classic: {
     mines: [
       [72, 226, 40000, 8], // natural, below the east ramp

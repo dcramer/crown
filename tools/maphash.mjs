@@ -80,8 +80,9 @@ function walk(g, N, frozen) {
   return -1;
 }
 const iceSets = new WeakMap();
-const iceSet = (g) => iceSets.get(g) ?? (iceSets.set(g, new Set(g.ice)), iceSets.get(g));
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+const iceOf = (g) => g.shifts.flatMap((s) => s.tiles);
+const iceSet = (g) => iceSets.get(g) ?? (iceSets.set(g, new Set(iceOf(g))), iceSets.get(g));
+const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
 try {
   const { GameMap, TERRAIN_SEED } = await server.ssrLoadModule('/src/world/GameMap.ts');
   const { MAPS } = await server.ssrLoadModule('/src/world/maps.ts');
@@ -96,7 +97,7 @@ try {
         for (const a of [g.ground, g.trees, g.level, g.road]) for (let k = 0; k < a.length; k++) h = fnv(h, a[k]);
         for (const list of [g.starts, g.mines, g.villages, g.leys, g.lairs, g.ruins]) for (const s of list) h = fnv(fnv(fnv(fnv(h, s.tx), s.tz), s.gold ?? 0), s.kind ?? 0);
         for (const c of g.crossings) h = fnv(fnv(h, Math.round(c.x * 1000)), Math.round(c.z * 1000));
-        const walks = g.ice.length ? ` walk day=${walk(g, N, false)} night=${walk(g, N, true)} ice=${g.ice.length}` : '';
+        const walks = iceOf(g).length ? ` walk closed=${walk(g, N, false)} open=${walk(g, N, true)} shifting=${iceOf(g).length}` : '';
         console.log(`${m.id} sides=${sides} layout=${layout} ${h.toString(16).padStart(8, '0')} starts=${g.starts.length} mines=${g.mines.length} villages=${g.villages.length} leys=${g.leys.length} lairs=${g.lairs.length} ruins=${g.ruins.length}${walks}`);
         if (pngDir) {
           const S = 3, W = N * S;
