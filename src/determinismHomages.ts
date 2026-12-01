@@ -1,12 +1,12 @@
 /**
  * The determinism check's staged game for the map's neutral homages (src/core/Pedlar.ts and its
  * neighbours): both sides march soldiers to the Pedlar's Wagon and buy from it through commands, and a
- * crowd of both stands in a ford until the eel takes some. Played once as each side; anything the sim
+ * crowd of both stands in a ford until the eel takes some, and two sheep are pestered until they burst. Played once as each side; anything the sim
  * decides from this machine's view shows up as a mismatch.
  */
 import type { Game } from './core/Game';
 import { moveCmd, orderCmd } from './core/Commands';
-import type { Unit } from './entities/Unit';
+import { Unit } from './entities/Unit';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
 
@@ -17,6 +17,11 @@ export function stageHomages(g: Game) {
 export function driveHomages(g: Game) {
   const f = g.frameNo;
   if (f === 20 * 60) wadeIn(g);
+  // a sheep is clicked once too often, by each side in turn
+  if (f === 25 * 60 || f === 26 * 60) {
+    const sheep = g.entities.find((e) => e instanceof Unit && e.key === 'critter' && !e.dead);
+    if (sheep) g.apply((f === 25 * 60 ? 0 : 1) as Team, { k: 'pester', s: sheep.id });
+  }
   const pd = g.sites.pedlar;
   const w = pd.wagon;
   if (!w) return;
