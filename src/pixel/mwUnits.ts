@@ -8,7 +8,7 @@ import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
-import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
+import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, rowanMound, woodFrame, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
@@ -18,7 +18,7 @@ import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, bobRow, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -403,7 +403,6 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
 
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
-  const bobbed: [number, number][] = [];
   // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
   const frames: Pix[][] = [];
@@ -427,12 +426,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
         // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
-        else if (s.action === 'walk') {
-          // the passing steps are drawn unbobbed and bobbed after the shrink: bobbed first, the body sat a row
-          // off the shrink's dropped rows and horns, brims and eyes came and went on every other step
-          if (i % 2) bobbed.push([dir, row.length]);
-          row.push(fx(figure(spec, view, 'walk', i, s.carry, { ...o, noBob: true })));
-        }
+        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
         else if (s.action === 'attack') {
           // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
           const p = figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
@@ -458,26 +452,10 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
   }
   const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
-  // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size;
-  // a champion keeps the full doll, a size step over the line (at line size the Lion Knight was a knight
-  // on a grey horse and the Old Tusk a Marauder)
-  const done = full ? out : small(out);
-  const line = full ? bobRow(spec) : shrunkIndex(bobRow(spec));
-  for (const [d, j] of bobbed) done.frames[d][j] = bob(done.frames[d][j], line);
-  return outlined(done, team);
-}
-
-/** The walk's bob: every row above `line` dropped one pixel (the legs stay planted). */
-function bob(p: Pix, line: number): Pix {
-  const q = p.clone();
-  for (let y = line; y >= 0; y--)
-    for (let x = 0; x < p.w; x++) {
-      const v = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
-      if (y === line) {
-        if (v) q.px[y * p.w + x] = v;
-      } else q.px[y * p.w + x] = v;
-    }
-  return q;
+  // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
+  // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
+  // was a knight on a grey horse and the Old Tusk a Marauder)
+  return outlined(full ? grow(out) : out, team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
@@ -552,9 +530,15 @@ function neutralRags(p: Pix, team: number): Pix {
 
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
-function small(m: MWFrames, phase = 1): MWFrames {
-  const frames = m.frames.map((r) => r.map((p) => shrink34(p, undefined, phase)));
-  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: shrunkIndex(m.ax, phase), ay: shrunkIndex(m.ay, phase) };
+/** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
+function grow(m: MWFrames): MWFrames {
+  const up = (p: Pix) => {
+    const q = new Pix(Math.ceil((p.w * 4) / 3), Math.ceil((p.h * 4) / 3));
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) q.px[y * q.w + x] = p.px[Math.floor((y * 3) / 4) * p.w + Math.floor((x * 3) / 4)];
+    return q;
+  };
+  const frames = m.frames.map((r) => r.map(up));
+  return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: Math.round((m.ax * 4) / 3), ay: Math.round((m.ay * 4) / 3) };
 }
 const outlined = (m: MWFrames, team: number): MWFrames => {
   // the falling and the fallen keep only a dark team trace: a bright outline made corpses read as living men
@@ -569,18 +553,18 @@ const outlined = (m: MWFrames, team: number): MWFrames => {
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
-  if (k === 'critter') return small(sheepFrames(), 3);
+  if (k === 'critter') return sheepFrames();
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
   if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);
-    return outlined(k === 'warg' ? small(m) : m, team);
+    return outlined(m, team);
   }
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
-  if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(woodFrames(k === 'siege' ? 'mossback' : 'oak', team), team);
   // the Wellwrought (wellUnits.ts): the golem recut from the troll, the Ley Lance drawn as its own engine
   // (the Kite Engine is drawn in flyers.ts, the Sounding Kite with the other hand-drawn scouts)
   if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
@@ -590,21 +574,21 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
   // Old Rowan of the Low Brake: an uprooted rowan stump with his glade on his shoulders (monsters.ts)
   if (k === 'rowan') return outlined(monsterFrames('rowan', team), team);
-  if (f === 'well' && k === 'siege') return outlined(small(lanceFrames(team)), team);
+  if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
-  if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
+  if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
-  if (rb) return outlined(k === 'wearer' || k === 'hand' ? rb : small(rb), team);
+  if (rb) return outlined(rb, team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
-  if (engine) return outlined(small(siegeFrames(engine, team)), team);
+  if (engine) return outlined(siegeFrames(engine, team), team);
   if (isShipKey(k)) {
     // sails become weathered canvas with a team stripe (they were solid slabs of team colour)
     const s = shipFrames(f, k, team);
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
+  if (k === 'air') return outlined(flyerFrames(f, team), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
   if (k === 'scout') {

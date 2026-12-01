@@ -6,14 +6,17 @@
  * per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--layout 0] [--jobs N] [--url http://localhost:5206] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--jobs N] [--url http://localhost:5206] [--dist dir] [--idle] [--quiet]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
  * is the same game in every run with the same flags. The seed also draws the game's map layout
  * (since 0aa525d, so numbers recorded before it don't compare); `--layout n` plays every game on
  * layout n instead (0 is the classic map). `--url` points at any server (a dev server
  * running a baseline worktree, say); without it the runner serves dist/ (run `npm run build` first).
- * `--jobs` defaults to one less than the number of cores.
+ * `--dist` serves another built copy (a frozen baseline). `--jobs` defaults to one less than the number of cores.
+ * `--idle` adds the idle report (src/simIdle.ts) to every side and a per-faction summary: idle workers and
+ * soldiers, soldiers idle over 20 s, gold banked after minute 8, time at the supply cap, first soldier,
+ * production buildings with nothing queued, and army and worker counts at minutes 6, 12, 18 and 24.
  *
  * Per game: index, seed, minutes, winner (faction, or null at the time limit) and, per side, when
  * its last seat of power fell and when it was defeated (game minutes). The summary has mean and
@@ -38,9 +41,10 @@ const seed0 = Number(flag('--seed0', 100));
 const layout = flag('--layout', null);
 const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', Math.max(1, availableParallelism() - 1)))));
 const quiet = args.includes('--quiet');
+const idle = args.includes('--idle');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
-const served = flag('--url', null) ? null : await serveDist();
+const served = flag('--url', null) ? null : await serveDist(flag('--dist', undefined));
 const base = (flag('--url', null) ?? served.url).replace(/\/$/, '');
 const browser = await chromium.launch({ executablePath: browserPath(), args: CHROME_ARGS });
 log(`balance: ${games} games · ${fa} · ${diff}${vs ? ` vs ${vs}` : ''} · max ${max} min · seeds ${seed0}..${seed0 + games - 1} · ${jobs} pages · ${base}`);
@@ -69,6 +73,7 @@ async function worker() {
         const q = new URLSearchParams({ sim: '1', first: String(i), seed0: String(seed0), fa, d: diff, max: String(max) });
         if (vs) q.set('vs', vs);
         if (layout !== null) q.set('layout', layout);
+        if (idle) q.set('idle', '1');
         // a loaded machine can take a while to serve and parse the bundle
         await page.goto(`${base}/?${q}`, { timeout: 180_000 });
         // poll rather than waitForFunction, so a page error ends the wait at once
@@ -99,7 +104,7 @@ async function worker() {
       minutes: round(r.minutes),
       winner: r.winner,
       timeout: r.winner === null,
-      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier })),
+      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle } : {}) })),
     };
     results.push(line);
     process.stdout.write(JSON.stringify(line) + '\n');
@@ -137,6 +142,19 @@ const summary = {
   timeouts: results.filter((r) => r.timeout).length,
   wallSeconds: Math.round((Date.now() - t0) / 1000),
 };
+// the idle report, per faction: means over every game it played
+if (idle) {
+  const per = {};
+  for (const r of results) for (const s of r.sides) if (s.idle) (per[s.faction] ??= []).push(s.idle);
+  const mean = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 : null);
+  summary.idle = {};
+  for (const [f, xs] of Object.entries(per)) {
+    const col = (k) => mean(xs.map((x) => x[k]).filter((v) => v !== null));
+    const at = (k, i) => mean(xs.map((x) => x[k][i]).filter((v) => v !== undefined));
+    summary.idle[f] = { workers: col('workers'), soldiers: col('soldiers'), idleLong: col('idleLong'), goldLate: col('goldLate'), capped: col('capped'), firstSoldier: col('firstSoldier'), producers: col('producers'), army: [0, 1, 2, 3].map((i) => at('army', i)), crew: [0, 1, 2, 3].map((i) => at('crew', i)) };
+  }
+  for (const [f, x] of Object.entries(summary.idle)) log(`  ${f.padEnd(5)} idle workers ${x.workers} · idle soldiers ${x.soldiers} · idle >20s ${Math.round(x.idleLong * 100)}% · gold after 8 min ${x.goldLate} · capped ${Math.round(x.capped * 100)}% · first soldier ${x.firstSoldier} min · idle producers ${x.producers} · army@6/12/18/24 ${x.army.join('/')} · workers ${x.crew.join('/')}`);
+}
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(
   `\n${results.length} games in ${summary.wallSeconds} s · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} min (decided) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
