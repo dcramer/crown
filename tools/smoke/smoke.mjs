@@ -100,8 +100,8 @@ const frames = (page, n = 10) =>
   }), n);
 
 await check('menu', '/', async (page) => {
-  await page.waitForSelector('.title .menu-panel .go');
-  await page.waitForSelector('.keyart .ka-champ', { state: 'attached' });
+  await page.waitForSelector('.title [data-m=skirmish]');
+  await page.waitForSelector('.fe-sk .fe-fac img', { state: 'attached' });
   await frames(page);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;

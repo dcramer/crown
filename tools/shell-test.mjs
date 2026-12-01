@@ -6,7 +6,8 @@
  *   npx vite --port 5204 &            # any dev server
  *   CROWN_URL=http://localhost:5204 node tools/shell-test.mjs [--gpu]
  *
- * Part 1 plays title → Begin Skirmish → F10 → Quit → title three times. After each return the
+ * Part 1 plays title → Skirmish → Begin → F10 → Quit → title three times, the first time by
+ * keyboard alone (arrows through the menu, Enter, Esc back out of the setup, arrows through its rows). After each return the
  * title must have exactly what the first one had: one live AudioContext, the same window
  * listeners, one game canvas and one frame loop, about the same frame rate, no page load and no
  * page error.
@@ -86,8 +87,41 @@ const fps = async () => {
   return page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => (++n, performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n / 2)); requestAnimationFrame(f); }));
 };
 const atTitle = async () => {
-  await page.waitForSelector('.title .go', { timeout: 120000 });
+  await page.waitForSelector('.title [data-m=skirmish]', { timeout: 120000 });
   await page.waitForTimeout(1500);
+};
+const focused = () => page.evaluate(() => document.activeElement?.dataset?.m ?? document.activeElement?.dataset?.v ?? document.activeElement?.className);
+const view = () => page.evaluate(() => document.querySelector('.title').dataset.view);
+const chosen = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.skirmish') ?? '{}'));
+/** The same, by keyboard: down and up the menu, into the setup and out again, through its rows, and Enter. */
+const beginByKeys = async () => {
+  await page.focus('.title [data-m=skirmish]');
+  await page.keyboard.press('ArrowDown');
+  const down = await focused();
+  await page.keyboard.press('ArrowUp');
+  const up = await focused();
+  check('arrows move through the menu', down === 'multiplayer' && up === 'skirmish', `${down}, ${up}`);
+  await page.keyboard.press('Enter');
+  const opened = await view();
+  await page.keyboard.press('Escape');
+  check('Enter opens the skirmish setup and Esc goes back to the menu, on Skirmish', opened === 'skirmish' && (await view()) === 'main' && (await focused()) === 'skirmish', `${opened} → ${await view()}, focus ${await focused()}`);
+  await page.keyboard.press('Enter');
+  const f0 = (await chosen()).f;
+  await page.keyboard.press('ArrowRight');
+  const f1 = (await chosen()).f;
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  const c = await chosen();
+  check('in the setup, left and right change the people, down moves to the next row', f1 !== f0 && c.f === f0 && c.d !== 'normal', JSON.stringify(c));
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+};
+/** Main menu → skirmish setup → Begin. */
+const begin = async () => {
+  await page.click('.title [data-m=skirmish]');
+  await page.click('.title .fe-sk .go');
 };
 const inGame = async () => {
   await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.loading-card'), null, { timeout: 120000 });
@@ -116,7 +150,7 @@ const rates = [await fps()];
 console.log(`  title   ${JSON.stringify(first)} · ${rates[0]} fps`);
 check('the first title has one audio context, one game canvas and one frame loop', first.audio === 1 && first.gameCanvases === 1 && first.loops === 1);
 for (let round = 1; round <= 3; round++) {
-  await page.click('.title .go');
+  await (round === 1 ? beginByKeys() : begin());
   await inGame();
   await page.keyboard.press('F10');
   await page.click('[data-a=quit]');
@@ -132,7 +166,7 @@ check('the title frame rate holds over three returns', rates[3] >= Math.max(rate
 check('one page load in all', (await probe()).loads === 1);
 
 console.log('Part 2: keys and layers');
-await page.click('.title .go');
+await begin();
 await inGame();
 await page.evaluate(() => input.setSelection(game.players[game.localTeam].units.slice(0, 1)));
 await page.keyboard.press('F10');
