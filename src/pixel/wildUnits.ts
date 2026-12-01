@@ -177,14 +177,15 @@ export const GREEN_WARDEN: FigureSpec = {
   weapon: branch,
 };
 
-// (a fuse's flare like every sapper's charge, over the vent's glow: a green sprout said flower, not bomb)
-const POD = ['.f.f.f.', '..fqf..', '.ggggg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
+// (a dull seed-brown husk spotted with the fungus, a spark at its vent like every sapper's charge: in
+// saturated mauve it was off the palette, and a green sprout said flower, not bomb)
+const POD = ['....ff.', '....q..', '.ppqpp.', 'ppgpppp', 'pppppgp', 'pgppppp', 'ppppgpp', '.ppppp.', '..ppp..'];
 /** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
   // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x3e3222, 0x5a4a32, 0x786446, 0x96805c], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),

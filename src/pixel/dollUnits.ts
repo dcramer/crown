@@ -130,7 +130,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   // walking away on a diagonal, the weapon rides on the far shoulder behind the body: the outline then
   // breaks the other side from the toward-camera diagonal (SE and NE were one silhouette)
-  const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0;
+  // (not an archer: walking away with the bow on the far shoulder, he drew it in the near hand, and the bow
+  // jumped hands every time he stopped to shoot)
+  const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0 && s.weapon !== bow && s.weapon !== shortbow;
   if (farArm) {
     d.put(reach(arm), cx - 4, handY, m, 0.4, true);
     if (weapon) {
@@ -466,7 +468,8 @@ export const MAGUS: FigureSpec = {
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
 // a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
-const KEG = ['.f.f.f.', '..fff..', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
+// (a cord with a small spark off to one side: a three-pronged flare read as a gold crown)
+const KEG = ['....ff.', '....k..', '.vvvkv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
   // (over one shoulder, not centred: a flare straight over the head read as a gold crown)
   down: P(-1, 10, ...KEG),
@@ -587,7 +590,7 @@ export const HEXER: FigureSpec = {
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
 // (lit iron, not black, and a fuse burning three pixels high: black on his dark hide it was found by elimination)
-const BOMB = ['.f.f.f.', '..fff..', '.ffdff.', '.hhhhh.', 'hnnhhhh', 'hnhhhhh', 'uuuuuuu', 'hhhhhhh', 'hhhhhhh', '.hhhhh.'];
+const BOMB = ['....ff.', '....k..', '...kd..', '.hhhhh.', 'hnnhhhh', 'hnhhhhh', 'uuuuuuu', 'hhhhhhh', 'hhhhhhh', '.hhhhh.'];
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -760,9 +763,10 @@ export const OLD_TUSK: FigureSpec = {
 /** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
 const clipboard: [Part, Part, Part] = [
   // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
-  P(2, 3, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
-  P(2, 5, '.ii.', 'nnnn', 'nkkn', 'nnnn', 'nkkn', 'dddd'),
-  P(0, 1, '..ii.', 'dnnnn', 'dnkkn', 'ddddd'),
+  // (plain paper under a dark clip: ruled with ink it read as letters, a B and an 8)
+  P(2, 3, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
+  P(2, 5, '.ii.', 'nnnn', 'nnnn', 'nnnn', 'nnnn', 'dddd'),
+  P(0, 1, '..ii.', 'dnnnn', 'dnnnn', 'ddddd'),
 ];
 
 export const HERALD: FigureSpec = {
@@ -866,7 +870,8 @@ export const FRIAR: FigureSpec = {
   weapon: handbell,
   // the open hymnal in the off hand
   shield: {
-    front: P(3, 0, 'nnnnnn', 'nknnkn', 'nnbbnn'),
-    side: P(1, 0, 'nn', 'nn', 'bn'),
+    // (a dark cover with pale page edges: an open white page with two inked lines read as a cassette)
+    front: P(3, 0, 'bbbbbb', 'bnnnnb', 'bbbbbb'),
+    side: P(1, 0, 'bb', 'bn', 'bb'),
   },
 };
