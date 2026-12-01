@@ -304,7 +304,9 @@ function front(st: Style, wheel: number, arm: number): Doll {
 
   // in front: the arm slamming the crossbar, trophies, banner
   const fr = new Sketch();
-  if (arm === 2) fr.fill(15, 6, 2, 9, 'd').stamp(13, 3, H ? ['bbbbbb', 'bkkkkb', '.bbbb.'] : ['iiiiii', 'iDDDDi', '.iiii.']);
+  // the throw comes at the viewer: the arm swung down over the front, its empty cup low before the frame
+  // (slammed upright against the crossbar, the head-on strike barely moved)
+  if (arm === 2) fr.fill(15, 12, 2, 8, 'd').stamp(13, 19, H ? ['bbbbbb', 'bkkkkb', '.bbbb.'] : ['iiiiii', 'iDDDDi', '.iiii.']);
   if (wreck) fr.line(9, 18, 22, 13, 'd', 2);
   // the team panel across the front of the frame (see `side`)
   if (!wreck) fr.fill(10, 16, 12, 2, 't');
