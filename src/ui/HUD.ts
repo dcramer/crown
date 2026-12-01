@@ -555,10 +555,10 @@ export class HUD {
     this.info.classList.toggle('with-prod', idle && jobs.length > 0);
     this.fitRoster();
     if (!idle || !jobs.length) return;
-    const f = this.me.faction;
     this.prodEl.innerHTML = `${jobs
       .map((b) => {
         const q = b.queue[0];
+        const f = b.faction;
         const icon = !b.built ? cmdIcon('building', b.key, f, g.localTeam, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, g.localTeam, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, g.localTeam, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
         const p = !b.built ? b.progress : q.progress;
         const label = !b.built ? b.name : q.kind === 'unit' ? unitName(f, q.key as UnitKey, this.me.researched) : q.kind === 'upgrade' ? BUILDING_NAMES[f][q.key as BuildingKey] : RESEARCH_NAMES[f][q.key as ResearchKey];
@@ -660,9 +660,10 @@ export class HUD {
           .join('')}</div>
         ${(() => {
           // one row always: big icons for a small army, compact ones once it has many kinds
-          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[u.key] = (a[u.key] ?? 0) + 1), a), {} as Record<string, number>));
+          // keyed by the unit's own people: a friar's convert keeps its faction and has no art in ours
+          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>));
           const compact = kinds.length > 5;
-          return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([k, n]) => `<span><img src="${cmdIcon('unit', k, p.faction, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`).join('')}</div>`;
+          return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span><img src="${cmdIcon('unit', k, f, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`; }).join('')}</div>`;
         })()}</div>`;
       this.fitRoster();
       return;
