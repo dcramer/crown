@@ -389,13 +389,24 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
       if (v) (y < waist && Math.abs(x - cx) <= 6 ? rider : beast).px[y * W + x] = v;
     }
   const out = new Pix(W, H);
-  // bottom rows first, so the barrel lands over the folded legs
+  // on its side: the body and head squashed onto the ground, the legs (the rows under the belly) laid out
+  // sideways from it, stiff (squashed whole, four planted legs stayed under it and it seemed to stand)
+  // the belly is the lowest row at least half as wide as the body's widest (a fixed seven rows took a boar's
+  // short legs and half its body with them, and it lay as a legless plank)
+  const widths = Array.from({ length: H }, (_, y) => {
+    let n = 0;
+    for (let x = 0; x < W; x++) if (beast.px[y * W + x]) n++;
+    return n;
+  });
+  const widest = Math.max(...widths);
+  let belly = foot;
+  while (belly > 0 && widths[belly] < widest * 0.5) belly--;
   for (let y = H - 1; y >= 0; y--)
     for (let x = 0; x < W; x++) {
       const v = beast.px[y * W + x];
-      // (0.6 of its standing height, not 0.45: crushed flatter, the head sank into the barrel and a dead horse
-      // read as half a horse)
-      if (v) out.set(x, foot - Math.round((foot - y) * 0.6), v);
+      if (!v) continue;
+      if (y > belly) out.set(Math.min(W - 2, x + Math.round((y - belly) * 1.4)), foot - 1 - Math.round((y - belly) * 0.3), v);
+      else out.set(x, foot - 2 - Math.round((belly - y) * 0.55), v);
     }
   const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)
@@ -536,8 +547,8 @@ function neutralRags(p: Pix, team: number): Pix {
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
 /**
- * Close the gaps between a flyer's thin spars and feathers: an empty pixel walled in on five or more of its
- * eight sides takes its commonest neighbour's colour, twice over. Drawn as 1px lines, each in its own
+ * Close the gaps between a flyer's thin spars and feathers: an empty pixel walled in on four or more of its
+ * eight sides takes its commonest neighbour's colour, three times over (at five, twice, wings stayed hollow). Drawn as 1px lines, each in its own
  * outline, wings and tails read as scribble at full size (the old three-quarter shrink had merged them).
  */
 function massed(m: MWFrames): MWFrames {
@@ -555,7 +566,7 @@ function massed(m: MWFrames): MWFrames {
             n++;
             if ((v & 0xffffff) !== 0x171717) seen.set(v, (seen.get(v) ?? 0) + 1);
           }
-        if (n < 5 || !seen.size) continue;
+        if (n < 4 || !seen.size) continue;
         let best = 0,
           bn = 0;
         for (const [v, c] of seen) if (c > bn) (best = v), (bn = c);
@@ -563,7 +574,7 @@ function massed(m: MWFrames): MWFrames {
       }
     return q;
   };
-  return { ...m, frames: m.frames.map((r) => r.map((p) => close(close(p)))) };
+  return { ...m, frames: m.frames.map((r) => r.map((p) => close(close(close(p))))) };
 }
 
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
