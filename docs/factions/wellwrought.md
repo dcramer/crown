@@ -1,6 +1,6 @@
 # The Wellwrought (`well`)
 
-Owner: the Wellwrought builder session. Status: **built and playable** (first pass; see *As built* below). The homage (the Drawer) is planned. `src/core/defs.ts` holds the numbers; the design below is the intent.
+Owner: the Wellwrought builder session. Status: **built and playable**, with the Drawer homage (first pass; see *As built* below). `src/core/defs.ts` holds the numbers; the design below is the intent.
 
 > **Few, costly stone machines on a ley power grid: cut the grid and the army loses its teeth.**
 
@@ -82,7 +82,7 @@ The last Undrunk councillor **starts the game on the field** beside the Wellhous
 - **Call the Storm:** the next ley storm begins in 20 s, announced to all as usual. Once per 8 minutes.
 - **When she falls** she shatters: 600 to everything within 5 tiles, friend and foe, and every Wellwrought building is **unpowered for 90 s**. She can be re-woken at the Council Seat after 4 minutes (1500 gold + 400 aether).
 
-## Homage (planned): the Drawer (C&C harvester)
+## Homage: the Drawer (C&C harvester)
 
 A slow construct that fills at ley stones and at the aether puddles a ley storm leaves behind, and walks the aether home to a Cistern. Their aether rides on it.
 
@@ -113,7 +113,7 @@ Where it lives:
 - **Mechanics:** `src/core/Well.ts`: the grid (`GRID`), Overcharge and the wells' pay, the Spillgate's aether, the Spout's line, the Ley Lance's ramp, mending, the Ward, Siphon and Undertow, the golem's store, and Ashlar (`ASHLAR`: waking, Sluice Lance, Call the Storm, shattering).
 - **Hooks:** `Game` (spawn, building complete, deaths and Ashlar's shattering, placement, the wells' pay, the supply warning, Ashlar at the start); `Unit` (the `mend` order, Ward's soak, Overcharge on speed and blows, the Spout's jet, Ashlar's 4× building, her and the golem's tick); `Building` (no power, no work and no weapon; the Spillgate's aether; no storm misfire; Ashlar's re-waking delay); `Weather.hasten` (Call the Storm); `Combat.cast`; one new order on the wire (`mend`).
 - **AI:** `src/ai/WellAI.ts`, hooked into `AI.ts` the way `WildAI` is.
-- **Art:** `src/pixel/wellUnits.ts` (figures on the doll kit; the golem recut from the troll's frame; the Ley Lance, Kite Engine and Sounding Kite recast from the shared engines in stone and bronze) and `src/pixel/hero/well.ts` (the Conduit, the Cistern and the Spillgate drawn by hand; the other buildings and the Coping Wall are the Lionguard's recut in limestone under verdigris copper). The grid's reach in placement mode is `src/ui/PowerOverlay.ts`, view only.
+- **Art:** `src/pixel/wellUnits.ts` (figures on the doll kit; the golem recut from the troll's frame; the Strider's walker; the Ley Lance drawn as its own engine, `lanceFrames`; the Sounding Kite, a box kite on a sounding line, with the other hand-drawn scouts in `mwUnits.ts`); the Kite Engine is the 'kite' style in `flyers.ts`, drawn by the art session and `src/pixel/hero/well.ts` (the Conduit, the Cistern and the Spillgate drawn by hand; the other buildings and the Coping Wall are the Lionguard's recut in limestone under verdigris copper). The grid's reach in placement mode is `src/ui/PowerOverlay.ts`, view only.
 - **Determinism:** `src/determinism.ts` check 1d: a barracks powered only through a conduit trains while Lionguard knights cut the conduit (production stops), then a Tender raises it again (it resumes), with Ashlar calling the storm and a Tender mending a wrought; then Ashlar falls and shatters, and the barracks stands dark for exactly 90 s before it works again. Watched from either side, three minutes long. It passes in Chromium and Firefox.
 
 **The grid in the sim.** Nodes are seats of power and Cisterns (always live) and conduits and Coping Walls (live within 8 tiles of a live node, by footprint gap). The live set is a flood fill run only when a node is spawned, completes or dies, and each building's coverage is cached against it. A Cistern Golem powers what stands within 6 tiles of it, checked only for buildings the grid misses. Unpowered: production, research and upgrades pause, a tower's weapon stops, and its smoke and sparks go out. Mine works, Cisterns, conduits and walls never need power.
@@ -140,11 +140,24 @@ Where it lives:
 | Pier Guard 125 hp, armour 5, 400 + 50; Spout 300 gold | 15–7, 2 | 14–9, 1 | 12–8, 4 | 22–1, 1 | 14–7, 3 |
 | Costs moved onto aether (Pier Guard 300 + 90, Spout 250 + 100, Strider 300 + 120, Lance 400 + 200) | 4–18, 2 | 3–19, 2 | 4–20, 0 | 7–3, 14 | 4–18, 2 |
 | Halfway (350 + 70, 275 + 80, 325 + 100, 400 + 175) | 8–16 | 9–15 | 7–13, 4 | 14–0, 10 | 12–10, 2 |
-| **Now** (375 + 60, 290 + 70, 340 + 90, 400 + 160) | **11–12, 1** | **11–12, 1** | **12–11, 1** | **20–3, 1** | **10–12, 2** |
+| 375 + 60, 290 + 70, 340 + 90, 400 + 160 | 11–12, 1 | 11–12, 1 | 12–11, 1 | 20–3, 1 | 10–12, 2 |
+| Same, on main after high ground, formations and the Rimebound retune (2026-12-01), no Drawers | 11–13 | 11–12, 1 | 11–10, 3 | 10–5, 9 | 8–12, 4 |
+| The Drawer added, Cisterns still ×1.5 | 16–5, 3 | 16–4, 4 | 19–3, 2 | 20–0, 4 | 17–6, 1 |
+| Drawer, Cisterns ×1.0 | 7–14, 3 | 7–12, 5 | 8–9, 7 | 13–4, 7 | 7–16, 1 |
+| Drawer, Cisterns ×1.25 | 13–8, 3 | 13–10, 1 | 17–5, 2 | 16–5, 3 | 11–11, 2 |
+| **Now:** Drawer, Cisterns ×1.1 | **10–10, 4** | **10–11, 3** | **10–13, 1** | **13–5, 6** | **7–12, 5** |
 
 Against the Rimebound after their own retune (2026-12-01): **14–6, 4 timeouts** (seeds 100–123) and **12–4, 8 timeouts** (seeds 200–223). With Ashlar never calling the storm the first set goes 12–8, so Call the Storm is worth about two games in 24 against them: the designed counter (the Rimebound are weak to ley storms), not an accident. The 20–3 above was their first pass. A sim step with Wellwrought on the field costs the same as without them (0.21–0.34 ms against 0.22–0.38 ms for Lionguard–Tuskborn, 160–210 units, headless at minute 18).
 
-**Not built yet:** the Drawer (homage); the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings and the Ley Lance; the Kite Engine's kite (the art session offered to add a kite style to `flyers.ts`).
+**The Drawer** (`drawer`, trained at the Wellhouse: 450 gold, 220 hp, armour 4, unarmed, speed 0.85, 1 supply). It has its own order (`draw`) and goes back to it whenever it is left idle:
+- it fills at the nearest free ley stones (4 aether a second) or, better, at an aether pool (10 a second; it weighs a pool at half the walk), up to 100;
+- it walks the load to the nearest Cistern (or a seat of power) and pours it into the treasury;
+- when a storm passes, a Drawer trickling at the stones turns to the fresh pools.
+- **Pools** (`puddle`, neutral, block nothing): when a ley storm passes, two lie within 3–6 tiles of every ley stone and well, 120 aether each, placed with the seeded random stream; last storm's pools dry up. Only in games with a Wellwrought side, so other matches draw nothing from the stream.
+- **Cisterns pay the Wellwrought ×1.1, not the design's ×1.5:** the rest of their aether rides on the Drawers, as the design says. With ×1.5 and Drawers on top they won about 80% of games.
+- The AI keeps a Drawer for every two Cisterns, up to three, and never sends them with a wave.
+
+**Not built yet:** the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings.
 
 ## Open questions
 

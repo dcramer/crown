@@ -144,9 +144,9 @@ const BOAR_SIDE_BODY = [
   '..............fffffffffffffff...', // 16 hump, ear
   '..........ffbbbbbffffffffff.....', // 17 saddle, brow
   '........fffftttttfffffffffff....', // 18 cloth
-  '.......ffffftttttffffffffffkf...', // 19 eye
-  '......fffffgtgtgfffffffffffffpp.', // 20 a dark snout disc
-  '.....q.ffffffffffffffffffffffpnk', // 21 nostril, tusk tip; a dark tail tuft (in grizzle it read as a second tusk, and the boar faced both ways)
+  '.......fffftttttttfffffffffkf...', // 19 eye; the team blanket hangs down the flank (a saddle strip alone left the boar no side in profile)
+  '......ffffftttttttfffffffffffpp.', // 20 a dark snout disc
+  '.....q.ffffftgtgtffffffffffffpnk', // 21 nostril, tusk tip; the blanket's fringe; a dark tail tuft (in grizzle it read as a second tusk, and the boar faced both ways)
   '....qq.ffffffffffffffffffffffnp.', // 22 tusk
   '........fffffffffffffffffffnn...', // 23 tusk root at the jaw
   '.........fffffffffffffffff......', // 24 belly

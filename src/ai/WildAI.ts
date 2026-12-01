@@ -81,7 +81,7 @@ export class WildPlan {
    */
   matchShare(): number {
     const ph = this.game.phase;
-    return ph === 'dusk' || ph === 'dawn' ? 0.65 : 0.75;
+    return ph === 'dusk' || ph === 'dawn' ? 0.54 : 0.62;
   }
 
   /** Plant groves beside our works and wells, and beside free veins and stones near home. */

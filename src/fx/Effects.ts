@@ -10,8 +10,9 @@ import type { Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Lanterns } from './Lanterns';
+import { Wards, wardRadius } from './Wards';
 import type { Game } from '../core/Game';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
+import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, HEX_FRAMES, HEX_ROW, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
   light: THREE.PointLight;
@@ -41,6 +42,9 @@ const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
+/** Chain lightning: bolts alive at once, and points along each. */
+const BOLTS = 16,
+  BOLT_PTS = 9;
 const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
@@ -191,6 +195,12 @@ export class Effects {
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
   private lanterns: Lanterns;
+  private wards: Wards;
+  private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
+  /** Each bolt's ends (from xyz, to xyz), so it can be re-jagged while it lives. */
+  private boltEnds = new Float32Array(BOLTS * 6);
+  private bi = 0;
+  private viewT = 0;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
   private wi = 0;
@@ -222,6 +232,26 @@ export class Effects {
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = new FactionSprites(scene);
     this.lanterns = new Lanterns(scene);
+    this.wards = new Wards(scene);
+    const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
+    for (let i = 0; i < BOLTS; i++) {
+      const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_PTS * 3), 3));
+      const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf6f0ff, transparent: true, depthTest: false, depthWrite: false }));
+      core.renderOrder = 41;
+      // a violet aura one art pixel either side of the white core: a 3 px bolt that reads on any ground
+      const aura = new THREE.Group();
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const l = new THREE.Line(geo, auraMat);
+        l.position.set(ox / 8, oy / 8, 0);
+        l.renderOrder = 40;
+        l.frustumCulled = false;
+        aura.add(l);
+      }
+      core.visible = aura.visible = false;
+      core.frustumCulled = false;
+      scene.add(core, aura);
+      this.bolts.push({ core, aura, t: 0, rejag: 0 });
+    }
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
       scene.add(light);
@@ -468,9 +498,82 @@ export class Effects {
     }
   }
 
-  /** After dark: the Lionguard's lanterns and the Tuskborn's eyes (Lanterns.ts). Called once a drawn frame. */
-  night(g: Game) {
+  /** Once a drawn frame, with the game to read: lanterns and eyes after dark (Lanterns.ts), Wardstone domes (Wards.ts). */
+  view(g: Game) {
+    const now = performance.now() / 1000;
+    const dt = this.viewT ? Math.min(0.1, now - this.viewT) : 0;
+    this.viewT = now;
     this.lanterns.update(g);
+    this.wards.update(g, dt);
+  }
+
+  /**
+   * A blow softened by a Wardstone's dome (Lionguard.ts `wardstoned`): a patch of hex light flares on the
+   * dome's surface over the spot, and the ring on the ground brightens.
+   */
+  wardFlare(stone: Building, at: THREE.Vector3) {
+    const R = wardRadius(stone.size);
+    const d = Math.hypot(at.x - stone.cx, at.z - stone.cz);
+    const h = Math.sqrt(Math.max(0, R * R - d * d)) * 0.5;
+    this.fsprites.spawn(HEX_ROW, HEX_FRAMES, at.x, Math.max(at.y, h), at.z + 0.05, 0.35, 0, false);
+    this.wards.struck(stone);
+  }
+
+  /**
+   * Chain lightning from `from` to `to` (the Storm Totem): a jagged white bolt in a violet aura for
+   * 0.2 s, re-jagged every 0.05 s while it lives, and a flash where it lands.
+   */
+  chainBolt(from: THREE.Vector3, to: THREE.Vector3) {
+    const i = this.bi;
+    this.bi = (i + 1) % BOLTS;
+    const e = this.boltEnds;
+    e[i * 6] = from.x;
+    e[i * 6 + 1] = from.y;
+    e[i * 6 + 2] = from.z;
+    e[i * 6 + 3] = to.x;
+    e[i * 6 + 4] = to.y;
+    e[i * 6 + 5] = to.z;
+    const b = this.bolts[i];
+    b.t = 0.2;
+    b.rejag = 0;
+    b.core.visible = b.aura.visible = true;
+    this.glow.spawn({ x: to.x, y: to.y, z: to.z, life: 0.12, size: 0.9, sizeEnd: 0.3, r: 2.4, g: 2, b: 4 });
+    for (let k = 0; k < 3; k++) this.glow.spawn({ x: to.x, y: to.y, z: to.z, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-1, 1), life: rand(0.15, 0.3), size: 0.1, r: 3, g: 2.6, b: 5, gravity: 10 });
+  }
+
+  private updateBolts(dt: number) {
+    for (let i = 0; i < BOLTS; i++) {
+      const b = this.bolts[i];
+      if (!b.core.visible) continue;
+      b.t -= dt;
+      if (b.t <= 0) {
+        b.core.visible = b.aura.visible = false;
+        continue;
+      }
+      b.rejag -= dt;
+      if (b.rejag > 0) continue;
+      b.rejag = 0.05;
+      // a fresh jag: points along the line pushed sideways in the screen's plane, most in the middle
+      const e = this.boltEnds;
+      const attr = b.core.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const a = attr.array as Float32Array;
+      const fx = e[i * 6],
+        fy = e[i * 6 + 1],
+        fz = e[i * 6 + 2],
+        dx = e[i * 6 + 3] - fx,
+        dy = e[i * 6 + 4] - fy,
+        dz = e[i * 6 + 5] - fz;
+      const len = Math.hypot(dx, dy - dz) || 1;
+      for (let k = 0; k < BOLT_PTS; k++) {
+        const u = k / (BOLT_PTS - 1);
+        const j = k === 0 || k === BOLT_PTS - 1 ? 0 : rand(-0.8, 0.8) * Math.sin(u * Math.PI) * Math.min(1.6, len * 0.3);
+        // sideways on screen: across the bolt's on-screen direction (x, y−z)
+        a[k * 3] = Math.round((fx + dx * u + (-(dy - dz) / len) * j) * 8) / 8;
+        a[k * 3 + 1] = Math.round((fy + dy * u + (dx / len) * j) * 8) / 8;
+        a[k * 3 + 2] = fz + dz * u;
+      }
+      attr.needsUpdate = true;
+    }
   }
 
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
@@ -795,6 +898,7 @@ export class Effects {
   }
 
   update(dt: number) {
+    this.updateBolts(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);

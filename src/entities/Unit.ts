@@ -13,9 +13,10 @@ import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
 import { lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { dayBlind, nightCloaked } from '../core/Tuskborn';
-import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
+import { leaveCorpse } from '../pixel/corpses';
 
 export type Order =
   | { type: 'idle' }
@@ -36,6 +37,8 @@ export type Order =
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
   | { type: 'mend'; target: Unit }
+  /** A Wellwrought Drawer's own round: fill at ley stones and storm pools, carry it home (src/core/Well.ts). */
+  | { type: 'draw' }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit };
 
@@ -286,6 +289,7 @@ export class Unit extends Entity {
       case 'build':
       case 'repair':
       case 'mend':
+      case 'draw':
       case 'cast':
       case 'board':
       case 'unload':
@@ -506,6 +510,8 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    // a Drawer left idle goes back to its round
+    if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -562,6 +568,9 @@ export class Unit extends Entity {
         break;
       case 'mend':
         mend(this, dt);
+        break;
+      case 'draw':
+        draw(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -1465,7 +1474,12 @@ export class Unit extends Entity {
     if (!this.game.opts.headless) this.model.animate(dt, a);
     if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
-      if (this.def.domain === 'land' && this.key !== 'siege') this.game.fx.bones(this.pos);
+      // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
+      const bones = this.def.domain === 'land' && this.key !== 'siege';
+      if (!this.game.opts.headless && this.def.domain !== 'sea') {
+        const at = this.pos.clone();
+        leaveCorpse(this.game.scene, this.model.root, this.model.body as THREE.Mesh, bones ? () => this.game.fx.bones(at) : null);
+      } else if (bones) this.game.fx.bones(this.pos);
       this.dispose();
     }
   }

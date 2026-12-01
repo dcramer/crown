@@ -111,7 +111,8 @@ export class Building extends Entity {
     for (let i = 0; i < 6; i++)
       this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
-    if (key !== 'bridge') this.setOccupancy(1);
+    // (an aether pool lies on open ground and blocks nothing)
+    if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
     if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 12);

@@ -13,7 +13,8 @@
  *    each side: detection asked about by render code must never change what the sim decides.
  *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
- *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
+ *    then Ashlar falls, shatters and puts the whole grid out for 90 s; a Drawer fills at the ley stones and
+ *    the pools the storm leaves and carries the aether home. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
@@ -395,6 +396,8 @@ function gridStage() {
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
+    // a Drawer on its round: free stones first, then the pools the called storm leaves
+    g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
   };
   const drive = (g: Game) => {
     if (!conduit || !barracks) return;

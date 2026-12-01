@@ -332,7 +332,13 @@ function kite(k: Kind, beat: number, view: 'front' | 'side', back: boolean): Pix
   p.line(Math.round((T[0] + L[0]) / 2), Math.round((T[1] + L[1]) / 2), Math.round((T[0] + Rt[0]) / 2), Math.round((T[1] + Rt[1]) / 2), R.team[2]);
   // the spars in bronze, and a bronze rim along the leading edges
   p.line(T[0], T[1], B[0], B[1], k.body[2]);
-  p.line(L[0], L[1], Rt[0], Rt[1], k.body[1]);
+  // the crosspiece bowed back like a real kite's, its middle a couple of pixels above the tips (straight,
+  // the kite read as a plain diamond at 1×)
+  const bow: [number, number] = [X[0], X[1] - 2];
+  p.line(L[0], L[1], bow[0], bow[1], k.body[1]);
+  p.line(bow[0], bow[1], Rt[0], Rt[1], k.body[1]);
+  p.line(L[0], L[1] + 1, bow[0], bow[1] + 1, k.body[0]);
+  p.line(bow[0], bow[1] + 1, Rt[0], Rt[1] + 1, k.body[0]);
   p.line(T[0], T[1], L[0], L[1], k.body[3]);
   p.line(T[0], T[1], Rt[0], Rt[1], k.body[2]);
   // the pilot slung under the crossing on a short line: a bronze cap over a team chest
