@@ -510,7 +510,12 @@ export class PixelTerrain {
           continue;
         }
         // (blended across tile edges, so where high ground meets low ground by a ramp there's no seam)
-        this.lift = m.level[tz * N + tx] || this.nearLevel(tx, tz) ? this.field(x, y, (_g, i) => m.level[i]) : 0;
+        if (m.level[tz * N + tx] || this.nearLevel(tx, tz, 2)) {
+          // averaged over ±12px, so where a ramp meets the lowland the light fades instead of
+          // stopping on a straight tile edge
+          const lf = (px: number, py: number) => this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (_g, i) => m.level[i]);
+          this.lift = (lf(x - 12, y - 12) + lf(x + 12, y - 12) + lf(x - 12, y + 12) + lf(x + 12, y + 12)) * 0.25;
+        } else this.lift = 0;
         // cliffs: where high ground drops away, a rock face (south-facing) or a rocky rim
         const cf = tg === Ground.Cliff || this.nearKind(tx, tz, Ground.Cliff) ? this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.5 : 0;
         // cliffs, from a smoothed "plateau interior" field H so edges follow curves, not the grid:
@@ -616,14 +621,23 @@ export class PixelTerrain {
         if (mf > 0.5) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
-          const hb2 = hash2(x, y, 68);
+          // a calm olive sward (per-pixel noise made a dark carpet) with sparse 2×2 tussocks
           const MH = HIGH.marsh;
-          let c = hb2 < 0.18 ? MH[0] : hb2 > 0.9 ? MH[3] : MH[1 + (hash2(x >> 1, y, 67) < 0.5 ? 1 : 0)];
-          if (hash2(x, y - 1, 68) > 0.9) c = MH[0];
-          if (pool > 0.75) c = pool > 0.78 ? HIGH.marshPool[hash2(x >> 2, y, 69) < 0.1 ? 2 : 0] : HIGH.marshPool[1];
+          const tus = hash2(x >> 1, y >> 1, 68);
+          const tone = this.noise(this.noiseB, x * 1.4 + 70, y * 1.4) + (bayer(x, y) - 0.5) * 0.08;
+          let c = tus < 0.07 ? MH[3] : tus > 0.93 ? MH[0] : MH[tone < 0.5 ? 1 : 2];
+          // pools: grey sky in the water, a lit rim on their north edge, dark mud on the south
+          const poolUp = this.noise(this.noiseA, x * 1.6 + 300, (y - 2) * 1.6) + (mf - 0.5) * 0.25;
+          if (pool > 0.75) c = poolUp <= 0.75 ? HIGH.marshPool[2] : HIGH.marshPool[pool > 0.79 ? 0 : 1];
+          else if (poolUp > 0.75) c = MH[0];
           else {
-            const rc = hash2(x >> 1, y >> 2, 70);
-            if (rc < 0.1 && (x & 1) === 0) c = HIGH.reed[(y & 3) === 0 ? 1 : 0];
+            // reeds grow in clumps: stems only where a slow noise is high, at hashed (not gridded) spots
+            if (this.noise(this.noiseA, x * 2 + 510, y * 2) > 0.62) {
+              const cell = hash2(x >> 2, y >> 3, 70);
+              const sx = (x & 3) === Math.floor(cell * 4) && cell < 0.55;
+              const sy = (y & 7) - Math.floor(hash2(x >> 2, y >> 3, 71) * 3);
+              if (sx && sy >= 0 && sy < 4) c = HIGH.reed[sy === 0 ? 1 : 0];
+            }
           }
           this.putRaw(x, y, c);
           continue;
@@ -662,6 +676,18 @@ export class PixelTerrain {
           else if (pb < 0.05 && (x & 3) === 1 && (y & 3) === 2) c = DIRT[0];
           this.put(x, y, c);
           continue;
+        }
+        // the floor of a wood: dark leaf litter in the shade of the canopy, so gaps between crowns
+        // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
+        if (m.trees[tz * N + tx] || this.nearTreeTile(tx, tz)) {
+          const tf = (px: number, py: number) => this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (_g, i) => (m.trees[i] && !this.felled[i] ? 1 : 0));
+          const wood = (tf(x - 6, y - 4) + tf(x + 6, y - 4) + tf(x - 6, y + 8) + tf(x + 6, y + 8)) * 0.25 + jit * 0.5;
+          if (wood > 0.55) {
+            const L = GROUND.litter;
+            const hl = hash2(x >> 1, y >> 1, 93);
+            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : 1]);
+            continue;
+          }
         }
         // grass, the WC2 way: a dense speckle of blades in a few greens over one base tone,
         // with only gentle, hard-edged broad patches (no checkerboard seams)
@@ -951,9 +977,15 @@ export class PixelTerrain {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.groundAt(tx + dx, tz + dz) === k) return true;
     return false;
   }
-  private nearLevel(tx: number, tz: number) {
+  private nearLevel(tx: number, tz: number, r = 1) {
     const m = this.map;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (m.inBounds(tx + dx, tz + dz) && m.level[(tz + dz) * N + tx + dx]) return true;
+    return false;
+  }
+
+  private nearTreeTile(tx: number, tz: number) {
+    const m = this.map;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(tx + dx, tz + dz) && m.trees[(tz + dz) * N + tx + dx]) return true;
     return false;
   }
 
