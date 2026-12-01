@@ -90,7 +90,7 @@ function menu() {
       </div>
       <div class="menu-actions">
         <button class="go">Begin Skirmish</button>
-        <button class="watch">Watch the AI Battle</button>
+        <button class="watch">Watch a Battle</button>
         <button class="tutorial-btn${localStorage.getItem('crown.tutorial') ? '' : ' fresh'}" title="A short guided first game">Tutorial</button>
         <button class="settings-btn">Settings</button>
       </div>

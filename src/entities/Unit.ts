@@ -1006,7 +1006,7 @@ export class Unit extends Entity {
       const k = (hp / b.maxHp) * 0.3;
       const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
       if (!p.canAfford(cost)) {
-        g.notify(p.team, 'Not enough resources to repair', 'warn');
+        g.notify(p.team, 'Not enough gold to repair', 'warn');
         return this.idle();
       }
       p.spend(cost);
@@ -1042,7 +1042,7 @@ export class Unit extends Entity {
     this.face(tx, tz, dt);
     const cost = this.game.manaCost(sp.mana);
     if (this.mana < cost) {
-      if (this.team === g.localTeam) g.notify(this.team as Team, 'Not enough mana', 'warn');
+      if (this.team === g.localTeam) g.notify(this.team as Team, 'Too drained', 'warn');
       return this.idle();
     }
     this.mana -= cost;

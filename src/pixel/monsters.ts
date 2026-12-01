@@ -336,3 +336,102 @@ function shiftGait(g: Gait, dx: number): Gait {
 export function monsterFrame(kind: 'troll' | 'warg', view: View, act: 'walk' | 'attack', frame: number): Pix {
   return kind === 'troll' ? trollFrame(view, act, frame) : wargFrame(view, act, frame);
 }
+
+// ---------------------------------------------------------------------------
+// Thornwild: the Mossback (siege), a walking stump that hurls stones, and the Woken Oak (treant)
+
+const WOOD_MATS: Mats = {
+  r: [0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], // bark
+  m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
+  l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // leaves
+  e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
+  g: [0x4e4e4a, 0x6a6a64, 0x86867e, 0xa4a49a], // stone
+  t: R.team,
+};
+
+export const STUMP_CELL = 30;
+
+/** The Mossback: a squat stump on root legs, moss on its crown, a boulder hefted in a branch arm. */
+function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = STUMP_CELL;
+  const d = new Doll(W, W);
+  const g = new Grid(W, W);
+  const cx = 15;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  // root legs: three splayed roots each side, stepping
+  for (const [side, s] of [
+    [-1, step],
+    [1, -step],
+  ]) {
+    g.line(cx + side * 4, 21 + bob, cx + side * 8 + s, 27, 'r', 3, 2);
+    g.line(cx + side * 2, 22 + bob, cx + side * 4 - s, 28, 'r', 3, 2);
+  }
+  // the stump: a wide, ridged trunk, cut flat and mossy on top
+  g.ellipse(cx, 16 + bob, 8, 7, 'r', 0.8, 4);
+  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 0.8, 6);
+  for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
+  // a knot face: two ember eyes and a split mouth (front and side only)
+  if (view !== 'up') {
+    const fx = view === 'side' ? cx + 4 : cx;
+    g.set(fx - 2, 15 + bob, 'e');
+    g.set(fx + 2, 15 + bob, 'e');
+    g.rect(fx - 1, 18 + bob, 3, 1, 'k');
+  }
+  // a team rag tied round the trunk
+  g.rect(cx - 7, 20 + bob, 15, 1, 't');
+  // the branch arm and its boulder: resting at the side, raised high, then flung forward
+  const arm =
+    swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
+  g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
+  if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+  d.put(g.part(), 0, 0, WOOD_MATS, 1);
+  return d.render({ volume: true });
+}
+
+export const OAK_CELL = 32;
+
+/** The Woken Oak: a walking tree with a leafy crown, branch arms, a knot face and root feet. */
+function oakFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = OAK_CELL;
+  const d = new Doll(W, W);
+  const cx = 16;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const body = new Grid(W, W);
+  // roots for feet
+  body.line(cx - 2, 24 + bob, cx - 6 + step, 30, 'r', 3, 2);
+  body.line(cx + 2, 24 + bob, cx + 6 - step, 30, 'r', 3, 2);
+  // the trunk, ridged
+  body.line(cx, 12 + bob, cx, 25 + bob, 'r', 6, 7);
+  for (const x of [cx - 2, cx + 1]) body.line(x, 14 + bob, x, 24 + bob, 'R', 1, 1);
+  if (view !== 'up') {
+    body.set(cx - 2, 17 + bob, 'e');
+    body.set(cx + 1, 17 + bob, 'e');
+    body.rect(cx - 1, 20 + bob, 2, 2, 'k');
+  }
+  body.rect(cx - 3, 22 + bob, 7, 1, 't');
+  d.put(body.part(), 0, 0, WOOD_MATS, 1);
+  // branch arms: hanging, then raised and swept down as a club
+  const arms = new Grid(W, W);
+  const reach = swing < 0 ? 0 : swing === 0 ? -6 : swing === 1 ? -2 : 4;
+  arms.line(cx - 3, 15 + bob, cx - 9, 20 + bob + reach * 0.3, 'r', 2.4, 1.6);
+  arms.line(cx + 3, 15 + bob, cx + 9, 20 + bob + reach, 'r', 2.4, 1.6);
+  arms.ellipse(cx - 9, 20 + bob, 2.4, 2, 'l');
+  arms.ellipse(cx + 9, 20 + bob + reach, 2.4, 2, 'l');
+  d.put(arms.part(), 0, 0, WOOD_MATS, view === 'up' ? 0.5 : 2);
+  // the crown: three leaf masses over the trunk
+  const crown = new Grid(W, W);
+  crown.ellipse(cx, 7 + bob, 9, 5.5, 'l', 1.4, 3);
+  crown.ellipse(cx - 6, 10 + bob, 5, 4, 'l', 1.2, 5);
+  crown.ellipse(cx + 6, 10 + bob, 5, 4, 'l', 1.2, 7);
+  d.put(crown.part(), 0, 0, WOOD_MATS, 3);
+  return d.render({ volume: true });
+}
+
+/** A Thornwild creature frame: the Mossback (siege) or the Woken Oak (treant). */
+export function woodFrame(kind: 'mossback' | 'oak', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  return kind === 'mossback' ? mossbackFrame(view, act, frame) : oakFrame(view, act, frame);
+}
