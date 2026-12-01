@@ -71,6 +71,11 @@ export class GameMap {
   readonly leys: { tx: number; tz: number }[] = [];
   /** Monster lairs (3×3), guarding rich spots. */
   readonly lairs: { tx: number; tz: number }[] = [];
+  /**
+   * Wellwright ruins (2×2), neutral and taken by presence: 0 Pumphouse, 1 Old Watchfire, 2 Mending House. Each
+   * side's share of the map holds one of each, out in the contested ground between home and the middle.
+   */
+  readonly ruins: { tx: number; tz: number; kind: 0 | 1 | 2 }[] = [];
   minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;

@@ -8,18 +8,24 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nights
 
 ## Inspiration
 
-- **World lore.** The tusked clans of the Gnash ([lore/TUSKBORN.md](../lore/TUSKBORN.md)). Ghura the Red Mother (blood, kin, the war-drum) and Kesk the Lender (death and debts) ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)). Their magic is *given*: blood offered and returned, and the dead borrowed back.
-  - From the *He Who Fights with Monsters*-inspired layer: essences cut in by **biting** (a *tooth*), their own rank names (pale, blooded, redhand, bloodsworn, old tusk, drumheart), and gods who meddle through rites. The Old Tusk chose to forget which side of the Gnash she was born on.
-- **RTS games it borrows from:**
-  - **Warcraft II's horde:** cheap axes and a catapult that throws worse things.
-  - **Red Alert's Soviets:** mass, weight, and a Tesla coil (the Storm Totem).
-  - **Brood War's swarm** pressure.
-  - **Command & Conquer's Mammoth Tank** (the Great Tusker).
-  - **Total War's morale** (the Rout).
-- **Touchstones:**
-  - Ice-age mammoth hunters, and Hannibal's war elephants.
-  - Norse berserkers and feast-hall oaths.
-  - The coin for the ferryman (Kesk's coin), and mountain clans who are not stupid and never speak as if they were.
+### Lore
+
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/TUSKBORN.md](../lore/TUSKBORN.md).
+
+- **Essences and awakening:** a *tooth*, cut into the chest over the heart by **biting**. The best teeth come from monster jaws, so the clans hunt lairs for meat and for rank at once.
+- **Monster cores:** warriors burn **heartstones** at the feast after a hunt, which is why a Tuskborn veteran likes his meat rare.
+- **Ranks with a cost:** pale, blooded, redhand, bloodsworn, old tusk, drumheart. The Old Tusk chose to forget which side of the Gnash she was born on, so every clan could claim her.
+- **Gods who answer rites:** Ghura gives back the blood offered to her (Bloodrage, the Blood Oath); Kesk lends every life and collects at the end, so borrowing the dead back is bookkeeping, not desecration (Kesk's Loan).
+- **Outer powers:** the lost seventh clan, the White Stair, gave its warmth to a Mouth and became the Rimebound. The clans still leave a coin for Kesk at the foot of the Stair.
+- **Dry humour in dark places:** "Still here. Still a drudge."
+
+### Systems (parodied in mechanics only, never in text)
+
+- **Warcraft II's horde:** cheap axes and a catapult that throws worse things.
+- **Red Alert's Soviets:** mass, weight, and a Tesla coil (the Storm Totem).
+- **Brood War's swarm** pressure.
+- **Command & Conquer's Mammoth Tank** (the Great Tusker).
+- **Total War's morale** (the Rout).
 
 ## Lore fit
 
@@ -56,7 +62,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 ## Champion and ultimate
 
-- **The Old Tusk** (champion, stage 3). Grandmother Ruk Ninewinters, Blaze rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum:** every ally within 4 tiles is bloodraged for 6 s.
+- **The Old Tusk** (champion, stage 3). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum:** every ally within 4 tiles is bloodraged for 6 s.
 - **The Great Tusker** (ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply).
   - 1800 hp, armour 6, speed 1.0. A tusk sweep (40, splash 1), and howdah spears (range 4, hits air).
   - **Tramples** infantry: 30 damage and a shove to each foot soldier it walks through.

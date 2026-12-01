@@ -301,11 +301,12 @@ must describe the game as it is.)
 
 ## 8. Borrowed words to avoid
 
-Crown takes its feel from *He Who Fights with Monsters*, not its vocabulary. So that our text
+Crown takes its ideas from *He Who Fights with Monsters* (every concept recast in our own words: see
+WORLD §10 for the map), never its vocabulary. RTS games are parodied only in mechanics, never in
+text. So that our text
 doesn't read as a copy, keep these out of names, UI and lore:
 
-- rank names built on the metal ladder (iron, bronze, silver, gold, diamond **as ranks**): ours
-  are Spark, Ember, Brand, Blaze, Pyre;
+- *(The rank ladder is the one exception: Iron, Bronze, Silver, Gold and Diamond are the books' metals, adopted by the user's decision. Their costs, forge reading and each people's own names are ours.)*
 - "astral" anything (astral king, astral space, astral beings): ours is **the Cold** and **the
   Unfired**;
 - "adventure society" / "adventurer" as an institution: ours are **lairbreakers** and Orm's

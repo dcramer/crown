@@ -9,10 +9,10 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
-import { boulderStamps, bushStamps, groundDetailStamps, stumpStamps } from '../pixel/props';
+import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
-import { cragStamps } from '../pixel/crags';
+import { cragStamps, massifStamps } from '../pixel/crags';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -22,6 +22,9 @@ const GRASS = [
   [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
   [0x6aac5c, 0x7cc06a, 0x88d07a, 0x9ade8a],
 ];
+/** Dry sward, ochre-olive, and lush sward, a cooler green: the meadow's sub-materials (dark→light). */
+const DRY = [0x5e8448, 0x6c9850, 0x7aaa58, 0x88b462];
+const LUSH = [0x447e4c, 0x4f9056, 0x5aa060, 0x66ae6a];
 /** Trodden earth, dark→light. */
 // (a step below the grass in value, so a road still reads at night when the colour drains out)
 const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
@@ -29,6 +32,8 @@ const SIZE = N * TPX;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
 const NG = SIZE / 2 + 2;
+/** The noise tables' period in pixels. */
+const NL = (NG - 2) * 4;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -58,6 +63,8 @@ export class PixelTerrain {
   private boulders: Stamp[] = [];
   private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
+  /** Doodads by the tile they stand on: what lies there, where its foot is, the tiles it covers. */
+  private decor = new Map<number, { d: Doodad; px: number; py: number; flip: boolean; tiles: number[] }[]>();
   /** Tiles from each rock tile to the edge of its massif: mountain height. */
   private rockDist = new Float32Array(N * N);
   /**
@@ -251,6 +258,7 @@ export class PixelTerrain {
     }
     this.buildSoft();
     this.buildNear();
+    this.placeDecor();
     this.underpaint();
     // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
     {
@@ -348,11 +356,13 @@ export class PixelTerrain {
   private noise(arr: Float32Array, px: number, py: number) {
     // wrap: callers sample at scaled or offset coordinates that run past the table on a big map
     // (an out-of-range read was NaN, and painted whole mountain ranges black)
-    const L = (NG - 2) * 4;
-    const u = (((px % L) + L) % L) / 4,
-      v = (((py % L) + L) % L) / 4;
-    const x = Math.floor(u),
-      y = Math.floor(v);
+    // (the modulo only when out of range: this is the painter's hottest call)
+    if (px < 0 || px >= NL) px = ((px % NL) + NL) % NL;
+    if (py < 0 || py >= NL) py = ((py % NL) + NL) % NL;
+    const u = px * 0.25,
+      v = py * 0.25;
+    const x = u | 0,
+      y = v | 0;
     const fx = u - x,
       fy = v - y;
     const i = y * NG + x;
@@ -773,6 +783,11 @@ export class PixelTerrain {
         void hb;
         // darker swards are one step lighter than the deep ramp alone, so they read as variation, not camouflage blots
         let c = GRASS[patch + 1][patch < 0 ? Math.min(3, k + 1) : k];
+        // broad dry swards, ochre-olive, and lush ones, cooler: the meadow changes in hue as well as
+        // value, its edges broken in 2px clumps rather than dithered into smudges
+        const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + (hash2(x >> 1, y >> 1, 85) - 0.5) * 0.06;
+        if (dry > 0.6 && hash2(x >> 1, y >> 1, 86) < (dry - 0.6) * 12) c = DRY[k];
+        else if (patch < 0 && dry < 0.4) c = LUSH[Math.min(3, k + 1)];
 
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
@@ -857,10 +872,10 @@ export class PixelTerrain {
   private props(R: Rect) {
     const m = this.map;
     const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 1),
-      // trees stand up to two tiles tall, so rows below the rect can reach into it
-      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 3);
-    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 2),
-      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 2);
+      // trees stand up to two tiles tall and a massif five, so rows below the rect can reach into it
+      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 6);
+    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 3),
+      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 3);
     // forest on a half-tile lattice so canopies knit into a solid wood
     for (let sz = tz0 * 2; sz <= tz1 * 2 + 1; sz++)
       for (let sx = tx0 * 2; sx <= tx1 * 2 + 1; sx++) {
@@ -871,6 +886,12 @@ export class PixelTerrain {
         const h = hash2(sx, sz, 51);
         const bx = sx * 8 + 4 + Math.floor((hash2(sx, sz, 52) - 0.5) * 4),
           by = sz * 8 + 8 + Math.floor((hash2(sx, sz, 53) - 0.5) * 3);
+        const dec = !(sx & 1) && !(sz & 1) ? this.decor.get(i) : undefined;
+        if (dec) {
+          // a building stands or has trodden here since: its yard replaces the doodad
+          for (const e of dec) if (!e.tiles.some((t) => m.occupied[t] || this.wear[t] >= 0.3)) this.stamp(e.d, e.px, e.py, R, e.flip);
+          continue;
+        }
         if (m.trees[i]) {
           // one tree per tile (the art is twice a man's height): crowns inside a wood, whole trees
           // (trunk and shadow) where the wood ends to the south and for trees standing alone
@@ -905,6 +926,12 @@ export class PixelTerrain {
           // a massif: one crag per tile, rows offset by half a tile and jittered, snow-capped deep in
           // one peak per 2×2 tiles (staggered by row pair); a lone low crag fills some odd tiles
           if ((sx & 1) || (sz & 1)) continue;
+          // the heart of a range: a great massif on every third tile of staggered rows
+          if (this.rockDist[i] > 3.5 && tz % 3 === 0 && (tx + (tz % 6 ? 1 : 0)) % 3 === 0 && hash2(tx, tz, 87) < 0.85) {
+            const MS = massifStamps();
+            this.stamp(MS[Math.floor(hash2(tx, tz, 88) * MS.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 89) - 0.5) * 12), tz * TPX + 14 + Math.floor(hash2(tx, tz, 90) * 6), R, hash2(tx, tz, 91) < 0.5, true);
+            continue;
+          }
           const big = (tx & 1) === ((tz >> 1) & 1) && (tz & 1) === 0;
           if (!big && hash2(tx, tz, 86) > 0.18) continue;
           const C = cragStamps();
@@ -958,12 +985,15 @@ export class PixelTerrain {
           else if (hd < 0.03 + Math.max(0, clump - 0.5) * 0.3) this.stamp(D.tufts[Math.floor(hash2(sx, sz, 93) * D.tufts.length)], bx, by, R, hd < 0.015);
           else if (hd > 0.985) this.stamp(D.pebbles[Math.floor(hash2(sx, sz, 94) * D.pebbles.length)], bx, by, R, hd > 0.993);
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {
-          const ht = hash2(tx, tz, 55);
+          let ht = hash2(tx, tz, 55);
           const cx = tx * 16 + 8,
             cy = tz * 16 + 14;
           if (this.felled[i] && ht < 0.6) this.stamp(this.stumps[Math.floor(ht * this.stumps.length)], cx + Math.floor((ht - 0.5) * 8), cy - Math.floor(ht * 4), R, ht > 0.5);
           else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
+            // rocks and scrub gather in clusters with open ground between (evenly spread, they read as a grid)
+            const cl = this.noise(this.noiseB, tx * 5 + 300, tz * 5 + 120);
+            ht /= cl > 0.62 ? 3.5 : cl > 0.5 ? 1 : 0.15;
             if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
             // (sparser than before: evenly scattered dark lumps read as noise across a field)
             else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
@@ -973,6 +1003,81 @@ export class PixelTerrain {
             else if (ht < 0.032) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 60) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.028);
           }
         }
+      }
+  }
+
+  /**
+   * Where the land's doodads lie, decided once from the map: bones round each lair; fences, a cart,
+   * sacks, a signpost and a standard round each village; milestones along the roads; and the
+   * foundations of old buildings in a few open meadows away from the starting bases.
+   */
+  private placeDecor() {
+    const m = this.map;
+    const open = (tx: number, tz: number) =>
+      m.inBounds(tx, tz) && !m.trees[tz * N + tx] && !m.occupied[tz * N + tx] && (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt);
+    const add = (tx: number, tz: number, d: Doodad, ox = 8, oy = 14, flip = false, tiles = [tz * N + tx]) => {
+      const i = tz * N + tx;
+      const list = this.decor.get(i) ?? [];
+      list.push({ d, px: tx * TPX + ox, py: tz * TPX + oy, flip, tiles });
+      this.decor.set(i, list);
+    };
+    const bones = boneStamps();
+    for (const L of m.lairs) {
+      const cx = L.tx + 1.5,
+        cz = L.tz + 1.5;
+      for (let tz = L.tz - 4; tz <= L.tz + 6; tz++)
+        for (let tx = L.tx - 4; tx <= L.tx + 6; tx++) {
+          const d = Math.hypot(tx + 0.5 - cx, tz + 0.5 - cz);
+          if (d < 2 || d > 5.5 || !open(tx, tz)) continue;
+          const h = hash2(tx, tz, 301);
+          if (h < 0.32 - (d - 2) * 0.06) add(tx, tz, bones[Math.floor(hash2(tx, tz, 302) * bones.length)], 4 + Math.floor(hash2(tx, tz, 303) * 9), 10 + Math.floor(hash2(tx, tz, 304) * 5), h < 0.2);
+        }
+    }
+    const fences = fenceStamps(),
+      V = villageStamps();
+    for (const v of m.villages) {
+      // a fence along the yard's south side, broken in places, clutter and a cart about the edges
+      for (let tx = v.tx - 1; tx <= v.tx + 3; tx++) if (open(tx, v.tz + 3) && hash2(tx, v.tz, 311) < 0.75) add(tx, v.tz + 3, fences[Math.floor(hash2(tx, v.tz, 312) * fences.length)], 8, 6);
+      const ring: [number, number][] = [];
+      for (let tz = v.tz - 1; tz <= v.tz + 3; tz++) for (let tx = v.tx - 2; tx <= v.tx + 4; tx++) if ((tx < v.tx || tx > v.tx + 2) && open(tx, tz)) ring.push([tx, tz]);
+      const pick = (k: number) => ring.splice(Math.floor(hash2(v.tx, v.tz, 320 + k) * ring.length), 1)[0];
+      for (const [k, d] of [[0, V.cart], [1, V.sacks], [2, V.sacks], [3, V.post], [4, V.standard]] as const) {
+        const t = ring.length ? pick(k) : null;
+        if (t) add(t[0], t[1], d, 8, 13, hash2(t[0], t[1], 321) < 0.5);
+      }
+    }
+    // milestones: now and then on the grass beside a road
+    const mile = milestoneStamp();
+    for (let tz = 1; tz < N - 1; tz++)
+      for (let tx = 1; tx < N - 1; tx++) {
+        if (m.ground[tz * N + tx] !== Ground.Dirt || hash2(tx, tz, 331) > 0.012) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!open(tx + dx, tz + dz) || m.ground[(tz + dz) * N + tx + dx] !== Ground.Grass) continue;
+          add(tx + dx, tz + dz, mile, dx > 0 ? 4 : dx < 0 ? 12 : 8, dz < 0 ? 15 : 12);
+          break;
+        }
+      }
+    // ruins: at most one per 28-tile cell, on open meadow well away from bases, villages and lairs
+    const C = 28;
+    for (let cz = 0; cz < N / C; cz++)
+      for (let cx = 0; cx < N / C; cx++) {
+        if (hash2(cx, cz, 341) > 0.45) continue;
+        const w = 2 + Math.floor(hash2(cx, cz, 342) * 3),
+          h = 2 + Math.floor(hash2(cx, cz, 343) * 2);
+        const tx0 = cx * C + 3 + Math.floor(hash2(cx, cz, 344) * (C - w - 6)),
+          tz0 = cz * C + 3 + Math.floor(hash2(cx, cz, 345) * (C - h - 6));
+        const far = (p: { tx: number; tz: number }, r: number) => Math.hypot(p.tx - tx0, p.tz - tz0) > r;
+        if (!m.starts.every((p) => far(p, 22)) || !m.villages.every((p) => far(p, 8)) || !m.lairs.every((p) => far(p, 8))) continue;
+        const tiles: number[] = [];
+        let ok = true;
+        for (let tz = tz0 - 1; tz <= tz0 + h && ok; tz++)
+          for (let tx = tx0 - 1; tx <= tx0 + w && ok; tx++) {
+            ok = open(tx, tz) && m.ground[tz * N + tx] === Ground.Grass && m.level[tz * N + tx] === m.level[tz0 * N + tx0];
+            tiles.push(tz * N + tx);
+          }
+        if (!ok) continue;
+        const r = ruinStamp(w, h, cx * 7 + cz);
+        add(tx0 + (w >> 1), tz0 + h - 1, r, (w & 1) * 8, 16, hash2(cx, cz, 346) < 0.5, tiles);
       }
   }
 

@@ -78,6 +78,11 @@ Beyond it is **the Cold**: unshaped clay, lightless, hungry for heat. See §6 fo
 
 - It is invisible until there is a lot of it. In quantity it shimmers like heat-haze; condensed,
   it sets into pale, faintly warm **ley crystal** (the "cache of ley crystals" a strongbox can hold).
+- **Ley crystal is the coin of the awakened.** Gold buys bread and soldiers; crystal buys rank. A
+  bearer can burn crystal to climb faster (§3), so anything magical (an essence, a healing, a
+  hexer's favour) is priced in it: by the **chip**, a fingernail's worth, and the **slab**, a
+  hundred chips in a block the size of a brick. Serfs have never held a chip. Knights carry them
+  in a purse inside the mail.
 - Living things hold a little of it. Awakened people (§3) hold a great deal, and spend it to work
   magic.
 - It does not like to sit still. Drawn off and used, it is power. Left to pool, it goes bad (§4).
@@ -139,7 +144,7 @@ patience, a troll's bone-deep stubbornness), it sometimes condenses into a small
 that *is* that nature. That stone is an essence.
 
 - Essences are named for their **aspect**: Lion, Tusk, Thorn, Ash, Bell, Salt, Frost, Wolf,
-  Ember, Bone, Moth, Oath, Iron, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
+  Cinder, Bone, Moth, Oath, Anvil, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
 - They form where aether pools: deep in monster lairs, under old ley stones, and in battlefields
   where much blood soaked into ley ground. **That is why everyone wants the Vale.**
 - Each people calls them something different (Lionguard: *graces*; Tuskborn: *teeth*; Thornwild:
@@ -162,6 +167,12 @@ commands and endures; of a Wolf, runs and hunts.
   formidable and usually a little strange.
 - **Three is the stuff of songs.** Every story of a thrice-woken ends with the third aspect
   winning, and the person who took it no longer quite being there.
+- **Unless the third is born, not taken.** When a twice-woken bearer's two aspects have lived
+  together long enough, they sometimes **wed**: a third aspect sets inside the bearer by itself,
+  made of the pair. Lion and Oath wed into **Throne**; Frost and Bell into **Stillness**; Blood and
+  Root into **Kin**. A wedded aspect was never a stranger, so it is the only safe way to bear
+  three. It can't be planned, only hoped for, which is why every Lionguard house matches its
+  children's essences like marriages. The Wellwright council were all wedded. It didn't help.
 
 Most people are **unlit**: never awakened. Serfs, drudges, most halberdiers and marauders, and
 nearly every villager. Essences are rare and expensive, and the rite kills about one in twenty
@@ -175,16 +186,22 @@ year, battle after battle. The more they burn, the more they can hold, and the b
 hold it. Every people recognises the same five steps; the names below are the common ones the UI
 uses. (Each people's own names for them are in their files.)
 
+The common names are **metals**, because burning is a forge. Each rank is the body tempered
+harder by the fire it has spent: iron first, then bronze, silver, gold, and last diamond, which is
+what is left when everything else in a person has burned away. In text, always write the top
+ranks as "Gold rank" or "a gold-ranker", never bare "gold", so nobody mistakes a champion for the
+treasury.
+
 | Rank | What it means | Typical bearer | Cost |
 |---|---|---|---|
 | **Unlit** | Never awakened. | Serfs, drudges, villagers, most line soldiers. | None. You just die like anyone else. |
-| **Spark** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
-| **Ember** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
-| **Brand** | A champion. One Brand can turn a skirmish. | Paladins, Bloodsworn Riders, Wild Hunters; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
-| **Blaze** | A living legend. Ages slowly. Kingdoms bargain for them. | The Green Warden; the Lion Knight and the Old Tusk *(planned)*. | You forget something important every year, and you get to choose which. |
-| **Pyre** | A handful in any age. Barely a person; more a standing fire. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Pyre who spends everything at once goes out, and takes a hillside with them. |
+| **Iron** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
+| **Bronze** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
+| **Silver** | A champion. One Silver can turn a skirmish. | Paladins, Bloodsworn Riders, Wild Hunters; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
+| **Gold** | A living legend. Ages slowly. Kingdoms bargain for them. | The Green Warden; the Lion Knight and the Old Tusk *(planned)*. | You forget something important every year, and you get to choose which. |
+| **Diamond** | A handful in any age. Barely a person: hard, clear and cold, with the fire all inside. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Diamond who spends everything at once goes out, and takes a hillside with them. |
 
-Ranks are the shared ladder for people *and* monsters: "an Ember-rank troll" means the same
+Ranks are the shared ladder for people *and* monsters: "a Bronze-rank troll" means the same
 thing to a Lionguard captain and a Tuskborn chief. Use rank names in tooltips, lore and any
 future veterancy system (see GLOSSARY).
 
@@ -203,11 +220,11 @@ whatever is around it (beasts, stones, bones, the dead, fear) and makes it *more
 thing that has drunk too much of the world's heat.
 
 - **Quickened beasts** drank from a pool: a wolf that lapped at sour ley water for a winter
-  becomes a **warg** (`warg`): faster, larger, cleverer, always hungry. Wargs are Spark rank.
+  becomes a **warg** (`warg`): faster, larger, cleverer, always hungry. Wargs are Iron rank.
 - **Stoneborn** are made, not changed: hill earth soaked in old blood and sour aether until it got
   up. **Hill trolls** (`troll`) are stoneborn. They hit like rockfalls and, unlike the trolls in
   nursery tales, **they don't mend**. Whatever cut them stays cut. Vale folk say the Sundering
-  burned the mending out of them. Trolls are Ember rank.
+  burned the mending out of them. Trolls are Bronze rank.
 - Wargs run with trolls the way crows follow wolves: the trolls kill more than they can eat.
 - *(Future)*: **wyverns** in the high passes, **barrow-wights** where the old Wellwrights are
   buried, **bog-hags** in the river marsh, **gloamcats** in the woods. Each should come from a
@@ -232,6 +249,31 @@ and three wargs.
   - **The brood bends the knee** (two trolls join you): breaking the pool breaks the trolls' tie to
     it, and stoneborn follow whatever is strongest nearby. Today that's you.
 - Relics are why **lairbreakers** exist (§8).
+
+### Heartstones
+
+Every monster that dies leaves a small knot of set aether where its heart was: a **heartstone**.
+A warg's is the size of a knuckle, a troll's the size of a fist, and grey-warm like a hearth brick
+in the morning.
+
+- Heartstones are **proof of a kill**. Orm's tallymen pay bounty on them, which is why lairbreakers
+  cut them out before the body is cold.
+- Bearers **burn** them to climb in rank, like ley crystal but sourer: a heartstone carries a little
+  of the monster in it. Burn too many and you start to want raw meat.
+- The runts of a brood sometimes leave something else: a tiny, weak essence, the **pennyweight**.
+  No kingdom bothers with them. The Free Companies buy them by the sack (FREE-COMPANIES.md).
+
+### Folds
+
+A pool that sours long enough starts to **fold**: it bends the world around itself until the inside
+of the lair is bigger than the outside. A fold is a pocket of somewhere else, with its own weather,
+its own light and sometimes its own sky. Most of the Vale's lairs are shallow, a cave and a stink;
+the oldest have folds, and the best relics lie at the bottom of them.
+
+Folds close when the pool is broken, with whoever is still inside. Lairbreakers count heads at the
+mouth on the way out. Wellwright mapmakers believed the whole Vale was once a fold that came
+undone at the Sundering, which would explain the mirror. *(Future: a lair with a fold could be a
+map feature, a small arena entered through the lair mouth.)*
 
 ### Guards
 
@@ -414,7 +456,7 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
   mean it, sincerely, until the next army arrives.
 - **Lairbreakers** are sellswords, scholars and fortune-hunters who clear lairs for the relics and
   essences inside. They're chartered by Orm's tallymen, which means every lair broken is
-  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. In the Swell they have
+  witnessed, weighed and taxed. Most are Iron or Bronze rank. Most die. In the Swell they have
   come to the Vale in whole companies: see the **Free Companies** ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 - **Tallymen** of Orm follow both armies to count what's owed.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
@@ -442,7 +484,30 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
 
 ---
 
-## 10. Writing in this world
+## 10. Where the ideas come from
+
+Crown's lore is inspired by *He Who Fights with Monsters*: its kinds of ideas, recast in our own
+names and our own world, never its names or text. RTS games are parodied only in **mechanics**
+(see `docs/factions/`), never in the story or the words. This table is the map from the
+inspiration's concepts to ours; use it when writing anything new.
+
+| Concept in the books | Ours | Where |
+|---|---|---|
+| Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimebound's **giving** | §3, each people's file |
+| Confluence (essences combining into another) | **wedding**: two aspects that set a third inside the bearer | §3 |
+| The rank ladder | **Iron, Bronze, Silver, Gold, Diamond**: the books' metals, by the user's choice, with our own costs, our own forge reading (§3) and every people's own names for them. | §3 |
+| Spirit coins | **ley crystal**, priced by the chip and the slab | §2 |
+| Monster cores | **heartstones** (and the runt **pennyweights**) | §4 |
+| The adventurers and their society | **lairbreakers** under **Orm's charter**, audited by **tallymen**; at war, the **Free Companies** | §8, FREE-COMPANIES.md |
+| Pocket realms | **folds**: a lair's inside bigger than its outside | §4 |
+| Outer powers pressing on the world | **the Cold**, **the Unfired**, the **Mouths**, the **sky-skin** | §6, RIMEBOUND.md |
+| Great beings above the gods | the **Kilnwrights**, who made the world and left | §1 |
+| Gods with churches and chosen | **Aurel**, **Ghura**, **Kesk**, **Orm**, **Thurl**, the **Gloaming Hart** | §5 |
+| Monster surges where magic pools | **spills** from **sour pools**, guarded **lairs** | §4 |
+| Power that costs the one who holds it | every rank's price; the Rimebound's gifts; the Wellwrights' drink | §3, §7 |
+| Dry humour in dark places | the house voice | STYLE.md |
+
+## 11. Writing in this world
 
 The short version (the full guide is [STYLE.md](STYLE.md)):
 
