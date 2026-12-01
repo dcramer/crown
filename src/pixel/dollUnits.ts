@@ -160,7 +160,10 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const front = swing >= 0;
   if (view === 'side' && !farArm && !bowDraw) {
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
-    if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
+    // an archer at rest holds the bow out before him, its arc forward (laid mirrored along his body, the
+    // stave read as a stick and the archer as a spearman)
+    const restBow = !front && (s.weapon === bow || s.weapon === shortbow);
+    if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !restBow);
   }
   d.put(headP, cx, neck, m, 5);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -556,7 +559,8 @@ export const HEXER: FigureSpec = {
 };
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
-const BOMB = ['...ff..', '...fd..', '.wwwww.', 'wnnwwww', 'wnwwwww', 'uuuuuuu', 'wwwwwww', 'wwwwwww', '.wwwww.'];
+// (lit iron, not black, and a fuse burning three pixels high: black on his dark hide it was found by elimination)
+const BOMB = ['..f.f..', '..fff..', '...fd..', '.hhhhh.', 'hnnhhhh', 'hnhhhhh', 'uuuuuuu', 'hhhhhhh', 'hhhhhhh', '.hhhhh.'];
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -584,7 +588,7 @@ export const BLASTKIN: FigureSpec = {
   ],
   // a great iron bomb on his back over his head, team-banded, the fuse sputtering: his own outline (with
   // the Lionguard's keg he was their sapper in olive)
-  pack: { down: P(3, 10, ...BOMB), side: P(8, 10, ...BOMB), up: P(3, 10, ...BOMB) },
+  pack: { down: P(3, 11, ...BOMB), side: P(8, 11, ...BOMB), up: P(3, 11, ...BOMB) },
 };
 
 // ---------------------------------------------------------------------------

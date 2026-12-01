@@ -530,6 +530,37 @@ function neutralRags(p: Pix, team: number): Pix {
 
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
+/**
+ * Close the gaps between a flyer's thin spars and feathers: an empty pixel walled in on five or more of its
+ * eight sides takes its commonest neighbour's colour, twice over. Drawn as 1px lines, each in its own
+ * outline, wings and tails read as scribble at full size (the old three-quarter shrink had merged them).
+ */
+function massed(m: MWFrames): MWFrames {
+  const close = (p: Pix) => {
+    const q = p.clone();
+    for (let y = 1; y < p.h - 1; y++)
+      for (let x = 1; x < p.w - 1; x++) {
+        if (p.px[y * p.w + x]) continue;
+        const seen = new Map<number, number>();
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const v = p.px[(y + dy) * p.w + x + dx];
+            if (!v || (!dx && !dy)) continue;
+            n++;
+            if ((v & 0xffffff) !== 0x171717) seen.set(v, (seen.get(v) ?? 0) + 1);
+          }
+        if (n < 5 || !seen.size) continue;
+        let best = 0,
+          bn = 0;
+        for (const [v, c] of seen) if (c > bn) (best = v), (bn = c);
+        q.px[y * p.w + x] = best;
+      }
+    return q;
+  };
+  return { ...m, frames: m.frames.map((r) => r.map((p) => close(close(p)))) };
+}
+
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
 function grow(m: MWFrames): MWFrames {
   const up = (p: Pix) => {
@@ -588,7 +619,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(flyerFrames(f, team), team);
+  if (k === 'air') return outlined(massed(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
   if (k === 'scout') {
