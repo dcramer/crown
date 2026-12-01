@@ -604,7 +604,8 @@ export class Unit extends Entity {
   private strike() {
     const g = this.game;
     const s = this.stats;
-    const rage = this.bloodrageUntil > g.time ? 2 : 1;
+    // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team < 2 && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
     this.cooldown = this.def.cooldown;
     const t = this.attackFor;
     if (this.def.explodes) {

@@ -236,7 +236,82 @@ function mineWorks(p: Pix, F: number, S: number) {
   banner(p, 45, F + 8, 26);
 }
 
+/** A treasure chest: iron-bound oak, a glint of gold under the lid. */
+function crate(p: Pix, F: number) {
+  layer(p, (q) => {
+    q.rect(3, F + 4, 10, 7, (x, y) => (y === F + 4 ? W1 : x === 3 ? W3 : W2));
+    q.rect(3, F + 2, 10, 2, (x) => (x < 8 ? W1 : W2));
+    for (const x of [5, 10]) q.rect(x, F + 2, 1, 9, G3);
+    q.rect(7, F + 6, 2, 2, 0xe8c560);
+  });
+  p.set(6, F + 3, 0xffe8a0);
+  p.set(11, F + 3, 0xe8c560);
+}
+
+/** A relic: a reliquary on a worn stone plinth, glowing gold and violet. */
+function relic(p: Pix, F: number) {
+  layer(p, (q) => {
+    q.rect(3, F + 6, 10, 6, (x, y) => (y === F + 6 ? G1 : x === 3 ? G2 : G3));
+    q.rect(5, F - 4, 6, 10, (x, y) => (y < F - 1 ? 0xe8c560 : x < 8 ? 0xd0a040 : 0xa07828));
+    q.rect(6, F - 2, 4, 4, LEY[2]);
+  });
+  p.set(7, F - 1, LEY[4]);
+  p.set(8, F - 6, 0xfff0c0);
+}
+
+/** A monster lair: a cave mouth in a rocky mound, bones strewn before it, a skull on a pole. */
+function lair(p: Pix, F: number) {
+  layer(
+    p,
+    (q) =>
+      q.ellipse(24, F + 32, 22, 12, (x, y) => {
+        const v = hash2(x, y, 31);
+        return v < 0.2 ? 0x2c2418 : v < 0.6 ? 0x3e3222 : 0x4a3c28;
+      }),
+    false,
+  );
+  layer(p, (q) => {
+    q.poly(
+      [
+        [4, F + 30],
+        [8, F + 8],
+        [18, F - 6],
+        [30, F - 8],
+        [40, F + 4],
+        [45, F + 30],
+      ],
+      (x, y) => {
+        const v = hash2(x >> 1, y >> 1, 33);
+        return y < F + 2 ? (v < 0.5 ? G2 : G1) : x < 14 ? G2 : v < 0.3 ? G4 : G3;
+      },
+    );
+  });
+  layer(p, (q) => {
+    // the mouth, black inside, with a faint red glow of eyes
+    q.ellipse(25, F + 24, 9, 8, 0x0c0806);
+    q.rect(17, F + 24, 17, 6, 0x0c0806);
+  });
+  p.set(22, F + 21, 0xd83020);
+  p.set(26, F + 21, 0xd83020);
+  // bones and a skull totem
+  layer(p, (q) => {
+    for (const [x, y] of [
+      [10, F + 36],
+      [34, F + 38],
+      [40, F + 33],
+    ])
+      q.rect(x, y, 4, 1, 0xd8d0b8);
+    q.rect(41, F + 6, 1, 24, W4);
+    q.ellipse(41, F + 5, 3, 3, 0xd8d0b8);
+  });
+  p.set(40, F + 5, INK);
+  p.set(42, F + 5, INK);
+}
+
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
+  crate: hero(1, 4, crate),
+  relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
+  lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
   village: hero(3, 24, village, [{ x: 12, y: 14, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),

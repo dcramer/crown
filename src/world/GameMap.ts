@@ -56,6 +56,8 @@ export class GameMap {
   /** Neutral villages (3×3) and ley stones (2×2), top-left tiles. */
   readonly villages: { tx: number; tz: number }[] = [];
   readonly leys: { tx: number; tz: number }[] = [];
+  /** Monster lairs (3×3), guarding rich spots. */
+  readonly lairs: { tx: number; tz: number }[] = [];
   minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;

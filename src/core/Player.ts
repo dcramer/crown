@@ -29,6 +29,8 @@ export class Player {
   stats: Stats = { unitsTrained: 0, unitsLost: 0, kills: 0, buildingsBuilt: 0, buildingsLost: 0, razed: 0, gold: 0, lumber: 0, oil: 0 };
   /** Gather-rate multiplier (AI difficulty). */
   harvestBonus = 1;
+  /** A war banner (relic) lifts every soldier's damage until this time. */
+  bannerUntil = -1;
   ai = false;
   defeated = false;
 

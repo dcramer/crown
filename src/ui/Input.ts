@@ -285,7 +285,7 @@ export class Input {
     const tile = p ? toTile(p.z) * N + toTile(p.x) : -1;
     for (const u of units) {
       if (target && target !== u) {
-        if (target.team !== this.local && target.team !== 2 && g.canHit(u, target)) {
+        if (target.team !== this.local && (target.team !== 2 || g.isMonster(target)) && g.canHit(u, target)) {
           u.command({ type: 'attack', target });
           continue;
         }

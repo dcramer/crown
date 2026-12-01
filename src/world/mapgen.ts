@@ -363,6 +363,12 @@ export function generateVale(map: GameMap, seed: number) {
     [130, 172], // contested, by the central bridge
   ] as P[])
     place(l, 2, map.leys);
+  for (const l of [
+    [100, 140], // by the rich mine on the river bank
+    [26, 140], // above the north lane's far vein
+    [162, 224], // beside the south lane's vein
+  ] as P[])
+    place(l, 3, map.lairs);
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)

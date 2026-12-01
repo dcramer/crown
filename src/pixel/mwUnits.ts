@@ -237,6 +237,11 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
+  // monsters: stand-ins drawn from the Tuskborn dolls until they get their own art
+  if (k === 'troll' || k === 'warg') {
+    const d = DOLLS.horn?.[k === 'troll' ? 'melee' : 'cavalry'];
+    if (d) return dollFrames(d, team);
+  }
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {

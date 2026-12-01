@@ -136,6 +136,14 @@ export class Game {
     for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', 2, 'crown', v.tx, v.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', 2, 'crown', l.tx, l.tz, true);
+    // monster lairs, each with its pack
+    for (const l of m.lairs) {
+      const lair = this.spawnBuilding('lair', 2, 'horn', l.tx, l.tz, true);
+      (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
+        const a = (i / 5) * Math.PI * 2;
+        this.spawnUnit(k, 2, 'horn', lair.cx + Math.cos(a) * 5, lair.cz + Math.sin(a) * 5 + 2);
+      });
+    }
     this.players.forEach((p, i) => {
       const s = m.starts[i];
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
@@ -254,6 +262,104 @@ export class Game {
       p.income = { gold: g, oil: a };
     }
     this.tendVillages(step);
+    this.tendPickups(step);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Treasure: crates turn up in the wilds in mirrored pairs; relics are what a razed lair leaves.
+
+  private crateT = 90;
+  private revealUntil = -1;
+
+  private tendPickups(step: number) {
+    if (this.revealUntil > 0 && this.time > this.revealUntil) {
+      this.revealUntil = -1;
+      if (!this.opts.spectate) this.fog.revealAll = false;
+    }
+    for (const b of [...this.entities]) {
+      if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
+      // the first soldier or worker to reach it claims it
+      let who: Unit | null = null;
+      for (const e of this.spatial.query(b.cx, b.cz, 3)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon') continue;
+        if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
+      }
+      if (who) this.claimPickup(b, who);
+    }
+    this.crateT -= step;
+    if (this.crateT <= 0) {
+      this.crateT = 110 + Math.random() * 40;
+      if (this.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
+    }
+  }
+
+  private spawnCratePair() {
+    const m = this.map;
+    const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')));
+    const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
+    for (let tries = 0; tries < 60; tries++) {
+      const tx = 4 + Math.floor(Math.random() * (N - 8)),
+        tz = 4 + Math.floor(Math.random() * (N - 8));
+      const mx = N - 1 - tx,
+        mz = N - 1 - tz;
+      if (!ok(tx, tz) || !ok(mx, mz) || Math.hypot(tx - mx, tz - mz) < 20) continue;
+      this.spawnBuilding('crate', 2, 'crown', tx, tz, true);
+      this.spawnBuilding('crate', 2, 'crown', mx, mz, true);
+      return;
+    }
+  }
+
+  private claimPickup(b: Building, u: Unit) {
+    const team = u.team as Team;
+    const p = this.players[team];
+    const r = Math.random();
+    let text: string;
+    const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
+      for (let i = 0; i < n; i++) {
+        const s = this.freeTileNear(b, 'land', u.pos);
+        if (s) this.spawnUnit(k, t, p.faction, s.x, s.z);
+      }
+    };
+    if (b.def.pickup === 'relic') {
+      if (r < 0.3) {
+        p.gold += 2000;
+        text = 'A dragon’s hoard: 2,000 gold';
+      } else if (r < 0.6) {
+        p.bannerUntil = this.time + 180;
+        text = 'A war banner: your army strikes harder for three minutes';
+      } else if (r < 0.8) {
+        for (const x of p.units) if (!x.dead) x.hp = x.maxHp;
+        for (const x of p.buildings) if (!x.dead && x.built) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * 0.5);
+        text = 'A healing spring: your army is made whole';
+      } else {
+        near('troll', 2, team);
+        text = 'The lair’s beasts bend the knee: two trolls join you';
+      }
+    } else {
+      if (r < 0.4) {
+        p.gold += 500;
+        text = 'A chest of gold: 500';
+      } else if (r < 0.6) {
+        p.oil += 150;
+        text = 'A cache of ley crystals: 150 aether';
+      } else if (r < 0.85) {
+        near(Math.random() < 0.5 ? 'melee' : 'ranged', 2, team);
+        text = 'Two veterans answer the call';
+      } else {
+        text = 'A seer’s glass: the whole vale is revealed for 30 seconds';
+        if (team === this.localTeam && !this.opts.spectate) {
+          this.fog.revealAll = true;
+          this.revealUntil = this.time + 30;
+        }
+      }
+    }
+    this.notify(team, text, 'good');
+    if (b.def.pickup === 'relic') this.notify((1 - team) as Team, 'The enemy has claimed a relic', 'warn');
+    this.sound.play('coin', b.pos);
+    this.fx.magicBurst(b.pos.clone().setY(1), [1.4, 1.1, 0.4], 14);
+    b.dead = true;
+    b.setOccupancy(-1);
+    b.dispose();
   }
 
   private seatOf(team: Team, x: number, z: number): Building | null {
@@ -547,7 +653,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && e.def.capturable) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup)) return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
   }
@@ -564,13 +670,18 @@ export class Game {
     return e.armor;
   }
 
+  isMonster(e: Entity) {
+    return (e instanceof Unit && !!e.def.monster) || (e instanceof Building && !!e.def.monster);
+  }
+
   findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
     const x = a.pos.x,
       z = a.pos.z;
     for (const e of this.spatial.query(x, z, range + 6)) {
-      if (e.team === a.team || e.team === 2 || !this.targetable(e)) continue;
+      // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
+      if (e.team === a.team || (e.team === 2 && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
       if (e instanceof Unit && e.def.stealth && !this.detected(e, a.team)) continue;
@@ -626,6 +737,11 @@ export class Game {
 
   onDeath(e: Entity, killer: Entity | null) {
     // a razed works leaves its vein, a razed well its stones
+    // a razed lair gives up its hoard
+    if (e instanceof Building && e.key === 'lair') {
+      this.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
+      if (killer && killer.team < 2) this.notify(killer.team as Team, 'The lair falls: claim its relic', 'good');
+    }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
       this.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
