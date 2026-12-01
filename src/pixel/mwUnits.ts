@@ -437,7 +437,11 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
             const side = teamed(flip ? flipX(figure(spec, 'side', 'walk', 0)) : figure(spec, 'side', 'walk', 0), team);
             row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2, spec.mount.riderDx), i === 1 ? 0.95 : 0.88));
           } else if (spec.heap) row.push(i === 0 ? knees : tint(fx(heapFrame(spec, i === 2)), i === 1 ? 0.95 : 0.88));
-          else row.push(i === 0 ? knees : i === 1 ? tint(fallen(body), 0.95) : tint(fallen(body, undefined, true), 0.88));
+          else {
+            // (a figure facing left falls to the left: every corpse lay head-east with its pool on the right)
+            const lie = (p: Pix) => (flip ? flipX(p) : p);
+            row.push(i === 0 ? knees : i === 1 ? lie(tint(fallen(body), 0.95)) : lie(tint(fallen(body, undefined, true), 0.88)));
+          }
         }
       }
     frames.push(row);

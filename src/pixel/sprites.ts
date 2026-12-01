@@ -317,7 +317,9 @@ function unitShadow(w: number, team: number) {
       p.ellipse(7, 3, 6.4, 2.5, team === 1 ? R.team[2] : LIGHT_CYAN[2]);
     }
     // (a dark green-brown, not near-black: feet and the base merged into one black slab)
-    p.ellipse(7, 3, team !== NEUTRAL ? 5.2 : 7, team !== NEUTRAL ? 1.7 : 3, 0x24301e);
+    // (the band a little thinner and the shadow a step lighter: thick, over a near-black fill, a fight was
+    // a carpet of team pucks with legless figures on them)
+    p.ellipse(7, 3, team !== NEUTRAL ? 5.6 : 7, team !== NEUTRAL ? 1.9 : 3, 0x2c3824);
     if (team !== NEUTRAL && team > 1) p = toTeamHue(p, team);
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);

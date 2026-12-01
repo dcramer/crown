@@ -350,9 +350,10 @@ export const MARAUDER: FigureSpec = {
   head: {
     // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
     // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
-    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
+    // (the tusks two pixels thick where they leave the jaw: at one they were lost at play scale)
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
     up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
-    side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin, a team mantle and a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
@@ -747,21 +748,24 @@ export const HERALD: FigureSpec = {
 
 const RUST = [0x3a2418, 0x5a3e26, 0x7a5a36, 0x94703e];
 const PITTED = [0x3a3430, 0x5a4e44, 0x7a6a5a, 0x948270];
+/** Grave-cold bone: cooler and greyer than the living's bone trim (in warm bone it read as a peasant in a tunic). */
+const DEADBONE = [0x5e5e58, 0x88887e, 0xb0aea2, 0xd0cec0];
 
 export const BORROWED: FigureSpec = {
   build: 'lean',
-  mats: { n: R.bone, r: RUST, t: R.team, l: R.bone, b: RUST, w: PITTED, g: RUST, d: R.wood },
+  mats: { n: DEADBONE, r: PITTED, t: R.team, l: DEADBONE, b: RUST, w: PITTED, g: RUST, d: R.wood },
   head: {
     down: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.kknnkkn', '.kknnkkn', '..nknk..'),
     up: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.nnnnnnn', '.nnnnnnn', '..nnnn..'),
     side: P(2, 5, '.rr....', 'rrrrn..', 'nnnnnn.', 'nnnkkn.', 'nnnkkn.', '.nnknkn'),
   },
   torso: {
-    down: P(4, 0, '.rrnnnn.', 'rrrnnnnn', 'rrnknkkn', '.nnknnn.', '..nttn..', '.tttttt.'),
-    up: P(4, 0, '.nnnnrr.', 'nnnnnrrr', 'nknknnrr', '.nnnnnn.', '..nttn..', '.tttttt.'),
-    side: P(3, 0, '.rrnn..', 'rrrnnn.', '.rnknn.', '.nnnnn.', '..ntt..', '.tttt..'),
+    // ribs: bone bars with black between them, the waist a bare spine (a solid torso read as a tunic)
+    down: P(4, 0, '.rrnnnn.', 'rrrknknn', 'rrnnnnnn', '.nkknkn.', '..kntk..', '.tttttt.'),
+    up: P(4, 0, '.nnnnrr.', 'nnnnnrrr', 'nknknkrr', '.nnnnnn.', '..knnk..', '.tttttt.'),
+    side: P(3, 0, '.rrnn..', 'rrrknn.', '.rnnnn.', '.nkknn.', '..knk..', '.tttt..'),
   },
-  arm: P(1, 4, 'rr', 'tt', 'nn', 'nn', 'nn'),
+  arm: P(1, 4, 'rr', 'tt', '.n', '.n', 'nn'),
   weapon: sword,
   heap: [
     P(6, 5, '....rrr.....', '...rnnnr....', '...nknkn.n..', '.n..nnnnnn..', 'nnnttttnn.nn', '.nn.tt.nnnn.'),

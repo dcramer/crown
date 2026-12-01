@@ -401,10 +401,10 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   g.set(cx + 3, 5 + bob, 's');
   g.rect(cx - 3, 5 + bob, 6, 1, 'w');
   const bx = cx + swing;
-  g.rect(bx - 1, 6 + bob, 2, 1, 'b');
-  g.rect(bx - 2, 7 + bob, 4, 3, 'b');
-  g.rect(bx - 3, 10 + bob, 6, 1, 'b');
-  g.set(bx - 1, 7 + bob, 'g');
+  // (the bell in lit gilt bronze, not dark bronze: in brown it read as a figure standing in a window)
+  g.rect(bx - 1, 6 + bob, 2, 1, 'g');
+  g.rect(bx - 2, 7 + bob, 4, 3, 'g');
+  g.rect(bx - 3, 10 + bob, 6, 1, 'g');
   g.set(bx - swing, 11 + bob, 'b');
   for (let y = 0; y < 4; y++) g.rect(cx - 1 - y * 2, y + bob, 2 + y * 4, 1, 'S');
   g.set(cx, -1 + bob, 's');
@@ -452,6 +452,7 @@ const MAMMOTH_MATS: Mats = {
   w: R.wood,
   t: R.team,
   d: R.hide,
+  o: R.orc,
 };
 
 /**
@@ -468,11 +469,17 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const sweep = act === 'attack' ? [-1, 0, 1][Math.min(2, frame)] : 0;
   const g = new Grid(W, W);
   const howdah = (x: number, y: number, w: number) => {
-    // spear points over the rail first, then the timber box, its rail, the hide hangings and the drum
-    g.line(x + 2, y, x + 1, y - 5, 'w', 1);
-    g.set(x + 1, y - 6, 'i');
-    g.line(x + w - 3, y, x + w - 2, y - 6, 'w', 1);
-    g.set(x + w - 2, y - 7, 'i');
+    // a crewman's horned head and a team banner on its pole over a crenellated timber rail, then the box,
+    // the hide hangings and the drum (two bare spear poles over a plain box read as a pair of ears)
+    const mx = x + (w >> 1);
+    g.rect(mx - 1, y - 3, 3, 3, 'o');
+    g.set(mx - 2, y - 4, 'n');
+    g.set(mx + 2, y - 4, 'n');
+    g.line(x + 1, y, x + 1, y - 8, 'w', 1);
+    g.rect(x + 2, y - 8, 4, 2, 't');
+    g.set(x + 2, y - 6, 't');
+    g.set(x + 4, y - 6, 't');
+    for (let i = x; i < x + w; i += 3) g.rect(i, y - 1, 2, 1, 'w');
     g.rect(x, y, w, 5, 'w');
     g.rect(x, y, w, 1, 'W');
     for (let i = x + 1; i < x + w; i += 3) g.rect(i, y + 1, 1, 4, 'W');

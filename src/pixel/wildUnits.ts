@@ -16,8 +16,10 @@ const P = part;
 // Heart Oak merged into one black mass)
 const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
 const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
-/** Fey skin: pale, cool, a little grey-green. */
-const FEY = [0x4e5248, 0x6e7466, 0x8e9484, 0xaeb2a0];
+/** Fey skin: pale and cool as birch bark (grey-green, it sat in the Tuskborn's olive and they read as goblins). */
+const FEY = [0x56564f, 0x7c7b72, 0xa2a094, 0xc2c0b2];
+/** Amber eyes: the forest folk's own mark at the face (kept under the team swap's red threshold). */
+const AMBER = [0x6a4a18, 0x986a20, 0xc08c30, 0xe0b048];
 const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
 const WISPR = [0x4e6a3a, 0x7a9a50, 0xa8c878, 0xd4ec9a];
 const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
@@ -74,21 +76,22 @@ export const SEEDTENDER: FigureSpec = {
 
 export const BRIARKIN: FigureSpec = {
   // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
-  // a moss-grown bark helm with two twigs in leaf for horns; moss and bark for a body, the team colour on
-  // a belt and the shield's boss (a team tabard and a team shield made him a Lionguard in a mask)
-  mats: { h: MOSSY, b: BARK, r: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY, y: LEAF },
+  // a bark helm crowned in leaf, amber eyes; a body of striated bark with moss on the shoulders; the team
+  // colour on a hanging cloth and the shield's boss (a team tabard made him a Lionguard in a mask, and a
+  // moss body and an olive face a Tuskborn goblin)
+  mats: { h: BARK, b: BARK, r: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY, y: LEAF, a: AMBER },
   head: {
-    down: P(3, 5, 'y....y', 'rhhhhr', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
-    up: P(3, 5, 'y....y', 'rhhhhr', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, '.y.....', 'rhhhh..', 'hhhhhh.', 'hhhhskh', 'hhhssss', '.hhsss.'),
+    down: P(3, 5, 'y.yy.y', 'yhhhhy', 'hhhhhh', 'hasash', 'hssssh', '.ssss.'),
+    up: P(3, 5, 'y.yy.y', 'yhhhhy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 5, '.y.y...', 'yhhhy..', 'hhhhhh.', 'hhhhsah', 'hhhssss', '.hhsss.'),
   },
   torso: {
-    // bark pauldrons across the full shoulder line, thorned in bone: the Briarkin's warrior bulk
-    down: P(5, 0, 'nrrrrrrrrn', 'hhiiiiiihh', '.riyiiyir.', '.rttttttr.', '.riiiiiir.', '.ssrrrrss.'),
-    up: P(5, 0, 'nrrrrrrrrn', 'hhiiiiiihh', '.riiyiiir.', '.rttttttr.', '.riiiiiir.', '.ssrrrrss.'),
-    side: P(3, 0, '..hhh..', '.hiiirr', 'rriiirr', '.rtttr.', '.iiiii.', '.rrrrr.'),
+    // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk
+    down: P(5, 0, 'niiiiiiiin', 'rrRrrRrrRr', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
+    up: P(5, 0, 'niiiiiiiin', 'rrRrrRrrRr', '.rRrrRrRr.', '.rrRrrRrr.', '.rRrttrRr.', '.ssrttrss.'),
+    side: P(3, 0, '..iii..', '.irRrrr', 'rRrrRrr', '.rrRrr.', '.rRttr.', '.rrttr.'),
   },
-  arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
+  arm: P(1, 4, 'iii', 'rrr', '.ss', '.ss', '.ss'),
   weapon: club,
   // a woven-bark shield ringed in leaf with a team boss and bone thorns at the rim: club and hood alone
   // left him the archer's and the tender's outline
@@ -100,20 +103,20 @@ export const BRIARKIN: FigureSpec = {
 
 export const THORN_ARCHER: FigureSpec = {
   build: 'lean',
-  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone, m: MOSSY },
+  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone, m: MOSSY, r: BARK, a: AMBER },
   head: {
     // a tall peaked hood: the archer's head line, apart from the Briarkin's thorns and the Druid's antlers
     // (pale fletchings over the right shoulder: the quiver, so the archer reads with the bow at rest)
-    down: P(3, 6, '..h..n', '..hhnn', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
+    down: P(3, 6, '..h..n', '..hhnn', '.hhhh.', 'hhtthh', 'hasash', 'hssssh', '.hhhh.'),
     up: P(3, 6, 'n.h...', 'nnhh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
+    side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssas', '.hhhss.'),
   },
   torso: {
     // a leaf cloak over a moss jerkin, the team colour a band at the chest (a team tabard was the
     // Lionguard's cut)
-    down: P(5, 0, '.cccccccc.', 'bcmccmcccb', 'bbttttttbb', 'bbkmmmmkbb', 'ssbmmmmbs.', '..cccccc..'),
-    up: P(5, 0, '.ccccnncc.', 'cccmcccmcc', 'bbttttttbb', 'bbkmmmmkbb', 'ssbmmmmbs.', '..cccccc..'),
-    side: P(3, 0, 'nccc...', 'bccmcc.', 'bbtttt.', '.bmmmm.', '.bmmmb.', '.cccc..'),
+    down: P(5, 0, '.cccccccc.', 'bcmccmcccb', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
+    up: P(5, 0, '.ccccnncc.', 'cccmcccmcc', 'bbrRttRrbb', 'bbkRrrRkbb', 'ssbrRRrbs.', '..cccccc..'),
+    side: P(3, 0, 'nccc...', 'bccmcc.', 'bbrtt r.'.replace(' ', 'R'), '.bRrrR.', '.brRrb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
   // a short thorn bow, not the Lionguard's longbow: with the same bow the two archers were one doll
