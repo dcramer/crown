@@ -1,0 +1,440 @@
+# Crown: the world bible
+
+Written 2026-11-30. This is the canon for names, history and how magic works in Crown. The other
+files in `docs/lore/` build on it:
+
+- [LIONGUARD.md](LIONGUARD.md), [TUSKBORN.md](TUSKBORN.md), [THORNWILD.md](THORNWILD.md): the three peoples.
+- [GLOSSARY.md](GLOSSARY.md): the words the game uses, and what to rename.
+- [STYLE.md](STYLE.md): how in-game text should sound, with rewrites.
+
+**Inspiration, not source.** The feel comes from *He Who Fights with Monsters* (Shirtaloon):
+progression magic you can rank, monsters that well up where magic pools, gods who meddle through
+their churches, things from outside that want in, and dry jokes told while the building burns.
+Nothing here is lifted from it. The names, gods, ranks, history and threats are our own. Keep it
+that way: [STYLE.md](STYLE.md#8-borrowed-words-to-avoid) lists the series' words to stay clear of.
+
+**The game wins.** Where this bible and the game disagree, the game is right and this file gets
+fixed. Systems marked *(planned)* are in `docs/DESIGN-v2.md` but not built yet.
+
+---
+
+## The world in one paragraph
+
+The world was fired like a pot. Its makers, the **Kilnwrights**, shaped it from clay and baked it
+hard, then left. The heat of that firing never fully went out: it still rises from the **Deep
+Hearth** below and leaks up through cracks in the crust. That leaking heat is **aether**. The
+cracks it runs along are the **ley**. Where ley crosses, aether pools; where it pools too long,
+it **quickens** into monsters. Gold is what the heat leaves behind in the rock, which is why veins
+never run dry. Outside the world is **the Cold**, where nothing was ever fired, and the things
+that live there would very much like to be warm.
+
+---
+
+## 1. Cosmology
+
+### The Kiln and the Kilnwrights
+
+Every people tells the making differently (see each people's file), but the churches of the
+Lionguard and the Tuskborn agree on the shape of it:
+
+- Before the world there was clay and **the Cold**: formless, dark, and patient.
+- The **Kilnwrights** (nobody agrees how many, or whether they had faces) shaped a world out of the
+  clay and fired it in a great kiln. The fired world is hard, real and *warm*. Everything alive is
+  alive because it holds a little of that warmth.
+- They left. The churches argue over whether they died, slept or simply went to make something
+  else. The Tuskborn think the last answer is the funniest and therefore the likeliest.
+- The **gods** (§5) are what the Kilnwrights left in charge: lesser makers, overseers, or the
+  first things the heat woke. The gods are real and can act, but they work through their
+  churches and chosen, not in person.
+
+The **Thornwild** reject all of this. They hold that the world was never fired; it *grew*, and the
+"heat" is just the world's sap. Both stories fit what anyone can see, which is why the argument
+has lasted three thousand years.
+
+### The Deep Hearth
+
+Under the crust the firing-heat still burns. Nobody has been there and come back, though the
+Tuskborn claim their ancestors came *up* from near it. It is not hell, just very hot and very old,
+and it is where all aether comes from.
+
+### The Cold and the sky-skin
+
+The world is wrapped in the **sky-skin**: the fired outer glaze that keeps the warmth in and the
+Cold out. Stars are flaws in the glaze where light from the Hearth shines through. On clear nights
+the sky-skin feels thinnest, which is one reason people fear the dark.
+
+Beyond it is **the Cold**: unshaped clay, lightless, hungry for heat. See §6 for what lives there.
+
+---
+
+## 2. Aether, the ley and how magic works
+
+### Aether
+
+**Aether** is the world's leftover firing-heat: raw magic. It is the in-game resource
+(internal id `oil`, shown as **Aether**).
+
+- It is invisible until there is a lot of it. In quantity it shimmers like heat-haze; condensed,
+  it sets into pale, faintly warm **ley crystal** (the "cache of ley crystals" a strongbox can hold).
+- Living things hold a little of it. Awakened people (§3) hold a great deal, and spend it to work
+  magic.
+- It does not like to sit still. Drawn off and used, it is power. Left to pool, it goes bad (§4).
+
+### The ley
+
+**Ley** (always "the ley", or "ley lines") are the cracks in the world's crust where aether
+seeps upward. They are invisible on the surface except where something marks them:
+
+- **Ley stones** (building key `leystone`): standing stones raised by a vanished people, the
+  **Wellwrights** (§7), on the points where ley lines cross and aether pools. They are old
+  channels, not ornaments: they gather the pooled aether and hold it ready to be drawn.
+- **Ley wells** (`leywell`): what a living people builds on ley stones to draw the aether off and
+  use it. A well is part shrine, part pump, part bonfire. Workers who staff a well tend the
+  draw (in game, each raises the yield; see GLOSSARY).
+
+A ley well does two jobs at once, and the second one is why the Vale's villages bless whoever
+builds them: **drawing aether off keeps it from pooling, and pooled aether breeds monsters.** A
+well is a power source and pest control in one.
+
+### Magic is spending aether
+
+Every spell, every blessing and every hex is aether spent with intent. Casters hold a personal
+store of it, filled slowly from the land around them and quickly from a ley well.
+
+- Spells cost aether. In the UI the caster's bar is the unit's **aether** (code: `mana`; see
+  GLOSSARY).
+- A caster who runs out is **drained**. It is not dangerous to be drained. It *is* dangerous to try
+  casting anyway, which is why magi are taught not to.
+- **Learned magic** (Lionguard magi): aether shaped by rote formulae and long study. Reliable,
+  expensive, and very good at setting things on fire.
+- **Given magic** (paladins, Tuskborn hexers' blood rites): aether shaped by a god's will, through
+  an oath or offering. Cheaper for the caster; the god keeps the change.
+- **Grown magic** (Thornwild druids): aether coaxed along roots and sap. Slow, patient, and very
+  hard to stop once started.
+
+### Gold
+
+**Gold** is the heat's leftover. Where ley runs close under rock for a long time, the rock is
+slowly cooked and gold is drawn out of it into veins.
+
+- This is why **gold veins never run dry** under mine works: the Hearth keeps cooking the rock.
+  Scratching the surface by hand can exhaust a seam (the game's legacy "depleted" notice), but the
+  vein beneath never dies.
+- **Mine works** (`mineworks`) are pits, sluices and stamp-mills built on a vein. The Tuskborn's
+  are cruder and deeper, and they call them gold pits.
+- Gold is the coin of every people, including the Thornwild, who pretend not to care about it and
+  then plant groves next to the veins anyway.
+
+---
+
+## 3. Essences and awakening
+
+### What an essence is
+
+An **essence** is aether that has set around an *idea*. When pooled aether soaks long enough into
+something with a strong nature (a lion's pride, an oath sworn on a battlefield, a forest's
+patience, a troll's bone-deep stubbornness), it sometimes condenses into a small, heavy, warm stone
+that *is* that nature. That stone is an essence.
+
+- Essences are named for their **aspect**: Lion, Tusk, Thorn, Ash, Bell, Salt, Frost, Wolf,
+  Ember, Bone, Moth, Oath, Iron, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
+- They form where aether pools: deep in monster lairs, under old ley stones, and in battlefields
+  where much blood soaked into ley ground. **That is why everyone wants the Vale.**
+- Each people calls them something different (Lionguard: *graces*; Tuskborn: *teeth*; Thornwild:
+  *seeds*), but "essence" is the common word and the one the UI uses.
+
+### Awakening
+
+A person who takes an essence into themselves **awakens**. Each people has its rite:
+
+- the Lionguard kneel at a chapel's well and swallow it at dawn (*kindling*);
+- the Tuskborn cut it into the flesh over the heart (*biting*);
+- the Thornwild plant it in their palm and wait for it to root (*rooting*).
+
+The rite does not matter much. What matters is that the body can now hold and spend aether, and
+the essence's aspect shapes *how*. An awakened bearer of a Frost essence calls cold; of a Lion,
+commands and endures; of a Wolf, runs and hunts.
+
+- **One essence is the rule.** Most awakened carry one all their lives.
+- **Two is possible** and dangerous: the aspects pull at each other. A *twice-woken* person is
+  formidable and usually a little strange.
+- **Three is the stuff of songs.** Every story of a thrice-woken ends with the third aspect
+  winning, and the person who took it no longer quite being there.
+
+Most people are **unlit**: never awakened. Serfs, drudges, most halberdiers and marauders, and
+nearly every villager. Essences are rare and expensive, and the rite kills about one in twenty
+who try it. Being unlit is not shameful; it is normal. It is also the reason a single paladin can
+hold a bridge against forty men.
+
+### The ranks of power
+
+An awakened bearer grows stronger by **burning**: drawing aether in and spending it, year after
+year, battle after battle. The more they burn, the more they can hold, and the body changes to
+hold it. Every people recognises the same five steps; the names below are the common ones the UI
+uses. (Each people's own names for them are in their files.)
+
+| Rank | What it means | Typical bearer | Cost |
+|---|---|---|---|
+| **Unlit** | Never awakened. | Serfs, drudges, villagers, most line soldiers. | None. You just die like anyone else. |
+| **Spark** | Newly awakened. Faster, tougher, one or two small gifts. | A knight's squire; a veteran marauder; a warg. | You stop dreaming. |
+| **Ember** | A seasoned bearer. The aspect shows: eyes, voice, warmth to the touch. | Most knights, magi and hexers; a hill troll. | Food loses its taste. |
+| **Brand** | A champion. One Brand can turn a skirmish. | Paladins, Bloodsworn Riders, war-druids; a lair's heart-beast. | Cold no longer touches you. Neither, quite, do other people. |
+| **Blaze** | A living legend. Ages slowly. Kingdoms bargain for them. | The Lion Knight, the Old Tusk, the Green Warden *(planned heroes)*. | You forget something important every year, and you get to choose which. |
+| **Pyre** | A handful in any age. Barely a person; more a standing fire. | Saints, the bones in the Colossus *(planned)*. | All that is left is the burning. A Pyre who spends everything at once goes out, and takes a hillside with them. |
+
+Ranks are the shared ladder for people *and* monsters: "an Ember-rank troll" means the same
+thing to a Lionguard captain and a Tuskborn chief. Use rank names in tooltips, lore and any
+future veterancy system (see GLOSSARY).
+
+**Power with a cost** is the point. Nobody in this world gets stronger for free, and the people who
+get very strong are the ones who stopped counting what it cost them. Write high-rank characters
+as slightly sad, slightly funny, and very dangerous.
+
+---
+
+## 4. Monsters, lairs and spills
+
+### Why monsters exist
+
+Pooled aether that nothing draws off goes **sour**. Sour aether **quickens**: it soaks into
+whatever is around it (beasts, stones, bones, the dead, fear) and makes it *more*. A monster is a
+thing that has drunk too much of the world's heat.
+
+- **Quickened beasts** drank from a pool: a wolf that lapped at sour ley water for a winter
+  becomes a **warg** (`warg`): faster, larger, cleverer, always hungry. Wargs are Spark rank.
+- **Stoneborn** are made, not changed: hill earth soaked in old blood and sour aether until it got
+  up. **Hill trolls** (`troll`) are stoneborn. They hit like rockfalls and, unlike the trolls in
+  nursery tales, **they don't mend**. Whatever cut them stays cut. Vale folk say the Sundering
+  burned the mending out of them. Trolls are Ember rank.
+- Wargs run with trolls the way crows follow wolves: the trolls kill more than they can eat.
+- *(Future)*: **wyverns** in the high passes, **barrow-wights** where the old Wellwrights are
+  buried, **bog-hags** in the river marsh, **gloamcats** in the woods. Each should come from a
+  place on the map where aether would pool.
+
+### Lairs
+
+A **lair** (`lair`, UI: Monster Lair) is a pool gone fully sour: a festering knot of aether in a
+cave, a barrow or a split hill, with a **brood** around it. In game a lair is guarded by two trolls
+and three wargs.
+
+- A lair keeps making monsters for as long as the pool stands. Breaking it (razing the building)
+  bursts the pool.
+- What's left behind is a **relic** (`relic`): an object that sat in the pool so long it steeped
+  in aether and took on a purpose. The game's four relics, in lore:
+  - **A drake's hoard** (2,000 gold): the gold that a sour pool drew up through the ground around
+    itself, like a vein turned inside out. Brood-beasts sleep on it out of instinct.
+  - **A war banner** (army strikes harder for three minutes): the standard of an army that died
+    at this pool and steeped in it, still angry.
+  - **A mending stone** (army made whole): the pool's last warmth, set into a stone that heals
+    whoever holds it until it runs cold.
+  - **The brood bends the knee** (two trolls join you): breaking the pool breaks the trolls' tie to
+    it, and stoneborn follow whatever is strongest nearby. Today that's you.
+- Relics are why **lairbreakers** exist (§8).
+
+### Guards
+
+Packs of trolls and wargs also hold the far villages, distant ley stones and the richest veins
+(`DESIGN-v2`: "monsters guard what's worth taking"). In lore that is cause, not coincidence: those
+places are rich *because* aether pools there, and monsters gather where aether pools. A guarded
+village can't swear fealty until its guards are dead: the villagers have been paying them off in
+sheep for years and are not about to change sides on a promise.
+
+### Spills
+
+When a pool overflows (after a ley storm, or when a well is torn down and left), monsters pour
+out of it all at once: a **spill**. Spills are what the Vale's villages fear most, more than any
+army. *(Planned: a spill event could be the map's next twist; see GLOSSARY.)*
+
+---
+
+## 5. The gods and their churches
+
+The gods are real, few, and busy. They act through **churches** (organised, political, often
+at odds with each other) and through **chosen** (individuals given a god's attention, which is
+rarely restful). Gods can't walk the world in person; the churches say the Kilnwrights forbade
+it. Every god has an aspect that essences can carry; bearers of that aspect are courted by its
+church.
+
+| God | Domain | Who follows | In game |
+|---|---|---|---|
+| **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Holy Light. |
+| **Saint Wenna of the Wick** (a saint of Aurel) | Lanterns, travellers, the lost, nights on watch. | Lionguard soldiers and anyone on a road at night. | Lanterns *(planned)*. |
+| **Ghura, the Red Mother** | Blood, kin, hunger, birth, the war-drum. | The Tuskborn. | Altar of Blood, Blood Oath, Bloodrage, Bloodsworn Riders. |
+| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Plague Swarm, necromancy *(planned)*. |
+| **Orm, the Tally** | Measures, coin, mines, contracts, tithes. | Merchants, miners, villages, lairbreakers. Both peoples pay his priests, and grumble. | Gold, tribute, mine works. |
+| **Thurl, the Warden of the Sky** | Storms, the sky-skin, thunder. | Sailors, shepherds, anyone caught outside. | Ley storms. |
+| **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight bonus *(planned)*. |
+
+Short notes for writers:
+
+- **Aurel** watches through the sun. His church is rich, sincere and bureaucratic; paladins swear
+  to him and he holds them to every word. Aurel never forgets a broken oath, and never forgets a
+  kept one either. Night is when his eye is shut, which the Tuskborn have noticed.
+- **Ghura** is loved, not feared: a mother who feeds her children and expects them to fight for
+  the family. Blood offered to her comes back as strength (Bloodrage). Her priests are midwives
+  and butchers, often both.
+- **Kesk** lends every creature its life and collects at the end. His hexers believe the dead have
+  paid their debt and owe nothing more, so borrowing a corpse back for a battle is not
+  desecration, just good bookkeeping. The Lionguard find this horrifying. Kesk finds it
+  reasonable.
+- **Orm** keeps every ledger in the world. Each mine works has a shrine to him the size of a
+  cupboard. His priests, the **tallymen**, take a tithe of every lair's relic and will follow an
+  army into battle to do it. Orm is the closest thing the setting has to a running joke, and he
+  is also the god every peace treaty is sworn before.
+- **Thurl** fights the Cold at the sky-skin. Ley storms are his battles (§6).
+- **The Gloaming Hart** is seen at the edge of woods at dusk and dawn: an antlered shape that is
+  there when you don't look straight at it.
+
+---
+
+## 6. The Cold: outer threats
+
+The real enemy of everyone in the Vale is something none of the three peoples is fighting yet.
+
+- **The Unfired** are what lives in the Cold: things never shaped, never baked, that want warmth
+  the way a drowning man wants air. They have no fixed form outside the world. Inside it, they
+  wear what they find.
+- **Mouths** are the great ones: vast, patient, aware. A Mouth does not invade; it presses on the
+  sky-skin for a century and waits for a crack.
+- The Unfired come in where the world is **thin**: high places, deep night, and above all where too
+  much aether has been drawn and spent at once. Every war fought with magic thins the sky a little.
+  Nobody in the Vale wants to hear this.
+
+### Ley storms
+
+A **ley storm** (in game: announced a minute ahead, rages for a minute, every six to eight
+minutes) is **Thurl fighting off something pressing on the sky-skin**. The fight shakes aether
+loose from the sky and the ley alike, and it pours down with the rain.
+
+What that does, in game and in lore:
+
+- **Wells pay double**: the ley is flooded.
+- **Spells cost half**: there is so much aether in the air that a caster hardly has to spend their
+  own.
+- **Towers shoot wild** (their cooldown stretches): charged air throws arrows off true, and
+  braziers and powder flare and gutter.
+- **Lightning strikes** are Thurl's blows. What's under them is incidental.
+
+The storm's look: the sky bruises green-violet, hair and horse-manes stand up, and the light
+smells of hot iron. Old soldiers count the minute out loud.
+
+### Night
+
+At night the sky-skin feels thinnest and the Sworn Sun's eye is shut. In game, **sight falls to
+60%** (`Game.ts`: sight × 0.6 at full night); buildings keep their torches lit and keep their
+sight.
+
+- **The Lionguard** carry the Sun's light into the dark: lanterns lit from chapel flame *(planned:
+  Lanterns keep 85% sight but show them from further off)*.
+- **The Tuskborn** came up from under the mountains with eyes made for the dark *(planned:
+  Nightsight)*. Night is when they raid.
+- **The Thornwild** move at the edges of the day: dusk and dawn *(planned)*.
+- Monsters don't care either way. That is the point of them.
+
+---
+
+## 7. A history of the Sundered Vale
+
+The map is **the Sundered Vale**: a broad valley split corner to corner by a river, with
+mountains walling it into three lanes on each side (`src/world/mapgen.ts`). The map is mirrored,
+half for half. In lore that is literal: the Vale was folded.
+
+### The Age of Stones (long ago)
+
+The **Wellwrights** lived in the Vale when it was whole: a people of masons and wellkeepers who
+understood the ley better than anyone since. They raised the **ley stones** to draw off the
+pooling aether, and built the stone piers that today's bridges sit on. They had no kings; they
+had a council of wells, and they were very, very good at plumbing.
+
+### The Sundering (about six hundred years ago)
+
+Under the middle of the Vale ran the greatest ley crossing in the known world. The last
+Wellwright council, the story goes, decided to stop drawing it off and **drink it all**: to burn
+the whole pool at once and make themselves into gods. (The Lionguard tell this as a lesson in
+pride. The Tuskborn tell it as a lesson in sharing. The Thornwild don't tell it; they were there.)
+
+It went wrong. The pool burned through the Wellwrights and through the floor of the world. The
+Vale **cracked** from corner to corner, the two halves sagged apart, and the crack filled with
+water: the river, which Vale folk still call **the Sunder**. The sky above the crack thinned so far
+that something from the Cold looked through. Thurl's storms raged for a year to close it.
+
+What survived:
+
+- the **ley stones**, which still stand and still gather aether;
+- the **bridge piers**, which no fire has ever touched (so a burned bridge can always be rebuilt;
+  see §9);
+- the **gold veins** along the crack, cooked richest of all by the burning;
+- **the mirror**: each half of the Vale is the other half turned around. Wellwright mapmakers
+  would have called that a fold. Everyone else calls it unsettling.
+
+### The Empty Centuries
+
+For six hundred years the Vale belonged to monsters. With no Wellwrights to draw the stones off,
+the pools went sour and spills came every generation. The people who stayed survived by
+**paying**: first the monsters (sheep, left out at night), then whichever warlord, knight or
+bandit kept the monsters away that year. That is the origin of the Vale's villages and their
+tribute (§9).
+
+### The Swell (now)
+
+In the last ten years the ley storms have grown more frequent. The pools are filling again. Old
+scholars call it **the Swell**, and nobody agrees on what it means, except that the Vale is about
+to become the richest place in the world in essences and the most dangerous in monsters.
+
+- The **Lionguard** of Wendmere came to claim it for the Crown, seal its wells under the Sun's
+  church, and stop a second Sundering.
+- The **Tuskborn** clans came down from the Gnash because their own pools are dry, their dead
+  are hungry, and the Red Mother pointed.
+- The **Thornwild** were already here, in every wood, waiting to see which of the two would make
+  the bigger mess.
+
+The game is that war. The map's monsters, storms and ruined bridges are all symptoms of the Swell.
+
+---
+
+## 8. The people in between
+
+- **Villagers** of the Vale are tough, practical and loyal to nobody. Every cellar has two
+  banners in it. They swear fealty to whoever stands outside the gate with the most spears, and
+  mean it, sincerely, until the next army arrives.
+- **Lairbreakers** are sellswords, scholars and fortune-hunters who clear lairs for the relics and
+  essences inside. They're chartered by Orm's tallymen, which means every lair broken is
+  witnessed, weighed and taxed. Most are Spark or Ember rank. Most die. *(Future: mercenary camps
+  and neutral lairbreaker units.)*
+- **Tallymen** of Orm follow both armies to count what's owed.
+- **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
+  monsters, and two invasions by keeping their heads down. Magi use them as the default shape for
+  Polymorph because a sheep is the cheapest shape aether can hold.
+
+---
+
+## 9. The Vale's economy and hazards, in lore
+
+| Game system | In the world |
+|---|---|
+| **Gold veins and mine works** | Veins along the old crack, cooked rich by the Sundering. Works are pits, sluices and stamp-mills; workers inside raise the yield. Veins never die, only run thin. |
+| **Hall tax** | Every hall levies a toll on the roads and markets around it. Orm takes his share. |
+| **Ley stones and ley wells** | Wellwright stones gather pooled aether; a well built on them draws it off. Drawing it off also keeps the land from souring. |
+| **Villages** | Survivors who pay whoever protects them. A village "swears fealty" when your soldiers stand at its gate and no rival's do. It adds supply (it feeds your army) and sends tribute. |
+| **Tribute wagons** | Ox-carts of grain, coin and salt pork rolling to your nearest hall. Easy prey: the oldest Vale saying is that a tribute cart has three owners, the one who sent it, the one who's owed it, and the one with the fastest horse. |
+| **Supply** (farms, villages) | Armies eat. Farms (Tuskborn: goat pens) and sworn villages feed them. |
+| **Strongboxes** (crates) | Caches left in the wilds by dead lairbreakers, deserters and tribute that never arrived. Gold, ley crystals, a seer's glass, or a pair of lost veterans sitting on it who'd like to be paid again. |
+| **Bridges** | Timber decks on Wellwright stone piers. The decks burn; the piers never do, so engineers can always lay a new deck. |
+| **Ley storms** | Thurl fighting the Cold overhead. See §6. |
+| **Day and night** | Six minutes of day, three of night, with dusk and dawn between. Sight shrinks at night. See §6. |
+| **Monster lairs and relics** | Sour pools and what steeps in them. See §4. |
+
+---
+
+## 10. Writing in this world
+
+The short version (the full guide is [STYLE.md](STYLE.md)):
+
+- **Grim, not grimdark.** People die, the land is mud and smoke, and nobody is clean. But people
+  still make jokes, keep promises and look after their sheep.
+- **Dry.** The humour is in understatement and in people who are used to terrible things. A
+  soldier who says "That troll's still cross" while bleeding is the register.
+- **Everything costs.** Magic is spent, ranks are paid for, villages change sides, and bridges
+  burn.
+- **Concrete over cosmic.** Talk about wells, veins, sheep, carts and bridges. Leave the
+  Kilnwrights mostly offstage; the less said about them, the bigger they feel.
