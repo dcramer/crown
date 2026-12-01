@@ -285,7 +285,23 @@ function unitShadow(w: number, team: number) {
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);
   }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }));
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
+  // after dusk the team rim goes opaque and a step brighter (at 70% over dark ground the red ring sank)
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNightW = lightU.uNightW;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uNightW;')
+      .replace(
+        '#include <alphatest_fragment>',
+        `#include <alphatest_fragment>
+  if (diffuseColor.g < diffuseColor.r + 0.02 || diffuseColor.b > diffuseColor.g + 0.02) {
+    diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * 1.4 + 0.05, vec3(1.0)), uNightW);
+    diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.7), uNightW);
+  }`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'unit-ring';
+  const m = new THREE.Mesh(quad, mat);
   m.scale.set(w / PPU, 6 / PPU, 1);
   m.renderOrder = -2;
   return m;
@@ -362,6 +378,13 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     vec2 ts = 1.0 / vec2(textureSize(map, 0));
     vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
     if (uTeamOn > 0.5 && uNightW > 0.0 && uDead == 0.0) {
+      // the team's own cloth lifted by hue, not value: a pixel whose colour leans the same way as the
+      // team colour, and well saturated, brightens toward it (the night grade left Tuskborn red brown-grey)
+      vec3 cc = diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333));
+      vec3 tcc = uTeam - dot(uTeam, vec3(0.333));
+      float sat = length(cc);
+      if (sat > 0.08 && dot(normalize(cc), normalize(tcc)) > 0.85)
+        diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, uTeam * 1.25), uNightW * smoothstep(0.08, 0.2, sat));
       bool edge = texture2D(map, vMapUv - vec2(ts.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(ts.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
       if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, smoothstep(0.0, 0.5, uNightW));
     }
