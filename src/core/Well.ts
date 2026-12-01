@@ -136,10 +136,14 @@ export function liveNodes(g: Game, team: Team): readonly Building[] {
 // ---------------------------------------------------------------------------
 // Economy and the storm
 
-/** What a ley well pays its owner against its base yield: the Wellwrought draw half again, and ×3 in a storm (others ×2). */
+/**
+ * What a ley well pays its owner against its base yield: ×2 in a raging storm, ×3 for the Wellwrought,
+ * whose storm it is, and a tenth more for them always. (The rest of their aether rides on the Drawers:
+ * the half again the design gave a Cistern was too much with the Drawers' loads on top.)
+ */
 export function leyPay(g: Game, f: Faction) {
   const raging = g.storm === 'raging';
-  return f === 'well' ? (raging ? 3 : 1) * 1.5 : raging ? 2 : 1;
+  return f === 'well' ? (raging ? 3 : 1) * 1.1 : raging ? 2 : 1;
 }
 
 /** Overcharge: in a raging ley storm the wrought move and strike a quarter harder. */
