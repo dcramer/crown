@@ -699,7 +699,8 @@ export class PixelTerrain {
             continue;
           }
           // stony ground under the boulders: speckled grey-brown grit, no tile seams or ink lines
-          const hg = hash2(x, y, 66);
+          // (in 2px clumps: per pixel it read as a grey checker dithered into the grass)
+          const hg = hash2(x >> 1, y >> 1, 66);
           this.put(x, y, hg < 0.18 ? 0x5e5a50 : hg > 0.86 ? 0x8e887a : hash2(x >> 1, y >> 1, 67) < 0.5 ? 0x74705f : 0x6c6858);
           continue;
         }
@@ -1149,12 +1150,16 @@ export class PixelTerrain {
     // (from the range's very edge, so its foothills rise out of the grass)
     // (and down to nothing at the map's south edge: there a peak had no slope in front of it and
     // smeared one colour down each column)
-    const e = Math.min(1, (this.sf(this.soft.rockDist, px, py) - 0.35) / 4, (SIZE - 1 - py) / 96);
+    // the range's outline is warped at a tile or two's scale, so its flanks and foot wander instead
+    // of following the rock tiles' straight edges
+    const wx = Math.max(0, Math.min(SIZE - 1, px + (this.noise(this.noiseA, px * 0.25 + 1300, py * 0.25) - 0.5) * 44)),
+      wy = Math.max(0, Math.min(SIZE - 1, py + (this.noise(this.noiseB, px * 0.25, py * 0.25 + 1300) - 0.5) * 44));
+    const e = Math.min(1, (this.sf(this.soft.rockDist, wx, wy) - 0.35) / 4, (SIZE - 1 - py) / 96);
     if (e <= 0) return 0;
     // broad ridges carry the range; a finer ridged layer breaks them into spurs and gullies
     // (ridges about four tiles apart, cubed into peaks: broader ones made the range one smooth wall)
     const r1 = 1 - Math.abs(this.noise(this.noiseB, px * 1.0 + 500, py * 1.0) * 2 - 1);
-    const r2 = 1 - Math.abs(this.noise(this.noiseA, px * 2.4, py * 2.4 + 300) * 2 - 1);
+    const r2 = 1 - Math.abs(this.noise(this.noiseA, px * 1.6, py * 1.6 + 300) * 2 - 1);
     return e * e * (3 - 2 * e) * (10 + 52 * r1 * r1 * r1 + 14 * r2 * r2);
   }
 
@@ -1175,31 +1180,47 @@ export class PixelTerrain {
           break;
         }
     if (!any) return;
-    // heights with a 3px margin: facings are taken over ±3px, so slopes break into flat facets
+    // heights with a 5px margin: facings are averaged over ±4px, so slopes break into broad planes
     const W = R.x1 - R.x0,
-      yTop = R.y0 - 3,
-      yBot = Math.min(SIZE, R.y1 + MH + 3),
-      HW = W + 6;
+      yTop = R.y0 - 5,
+      yBot = Math.min(SIZE, R.y1 + MH + 5),
+      HW = W + 10;
     const hb = new Float32Array(HW * (yBot - yTop));
-    for (let y = yTop; y < yBot; y++) for (let i = 0; i < HW; i++) hb[(y - yTop) * HW + i] = this.mountainH(R.x0 - 3 + i, y);
+    for (let y = yTop; y < yBot; y++) for (let i = 0; i < HW; i++) hb[(y - yTop) * HW + i] = this.mountainH(R.x0 - 5 + i, y);
     const MT = HIGH.mountain,
       SN = HIGH.snow;
     for (let x = R.x0; x < R.x1; x++) {
-      const col = x - R.x0 + 3;
+      const col = x - R.x0 + 5;
       let ybuf = yBot;
-      for (let y = yBot - 4; y > yTop + 2; y--) {
+      for (let y = yBot - 6; y > yTop + 4; y--) {
         const o = (y - yTop) * HW + col;
         const h = hb[o];
         if (h <= 0.5) {
           if (y < ybuf) ybuf = y;
           continue;
         }
+        if (h < 2.5) {
+          // the very foot: no rock yet, the ground darkened in its own hue where the range meets it
+          if (y < ybuf) {
+            if (y >= R.y0 && y < R.y1 && this.foot[(y - R.y0) * W + (x - R.x0)] < 0) {
+              const q = (y * SIZE + x) * 4;
+              this.data[q] *= 0.8;
+              this.data[q + 1] *= 0.82;
+              this.data[q + 2] *= 0.86;
+            }
+            ybuf = y;
+          }
+          continue;
+        }
         const sy = Math.round(y - h);
         if (sy >= ybuf) continue;
-        // the slope's facing, over ±3px: a sun in the south-west and above lights west and south faces
-        const dx = (hb[o + 3] - hb[o - 3]) / 6,
-          dy = (hb[o + 3 * HW] - hb[o - 3 * HW]) / 6;
-        const lit = (0.55 * dx + 0.8 - 0.35 * dy) / Math.sqrt(dx * dx + dy * dy + 1);
+        // the slope's facing, averaged over ±4px and quantised into broad planes: a sun in the
+        // south-west and above lights west and south faces
+        const dx = (hb[o + 4] - hb[o - 4] + hb[o + 4 - 2 * HW] - hb[o - 4 - 2 * HW] + hb[o + 4 + 2 * HW] - hb[o - 4 + 2 * HW]) / 24,
+          dy = (hb[o + 4 * HW] - hb[o - 4 * HW] + hb[o + 4 * HW - 2] - hb[o - 4 * HW - 2] + hb[o + 4 * HW + 2] - hb[o - 4 * HW + 2]) / 24;
+        const litRaw = (0.55 * dx + 0.8 - 0.35 * dy) / Math.sqrt(dx * dx + dy * dy + 1);
+        const lit = Math.round(litRaw * 5) / 5;
+        const slope = Math.sqrt(dx * dx + dy * dy);
         // curvature: crests catch the light, gullies fall into shade
         const curve = (hb[o - 2] + hb[o + 2] + hb[o - 2 * HW] + hb[o + 2 * HW] - 4 * h) * 0.12;
         const snowLine = 42 + this.noise(this.noiseA, x * 0.6 + 900, y * 0.6) * 12;
@@ -1211,15 +1232,27 @@ export class PixelTerrain {
           // down a steep face the rock darkens toward its foot
           const t = (py - sy) / Math.max(1, ybuf - sy);
           let c: number;
-          if (h > snowLine && lit > 0.5 - (h - snowLine) / 60 && curve < 0.4) c = SN[lit > 0.85 ? 2 : lit > 0.62 ? 1 : 0];
+          const span = ybuf - sy;
+          // snow lies on the upward-facing high ground (not down steep faces): lit cream, a cool shade side
+          // (on height and slope only: per-row tests flipped snow on and off from row to row, a hatch)
+          if (h > snowLine && slope < 1.6 + (h - snowLine) / 15) c = SN[litRaw + (hash2(x >> 1, py >> 1, 97) - 0.5) * 0.12 > 0.78 ? 2 : litRaw > 0.55 ? 1 : 0];
           else {
-            // posterised into flat facets (a fine dither read as cloth), with a coarse 2px break at the steps
-            const v = lit * 5.4 + (h / MH) * 1.1 - 1.3 - t * 0.4 - curve + (hash2(x >> 1, py >> 1, 95) - 0.5) * 0.3;
+            // (with a little 2px grain, so the planes read as rock and not as plastic)
+            let v = lit * 5.4 + (h / MH) * 1.1 - 1.2 + (hash2(x >> 1, py >> 1, 95) - 0.5) * 0.45;
+            // a long exposed face darkens row by row toward its foot (one colour copied down smeared)
+            v -= t * Math.min(2, span / 8);
+            // crests catch a line of light, creases fall into a dark line
+            if (curve < -1.1) v += 1.2;
+            else if (curve > 1.1) v -= 1.4;
             c = MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v)))];
-            // the low slopes are scree: 2px stones, lit on top with a dark underside, thinning upward
-            if (h < 26) {
-              const st = hash2(x >> 1, (py + 1) >> 1, 96);
-              if (st < 0.3 * (1 - h / 26)) c = ((py + 1) & 1) === 0 ? MT[Math.min(MT.length - 1, Math.floor(v) + 2)] : MT[Math.max(0, Math.floor(v) - 2)];
+            // the low slopes are scree: pebbles of 2-3px in clusters, a lit top and a dark underside
+            if (h < 16) {
+              const cx = Math.floor(x / 3),
+                cy = Math.floor(py / 3);
+              if (hash2(cx, cy, 96) < 0.4 * (1 - h / 16) * (this.noise(this.noiseB, x * 1.5 + 70, py * 1.5) + 0.3)) {
+                const ly = py - cy * 3;
+                c = ly === 0 ? MT[Math.min(MT.length - 1, Math.floor(v) + 2)] : ly === 2 ? MT[Math.max(0, Math.floor(v) - 2)] : MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v) + 1))];
+              }
             }
           }
           this.lift = 0;
