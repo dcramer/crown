@@ -77,11 +77,17 @@ interface Style {
   horn: boolean;
   mats: Mats;
 }
+/**
+ * Engine timber and fittings a step or two lighter than a soldier's: dark wood, iron and fur, ink-lined
+ * at this size and through the grade, read as black boxes on the field.
+ */
+const TIMBER = [0x4e3e2c, 0x6e5a42, 0x8e7858, 0xa8926e];
+const LOGS = [0x463828, 0x64523c, 0x84704f, 0x9e8866];
 const STYLE: Record<SiegeKind, Style> = {
   // d timber, i iron, r rope skein, b leather pad, t team, s stone
-  mangonel: { horn: false, mats: { d: R.wood, i: R.iron, r: R.cloth, b: R.leather, t: R.team, s: R.iron, g: R.gold } },
+  mangonel: { horn: false, mats: { d: TIMBER, i: R.steel, r: R.cloth, b: R.leather, t: R.team, s: R.cloth, g: R.gold } },
   // d bark logs, e cut ends, b hide lashings, n bone, t team, s skull ammo
-  skullflinger: { horn: true, mats: { d: R.fur, e: R.wood, i: R.fur, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
+  skullflinger: { horn: true, mats: { d: LOGS, e: TIMBER, i: LOGS, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
 };
 
 // ---------------------------------------------------------------------------
