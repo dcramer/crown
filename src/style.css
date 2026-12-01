@@ -1567,110 +1567,7 @@ canvas.cur-build {
   margin-top: 14px;
 }
 
-/* ---------------------------------------------------------------- multiplayer: lobby, net banner */
-.lobby input {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 2px var(--gold-lo);
-  padding: 6px 8px;
-}
-.lobby .lobby-panel {
-  min-width: 520px;
-  max-height: 94vh;
-  overflow-y: auto;
-}
-/* rooms of more than four: seats in two columns */
-.lobby .seats.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.lobby .seats.two .seat .facs button {
-  padding: 2px 5px;
-}
-.lobby .sub .code {
-  letter-spacing: 0.2em;
-  color: var(--gold-hi);
-}
-.lobby .sub .bad {
-  color: #ff8a70;
-}
-.lobby .invite {
-  display: flex;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .invite input {
-  flex: 1;
-}
-.lobby .name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0;
-}
-.lobby .seats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 10px 0;
-}
-.lobby .seat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  background: rgba(0, 0, 0, 0.3);
-}
-.lobby .seat.open {
-  opacity: 0.5;
-}
-.lobby .seat.me {
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
-.lobby .seat i {
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-.lobby .seat .who {
-  flex: 1;
-  text-align: left;
-}
-.lobby .seat small {
-  display: inline;
-  opacity: 0.6;
-  margin-left: 4px;
-  font-size: 0.8em;
-}
-.lobby .seat .facs {
-  display: flex;
-  gap: 4px;
-}
-.lobby .seat .facs button {
-  padding: 2px 8px;
-}
-.lobby .seat select {
-  font: inherit;
-  color: var(--gold-hi);
-  background: rgba(0, 0, 0, 0.45);
-  border: 0;
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
-  padding: 2px 4px;
-}
-.lobby .seat.closed {
-  opacity: 0.35;
-}
-.lobby .seat .facs button.sel {
-  color: var(--gold-hi);
-  box-shadow: inset 0 0 0 2px var(--gold-hi);
-}
-.lobby .row {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
+/* ---------------------------------------------------------------- multiplayer: the net banner (the room wears the War Council's look) */
 .net-banner {
   position: fixed;
   top: 52px;
@@ -1701,21 +1598,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   /* a visible brass thumb: a panel cut off mid-sentence must say that it scrolls */
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
-}
-.lobby .watchers {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 2px 0;
-  font-size: 0.9em;
-  text-align: left;
-}
-.lobby .map-line {
-  margin: 4px 0 10px;
-  font-size: 0.9em;
-  opacity: 0.85;
-  text-align: left;
 }
 
 /* ==== field manual fit ======================================================== */
@@ -3082,4 +2964,58 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 /* the card wing is hidden in a replay: its shoulder would step down into nothing */
 .hud.replaying .shoulder.r {
   display: none;
+}
+
+/* ---- the online room (src/ui/Lobby.ts): the War Council board, centred on a dark field */
+.fe.room {
+  background: #050403;
+}
+.fe.room .fe-shade {
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.fe.room .fe-board {
+  right: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.fe.room .code {
+  font-style: normal;
+  letter-spacing: 0.2em;
+  color: var(--gold-hi);
+}
+.fe-seat.me .fe-cycle[data-k='who'] .val {
+  color: var(--gold-hi);
+}
+.fe-watchers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--dim);
+  font-style: italic;
+}
+.fe-room-foot input {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.fe-room-foot [data-a='name'] {
+  width: calc(70 * var(--u));
+}
+.fe-room-foot {
+  flex-wrap: wrap;
+  row-gap: calc(6 * var(--u));
+}
+.fe-room-foot [data-a='link'] {
+  flex: 1;
+  min-width: calc(110 * var(--u));
+}
+.fe-room-foot .start {
+  margin-left: auto;
+}
+.fe.room .fe-maptitle {
+  margin: 0 0 calc(3 * var(--u));
+  text-align: center;
+  color: var(--gold-hi);
 }

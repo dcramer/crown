@@ -90,8 +90,9 @@ export const THORN_ARCHER: FigureSpec = {
   mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone },
   head: {
     // a tall peaked hood: the archer's head line, apart from the Briarkin's thorns and the Druid's antlers
-    down: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
-    up: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    // (pale fletchings over the right shoulder: the quiver, so the archer reads with the bow at rest)
+    down: P(3, 6, '..h..n', '..hhnn', '.hhhh.', 'hhtthh', 'hksskh', 'hssssh', '.hhhh.'),
+    up: P(3, 6, 'n.h...', 'nnhh..', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
@@ -107,9 +108,10 @@ export const DRUID: FigureSpec = {
   mats: { h: LEAF, t: R.team, g: R.gold, s: FEY, d: R.wood, e: WISPR, n: R.bone, b: BARK },
   head: {
     // an antlered hood over a pale, bearded face
-    down: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
-    up: P(4, 6, 'n......n', '.n....n.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '.n....n.', '..n..n..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
+    // (branched tines, two pixels apart: single-pixel antlers vanished at three-quarters)
+    down: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 6, 'n.n..n.n', '.nn..nn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 6, 'n.n.n.n.', '.nn.nn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),

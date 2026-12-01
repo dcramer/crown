@@ -76,6 +76,16 @@ The Lionguard own the day and the Tuskborn own the night. The Thornwild own **th
   watch.
 - **The Green Warden** wakes the forest: trees within reach fight for a short while.
 
+### Field notes
+
+*Written on a leaf, then on another leaf when the first one fell.*
+
+- Plant near trees. Things grow faster where they aren't lonely.
+- A grove by every vein, anyone's.
+- Briarkin in the wood, archers behind them, the Warden early.
+- Wait for dusk.
+- If they burn the wood, plant another wood.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |

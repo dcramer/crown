@@ -73,6 +73,16 @@ Attrition and area denial (`DESIGN-v2`).
   Rimebound caught off rime start to burn. Every enemy who has fought them learns to wait for the
   sky to go green.
 
+### Field notes
+
+*The Speaker's instructions, said once.*
+
+- Pale Hands. Slowly.
+- Let the rime spread. It knows the way.
+- A Cairn when the Mouth can keep no more of us.
+- A Spire toward them. Another Spire.
+- Let them cast. Thank them.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |

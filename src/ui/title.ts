@@ -52,6 +52,8 @@ interface Setup {
 export interface RoomPreset {
   me: { faction: Faction; alliance: number };
   slots: SlotChange[];
+  /** The layout this screen showed (its Reroll), which the room then plays. */
+  layout?: number;
 }
 
 export interface TitleHooks {
@@ -88,7 +90,8 @@ const url = (p: Pix) => toCanvas(p).toDataURL();
 /** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts). */
 type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
 let art: Art | null = null;
-function getArt(): Art {
+/** The council's art as CSS variables and images (the online room, src/ui/Lobby.ts, wears it too). */
+export function getArt(): Art {
   if (art) return art;
   const vars = [
     ['--fe-plate', plateFrame('crown')],
@@ -105,7 +108,7 @@ function getArt(): Art {
 }
 
 /** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
-function scales() {
+export function scales() {
   const u = Math.min(innerWidth / 640, innerHeight / 360);
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
@@ -307,7 +310,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
-      return hooks.room(newRoomCode(), { me, slots });
+      return hooks.room(newRoomCode(), { me, slots, layout });
     }
     const sides = used.map(({ s }) => f(s.f));
     hooks.play({
@@ -412,11 +415,11 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 // ---------------------------------------------------------------------------
 // a cycler: one field, its value between ‹ and ›
 
-type CycleKey = 'map' | 'n' | 'who' | 'f' | 'team';
-const cycler = (k: CycleKey, label: string) =>
+export type CycleKey = 'map' | 'n' | 'who' | 'f' | 'team';
+export const cycler = (k: CycleKey, label: string) =>
   `<div class="fe-cycle" data-k="${k}"><button class="prev" tabindex="-1" aria-label="Previous">‹</button><button class="val" aria-label="${label}"></button><button class="next" tabindex="-1" aria-label="Next">›</button></div>`;
 /** Set a cycler's value; a fixed one shows its value with no arrows (your own seat, a map's only count). */
-function setCycler(host: HTMLElement, k: CycleKey, html: string, live: boolean) {
+export function setCycler(host: HTMLElement, k: CycleKey, html: string, live: boolean) {
   const c = host.querySelector<HTMLElement>(`.fe-cycle[data-k="${k}"]`)!;
   const v = c.querySelector<HTMLButtonElement>('.val')!;
   if (v.innerHTML !== html) v.innerHTML = html;
@@ -427,8 +430,8 @@ function setCycler(host: HTMLElement, k: CycleKey, html: string, live: boolean) 
 // ---------------------------------------------------------------------------
 // the map preview: the war table's parchment, each side's shield at its seat
 
-const MAP = 160;
-function valeBase(m: ReturnType<typeof mapLayout>) {
+export const MAP = 160;
+export function valeBase(m: ReturnType<typeof mapLayout>) {
   const c = document.createElement('canvas');
   c.width = c.height = MAP;
   const ctx = c.getContext('2d')!;
@@ -453,7 +456,7 @@ function valeBase(m: ReturnType<typeof mapLayout>) {
 }
 
 const shieldArt = new Map<number, HTMLCanvasElement>();
-function drawSeats(c: HTMLCanvasElement, base: HTMLCanvasElement, starts: { tx: number; tz: number }[], sides: number) {
+export function drawSeats(c: HTMLCanvasElement, base: HTMLCanvasElement, starts: { tx: number; tz: number }[], sides: number) {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0);
