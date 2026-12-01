@@ -166,9 +166,11 @@ export class GameRenderer {
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
           // foliage and grass lose a little more colour (the meadow outshone the armies), not value
-          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep) * (1.0 - 0.14 * leafy * sat));
-          // foliage and grass sit lower still: the land is darker than what stands on it
+          c = mix(vec3(lum), c, mix(uKeep, 1.0, keep) * (1.0 - 0.24 * leafy * sat));
+          // foliage and grass sit lower still, and a touch cooler (sage, not spring green): the land is
+          // darker and duller than what stands on it
           c *= 1.0 - 0.05 * leafy * sat;
+          c *= mix(vec3(1.0), vec3(0.98, 0.99, 1.05), leafy * sat);
           // a lower midtone curve: the world lives in the bottom half of the range
           c = pow(c, vec3(uMid));
           // cold shadows, dull-amber light
