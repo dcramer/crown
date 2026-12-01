@@ -56,7 +56,7 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
 - **Ids.** Entities are numbered from 1 in every game (`resetEntityIds`), and commands name entities by id.
 - **Commands.** Input, the HUD and the war table never call a unit's or building's mutating methods. They build a `Command` and call `game.issue`. Single player applies it at once. A networked game sends it to the host, which applies it on every machine at the frame it stamps. `smartOrder` remembers the orders it just gave, because in a networked game `u.order` doesn't change until the command lands.
 - **The hash.** `Game.stateHash()` is FNV-1a over the frame, the RNG state, every side's treasury and every entity's id, team, health, position, heading, order and queue, exact to the bit.
-- **Across browser engines.** `Math.sin/cos/atan2/hypot/exp/pow` are implementation-approximated: before the fix, the same seeded game hashed differently in Chromium and Firefox from its first second. Sim code uses `src/core/dmath.ts` instead (slag's fdlibm ports, built from exact IEEE operations). `+ - * /`, `Math.sqrt/floor/round/abs/min/max`, stable `sort`, and `Map`/`Set` order are exact everywhere already. `tools/determinism-ban.mjs` (`npm run determinism:ban`, part of `npm run ci`) fails on transcendental `Math`, `**` or the wall clock in the sim files: `src/core` (bar the camera, settings, headless sinks, `util` and `dmath`), `Unit`/`Building`/`Entity`, `src/ai`, and the map generators, pathfinder and flow fields, since every machine generates the map too. A line of view code inside a sim file opts out with `// determinism: view (why)`. `Math.random` isn't banned there, because those files hold their own sparks and debris, but sim randomness is `srand()`, and the determinism check catches a slip. Chromium and Firefox now match on every check, and a Chrome host and a Firefox guest played two minutes on production with no desync (`tools/online-test.mjs --engines chromium,firefox --url https://crown.cramr.dev`); WebKit is untested here (its system libraries need `sudo` to install), so Safari is the one engine not yet verified.
+- **Across browser engines.** `Math.sin/cos/atan2/hypot/exp/pow` are implementation-approximated: before the fix, the same seeded game hashed differently in Chromium and Firefox from its first second. Sim code uses `src/core/dmath.ts` instead (slag's fdlibm ports, built from exact IEEE operations). `+ - * /`, `Math.sqrt/floor/round/abs/min/max`, stable `sort`, and `Map`/`Set` order are exact everywhere already. `tools/determinism-ban.mjs` (`npm run determinism:ban`, part of `npm run ci`) fails on transcendental `Math`, `**` or the wall clock in the sim files: `src/core` (bar the camera, settings, headless sinks, `util` and `dmath`), `Unit`/`Building`/`Entity`, `src/ai`, and the map generators, pathfinder and flow fields, since every machine generates the map too. A line of view code inside a sim file opts out with `// determinism: view (why)`. `Math.random` isn't banned there, because those files hold their own sparks and debris, but sim randomness is `srand()`, and the determinism check catches a slip. Chromium and Firefox now match on every check, and a Chrome host and a Firefox guest played two minutes on production with no desync (`tools/online-test.mjs --engines chromium,firefox --url https://crown.cramr.dev`). CI's `determinism-engines` job runs every check in Chromium, Firefox and WebKit (under `xvfb-run`, which headless Firefox needs for WebGL on a GPU-less runner) and they all match, so Safari is covered too.
 
 ### The lockstep, concretely
 
@@ -77,6 +77,19 @@ A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each playe
 - **The map.** Two sides play the Vale (`mapgen.ts`). Three to eight play the Crowned Ring (`src/world/realm.ts`), which is n-fold symmetric so every seat is alike. Halls sit on a ring near the edge, each with a home vein, a second vein and a ley stone. A ridge with a pass splits each pair of neighbours. Each gap holds a village, then a lair beside a rich vein. A lake at the heart gives the shipyards water. Noise is read in each sector's own mirrored angle.
 - **Colours.** Sides 0 and 1 keep the art pack's blue and red. Sides 2–7 (gold, green, violet, orange, pink, black) wear side 0's sprites with the cyan team paint turned to their hue (`toTeamHue` in `src/pixel/mw.ts`). Hero art's magenta placeholders take `TEAM_RAMPS[side]` as before. `TEAM_CSS` and `TEAM_RAMPS` in `src/pixel/palette.ts` list the eight sides, then neutral at index 8.
 - **Single player** is still one against one AI. The AI only knows one foe, so more sides are for online play.
+
+## Maps, player counts and layouts
+
+- **Which map.** `src/world/maps.ts` lists the maps and the players each holds: the Sundered Vale (2) and the Crowned Ring (3–8). `mapFor(players)` picks one, and `GameMap` generates through it. A new map is a generator `(map, seed, sides, layout)` plus an entry in `MAPS`. The lobby names the map for its current seat count.
+- **Layouts.** The land keeps its tuned seed (`TERRAIN_SEED`). Where the expansions lie (veins and their richness, villages, ley stones, lairs) comes from `GameOptions.layout`, which defaults to the match seed, so every battle draws its own. Layout 0 is the classic hand-placed map, which the tutorial keeps.
+  - On the Vale, each start always keeps its home vein and ley stone. A drawn layout then picks:
+    - a natural vein, two lane veins, and three lairs, one of them guarding a rich vein;
+    - four villages and two contested ley stones;
+    - each from candidate zones (`VALE_ZONES` in `mapgen.ts`), with a spot inside the zone and a richness.
+  - Every pick is checked on both halves and mirrored. Veins are placed after the roads and before the woods.
+  - On the Ring, one draw places each sector's sites, and every sector gets the same.
+  - Picks come from the layout's own `mulberry32` stream and use `dmath`, so every machine and browser draws the same map.
+- **Previews.** `mapLayout(layout, sides)` (`GameMap.ts`) builds just the map, with no renderer and no units, for menus. Over 40 layouts each at 2, 3, 4 and 8 sides, every site was placed, every site and hall was reachable, and every Vale site had its mirror.
 
 ## Running it
 
@@ -107,7 +120,6 @@ Keys: `crown:<ROOM>:n` (join counter), `crown:<ROOM>:m` (members by join order),
 - **An AI for more than two sides**, so single player and short-handed rooms can fill seats.
 - **Balance the ring map**: it is laid out, symmetric and walkable everywhere, but untuned.
 
-- **Verify WebKit (Safari)** with `--engines chromium,firefox,webkit` where its libraries are installed (CI with `npx playwright-core install --with-deps webkit`).
 - **Rejoin mid-match:** the host keeps the whole command log, so a refreshed guest could be sent the seed and the log and fast-forward. That is cheaper than snapshots, but takes seconds for a long match.
 - **Host migration:** every guest holds the full state up to its last bundle, so the next in line could take over from the common frame.
 - **Render interpolation:** lockstep steps at 60 Hz; on high-refresh screens units step visibly every other frame.

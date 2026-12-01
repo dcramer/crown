@@ -37,13 +37,17 @@ const crook = staff(['nn.', 'n.e', 'n..', '.n.']);
 /** The Warden's staff: a living branch, still in leaf. */
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
 
+/** Plaited straw, weathered (kept under the red→team swap's threshold). */
+const STRAW = [0x4e4430, 0x6e6044, 0x8e7e5a, 0xaa9a72];
+
 export const SEEDTENDER: FigureSpec = {
   squat: true,
-  mats: { h: LEAF, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
+  // a broad straw hat: the worker's silhouette (a leaf hood made every Thornwild role the same shape)
+  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold },
   head: {
-    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hskssksh', 'hhssssh.', '.hhsshh.'),
-    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhh.', 'hhhssss.', 'hhhssks.', '.hhsss..'),
+    down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
+    up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
+    side: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '....sssss.', '....sssks.', '.....sss..'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hcttttch.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
@@ -56,7 +60,8 @@ export const SEEDTENDER: FigureSpec = {
 };
 
 export const BRIARKIN: FigureSpec = {
-  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: BARK, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
+  // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
+  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
   head: {
     down: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
     up: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),

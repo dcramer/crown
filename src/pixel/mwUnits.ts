@@ -163,7 +163,7 @@ function sheepFrames(): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
-    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.76)];
     frames.push(row);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
@@ -230,7 +230,7 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
         else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
         else {
           const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
+          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
         }
       }
     frames.push(row);
@@ -253,7 +253,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -270,7 +270,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -363,12 +363,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
           const st = d.attack?.[D] ?? d.walk[D];
           row.push(strip(st, Math.min(st.n - 1, Math.floor((i * st.n) / s.n))));
         } else {
-          // death: a white hit-flash, then the body keeled over, then darker
+          // death: a hit-flash, then the body keeled over, then a little darker (not a dark slab: the
+          // tabard's scrap of team colour stays readable on the fallen)
           const body = strip(d.walk[D], 0);
           if (i === 0) row.push(tint(body, 0.7, 40));
           else {
             const foot = d.foot ?? C - 1;
-            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));
+            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.76));
           }
         }
       }
