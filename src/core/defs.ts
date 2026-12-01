@@ -65,7 +65,8 @@ export type BuildingKey =
   | 'village'
   | 'crate'
   | 'relic'
-  | 'lair';
+  | 'lair'
+  | 'bridge';
 
 export type ResearchKey =
   | 'melee1'
@@ -228,6 +229,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
   crate: { key: 'crate', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false, pickup: 'crate' },
   relic: { key: 'relic', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 2, requires: [], placement: 'land', buildable: false, pickup: 'relic' },
+  bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
 };
@@ -290,8 +292,8 @@ export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Warden', horn: 'Trapper' };
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair' },
-  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Stones', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair' },
+  crown: { hall: 'Town Hall', keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Guard Tower', cannontower: 'Cannon Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge' },
+  horn: { hall: 'Great Hall', keep: 'Stronghold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Brazier Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Stones', leystone: 'Ley Stones', village: 'Village', crate: 'Treasure Chest', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {

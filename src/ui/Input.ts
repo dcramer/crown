@@ -295,6 +295,11 @@ export class Input {
             u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;
           }
+          // workers rebuild a burnt (or mend a damaged) bridge
+          if (u.isWorker && target.key === 'bridge' && target.hp < target.maxHp) {
+            u.command({ type: 'repair', target });
+            continue;
+          }
           if (target.team === this.local) {
             if (u.isWorker && !target.built) {
               u.command({ type: 'build', key: target.key, tx: target.tx, tz: target.tz });

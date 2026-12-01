@@ -308,7 +308,18 @@ function lair(p: Pix, F: number) {
   p.set(42, F + 5, INK);
 }
 
+/** A bridge-warden's lantern post at mid-span (the deck itself is painted with the terrain). */
+function bridgePost(p: Pix, F: number) {
+  layer(p, (q) => {
+    q.rect(7, F - 8, 2, 16, W4);
+    q.rect(5, F - 11, 6, 4, W3);
+  });
+  p.set(7, F - 9, 0xe8c560);
+  p.set(8, F - 9, 0xffe8a0);
+}
+
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
+  bridge: hero(1, 14, bridgePost, [{ x: 8, y: 4, kind: 'fire' }]),
   crate: hero(1, 4, crate),
   relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),

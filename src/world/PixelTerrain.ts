@@ -834,6 +834,9 @@ export class PixelTerrain {
       const l = -dx * b.uz + dz * b.ux; // across it
       const hw = b.hw * 0.78;
       if (Math.abs(a) > b.len || Math.abs(l) > hw + 0.22) continue;
+      // a burnt bridge leaves charred stubs at either bank and open water between
+      if (b.broken && Math.abs(a) < b.len - 2.4) return null;
+      if (b.broken && Math.abs(l) <= hw) return { c: hash2(Math.floor(a * 16), Math.floor(l * 16), 63) < 0.5 ? 0x1a1410 : 0x2a1e16, solid: true };
       if (Math.abs(l) > hw) {
         // shadow of the deck on the water, on the down-sun side only
         return l > 0 ? { c: 0x1e3a56, solid: false } : null;
@@ -873,6 +876,11 @@ export class PixelTerrain {
   }
 
   // ---- edits ----------------------------------------------------------------
+
+  /** Repaint a block of tiles (a bridge burnt or rebuilt). */
+  repaintTiles(tx0: number, tz0: number, tx1: number, tz1: number) {
+    this.touch(Math.max(0, tx0), Math.max(0, tz0), Math.min(N - 1, tx1), Math.min(N - 1, tz1));
+  }
 
   private touch(tx0: number, tz0: number, tx1: number, tz1: number) {
     const R: Rect = {

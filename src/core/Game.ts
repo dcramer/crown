@@ -150,6 +150,8 @@ export class Game {
     }
     for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
     for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
+    // each bridge carries a marker that can be burnt (and a burnt one rebuilt)
+    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', 2, 'crown', Math.floor(c.x), Math.floor(c.z), true);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
       const lair = this.spawnBuilding('lair', 2, 'horn', l.tx, l.tz, true);
@@ -328,6 +330,7 @@ export class Game {
     }
     this.tendVillages(step);
     this.tendPickups(step);
+    this.mendBridges();
   }
 
   // ---------------------------------------------------------------------------
@@ -532,6 +535,60 @@ export class Game {
     w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
   }
 
+  // ---------------------------------------------------------------------------
+  // Bridges burn: the deck falls into the river (taking anyone on it), and workers can rebuild it.
+
+  private crossingOf(b: Building) {
+    return this.map.crossings.find((c) => c.kind === 'bridge' && Math.floor(c.x) === b.tx && Math.floor(c.z) === b.tz) ?? null;
+  }
+
+  /** The bank end of a bridge nearest a point: workers rebuild from the shore. */
+  bridgeEnd(b: Building, x: number, z: number): { x: number; z: number } | null {
+    const c = this.crossingOf(b);
+    if (!c) return null;
+    const ends = [1, -1].map((s) => ({ x: tc(0) - TILE / 2 + (c.x + c.ux * c.len * s) * TILE, z: (c.z + c.uz * c.len * s) * TILE }));
+    return ends.sort((a, e) => Math.hypot(a.x - x, a.z - z) - Math.hypot(e.x - x, e.z - z))[0];
+  }
+
+  breakBridge(b: Building) {
+    const c = this.crossingOf(b);
+    if (!c) return;
+    const m = this.map;
+    c.broken = true;
+    c.tiles = [];
+    const r = Math.ceil(c.len + 2);
+    for (let z = Math.floor(c.z) - r; z <= c.z + r; z++)
+      for (let x = Math.floor(c.x) - r; x <= c.x + r; x++) {
+        if (!m.inBounds(x, z) || m.ground[z * N + x] !== Ground.Bridge) continue;
+        m.ground[z * N + x] = Ground.Water;
+        c.tiles.push(z * N + x);
+      }
+    m.version++;
+    // anyone on the deck goes into the river
+    const on = new Set(c.tiles);
+    for (const p of this.players)
+      for (const u of p.units) if (!u.dead && !u.hidden && u.domain === 'land' && on.has(toTile(u.pos.z) * N + toTile(u.pos.x))) u.damage(u.hp + 999, null);
+    this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
+    this.sound.play('collapse', b.pos);
+    for (let i = 0; i < 6; i++) this.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
+    for (const t of [0, 1] as Team[]) if (this.fog.isExplored(b.cx, b.cz) || t !== this.localTeam) this.notify(t, 'A bridge has burned', 'warn');
+  }
+
+  private mendBridges() {
+    for (const e of this.entities) {
+      if (!(e instanceof Building) || e.key !== 'bridge' || !e.broken || e.hp < e.maxHp * 0.5) continue;
+      const c = this.crossingOf(e);
+      if (!c) continue;
+      for (const i of c.tiles ?? []) this.map.ground[i] = Ground.Bridge;
+      c.broken = false;
+      e.broken = false;
+      this.map.version++;
+      const r = Math.ceil(c.len + 2);
+      this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
+      this.notify(this.localTeam, 'A bridge stands again', 'info');
+    }
+  }
+
   /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
   siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
     const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;
@@ -724,7 +781,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup)) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken))) return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
   }

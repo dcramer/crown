@@ -98,7 +98,8 @@ export class Building extends Entity {
     const spriteH = Math.abs(this.model.root.children[0]?.scale.y ?? this.size * TILE);
     for (let i = 0; i < 6; i++)
       this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
-    if (key !== 'oilpatch' || true) this.setOccupancy(1);
+    // a bridge's marker stands on the deck it guards and must not block it
+    if (key !== 'bridge') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
     if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 3);
@@ -168,6 +169,21 @@ export class Building extends Entity {
         occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
       }
     this.game.map.version++; // walkability changed: shared flow fields are stale
+  }
+
+  /** A bridge is burnt, not destroyed: it breaks at zero and can be rebuilt. */
+  broken = false;
+  override damage(amount: number, from: Entity | null) {
+    if (this.key === 'bridge') {
+      if (this.broken) return;
+      if (this.hp - amount <= 0) {
+        this.hp = 1;
+        this.broken = true;
+        this.game.breakBridge(this);
+        return;
+      }
+    }
+    super.damage(amount, from);
   }
 
   /** Send the crew of a works (or well) back out. */

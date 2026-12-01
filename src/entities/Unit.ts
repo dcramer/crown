@@ -935,12 +935,16 @@ export class Unit extends Entity {
       this.anim.work = -1;
       return this.idle();
     }
-    if (!this.nearBuilding(b)) {
+    // a bridge is mended from whichever bank is nearer: its middle may be open water
+    const end = b.key === 'bridge' ? g.bridgeEnd(b, this.pos.x, this.pos.z) : null;
+    const near = end ? Math.hypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
+    if (!near) {
       if (!this.moving) {
         this.repathT -= dt;
         if (this.repathT <= 0) {
           this.repathT = 1;
-          this.goAdjacent(b);
+          if (end) this.goTo(end.x, end.z);
+          else this.goAdjacent(b);
         }
       }
       return;

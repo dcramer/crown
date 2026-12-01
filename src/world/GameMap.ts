@@ -47,7 +47,7 @@ export class GameMap {
   /** Terrain level per tile: 0 lowland, 1 high ground (cliffs ring it, ramps climb it). */
   readonly level = new Uint8Array(N * N);
   /** River crossings in tile units: centre, unit vector across the river, half-width, half-length. */
-  readonly crossings: { x: number; z: number; ux: number; uz: number; hw: number; len: number; kind: 'bridge' | 'ford' }[] = [];
+  readonly crossings: { x: number; z: number; ux: number; uz: number; hw: number; len: number; kind: 'bridge' | 'ford'; broken?: boolean; tiles?: number[] }[] = [];
   /** Road tiles: quicker going. */
   readonly road = new Uint8Array(N * N);
   readonly starts: { tx: number; tz: number }[] = [];
