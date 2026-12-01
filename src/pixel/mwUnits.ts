@@ -15,6 +15,7 @@ import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } 
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
+import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -217,7 +218,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
-const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger', coin: 'mangonel' };
+const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
 /**
@@ -349,7 +350,8 @@ const outlined = (m: MWFrames, team: number): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return small(sheepFrames(), 3);
-  if (k === 'wagon' || k === 'camp') return outlined(wagonFrames(team), team);
+  if (k === 'wagon') return outlined(wagonFrames(team), team);
+  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
   if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
@@ -359,6 +361,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
+  if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
   // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
   if (rb) return outlined(k === 'wearer' ? rb : small(rb), team);

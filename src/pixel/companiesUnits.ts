@@ -5,7 +5,7 @@
  */
 import type { UnitKey } from '../core/defs';
 import { R, part, type Part } from './doll';
-import { ASH, carry, staff, type FigureSpec } from './dollUnits';
+import { ASH, bow, carry, staff, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 
 const P = part;
@@ -51,12 +51,6 @@ const sabre: [Part, Part, Part] = [
   P(3, 6, '.w....', '..w...', '..w...', '...w..', '...gd.', '....g.'),
   P(1, 5, '......w', '.....w.', '...ww..', '.gw....', '..g....', '.d.g...', 'g......'),
   P(0, 1, '.g.....', 'dgwwww.', '.g....w'),
-];
-/** A short recurve: a horse archer's bow, half the longbow's height. */
-const shortbow: [Part, Part, Part] = [
-  P(1, 4, '..v', '.v.', 'v..', 'v..', 'v..', '.v.', '..v'),
-  P(3, 4, '...v..', '..yv..', '.y..v.', 'ywwwwv', '.y..v.', '..yv..', '...v..'),
-  P(2, 4, '..v', '.yv', 'y.v', 'y.v', 'y.v', '.yv', '..v'),
 ];
 /** A petard: a bell-shaped iron charge on a short pole, fuse lit. */
 const petard: [Part, Part, Part] = [
@@ -192,7 +186,7 @@ export const OUTRIDER: FigureSpec = {
     side: P(3, 0, '.ooo...', 'obtttb.', 'bbtttt.', '.btttt.', '.btttb.', '.bbbbb.'),
   },
   arm: P(1, 4, 'ooo', 'bbb', '.bb', '.bb', '.ss'),
-  weapon: shortbow,
+  weapon: bow,
   mount: HORSE,
 };
 
