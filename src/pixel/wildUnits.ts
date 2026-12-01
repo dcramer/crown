@@ -50,8 +50,8 @@ export const SEEDTENDER: FigureSpec = {
     side: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '....sssss.', '....sssks.', '.....sss..'),
   },
   torso: {
-    down: P(5, 0, '..hhhhhh..', '.hcttttch.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    down: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
     side: P(3, 0, '.hhh...', 'hhtttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
@@ -68,8 +68,8 @@ export const BRIARKIN: FigureSpec = {
     side: P(3, 5, '.n.....', 'nhhhh..', 'hhhhhh.', 'hhhhskh', 'hhhssss', '.hhsss.'),
   },
   torso: {
-    down: P(5, 0, '.hhbbbbhh.', 'hhhtttthhh', '.bbttttbb.', '.bbttttbb.', '.bbttttbb.', '.ssbbbbss.'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhtttthhh', '.bbttttbb.', '.bbttttbb.', '.bbttttbb.', '.ssbbbbss.'),
+    down: P(5, 0, '.hhbbbbhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', '.bttttttb.', '.bttttttb.', '.bttttttb.', '.ssbbbbss.'),
     side: P(3, 0, '..hhh..', '.htttbb', 'bbtttbb', '.btttb.', '.ittti.', '.bbbbb.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ss', '.ss', '.ss'),
@@ -85,8 +85,8 @@ export const THORN_ARCHER: FigureSpec = {
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhtth.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.cccccccc.', 'bccttttccb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
-    up: P(5, 0, '.ccccnncc.', 'cccttttbcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
+    down: P(5, 0, '.cccccccc.', 'bcttttttcb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
+    up: P(5, 0, '.ccccnncc.', 'ccttttttcc', 'bbkttttkbb', 'bbkttttkbb', 'sskttttks.', '..cccccc..'),
     side: P(3, 0, 'nccc...', 'bctttc.', 'bbtttt.', '.btttt.', '.btttb.', '.cccc..'),
   },
   arm: P(0, 4, 'cc', 'cc', 'bb', 'bb', 'ss'),
@@ -120,8 +120,8 @@ export const GREEN_WARDEN: FigureSpec = {
     side: P(4, 6, '.n.n.n..', '..nnn...', '..ccn...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..csss..'),
   },
   torso: {
-    down: P(5, 0, 'cccccccccc', 'cchtttthcc', 'cchtttthcc', 'cchttttchc', 'sssttttsss', '.chhhhhhc.'),
-    up: P(5, 0, 'cccccccccc', 'cccttttccc', 'cccttttccc', 'cccttttcc.', 'sscttttss.', '.cccccccc.'),
+    down: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'cctttttthc', 'sssttttsss', '.chhhhhhc.'),
+    up: P(5, 0, 'cccccccccc', 'ccttttttcc', 'ccttttttcc', 'ccttttttc.', 'sstttttss.', '.cccccccc.'),
     side: P(3, 0, 'cccc...', 'cctttt.', 'cctttt.', 'cgtttgg', 'cctttt.', '.chhht.'),
   },
   robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'cccccccccc', 'llllllllll'),
@@ -141,7 +141,7 @@ export const ROTBLOOM: FigureSpec = {
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhtttthhh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
     side: P(4, 0, '.hhhhh..', 'hhbtttb.', 'bbbtttb.', '.cctttc.', '.bbtttb.', '.cccccc.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),

@@ -1128,6 +1128,8 @@ const DEFS: Record<Faction, Record<ShipKey, Def>> = {
   // the Thornwild keep no fleet of their own (the navy is parked): reed and hide craft like the Tuskborn's
   wild: { tanker: HAULER, destroyer: LONGSHIP, transport: WAR_RAFT, battleship: DREADHULK, submarine: TURTLE },
   well: { tanker: BARGE, destroyer: CUTTER, transport: COG, battleship: GALLEON, submarine: NAUTILUS },
+  rime: { tanker: HAULER, destroyer: LONGSHIP, transport: WAR_RAFT, battleship: DREADHULK, submarine: TURTLE },
+  coin: { tanker: BARGE, destroyer: CUTTER, transport: COG, battleship: GALLEON, submarine: NAUTILUS },
 };
 
 interface Shot {

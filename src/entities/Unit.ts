@@ -10,7 +10,6 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { TEAM_CSS } from '../pixel/palette';
 import { twilight } from '../core/Wild';
 import { mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
@@ -44,27 +43,6 @@ const nrm = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
 const AIR_Y = 2.4;
-const discGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-const discMats = new Map<number, THREE.MeshBasicMaterial>();
-function discMat(team: number) {
-  let m = discMats.get(team);
-  if (!m) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const ctx = c.getContext('2d')!;
-    const hex = parseInt((team === 0 ? '#3d74f0' : team === 1 ? '#d83030' : TEAM_CSS[team] ?? '#c8c8c8').slice(1), 16);
-    const col = `${hex >> 16},${(hex >> 8) & 255},${hex & 255}`;
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, `rgba(${col},0.3)`);
-    g.addColorStop(0.6, `rgba(${col},0.24)`);
-    g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    discMats.set(team, m);
-  }
-  return m;
-}
 const SEA_Y = 0;
 
 export class Unit extends Entity {
@@ -106,7 +84,6 @@ export class Unit extends Entity {
   private tilt = new THREE.Quaternion();
   private wakeT = 0;
   private dockTile = -1;
-  private disc: THREE.Mesh;
   /** Thornwild: walks through woods (slowed) and hides in them. */
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
@@ -133,8 +110,6 @@ export class Unit extends Entity {
     // selection box hugging the sprite
     const bw = Math.max(1.4, this.def.radius * 2.2 + 0.2);
     this.ring.scale.set(bw, Math.max(1.6, this.model.height + 0.3), 1);
-    this.disc = new THREE.Mesh(discGeo, discMat(team));
-    this.disc.visible = false;
     this.sync(0);
   }
 
@@ -1282,6 +1257,13 @@ export class Unit extends Entity {
           this.wakeT = 0.18;
           g.fx.dust(this.pos, 0.6);
         }
+      } else if (this.attackFor && this.def.domain === 'land') {
+        // a charge kicks up the ground (presentation only: the timer is the view's own)
+        this.wakeT -= dt;
+        if (this.wakeT <= 0) {
+          this.wakeT = 0.35 + Math.random() * 0.2;
+          g.fx.dust(this.pos, 0.4);
+        }
       }
     }
   }
@@ -1310,12 +1292,10 @@ export class Unit extends Entity {
   }
 
   override dispose() {
-    this.game.scene.remove(this.disc);
     super.dispose();
   }
 
   private updateCorpse(dt: number) {
-    this.disc.visible = false;
     const a = this.anim;
     a.time += 0;
     if (this.corpseT <= 0) return;

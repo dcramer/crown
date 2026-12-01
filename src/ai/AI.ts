@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, RESEARCH, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { isSeat, BUILDINGS, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -596,10 +596,10 @@ export class AI {
     // paladins / bloodsworn riders use their spell
     for (const c of this.units('cavalry')) {
       if (!c.maxMana || c.order.type === 'cast') continue;
-      if (p.faction === 'crown' && c.mana >= 40) {
+      if (RIDER_SPELL[p.faction] === 'heal' && c.mana >= 40) {
         const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
         if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
-      } else if (p.faction === 'horn' && c.mana >= 75) {
+      } else if (RIDER_SPELL[p.faction] === 'runes' && c.mana >= 75) {
         const foe = this.game.findTarget(c, 7 * TILE, false, true);
         if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
       }
@@ -613,8 +613,8 @@ export class AI {
       if (c.order.type === 'cast' || c.mana < 100) continue;
       const foe = this.game.findTarget(c, 8 * TILE, true, true);
       if (!foe) continue;
-      const f = p.faction;
-      if (f === 'crown') {
+      // peoples who borrow the Lionguard's spells cast them as the Lionguard do
+      if (FACTION_SPELLS[p.faction][0] === 'fireball') {
         if (p.researched.has('spell2') && c.mana >= 125) c.command({ type: 'cast', spell: 'blizzard', x: foe.pos.x, z: foe.pos.z });
         else c.command({ type: 'cast', spell: 'fireball', x: foe.pos.x, z: foe.pos.z });
       } else {

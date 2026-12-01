@@ -6,6 +6,7 @@ import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { TEAM_RAMPS } from './palette';
+import { R } from './doll';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -163,7 +164,7 @@ function sheepFrames(): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
-    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.6)];
+    const row: Pix[] = [v[0], v[0], v[1], v[0], v[1], v[0], v[0], v[0], v[0], tint(v[0], 0.62, 64), fallen(v[0], 15), tint(fallen(v[0], 15, true), 0.76)];
     frames.push(row);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 15, sets: [...FRAMES] };
@@ -213,7 +214,30 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
 const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
 
 /** Hand-drawn 24px paper-doll units (32px mounted), in the pack's style at a WC2-like scale. */
-function dollFrames(spec: FigureSpec, team: number): MWFrames {
+/**
+ * The strike frame's swing smear: a 1px arc of dull steel on the weapon side with a fleck of team
+ * colour, drawn only on empty pixels, so a melee reads as blows landing and not one still blob.
+ */
+function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
+  if (view === 'up') return p;
+  const q = p.clone();
+  const cx = q.w / 2 + (view === 'side' ? 1 : 0),
+    cy = q.h * 0.6,
+    r = q.w * 0.36;
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [0.35, 2.8];
+  let k = 0;
+  for (let a = a0; a <= a1; a += 0.04) {
+    const x = Math.round(cx + Math.cos(a) * r),
+      y = Math.round(cy + Math.sin(a) * r * (view === 'side' ? 1 : 0.55));
+    if (q.has(x, y)) continue;
+    // brightest at the leading end, fading back along the arc; one team fleck mid-swing
+    const t = (a - a0) / (a1 - a0);
+    q.set(x, y, k++ === 9 ? R.team[2] : t > 0.6 ? R.steel[2] : R.steel[1]);
+  }
+  return q;
+}
+
+function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
   const frames: Pix[][] = [];
@@ -222,15 +246,21 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
     const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
+    // diagonals: the profile with the head turned toward the viewer (next to front) or away (next to back)
+    const turn = dir === 1 || dir === 7 ? ('down' as const) : dir === 3 || dir === 5 ? ('up' as const) : undefined;
+    const o = { turn };
     const row: Pix[] = [];
     for (const s of sets)
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry)));
-        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry)));
-        else if (s.action === 'attack') row.push(fx(figure(spec, view, 'attack', [0, 1, 2, 2][i])));
+        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
+        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
+        else if (s.action === 'attack') {
+          const p = figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o);
+          row.push(fx(swing && i === 2 ? smear(p, view) : p));
+        }
         else {
-          const body = fx(figure(spec, view, 'walk', 0));
-          row.push(i === 0 ? tint(body, 0.7, 40) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.6));
+          const body = fx(figure(spec, view, 'walk', 0, undefined, o));
+          row.push(i === 0 ? tint(body, 0.92, 14) : i === 1 ? tint(fallen(body), 0.85) : tint(fallen(body, undefined, true), 0.76));
         }
       }
     frames.push(row);
@@ -253,7 +283,7 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -270,7 +300,7 @@ function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
     const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
     const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.7, 40), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -331,7 +361,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   const doll = DOLLS[f]?.[k];
-  if (doll) return dollFrames(doll, team);
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
@@ -363,12 +393,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
           const st = d.attack?.[D] ?? d.walk[D];
           row.push(strip(st, Math.min(st.n - 1, Math.floor((i * st.n) / s.n))));
         } else {
-          // death: a white hit-flash, then the body keeled over, then darker
+          // death: a hit-flash, then the body keeled over, then a little darker (not a dark slab: the
+          // tabard's scrap of team colour stays readable on the fallen)
           const body = strip(d.walk[D], 0);
-          if (i === 0) row.push(tint(body, 0.7, 40));
+          if (i === 0) row.push(tint(body, 0.92, 14));
           else {
             const foot = d.foot ?? C - 1;
-            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.6));
+            row.push(i === 1 ? tint(fallen(body, foot), 0.85) : tint(fallen(body, foot, true), 0.76));
           }
         }
       }
@@ -435,6 +466,9 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         shadeEdge[y * W + x] = 1;
       }
     }
+  // the inner ink lines in the warm brown-black, never pure black (at night the grade crushed them to
+  // 0 and a melee went black)
+  for (let i = 0; i < q.px.length; i++) if (q.px[i] && isInk(q.px[i])) q.px[i] = 0x1000000 | 0x2a2018;
   // three tones inside the line: a rim of light along the lit edge, a step of shadow along the
   // shaded one (the living only; the fallen stay dull)
   if (!dead)

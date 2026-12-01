@@ -1,0 +1,98 @@
+# The six peoples
+
+One design doc per people. Each file is the single owner of its people's design: identity, inspiration, lore fit, mechanics, roster, champion, ultimates, homages, counters, AI plan, look and sound. Numbers live in `src/core/defs.ts`; the files hold the intent. The game-wide direction (pillars, decisions, map twists, pace) stays in [DESIGN-v2.md](../DESIGN-v2.md), and the world in [docs/lore/](../lore/).
+
+The user's decisions behind all six: every people is asymmetric, with no traditional superweapons ("asymmetry is required in our game"); at least six peoples; one or two ultimates each, each one parodying a different classic RTS; and the parody as a layer across the whole game.
+
+| People | Id | One line | Plays as | File | Owner |
+|---|---|---|---|---|---|
+| The Lionguard | `crown` | A wall of steel that wins by day and builds better than anyone. | Turtle, then a day push | [lionguard.md](lionguard.md) | asymmetry session |
+| The Tuskborn | `horn` | A landslide with a drum in it, out of the dark. | Swarm and brawl | [tuskborn.md](tuskborn.md) | asymmetry session |
+| The Thornwild | `wild` | The woods walk: they hide in the trees, grow their halls, and strike at dusk. | Ambush and guerrilla | [thornwild.md](thornwild.md) | asymmetry session (until taken) |
+| The Wellwrought | `well` | Few, costly stone machines on a ley power grid. | Tech and magic | [wellwrought.md](wellwrought.md) | Wellwrought builder |
+| The Rimebound | `rime` | They freeze the map, bleed you slowly, and eat the magic you spend. | Attrition and area denial | [rimebound.md](rimebound.md) | Rimebound builder |
+| The Free Companies | `coin` | Sellswords paid by the head: fast, greedy, and gone before you arrive. | Mobile raiders | [free-companies.md](free-companies.md) | Free Companies builder |
+
+The lore session reviews all six for lore fit.
+
+## The matrix
+
+The first three split the clock: day, night, and twilight. The three new peoples each own something else the map already has.
+
+| | Lionguard | Tuskborn | Thornwild | Wellwrought | Rimebound | Free Companies |
+|---|---|---|---|---|---|---|
+| **Owns** | The day | The night | Twilight and the woods | Ley storms | Spent magic (the Thinning) | Lairs, bounties, loot |
+| **Base** | Stone; the best towers | Timber; cheap palisades | Planted, grows and heals | Must sit on a power grid | Must sit on rime it spreads | Packs into wagons and moves |
+| **Economy twist** | (shared) | (shared) | Groves; no villages | Aether-heavy; supply from wells, no farms | No ley wells; aether from every spell cast and every death on rime | Gold for every kill; weaker mines and tax |
+| **Army** | Few, armoured | Many, cheap, self-healing | Quick, hidden in trees | Very few, very tough, never self-heal | Slow, chill on hit, regenerate on rime | Fast, fragile, rank up with kills |
+| **Magic** | Learned (magi) | Given (blood, the dead) | Grown (roots) | Engineered (wards, siphons) | Taken (warmth, the open sky) | Bought (gold for healing, writs) |
+| **Champion** | Lion Knight | Old Tusk | Green Warden | Councillor Ashlar | Hild Who Gave the Sun | Captain Nell Fourteen-Shares |
+| **Signature** | Wardstone, Herald | Storm Totem, Borrowed Dead | Briar Ward, Woken Oak | Cistern Golem, Ley Lance | Wearer, Rime Spire | Outrider, Lairbreaker |
+| **Weak to** | Night raids | Daylight, Wardstones | Detection, open ground | Cutting the grid | Ley storms | A real fight at a bad time |
+
+## Ultimates and homages at a glance
+
+Each ultimate borrows the signature trick of a different classic RTS, and has a counter you can see coming. Details are in each people's file.
+
+| People | Ultimate (borrowed from) | Homage (borrowed from) |
+|---|---|---|
+| Lionguard | Colossus of Saint Oswy (Supreme Commander); the Lion Knight (Red Alert) | Chapel Friar (Age of Empires monk) |
+| Tuskborn | Great Tusker (Command & Conquer Mammoth Tank) | The Rout (Total War morale) |
+| Thornwild | Old Rowan Walks (StarCraft II Mothership) | Eat a Tree (Warcraft III ancients) |
+| Wellwrought | Councillor Ashlar, the Commander (Total Annihilation) | The Drawer (Command & Conquer harvester) |
+| Rimebound | The Mouth's Hand (Age of Mythology) | The Speaker's Slap (Dungeon Keeper) |
+| Free Companies | Captain Nell (Warcraft III hero); the Second Bridge Company (Company of Heroes) | Squads (Dawn of War, Kohan) |
+
+**The hard rule on homages:** parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice ([lore/STYLE.md](../lore/STYLE.md)). The "borrowed from" columns are for us, never for the UI.
+
+## How a people is built
+
+The Thornwild pattern:
+- shared unit and building keys, with overrides in `FACTION_UNITS`/`FACTION_BUILDINGS` (`src/core/defs.ts`);
+- new keys only for what's truly new;
+- the people's mechanics in one module (`src/core/<People>.ts`), with surgical hooks in `Game.ts`, `Unit.ts` and `Building.ts`;
+- an AI plan file beside `src/ai/WildAI.ts`;
+- its own sprite files.
+
+The rules that matter most:
+- **Per-side vision:** anything that hides or reveals goes through the sim's per-side vision, never view-only code.
+- **Determinism:** add a determinism case for each new rule. Draw `srand()` only in sim code, never on a frame path.
+- **Balance:** 24-game balance runs (`tools/balance.mjs`) against every other people.
+
+**Shared pieces** land once, in small shared helpers rather than a faction module. The session that first needs one writes it and notes its home here:
+- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in);
+- a fire tag on damage (the Great Tusker, Old Rowan);
+- items on a unit (Nell).
+
+**Build order:**
+1. Plumbing: the three new ids in every `Record<Faction, …>` table, the menu, and the shared AI as fallback.
+2. The Free Companies, the Wellwrought and the Rimebound, each by its own builder.
+3. The Lionguard and the Tuskborn in four stages, by the asymmetry session:
+   1. rosters and stats, Sun's Watch, Lanterns, Nightsight, blood given back;
+   2. Wardstone, Storm Totem, walls and Palisades;
+   3. the Lion Knight, the Old Tusk, the Colossus and the Great Tusker;
+   4. necromancy and the Herald.
+4. Then Old Rowan.
+
+## Template for a people's file
+
+```
+# The <People> (`id`)
+Owner, status.
+> One line.
+Play style.
+
+## Inspiration
+- World lore (links into docs/lore/, and the He Who Fights with Monsters-inspired ideas it uses)
+- RTS games it borrows from
+- Touchstones (historical, mythic, literary)
+
+## Lore fit (where it sits in WORLD.md's history, what it wants, who it hates)
+## Core mechanics (economy; night, magic and map twists)
+## Roster (with roles); buildings and defences
+## Champion; ultimates; homages
+## Counters and weaknesses
+## AI plan
+## Look and sound (palette, silhouettes, voice)
+## Open questions
+```

@@ -8,7 +8,7 @@ import type { Game } from './Game';
 import { NEUTRAL, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { LIGHT_N } from '../render/Renderer';
-import { GLOW, type BuildingLight } from '../pixel/lighting';
+import { GLOW, SHADE, type BuildingLight } from '../pixel/lighting';
 import { srand } from './rng';
 import { dhypot } from './dmath';
 
@@ -104,6 +104,7 @@ export class Weather {
     // windows light up through dusk, ahead of the dark
     const n = 1 - this.light;
     GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);
+    SHADE.value = 1 - n * 0.65;
     if (this.light < 1 && (this.lightT -= dt) <= 0) {
       this.lightT = 0.5;
       this.paintLights();

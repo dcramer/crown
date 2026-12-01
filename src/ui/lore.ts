@@ -61,7 +61,7 @@ interface NamesData {
   places: { place: string; name: string; flavour: string }[];
 }
 
-const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, well: {}, any: {} });
+const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, well: {}, rime: {}, coin: {}, any: {} });
 
 function parseNames(md: string): NamesData {
   const out: NamesData = { unit: empty(), building: empty(), research: {}, places: [] };
@@ -212,11 +212,12 @@ export function worldSections(): LoreSection[] {
   return out;
 }
 
-const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD, well: '' };
+// the newer peoples have no lore file yet: their page is empty until one lands
+const PEOPLE: Partial<Record<Faction, string>> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD };
 
 /** A people's file as one page: its motto, then who they are, what they believe and want, and their notables. */
 export function peopleLore(f: Faction): { motto: string; html: string } {
-  const md = PEOPLE[f];
+  const md = PEOPLE[f] ?? '';
   const motto = /^>\s*(.*(?:\n>.*)*)/m.exec(md)?.[1].replace(/\n>\s*/g, ' ') ?? '';
   const keep = /who they are|believe|want from|wage war|heroes|secret/i;
   const html = sections(md, 2)
