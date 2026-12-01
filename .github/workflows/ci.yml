@@ -78,11 +78,15 @@ jobs:
           key: playwright-engines-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Chromium, Firefox and WebKit
-        run: npx playwright-core install --with-deps chromium firefox webkit
+        run: |
+          npx playwright-core install --with-deps chromium firefox webkit
+          sudo apt-get install -y xvfb
 
       - name: Determinism across Chromium, Firefox and WebKit
         run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4173/ && break; sleep 1; done
-          # 6 minutes per run (12 for AI vs AI): shorter runs end before the armies meet
-          node tools/determinism.mjs --minutes 6 --engines chromium,firefox,webkit --url http://localhost:4173
+          # 6 minutes per run (12 for AI vs AI): shorter runs end before the armies meet.
+          # xvfb-run: headless Firefox has no WebGL on a GPU-less runner without a display (Mesa's
+          # llvmpipe needs one); Chromium uses SwiftShader and WebKit its own, so they don't care.
+          xvfb-run -a node tools/determinism.mjs --minutes 6 --engines chromium,firefox,webkit --url http://localhost:4173
