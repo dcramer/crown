@@ -51,7 +51,16 @@ async function runIn(engine) {
     if (s && s !== last) console.log(`  ${engine}: ${s}`);
     last = s ?? '';
   }, 2000);
-  await page.waitForFunction(() => window.determinismResult, null, { timeout: 0, polling: 1000 });
+  // a page error (say, no WebGL in this engine) fails the run at once instead of waiting forever
+  const broken = new Promise((_, rej) => page.on('pageerror', (e) => rej(new Error(`${engine}: ${e.message}`))));
+  try {
+    await Promise.race([page.waitForFunction(() => window.determinismResult, null, { timeout: 0, polling: 1000 }), broken]);
+  } catch (e) {
+    clearInterval(timer);
+    await browser.close();
+    console.log(`FAIL ${e.message}`);
+    process.exit(1);
+  }
   clearInterval(timer);
   const out = await page.evaluate(() => ({ r: window.determinismResult, hashes: window.determinismHashes }));
   await browser.close();
