@@ -346,6 +346,45 @@ Frame brightness 58.4 to 57.8 (the pines are darker; the ground is unchanged).
 **Left, needs a decision:** the Wellwrought hall and barracks are recoloured Lionguard silhouettes.
 A layout of their own is a design call for the coordinator.
 
+## Batch 6: damage, cliffs, the lair, the chest
+
+### 19. The damaged stage (`sprites.ts` `sootTexture`; `damage-*`)
+
+**A clean building on fire:** at a fifth of its health a building kept its whole silhouette, under
+scorch and round burnt holes.
+
+**Fixed.** Heavy damage now breaks it:
+
+- a jagged bite out of the roofline, a quarter of its width and 6–11px deep, with a charred edge
+  and the odd ember;
+- a charred beam across each burnt hole;
+- fallen stone and timber along the foot.
+
+### 20. Cliffs (`PixelTerrain.ts`; `cliff-*`)
+
+1. **A busy face:** a per-pixel dither over the slabs read as crackle, and the black seams were
+   too many.
+2. **An outline:** the plateau's lip was a continuous pale line round the high ground.
+
+**Fixed:**
+
+- The face's slabs have no per-pixel dither and fewer seams.
+- The lip is a step darker and broken by grass hanging over it in 2px clumps. It still marks the
+  high ground.
+
+### 21. The lair, the chest and the relic (`hero/sites.ts`; `lair-crate-*`)
+
+1. **The lair** was a hash-faceted grey cone round a flat black blot, with skulls as 2px blobs.
+   **Fixed:**
+   - a dark heap in the mines' rock;
+   - a mouth that deepens to a dull red glow behind the eyes;
+   - 5×4 skulls, with sockets and teeth, on the stakes;
+   - bones lit on top.
+2. **The chest** was a plain box: weathered timber and a tan square where the gold should be.
+   **Fixed:** iron bands and a lock plate, a domed lid lifted on a line of saturated gold with
+   glints.
+3. **The relic** reads. Left.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded

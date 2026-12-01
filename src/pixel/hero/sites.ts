@@ -8,7 +8,7 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
-import { goldMine, orePile, TIMBER, type Vein } from './neutral';
+import { goldMine, orePile, ORE, rockHeap, TIMBER, type Vein } from './neutral';
 
 const IRON = [0x26282c, 0x44474c, 0x6c7076];
 
@@ -362,14 +362,26 @@ function mineWorks(p: Pix, F: number, S: number, vein: Vein = 'rich') {
 
 /** A treasure chest: iron-bound oak, a glint of gold under the lid. */
 function crate(p: Pix, F: number) {
+  // an iron-bound chest, its domed lid ajar on a glint of gold (in weathered timber with a tan
+  // "gold" square it read as a plain box)
+  const T = TIMBER;
   layer(p, (q) => {
-    q.rect(3, F + 4, 10, 7, (x, y) => (y === F + 4 ? W1 : x === 3 ? W3 : W2));
-    q.rect(3, F + 2, 10, 2, (x) => (x < 8 ? W1 : W2));
-    for (const x of [5, 10]) q.rect(x, F + 2, 1, 9, G3);
-    q.rect(7, F + 6, 2, 2, 0xe8c560);
+    q.rect(3, F + 5, 10, 6, (x, y) => (x === 3 ? T[3] : y === F + 10 ? T[1] : T[2]));
+    // the lid, domed and lit along its crown, lifted a little
+    q.rect(3, F + 1, 10, 3, (x, y) => (y === F + 1 ? T[3] : x > 9 ? T[1] : T[2]));
+    q.rect(4, F, 8, 1, T[3]);
   });
-  p.set(6, F + 3, 0xffe8a0);
-  p.set(11, F + 3, 0xe8c560);
+  // iron bands and a lock plate
+  for (const x of [5, 10]) {
+    p.rect(x, F, 1, 4, IRON[1]);
+    p.rect(x, F + 5, 1, 6, IRON[1]);
+  }
+  p.rect(7, F + 6, 2, 2, IRON[2]);
+  // the gap under the lid, full of gold
+  p.rect(4, F + 4, 8, 1, ORE[1]);
+  p.set(6, F + 4, ORE[3]);
+  p.set(9, F + 4, ORE[4]);
+  p.set(11, F + 4, ORE[2]);
 }
 
 /** A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille. */
@@ -416,77 +428,63 @@ function lair(p: Pix, F: number) {
       }),
     false,
   );
-  // the crag: a jagged outline, faceted, lit from the upper left
-  const pts: [number, number][] = [
-    [3, F + 30],
-    [6, F + 14],
-    [10, F + 10],
-    [12, F + 2],
-    [17, F - 2],
-    [20, F - 8],
-    [24, F - 4],
-    [28, F - 9],
-    [32, F - 2],
-    [36, F + 1],
-    [39, F + 8],
-    [43, F + 12],
-    [46, F + 30],
-  ];
+  // the crag: a dark heap of broken stone in the mines' rock, lit from the upper left
+  rockHeap(
+    p,
+    [
+      [24, F - 2, 12, 9, 61],
+      [14, F + 6, 9, 9, 62],
+      [34, F + 5, 9, 10, 63],
+      [8, F + 20, 7, 10, 64],
+      [40, F + 20, 7, 10, 65],
+    ],
+    -0.22,
+  );
+  // the mouth: a ragged hollow, black at its rim, with a dull red glow deep inside where something
+  // waits (a flat black blot had no depth)
   layer(p, (q) => {
-    q.poly(pts, (x, y) => {
-      // facets: bands by a slanted hash, lighter toward the upper left
-      const f = hash2((x + y) >> 2, (y - x) >> 3, 34);
-      const lit = x < 20 && y < F + 14;
-      if (lit) return f < 0.5 ? G2 : G3;
-      return f < 0.35 ? G3 : f < 0.85 ? G4 : 0x3a3a3e;
+    q.ellipse(24, F + 22, 10, 9, (x, y) => {
+      const t = (y - (F + 13)) / 18,
+        dx = Math.abs(x - 24) / 10;
+      const g = t - dx * 0.5 + (hash2(x, y, 37) - 0.5) * 0.1;
+      return g > 0.7 ? 0x3a1410 : g > 0.55 ? 0x24100c : 0x0e0a08;
     });
-  });
-  // fissures down the rock
-  for (const [x0, y0, x1, y1] of [
-    [20, F - 6, 18, F + 8],
-    [30, F - 6, 33, F + 10],
-    [12, F + 4, 9, F + 16],
-  ])
-    layer(p, (q) => q.line(x0, y0, x1, y1, 0x26262a), false);
-  // the mouth: two overlapping hollows, ragged, black within
-  layer(p, (q) => {
-    q.ellipse(24, F + 22, 9, 8, 0x0a0806);
-    q.ellipse(20, F + 25, 6, 5, 0x0a0806);
-    q.ellipse(29, F + 25, 5, 5, 0x0a0806);
-    q.rect(15, F + 25, 19, 5, 0x0a0806);
+    q.rect(14, F + 26, 21, 5, 0x0e0a08);
   });
   // eyes in the dark
-  p.set(22, F + 20, 0xd03020);
-  p.set(25, F + 20, 0xd03020);
-  // stakes with skulls, and bones before the mouth
-  layer(p, (q) => {
-    for (const [x, y, h] of [
-      [6, F + 34, 12],
-      [41, F + 33, 14],
-      [45, F + 36, 9],
-    ]) {
+  for (const [x, y] of [[21, F + 21], [24, F + 21]] as const) {
+    p.set(x, y, 0xd03020);
+    p.set(x + 1, y, 0x8a2018);
+  }
+  // stakes topped with skulls (a 5×4 skull with sockets and teeth reads at 3×; a 2px blob didn't),
+  // and bones before the mouth
+  const BONE = [0x6e665a, 0x9a9280, 0xc4bca4];
+  for (const [x, y, h] of [
+    [6, F + 34, 13],
+    [41, F + 33, 15],
+    [45, F + 37, 10],
+  ] as const) {
+    layer(p, (q) => {
       q.rect(x, y - h, 1, h, W4);
-      q.set(x, y - h - 1, W3);
-      q.ellipse(x, y - h - 2, 2, 2, 0xb8ae96);
-    }
-    // a ribcage and scattered bones
-    for (let i = 0; i < 4; i++) q.rect(14 + i * 2, F + 35, 1, 3, 0xb8ae96);
-    q.rect(13, F + 34, 9, 1, 0xb8ae96);
+      q.rect(x - 2, y - h - 4, 5, 3, BONE[2]);
+      q.rect(x - 1, y - h - 1, 3, 1, BONE[1]);
+      q.set(x + 2, y - h - 3, BONE[1]);
+    });
+    p.set(x - 1, y - h - 3, INK);
+    p.set(x + 1, y - h - 3, INK);
+    p.set(x, y - h - 1, INK);
+  }
+  layer(p, (q) => {
+    // a ribcage and scattered bones, lit on top
+    q.rect(13, F + 34, 9, 1, BONE[2]);
+    for (let i = 0; i < 4; i++) q.rect(14 + i * 2, F + 35, 1, 3, BONE[1]);
     for (const [x, y] of [
       [30, F + 37],
       [36, F + 35],
       [9, F + 38],
     ])
-      q.rect(x, y, 4, 1, 0xb8ae96);
+      q.rect(x, y, 4, 1, BONE[2]);
   });
-  for (const [x, y] of [
-    [6, F + 20],
-    [41, F + 17],
-    [45, F + 25],
-  ]) {
-    p.set(x - 1, y, INK);
-    p.set(x + 1, y, INK);
-  }
 }
 
 /**
