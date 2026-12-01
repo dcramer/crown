@@ -30,7 +30,8 @@
  * keep it cheap on CI, so the gate judges on points (`--points`): a game still going at 30 minutes counts for
  * the side a third ahead on worth, and for nobody when it's closer. It fails on a pairing past the line with 95% confidence, a map-fairness
  * FAIL not accepted in tools/balance-baseline.json, or an idle regression against the baseline's idle report.
- * `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers);
+ * `--rotate n` plays only the n-th map's pairings (CI passes its run number, so successive runs cover every map;
+ * the map check still covers them all). `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers);
  * `--maps-baseline` rewrites only the accepted map flags, from the map check alone (seconds).
  */
 import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
@@ -111,7 +112,10 @@ function setups() {
     return { id: s, map, kind: 'pair', seats: alliances.length, alliances, name: info.name };
   });
 }
-const SETUPS = setups();
+// --rotate n (CI): play only the n-th map setup (n modulo their count), so a run fits a small runner and
+// successive runs cover every map; the map check still covers every map
+const rotate = flag('--rotate', null);
+const SETUPS = rotate === null ? setups() : ((all) => [all[Number(rotate) % all.length]])(setups());
 for (const s of SETUPS) {
   const info = sim.MAPS.find((m) => m.id === s.map);
   if (s.seats < info.min || s.seats > info.max) throw new Error(`${info.name} holds ${info.min}–${info.max} players, not ${s.seats} (${s.id})`);
@@ -130,7 +134,7 @@ function specOf(cell, i) {
   return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
 }
 
-const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k, FACTIONS) : pairs);
+const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k + (rotate === null ? 0 : Number(rotate) % setups().length), FACTIONS) : pairs);
 const cells = SETUPS.flatMap((setup, k) => (setup.kind === 'ffa' ? [{ id: setup.id, setup, games: [] }] : pairsFor(setup, k).map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] }))));
 
 const commit = (() => {

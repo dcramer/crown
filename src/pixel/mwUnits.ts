@@ -207,14 +207,15 @@ const ORNITHOPTER_SIDE = [
 // (in pale canvas gores stitched with dark hide seams: all dark hide, over the dirt it read as a standing
 // figure; all pale canvas, it was the Free Companies' balloon)
 // (round: a bag the same width from crown to band read as a barrel, a sausage in the field)
+// (lit from the upper left, its far gores in shadow: flat, it was an icon beside the shaded dolls)
 const BALLOON = [
   // a round hide bag with two great tusks lashed along its flanks (jutting off the band, they read as arms) (no skull painted on the
   // front: at play scale its sockets and jaw were a smiley face in the middle of the horde) (curving up, they read as
   // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '...kkcTccTckk...', '..kcTchcchcTck..', '.kncTchcchcTcnk.', '.kncTchcchcTcnk.', '..knTchcchcTnk..', '...krrrrrrrrk...', '...knchcchcnk...', '....kcThhTck....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.kk.k.....', '....k..nn..k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '...kkcTccTckk...', '..kcTchcchcTck..', '.kncTchcchcTcnk.', '.kncTchcchcTcnk.', '..knTchcchcTnk..', '...krrrrrrrrk...', '...knchcchcnk...', '....kcThhTck....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '...kkcTccTCkk...', '..kwTchcchCTCk..', '.knwTchcchCTCnk.', '.kncTchcchCTCnk.', '..knTchcchCTnk..', '...krrrrrrrrk...', '...knchcchCnk...', '....kcThhTCk....', '.....kcTTck.....', '......kcck......', '.....k.yy.k.....', '.....k.nn.k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -234,14 +235,16 @@ const OWL = [
   ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kTTkbbTTTTbbkTTk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
 
-// the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
+// the Watcher Owl in profile (facing right), one head-on face for all eight
 // facings read as an emoji
 // (talons tucked up in flight: legs hanging read as a bird perched in mid-air)
+// a big wing beating over the body, a round head with a pale facial disc, an amber eye and a hooked
+// beak, talons tucked (with no wing showing in profile it was a squirrel on the diagonals)
 const OWL_SIDE = [
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBTTBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
-  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBTTBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
-  // wings swept down and back: the third pose of the beat (in profile it twitched one frame of four)
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBTTBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
+  ['................', '................', '.kkk............', 'kBBBkk....kkkk..', 'kBbbBBk..kbbbbk.', '.kBbbbBkkbwwybk.', '..kBTTbBkbwwbbkn', '...kBbbbbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbkbTTbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
+  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', '........kbwwbbkn', '...kkkkkbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbBBTTBBbwk....', '.kkBbbbbBkk.....', '...kBbbBk.gk....', '....kBBk........', '.....kk.........', '................'],
+  // the wing level and swept back: the third pose of the beat
+  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', 'kkkk....kbwwbbkn', 'kBBBkkkkbbbbbk..', '..kBTTBbbbwwbk..', '.kbBBBbbbwwwk...', 'kbbkbbbbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)
@@ -584,6 +587,36 @@ function massed(m: MWFrames): MWFrames {
   return { ...m, frames: m.frames.map((r) => r.map((p) => close(close(close(p))))) };
 }
 
+/**
+ * Lit from the open sky: the top edge of a flyer (the first colour under its outline) lifted toward pale, so
+ * a dark drake keeps an edge over the dark pines (without it the drakes were brown smears over the woods).
+ * The fallen lie on the ground and keep their colour.
+ */
+function skylit(m: MWFrames): MWFrames {
+  let at = 0,
+    die = 1e9;
+  for (const st of m.sets) {
+    if (st.action === 'die') die = at;
+    at += st.n;
+  }
+  const ink = (v: number) => (v & 0xffffff) === 0x171717;
+  const lit = (p: Pix) => {
+    const q = p.clone();
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) {
+        const v = p.px[y * p.w + x];
+        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0) continue;
+        const up = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
+        const up2 = y > 1 ? p.px[(y - 2) * p.w + x] : 0;
+        if (up && !(ink(up) && !up2)) continue;
+        const mix = (c: number, l: number) => Math.round(c + (l - c) * 0.55);
+        q.px[y * p.w + x] = 0x1000000 | (mix((v >> 16) & 255, 0xd8) << 16) | (mix((v >> 8) & 255, 0xd0) << 8) | mix(v & 255, 0xbc);
+      }
+    return q;
+  };
+  return { ...m, frames: m.frames.map((r) => r.map((p, i) => (i >= die ? p : lit(p)))) };
+}
+
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
 function grow(m: MWFrames): MWFrames {
   const up = (p: Pix) => {
@@ -644,7 +677,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(massed(flyerFrames(f, team)), team);
+  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team);
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k));
   if (k === 'scout') {
