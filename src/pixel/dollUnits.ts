@@ -121,7 +121,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'down') {
     d.put(arm, handF.x, handF.y, m, 3);
     // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
-    if (weapon) d.put(weapon, handF.x - (s.weapon === bow && swing < 0 ? 2 : 0), handF.y, m, 3);
+    // (the windup is raised over the helm, so it goes on after the head, below; under it, a broad
+    // brute's axe vanished and his swing read as a flinch)
+    if (weapon && swing !== 1) d.put(weapon, handF.x - (s.weapon === bow && swing < 0 ? 2 : 0), handF.y, m, 3);
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
@@ -135,6 +137,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
   d.put(headP, cx, neck, m, 5);
+  if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
