@@ -60,7 +60,7 @@ The rules that matter most:
 - **Balance:** 24-game balance runs (`tools/balance.mjs`) against every other people.
 
 **Shared pieces** land once, in small shared helpers rather than a faction module. The session that first needs one writes it and notes its home here:
-- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in);
+- a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in): `announceToAll` in `src/core/announce.ts` (every side told, the place pinged on every minimap; it changes nothing in the sim);
 - a fire tag on damage (the Great Tusker, Old Rowan);
 - items on a unit (Nell).
 

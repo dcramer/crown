@@ -128,6 +128,8 @@ Designed in `docs/factions/` (one file per people); names here are the source fo
 
 Spells: Wellwrought **Ward**, **Siphon**, **Undertow**, champion **Call the Storm**; Rimebound **Steal Warmth**, **Whiteout**, **Open the Sky**, champion **Long Winter**; Free Companies **Appraise**, **Pay the Wounded**, **Writ of Seizure**, champion **Double Pay**.
 
+Rimebound research (built): Rimed Edges / Black Ice Edges (melee), Hoarfrost Hides / Glacier Plate (armour), Ice-Tipped Arrows / Shard Arrows (ranged), **Stair Watchers** (the ranger research; Rime Archers become Stair Watchers), Deeper Maws / Hungering Maws (siege), Whiteout and Open the Sky (spells). Their ultimate is **the Mouth's Hand**, fed by **the Thinning** (their favour); the homage command is **the Slap**.
+
 ### The wilds
 
 | Key | Current | New | Flavour |
