@@ -533,9 +533,12 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   // shoulders (their banners go on after the arms, or the arms hid them)
   for (const sd of side ? [-1] : [-1, 1]) g.rect(sd < 0 ? cx - hw - 4 : cx + hw, 12 + bob, 4, 4, 's');
   // arms and fists: hanging at rest; one heaved up over the belfry, then slammed down in front
+  // (knuckle grooves and a dark wrist joint: a plain block at the end of the arm merged into the leg piers)
   const fist = (x: number, y: number) => {
     g.rect(x - 2, y - 2, 5, 5, 's');
+    g.rect(x - 2, y - 3, 5, 1, 'k');
     g.rect(x - 2, y + 2, 5, 1, 'S');
+    for (const kx of [x - 1, x + 1]) g.rect(kx, y - 1, 1, 3, 'S');
   };
   const armX = side ? cx + hw : cx + hw + 3;
   const restY = 27 + bob;
