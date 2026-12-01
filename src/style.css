@@ -511,7 +511,7 @@ canvas.cur-build {
 .who {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   min-width: 0;
   max-width: 560px;
   max-height: 100%;
@@ -540,8 +540,9 @@ canvas.cur-build {
 }
 .blurb {
   color: #cdbd98;
-  /* at most two lines: the panel is one fixed height */
-  max-height: 46px;
+  /* at most two whole lines (descenders included): the panel is one fixed height */
+  line-height: 20px;
+  max-height: 42px;
   overflow: hidden;
 }
 .sel-side {
@@ -2161,4 +2162,18 @@ canvas.cur-build {
 }
 .net-banner.hidden {
   display: none;
+}
+
+/* ==== tips under dialogs ===================================================== */
+/* a docked tip steps aside while any other dialog (victory, menu, help) is open */
+body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
+  display: none;
+}
+
+/* ==== tall dialogs ============================================================ */
+/* the field manual is longer than a short screen: it scrolls inside its frame instead of running off it */
+.modal .panel {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  scrollbar-color: var(--gold-lo) transparent;
 }

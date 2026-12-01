@@ -92,12 +92,13 @@ function canopy(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: nu
     for (let i = 0; i < n; i++) {
       const a = hash2(i, seed, 3) * Math.PI * 2,
         r = Math.sqrt(hash2(i, seed, 4));
-      const x = cx + Math.cos(a) * r * (rx - 3),
-        y = cy + Math.sin(a) * r * (ry - 3);
       const s = 3 + hash2(i, seed, 5) * 3;
+      // every clump stays inside the canvas: one past the edge was cut into a ruler-straight side
+      const x = Math.max(1 + s, Math.min(q.w - 2 - s, cx + Math.cos(a) * r * (rx - 3))),
+        y = Math.max(1 + s, Math.min(q.h - 2 - s, cy + Math.sin(a) * r * (ry - 3)));
       q.ellipse(Math.round(x), Math.round(y), s, s * 0.8, ramp[2]);
     }
-    q.ellipse(cx, cy, rx - 2, ry - 2, ramp[2]);
+    q.ellipse(cx, cy, Math.min(rx - 2, cx - 1, q.w - 2 - cx), Math.min(ry - 2, cy - 1), ramp[2]);
     // clusters: each lump lit on its upper-left, a dark underside
     const mask = q.clone();
     for (let y = 0; y < q.h; y++)
@@ -275,7 +276,7 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
 // Production and tech
 
 /** Bilberries (red ones would trip the team swap). */
-const BERRY = [0x4a3e66, 0x7a6a9a];
+const BERRY = [0x5a3a58, 0x8a5a7c];
 /** Low growth (bushes, turf) a step lighter than tree crowns: at the leaf ramp they read as black blobs on the meadow. */
 const LOW = [0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a, 0x7e9058];
 
@@ -515,6 +516,7 @@ function thornwright(p: Pix, F: number, S: number) {
 
 function paddock(p: Pix, F: number, S: number) {
   mat(p, F, S, 91);
+  trunk(p, S - 10, F + 6, F - 2, 4, 92);
   canopy(p, S - 10, F - 6, 12, 10, 93);
   const cx = S / 2,
     cy = F + S / 2 + 2,
@@ -647,6 +649,7 @@ function drakeHollow(p: Pix, F: number, S: number) {
     q.ellipse(S / 2, F + S - 9, 5, 7, INK);
     for (let y = F + S - 6; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
   }, false);
+  trunk(p, 7, F + 14, F + 4, 3, 114);
   canopy(p, 6, F + 2, 7, 6, 115);
   ribbon(p, S / 2 + 10, F + 2, 7);
 }

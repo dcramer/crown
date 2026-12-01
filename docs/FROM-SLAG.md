@@ -111,9 +111,10 @@ are listed here so nobody builds them twice.
 
 | Slag | Where | Crown | Status |
 |---|---|---|---|
-| A router with real URLs per screen (`/`, `/codex`, `/about`, `/lobbies`), History API plus a memory history for packaged builds; debug query params ride along | `src/router.ts`, `src/routes.ts` | Crown switches screens by `location.search` (`?play=1…`) and reloads. A hash deep link (`#codex/…`, `#about`) covers the new dialogs. A real router is only worth it once there are lobbies. | done (hash links); later (router) |
+| A router with real URLs per screen (`/`, `/codex`, `/about`, `/lobbies`), History API plus a memory history for packaged builds; debug query params ride along | `src/router.ts`, `src/routes.ts` | Crown swaps screens in place with `show()` in `src/main.ts` (title, room, battle), no reloads. Each mount returns an unmount, and `game.dispose()` stops the loop, closes the audio and drops every listener. The query string still names the screen (`?play=…`, `?room=…`) for refreshes, shared links and the test tools, and hash links (`#codex/…`, `#about`) cover the dialogs. Slag's History router is more than Crown needs. | done (switcher, hash links); skip (router) |
 | 404 and error screens: one line and MAIN MENU; the error screen does a hard reload since the app is in a bad state | `src/ui/screens/plain.ts`, `app/global-error.tsx` | Crown has none: a throw during generation leaves the loading card up forever. A shell dialog with "Reload" and the build info would cover it. | later |
 | Console-style menu navigation: arrows, Enter, Esc and gamepads (stick or d-pad, Ⓐ, Ⓑ), with button prompts that switch to pad glyphs when a pad is plugged in | `src/ui/settings-nav.ts`, `src/ui/prompts.ts`, `src/ui/glyphs.ts`, `src/ui/input-mode.ts` | Crown is mouse and keyboard. The codex and About take keys. Gamepad support doesn't fit an RTS. | done (keys); skip (pads) |
+| A dialog stack that owns the keyboard: Esc backs out one layer, nothing leaks to the game behind | slag's menus each own their keys | `src/ui/layer.ts`: every modal is a layer, and the game's key handlers stand down while one is open. In a game, Esc backs out a mode, a submenu, the war table, the selection, then opens the menu. | done |
 | A server-rendered first paint for screens | `app/*/page.tsx` | Crown is a static Vite site. | skip |
 
 ### Settings

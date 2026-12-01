@@ -5,6 +5,7 @@
 import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
+import { TEAM_RAMPS } from './palette';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
 import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
@@ -375,10 +376,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   return outlined(out, team);
 }
 
-/** Swap the black silhouette outline for a dark team tint, so armies separate in a melee. */
+/**
+ * Swap the black silhouette outline for the team's colour, so armies separate in a melee: the ramp's
+ * middle step (a near-black navy or maroon vanished under the grade, leaving a dark smear).
+ */
 function teamOutline(p: Pix, team: number): Pix {
   if (team === NEUTRAL) return p;
-  const ink = team === 0 ? 0x0e2350 : 0x4a0c0c;
+  const ink = TEAM_RAMPS[team % TEAM_RAMPS.length][2];
   const q = p.clone();
   for (let y = 0; y < q.h; y++)
     for (let x = 0; x < q.w; x++) {

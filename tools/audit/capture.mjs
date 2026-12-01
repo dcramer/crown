@@ -56,7 +56,7 @@ const galleries = [
   ['units-idle-3x', '/?gallery=pixel&f=both&u=all&all8&scale=3'],
   ['units-idle-1x', '/?gallery=pixel&f=both&u=all&all8&scale=1'],
   ['buildings', '/?gallery=pixel&f=both&b=all&stages&scale=2'],
-  // units, trees (old pack tree, new trees.ts stamps, a wood), props and buildings on one ground line at 1×/2×/3×
+  // units, trees (trees.ts stamps, a wood), props and buildings on one ground line at 1×/2×/3×
   ['proportions', '/?gallery=pixel&proportions'],
 ];
 for (const [name, path] of galleries) {

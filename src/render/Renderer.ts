@@ -59,7 +59,7 @@ export class GameRenderer {
   rtW = 1;
   rtH = 1;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -174,7 +174,7 @@ export class GameRenderer {
     });
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMat);
     this.blitScene.add(q);
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => this.resize(), { signal });
     this.resize();
   }
 

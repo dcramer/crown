@@ -50,12 +50,6 @@ export class PixelTerrain {
   private noiseA = new Float32Array(NG * NG);
   private noiseB = new Float32Array(NG * NG);
   private wear = new Float32Array(N * N);
-  private leafy: Stamp[] = [];
-  private pines: Stamp[] = [];
-  private leafyCrown: Stamp[] = [];
-  private leafyFam: Stamp[][] = [];
-  private leafyCrownFam: Stamp[][] = [];
-  private pinesCrown: Stamp[] = [];
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
@@ -128,88 +122,6 @@ export class PixelTerrain {
       this.noiseA[i] = vnoise(x / 5, y / 5, 11) * 0.6 + vnoise(x / 2, y / 2, 12) * 0.4;
       this.noiseB[i] = vnoise(x / 18, y / 18, 21) * 0.65 + vnoise(x / 7, y / 7, 22) * 0.35;
     }
-    // the pack's trees, with the mint highlights pulled into the palette's greens,
-    // plus darker crowns so a wood reads as a mass rather than a pattern
-    const fix = (p: Pix) => {
-      const q = p.clone();
-      for (let i = 0; i < q.px.length; i++) {
-        const v = q.px[i];
-        if (!v) continue;
-        const r = (v >> 16) & 255,
-          g = (v >> 8) & 255,
-          b = v & 255;
-        // mint highlights become a warm leaf-green; bright trunks become deep bark
-        if (g > r && b > r * 1.25 && b > 100) q.px[i] = 0x1000000 | (b > 170 ? 0x74b048 : 0x4e8a46);
-        else if (r > g && g > b && r > 120) q.px[i] = 0x1000000 | (Math.round(r * 0.6) << 16) | (Math.round(g * 0.55) << 8) | Math.round(b * 0.55);
-      }
-      return q;
-    };
-    // crown-only variant for trees inside a wood: no trunk, so the canopy reads as one mass
-    const crown = (p: Pix) => {
-      const q = p.clone();
-      // ink, including the darker ink of tinted variants (neutral grey, very dark)
-      const isInk = (v: number) => {
-        const r = (v >> 16) & 255,
-          g = (v >> 8) & 255,
-          b = v & 255;
-        return r === g && g === b && r < 40;
-      };
-      for (let i = 0; i < q.px.length; i++) {
-        const v = q.px[i];
-        if (!v || isInk(v)) continue;
-        const r = (v >> 16) & 255,
-          g = (v >> 8) & 255;
-        if (r >= g) q.px[i] = 0;
-      }
-      // drop ink left floating once the trunk is gone
-      for (let y = 0; y < q.h; y++)
-        for (let x = 0; x < q.w; x++) {
-          const v = q.px[y * q.w + x];
-          if (!v || !isInk(v)) continue;
-          let solid = false;
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const xx = x + dx,
-              yy = y + dy;
-            const u = xx < 0 || yy < 0 || xx >= q.w || yy >= q.h ? 0 : q.px[yy * q.w + xx];
-            if (u && !isInk(u)) solid = true;
-          }
-          if (!solid) q.px[y * q.w + x] = 0;
-        }
-      return q;
-    };
-    const base = [1, 3, 2].map((c) => fix(cell('trees', c, 0)));
-    const leafy = [...base, ...base.map((p) => tint(p, 0.82)), tint(base[1], 0.7)];
-    // pines: the pack's minty needles recoloured to a deep conifer green, darker than the groves
-    const PINE: Record<number, number> = { 0xb1e898: 0x8cbc5c, 0x7fe19b: 0x4f9046, 0x69ca97: 0x346a36 };
-    const pine0 = cell('pines', 1, 0).clone();
-    for (let i = 0; i < pine0.px.length; i++) {
-      const t = PINE[pine0.px[i] & 0xffffff];
-      if (pine0.px[i] && t !== undefined) pine0.px[i] = 0x1000000 | t;
-    }
-    const pines = [fix(pine0), tint(fix(pine0), 0.8)];
-    this.leafy = leafy.map(stampOf);
-    this.pines = pines.map(stampOf);
-    this.leafyCrown = leafy.map((p) => stampOf(crown(p)));
-    // colour families so neighbouring groves differ: a deeper wood and a cool blue-green one
-    const shift = (src: Pix, dr: number, dg: number, db: number) => {
-      const q = src.clone();
-      for (let i = 0; i < q.px.length; i++) {
-        const v = q.px[i];
-        if (!v) continue;
-        const r = (v >> 16) & 255,
-          g = (v >> 8) & 255,
-          b = v & 255;
-        if (!(g > r && g > b) || g < 40) continue; // leaves only: keep ink and trunks
-        const cl = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-        q.px[i] = 0x1000000 | (cl(r + dr) << 16) | (cl(g + dg) << 8) | cl(b + db);
-      }
-      return q;
-    };
-    const warm = leafy.map((p) => tint(p, 0.9)),
-      cool = leafy.map((p) => shift(p, -12, -8, 14));
-    this.leafyFam = [this.leafy, warm.map(stampOf), cool.map(stampOf)];
-    this.leafyCrownFam = [this.leafyCrown, warm.map((p) => stampOf(crown(p))), cool.map((p) => stampOf(crown(p)))];
-    this.pinesCrown = pines.map((p) => stampOf(crown(p)));
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
@@ -865,8 +777,11 @@ export class PixelTerrain {
           else if (inside) st = pine ? C[3] : C[Math.floor(pick * 3)];
           else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
           // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
+          // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet
+          // there, and the unit (drawn over the baked terrain) stood on top of the canopy
+          const northOpen = tz > 0 && !m.trees[(tz - 1) * N + tx];
           const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
-            jy = Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
+            jy = northOpen ? (inside ? 7 : 3) : Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
           // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads
           // as a mass with lit edges, not an egg carton of identical crowns)
           let ring = 0;

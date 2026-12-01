@@ -126,16 +126,31 @@ export class NetSession implements Lockstep {
       links: (peers) => this.onLinks(peers),
       message: (from, data) => this.onMessage(from, data),
     });
-    setInterval(() => this.keepAlive(), 500);
+    this.keepAliveT = setInterval(() => this.keepAlive(), 500);
     // a hidden tab gets no animation frames: a worker's timer keeps the match moving (as slag does)
     try {
       const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' })));
       w.onmessage = () => {
         if (this.game && document.hidden) this.update(0.05);
       };
+      this.worker = w;
     } catch {
       // no workers: a hidden tab stalls the match until it's shown
     }
+  }
+
+  private keepAliveT: ReturnType<typeof setInterval> | undefined;
+  private worker: Worker | null = null;
+
+  /** Leave the room for good (back to the title without a page load): links, timers and the worker go. */
+  close() {
+    clearInterval(this.keepAliveT);
+    this.worker?.terminate();
+    this.worker = null;
+    this.onLobby = () => {};
+    this.onStart = () => {};
+    this.onView = () => {};
+    this.t.close();
   }
 
   private post(m: Msg, to?: string) {
@@ -437,9 +452,5 @@ export class NetSession implements Lockstep {
   /** This machine's state hash at a frame of the last two minutes (tests compare machines with it). */
   hashAt(f: number): number | undefined {
     return this.hashes.get(f);
-  }
-
-  close() {
-    this.t.close();
   }
 }

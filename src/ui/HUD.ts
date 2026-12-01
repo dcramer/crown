@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { confirmDialog, openSettings } from './dialogs';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
+import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side } from '../core/defs';
@@ -147,7 +148,13 @@ export class HUD {
     this.bindKeys();
     // dialogs pause a local game while they're open (./layer.ts)
     setPauseHook((on) => game.setPaused(on));
-    window.addEventListener('resize', () => this.resize());
+    const life = { signal: game.life.signal };
+    window.addEventListener('resize', () => this.resize(), life);
+    // a disposed game takes its HUD with it
+    game.life.signal.addEventListener('abort', () => {
+      setPauseHook(null);
+      this.root.remove();
+    });
     this.resize();
     input.onSelectionChange = () => {
       this.submenu = null;
@@ -630,12 +637,17 @@ export class HUD {
         }
       }
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!this.miniDrag) return;
-      const w = toWorld(e);
-      this.game.rig.lookAt(Math.max(0, Math.min(WORLD, w.x)), Math.max(0, Math.min(WORLD, w.z + 8)));
-    });
-    window.addEventListener('pointerup', () => (this.miniDrag = false));
+    const life = { signal: this.game.life.signal };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!this.miniDrag) return;
+        const w = toWorld(e);
+        this.game.rig.lookAt(Math.max(0, Math.min(WORLD, w.x)), Math.max(0, Math.min(WORLD, w.z + 8)));
+      },
+      life,
+    );
+    window.addEventListener('pointerup', () => (this.miniDrag = false), life);
   }
 
   private drawMinimap() {
@@ -657,8 +669,9 @@ export class HUD {
         ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
         ctx.fillRect(e.tx * TILE * k, e.tz * TILE * k, e.size * TILE * k, e.size * TILE * k);
       } else {
-        ctx.fillStyle = e.team === NEUTRAL ? '#eee' : e.selected ? '#fff' : TEAM_CSS[e.team];
-        const s = e.selected ? 5 : 4;
+        // neutral beasts and critters in a dim bone, smaller: bright white dots read as noise across the map
+        ctx.fillStyle = e.team === NEUTRAL ? '#8a826e' : e.selected ? '#fff' : TEAM_CSS[e.team];
+        const s = e.selected ? 5 : e.team === NEUTRAL ? 3 : 4;
         ctx.fillRect(e.pos.x * k - s / 2, e.pos.z * k - s / 2, s, s);
       }
     }
@@ -823,7 +836,7 @@ export class HUD {
         e.preventDefault();
         this.click(idx);
       }
-    });
+    }, { signal: this.game.life.signal });
   }
 
   private setSpeed(s: number) {
@@ -930,7 +943,7 @@ export class HUD {
             void import('./about').then((m) => m.openAbout());
             break;
           case 'restart':
-            confirmDialog('Restart the battle?', 'Restart', () => location.reload());
+            confirmDialog('Restart the battle?', 'Restart', () => shell.again());
             break;
           case 'surrender':
             confirmDialog('Yield the field? Your side is beaten at once.', 'Surrender', () => {
@@ -940,10 +953,10 @@ export class HUD {
             break;
           case 'quit':
             confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
-              if (!online) return void (location.href = location.pathname);
+              if (!online) return shell.toTitle();
               // give the surrender a moment to reach the host before the link closes
               g.issue({ k: 'surrender' });
-              setTimeout(() => (location.href = location.pathname), 400);
+              setTimeout(() => shell.toTitle(), 400);
             });
             break;
         }
@@ -1014,8 +1027,8 @@ export class HUD {
       el.remove();
       pop();
     });
-    el.querySelector<HTMLButtonElement>('[data-a=again]')!.onclick = () => location.reload();
-    el.querySelector<HTMLButtonElement>('[data-a=menu]')!.onclick = () => (location.href = location.pathname);
+    el.querySelector<HTMLButtonElement>('[data-a=again]')!.onclick = () => shell.again();
+    el.querySelector<HTMLButtonElement>('[data-a=menu]')!.onclick = () => shell.toTitle();
   }
 
   update(dt: number) {

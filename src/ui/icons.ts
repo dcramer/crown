@@ -58,8 +58,8 @@ export function portrait(kind: 'unit' | 'building', key: string, faction: Factio
  * HUD art, drawn at whole-number scales only.
  *
  * - Units use one fixed scale per box, so every unit icon in a row has the same pixel size and true
- *   relative sizes (a knight is bigger than a footman). Units too big for the box are cropped from
- *   the top down (head and shoulders kept); the rest stand on the box's floor.
+ *   relative sizes. A unit too tall for the box at that scale (a mounted knight) drops a whole scale
+ *   until it fits, cropping at most a few pixels off the top; units stand on the box's floor.
  * - Buildings use the largest scale at which the whole building fits, allowing a small crop (about
  *   a sixth on buttons, a quarter in the portrait) so a slightly-too-big building doubles instead
  *   of sitting at 1×. If even 1× is too big, it is shrunk smoothly.
@@ -108,7 +108,8 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction
       bh = y1 - y0 + 1;
     const o = out.getContext('2d')!;
     let s: number;
-    if (kind === 'unit') s = box.unit;
+    // a unit too tall for the box (a rider and his mount) steps down a whole scale rather than lose its legs and horse
+    if (kind === 'unit') for (s = box.unit; s > 1 && bh * s > H * 1.08; s--);
     else {
       // the portrait can lose a little more of a tall building's roof and yard than a button can
       const slack = size === 'xl' ? 1.34 : 1.18;
