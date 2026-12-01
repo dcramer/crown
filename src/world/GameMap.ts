@@ -53,6 +53,9 @@ export class GameMap {
   readonly starts: { tx: number; tz: number }[] = [];
   readonly mines: MineSpot[] = [];
   readonly oil: { tx: number; tz: number }[] = [];
+  /** Neutral villages (3×3) and ley stones (2×2), top-left tiles. */
+  readonly villages: { tx: number; tz: number }[] = [];
+  readonly leys: { tx: number; tz: number }[] = [];
   minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;

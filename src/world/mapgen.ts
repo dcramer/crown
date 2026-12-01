@@ -313,6 +313,57 @@ export function generateVale(map: GameMap, seed: number) {
   // keep roads and their shoulders open
   for (let i = 0; i < N * N; i++) if (road[i]) trees[i] = 0;
 
+  // ---------------------------------------------------------------- villages and ley stones
+  // each is placed on the south-west half near its intended spot (nearest firm, level, dry ground),
+  // then mirrored; its footprint and a margin are cleared on both sides
+  const okSite = (tx: number, tz: number, size: number) => {
+    const lv = level[at(tx, tz)];
+    for (let z = tz - 1; z <= tz + size; z++)
+      for (let x = tx - 1; x <= tx + size; x++) {
+        if (!inB(x, z) || x < 2 || z < 2 || x > M - 2 || z > M - 2) return false;
+        const g = ground[at(x, z)];
+        if ((g !== Ground.Grass && g !== Ground.Dirt) || level[at(x, z)] !== lv) return false;
+        const mx = M - x,
+          mz = M - z;
+        const gm = ground[at(mx, mz)];
+        if ((gm !== Ground.Grass && gm !== Ground.Dirt) || level[at(mx, mz)] !== lv) return false;
+      }
+    // keep clear of mines and starts
+    for (const mm of map.mines) if (Math.abs(mm.tx + 1.5 - (tx + size / 2)) < 6 && Math.abs(mm.tz + 1.5 - (tz + size / 2)) < 6) return false;
+    for (const st of map.starts) if (Math.abs(st.tx + 2 - (tx + size / 2)) < 8 && Math.abs(st.tz + 2 - (tz + size / 2)) < 8) return false;
+    return true;
+  };
+  const place = (want: P, size: number, out: { tx: number; tz: number }[]) => {
+    for (let r = 0; r < 14; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const tx = Math.round(want[0]) + dx,
+            tz = Math.round(want[1]) + dz;
+          if (!okSite(tx, tz, size)) continue;
+          out.push({ tx, tz }, { tx: M - tx - size + 1, tz: M - tz - size + 1 });
+          for (const [qx, qz] of [
+            [tx, tz],
+            [M - tx - size + 1, M - tz - size + 1],
+          ])
+            for (let z = qz - 3; z < qz + size + 3; z++) for (let x = qx - 3; x < qx + size + 3; x++) if (inB(x, z) && x > 0 && z > 0 && x < M && z < M) trees[at(x, z)] = 0;
+          return;
+        }
+  };
+  for (const v of [
+    [86, 232], // home, on the south road
+    [36, 166], // north lane
+    [90, 184], // centre, under the hill
+    [80, 106], // contested, by the north ford
+  ] as P[])
+    place(v, 3, map.villages);
+  for (const l of [
+    [22, 198], // home, on the plateau
+    [50, 124], // north lane
+    [130, 172], // contested, by the central bridge
+  ] as P[])
+    place(l, 2, map.leys);
+
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)
     for (const [x, z] of [

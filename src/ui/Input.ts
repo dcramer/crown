@@ -290,8 +290,9 @@ export class Input {
           continue;
         }
         if (target instanceof Building) {
-          if (u.isWorker && target.key === 'goldmine') {
-            u.command({ type: 'gather', res: 'gold', source: target });
+          // a worker sent to a vein or ley stones raises the works (or well) on it
+          if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
+            u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;
           }
           if (target.team === this.local) {
@@ -317,10 +318,6 @@ export class Input {
           u.command({ type: 'board', transport: target });
           continue;
         }
-      }
-      if (p && u.isWorker && tile >= 0 && g.map.trees[tile]) {
-        u.command({ type: 'gather', res: 'lumber', tile });
-        continue;
       }
     }
     const movers = units.filter((u) => {
@@ -390,8 +387,8 @@ export class Input {
       case 'harvest': {
         const tile = toTile(p.z) * N + toTile(p.x);
         for (const u of units) {
-          if (u.isWorker && target instanceof Building && target.key === 'goldmine') u.command({ type: 'gather', res: 'gold', source: target });
-          else if (u.isWorker) u.command({ type: 'gather', res: 'lumber', tile: g.map.trees[tile] ? tile : undefined });
+          void tile;
+          if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
           else if (u.def.tanker) u.command({ type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined });
         }
         this.ack(units, p, 0xffcc44);
@@ -493,7 +490,7 @@ export class Input {
     const lack = p.lacking(def.cost);
     if (lack) {
       g.sound.play('error');
-      g.notify(this.local, `Not enough ${lack}`, 'warn');
+      g.notify(this.local, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
       return;
     }
     const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));

@@ -176,7 +176,7 @@ function orePile(q: Pix, cx: number, by: number, hw: number, h: number, seed: nu
 
 // ---------------------------------------------------------------------------
 
-function goldMine(p: Pix, F: number, S: number) {
+export function goldMine(p: Pix, F: number, S: number) {
   void S;
   // trodden apron at the mine's mouth
   layer(

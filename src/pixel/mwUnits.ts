@@ -3,6 +3,7 @@
  * left); our 8 headings snap to the nearest, preferring side views on diagonals.
  */
 import type { Faction, UnitKey } from '../core/defs';
+import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { cell, flipX, rot90, sheet, teamed, tint } from './mw';
 import { siegeFrames, type SiegeKind } from './siege';
@@ -223,6 +224,10 @@ function dollFrames(spec: FigureSpec, team: number): MWFrames {
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   if (k === 'critter') return sheepFrames();
+  if (k === 'wagon') {
+    const s = wagonFrames(team);
+    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(p, team))) };
+  }
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) {
     const s = siegeFrames(engine, team);

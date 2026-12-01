@@ -326,7 +326,7 @@ export class Building extends Entity {
       time = d.time;
     }
     const lack = p.lacking(cost);
-    if (lack) return `Not enough ${lack}`;
+    if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
     p.spend(cost);
     this.queue.push({ kind, key, progress: 0, time, cost, started: false });
     return null;

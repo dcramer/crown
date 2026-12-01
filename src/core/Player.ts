@@ -17,8 +17,12 @@ export interface Stats {
 
 export class Player {
   gold = 2000;
-  lumber = 1000;
-  oil = 1000;
+  /** Retired resource (kept so legacy code paths compile); nothing costs lumber any more. */
+  lumber = 0;
+  /** Aether (the `oil` slot): from ley wells. */
+  oil = 100;
+  /** Income over the last second, for the HUD. */
+  income = { gold: 0, oil: 0 };
   researched = new Set<ResearchKey>();
   buildings: Building[] = [];
   units: Unit[] = [];

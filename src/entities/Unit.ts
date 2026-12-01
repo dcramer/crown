@@ -871,7 +871,7 @@ export class Unit extends Entity {
       }
       const lack = p.lacking(def.cost);
       if (lack) {
-        g.notify(this.team as Team, `Not enough ${lack}`, 'warn');
+        g.notify(this.team as Team, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
         return this.idle();
       }
       p.spend(def.cost);

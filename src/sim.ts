@@ -78,8 +78,8 @@ function renderReport(rs: GameResult[], n: number): string {
   const draws = rs.filter((r) => !r.winner).length;
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   const fmt = (x: number) => (x >= 1000 ? Math.round(x).toLocaleString() : x.toFixed(x < 10 ? 1 : 0));
-  const statKeys = ['unitsTrained', 'unitsLost', 'kills', 'buildingsBuilt', 'buildingsLost', 'gold', 'lumber', 'oil'];
-  const statLabel: Record<string, string> = { unitsTrained: 'Units trained', unitsLost: 'Units lost', kills: 'Kills', buildingsBuilt: 'Buildings raised', buildingsLost: 'Buildings lost', gold: 'Gold mined', lumber: 'Lumber', oil: 'Oil' };
+  const statKeys = ['unitsTrained', 'unitsLost', 'kills', 'buildingsBuilt', 'buildingsLost', 'gold', 'oil'];
+  const statLabel: Record<string, string> = { unitsTrained: 'Units trained', unitsLost: 'Units lost', kills: 'Kills', buildingsBuilt: 'Buildings raised', buildingsLost: 'Buildings lost', gold: 'Gold earned', oil: 'Aether drawn' };
   const rows = statKeys.map((k) => `<tr><td>${statLabel[k]}</td>${FACS.map((f) => `<td>${fmt(avg(by(f).map((s) => s.stats[k] ?? 0)))}</td>`).join('')}</tr>`).join('');
   const mix = (f: Faction) => {
     const tot: Record<string, number> = {};
