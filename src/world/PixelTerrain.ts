@@ -12,7 +12,7 @@ import { cell, tint } from '../pixel/mw';
 import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
-import { cragStamps } from '../pixel/crags';
+import { cragStamps, massifStamps } from '../pixel/crags';
 
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
@@ -32,6 +32,8 @@ const SIZE = N * TPX;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256 };
 const NG = SIZE / 2 + 2;
+/** The noise tables' period in pixels. */
+const NL = (NG - 2) * 4;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -354,11 +356,13 @@ export class PixelTerrain {
   private noise(arr: Float32Array, px: number, py: number) {
     // wrap: callers sample at scaled or offset coordinates that run past the table on a big map
     // (an out-of-range read was NaN, and painted whole mountain ranges black)
-    const L = (NG - 2) * 4;
-    const u = (((px % L) + L) % L) / 4,
-      v = (((py % L) + L) % L) / 4;
-    const x = Math.floor(u),
-      y = Math.floor(v);
+    // (the modulo only when out of range: this is the painter's hottest call)
+    if (px < 0 || px >= NL) px = ((px % NL) + NL) % NL;
+    if (py < 0 || py >= NL) py = ((py % NL) + NL) % NL;
+    const u = px * 0.25,
+      v = py * 0.25;
+    const x = u | 0,
+      y = v | 0;
     const fx = u - x,
       fy = v - y;
     const i = y * NG + x;
@@ -868,10 +872,10 @@ export class PixelTerrain {
   private props(R: Rect) {
     const m = this.map;
     const tz0 = Math.max(0, Math.floor(R.y0 / TPX) - 1),
-      // trees stand up to two tiles tall, so rows below the rect can reach into it
-      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 3);
-    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 2),
-      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 2);
+      // trees stand up to two tiles tall and a massif five, so rows below the rect can reach into it
+      tz1 = Math.min(N - 1, Math.ceil(R.y1 / TPX) + 6);
+    const tx0 = Math.max(0, Math.floor(R.x0 / TPX) - 3),
+      tx1 = Math.min(N - 1, Math.ceil(R.x1 / TPX) + 3);
     // forest on a half-tile lattice so canopies knit into a solid wood
     for (let sz = tz0 * 2; sz <= tz1 * 2 + 1; sz++)
       for (let sx = tx0 * 2; sx <= tx1 * 2 + 1; sx++) {
@@ -922,6 +926,12 @@ export class PixelTerrain {
           // a massif: one crag per tile, rows offset by half a tile and jittered, snow-capped deep in
           // one peak per 2×2 tiles (staggered by row pair); a lone low crag fills some odd tiles
           if ((sx & 1) || (sz & 1)) continue;
+          // the heart of a range: a great massif on every third tile of staggered rows
+          if (this.rockDist[i] > 3.5 && tz % 3 === 0 && (tx + (tz % 6 ? 1 : 0)) % 3 === 0 && hash2(tx, tz, 87) < 0.85) {
+            const MS = massifStamps();
+            this.stamp(MS[Math.floor(hash2(tx, tz, 88) * MS.length)], tx * TPX + 8 + Math.floor((hash2(tx, tz, 89) - 0.5) * 12), tz * TPX + 14 + Math.floor(hash2(tx, tz, 90) * 6), R, hash2(tx, tz, 91) < 0.5, true);
+            continue;
+          }
           const big = (tx & 1) === ((tz >> 1) & 1) && (tz & 1) === 0;
           if (!big && hash2(tx, tz, 86) > 0.18) continue;
           const C = cragStamps();
