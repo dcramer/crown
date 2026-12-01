@@ -36,9 +36,9 @@ function rows(p: Pix, ox: number, art: string[], pal: Record<string, number>) {
 
 // crows seen from above: wings up, level, down (7×4)
 const CROW = [
-  ['b.....b', '.b...b.', '..wHw..', '...t...'],
-  ['.......', 'bbwHwbb', '..www..', '...t...'],
-  ['...H...', '.bwwwb.', 'b..t..b', '.......'],
+  ['b.....b', '.g...g.', '..wHw..', '...t...'],
+  ['.......', 'bggHggb', '..www..', '...t...'],
+  ['...H...', '.gwwwg.', 'b..t..b', '.......'],
 ];
 // a rabbit side-on, sitting and mid-hop (6×5), and a crow on the ground, standing and pecking (6×4)
 const RABBIT = [
@@ -50,7 +50,8 @@ const GCROW = [
   ['......', '..ww..', 'bwwwHH', '.t.t.k'],
 ];
 const PAL = {
-  b: 0x1c1916, // wing
+  b: 0x1a1a1e, // wing tip
+  g: 0x3a3a44, // wing, catching the light
   w: 0x2a2521, // body
   H: 0x3a332c, // head / lit back
   t: 0x141210, // tail
@@ -76,7 +77,8 @@ function strip(frames: string[][], w: number, h: number, ink = false) {
         const c = PAL[f[y][x] as keyof typeof PAL];
         if (c !== undefined) q.set(m + x, m + y, c);
       }
-    if (ink) q.outline(0x15110d);
+    // a warm dark edge, not black: a black-lined critter read as a stain on the grass
+    if (ink) q.outline(0x2e251c);
     p.blit(q, i * cw, 0);
   });
   return makeTexture(p.toCanvas());
@@ -114,7 +116,7 @@ function place(s: Sprite, x: number, y: number, z: number) {
 const FLOCK = 6;
 const LEAVES = 20;
 const CRITTERS = 3;
-const LEAF_TINT = [0x8a8444, 0xa88034, 0x94502c, 0x7a6e40, 0x9a9050];
+const LEAF_TINT = [0xa09a50, 0xc09040, 0xaa5a30, 0x908048, 0xb0a458];
 
 export class Ambience {
   private birds: Sprite[] = [];
@@ -161,8 +163,9 @@ export class Ambience {
     private camera: THREE.Camera,
   ) {
     const crow = strip(CROW, 7, 4);
-    const sp = new Pix(4, 2);
-    for (const [x, y] of [[1, 0], [0, 1], [2, 1], [3, 0]]) sp.set(x, y, 0x0c0a08);
+    // a soft 5×2 dithered oval, not a stroke (a dash read as a stone fleck)
+    const sp = new Pix(5, 2);
+    for (const [x, y] of [[1, 0], [3, 0], [0, 1], [2, 1], [4, 1]]) sp.set(x, y, 0x0c0a08);
     const shadow = makeTexture(sp.toCanvas());
     const lp = new Pix(6, 2);
     // a leaf flat (diagonal, lit and dark halves) and edge-on: tinted per leaf through the material
@@ -173,8 +176,8 @@ export class Ambience {
     const gcrow = strip(GCROW, 6, 4);
     for (let i = 0; i < FLOCK; i++) {
       this.birds.push(sprite(scene, crow, 3, 7, 4, 14));
-      const s = sprite(scene, shadow, 1, 4, 2, -3, 0.05);
-      s.mat.opacity = 0.22;
+      const s = sprite(scene, shadow, 1, 5, 2, -3, 0.05);
+      s.mat.opacity = 0.4;
       this.shadows.push(s);
     }
     for (let i = 0; i < LEAVES; i++) this.leaves.push(sprite(scene, leaf, 2, 3, 2, 11, 0.05));

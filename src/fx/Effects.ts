@@ -37,6 +37,7 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
+const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
@@ -351,7 +352,7 @@ export class Effects {
   hit(pos: THREE.Vector3, building: boolean, faction?: Faction) {
     const f = faction ?? 'horn';
     const [heart, ember] = SPARK[f];
-    this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.3, building ? 0.8 : 0.55);
+    this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.3);
     for (let i = 0; i < (building ? 3 : 2); i++)
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.12, 0.26), size: rand(0.07, 0.14), r: heart[0] * 0.4, g: heart[1] * 0.4, b: heart[2] * 0.4, r2: ember[0], g2: ember[1], b2: ember[2], gravity: f === 'wild' ? -1 : 14, drag: f === 'wild' ? 3 : 0 });
     if (building) this.dust(pos, 0.8);
@@ -366,7 +367,7 @@ export class Effects {
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */
   boltHit(pos: THREE.Vector3, faction: Faction) {
     const [heart] = SPARK[faction];
-    this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36, 0.85);
+    this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
     this.magicBurst(pos, heart as [number, number, number], 10);
   }
 
@@ -376,7 +377,7 @@ export class Effects {
    */
   death(pos: THREE.Vector3, faction: Faction) {
     const [heart, ember] = SPARK[faction];
-    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.1, 0.75);
+    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, 1.1);
     for (let i = 0; i < 5; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
   }
@@ -404,12 +405,14 @@ export class Effects {
     // the thrower's sparks: gilt shards from a Lionguard engine, red cinders from a Tuskborn one, spores from the Thornwild's
     const sp = faction ? SPARK[faction][0] : null;
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: sp ? sp[0] : 7, g: sp ? sp[1] : 3.5, b: sp ? sp[2] : 1, gravity: 20, drag: 0.8 });
-    if (faction) this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y + 0.5, pos.z + 0.06, 0.4, 0.7 + scale * 0.3);
+    if (faction) this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y + 0.5, pos.z + 0.06, 0.4);
     // smoke rises from above the blast so the fighters underneath stay readable
-    const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : Math.round(scale);
+    // one billow at most: a column of them stood over the fight like a wall
+    const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
     for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(0.7, 1.1));
     this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
-    if (scale >= 1) this.shock(pos, 0xffa050, 1.5 + scale * 1.8);
+    // a thin ground ring in the thrower's colour, no wider than the blast's reach
+    if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
     else this.splash(pos, scale);
     this.onShake(pos, 0.15 * scale);
@@ -512,6 +515,15 @@ export class Effects {
   // --- spells -------------------------------------------------------------
 
   /** A short smoke streak behind cannonballs and boulders. */
+  /** A 1px streak behind an arrow or spear, with now and then a fleck of the archer's colour. */
+  streak(pos: THREE.Vector3, faction?: Faction) {
+    this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.1, size: 0.13, sizeEnd: 0.1, r: 0.86, g: 0.82, b: 0.72, a: 0.55 });
+    if (faction && Math.random() < 0.35) {
+      const c = SPARK[faction][1];
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: faction === 'horn' ? 0.5 : -0.3, life: 0.22, size: 0.12, sizeEnd: 0.05, r: c[0], g: c[1], b: c[2] });
+    }
+  }
+
   shotTrail(pos: THREE.Vector3) {
     if (Math.random() < 0.45) this.puff(pos.x, pos.y, pos.z, true, 0.45);
   }
@@ -624,12 +636,9 @@ export class Effects {
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length > 260) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
-    // a blast about the size of a man or two at 2× (at 1.8 it was ~100px, bigger than the fight), and a
-    // little see-through so the fighters it lands on still show
-    if (kind === 'boom') {
-      m.scale.multiplyScalar(1.1);
-      (m.material as THREE.MeshBasicMaterial).opacity = 0.85;
-    }
+    // shown 1:1 (the strip draws the blast about 20 px across, a man and a half), and a little
+    // see-through so the fighters it lands on still show
+    if (kind === 'boom') (m.material as THREE.MeshBasicMaterial).opacity = 0.85;
     else m.scale.multiplyScalar(scale);
     // flames stand on their point (the quad is centred, so lift it by half its height); blasts stay centred
     const lift = kind === 'boom' ? 0 : m.scale.y / 2;
