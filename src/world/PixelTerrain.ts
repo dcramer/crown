@@ -9,7 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
-import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
+import { ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
@@ -1287,6 +1287,11 @@ export class PixelTerrain {
       list.push({ d, px: tx * TPX + ox, py: tz * TPX + oy, flip, tiles });
       this.decor.set(i, list);
     };
+    // a cinder cone on every vent (no tiles to clear it: the vent's own ash is worn ground)
+    const vent = ventStamp();
+    for (const v of m.vents) add(v.tx, v.tz, vent, 8, 13, false, []);
+    // the Wellwrights' Wheel on its pier at the heart of the Wheelfen's mere
+    if (m.shifts.some((s) => s.kind === 'sluice')) add(128, 128, wheelStamp(), 0, 8, false, []);
     const bones = boneStamps();
     for (const L of m.lairs) {
       const cx = L.tx + 1.5,

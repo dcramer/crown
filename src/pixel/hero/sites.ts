@@ -83,12 +83,18 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
     q.rect(x, base - 1, w, 1, W4);
     for (const fx of [x, x + w - 1, x + Math.floor(w / 2)]) q.rect(fx, base - wallH, 1, wallH, W3);
     q.rect(x, base - wallH, w, 2, W4);
-    // door and a lit window
-    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 7));
-    q.rect(dx, base - 5, 3, 5, W4);
-    q.set(dx + 2, base - 3, GLOW);
-    const wx = dx + 4 < x + w - 3 ? dx + 4 : x + 2;
-    q.rect(wx, base - wallH + 3, 2, 2, hash2(seed, 2, 5) < 0.6 ? GLOW : WIN);
+    // a plank door and a shuttered, lamplit window
+    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 8));
+    q.rect(dx, base - 6, 4, 6, W3);
+    q.rect(dx + 1, base - 6, 1, 6, W4);
+    q.rect(dx, base - 6, 4, 1, W4);
+    q.set(dx + 3, base - 3, GLOW);
+    const wx = dx + 6 < x + w - 4 ? dx + 6 : x + 3;
+    q.rect(wx, base - wallH + 3, 2, 2, GLOW);
+    q.set(wx - 1, base - wallH + 3, W3);
+    q.set(wx + 2, base - wallH + 3, W3);
+    q.set(wx - 1, base - wallH + 4, W3);
+    q.set(wx + 2, base - wallH + 4, W3);
   });
   layer(p, (q) => {
     const eave = base - wallH,
@@ -110,13 +116,15 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
         const left = xx < l1 + (l0 - l1) * t + 2.5,
           right = xx > r1 + (r0 - r1) * t - 2.5;
         let k = left ? 3 : right ? 0 : t < 0.35 ? 2 : 1;
-        // combed rows of straw, and the eave's thick lower edge in shade
-        if (!left && !right && (yy - peak) % 3 === 2 && hash2(xx, yy, seed) < 0.7) k = Math.max(0, k - 1);
+        // straw laid in vertical strokes (rows read as slate courses), the eave's lower edge in shade
+        if (!right && hash2(xx, (yy - peak) >> 2, seed) < 0.3) k = Math.max(0, k - 1);
         if (yy >= eave) k = Math.max(0, Math.min(k, 1) - 1);
         return TH[k];
       },
     );
-    q.rect(l1, peak, r1 - l1, 1, TH[3]);
+    // the ridge, bound dark, and a ragged fringe hanging from the eave
+    q.rect(l1, peak, r1 - l1, 1, TH[0]);
+    for (let xx = l0 + 1; xx < r0; xx++) if (hash2(xx, seed, 9) < 0.45) q.set(xx, eave + 2, TH[0]);
   });
 }
 
@@ -137,13 +145,20 @@ function village(p: Pix, F: number) {
     for (let x = 2; x < 46; x += 4) q.rect(x, F + 2, 1, 4, W3);
     q.rect(2, F + 3, 43, 1, W2);
   });
+  // a chimney stub on the first cottage (its smoke had nowhere to rise from)
+  layer(p, (q) => {
+    q.rect(11, F - 8, 3, 9, G2);
+    q.rect(11, F - 8, 1, 9, G1);
+    q.rect(10, F - 9, 5, 1, G3);
+  });
   cottage(p, 3, F + 17, 17, 8, 9, 1);
   cottage(p, 26, F + 15, 19, 8, 10, 2);
   cottage(p, 9, F + 39, 17, 8, 9, 3);
   // the well: a stone ring under a little roof
   layer(p, (q) => {
     q.ellipse(36, F + 37, 5, 3, (x, y) => (y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
-    q.ellipse(36, F + 37, 3, 1, 0x2a3a52);
+    // dark water, not a navy band (blue on a neutral read as team colour)
+    q.ellipse(36, F + 37, 3, 1, 0x2a3430);
     q.rect(32, F + 28, 1, 8, W3);
     q.rect(40, F + 28, 1, 8, W3);
     q.poly(
@@ -153,8 +168,18 @@ function village(p: Pix, F: number) {
         [39, F + 25],
         [42, F + 29],
       ],
-      (x) => (x < 36 ? TH[2] : TH[1]),
+      (x, y) => (y === F + 25 ? W1 : x < 36 ? W2 : W3),
     );
+  });
+  // the rope and bucket
+  for (let y = F + 29; y < F + 34; y++) p.set(36, y, 0x8a7a5c);
+  layer(p, (q) => q.rect(35, F + 34, 3, 2, W2));
+  // a woodpile against the back cottage: logs with pale sawn ends
+  layer(p, (q) => {
+    for (const [x, y] of [[2, F + 20], [6, F + 20], [4, F + 18]] as const) {
+      q.rect(x, y, 4, 2, W3);
+      q.set(x, y, 0xb09a78);
+    }
   });
   // haystack and a barrel
   layer(p, (q) => {
@@ -184,9 +209,10 @@ function menhir(p: Pix, x: number, base: number, h: number, w: number, lean: num
       }
     }
   });
-  // a rune cut into the face, glowing with the ley
-  p.set(Math.round(x), base - Math.floor(h * 0.55), rune);
-  p.set(Math.round(x), base - Math.floor(h * 0.55) + 1, rune);
+  // a rune cut into the face, glowing with the ley: a short stroke with a tick
+  const ry = base - Math.floor(h * 0.6);
+  for (let k = 0; k < 3; k++) p.set(Math.round(x), ry + k, rune);
+  p.set(Math.round(x) - 1, ry + 1, rune);
 }
 
 function stones(p: Pix, F: number, well: boolean) {
@@ -195,7 +221,7 @@ function stones(p: Pix, F: number, well: boolean) {
     (q) =>
       q.ellipse(16, F + 18, 15, 11, (x, y, nx, ny) => {
         // turf a touch richer than the sward, its rim dithered away into it (a hard dark disc read as a hole)
-        if (nx * nx + ny * ny > 0.7 && (x + y) % 2) return null;
+        if (nx * nx + ny * ny > 0.7 && hash2(x >> 1, y >> 1, 22) < 0.5) return null;
         const v = hash2(x, y, 21);
         return v < 0.15 ? 0x3c5a34 : v < 0.6 ? 0x4a6e3e : 0x56803e;
       }),
@@ -221,23 +247,31 @@ function stones(p: Pix, F: number, well: boolean) {
   // back stones first so the front ones overlap them
   for (const [x, base, h, w, lean] of ring.sort((a, b) => a[1] - b[1])) menhir(p, x, base, h, w, lean, well ? LEY[3] : LEY[2]);
   if (well) {
-    // the shard: a tall crystal, lit violet-white, with team pennants on the side stones
+    // the shard: a faceted crystal of deep violet, leaning a little, lit along its left edge and
+    // at its tip, glowing faintly on the turf (a symmetric pastel lozenge read as candy)
+    p.ellipse(16, F + 20, 6, 2, (x, y) => (hash2(x >> 1, y, 24) < 0.6 ? LEY[1] : null));
     layer(p, (q) => {
       q.poly(
         [
-          [16, F - 14],
-          [20, F + 2],
-          [17, F + 20],
-          [15, F + 20],
-          [12, F + 2],
+          [17, F - 15],
+          [21, F - 2],
+          [19, F + 20],
+          [14, F + 20],
+          [11, F + 4],
         ],
-        // a cut crystal: a bright upper-left facet, a mid face, a deep right face and a dark core
-        // line, so it has volume (one pastel fill read as a feather)
-        (x, y) => (x === 16 && y > F - 8 ? LEY[0] : x < 15 ? (y < F - 4 ? LEY[4] : LEY[3]) : x < 17 ? LEY[2] : LEY[1]),
+        (x, y) => {
+          const mid = 16 + ((y - (F - 15)) / 35) * 0.5;
+          return x < mid - 2 ? LEY[2] : x < mid + 0.5 ? LEY[1] : x < mid + 2.5 ? LEY[0] : LEY[1];
+        },
       );
     });
-    p.set(15, F - 8, LEY[4]);
-    p.set(15, F - 7, LEY[4]);
+    // the lit edge and the tip
+    for (let y = F - 12; y < F + 18; y++) {
+      const x = Math.round(12 + ((y - (F + 4)) < 0 ? ((F + 4 - y) / 19) * 5 : (y - (F + 4)) / 16 * 2));
+      if (p.has(x + 1, y)) p.set(x + 1, y, LEY[3]);
+    }
+    p.set(17, F - 14, LEY[4]);
+    p.set(16, F - 12, LEY[4]);
     banner(p, 6, F + 6, 10);
   } else {
     // the altar: a low slab, lit on top, a rune burning on it
