@@ -64,9 +64,12 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 ## Champion and ultimates
 
 - **The Lion Knight** (built: `lionknight`; champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave: foot soldiers within a tile of her target take two-fifths (`cleave`). **Breaching Charge** (60 aether, cast at a point within 3 tiles): powder against the nearest enemy building there, bursting for 400 after 3 s (a `charge` area in Combat; refunds if there's no building). No regeneration. Plate, Blade.
-- **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
-  - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
-  - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.
+- **The Colossus of Saint Oswy** (built: building and unit key `colossus`; ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
+  - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether), and every side hears the bells (`colossusLaid`, via `announce`) and sees the site for 20 s. One per side, rising or walking.
+  - It rises over 180 s of one Serf's work; the first Serf works inside and up to seven more work from beside the site, each adding the same again (`assistColossus`). Four Serfs raise it in about 45 s.
+  - Its scaffold holds only a quarter of the walker's health (750) until it rises.
+  - Raised (`colossusRise`): 3000 hp, armour 10, speed 0.55, Fortified/Siege fists that can't hit fliers. Allies within 5 tiles mend 4 hp/s. It paths on a land map without bridges (`Game.heavyPath`), so it keeps to the fords.
+  - Not yet built: garrisoning 6 Longbowmen (+1 range) and walking through walls.
 
 ## Counters and weaknesses
 
