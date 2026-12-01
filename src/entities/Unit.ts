@@ -287,7 +287,7 @@ export class Unit extends Entity {
     g.fx.explosion(tmp, 2.2);
     g.sound.play('boom', this.pos);
     for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
-      if (e === this || e.dead || e.team === this.team) continue;
+      if (e === this || e.dead || g.allied(e.team, this.team)) continue;
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
       if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + srand() * 0.25)), this);
     }
