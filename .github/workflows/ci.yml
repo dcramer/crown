@@ -6,9 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# Many sessions push to main: let a running main build finish (GitHub keeps only the newest
+# waiting run behind it), but let a new PR push replace the PR's running build.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-smoke:

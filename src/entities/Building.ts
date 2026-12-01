@@ -415,6 +415,7 @@ export class Building extends Entity {
         return;
       }
     }
+    if (!it.started && it.kind === 'unit') p.foodStale = true;
     it.started = true;
     it.progress += dt / it.time;
     if (it.progress < 1) return;

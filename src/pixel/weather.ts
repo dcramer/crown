@@ -150,6 +150,8 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
         if (dd < 1 && hash2(x, y, 43 + seed) > dd) p.px[j] = scale(p.px[j] & 0xffffff, 0.86, SOOT, 0.1);
       }
   }
+  // nothing in the world is pure black (darkening passes can multiply a colour to zero)
+  for (let i = 0; i < W * H; i++) if (p.px[i] && (p.px[i] & 0xffffff) === 0) p.px[i] = 0x1000000 | 0x0e0c0a;
   return p;
 }
 
