@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, researchCost, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -9,6 +9,7 @@ import { patchFog } from '../render/FogView';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
+import { ashlarReady, drawShot, powered } from '../core/Well';
 import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
@@ -365,6 +366,7 @@ export class Building extends Entity {
     if (kind === 'unit') {
       const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
+      if (key === 'councillor' && !ashlarReady(this.game, p.team)) return 'Ashlar cannot be woken yet';
       if (d.hero && (p.units.some((u) => !u.dead && u.key === key) || p.buildings.some((b) => !b.dead && b.queue.some((q) => q.key === key)))) return `Only one ${UNIT_NAMES[p.faction][key as UnitKey]} may walk the land`;
       cost = d.cost;
       time = d.time;
@@ -372,7 +374,7 @@ export class Building extends Entity {
       const r = RESEARCH[key as ResearchKey];
       if (p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
       if (!p.meets(r.requires)) return 'Requirements not met';
-      cost = r.cost;
+      cost = researchCost(p.faction, r.key);
       time = r.time;
     } else {
       const d = buildingDef(p.faction, key as BuildingKey);
@@ -488,14 +490,16 @@ export class Building extends Entity {
     if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     if (this.key === 'oilrig') this.anim.work = 0;
-    if (this.packAt < 0) this.updateQueue(dt);
-    if (this.def.weapon) this.updateTower(dt);
+    // a Wellwrought building off the grid pauses its work and its weapon falls silent
+    const live = this.faction !== 'well' || powered(this);
+    if (this.packAt < 0 && live) this.updateQueue(dt);
+    if (this.def.weapon && live) this.updateTower(dt);
     const vis = g.isVisible(this);
     if (vis) {
       this.emitT -= dt;
       if (this.emitT <= 0) {
         this.emitT = 0.15;
-        for (const e of this.model.emitters) {
+        for (const e of live ? this.model.emitters : []) {
           e.obj.getWorldPosition(tmp);
           if (e.kind === 'smoke') g.fx.chimney(tmp);
           else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
@@ -578,8 +582,10 @@ export class Building extends Entity {
     const turret = this.model.muzzle;
     if (turret.name === 'turret') turret.rotation.y = this.turretYaw;
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
-    // a ley storm throws a tower's aim off
-    this.cooldown = w.cooldown * (this.game.storm === 'raging' ? 1.6 : 1);
+    // a Spillgate spends aether on every shot
+    if (this.faction === 'well' && !drawShot(this)) return;
+    // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
+    this.cooldown = w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1);
     if (w.projectile === 'none') {
       // the Briar Ward: roots burst up under the foe and hold it fast
       t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);

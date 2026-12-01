@@ -18,6 +18,8 @@ import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
 import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
+import { keepReplay, Playback } from './replay/log';
+import { get as getReplay, type Stored } from './replay/store';
 
 const app = document.getElementById('app')!;
 const params = new URLSearchParams(location.search);
@@ -28,7 +30,9 @@ const params = new URLSearchParams(location.search);
 // The query string still names the screen (`?play=…`, `?room=…`), so a refresh or a shared link
 // lands in the same place, and the test tools enter through it.
 
-type Screen = { to: 'title' } | { to: 'play'; opts: GameOptions; session?: NetSession } | { to: 'room'; code: string; preset?: RoomPreset };
+/** `replay`: watch a kept replay (src/replay/) from frame `at`. */
+type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number } };
+type Screen = { to: 'title' } | Play | { to: 'room'; code: string; preset?: RoomPreset };
 type Unmount = () => void;
 
 let unmount: Unmount = () => {};
@@ -41,6 +45,7 @@ function urlFor(s: Screen) {
   if (s.to === 'title') return location.pathname;
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
+  if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
   return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
@@ -56,7 +61,7 @@ async function show(next: Screen) {
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next.opts, next.session, my);
+    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next, my);
   } catch (e) {
     console.error(e);
     return showBroken(e);
@@ -90,8 +95,15 @@ const title = () =>
   });
 // the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
 shell.again = () => void show(last.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' });
+/** A kept replay by id, or the title when it's gone. */
+async function watch(id: number, at = 0) {
+  const rec = await getReplay(id).catch(() => undefined);
+  void show(rec ? { to: 'play', opts: rec.opts, replay: { rec, at } } : { to: 'title' });
+}
+shell.watch = (id, at = 0) => void watch(id, at);
 
-async function mountPlay(opts: GameOptions, session: NetSession | undefined, my: number): Promise<Unmount> {
+async function mountPlay(screen: Play, my: number): Promise<Unmount> {
+  const { opts, session, replay } = screen;
   // the card paints before the (blocking) generation starts
   const card = showLoading();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -99,30 +111,44 @@ async function mountPlay(opts: GameOptions, session: NetSession | undefined, my:
     card.done();
     return () => session?.close();
   }
-  const game = new Game(app, opts);
+  const game = new Game(app, replay ? { ...opts, replay: true } : opts);
   session?.attach(game);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
   hud.warTable = table;
+  // a replay re-runs its commands from the seed, without drawing, up to where it's watched from
+  const pb = replay ? new Playback(game, replay.rec.log) : null;
+  if (pb && replay) {
+    const to = Math.min(replay.at, replay.rec.frames);
+    const bar = [...document.querySelectorAll<HTMLElement>('.loading-card .bar i')].pop();
+    if (bar) bar.style.animation = 'none';
+    if (!(await pb.catchUp(to, (f) => bar && (bar.style.width = `${(100 * f) / Math.max(1, to)}%`), () => my !== token))) return () => (card.done(), game.dispose());
+  }
+  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } })) : null;
+  // every match is kept as a replay
+  const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
   const bot = params.has('bot') ? new ScriptBot(game.localTeam, game.localTeam + 1) : null;
   game.run((dt) => {
     table.update(dt);
     bot?.update(game, (c) => game.issue(c));
+    kept?.update();
   });
   const banner = session ? netBanner(session) : null;
   installUiSounds(() => game.sound);
   setTimeout(() => card.done(), 300);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
-  // one-time tips: the game's onboarding
+  // one-time tips: the game's onboarding (not while watching a replay)
   void import('./ui/Tips').then((m) => {
-    if (!game.life.signal.aborted) m.startTips(game);
+    if (!game.life.signal.aborted && !replay) m.startTips(game);
   });
   return () => {
     card.done();
+    kept?.finish();
+    viewer?.();
     banner?.remove();
     session?.close();
     game.dispose();
@@ -201,7 +227,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       // computer seats run on every machine alike (lockstep)
       ai: s.seats.map((x) => x.ai ?? null),
       difficulty: 'normal',
-      spectate: false,
+      // a watcher sees everything and commands nothing
+      spectate: session.observer,
       online: true,
       seed: s.seed,
       layout: s.layout,
@@ -224,6 +251,8 @@ if (params.has('sim')) {
 } else if (params.has('room')) {
   const code = params.get('room')!.toUpperCase();
   void show(ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' });
+} else if (params.has('replay')) {
+  void watch(Number(params.get('replay')), Number(params.get('at')) || 0);
 } else if (params.has('determinism')) {
   ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
 } else if (params.has('gallery')) {

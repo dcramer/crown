@@ -329,15 +329,16 @@ export const SERF: FigureSpec = {
 export const LONGBOWMAN: FigureSpec = {
   build: 'lean',
   // grey-brown wool, not dark leather: in leather under the grade the archer read as a black column
-  mats: { h: R.green, t: R.team, b: R.cloth, l: R.cloth, s: R.skin, w: R.steel, d: R.wood, c: R.cloth, n: R.bone, v: ASH, y: R.bone },
+  // (a steel-grey hood: moss green was the Thornwild's material, and he read as one of theirs)
+  mats: { h: R.iron, t: R.team, b: R.cloth, l: R.cloth, s: R.skin, w: R.steel, d: R.wood, c: R.cloth, n: R.bone, v: ASH, y: R.bone },
   head: {
     down: P(3, 5, '..hh..', '.hhhh.', 'hhsshh', 'hksskh', 'hssssh', '.hhhh.'),
     up: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhtttttthb', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhtttttthh', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
+    down: P(5, 0, '.hhhhhhhh.', 'bhtttttthb', 'bttttttttb', 'bttttttttb', 'ssttttttss', '.tttttttt.'),
+    up: P(5, 0, '.hhhhhnnh.', 'hhtttttthh', 'bttttttttb', 'bttttttttb', 'ssttttttss', '.tttttttt.'),
     side: P(3, 0, 'nhhh...', 'bhttth.', 'bbtttt.', '.btttt.', '.btttb.', '.tttt..'),
   },
   arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),
@@ -485,7 +486,16 @@ export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
   // the boar's own coat, lit along the spine and dark at the belly (in the rider's fur they fused into
   // one lump, and a near-black coat made a rider over a hole); the pale snout and tusks carry the read
-  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  // (the snout a dark leather brown: salmon-pink was the most saturated patch and read as team red)
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: [0x4a4036, 0x6a5e50, 0x8a7e6c, 0xa89a84], q: R.dark, p: [0x3a281e, 0x52382a, 0x6a4a36, 0x806048] },
+  // a bare iron cap and a boar spear: the horned helm and pale axe were the Marauder's read, and the
+  // brightest thing on the sprite, so the rider read as a Marauder on a table
+  head: {
+    down: P(5, 6, '..........', '...hhhh...', '..hhhhhh..', '.ookookoo.', '.oooooooo.', 'oonoooonoo', 'oonOOOOnoo', '.oooooooo.'),
+    up: P(5, 6, '..........', '...hhhh...', '..hhhhhh..', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
+    side: P(3, 6, '..........', '...hhh....', '..hhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+  },
+  weapon: spear,
   mount: BOAR,
 };
 

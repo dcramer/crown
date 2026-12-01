@@ -9,8 +9,9 @@ export class FogOfWar {
   readonly visible = new Float32Array(N * N);
   readonly explored = new Uint8Array(N * N);
   revealAll = false;
-  /** The map's sight level per tile (GameMap.sightLevel): a source sees no tile above its own level. */
-  levels: Uint8Array | null = null;
+
+  /** `levels` is the map's sight level per tile (GameMap.sightLevel): a source sees no tile above its own level. */
+  constructor(private readonly levels: Uint8Array) {}
   /** Bumped by every update(), so the view (src/render/FogView.ts) knows when to redraw. */
   version = 0;
 
@@ -42,7 +43,7 @@ export class FogOfWar {
           const ex = x + 0.5 - cx,
             ez = z + 0.5 - cz;
           const i = z * N + x;
-          if (ex * ex + ez * ez > far || (levels && levels[i] > lv)) continue;
+          if (ex * ex + ez * ez > far || levels[i] > lv) continue;
           const d = Math.hypot(ex, ez);
           const v = Math.min(1, Math.max(0, (r - d) / 2.2 + 0.6));
           if (v > vis[i]) vis[i] = v;
