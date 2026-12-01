@@ -36,7 +36,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
 - an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
 
-After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs, and a newer push cancels an older run. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
