@@ -6,13 +6,15 @@
  * same games. Prints one JSON line per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
- *                          [--seed0 100] [--layout 0] [--map winter] [--jobs N] [--idle] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle] [--quiet]
  *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
  * is the same game in every run with the same flags. The seed also draws the game's map layout
  * (since 0aa525d, so numbers recorded before it don't compare); `--layout n` plays every game on
- * layout n instead (0 is the classic map), and `--map id` on that map (src/world/maps.ts).
+ * layout n instead (0 is the classic map), and `--map id` on that map (src/world/maps.ts). `--seats` plays a
+ * team game instead of `--fa`: every seat's people in seat order, the first half one team and the second the
+ * other (a 2v2 map's seats run its south-west halls first); odd games swap the teams' seats.
  * Browser engine: `--url` points at any server (a dev server running a baseline worktree, say);
  * without it the runner serves dist/ (run `npm run build` first), or `--dist` another built copy.
  * `--url` or `--dist` alone imply `--engine browser`.
@@ -60,7 +62,13 @@ const log = (s) => !quiet && process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
 const facs = fa.split(',');
-const spec = (i) => sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle });
+const seats = flag('--seats', null)?.split(',');
+const teamSpec = (i) => {
+  const h = seats.length / 2;
+  const order = i % 2 ? [...seats.slice(h), ...seats.slice(0, h)] : seats;
+  return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
+};
+const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle });
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
 
 if (check) {

@@ -232,7 +232,7 @@ export class PixelTerrain {
       const q: number[] = [];
       for (let i = 0; i < N * N; i++) {
         const g = map.ground[i];
-        const w = g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge;
+        const w = g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice;
         this.depth[i] = w ? 1e9 : 0;
         if (!w) q.push(i);
       }
@@ -503,9 +503,10 @@ export class PixelTerrain {
             this.shadowNext = 1; // the deck's shadow on the water beside it
           }
           if (nf & F.ice) {
-            const ic = this.field(x, y, (g) => (g === Ground.Ice ? 1 : 0)) + jit * 0.5;
-            if (ic > 0.3) {
-              this.putRaw(x, y, this.iceAt(x, y, ic));
+            // (ice fills the water's own smooth outline wherever it lies near: on the tile grid its edge sawed)
+            const ic = this.field(x, y, (g) => (g === Ground.Ice ? 1 : 0));
+            if (ic > 0.08) {
+              this.putRaw(x, y, this.iceAt(x, y, w - 0.5));
               continue;
             }
           }
@@ -1488,9 +1489,9 @@ export class PixelTerrain {
         this.queue.unshift({ x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX });
   }
 
-  /** A pixel of a frozen mere: a pale sheet, darker where it is thin near the shore, cracked, snow blown over it. */
-  private iceAt(x: number, y: number, ic: number) {
-    if (ic < 0.42) return ICE.sheet[0];
+  /** A pixel of ice: a pale sheet, darker at the shore (`e` is how far inside the water's outline), cracked, snow blown over it. */
+  private iceAt(x: number, y: number, e: number) {
+    if (e < 0.05) return ICE.sheet[0];
     const n = this.noise(this.noiseA, x * 0.6, y * 0.6);
     const big = this.noise(this.noiseB, x * 0.35 + 300, y * 0.35);
     // fissures: thin contours of the broad field, stepped on whole pixels
@@ -1512,11 +1513,19 @@ export class PixelTerrain {
   }
 
   fell(tile: number) {
-    this.felled[tile] = 1;
+    this.fellMany([tile]);
+  }
+
+  /** Several trees gone at once (a wood burning): the canopy outline is rebuilt once, not per tree. */
+  fellMany(tiles: number[]) {
+    if (!tiles.length) return;
+    for (const t of tiles) this.felled[t] = 1;
     this.soft.wood = this.softMap((_g, i) => (this.map.trees[i] && !this.felled[i] ? 1 : 0));
-    const tx = tile % N,
-      tz = Math.floor(tile / N);
-    this.touch(tx, tz, tx, tz);
+    for (const t of tiles) {
+      const tx = t % N,
+        tz = Math.floor(t / N);
+      this.touch(tx, tz, tx, tz);
+    }
   }
   hit(_tile: number) {}
 

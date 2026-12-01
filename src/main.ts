@@ -1,7 +1,10 @@
 import '@fontsource/cinzel/600.css';
-import { installUiSounds, showLoading } from './ui/dialogs';
+import { installUiSounds } from './ui/dialogs';
 import { mountTitle, type RoomPreset } from './ui/title';
-import { clearLayers, pushLayer } from './ui/layer';
+import { backLayer, clearLayers, layersOpen, pushLayer } from './ui/layer';
+import { boot, curtain, type Curtain } from './ui/curtain';
+import { chunks, noteStale, offerRefresh, warmChunks } from './ui/chunks';
+import { titleBattle } from './ui/titleBattle';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
 import '@fontsource/cinzel/800.css';
@@ -29,19 +32,38 @@ const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------------------
 // Screens. One is mounted at a time; each mount returns its unmount, and `show` swaps them in the
-// same page: no reloads, so the title is back at once and a battle starts without a fresh page.
-// The query string still names the screen (`?play=…`, `?room=…`), so a refresh or a shared link
-// lands in the same place, and the test tools enter through it.
+// same page: no reloads. The query string still names the screen (`?play=…`, `?room=…`), so a refresh
+// or a shared link lands in the same place, and the test tools enter through it.
+//
+// A change of screen is one piece of film: the going screen's panels slide off while its world plays
+// on; if the world changes too, its last frame is held as a curtain (src/ui/curtain.ts) while the next
+// one builds, and dissolves onto it. The title and the room share one live backdrop, so moving
+// between them only swaps the panels. Each screen is a history entry: Back returns to the title,
+// closes a dialog first (as Esc does), and in a battle asks before leaving.
 
 /** `replay`: watch a kept replay (src/replay/) from frame `at`. */
 type Play = { to: 'play'; opts: GameOptions; session?: NetSession; replay?: { rec: Stored; at: number } };
 type Screen = { to: 'title' } | Play | { to: 'room'; code: string; preset?: RoomPreset };
+/** Where a URL points: a screen, or a kept replay still to be fetched. */
+type Route = Screen | { to: 'replay'; id: number; at: number };
 type Unmount = () => void;
+/** How a screen change meets the browser's history: a new entry, this entry rewritten, or none (Back or Forward brought us here). */
+type Nav = 'push' | 'replace' | 'none';
 
 let unmount: Unmount = () => {};
 /** Bumped on every switch: a mount still loading when another starts gives up. */
 let token = 0;
-let last: Screen = { to: 'title' };
+let last: Screen | null = null;
+/** The world on screen (the backdrop or the battle), and the title's and the room's backdrop. */
+let world: Game | null = null;
+let backdrop: Game | null = null;
+/** Held over the screen while the next world builds; a switch that interrupts another keeps it. */
+let veil: Curtain | null = null;
+/** How long the going screen's panels take to slide off (style.css → shell transitions). */
+const LEAVE_MS = 260;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const frames = (n: number) => new Promise<void>((r) => (n <= 0 ? r() : requestAnimationFrame(() => void frames(n - 1).then(r))));
 
 function urlFor(s: Screen) {
   const keep = ['net', 'bot'].filter((k) => params.has(k)).map((k) => `&${k}=${params.get(k)}`).join('');
@@ -50,32 +72,170 @@ function urlFor(s: Screen) {
   if (s.session) return `?room=${s.session.room}${keep}`;
   if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.spectate ? '&spectate=1' : ''}${keep}`;
+  // (with how many sides, so a reload plays the same match on a map for more than two)
+  const n = o.sides && o.sides.length > 2 ? `&n=${o.sides.length}` : '';
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.map ? `&map=${o.map}` : ''}${n}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
-async function show(next: Screen) {
+/** The screen a URL names (null: a tool page, not a screen). */
+function routeOf(q: URLSearchParams): Route | null {
+  if (q.has('room')) {
+    const code = q.get('room')!.toUpperCase();
+    return ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' };
+  }
+  if (q.has('replay')) return { to: 'replay', id: Number(q.get('replay')), at: Number(q.get('at')) || 0 };
+  if (q.has('play')) {
+    const f = (q.get('f') as Faction) ?? 'crown';
+    const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
+    const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
+    const map = mapById(q.get('map') ?? undefined);
+    // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating);
+    // absent, as many as the map holds at least, and on a team map its sides are the teams
+    const n = Math.min(8, Number(q.get('n')) || map?.min || 2);
+    const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
+    const teams = many && map?.sides ? { alliances: many.map((_, i) => Math.floor((i * map.sides!) / n)) } : {};
+    const more = many ? { sides: many, ai: many.map((_, i) => (i || q.has('spectate') ? d : null)), ...teams } : {};
+    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map: map?.id, ...more } } : { to: 'title' };
+  }
+  return ['sim', 'determinism', 'gallery', 'audio', 'hd'].some((k) => q.has(k)) ? null : { to: 'title' };
+}
+const go = (r: Route, nav: Nav) => (r.to === 'replay' ? void watch(r.id, r.at, nav) : void show(r, nav));
+
+// ---- history. Our entries carry this page's id: an entry from before a reload belongs to another page.
+const DOC = Math.random();
+interface Entry {
+  doc: number;
+  /** Pushed over the title's entry: leaving goes Back to it instead of adding another. */
+  overTitle: boolean;
+  /** A dialog's own entry (the codex, About: src/shell.ts). */
+  hash?: boolean;
+}
+const ours = (): Entry | null => (history.state?.doc === DOC ? (history.state as Entry) : null);
+/** Set while our own Back (leaving for the title) is on its way. */
+let leaving = false;
+/** The entry of the screen showing: Back that stays (a dialog, a battle) puts it back. */
+let here: Entry = { doc: DOC, overTitle: false };
+
+function record(next: Screen, nav: Nav) {
+  if (nav === 'none') return void (here = ours() ?? { doc: DOC, overTitle: false });
+  const entry: Entry = { doc: DOC, overTitle: nav === 'push' ? last?.to === 'title' : (ours()?.overTitle ?? false) };
+  // a link to the codex or About rides on the title's first entry
+  const url = urlFor(next) + (next.to === 'title' && nav === 'replace' ? location.hash : '');
+  here = entry;
+  if (nav === 'push') history.pushState(entry, '', url);
+  else history.replaceState(entry, '', url);
+}
+
+addEventListener('popstate', () => {
+  const to = routeOf(new URLSearchParams(location.search));
+  if (!to || !last) return;
+  if (leaving) {
+    leaving = false;
+    return go(to, 'none');
+  }
+  // the same screen (a dialog's hash): the screen follows it itself (title.ts)
+  if (to.to !== 'replay' && urlFor(to) === urlFor(last)) return;
+  const g = last.to === 'play' ? world : null;
+  const fighting = !!g && last.to === 'play' && !last.replay && !last.opts.spectate && (g.state === 'playing' || g.state === 'paused');
+  if (layersOpen() || fighting) {
+    // stay: Back closes the top dialog, as Esc does, or asks before leaving the battle
+    history.pushState(here, '', urlFor(last));
+    if (layersOpen()) backLayer();
+    else (g?.hud as HUD | null)?.askQuit();
+    return;
+  }
+  go(to, 'none');
+});
+
+shell.inBattle = () => last?.to === 'play' && !last.replay;
+shell.toTitle = () => {
+  if (ours()?.overTitle) {
+    leaving = true;
+    history.back();
+  } else void show({ to: 'title' }, 'replace');
+};
+// the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
+shell.again = () => void show(last?.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' }, 'replace');
+/** A kept replay by id, or the title when it's gone. */
+async function watch(id: number, at = 0, nav: Nav = 'push') {
+  const rec = await getReplay(id).catch(() => undefined);
+  void show(rec ? { to: 'play', opts: rec.opts, replay: { rec, at } } : { to: 'title' }, nav);
+}
+shell.watch = (id, at = 0) => void watch(id, at);
+
+async function show(next: Screen, nav: Nav = 'push') {
   const my = ++token;
   clearLayers();
+  record(next, nav);
+  const from = last;
+  last = next;
+  const keepWorld = next.to !== 'play' && !!backdrop;
+  // the going screen's panels slide off, its world still playing
+  if (from) {
+    document.body.dataset.leave = keepWorld ? 'panels' : 'world';
+    await wait(LEAVE_MS);
+    if (my !== token) return;
+  }
+  // a new world: hold the old one's last frame over the screen while it builds
+  if (!keepWorld) veil ??= curtain(world?.renderer.still() ?? null);
   unmount();
   unmount = () => {};
-  last = next;
-  history.replaceState(null, '', urlFor(next) + (next.to === 'title' ? location.hash : ''));
+  if (!keepWorld) dropBackdrop();
+  delete document.body.dataset.leave;
   await ready;
   if (my !== token) return;
   let u: Unmount;
   try {
-    u = next.to === 'title' ? title() : next.to === 'room' ? mountRoom(next.code, next.preset) : await mountPlay(next, my);
+    if (next.to === 'play') u = await mountPlay(next, my, veil!);
+    else {
+      await raiseBackdrop();
+      if (my !== token) return;
+      u = next.to === 'title' ? title(backdrop!) : mountRoom(next.code, next.preset);
+    }
   } catch (e) {
     console.error(e);
     return showBroken(e);
   }
   if (my !== token) return void u();
   unmount = u;
+  // the new screen's panels slide in as the curtain dissolves onto its world
+  document.body.dataset.enter = keepWorld ? 'panels' : 'world';
+  setTimeout(() => my === token && delete document.body.dataset.enter, 900);
+  const v = veil;
+  veil = null;
+  if (v) {
+    await frames(2);
+    await v.lift();
+  }
+  // the screen is up: fetch the rest of the game while idle, and offer a refresh if this page is out of date
+  warmChunks();
+  if (next.to !== 'play') offerRefresh();
 }
 
-/** A screen failed to build: say so, with what to report, instead of leaving a loading card up for ever. */
+/** The live battle behind the title and the room. Building it blocks for a moment: under a curtain. */
+async function raiseBackdrop() {
+  if (backdrop) return;
+  veil?.progress(0.1);
+  // let the curtain's bar paint before the build blocks (the boot loader is already up)
+  if (!boot()) await frames(2);
+  if (backdrop) return;
+  backdrop = world = titleBattle(app);
+  veil?.progress(1);
+  installUiSounds(() => backdrop?.sound ?? null);
+  unlockSound(backdrop);
+}
+function dropBackdrop() {
+  if (!backdrop) return;
+  backdrop.dispose();
+  if (world === backdrop) world = null;
+  backdrop = null;
+}
+
+/** A screen failed to build: say so, with what to report, instead of leaving a curtain up for ever. */
 function showBroken(e: unknown) {
-  document.querySelectorAll('.loading-card').forEach((c) => c.remove());
+  veil?.drop();
+  veil = null;
+  boot()?.done();
   const el = document.createElement('div');
   el.className = 'modal shell-modal confirm';
   el.innerHTML = `<div class="panel"><h2>Something Broke</h2><p>The realm could not be raised. Reloading usually helps.</p><p class="set-note"></p><div class="confirm-actions"><button class="primary reload">Reload</button></div></div>`;
@@ -85,51 +245,45 @@ function showBroken(e: unknown) {
   pushLayer({ el, back: () => {} });
 }
 
-shell.toTitle = () => void show({ to: 'title' });
-
-const title = () =>
-  mountTitle(app, {
+const title = (game: Game) =>
+  mountTitle(app, game, {
     play: (opts) => void show({ to: 'play', opts }),
     room: (code, preset) => void show({ to: 'room', code, preset }),
-    started: (game) => {
-      installUiSounds(() => game.sound);
-      unlockSound(game);
-    },
   });
-// the same battle again: a fresh realm with the same peoples and difficulty (a local game only)
-shell.again = () => void show(last.to === 'play' && !last.session ? { to: 'play', opts: { ...last.opts, seed: undefined } } : { to: 'title' });
-/** A kept replay by id, or the title when it's gone. */
-async function watch(id: number, at = 0) {
-  const rec = await getReplay(id).catch(() => undefined);
-  void show(rec ? { to: 'play', opts: rec.opts, replay: { rec, at } } : { to: 'title' });
-}
-shell.watch = (id, at = 0) => void watch(id, at);
 
-async function mountPlay(screen: Play, my: number): Promise<Unmount> {
+async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmount> {
   const { opts, session, replay } = screen;
-  // the card paints before the (blocking) generation starts
-  const card = showLoading();
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  if (my !== token) {
-    card.done();
-    return () => session?.close();
-  }
+  // the curtain paints before the (blocking) generation starts
+  veil.progress(0.05);
+  await frames(2);
+  if (my !== token) return () => session?.close();
   const game = new Game(app, replay ? { ...opts, replay: true } : opts);
+  world = game;
+  veil.progress(0.7);
   session?.attach(game);
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
   const table = new WarTable(game, input);
   hud.warTable = table;
+  const gone = () => {
+    game.dispose();
+    if (world === game) world = null;
+  };
   // a replay re-runs its commands from the seed, without drawing, up to where it's watched from
   const pb = replay ? new Playback(game, replay.rec.log) : null;
   if (pb && replay) {
     const to = Math.min(replay.at, replay.rec.frames);
-    const bar = [...document.querySelectorAll<HTMLElement>('.loading-card .bar i')].pop();
-    if (bar) bar.style.animation = 'none';
-    if (!(await pb.catchUp(to, (f) => bar && (bar.style.width = `${(100 * f) / Math.max(1, to)}%`), () => my !== token))) return () => (card.done(), game.dispose());
+    if (!(await pb.catchUp(to, (f) => veil.progress(0.7 + (0.25 * f) / Math.max(1, to)), () => my !== token))) return gone;
   }
-  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } })) : null;
+  // (a page older than the site can't load the viewer: back to the title, which offers the refresh)
+  const view = replay ? await chunks.viewer().catch(noteStale) : null;
+  if (replay && !view) {
+    gone();
+    setTimeout(() => shell.toTitle());
+    return () => {};
+  }
+  const viewer = replay && pb && view ? view.mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } }, 'replace')) : null;
   // every match is kept as a replay
   const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
@@ -139,22 +293,21 @@ async function mountPlay(screen: Play, my: number): Promise<Unmount> {
     bot?.update(game, (c) => game.issue(c));
     kept?.update();
   });
+  veil.progress(1);
   const banner = session ? netBanner(session) : null;
   installUiSounds(() => game.sound);
-  setTimeout(() => card.done(), 300);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
   // one-time tips: the game's onboarding (not while watching a replay)
-  void import('./ui/Tips').then((m) => {
+  void chunks.tips().then((m) => {
     if (!game.life.signal.aborted && !replay) m.startTips(game);
-  });
+  }, noteStale);
   return () => {
-    card.done();
     kept?.finish();
     viewer?.();
     banner?.remove();
     session?.close();
-    game.dispose();
+    gone();
     for (const k of ['game', 'input', 'hud', 'table', 'tips', 'net']) delete (window as unknown as Record<string, unknown>)[k];
   };
 }
@@ -241,7 +394,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       map: s.map,
       localTeam: session.team,
     };
-    void show({ to: 'play', opts, session });
+    void show({ to: 'play', opts, session }, 'replace');
   };
   return () => {
     lobby.close();
@@ -253,26 +406,13 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
 }
 
 // the sprite sheets, then the glyphs baked from them (both modules are in the main chunk: Game and the HUD use them)
-const ready = loadMW().then(bakeGlyphs);
-if (params.has('sim')) {
-  ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
-} else if (params.has('room')) {
-  const code = params.get('room')!.toUpperCase();
-  void show(ROOM_RE.test(code) ? { to: 'room', code } : { to: 'title' });
-} else if (params.has('replay')) {
-  void watch(Number(params.get('replay')), Number(params.get('at')) || 0);
-} else if (params.has('determinism')) {
-  ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
-} else if (params.has('audio')) {
-  void import('./audio/lab').then((m) => m.runAudioLab(app));
-} else if (params.has('gallery')) {
-  ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
-} else if (params.has('play')) {
-  const f = (params.get('f') as Faction) ?? 'crown';
-  const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
-  const d = (params.get('d') as GameOptions['difficulty']) ?? 'normal';
-  const map = mapById(params.get('map') ?? undefined)?.id;
-  void show(ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: params.has('spectate'), map } } : { to: 'title' });
-} else {
-  void show({ to: 'title' });
+const ready = loadMW((n, of) => boot()?.at('art', n / of)).then(bakeGlyphs);
+const first = routeOf(params);
+if (first) go(first, 'replace');
+else {
+  boot()?.done();
+  if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
+  else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
+  else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
+  else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }

@@ -20,6 +20,11 @@ export type Crossing = { c: P; a: P; b: P };
 export interface DuelSpec {
   /** A river corner to corner along the crease, crossed at these points along it (0..1); null for none. */
   river: { bridges: number[]; fords: number[] } | null;
+  /**
+   * The channels frozen over (src/core/Shifts.ts `thin`), in this many stretches along the crease, each breaking
+   * under a crowd on its own.
+   */
+  frozen?: number;
   /** Channels of water along polylines, `w` tiles either side (the swamp's: islands instead of one river). */
   channels?: { pts: P[]; w: number }[];
   /**
@@ -27,8 +32,19 @@ export interface DuelSpec {
    * (src/core/Shifts.ts `tide`); a bridge burns like the Vale's.
    */
   spans?: { at: P; kind: 'bridge' | 'ford' | 'tide' }[];
+  /**
+   * Half of a closed road a warg pack runs laps of (src/core/Wargs.ts), in order; the other half is its mirror, so
+   * it should end where its mirror begins. Also laid as a road.
+   */
+  run?: P[];
+  /** Lightning sets the woods alight now and then (src/core/Wildfire.ts). */
+  wildfire?: boolean;
+  /** Pairs of bog lights drifting over the marsh (src/core/Wisps.ts). */
+  wisps?: number;
   /** Vents that burst now and then (src/core/Vents.ts): tiles, each with its mirror. */
   vents?: P[];
+  /** Open ground where wild woods give way: [x, z, radius], each with its mirror. */
+  fields?: [number, number, number][];
   /** Wild woods besides the stands: 0 is the Vale's, below it sparser (a waste), above it denser. */
   forest?: number;
   /** How far marsh spreads from the water, 0 (the Vale) to 1 (a fen). */
@@ -53,6 +69,8 @@ export interface DuelSpec {
   plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
   /** The classic layout (0): veins [x, z, gold, clearing], villages, contested ley stones, lairs. */
   classic: { mines: [number, number, number, number][]; villages: P[]; leys: P[]; lairs: P[] };
+  /** How many of each a drawn layout picks on a half (default a duel's: 1 natural, 2 lanes, 3 lairs, 4 villages, 2 leys, 3 ruins). */
+  picks?: Partial<Record<'natural' | 'lanes' | 'lairs' | 'villages' | 'leys' | 'ruins', number>>;
   /** Where a drawn layout may put the expansions. */
   zones: {
     natural: P[];
@@ -78,14 +96,18 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   // (inside the function: GameMap imports this module, so N isn't ready at module load)
   const M = N - 1;
   /** The 180° partner of a point (tile centre coordinates). */
-  const rot = ([x, z]: P): P => [M - x, M - z];
+  // A point's mirror is N − x: tile t's centre is t + 0.5 and its mirror tile M − t's is N − (t + 0.5). (Mirroring
+  // points as M − x put every feature, road and woodline on the north-east half a tile off its twin: thousands of
+  // tiles walked differently, and the home ley stone was 67 tiles' walk from one hall and 42 from the other.)
+  const rot = ([x, z]: P): P => [N - x, N - z];
   const rng = mulberry32(seed);
   const nA = createNoise2D(rng),
     nB = createNoise2D(rng),
     nC = createNoise2D(rng),
     nD = createNoise2D(rng);
   // noise that reads the same at a point and its rotated partner
-  const sym = (n: (x: number, y: number) => number, x: number, z: number, f: number) => (n(x * f, z * f) + n((M - x) * f, (M - z) * f)) * 0.5;
+  // (on tile indices: tile x's mirror is M − x; `o` shifts the field without breaking the symmetry)
+  const sym = (n: (x: number, y: number) => number, x: number, z: number, f: number, o = 0) => (n(x * f + o, z * f) + n((M - x) * f + o, (M - z) * f)) * 0.5;
   const { ground, level, trees, road } = map;
   const at = (x: number, z: number) => z * N + x;
   const inB = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N;
@@ -103,7 +125,8 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     return 15 * dsin(2 * Math.PI * 1.5 * s) + 5 * dsin(2 * Math.PI * 3.5 * s) + 3 * (nA(t * 5, 0.5) - nA((1 - t) * 5, 0.5));
   };
   const halfW = (t: number) => 3.1 + 0.8 * dcos(2 * Math.PI * 2 * (t - 0.5));
-  const river = (t: number): P => [t * M + off(t) * u[0], t * M + off(t) * u[1]];
+  // (from the first tile's centre to the last's, so the river's own mirror is itself)
+  const river = (t: number): P => [0.5 + t * M + off(t) * u[0], 0.5 + t * M + off(t) * u[1]];
   const riverDist = new Float32Array(N * N).fill(99);
   if (spec.river)
   for (let k = -12; k <= 612; k++) {
@@ -119,7 +142,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   }
   if (spec.river)
   for (let i = 0; i < N * N; i++) {
-    const d = riverDist[i] + nB((i % N) * 0.3, ((i / N) | 0) * 0.3) * 0.35;
+    const d = riverDist[i] + sym(nB, i % N, (i / N) | 0, 0.3) * 0.35;
     if (d < 0) ground[i] = Ground.Water;
     else if (d < 1.3) ground[i] = Ground.Shallow;
   }
@@ -140,6 +163,8 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     return dhypot(x - a[0] - vx * t, z - a[1] - vz * t);
   };
   const lines = (spec.channels ?? []).flatMap((c) => [c, { pts: c.pts.map(rot), w: c.w }]);
+  /** The channels' own tiles (a frozen map freezes these, not its lakes). */
+  const chan = new Uint8Array(N * N);
   if (lines.length) {
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
@@ -150,6 +175,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         const e = d + sym(nB, x, z, 0.3) * 0.35;
         if (e < 0) ground[i] = Ground.Water;
         else if (e < 1.3) ground[i] = Ground.Shallow;
+        if (e < 1.3) chan[i] = 1;
       }
   }
   /** The way across the channel nearest a point: a unit vector across its nearest segment, and its half-width. */
@@ -170,7 +196,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   // ---------------------------------------------------------------- the mere
   // carved before the rock, so walls drawn into it stop at its shore and seal it: by day, the way across is round
   if (spec.mere) {
-    const C = M / 2,
+    const C = N / 2,
       r = spec.mere;
     const ice: number[] = [];
     map.shifts.push({ kind: 'mere', tiles: ice });
@@ -198,7 +224,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
           lz = (-dx * s + dz * c) / rz;
         v = Math.max(v, 1 - dhypot(lx, lz));
       }
-    return v + sym(nC, x, z, 0.12) * 0.22 + sym(nD, x, z, 0.35) * 0.08;
+    return v + sym(nC, x - 0.5, z - 0.5, 0.12) * 0.22 + sym(nD, x - 0.5, z - 0.5, 0.35) * 0.08;
   };
   for (let z = 0; z < N; z++)
     for (let x = 0; x < N; x++) if (ground[at(x, z)] === Ground.Grass && rockAt(x + 0.5, z + 0.5) > 0) ground[at(x, z)] = Ground.Rock;
@@ -285,7 +311,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   const clearings: { x: number; z: number; r: number }[] = [];
   const addMine = (tx: number, tz: number, gold: number, clear: number) => {
     map.mines.push({ tx, tz, gold }, { tx: M - tx - 2, tz: M - tz - 2, gold });
-    clearings.push({ x: tx + 1.5, z: tz + 1.5, r: clear }, { x: M - tx - 1.5, z: M - tz - 1.5, r: clear });
+    clearings.push({ x: tx + 1.5, z: tz + 1.5, r: clear }, { x: N - tx - 1.5, z: N - tz - 1.5, r: clear });
   };
   for (const { vein } of spec.seats) addMine(vein[0], vein[1], 70000, 4.5); // each hall's main: every layout
   if (!layout) for (const [x, z, gold, clear] of spec.classic.mines) addMine(x, z, gold, clear);
@@ -306,14 +332,20 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
       d = Math.sqrt(pick()) * r;
     return [c[0] + dcos(a) * d, c[1] + dsin(a) * d];
   };
-  const lairZones = layout ? shuffled(spec.zones.lairs).slice(0, 3) : [];
+  // how many of each a drawn layout puts on a half (a team map's halves hold more halls, so more)
+  const P = { natural: 1, lanes: 2, lairs: 3, villages: 4, leys: 2, ruins: 3, ...spec.picks };
+  const lairZones = layout ? shuffled(spec.zones.lairs).slice(0, P.lairs) : [];
 
   // ---------------------------------------------------------------- roads
   const routes = spec.routes({ bridges, fords });
+  if (spec.run) {
+    routes.push(spec.run);
+    for (const half of [0, 1]) for (const p of spec.run) map.run.push(half ? { tx: M - Math.round(p[0]), tz: M - Math.round(p[1]) } : { tx: Math.round(p[0]), tz: Math.round(p[1]) });
+  }
   const stampRoad = (x: number, z: number) => {
     for (const [qx, qz] of [
       [x, z],
-      [M - x, M - z],
+      [N - x, N - z],
     ])
       for (let dz = 0; dz <= 1; dz++)
         for (let dx = 0; dx <= 1; dx++) {
@@ -415,15 +447,23 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     };
     // richness in steps of 5,000: a natural is modest, lanes middling, the guarded vein rich
     const gold = (lo: number, hi: number) => lo + Math.floor(pick() * ((hi - lo) / 5000 + 1)) * 5000;
-    shuffled(spec.zones.natural).some((z) => vein(jitter(z, 4), gold(35000, 45000), 8));
+    let naturals = 0;
+    for (const z of shuffled(spec.zones.natural)) if (naturals < P.natural && vein(jitter(z, 4), gold(35000, 45000), 8)) naturals++;
     let lanes = 0;
-    for (const z of shuffled(spec.zones.lanes)) if (lanes < 2 && vein(jitter(z, 6), gold(45000, 55000), 8)) lanes++;
+    for (const z of shuffled(spec.zones.lanes)) if (lanes < P.lanes && vein(jitter(z, 6), gold(45000, 55000), 8)) lanes++;
     for (const l of lairZones) if (vein(jitter(l.vein, 3), gold(55000, 70000), 7)) break;
   }
 
   // ---------------------------------------------------------------- forests
   const { woods } = spec;
   const forest = spec.forest ?? 0;
+  const fields = (spec.fields ?? []).flatMap(([x, z, r]) => [[x, z, r], [N - x, N - z, r]]);
+  /** How open a field keeps the ground here (0 outside every field). */
+  const fieldAt = (x: number, z: number) => {
+    let v = 0;
+    for (const [fx, fz, r] of fields) v = Math.max(v, 1 - dhypot(x - fx, z - fz) / r);
+    return Math.min(1, v * 2);
+  };
   const woodBonus = (x: number, z: number) => {
     let v = 0;
     for (const [wx, wz, r] of woods)
@@ -435,8 +475,9 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
       const i = at(x, z);
       if (ground[i] !== Ground.Grass) continue;
       const edge = Math.min(x, z, M - x, M - z);
-      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x + 40, z, 0.16) * 0.3 - 0.02;
+      let d = sym(nB, x, z, 0.055) * 0.6 + sym(nA, x, z, 0.16, 6.4) * 0.3 - 0.02;
       d += woodBonus(x + 0.5, z + 0.5) * 0.9 + forest;
+      if (fields.length) d -= fieldAt(x + 0.5, z + 0.5);
       d += clamp(1 - edge / 8, 0, 1) * 0.8;
       if (riverDist[i] < 3) d -= 0.4;
       if (clearings.some((k) => dhypot(x + 0.5 - k.x, z + 0.5 - k.z) < k.r)) continue;
@@ -494,9 +535,9 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     // a drawn layout: the home ley stone stays; the rest come from their zones, each somewhere inside it
     for (const { ley } of spec.seats) place(ley, 2, map.leys);
     let n = 0;
-    for (const z of shuffled(spec.zones.villages)) if (n < 4 && place(jitter(z, 5), 3, map.villages)) n++;
+    for (const z of shuffled(spec.zones.villages)) if (n < P.villages && place(jitter(z, 5), 3, map.villages)) n++;
     n = 0;
-    for (const z of shuffled(spec.zones.leys)) if (n < 2 && place(jitter(z, 5), 2, map.leys)) n++;
+    for (const z of shuffled(spec.zones.leys)) if (n < P.leys && place(jitter(z, 5), 2, map.leys)) n++;
     for (const l of lairZones) place(jitter(l.lair, 3), 3, map.lairs);
   } else {
     for (const v of spec.classic.villages) place(v, 3, map.villages);
@@ -538,8 +579,8 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   if (layout) {
     const kinds = shuffled([0, 1, 2] as const);
     let n = 0;
-    for (const z of shuffled(spec.zones.ruins)) if (n < 3 && ruin(jitter(z, 5), kinds[n])) n++;
-  } else spec.zones.ruins.slice(0, 3).forEach((z, k) => ruin(z, k as 0 | 1 | 2));
+    for (const z of shuffled(spec.zones.ruins)) if (n < P.ruins && ruin(jitter(z, 5), kinds[n % 3])) n++;
+  } else spec.zones.ruins.slice(0, P.ruins).forEach((z, k) => ruin(z, (k % 3) as 0 | 1 | 2));
 
   // ---------------------------------------------------------------- vents, on open ground
   for (const [vx, vz] of spec.vents ?? []) {
@@ -550,6 +591,9 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     ])
       for (let z = Math.floor(qz - 3); z <= qz + 3; z++) for (let x = Math.floor(qx - 3); x <= qx + 3; x++) if (inB(x, z)) trees[at(x, z)] = 0;
   }
+
+  map.wildfire = !!spec.wildfire;
+  map.wisps = spec.wisps ?? 0;
 
   // ---------------------------------------------------------------- border
   for (let k = 0; k < N; k++)
@@ -563,4 +607,17 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         ground[at(x, z)] = Ground.Grass;
         trees[at(x, z)] = 1;
       }
+
+  // ---------------------------------------------------------------- the channels frozen over, stretch by stretch
+  // (last, after the border has taken its edge tiles, so every stretch starts whole)
+  if (spec.frozen) {
+    const n = spec.frozen;
+    const stretches: number[][] = Array.from({ length: n }, () => []);
+    for (let i = 0; i < N * N; i++) {
+      if (!chan[i] || (ground[i] !== Ground.Water && ground[i] !== Ground.Shallow)) continue;
+      ground[i] = Ground.Ice;
+      stretches[Math.min(n - 1, Math.floor((((i % N) + ((i / N) | 0)) / (2 * M)) * n))].push(i);
+    }
+    for (const tiles of stretches) if (tiles.length) map.shifts.push({ kind: 'thin', tiles });
+  }
 }

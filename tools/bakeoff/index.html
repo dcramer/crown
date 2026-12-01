@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- Bake-off route A (tools/bakeoff/tripo.ts): exposes the bake on window.tripo for tools/bakeoff/bake.mjs. -->
+<html><body style="background:#5a6a46">
+<script type="module">
+  import * as tripo from '/tools/bakeoff/tripo.ts';
+  window.tripo = tripo;
+  window.tripoReady = true;
+</script>
+</body></html>
