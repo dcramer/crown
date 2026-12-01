@@ -132,6 +132,12 @@ export class AI {
     this.army();
     this.claimVillages();
     this.navy();
+    // a clear edge is pressed at once rather than waiting out the wave timer
+    if (this.waveT > 30 && this.diff !== 'easy') {
+      const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
+      const theirs = this.game.players[1 - this.player.team].units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length;
+      if (mine >= theirs * 2 + 6) this.waveT = 30;
+    }
     if (this.waveT <= 0) this.attack();
   }
 
@@ -566,7 +572,7 @@ export class AI {
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
     const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
     const econ = targets.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.key === 'hall');
-    const tgt = (econ.length && Math.random() < 0.4 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
+    const tgt = (econ.length && Math.random() < 0.6 ? pick(econ) : null) ?? targets.sort((a, b) => a.distTo(group[0].pos.x, group[0].pos.z) - b.distTo(group[0].pos.x, group[0].pos.z))[0];
     const dest = tgt ? { x: tgt.cx, z: tgt.cz } : this.enemyBase();
     for (const u of group) {
       this.attackers.add(u);
@@ -580,8 +586,8 @@ export class AI {
       if (b) sp.command({ type: 'attack', target: b });
     }
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
-    const base = this.diff === 'easy' ? 260 : this.diff === 'hard' ? 140 : 190;
-    this.waveT = Math.max(100, base - this.wave * 8);
+    const base = this.diff === 'easy' ? 240 : this.diff === 'hard' ? 110 : 150;
+    this.waveT = Math.max(80, base - this.wave * 8);
   }
 
   /** Rally idle troops at home against intruders. */
