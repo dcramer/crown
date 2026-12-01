@@ -17,9 +17,25 @@ export function nightCloaked(u: Unit) {
   return u.faction === 'horn' && u.team !== NEUTRAL && u.domain === 'land' && u.game.phase === 'night' && u.game.time > u.revealUntil;
 }
 
-/** Half-blind by day: the sun is not their friend. */
+/** Half-blind by day: the sun is not their friend, and the Old Tusk's eyes are older than most. */
 export function dayBlind(u: Unit) {
-  return u.faction === 'horn' && u.team !== NEUTRAL && u.game.phase === 'day' ? 1 : 0;
+  if (u.faction !== 'horn' || u.team === NEUTRAL || u.game.phase !== 'day') return 0;
+  return u.key === 'oldtusk' ? 3 : 1;
+}
+
+/** The Old Tusk after dark strikes half again as hard. */
+export function nightFury(u: Unit) {
+  return u.key === 'oldtusk' && u.game.phase === 'night' ? 1.5 : 1;
+}
+
+/** The Blood Drum: every ally within `r` (world units) of the Old Tusk rages for a few seconds. */
+export function bloodDrum(caster: Unit, r: number) {
+  const g = caster.game;
+  for (const e of g.spatial.query(caster.pos.x, caster.pos.z, r + 2)) {
+    if (!(e instanceof Unit) || e.dead || e.hidden || !g.allied(e.team, caster.team) || e.distTo(caster.pos.x, caster.pos.z) > r) continue;
+    e.bloodrageUntil = Math.max(e.bloodrageUntil, g.time + 6);
+    if (g.isVisible(e)) g.fx.rageMote(e.pos);
+  }
 }
 
 /** Blood given back: a Tuskborn who lands a killing blow on a living foe heals some of its health. */

@@ -63,7 +63,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 
 ## Champion and ultimates
 
-- **The Lion Knight** (champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave the infantry beside her target. **Breaching Charge:** powder on a building that bursts for 400 after 3 s. No regeneration.
+- **The Lion Knight** (built: `lionknight`; champion and ultimate; Red Alert's commando). Dame Isolde Varrow, Gold rank, from the hall once there's a Keep. Mounted: 420 hp, armour 6, speed 2.4. Her blows cleave: foot soldiers within a tile of her target take half (`cleave`). **Breaching Charge** (60 aether, cast at a point within 3 tiles): powder against the nearest enemy building there, bursting for 400 after 3 s (a `charge` area in Combat; refunds if there's no building). No regeneration. Plate, Blade.
 - **The Colossus of Saint Oswy** (ultimate; Supreme Commander's experimental). A walking stone cathedral with a saint's bones inside.
   - A Serf lays its stone (3×3; Castle and Chapel; 3000 gold + 600 aether). It rises over 180 s of one Serf's work; each extra Serf adds the same again (up to 8).
   - Once raised: 3000 hp, armour 10, speed 0.55. It garrisons 6 Longbowmen (+1 range), heals allies within 5 tiles 4 hp/s, and walks through walls.

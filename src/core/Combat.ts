@@ -9,6 +9,8 @@ import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
+import { BREACH, breachTarget } from './Lionguard';
+import { bloodDrum } from './Tuskborn';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -35,7 +37,9 @@ interface Projectile {
 }
 
 interface Area {
-  kind: 'ice' | 'plague' | 'growth';
+  /** `charge`: the Lion Knight's powder against one building, bursting once its fuse burns down. */
+  kind: 'ice' | 'plague' | 'growth' | 'charge';
+  target?: Entity;
   x: number;
   z: number;
   r: number;
@@ -250,6 +254,19 @@ export class Combat {
       case 'longwinter':
         g.rime.longWinter(caster, sp.radius! * TILE);
         break;
+      case 'breach': {
+        const b = breachTarget(g, caster, x, z, sp.radius! * TILE);
+        if (!b) {
+          caster.mana += g.manaCost(sp.mana);
+          g.notify(caster.team as 0 | 1, 'No enemy building there to breach', 'warn');
+          break;
+        }
+        this.areas.push({ kind: 'charge', target: b, x: caster.pos.x, z: caster.pos.z, r: 0, waves: 1, interval: BREACH.fuse, t: BREACH.fuse, dmg: BREACH.damage, team: caster.team, source: caster });
+        break;
+      }
+      case 'blooddrum':
+        bloodDrum(caster, sp.radius! * TILE);
+        break;
       case 'appraise':
       case 'paywounded':
       case 'writ':
@@ -336,12 +353,23 @@ export class Combat {
         if (a.kind === 'ice' && Math.random() < dt * 30) g.fx.iceShard(a.x + rand(-a.r, a.r) * 0.8, a.z + rand(-a.r, a.r) * 0.8);
         if (a.kind === 'plague' && Math.random() < dt * 10) g.fx.plague(a.x, a.z, a.r);
         if (a.kind === 'growth' && Math.random() < dt * 12) g.fx.magicMote(tmp.set(a.x + rand(-a.r, a.r) * 0.7, 0.3, a.z + rand(-a.r, a.r) * 0.7), 'wild');
+        if (a.kind === 'charge' && Math.random() < dt * 10) g.fx.sparks(tmp.set(a.x, 0.4, a.z), 1);
       }
       if (a.t > 0) continue;
       a.t = a.interval;
       a.waves--;
       tmp.set(a.x, 0, a.z);
-      if (a.kind === 'growth') {
+      if (a.kind === 'charge') {
+        const b = a.target!;
+        if (!b.dead) {
+          b.damage(a.dmg, a.source);
+          tmp.set(a.x, 0.6, a.z);
+          if (g.isVisible(b)) {
+            g.fx.explosion(tmp, 1.6, 'crown');
+            g.sound.play('boom', tmp);
+          }
+        }
+      } else if (a.kind === 'growth') {
         // wild growth mends allies instead of hurting foes
         for (const e of g.spatial.query(a.x, a.z, a.r + 2)) {
           if (!(e instanceof Unit) || e.dead || e.hidden || !g.allied(e.team, a.team) || e.domain !== 'land' || e.hp >= e.maxHp) continue;

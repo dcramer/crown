@@ -11,8 +11,8 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { lanternSightMul, sunsWatch } from '../core/Lionguard';
-import { dayBlind, nightCloaked } from '../core/Tuskborn';
+import { cleave, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { dayBlind, nightCloaked, nightFury } from '../core/Tuskborn';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -645,7 +645,8 @@ export class Unit extends Entity {
   /** Effective attack reach in world units. */
   reach(t: Entity) {
     const r = this.stats.range;
-    if (r <= 1) return 0.75 + (t.kind === 'unit' ? 0.3 : 0.2);
+    // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
     return r * TILE;
   }
 
@@ -758,7 +759,7 @@ export class Unit extends Entity {
     const t = this.attackFor;
     // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
     // a foe Captain Nell fought dirty misses its next blow
@@ -772,6 +773,7 @@ export class Unit extends Entity {
       if (!t || t.dead || !this.inRange(t)) return;
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
+      if (this.key === 'lionknight') cleave(this, t, dmg);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
         g.fx.hit(tmp, t.kind === 'building', this.faction);
