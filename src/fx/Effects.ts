@@ -694,7 +694,9 @@ export class Effects {
   }
 
   chimney(pos: THREE.Vector3) {
-    if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(1.4, 2));
+    // thin and short-lived: two or three fuller wisps drifting at roof height stacked into a
+    // see-through "figure" over the workers standing behind the hall
+    if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(0.8, 1.1), 1, 0.75);
   }
 
 
@@ -837,6 +839,7 @@ export class Effects {
     // fire smoke: full-size billows, still slightly see-through so a burning building shows
     m.scale.multiplyScalar((dark ? 1 : 0.62) * size);
     m.userData.op = op; // hard-edged pixel puffs; they fray through their frames and fade only at the very end
+    m.userData.wisp = !dark; // chimney wisps are gone by about half their rise
     (m.material as THREE.MeshBasicMaterial).opacity = m.userData.op;
     m.position.set(x, y, z);
     this.scene.add(m);
@@ -942,7 +945,8 @@ export class Effects {
         const k = f.t / f.life;
         // pixel smoke grows through its frames, lightens as it rises and thins with height: never a
         // solid grey lid over the fighters below it
-        mm.opacity = (f.m.userData.op ?? 1) * 0.72 * (1 - k * 0.55) * (1 - Math.max(0, (k - 0.8) / 0.2));
+        const end = f.m.userData.wisp ? 1 - Math.max(0, (k - 0.4) / 0.6) : 1 - Math.max(0, (k - 0.8) / 0.2);
+        mm.opacity = (f.m.userData.op ?? 1) * 0.72 * (1 - k * 0.55) * end;
         mm.color.lerp(SMOKE_PALE, dt * 0.8);
       }
       const n = f.m.userData.frames as number;
