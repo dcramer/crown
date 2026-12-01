@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke": "node tools/smoke/smoke.mjs",
+    "ci": "tsc --noEmit -p . && npm run build && npm run smoke"
   },
   "type": "module",
   "dependencies": {
