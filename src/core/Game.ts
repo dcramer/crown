@@ -13,7 +13,7 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { TRIBUTE, isSeat, BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -94,7 +94,6 @@ export class Game {
   /** Capture progress and tribute timers per village. */
   private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
   /** Gold each tribute wagon carries. */
-  readonly wagonCargo = new Map<Unit, number>();
   readonly spatial = new Spatial();
   readonly combat: Combat;
   readonly fx: Effects;
@@ -361,7 +360,7 @@ export class Game {
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // every seat of power levies a small tax
-        if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 6;
+        g += b.def.tax ?? 0;
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
@@ -420,7 +419,7 @@ export class Game {
 
   private spawnCratePair() {
     const m = this.map;
-    const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && (b.key === 'hall' || b.key === 'keep' || b.key === 'castle')));
+    const halls = this.players.flatMap((p) => p.buildings.filter((b) => !b.dead && isSeat(b.key)));
     const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !halls.some((h) => Math.hypot(h.cx - tc(tx), h.cz - tc(tz)) < 50) && !this.spatial.query(tc(tx), tc(tz), 3).some((e) => e instanceof Building);
     for (let tries = 0; tries < 60; tries++) {
       const tx = 4 + Math.floor(srand() * (N - 8)),
@@ -492,7 +491,7 @@ export class Game {
     let best: Building | null = null,
       bd = 1e9;
     for (const b of this.players[team].buildings) {
-      if (b.dead || !b.built || !(b.key === 'hall' || b.key === 'keep' || b.key === 'castle')) continue;
+      if (b.dead || !b.built || !isSeat(b.key)) continue;
       const d = b.distTo(x, z);
       if (d < bd) {
         bd = d;
@@ -556,10 +555,9 @@ export class Game {
         const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
         if (!seat) continue;
         if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {
-          const amt = this.wagonCargo.get(u) ?? 300;
+          const amt = TRIBUTE;
           p.gold += amt * p.harvestBonus;
           p.stats.gold += amt * p.harvestBonus;
-          this.wagonCargo.delete(u);
           if (p.team === this.localTeam) this.fx.floatText(u.pos.clone().setY(1.5), `+${Math.round(amt * p.harvestBonus)}`, '#ffe58a');
           u.dead = true;
           u.setSelected(false);
@@ -595,7 +593,6 @@ export class Game {
     const spot = this.freeTileNear(v, 'land', new THREE.Vector3(seat.cx, 0, seat.cz));
     if (!spot) return;
     const w = this.spawnUnit('wagon', team, this.players[team].faction, spot.x, spot.z);
-    this.wagonCargo.set(w, 300);
     w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
   }
 
@@ -651,6 +648,11 @@ export class Game {
       this.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
       this.notify(this.localTeam, 'A bridge stands again: the crossing is open', 'info');
     }
+  }
+
+  /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
+  sitePending(key: BuildingKey) {
+    return this.pendingSites.some((s) => s.key === key);
   }
 
   /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
@@ -974,7 +976,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     if (b.team !== 2 && b.def.placement === 'land' && b.key !== 'wall') {
-      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && (h.key === 'hall' || h.key === 'keep' || h.key === 'castle'));
+      const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
@@ -1000,7 +1002,7 @@ export class Game {
 
   depleteMine(b: Building) {
     if (b.dead) return;
-    const near = this.players[this.localTeam].buildings.some((h) => (h.key === 'hall' || h.key === 'keep' || h.key === 'castle') && h.distTo(b.cx, b.cz) < 30);
+    const near = this.players[this.localTeam].buildings.some((h) => isSeat(h.key) && h.distTo(b.cx, b.cz) < 30);
     if (near) this.notify(this.localTeam, 'A gold vein runs thin', 'warn');
     b.damage(b.hp + 1, null);
   }
@@ -1372,7 +1374,7 @@ export class Game {
     for (const e of this.entities) {
       if (e.team === this.localTeam || e.removed) continue;
       if (e instanceof Unit) {
-        if (!e.hidden) e.model.root.visible = this.isVisible(e) || (e.dead && this.fog.isExplored(e.pos.x, e.pos.z) && this.isVisible(e));
+        if (!e.hidden) e.model.root.visible = this.isVisible(e);
       } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
     }
     if (this.entities.some((e) => e.removed)) {

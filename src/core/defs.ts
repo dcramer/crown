@@ -160,6 +160,10 @@ export interface BuildingDef {
   placement: 'land' | 'coast' | 'oil' | 'mine' | 'ley';
   /** Income while standing and complete, per second. */
   yields?: { gold?: number; oil?: number };
+  /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
+  seat?: boolean;
+  /** Gold per second it levies while standing. */
+  tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;
   crewYield?: { gold?: number; oil?: number };
@@ -221,9 +225,9 @@ export const UNITS: Record<UnitKey, UnitDef> = {
 const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number) => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash });
 
 export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  hall: { key: 'hall', size: 4, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
-  keep: { key: 'keep', size: 4, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
-  castle: { key: 'castle', size: 4, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
+  hall: { key: 'hall', size: 4, seat: true, tax: 6, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
+  keep: { key: 'keep', size: 4, seat: true, tax: 6, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
+  castle: { key: 'castle', size: 4, seat: true, tax: 6, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
   farm: { key: 'farm', size: 2, hp: 400, armor: 20, cost: C(500, 250), time: 25 * T, sight: 3, food: 4, requires: [], placement: 'land', buildable: true },
   barracks: { key: 'barracks', size: 3, hp: 800, armor: 20, cost: C(700, 450), time: 40 * T, sight: 3, requires: [], trains: ['melee', 'ranged', 'cavalry', 'siege'], placement: 'land', buildable: true },
   mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], accepts: ['lumber'], placement: 'land', buildable: true },
@@ -397,6 +401,11 @@ export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker' };
+
+/** Is this building a seat of power (hall, keep, castle)? */
+export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
+/** Gold a tribute wagon carries from a village to its lord's hall. */
+export const TRIBUTE = 300;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket' },

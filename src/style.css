@@ -1490,6 +1490,12 @@ canvas.cur-build {
   opacity: 0.7;
   font-size: 14px;
 }
+.tut-dock .tut-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #f0c890;
+}
 .tut-dock b {
   color: var(--gold-hi, #e0c890);
   font-weight: 700;
