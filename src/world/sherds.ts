@@ -38,7 +38,7 @@ export const SHERDS: ManySpec = {
   ],
   plateaus: [
     // the shard: a broad mesa, a ramp toward the basin and one toward each canyon
-    { c: pol(96, 0), rx: 70, rz: 40, ramps: [pol(56, 0), pol(84, -44), pol(84, 44)] },
+    { c: pol(96, 0), rx: 70, rz: 40, ramps: [pol(56, 0), pol(84, -44), pol(84, 44)], rampW: 6 },
   ],
   marsh: [],
   roads: [

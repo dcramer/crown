@@ -268,9 +268,11 @@ const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replac
 const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false): MWFrames {
+  // (a pixel of margin all round: the grids run edge to edge, and the edge sealing then doubled their ink
+  // outline into black tabs beside and over the balloons)
   const mk = (r: string[], dy = 0, flip = false, tilt = 0) => {
-    let p = new Pix(16, 16);
-    p.stamp(0, dy, r, SCOUT_KEY);
+    let p = new Pix(18, 18);
+    p.stamp(1, 1 + dy, r, SCOUT_KEY);
     if (tilt) p = turned(p, tilt);
     return teamed(flip ? flipX(p) : p, team);
   };
@@ -289,7 +291,7 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
     // (no blood pool: most are machines, and a bird's is the splat's job)
     frames.push([a, a, c, b, c, b, c, b, c, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
   }
-  return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
+  return { frames, w: 18, h: 18, ax: 9, ay: 14, sets: [...FRAMES] };
 }
 
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
