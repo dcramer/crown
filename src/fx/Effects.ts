@@ -9,7 +9,7 @@ import { rand } from '../core/util';
 import type { Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES } from './factionFx';
+import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
   light: THREE.PointLight;
@@ -458,6 +458,11 @@ export class Effects {
         this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
     }
+  }
+
+  /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
+  salute(pos: THREE.Vector3, height: number) {
+    this.fsprites.spawn(SALUTE_ROW, SALUTE_FRAMES, pos.x, pos.y + height, pos.z + 0.05, 1.3, 0, false);
   }
 
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */

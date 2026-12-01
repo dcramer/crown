@@ -9,6 +9,7 @@
  * dropped on arrival).
  */
 import * as THREE from 'three';
+import { Unit } from '../entities/Unit';
 import type { Game } from '../core/Game';
 import type { Team } from '../core/defs';
 import { TEAM_CSS } from '../pixel/palette';
@@ -57,6 +58,22 @@ export class Pings {
     this.list.push({ team, x, z, born: now });
     g.fx.ping(this.at.set(x, 0, z), TEAM_CSS[team]);
     g.sound.play('ping');
+    // the pinger's nearest soldier salutes the flag, after a fashion (presentation only: reads positions,
+    // writes nothing the sim sees)
+    let best: Unit | null = null,
+      bd = 12 * 12;
+    for (const e of g.spatial.near(x, z, 12)) {
+      if (!(e instanceof Unit) || e.team !== team || e.dead || e.hidden || e.isWorker || !e.model.root.visible) continue;
+      const d = (e.pos.x - x) ** 2 + (e.pos.z - z) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) {
+      g.fx.salute(best.pos, 1.9 + best.radius);
+      g.say(best, 'ack');
+    }
   }
 
   /** The flags and rings over the field (the HUD's overlay canvas). */
