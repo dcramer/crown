@@ -600,3 +600,81 @@ export const KNIGHT: FigureSpec = {
   },
   mount: HORSE,
 };
+
+// ---------------------------------------------------------------------------
+// Champions (docs/factions): a mark above their people's ranks, each its own outline
+
+/** A heavy two-handed blade, swung wide: raised, mid-cleave, struck level. */
+const greatsword: [Part, Part, Part] = [
+  P(1, 14, '.w.', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'www', 'gwg', 'ggg', '.d.', '.d.', '.g.'),
+  P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
+  P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
+];
+/** A keg with a ribbon bow (docs/PARODY.md): the Lion Knight's Breaching Charge, slung behind the saddle. */
+const RIBBON_KEG: Record<View, Part> = {
+  down: P(-3, 4, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
+  side: P(8, 4, '.g.g..', '..g...', 'vvvv..', 'uvvu..', 'vvvv..'),
+  up: P(1, 3, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
+};
+
+/**
+ * Dame Isolde Varrow, the Lion Knight: worn plate under a gold-maned lion-mask helm, a short blue cloak,
+ * a greatsword swung wide, her Breaching Charge behind the saddle with its ribbon, on a pale grey warhorse
+ * in the team caparison. Fifty, thirty-one years in the title: dulled steel, not polish.
+ */
+export const LION_KNIGHT: FigureSpec = {
+  ...KNIGHT,
+  mats: { ...KNIGHT.mats, h: [0x3e4046, 0x5c5f66, 0x7e8188, 0xa0a2a6], c: [0x4e4e4a, 0x6c6c66, 0x8a8a84, 0xa6a49c], v: ASH, u: R.steel },
+  head: {
+    down: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghkkhg', 'ghhhhg', 'gghhgg', '.gggg.', '..gg..'),
+    up: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghhhhg', 'ghhhhg', 'gthhtg', '.tttt.', '..tt..'),
+    side: P(3, 7, '.tt....', 'gttg...', 'gghhhh.', 'ghhhkkh', 'ghhhhgh', 'gghhhh.', '.gggh..', '..gg...'),
+  },
+  weapon: greatsword,
+  shield: undefined,
+  pack: RIBBON_KEG,
+};
+
+/** A war maul: an iron block on a long haft, raised, swinging, struck. */
+const maul: [Part, Part, Part] = [
+  P(3, 11, '.iiiii.', 'iiiiiii', 'iiiiiii', '.iiiii.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  P(1, 6, '...iiii', '..iiiii', '..iiiii', '...iii.', '..d....', '.d.....', 'd......'),
+  P(0, 2, '.......iii', 'dddddddiii', '.......iii', '.......iii'),
+];
+
+/**
+ * Grandmother Ruk Ninewinters, the Old Tusk: broad and stooped under a bone-and-hide mantle, long tusks
+ * ringed with her nine winters in red, milky half-blind eyes, a war-drum on her hip and a maul. Wide and
+ * low where the Lion Knight is tall and mounted.
+ */
+export const OLD_TUSK: FigureSpec = {
+  build: 'stout',
+  handX: -7,
+  mats: {
+    ...MARAUDER.mats,
+    // a weathered hide a step lighter than the Brutes', so her bone-studded mantle and ringed tusks show
+    h: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
+    a: [0x4a3e32, 0x665646, 0x84705a, 0x9e8a70],
+    i: R.iron,
+    y: [0x8a8a80, 0xa8a89c, 0xc4c4b6, 0xd8d8cc],
+    r: [0x3a0c0a, 0x4e1210, 0x5a1410, 0x5a1410],
+  },
+  head: {
+    down: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhoyooyohh', 'hooooooooh', 'nooOOOOoon', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
+    up: P(5, 6, '..hhhhhh..', '.hhhhhhhh.', 'hhhhhhhhhh', 'hhhhhhhhhh', 'nhhhhhhhhn', 'n.oooooo.n', 'r........r', 'n........n', 'r........r'),
+    side: P(4, 6, '.hhhhh....', 'hhhhhhh...', 'hhhhhoy...', 'hhhooooo..', 'hhoooOOn..', '.hoooooon.', '........r.', '........n.', '........r.'),
+  },
+  torso: {
+    // the mantle: hide studded with bone across her shoulders, over the oxblood sash
+    down: P(8, 0, 'nanaaaaaaaaaanan', 'aaaaattaaaaafaaa', 'oookaattaaaakooo', 'aaakaaaattaakaaa', 'oookaaaaaattkooo', '....tttttttt....'),
+    up: P(8, 0, 'nanaaaaaaaaaanan', 'aaaaaaaaaaaaaaaa', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookaaaaaaaakooo', '....tttttttt....'),
+    side: P(5, 0, 'nanaaaa...', 'aaaatttaa.', 'aaaatttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
+  },
+  arm: P(2, 4, 'aaaa', 'oooo', 'tttt', 'ooo.', 'ooo.'),
+  weapon: maul,
+  // a war-drum on her hip: hide head, bone rim, a red band
+  shield: {
+    front: P(2, -2, '.nnn.', 'nhhhn', 'nrrrn', 'nhhhn', '.nnn.'),
+    side: P(1, -2, 'nn', 'hr', 'hr', 'nn'),
+  },
+};
