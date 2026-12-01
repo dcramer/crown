@@ -1,14 +1,16 @@
 /**
  * The Moot's dry woods (docs/MAPS.md): every couple of minutes lightning sets a wood alight, a tree and its mirror
  * at once so neither side's woods are likelier to go. Fire creeps from tree to burning tree's neighbour until each
- * blaze has burnt its share, and what burns is gone: the map opens up as the match goes on. Anyone standing in a
- * burning wood is singed (the Thornwild most of all, who live there).
+ * blaze has burnt its share, and what burns is gone: the field opens up as the match goes on. Lightning keeps off
+ * the woods round the halls, and a fire hurts nobody: it was singeing only the Thornwild (the one people who stand in
+ * woods) and burning their home woods, and teams with them lost 8-16 and 4-20.
  *
  * A map opts in with `map.wildfire` (duel.ts); the draws come from the sim stream only on such a map.
  */
 import * as THREE from 'three';
 import type { Game } from './Game';
-import { N, tc, toTile } from '../world/GameMap';
+import { N, tc } from '../world/GameMap';
+import { dhypot } from './dmath';
 import { srand } from './rng';
 
 export const FIRE = {
@@ -20,9 +22,9 @@ export const FIRE = {
   burn: 3,
   catch: 0.3,
   /** Trees a single blaze burns at most. */
-  size: 60,
-  /** Damage a second to anyone standing on a burning tile. */
-  singe: 8,
+  size: 40,
+  /** Lightning strikes no closer to a hall than this (tiles). */
+  clear: 32,
 };
 
 const at = new THREE.Vector3();
@@ -74,12 +76,6 @@ export class Wildfire {
       m.version++;
       g.forest.fellMany(fallen);
     }
-    // the singed: anyone on a burning tile
-    for (const p of g.players)
-      for (const u of p.units) {
-        if (u.dead || u.hidden || u.domain !== 'land') continue;
-        if (this.burning.has(toTile(u.pos.z) * N + toTile(u.pos.x))) u.damage(FIRE.singe, null);
-      }
   }
 
   /** Set a blaze going at a wooded tile (lightning; the determinism check's staged fire). */
@@ -100,7 +96,7 @@ export class Wildfire {
     for (let k = 0; k < 40; k++) {
       const x = 4 + Math.floor(srand() * (N - 8)),
         z = 4 + Math.floor(srand() * (N - 8));
-      if (z <= x || !m.trees[z * N + x]) continue;
+      if (z <= x || !m.trees[z * N + x] || m.starts.some((s) => dhypot(s.tx + 2 - x, s.tz + 2 - z) < FIRE.clear)) continue;
       for (const i of [z * N + x, (N - 1 - z) * N + (N - 1 - x)]) this.ignite(i);
       for (const t of this.g.teams()) this.g.notify(t, 'Lightning: the woods are burning', 'warn');
       this.g.alerts.push({ x: tc(x), z: tc(z), t: this.g.time }, { x: tc(N - 1 - x), z: tc(N - 1 - z), t: this.g.time });

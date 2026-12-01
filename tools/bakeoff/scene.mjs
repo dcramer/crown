@@ -81,6 +81,8 @@ const setup = await p.evaluate(() => {
   window.__units = plan.map(([k, t, f, x, z, h, role]) => {
     const u = g.spawnUnit(k, t, f, x, z, h);
     u.__role = role;
+    // the lineup turns to face the melee before the shot; the bakes show it three-quarter on, as it was spawned
+    u.__face = role === 'idle' && x < cx ? h : null;
     return u;
   });
   for (const u of window.__units) u.command({ type: 'standGround' });
@@ -121,7 +123,7 @@ const units = await p.evaluate((crop) => {
   const cam = game.renderer.camera;
   return window.__units.map((u) => {
     const v = u.model.root.position.clone().project(cam);
-    const d = Math.round(u.heading / (Math.PI / 4));
+    const d = Math.round((u.__face ?? u.heading) / (Math.PI / 4));
     return { key: u.faction === 'crown' ? 'halb' : 'mar', team: u.team, dir: ((d % 8) + 8) % 8, role: u.__role, x: ((v.x + 1) / 2) * innerWidth - crop.x, y: ((1 - v.y) / 2) * innerHeight - crop.y, z: u.pos.z };
   });
 }, crop);

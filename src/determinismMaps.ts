@@ -10,7 +10,7 @@
  * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it.
  *
  * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
- * both halves; lightning strikes beside them, and the fire burns through the wood and those in it.
+ * both halves; lightning strikes beside them, and the fire burns through the wood round them.
  *
  * The Long Ice (src/core/Shifts.ts `thin`): a band of each side meets on the river's middle stretch, enough of
  * them to crack it; it breaks under them and they are hauled out.
