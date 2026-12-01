@@ -350,8 +350,9 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     if (uXray > 0.5 && texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
     // hit confirm: the whole silhouette in bone-white for a frame
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, uFlash);
-    // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below
-    // it: dark charred timber and ink went through the grade's contrast curve to solid black
+    // at night the living lift a step before the screen grade darkens them with the ground: graded
+    // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
+    if (uDead == 0.0) diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.4 * uNightW) + 0.03 * uNightW, vec3(1.0));
     // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
     // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
     vec2 lg = texture2D(uLight, uvF).rg;
@@ -364,6 +365,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
       diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
     }
+    // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below
+    // it: dark charred timber and ink went through the grade's contrast curve to solid black
     // (lifted, not floored: a flat floor took ink, cloth and blood to one brown and the body to a blob;
     // a raised base keeps the steps between them above the grade's crushed darks)
     if (uDead > 0.0) diffuseColor.rgb = mix(vec3(0.22, 0.17, 0.13) + diffuseColor.rgb * 0.75, vec3(0.34, 0.27, 0.21), uDead * 0.25);
