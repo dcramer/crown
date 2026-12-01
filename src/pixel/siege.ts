@@ -357,7 +357,9 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         else if (s.action === 'walk') row.push(fx(draw(kind, view, i % 2, 0)));
         else if (s.action === 'attack') row.push(fx(draw(kind, view, 0, [0, 1, 2, 2][i])));
         else {
-          const body = fx(draw(kind, view, 0, i === 0 ? 0 : 3));
+          // the wreck is always the broken engine in profile (snapped arm, tilted wheel): head-on it was a
+          // dark arch under the flames that read as nothing
+          const body = fx(i === 0 ? draw(kind, view, 0, 0) : draw(kind, 'side', 0, 3));
           // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
           // the wreck stays scorched timber, not a black hole (at 0.6, through the grade, it went solid black)
           row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
