@@ -18,7 +18,7 @@ import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -231,6 +231,8 @@ const OWL = [
 const OWL_SIDE = [
   ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
   ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
+  // wings swept down and back: the third pose of the beat (in profile it twitched one frame of four)
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBBBBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)
@@ -270,9 +272,8 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
 }
 
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
-  // (the Lion Knight and the Old Tusk borrow a knight and a marauder until their own art lands)
-  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL, lionknight: KNIGHT_DOLL },
-  horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: MARAUDER },
+  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL, lionknight: LION_KNIGHT },
+  horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR, drawer: DRAWER },
   rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
@@ -379,7 +380,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
       const v = beast.px[y * W + x];
       if (v) out.set(x, foot - Math.round((foot - y) * 0.45), v);
     }
-  const r = fallen(rider, foot + 1, pool);
+  const r = fallen(rider, foot, pool);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const v = r.px[y * W + x];

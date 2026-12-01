@@ -7,6 +7,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
+import { Intel } from './Intel';
 import { WellPlan } from './WellAI';
 import { RimePlan } from './RimeAI';
 import { CompaniesPlan } from './CompaniesAI';
@@ -62,10 +63,11 @@ export class AI {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
     // personality: a Hard AI sometimes tries one early rush (seeded chance and timing; other levels draw nothing)
     if (diff === 'hard' && srand() < 0.5) this.rushAt = 170 + srand() * 80;
-    this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
+    this.intel = new Intel(game, player.team);
+    this.wild = player.faction === 'wild' ? new WildPlan(game, player, this.intel) : null;
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
-    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player) : null;
+    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
     this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player) : null;
   }
 
@@ -163,12 +165,17 @@ export class AI {
   private enemyBase(): { x: number; z: number } {
     const foe = this.foe();
     if (!foe) return { x: this.player.buildings[0]?.cx ?? 0, z: this.player.buildings[0]?.cz ?? 0 };
-    const b = foe.buildings.find((b) => !b.dead && isSeat(b.key)) ?? foe.buildings.find((b) => !b.dead);
+    const known = this.intel.buildingsOf(foe.team);
+    const b = known.find((b) => isSeat(b.key)) ?? known[0];
     if (b) return { x: b.cx, z: b.cz };
-    // no buildings left: go after the surviving units (workers first: they decide defeat)
-    const left = foe.units.filter((u) => !u.dead && !u.hidden && u.domain === 'land');
+    // no buildings known: go after the units seen last (workers first: they decide defeat), else their start
+    const left = this.intel.unitsOf(foe.team).filter((u) => !u.dead && !u.hidden && u.domain === 'land');
     const prey = left.find((u) => u.isWorker) ?? left[0];
     if (prey) return { x: prey.pos.x, z: prey.pos.z };
+    // their start is bare: search the sites they may have built on out of sight
+    const home = this.hall();
+    const look = this.intel.startScouted(foe.team) ? this.intel.searchPoint(home?.cx ?? 0, home?.cz ?? 0) : null;
+    if (look) return look;
     const s = this.game.map.starts[foe.team];
     return { x: tc(s.tx + 2), z: tc(s.tz + 2) };
   }
@@ -183,8 +190,17 @@ export class AI {
     return this.game.foes(this.player.team).map((t) => this.game.players[t]);
   }
 
+  /** What this side has seen of its foes: the AI acts on it, never on the foes' true state. */
+  readonly intel: Intel;
+  private intelT = 0;
+
   update(dt: number) {
     this.foeT = this.game.pickFoe(this.player.team);
+    this.intelT -= dt;
+    if (this.intelT <= 0) {
+      this.intelT = 2;
+      this.intel.sweep();
+    }
     this.expireBuildOrders();
     this.waveT -= dt;
     this.thinkT -= dt;
@@ -203,7 +219,7 @@ export class AI {
     // (pacing: an edge of 40% is enough, so a side that wins a defence counter-pushes while the foe rebuilds)
     if (this.waveT > 10 && this.diff !== 'easy') {
       const mine = this.player.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && !this.attackers.has(u)).length;
-      const theirs = this.foesAll().reduce((n, f) => n + f.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon').length, 0);
+      const theirs = this.foesAll().reduce((n, f) => n + this.intel.armyOf(f.team).length, 0);
       if (mine >= theirs * 1.4 + 4) this.waveT = 10;
     }
     this.raid();
@@ -284,8 +300,8 @@ export class AI {
   /** The nearest neutral vein or ley stones we can reach that no enemy tower or hall overlooks. */
   private safeSite(key: 'goldmine' | 'leystone', hall: Building, ok: (b: Building) => boolean): Building | null {
     const foes = this.foesAll();
-    const threats = foes.flatMap((f) => f.buildings.filter((b) => !b.dead && (b.def.weapon || isSeat(b.key))));
-    const foeArmy = foes.flatMap((f) => f.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land'));
+    const threats = foes.flatMap((f) => this.intel.buildingsOf(f.team).filter((b) => b.def.weapon || isSeat(b.key)));
+    const foeArmy = foes.flatMap((f) => this.intel.armyOf(f.team));
     return (
       this.game.entities
         .filter((e): e is Building => e instanceof Building && e.key === key && !e.dead && e.team === NEUTRAL)
@@ -341,7 +357,7 @@ export class AI {
     const busy = new Set([...this.squads.values()].flat());
     const idle = p.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter' && u.key !== 'wagon' && u.order.type === 'idle' && !this.attackers.has(u) && !busy.has(u));
     const base = this.diff === 'easy' ? 2 : this.diff === 'hard' ? 4 : 3;
-    const foeUnits = this.foesAll().flatMap((f) => f.units);
+    const foeUnits = this.foesAll().flatMap((f) => this.intel.unitsOf(f.team));
     const reach = (b: Building) => g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size);
     type Job = { b: Building; need: number };
     const jobs: Job[] = [];
@@ -750,11 +766,11 @@ export class AI {
     const p = this.player;
     const foeP = this.foe();
     if (!foeP) return;
-    const mopUp = !foeP.buildings.some((b) => !b.dead) && foeP.units.some((u) => !u.dead);
+    const mopUp = this.intel.startScouted(foeP.team) && !this.intel.buildingsOf(foeP.team).length && this.intel.unitsOf(foeP.team).length > 0;
     if (mopUp) {
       // endgame: every idle soldier chases the nearest straggler until none are left
       const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'wagon' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
-      const prey = foeP.units.filter((u) => !u.dead && !u.hidden);
+      const prey = this.intel.unitsOf(foeP.team).filter((u) => !u.dead && !u.hidden);
       for (const h of hunters) {
         const t = prey.sort((a, b) => dhypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - dhypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
         if (t && (h.domain === 'air' || t.domain !== 'sea')) h.command({ type: 'attack', target: t });
@@ -773,21 +789,24 @@ export class AI {
     // the Wellwrought go few and heavy, soonest when the ley storm breaks
     if (this.well && !this.starved) need = Math.ceil(need * this.well.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
-    const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
+    const foeArmy = this.intel.armyOf(foeP.team).length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
     if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? this.coin?.matchShare() ?? 0.75)), this.cap() * 0.7));
+    // a war still undecided this late is ended by an all-in: everything goes once it can match half the foe
+    const late = this.game.time > 38 * 60;
+    if (late) need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 0.5)));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
       return;
     }
     this.wave++;
-    const keep = Math.min(3, Math.floor(army.length * 0.2));
+    const keep = late ? 0 : Math.min(3, Math.floor(army.length * 0.2));
     const group = army.slice(keep);
     const foe = foeP;
     // land waves never chase oil rigs: they stand in water and an army would march at them forever
-    const targets = foe.buildings.filter((b) => !b.dead && b.key !== 'oilrig');
+    const targets = this.intel.buildingsOf(foe.team).filter((b) => b.key !== 'oilrig');
     const near = (x: number, z: number) => (a: Building, b: Building) => a.distTo(x, z) - b.distTo(x, z);
     if (foeArmy < 8 && this.wave > 2 && targets.length > 1) {
       // a broken foe: split up and raze what's left all at once, instead of one building at a time
@@ -803,7 +822,7 @@ export class AI {
       return;
     }
     // waves strike the heart of the base, where losses end the war; far works are for raiders
-    const seat = foe.buildings.find((b) => !b.dead && b.def.seat);
+    const seat = targets.find((b) => b.def.seat);
     const core = seat ? targets.filter((b) => b.distTo(seat.cx, seat.cz) < 45) : targets;
     const econ = core.filter((b) => b.key === 'farm' || b.key === 'mineworks' || b.key === 'leywell' || b.def.seat);
     const tgt = (econ.length && srand() < 0.6 ? spick(econ) : null) ?? (core.length ? core : targets).sort(near(group[0].pos.x, group[0].pos.z))[0];
@@ -822,7 +841,7 @@ export class AI {
     for (const sc of this.units('scout')) if (sc.order.type === 'idle') sc.command({ type: 'move', x: dest.x, z: dest.z });
     const base = this.diff === 'easy' ? 200 : this.diff === 'hard' ? 90 : 120;
     // a broken foe is finished off at once rather than given time to rebuild
-    this.waveT = Math.max(80, base - this.wave * 8);
+    this.waveT = late ? 40 : Math.max(80, base - this.wave * 8);
   }
 
   /** Spare cavalry raid the enemy's works and wells, away from their towers. */
@@ -837,9 +856,10 @@ export class AI {
     if (riders.length < 4) return;
     const foe = this.foe();
     if (!foe) return;
-    const towers = foe.buildings.filter((b) => !b.dead && b.def.weapon);
-    const prey = foe.buildings
-      .filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell') && !towers.some((t) => t.distTo(b.cx, b.cz) < 24))
+    const known = this.intel.buildingsOf(foe.team);
+    const towers = known.filter((b) => b.def.weapon);
+    const prey = known
+      .filter((b) => (b.key === 'mineworks' || b.key === 'leywell') && !towers.some((t) => t.distTo(b.cx, b.cz) < 24))
       .sort((a, b) => a.distTo(riders[0].pos.x, riders[0].pos.z) - b.distTo(riders[0].pos.x, riders[0].pos.z))[0];
     if (!prey) return;
     const band = riders.slice(0, 6);
@@ -868,7 +888,7 @@ export class AI {
     if (g.time - this.seatGoneAt < 45) return false;
     const soldiers = (pl: Player) => pl.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter').length;
     const mine = soldiers(p);
-    const theirs = this.foesAll().reduce((n, f) => n + soldiers(f), 0);
+    const theirs = this.foesAll().reduce((n, f) => n + this.intel.armyOf(f.team).length, 0);
     if (mine >= 6 || theirs < 20 || theirs < mine * 4 || p.canAfford(buildingDef(p.faction, 'hall').cost)) return false;
     g.surrender(p.team);
     for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');

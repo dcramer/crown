@@ -294,7 +294,8 @@ function front(st: Style, wheel: number, arm: number): Doll {
   // arm behind the crossbar: lying back loaded, then swinging up
   const a = new Sketch();
   if (arm === 0) a.fill(15, 12, 2, 4, 'd').stamp(14, 7, ammo).stamp(13, 10, cupRows(H, 6));
-  else if (arm === 1) a.fill(15, 4, 2, 12, 'd').stamp(14, 0, ammo).stamp(13, 2, cupRows(H, 6));
+  // (raised two rows short of the cell's top: at row 0 the stone and cup were cut flat with no outline)
+  else if (arm === 1) a.fill(15, 6, 2, 10, 'd').stamp(14, 2, ammo).stamp(13, 4, cupRows(H, 6));
   d.put(a.part(), 0, 0, m, 1);
 
   const f = new Sketch();
@@ -304,7 +305,9 @@ function front(st: Style, wheel: number, arm: number): Doll {
 
   // in front: the arm slamming the crossbar, trophies, banner
   const fr = new Sketch();
-  if (arm === 2) fr.fill(15, 6, 2, 9, 'd').stamp(13, 3, H ? ['bbbbbb', 'bkkkkb', '.bbbb.'] : ['iiiiii', 'iDDDDi', '.iiii.']);
+  // the throw comes at the viewer: the arm swung down over the front, its empty cup low before the frame
+  // (slammed upright against the crossbar, the head-on strike barely moved)
+  if (arm === 2) fr.fill(15, 12, 2, 8, 'd').stamp(13, 19, H ? ['bbbbbb', 'bkkkkb', '.bbbb.'] : ['iiiiii', 'iDDDDi', '.iiii.']);
   if (wreck) fr.line(9, 18, 22, 13, 'd', 2);
   // the team panel across the front of the frame (see `side`)
   if (!wreck) fr.fill(10, 16, 12, 2, 't');

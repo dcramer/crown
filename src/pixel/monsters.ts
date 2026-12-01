@@ -390,10 +390,15 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
-    const hand = swing < 0 ? 5 : swing === 0 ? 2 : swing === 1 ? 3 : 14;
+    // (borne no higher than the boulder's own height below the cell's top: raised to row 2 it was cut flat)
+    const hand = swing < 0 ? 7 : swing === 0 ? 5 : swing === 1 ? 6 : 14;
     const reach = swing === 2 ? 9 : 4;
-    for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach, hand + bob, 'r', 2.6, 2);
-    if (swing < 1) g.ellipse(cx, hand - 3 + bob, 4, 3, 'g');
+    // (from behind the boulder rides off-centre on the arm toward its throw, over a mossy shoulder line:
+    // the back was the front with its eyes taken out)
+    const bx = view === 'up' ? 2 : 0;
+    for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach + bx, hand + bob, 'r', 2.6, 2);
+    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 4, 3, 'g');
+    if (view === 'up') g.line(cx - 7, 11 + bob, cx + 7, 11 + bob, 'm', 2, 1);
   }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);
   const out = d.render({ volume: true });

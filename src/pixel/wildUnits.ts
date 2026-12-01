@@ -180,9 +180,9 @@ export const ROTBLOOM: FigureSpec = {
 // The elk: the warhorse's frame with a deep grey-brown coat, a dark neck mane and a spread of antlers
 
 const ELK_SIDE_BODY = [
-  '....................a...a.a.....', // 6 antler tips
-  '.....................a.a.aa..a..', // 7
-  '......................aa.aaaa...', // 8
+  '.................a..a...a.a.....', // 6 antler tips, the spread swept back over the neck
+  '..................a..a.a.aa..a..', // 7
+  '...................aaaaa.aaaa...', // 8
   '.......................acca.....', // 9 brow, ears
   '.......................mcccc....', // 10 poll
   '......................mmccccc...', // 11
@@ -191,9 +191,9 @@ const ELK_SIDE_BODY = [
   '.....................mcccc.ccccc', // 14 cheek, muzzle
   '....................mmccc....cck', // 15 nostril
   '....................mmmcc.......', // 16 throat, dark mane
-  '...................mmmccc.......', // 17 neck
-  '.......ccccbbbbbbbbccccc........', // 18 rump, saddle, withers
-  '.....mccccctttttttttccccc.......', // 19 tail, saddle-cloth
+  '...................mmmcccm......', // 17 neck, the shaggy bell hanging from the throat
+  '.......ppcbbbbbbbbccccc........', // 18 a pale rump patch, saddle, withers
+  '......pppcctttttttttccccc.......', // 19 a short pale stub of tail (not the horse's long dark one), saddle-cloth
   '.....cccccctttttttttcccccc......', // 20 chest
   '......cccccgtgtgtgtgcccccc......', // 21 trim
   '......ccccccccccccccccccc.......', // 22 barrel
@@ -247,7 +247,7 @@ const ELK = { down: elkFront, up: elkBack, side: elkSide, fore: { down: elkHeadF
 
 export const ELK_RIDER: FigureSpec = {
   ...BRIARKIN,
-  mats: { ...BRIARKIN.mats, c: ELKC, m: [0x1e1812, 0x2e241c, 0x403428, 0x544434], f: R.dark, a: R.bone, g: R.gold },
+  mats: { ...BRIARKIN.mats, c: ELKC, m: [0x1e1812, 0x2e241c, 0x403428, 0x544434], f: R.dark, a: R.bone, g: R.gold, p: [0x7a6e5a, 0x988a72, 0xb2a48a, 0xc8bca2] },
   weapon: [
     // a long thorn-tipped spear, couched
     P(1, 13, '.n.', 'nwn', '.w.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
