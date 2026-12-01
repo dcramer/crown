@@ -42,7 +42,15 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 
 ## Open
 
-- **Thornwild–Rimebound** has leaned toward the Rimebound in every run; worth a look if it stays there.
+- **Thornwild–Rimebound** (17–30 over 48) is **decided by the map layout**, not by anything tunable in the fight. On seeds 100–123 seven single levers each landed at 7–10 Thornwild wins, and 22 of 24 seeds had the same winner every time:
+  - Thorn Archer hp;
+  - the Rimebound unit mix;
+  - the Thornwild wave bar at 0.75, and at 1.0 against the Rimebound;
+  - groves only after the first lodge;
+  - Thornwild growth 1.0 in the open;
+  - (and, before these, the Free Companies fixes).
+
+  The Rimebound win seeds 100–108, 110, 112, 114, 115, 117 and 123. The Thornwild win 109, 111, 113, 116 and 118–122. In a Rimebound seed the Thornwild have no army at minute 5 and 4 soldiers at minute 7, against the Rimebound's 6 and 11; in a Thornwild seed they have 6 at minute 7 and 20 by minute 11. The next step is a per-seed comparison of the layouts (expansions near each start, guarded sites, room for grown buildings), not another stat.
 - **Long Thornwild wars.** 3–7 of 48 Thornwild games still run past 50 minutes, but they now end; timeouts are 0–1 in 48 (see below).
 - **Lionguard–Tuskborn** belongs to the asymmetry session (docs/factions/lionguard.md), as do Lionguard–Thornwild and Tuskborn–Thornwild.
 
