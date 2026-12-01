@@ -82,7 +82,9 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       f3 = out(L(tip, back, 0.75), 1.05);
     const dip = (a: [number, number], b: [number, number]) => out(L(a, b, 0.5), 0.62);
     const edge: [number, number][] = [root, tip, dip(tip, f2), f2, dip(f2, f3), f3, dip(f3, back), back];
-    p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[1] : w[2]);
+    // (the membrane a shade darker than the spars over it: a shade apart, at play size the ribs vanished and
+    // the wing was a slab)
+    p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[0] : w[1]);
     // the leading spar in bone, the fingers a shade of the hide (all in bone they read as bare sticks)
     for (const f of [f2, f3]) p.line(root[0], root[1], Math.round(f[0]), Math.round(f[1]), dark ? w[2] : w[3]);
     p.line(root[0], root[1], tip[0], tip[1], dark ? w[3] : R.bone[1]);

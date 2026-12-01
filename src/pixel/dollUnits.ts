@@ -706,7 +706,9 @@ export const LION_KNIGHT: FigureSpec = {
   ...KNIGHT,
   mats: { ...KNIGHT.mats, h: [0x3e4046, 0x5c5f66, 0x7e8188, 0xa0a2a6], c: [0x4e4e4a, 0x6c6c66, 0x8a8a84, 0xa6a49c], v: ASH, u: R.steel },
   head: {
-    down: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghkkhg', 'ghhhhg', 'gghhgg', '.gggg.', '..gg..'),
+    // a lion's head for a helm: ear nubs and a ragged mane in two golds round the visor (a smooth gold ring
+    // read as a tan blob)
+    down: P(3, 7, 'g.tt.g', 'GgttgG', 'gghhgg', 'GhkkhG', 'ghhhhg', 'GghhgG', 'gGggGg', '.G..G.'),
     up: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghhhhg', 'ghhhhg', 'gthhtg', '.tttt.', '..tt..'),
     side: P(3, 7, '.tt....', 'gttg...', 'gghhhh.', 'ghhhkkh', 'ghhhhgh', 'gghhhh.', '.gggh..', '..gg...'),
   },
