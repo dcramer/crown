@@ -18,6 +18,8 @@ import { BroadcastTransport, WebRtcTransport } from './net/transport';
 import { ROOM_RE } from './net/signal-protocol';
 import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
+import { loadMW } from './pixel/mw';
+import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
 
@@ -245,7 +247,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
   };
 }
 
-const ready = import('./pixel/mw').then((m) => m.loadMW()).then(() => import('./ui/icons')).then((i) => i.bakeGlyphs());
+// the sprite sheets, then the glyphs baked from them (both modules are in the main chunk: Game and the HUD use them)
+const ready = loadMW().then(bakeGlyphs);
 if (params.has('sim')) {
   ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
 } else if (params.has('room')) {
