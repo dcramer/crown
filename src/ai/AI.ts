@@ -15,6 +15,7 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
 import { ChampionPlan } from './ChampionAI';
+import { heraldHidden } from '../core/Lionguard';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -68,7 +69,7 @@ export class AI {
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
-    this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player) : null;
+    this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player, this.intel) : null;
   }
 
   onTrained(u: Unit) {
@@ -399,7 +400,8 @@ export class AI {
       let best: Unit | null = null,
         bestF = 1.01;
       for (const e of g.spatial.query(u.pos.x, u.pos.z, reach)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
+        // (a Herald is never anyone's chosen target: it looks like one of their own)
+        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL || heraldHidden(e)) continue;
         if (!g.canHit(u, e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {
@@ -665,6 +667,9 @@ export class AI {
     // asymmetry: the Lionguard's and the Tuskborn's champions
     if (this.champion) {
       this.champion.raise();
+      this.champion.herald();
+      this.champion.friars();
+      this.champion.colossus(this.hall() ?? null, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
       if (this.diff !== 'easy' || srand() < 0.6) this.champion.use();
     }
     if (this.rime) {
@@ -718,7 +723,8 @@ export class AI {
         else c.command({ type: 'cast', spell: 'fireball', x: foe.pos.x, z: foe.pos.z });
       } else {
         if (p.researched.has('spell3') && c.mana >= 150) c.command({ type: 'cast', spell: 'plague', x: foe.pos.x, z: foe.pos.z });
-        else if (foe instanceof Unit) c.command({ type: 'cast', spell: 'hexbolt', target: foe });
+        // asymmetry: the Tuskborn's hexers borrow the dead back where the fighting is
+        else c.command({ type: 'cast', spell: 'kesksloan', x: foe.pos.x, z: foe.pos.z });
       }
     }
   }

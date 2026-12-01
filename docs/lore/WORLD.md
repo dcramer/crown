@@ -328,7 +328,7 @@ church.
 | **Aurel, the Sworn Sun** | Light, oaths, kingship, the day. | The Lionguard. | Chapel of Light, Paladin Order, Sun's Mercy. |
 | **Saint Wenna of the Wick** (a saint of Aurel) | Lanterns, travellers, the lost, nights on watch. | Lionguard soldiers and anyone on a road at night. | Lanterns *(planned)*. |
 | **Ghura, the Red Mother** | Blood, kin, hunger, birth, the war-drum. | The Tuskborn. | Altar of Blood, Blood Oath, Bloodrage, Bloodsworn Riders. |
-| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Hex Bolt, Kesk's Flies, necromancy *(planned)*. |
+| **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | Measures, coin, mines, contracts, tithes. | Merchants, miners, villages, lairbreakers. Both peoples pay his priests, and grumble. | Gold, tribute, mine works. |
 | **Thurl, the Warden of the Sky** | Storms, the sky-skin, thunder. | Sailors, shepherds, anyone caught outside. | Ley storms. |
 | **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight: Thornwild move and see further at dusk and dawn. |

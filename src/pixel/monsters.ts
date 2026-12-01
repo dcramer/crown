@@ -333,8 +333,227 @@ function shiftGait(g: Gait, dx: number): Gait {
 }
 
 /** A monster frame: `kind` troll or warg, view, walk (frames 0..3) or attack (0..2). */
-export function monsterFrame(kind: 'troll' | 'warg', view: View, act: 'walk' | 'attack', frame: number): Pix {
-  return kind === 'troll' ? trollFrame(view, act, frame) : wargFrame(view, act, frame);
+export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : colossusFrame(view, act, frame);
+}
+
+// ---------------------------------------------------------------------------
+// The Colossus of Saint Oswy (Lionguard): a walking bell-tower with a Pyre saint's bones inside
+
+/** Clearly larger than the mammoth: the biggest thing on the field. */
+export const COLOSSUS_CELL = 44;
+const COLOSSUS_FOOT = 42;
+
+const COLOSSUS_MATS: Mats = {
+  // weathered limestone, moss in the joints, the saint's light a muted gold, a bronze bell
+  s: [0x4e4a42, 0x6e685c, 0x8e8676, 0xaaa290],
+  m: [0x2c3424, 0x3e4a30, 0x55603e, 0x6c7650],
+  g: [0x5a4820, 0x7a6230, 0x9a7e42, 0xb49a5a],
+  b: [0x3e3020, 0x5e4a30, 0x7e6642, 0x9e8456],
+  t: R.team,
+  w: R.wood,
+};
+
+/**
+ * A pale stone bell-tower on two stepped buttresses: coursed masonry with moss in its joints, a lancet
+ * window glowing faintly gold where a chest would be, an open belfry with the bell swinging as it walks,
+ * a steep roof over it, great stone fists on long arms and team banners hanging from its shoulders.
+ * The walk is heavy (a pixel of bob, the bell swaying); the attack heaves a fist high and slams it down.
+ */
+function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = COLOSSUS_CELL;
+  const d = new Doll(W, W);
+  const F = COLOSSUS_FOOT;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const swing = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const slam = act === 'attack' ? Math.min(2, frame) : -1;
+  const g = new Grid(W, W);
+  const side = view === 'side',
+    back = view === 'up';
+  const cx = W / 2;
+  const hw = side ? 6 : 8; // the tower's half-width
+  // buttress legs: stepped stone piers, wider at the foot; they step in turn
+  const st = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  for (const [lx, lift] of side ? [[cx - 4 + st * 2, st > 0 ? 1 : 0], [cx + 3 - st * 2, st < 0 ? 1 : 0]] : [[cx - 6, st > 0 ? 1 : 0], [cx + 6, st < 0 ? 1 : 0]]) {
+    g.rect(lx - 3, 30 + bob, 6, F - 30 - bob - lift, 's');
+    g.rect(lx - 4, F - 3 - lift, 8, 3, 's');
+    g.rect(lx - 3, 30 + bob, 1, F - 30 - bob - lift, 'S');
+  }
+  // the tower body, coursed, with moss in the joints
+  g.rect(cx - hw, 12 + bob, hw * 2, 19, 's');
+  for (let y = 14; y < 31; y += 3) g.rect(cx - hw, y + bob, hw * 2, 1, 'S');
+  for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29]]) g.set(x, y + bob, 'm');
+  // the saint's window: a pointed lancet, faintly gold (from behind, shuttered dark stone)
+  if (!back) {
+    const wx = side ? cx + 1 : cx;
+    g.rect(wx - 2, 18 + bob, 4, 8, 'k');
+    g.rect(wx - 1, 19 + bob, 2, 6, 'g');
+    g.set(wx - 1, 17 + bob, 'k');
+    g.set(wx, 17 + bob, 'k');
+    g.set(wx, 20 + bob, 'G');
+  }
+  // the belfry: an open arch with the bell inside, swinging; a steep roof over it
+  // (a wide round-headed arch, a timber headstock and a bell with a flared lip: a 2px bronze blob in a
+  // small slot read as a heart in a robot's face)
+  g.rect(cx - hw + 1, 4 + bob, hw * 2 - 2, 8, 's');
+  g.rect(cx - 4, 5 + bob, 8, 7, 'k');
+  g.set(cx - 4, 5 + bob, 's');
+  g.set(cx + 3, 5 + bob, 's');
+  g.rect(cx - 3, 5 + bob, 6, 1, 'w');
+  const bx = cx + swing;
+  g.rect(bx - 1, 6 + bob, 2, 1, 'b');
+  g.rect(bx - 2, 7 + bob, 4, 3, 'b');
+  g.rect(bx - 3, 10 + bob, 6, 1, 'b');
+  g.set(bx - 1, 7 + bob, 'g');
+  g.set(bx - swing, 11 + bob, 'b');
+  for (let y = 0; y < 4; y++) g.rect(cx - 1 - y * 2, y + bob, 2 + y * 4, 1, 'S');
+  g.set(cx, -1 + bob, 's');
+  // shoulders (their banners go on after the arms, or the arms hid them)
+  for (const sd of side ? [-1] : [-1, 1]) g.rect(sd < 0 ? cx - hw - 4 : cx + hw, 12 + bob, 4, 4, 's');
+  // arms and fists: hanging at rest; one heaved up over the belfry, then slammed down in front
+  const fist = (x: number, y: number) => {
+    g.rect(x - 2, y - 2, 5, 5, 's');
+    g.rect(x - 2, y + 2, 5, 1, 'S');
+  };
+  const armX = side ? cx + hw : cx + hw + 3;
+  const restY = 27 + bob;
+  if (!side) {
+    g.line(cx - hw - 2, 14 + bob, cx - hw - 4, restY, 's', 4, 3);
+    fist(cx - hw - 4, restY + 2);
+  }
+  const [fx, fy] = slam < 0 ? [armX + 1, restY + 2] : slam === 0 ? [armX - 2, 3] : slam === 1 ? [armX + 3, 14] : [armX + 4, F - 3];
+  g.line(armX - 1, 14 + bob, fx, fy, 's', 4, 3);
+  fist(fx, fy);
+  // the team banners hanging from the shoulders over the arms, swallow-tailed
+  for (const sd of side ? [-1] : [-1, 1]) {
+    const bx = sd < 0 ? cx - hw - 4 : cx + hw;
+    g.rect(bx, 15 + bob, 4, 9, 't');
+    g.rect(bx, 15 + bob, 4, 1, 'w');
+    g.set(bx, 24 + bob, 't');
+    g.set(bx + 3, 24 + bob, 't');
+  }
+  d.put(g.part(), 0, 0, COLOSSUS_MATS, 1);
+  return d.render({ volume: true });
+}
+
+// ---------------------------------------------------------------------------
+// The Great Tusker: Tarrag the Mammoth-Wife's war mammoth (Tuskborn)
+
+/** A touch bigger than the troll: the biggest thing that walks. */
+export const MAMMOTH_CELL = 36;
+const MAMMOTH_FOOT = 34;
+
+const MAMMOTH_MATS: Mats = {
+  // shaggy hair in soot and old brown, the skin under it a shade warmer; bone tusks capped in iron
+  h: [0x2a2018, 0x3e3024, 0x56442f, 0x6e5a40],
+  s: [0x2e2620, 0x443a30, 0x5c4e40, 0x766654],
+  n: R.bone,
+  i: R.iron,
+  w: R.wood,
+  t: R.team,
+  d: R.hide,
+};
+
+/**
+ * Shaggy and slow under a fortified timber howdah hung with team hides, a war-drum and two spear points
+ * over its rail; long curved tusks capped in iron. The walk heaves (a pixel of bob and sway); the attack
+ * sweeps the tusks sideways across the front (it hits everything round its target).
+ */
+function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = MAMMOTH_CELL;
+  const d = new Doll(W, W);
+  const F = MAMMOTH_FOOT;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const sway = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const sweep = act === 'attack' ? [-1, 0, 1][Math.min(2, frame)] : 0;
+  const g = new Grid(W, W);
+  const howdah = (x: number, y: number, w: number) => {
+    // spear points over the rail first, then the timber box, its rail, the hide hangings and the drum
+    g.line(x + 2, y, x + 1, y - 5, 'w', 1);
+    g.set(x + 1, y - 6, 'i');
+    g.line(x + w - 3, y, x + w - 2, y - 6, 'w', 1);
+    g.set(x + w - 2, y - 7, 'i');
+    g.rect(x, y, w, 5, 'w');
+    g.rect(x, y, w, 1, 'W');
+    for (let i = x + 1; i < x + w; i += 3) g.rect(i, y + 1, 1, 4, 'W');
+    g.rect(x - 1, y + 5, w + 2, 3, 't');
+    for (let i = x; i < x + w + 1; i += 2) g.set(i, y + 8, 't');
+    g.ellipse(x + w - 1, y + 3, 2, 2, 'd');
+    g.set(x + w - 1, y + 3, 'n');
+  };
+  if (view === 'side') {
+    const st = act === 'walk' ? [0, 2, 0, -2][frame % 4] : 0;
+    // far legs, near legs: thick pillars, stepping in pairs
+    g.line(13 - st, 22 + bob, 13 - st, F, 'H', 4, 4);
+    g.line(25 + st, 22 + bob, 25 + st, F, 'H', 4, 4);
+    g.line(10 + st, 22 + bob, 10 + st, F, 'h', 5, 4);
+    g.line(22 - st, 22 + bob, 22 - st, F, 'h', 5, 4);
+    // the shaggy barrel, hair hanging ragged below it, a stub of tail
+    g.ellipse(17 + sway, 19 + bob, 11, 7, 'h', 1.4, 2);
+    for (let x = 8; x < 27; x += 2) g.line(x + sway, 24 + bob, x + sway, 26 + bob + (x % 3), 'h', 1);
+    g.line(6 + sway, 18 + bob, 4 + sway, 23 + bob, 'h', 2, 1);
+    // the head: a high dome, a small dark eye, the trunk hanging and curling
+    const hx = 28 + sway,
+      hy = 16 + bob - (sweep < 0 ? 1 : 0);
+    g.ellipse(hx, hy, 4.5, 5, 'h', 1, 5);
+    g.ellipse(hx - 1, hy - 4, 3.5, 2.5, 'h', 1, 6);
+    // a dark ear flap behind the eye parts the head from the barrel (all one shag, the head vanished)
+    g.ellipse(hx - 3, hy + 1, 2, 3.5, 'H', 1, 7);
+    g.set(hx + 1, hy - 1, 'k');
+    g.set(hx + 1, hy - 2, 's');
+    // the tusk from the mouth, down and forward, curling up, an iron cap at the tip; swung up, level,
+    // then low; the trunk hangs over it (drawn after it, the tusk read as a claw on the trunk's end)
+    const tx = hx + 1,
+      ty = hy + 4;
+    const mid: [number, number] = [tx + 3, ty + 5 + sweep],
+      tip: [number, number] = [tx + 6, ty + 2 + sweep * 2];
+    g.line(tx, ty, mid[0], mid[1], 'n', 2, 2);
+    g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2, 1.5);
+    g.set(tip[0], tip[1], 'i');
+    g.set(tip[0], tip[1] - 1, 'i');
+    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 's', 3, 2);
+    g.set(hx + 5 + sweep, hy + 11, 's');
+    howdah(10 + sway, 7 + bob, 12);
+  } else {
+    const cx = W / 2 + sway;
+    const back = view === 'up';
+    // four pillar legs: the near pair wide and low, the far pair a step in and darker
+    const st = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+    g.line(cx - 5, 22 + bob, cx - 5, F - 1, 'H', 4, 4);
+    g.line(cx + 5, 22 + bob, cx + 5, F - 1, 'H', 4, 4);
+    g.line(cx - 8, 22 + bob, cx - 8, F - (st > 0 ? 1 : 0), 'h', 5, 4);
+    g.line(cx + 8, 22 + bob, cx + 8, F - (st < 0 ? 1 : 0), 'h', 5, 4);
+    g.ellipse(cx, 19 + bob, 10, 7, 'h', 1.4, 3);
+    for (let x = cx - 9; x <= cx + 9; x += 2) g.line(x, 24 + bob, x, 26 + bob + ((x * 3) % 2), 'h', 1);
+    if (back) {
+      // the rump: a tail and the howdah's back over it
+      g.line(cx, 20 + bob, cx, 27 + bob, 'h', 2, 1);
+      howdah(cx - 7, 6 + bob, 14);
+    } else {
+      howdah(cx - 7, 5 + bob, 14);
+      // ears like hides either side, the domed head, the trunk down the middle
+      g.ellipse(cx - 7, 17 + bob, 3, 4, 'h', 1, 7);
+      g.ellipse(cx + 7, 17 + bob, 3, 4, 'h', 1, 8);
+      g.ellipse(cx, 17 + bob, 5.5, 5.5, 'h', 1, 9);
+      g.ellipse(cx, 13 + bob, 4, 2.5, 'h', 1, 10);
+      g.set(cx - 2, 16 + bob, 'k');
+      g.set(cx + 2, 16 + bob, 'k');
+      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 's', 3, 1.5);
+      // the tusks curve out and up either side of the trunk, swept across by the attack
+      for (const sd of [-1, 1]) {
+        const tx = cx + sd * 3,
+          ty = 21 + bob;
+        const mid: [number, number] = [cx + sd * 8 + sweep * 3, ty + 5],
+          tip: [number, number] = [cx + sd * 10 + sweep * 4, ty + 1];
+        g.line(tx, ty, mid[0], mid[1], 'n', 2, 2);
+        g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2, 1.5);
+        g.set(tip[0], tip[1], 'i');
+        g.set(tip[0], tip[1] - 1, 'i');
+      }
+    }
+  }
+  d.put(g.part(), 0, 0, MAMMOTH_MATS, 1);
+  return d.render({ volume: true });
 }
 
 // ---------------------------------------------------------------------------

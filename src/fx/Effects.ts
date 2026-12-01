@@ -765,7 +765,7 @@ export class Effects {
     if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
-  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'hex' | 'skull', faction?: Faction) {
+  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'skull', faction?: Faction) {
     if (kind === 'fire' || kind === 'skull') {
       // the Lionguard's fireball burns holy gold; everyone else's (and the Tuskborn's flaming axe) burns red
       const c = faction === 'crown' ? SPARK.crown[0] : [5, 2, 0.4];
@@ -774,7 +774,7 @@ export class Effects {
       return;
     }
     // caster missiles in their faction's light: a gilt mote with a white heart, a cinder that smokes, a drifting spore
-    const f = faction ?? (kind === 'hex' ? 'horn' : 'crown');
+    const f = faction ?? 'crown';
     const ember = SPARK[f][1];
     // only sparse sparks of its people's colour: the missile sprite carries the light. (A glow laid
     // every frame summed, over a short slow flight, to a flat cream column over the melee.)

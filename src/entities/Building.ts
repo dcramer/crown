@@ -10,7 +10,7 @@ import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
-import { wardstoneTick } from '../core/Lionguard';
+import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 
@@ -59,6 +59,8 @@ export class Building extends Entity {
   built = false;
   progress = 0;
   builder: Unit | null = null;
+  /** A Herald blinded this tower until this time (Lionguard.ts). */
+  blindUntil = -1;
   queue: QueueItem[] = [];
   rally: THREE.Vector3 | null = null;
   gold = 0;
@@ -322,6 +324,8 @@ export class Building extends Entity {
     const d = dt / this.def.time;
     this.progress = Math.min(1, this.progress + d);
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
+    // a rising Colossus is only scaffold: a quarter of what walks out of it
+    if (this.key === 'colossus') this.hp = Math.min(this.hp, this.maxHp * COLOSSUS.scaffold);
     this.applyProgress();
     if (Math.random() < dt * 6 && this.game.isVisible(this)) {
       tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
@@ -344,6 +348,8 @@ export class Building extends Entity {
     }
     this.applyProgress();
     this.game.onBuildingComplete(this);
+    // the Colossus's scaffold falls away and it walks
+    if (this.key === 'colossus') colossusRise(this);
   }
 
   cancelConstruction() {
@@ -571,8 +577,8 @@ export class Building extends Entity {
     const w = this.def.weapon!;
     const g = this.game;
     this.cooldown -= dt;
-    // inside a whiteout a tower falls silent
-    if (g.rime.silenced(this)) return;
+    // inside a whiteout a tower falls silent, and one a Herald visited is blind for a while
+    if (g.rime.silenced(this) || this.blindUntil > g.time) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {
