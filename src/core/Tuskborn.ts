@@ -1,10 +1,13 @@
 /**
- * The Tuskborn's own rules (docs/DESIGN-v2.md, "The Tuskborn"): the night is theirs, and blood
- * spilled comes back as strength.
+ * The Tuskborn's own rules (docs/factions/tuskborn.md): the night is theirs, blood spilled comes back
+ * as strength, and the Storm Totem calls lightning into packed ranks.
  */
-import { NEUTRAL } from './defs';
+import * as THREE from 'three';
+import { NEUTRAL, rollDamage, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
+import type { Building } from '../entities/Building';
+import { TILE } from '../world/GameMap';
 
 /** How close a foe must come to see a Tuskborn in the dark (tiles). */
 export const NIGHT_SPOTTED = 2.5;
@@ -24,4 +27,50 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
   if (!(killer instanceof Unit) || killer.faction !== 'horn' || killer.dead || killer.team === NEUTRAL) return;
   if (!(victim instanceof Unit) || victim.team === killer.team || victim.key === 'critter' || victim.def.lifetime) return;
   killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.12);
+}
+
+// ---------------------------------------------------------------------------
+// The Storm Totem
+
+/** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
+export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
+const STORM: [number, number, number] = [2.2, 2.6, 6];
+const from = new THREE.Vector3(),
+  to = new THREE.Vector3();
+
+/**
+ * The Storm Totem calls lightning down on its target, and it leaps to the nearest foe within a couple of tiles,
+ * then the next, weaker each time. Every strike costs the warband aether; with none in the stores it holds fire.
+ */
+export function stormStrike(b: Building, t: Entity): boolean {
+  const g = b.game;
+  const p = g.players[b.team as Team];
+  if (p.oil < TOTEM.aether) return false;
+  p.oil -= TOTEM.aether;
+  const w = b.def.weapon!;
+  const struck: Entity[] = [];
+  let cur: Entity | null = t,
+    share = 1;
+  from.set(b.cx, b.baseY + b.model.height * 0.9, b.cz);
+  while (cur && struck.length <= TOTEM.arcs) {
+    struck.push(cur);
+    cur.damage(Math.max(1, Math.round(rollDamage(w.basic, w.piercing, g.armorOf(cur)) * share)), b);
+    cur.aimPoint(to);
+    if (g.isVisible(cur)) g.fx.magicBurst(to, STORM, 8);
+    from.copy(to);
+    share *= TOTEM.falloff;
+    let next: Entity | null = null,
+      nd = TOTEM.hop * TILE;
+    for (const e of g.spatial.query(to.x, to.z, TOTEM.hop * TILE + 2)) {
+      if (e.dead || e.kind !== 'unit' || struck.includes(e) || g.allied(e.team, b.team) || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(b, e)) continue;
+      const d = e.distTo(to.x, to.z);
+      if (d < nd) {
+        nd = d;
+        next = e;
+      }
+    }
+    cur = next;
+  }
+  if (g.isVisible(t)) g.sound.play('zap', t.pos);
+  return true;
 }

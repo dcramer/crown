@@ -10,6 +10,8 @@ import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
+import { wardstoneTick } from '../core/Lionguard';
+import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
@@ -495,6 +497,7 @@ export class Building extends Entity {
     const live = this.faction !== 'well' || powered(this);
     if (this.packAt < 0 && live) this.updateQueue(dt);
     if (this.def.weapon && live) this.updateTower(dt);
+    if (this.key === 'wardstone') wardstoneTick(this, dt);
     const vis = g.isVisible(this);
     if (vis) {
       this.emitT -= dt;
@@ -587,6 +590,11 @@ export class Building extends Entity {
     if (this.faction === 'well' && !drawShot(this)) return;
     // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
     this.cooldown = w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1);
+    // the Storm Totem: lightning that leaps through packed ranks, paid for in aether
+    if (this.faction === 'horn' && this.key === 'cannontower') {
+      if (!stormStrike(this, t)) this.cooldown = 0.5;
+      return;
+    }
     if (w.projectile === 'none') {
       // the Briar Ward: roots burst up under the foe and hold it fast
       t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);
