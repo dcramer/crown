@@ -33,7 +33,7 @@ export interface FigureSpec {
    * Ridden beast (mounts.ts): per-view parts with a walk cycle (pose 0 is the stand); the rider sits on its back, its waist `seat`
    * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front).
    */
-  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number };
+  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number; riderDx?: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
   /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
@@ -55,7 +55,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  const cx = size / 2;
+  let cx = size / 2;
   const foot = size - 2;
   // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
   // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
@@ -82,6 +82,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (mounted) {
     const poses = s.mount![view];
     d.put(poses[act === 'walk' ? frame % poses.length : 0], cx, size - 1, m, 0);
+    // in profile the rider sits back toward the beast's haunches, so its head leads (centred on a
+    // squat boar, the side view was a box with no front)
+    if (view === 'side') cx += s.mount!.riderDx ?? 0;
   }
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
   const weaponP = s.weapon?.[swing < 0 ? 0 : swing];
