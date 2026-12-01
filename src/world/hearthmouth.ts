@@ -6,7 +6,7 @@
  * - a narrow back pass through each ridge, near the rim: the only way to a neighbour that misses the middle;
  * - every valley opens through a gap in a crater wall onto the Hearth floor, the richest ground on the map;
  * - at the very heart, the Hearthmouth itself: a pit where the Deep Hearth's heat leaks up.
- * Twist: the Spill (src/core/Spill.ts). At each nightfall the pit spills its brood on whoever stands weakest.
+ * Twist: the Spill (src/core/Spill.ts). The pit spills its brood on whoever stands strongest, and late in the war on the weakest.
  */
 import type { GameMap } from './GameMap';
 import { dcos, dsin } from '../core/dmath';
@@ -23,19 +23,19 @@ export const HEARTH = { pit: 10, wall: 38, edge: 22.5 };
 export const HEARTHMOUTH: ManySpec = {
   k: 8,
   angle: Math.PI / 2,
-  seats: [{ hall: pol(98, 0), vein: pol(106, -9), ley: pol(92, 12) }],
+  seats: [{ hall: pol(98, 0), vein: pol(106, -9), ley: pol(94, 10) }],
   lakes: [[128, 128, HEARTH.pit]],
   rivers: [],
   massifs: [],
   ridges: [
     // the valley walls, on the sector edges, from the crater to the rim; a back pass near the rim
-    { pts: [pol(HEARTH.wall, HEARTH.edge), pol(126, HEARTH.edge)], w: 3.4, pass: [pol(112, HEARTH.edge)], passR: 3.6 },
+    { pts: [pol(HEARTH.wall, HEARTH.edge), pol(126, HEARTH.edge)], w: 3.4, pass: [pol(110, HEARTH.edge)], passR: 6.5 },
     // the crater wall, a gap where each valley comes in
-    { pts: [pol(HEARTH.wall, -HEARTH.edge), pol(HEARTH.wall, -12), pol(HEARTH.wall, 0), pol(HEARTH.wall, 12), pol(HEARTH.wall, HEARTH.edge)], w: 2.8, pass: [pol(HEARTH.wall, 0)], passR: 5.5 },
+    { pts: [pol(HEARTH.wall, -HEARTH.edge), pol(HEARTH.wall, -12), pol(HEARTH.wall, 0), pol(HEARTH.wall, 12), pol(HEARTH.wall, HEARTH.edge)], w: 2.8, pass: [pol(HEARTH.wall, 0)], passR: 8 },
   ],
   plateaus: [
     // the hall's shelf, a ramp down toward the mouth
-    { c: pol(100, 0), rx: 17, rz: 17, ramps: [pol(82, -4)] },
+    { c: pol(100, 0), rx: 20, rz: 20, ramps: [pol(82, -4)], rampW: 6.5 },
   ],
   marsh: [],
   roads: [
