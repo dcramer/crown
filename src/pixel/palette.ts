@@ -148,8 +148,7 @@ function grim(r: number, g: number, b: number): [number, number, number] {
     return t * t * (3 - 2 * t);
   };
   const band = (x: number, a: number, b2: number) => ss(a - 0.03, a + 0.02, x) * (1 - ss(b2 - 0.02, b2 + 0.03, x));
-  const vivid = ss(0.38, 0.62, s);
-  const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * vivid;
+  const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * ss(0.24, 0.46, s);
   const leafy = band(h, 0.15, 0.45);
   const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s) * (1 - leafy);
   const keep = Math.min(1, Math.max(team * 0.85, glow));

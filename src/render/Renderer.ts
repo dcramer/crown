@@ -159,8 +159,9 @@ export class GameRenderer {
           vec3 g2 = rgb2hsv(c);
           float lum = dot(c, vec3(0.299, 0.587, 0.114));
           // what keeps its colour: team blue and red, fire, magic glows
-          float vivid = smoothstep(0.38, 0.62, g2.y);
-          float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * vivid;
+          // (team hues count from a lower saturation: the steel-blue ramp fell under the vivid cut and
+          // sank into the moonlight at night)
+          float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.24, 0.46, g2.y);
           // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
           float leafy = band(g2.x, 0.15, 0.45);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
