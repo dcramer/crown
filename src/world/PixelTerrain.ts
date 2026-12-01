@@ -882,10 +882,12 @@ export class PixelTerrain {
         // read as depth, not as lawn (averaged outline, so the floor's edge curves under the crowns)
         if (nf & F.trees) {
           const wood = this.sf(this.soft.wood, x, y + 2) + jit * 0.5;
-          if (wood > 0.55) {
+          // (the floor's rim dithers into the sward and steps lighter toward it: a hard edge on the
+          // darkest litter read as a raised black slab under the outer crowns)
+          if (wood > 0.55 && (wood > 0.7 || bayer(x, y) < (wood - 0.55) / 0.15)) {
             const L = GROUND.litter;
             const hl = hash2(x >> 1, y >> 1, 93);
-            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : 1]);
+            this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : wood > 0.68 ? 1 : 2]);
             continue;
           }
         }

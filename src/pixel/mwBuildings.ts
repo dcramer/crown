@@ -165,7 +165,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   if (hero) {
     if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
     const pix = teamed(hero.draw(), team);
-    return { pix: stage === 'frame' ? framed(pix, size, hero.top) : pix, top: hero.top };
+    return { pix: stage === 'frame' ? framed(pix, size, hero.top, f) : pix, top: hero.top };
   }
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: 0, pieces: [] });
   if (stage === 'site') return { pix: siteSprite(f, size, r.top), top: r.top };
@@ -183,7 +183,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     pix.blit(flag, 0, Math.max(0, r.top - 6));
     if (size >= 4 || hash2(size, k.length, 5) > 0.5) pix.blit(flipX(flag), S - flag.w, Math.max(0, r.top - 4));
   }
-  if (stage === 'frame') return { pix: framed(pix, size, r.top), top: r.top };
+  if (stage === 'frame') return { pix: framed(pix, size, r.top, f), top: r.top };
   return { pix, top: r.top };
 }
 
