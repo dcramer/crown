@@ -13,11 +13,12 @@ import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { BUILDINGS, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, RESEARCH_NAMES, VOICE, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { AI } from '../ai/AI';
+import { canPlantGrove, groveYield } from './Wild';
 import { rand } from './util';
 
 export interface GameOptions {
@@ -50,6 +51,8 @@ export class Game {
   readonly fog: FogOfWar;
   readonly landPath: Pathfinder;
   readonly seaPath: Pathfinder;
+  /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
+  readonly woodPath: Pathfinder;
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
@@ -101,6 +104,7 @@ export class Game {
     this.scene.add(fogOverlay(this.fog));
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
+    this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.fx = new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
@@ -205,7 +209,7 @@ export class Game {
   spawnBuilding(key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
-    if (b.def.placement === 'land' || b.def.placement === 'coast') this.terrain.paintDirt(tx, tz, b.size);
+    if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
     if (team !== 2) this.players[team].buildings.push(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
@@ -318,7 +322,8 @@ export class Game {
         if (b.dead || !b.built) continue;
         // every seat of power levies a small tax
         if (b.key === 'hall' || b.key === 'keep' || b.key === 'castle') g += 6;
-        const y = b.def.yields;
+        // a Thornwild grove draws a little from the vein or stones beside it
+        const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
           g += y.gold ?? 0;
           // a raging ley storm floods the wells
@@ -466,6 +471,8 @@ export class Game {
         this.villageState.set(v, st);
       }
       const near = [0, 0];
+      // the Thornwild never take a village; their presence only contests it, or frees one held by a foe
+      const wild = [0, 0];
       let guarded = false;
       for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
         if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
@@ -475,18 +482,21 @@ export class Game {
           continue;
         }
         if (e.team === 2 || v.distTo(e.pos.x, e.pos.z) > R) continue;
-        near[e.team]++;
+        if (e.faction === 'wild') wild[e.team]++;
+        else near[e.team]++;
       }
-      const holder = guarded ? -1 : near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
-      if (holder >= 0 && holder !== v.team) {
+      const here = [near[0] + wild[0], near[1] + wild[1]];
+      const holder = guarded ? -1 : here[0] && !here[1] ? 0 : here[1] && !here[0] ? 1 : -1;
+      const frees = holder >= 0 && !near[holder];
+      if (holder >= 0 && holder !== v.team && !(frees && v.team === 2)) {
         if (st.who !== holder) {
           st.who = holder;
           st.prog = 0;
         }
         // a few soldiers take it faster than one; ten seconds for one alone
-        st.prog += step * Math.min(3, 0.6 + near[holder] * 0.4);
+        st.prog += step * Math.min(3, 0.6 + here[holder] * 0.4);
         if (st.prog >= 10) {
-          this.claimVillage(v, holder as Team);
+          this.claimVillage(v, frees ? 2 : (holder as Team), holder as Team);
           continue;
         }
       } else st.prog = Math.max(0, st.prog - step * 2);
@@ -517,7 +527,7 @@ export class Game {
       }
   }
 
-  private claimVillage(v: Building, team: Team) {
+  private claimVillage(v: Building, team: Team | 2, by: Team = team as Team) {
     const { tx, tz } = v;
     const was = v.team;
     if (was !== 2) {
@@ -530,10 +540,11 @@ export class Game {
     v.setSelected(false);
     v.dispose();
     this.villageState.delete(v);
-    const nv = this.spawnBuilding('village', team, this.players[team].faction, tx, tz, true);
+    const nv = this.spawnBuilding('village', team, team === 2 ? 'crown' : this.players[team].faction, tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
-    this.notify(team, 'A village swears fealty', 'good');
-    if (was !== 2) this.notify(was as Team, 'A village has been taken', 'bad');
+    if (team === 2) this.notify(by, 'A village is freed from the foe', 'good');
+    else this.notify(team, 'A village swears fealty', 'good');
+    if (was !== 2) this.notify(was as Team, team === 2 ? 'A village has slipped from our grasp' : 'A village has been taken', 'bad');
   }
 
   private sendTribute(v: Building) {
@@ -671,20 +682,36 @@ export class Game {
 
   /** Can `team` see this (possibly stealthed) unit? */
   detected(u: Unit, team: number): boolean {
-    if (!u.def.stealth || u.team === team) return true;
+    if (u.team === team) return true;
+    const hid = u.concealed;
+    if (!u.def.stealth && !hid) return true;
+    // the answer holds for a moment: hidden Thornwild are asked about by every nearby searcher
+    const memo = this.detectMemo.get(u);
+    if (memo && memo.team === team && this.time - memo.t < 0.25) return memo.v;
+    let v = false;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (e.team !== team || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
-      if (det && e.distTo(u.pos.x, u.pos.z) <= e.sight * TILE) return true;
+      const d = e.distTo(u.pos.x, u.pos.z);
+      if (det && d <= e.sight * TILE) v = true;
+      // someone in the woods is found by a foe who walks right up to them
+      else if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= 1.6 * TILE) v = true;
+      if (v) break;
     }
-    return false;
+    this.detectMemo.set(u, { team, t: this.time, v });
+    return v;
+  }
+  private detectMemo = new WeakMap<Unit, { team: number; t: number; v: boolean }>();
+  /** Hidden from enemy eyes: stealth (submarines) or Thornwild in the woods. */
+  private veiled(e: Entity): e is Unit {
+    return e instanceof Unit && (!!e.def.stealth || e.concealed);
   }
 
   // ---------------------------------------------------------------------------
   // Placement & tiles
 
   canPlace(team: Team, key: BuildingKey, tx: number, tz: number, builder?: Unit): boolean {
-    const def = BUILDINGS[key];
+    const def = buildingDef(this.players[team].faction, key);
     const m = this.map;
     if (def.placement === 'oil' || def.placement === 'mine' || def.placement === 'ley') return !!this.siteFor(key, tx, tz);
     if (tx < 1 || tz < 1 || tx + def.size > N - 1 || tz + def.size > N - 1) return false;
@@ -695,6 +722,7 @@ export class Game {
         if (!m.buildable(x, z) || m.level[z * N + x] !== lv) return false;
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
+    if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
     // town halls keep a distance from gold mines (classic rule)
     if (key === 'hall') {
       for (const e of this.entities) if (e instanceof Building && e.key === 'goldmine' && !e.dead && Math.max(Math.abs(e.tx + 1.5 - (tx + 2)), Math.abs(e.tz + 1.5 - (tz + 2))) < 6.4) return false;
@@ -782,7 +810,7 @@ export class Game {
   // Queries
 
   isVisible(e: Entity): boolean {
-    if (e instanceof Unit && e.def.stealth && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
+    if (this.veiled(e) && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
     if (this.fog.revealAll || e.team === this.localTeam) return true;
     // a side whose last building has fallen is revealed, so its stragglers can be hunted down
     if (e instanceof Unit && e.team !== 2 && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
@@ -800,7 +828,7 @@ export class Game {
 
   canHit(a: Unit | Building, t: Entity): boolean {
     if (!this.targetable(t)) return false;
-    if (t instanceof Unit && t.def.stealth && !this.detected(t, a.team)) return false;
+    if (this.veiled(t) && !this.detected(t, a.team)) return false;
     const air = t instanceof Unit && t.domain === 'air';
     if (a instanceof Unit) return air ? a.def.hitsAir : a.def.hitsGround;
     return air ? !!a.def.weapon?.hitsAir : true;
@@ -824,7 +852,7 @@ export class Game {
       if (e.team === a.team || (e.team === 2 && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
-      if (e instanceof Unit && e.def.stealth && !this.detected(e, a.team)) continue;
+      if (this.veiled(e) && !this.detected(e, a.team)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       if (a.team === this.localTeam && !this.isVisible(e)) continue;
@@ -968,7 +996,7 @@ export class Game {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
     const f = this.players[team].faction;
-    this.notify(team, `Not enough food. Build more ${f === 'crown' ? 'Farms' : 'Goat Pens'}.`, 'warn');
+    this.notify(team, `Not enough food. ${f === 'wild' ? 'Plant' : 'Build'} more ${BUILDING_NAMES[f].farm}s.`, 'warn');
     this.speak('lowFood', true);
   }
 
@@ -1013,8 +1041,8 @@ export class Game {
   // Group orders
 
   /** A flow field to (x,z), reused while the map's walkability is unchanged. */
-  flowField(domain: 'land' | 'sea', x: number, z: number): FlowField | null {
-    const pf = domain === 'sea' ? this.seaPath : this.landPath;
+  flowField(domain: 'land' | 'sea' | 'wood', x: number, z: number): FlowField | null {
+    const pf = domain === 'sea' ? this.seaPath : domain === 'wood' ? this.woodPath : this.landPath;
     const open = pf.nearestOpen(toTile(x), toTile(z), 12);
     if (!open) return null;
     const key = `${domain}:${open[0]},${open[1]}`;
@@ -1035,7 +1063,7 @@ export class Game {
       const fields: Record<string, FlowField | null> = {};
       for (const u of units) {
         if (u.domain === 'air') continue;
-        const d = u.domain as 'land' | 'sea';
+        const d = u.woods ? 'wood' : (u.domain as 'land' | 'sea');
         if (!(d in fields)) fields[d] = this.flowField(d, x, z);
         u.flow = fields[d];
       }
@@ -1193,7 +1221,7 @@ export class Game {
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig') || p.units.some((u) => !u.dead && u.isWorker);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam],
@@ -1226,6 +1254,7 @@ export class Game {
 const VOICE_PARAMS: Record<Faction, { pitch: number; rate: number }> = {
   crown: { pitch: 1.0, rate: 1.0 },
   horn: { pitch: 0.2, rate: 0.82 },
+  wild: { pitch: 1.3, rate: 0.88 },
 };
 
 export type { SoundName };
