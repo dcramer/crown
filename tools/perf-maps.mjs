@@ -6,7 +6,8 @@
  *
  *   node tools/perf-maps.mjs [--maps vale,ring,tithe,wheel,hearth,sherds] [--units 600] [--url http://localhost:5206]
  *
- * Needs a dev server (it reaches into `window.game`). Run nothing else heavy alongside it.
+ * Needs a server (it reaches into `window.game`): a production build (`npm run build && npx vite preview`) for
+ * startup numbers that mean something. Run nothing else heavy alongside it.
  */
 import { chromium } from 'playwright-core';
 
@@ -58,7 +59,7 @@ for (const map of maps) {
       fog = [],
       flow = [],
       frame = [];
-    T(g, 'step', step);
+    T(g, 'tick', step);
     T(g.fog, 'update', fog);
     T(g, 'flowField', flow);
     let last = performance.now();
