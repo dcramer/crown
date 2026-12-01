@@ -664,6 +664,13 @@ export class PixelTerrain {
           // (not across a ramp, which has no edge: worn ground there is the way up)
           if (h0 >= 0.5 && h0 < 0.59 && this.wear[tz * N + tx] < 0.5) {
             // the lit rim along the top of every edge, with grass hanging over it in clumps
+            // (a continuous pale line read as an outline drawn round the plateau: grass from the top
+            // hangs over it in 2px clumps)
+            if (hash2(x >> 1, y >> 1, 66) < 0.3) {
+              this.lift = 1;
+              this.put(x, y, GRASS[0][h0 < 0.535 ? 2 : 1]);
+              continue;
+            }
             this.lift = 0;
             this.putRaw(x, y, HIGH.cliffLip[h0 < 0.535 ? 1 : 0]);
             continue;
@@ -1455,14 +1462,15 @@ export class PixelTerrain {
       }
     // seams between slabs: the darkest rock, near-black only where two slabs meet deep in the face
     const gap = Math.sqrt(d2) - Math.sqrt(d1);
-    if (gap < 0.06) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
+    if (gap < 0.045) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
     const nx = hash2(id, 3, 43) * 2 - 1,
       ny = hash2(id, 5, 44);
     const t = Math.min(1, d / faceH);
     // each slab rounds away from the sun: lit on its left, shaded on its right
     // (side 1: the plateau lies east, so the slope faces west, into the sun)
     // three broad bands down the face (lit brow, mid, dark foot) carry the height; facets only vary them
-    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9 + (bayer(x, y) - 0.5) * 0.6;
+    // (no per-pixel dither: at 3× it read as a busy crackle over the slabs)
+    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9;
     // the brow just under the lip catches the light
     if (d <= 3) lv += 1.2;
     // strata: a faint darker course every so often across the face
