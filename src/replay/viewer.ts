@@ -12,6 +12,7 @@ import { layersOpen } from '../ui/layer';
 import { shell } from '../shell';
 import { clock, FPS, type Playback } from './log';
 import type { Stored } from './store';
+import { drawTimeline, observerPanel } from './observer';
 
 const SPEEDS = [1, 2, 4, 8];
 
@@ -57,19 +58,21 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
   el.innerHTML = `
     <button class="rp-play" title="Play or pause">❚❚</button>
     <span class="rp-speeds">${SPEEDS.map((s) => `<button data-s="${s}"${s === 1 ? ' class="sel"' : ''}>${s}×</button>`).join('')}</span>
-    <input class="rp-seek" type="range" min="0" max="${end}" step="${FPS}" value="${g.frameNo}"/>
+    <span class="rp-tl" title="Every side's army over the match: click or drag to seek"><canvas></canvas><input class="rp-seek" type="range" min="0" max="${end}" step="${FPS}" value="${g.frameNo}" aria-label="Seek"/></span>
     <span class="rp-time"></span>
     <select class="rp-view" title="Whose sight to watch through"><option value="all">All sight</option>${sides}</select>
     <span class="rp-note"></span>
     <button class="rp-leave">Leave</button>`;
-  document.body.appendChild(el);
+  const obs = observerPanel(g);
+  document.body.append(el, obs.el);
   document.querySelector('.hud')?.classList.add('spectate', 'replaying');
   const $ = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
   const play = $('.rp-play'),
     seek = $<HTMLInputElement>('.rp-seek'),
     time = $('.rp-time'),
     note = $('.rp-note'),
-    view = $<HTMLSelectElement>('.rp-view');
+    view = $<HTMLSelectElement>('.rp-view'),
+    graph = $<HTMLCanvasElement>('.rp-tl canvas');
 
   let ended = false;
   const finish = () => {
@@ -112,6 +115,7 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
   seek.oninput = () => {
     dragging = true;
     time.textContent = `${clock(Number(seek.value))} / ${clock(end)}`;
+    drawTimeline(graph, rec, Number(seek.value));
   };
   seek.onchange = async () => {
     dragging = false;
@@ -128,14 +132,20 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
   };
 
   const tick = setInterval(() => {
-    if (dragging || driver.busy) return;
+    obs.update();
+    if (dragging) return;
+    drawTimeline(graph, rec, g.frameNo);
+    if (driver.busy) return;
     seek.value = String(g.frameNo);
     time.textContent = `${clock(g.frameNo)} / ${clock(end)}`;
     if (ended) play.textContent = '↺';
   }, 250);
   g.life.signal.addEventListener('abort', () => clearInterval(tick));
+  obs.update();
+  drawTimeline(graph, rec, g.frameNo);
   return () => {
     clearInterval(tick);
     el.remove();
+    obs.el.remove();
   };
 }
