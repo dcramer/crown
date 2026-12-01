@@ -7,6 +7,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
+import { WellPlan } from './WellAI';
 import { dhypot } from '../core/dmath';
 
 type Diff = 'easy' | 'normal' | 'hard';
@@ -41,6 +42,8 @@ export class AI {
   private blocked = { gold: 0, lumber: 0, oil: 0 };
   /** The Thornwild's own tactics (groves, woods, twilight, spells); null for the other peoples. */
   private wild: WildPlan | null;
+  /** The Wellwrought's (wells for supply, conduits, mending, storm waves); null for the other peoples. */
+  private well: WellPlan | null;
 
   constructor(
     private game: Game,
@@ -49,6 +52,7 @@ export class AI {
   ) {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
     this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
+    this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -71,6 +75,7 @@ export class AI {
 
   onDeath(e: Entity) {
     if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
+    if (e instanceof Unit && e.team === this.player.team) this.well?.onDeath(e);
     if (e instanceof Unit) {
       this.attackers.delete(e);
       this.attackSent.delete(e);
@@ -204,9 +209,11 @@ export class AI {
     // one claim at a time, and only home veins until the barracks stands: the army comes first
     const busy = p.units.some((u) => !u.dead && u.order.type === 'build' && (u.order.key === 'mineworks' || u.order.key === 'leywell'));
     const home = (b: Building) => p.has('barracks') || b.distTo(hall.cx, hall.cz) < 90;
-    const vein = busy ? null : this.safeSite('goldmine', hall, (b) => !claiming('mineworks', b) && home(b));
+    // (the Wellwrought need wells before more veins: they are supply and aether both)
+    const wellsFirst = !!this.well && this.count('leywell') < 2 && !!this.safeSite('leystone', hall, (b) => !claiming('leywell', b));
+    const vein = busy || wellsFirst ? null : this.safeSite('goldmine', hall, (b) => !claiming('mineworks', b) && home(b));
     if (vein && p.gold >= buildingDef(p.faction, 'mineworks').cost.gold && !this.badSpots.has(`mineworks:${vein.tx},${vein.tz}`)) this.assignBuilder('mineworks', [vein.tx, vein.tz]);
-    const wellWant = this.diff === 'easy' ? 1 : tier >= 2 ? 2 : 1;
+    const wellWant = this.well?.wellWant() ?? (this.diff === 'easy' ? 1 : tier >= 2 ? 2 : 1);
     if (!busy && this.count('leywell') < wellWant) {
       const ley = this.safeSite('leystone', hall, (b) => !claiming('leywell', b));
       if (ley && p.gold >= buildingDef(p.faction, 'leywell').cost.gold + (vein ? buildingDef(p.faction, 'mineworks').cost.gold : 0) && !this.badSpots.has(`leywell:${ley.tx},${ley.tz}`)) this.assignBuilder('leywell', [ley.tx, ley.tz]);
@@ -214,6 +221,8 @@ export class AI {
 
     // the Thornwild plant groves beside works, wells and free sites near home
     if (this.wild && !busy) this.wild.plantGroves(hall, (c) => this.canSpend(c), (k, x, z, a, b) => this.findSpot(k, x, z, a, b), (k, s) => this.assignBuilder(k, s));
+    // the Wellwrought lay conduits ahead of their buildings and mend their wrought
+    if (this.well) this.well.economy(hall, (c) => this.canSpend(c), (k, x, z, a, b) => this.findSpot(k, x, z, a, b), (k, s) => this.assignBuilder(k, s));
 
     // a side with no income and an empty treasury fights with what it has
     this.starved = p.income.gold <= 3 && p.gold < 400;
@@ -370,7 +379,8 @@ export class AI {
     let want: BuildingKey | null = null;
     const producers = p.buildings.filter((b) => !b.dead && (b.key === 'barracks' || b.key === 'stables')).length;
     // farms run ahead of production: every barracks can eat a farm's worth of food at once
-    if (food <= 2 + producers * 2 && (!farming || food <= 0) && p.foodCap < 200) want = 'farm';
+    // (the Wellwrought raise no farms: their supply is their wells)
+    if (!this.well && food <= 2 + producers * 2 && (!farming || food <= 0) && p.foodCap < 200) want = 'farm';
     else {
       const order: [BuildingKey, number][] = [
         ['barracks', 1],
@@ -394,7 +404,7 @@ export class AI {
       const rich = Math.floor(p.gold / 2500);
       if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
-        if (this.count(k) >= n) continue;
+        if (this.count(k) >= n || (k === 'farm' && this.well)) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
         const def = this.bdef(k);
@@ -406,7 +416,7 @@ export class AI {
     if (!want) {
       this.blocked = { gold: 0, lumber: 0, oil: 0 };
       // tower upgrades (a Briar Ward has none)
-      for (const t of this.wild ? [] : p.buildings) {
+      for (const t of this.wild || this.well ? [] : p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
           const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
           if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
@@ -556,7 +566,8 @@ export class AI {
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         const k = spick(opts);
-        if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
+        // (the Wellwrought's soldiers cost aether the next tier needs too)
+        if (p.gold - unitDef(p.faction, k).cost.gold > reserve && (!this.well || this.canSpend(unitDef(p.faction, k).cost))) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
         if (p.gold - reserve > 1200) b.enqueue('unit', 'caster');
       } else if (b.key === 'aviary' && this.units('air').length < 4 + Math.floor(this.wave / 3)) {
@@ -573,6 +584,12 @@ export class AI {
     }
     if (this.wild) {
       if (this.diff !== 'easy' || srand() < 0.6) this.wild.spells(this.hall());
+      if (this.diff === 'hard') this.focusFire();
+      return;
+    }
+    if (this.well) {
+      this.well.train(this.wave);
+      if (this.diff !== 'easy' || srand() < 0.6) this.well.spells();
       if (this.diff === 'hard') this.focusFire();
       return;
     }
@@ -667,11 +684,13 @@ export class AI {
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
     // the Thornwild time their waves to dusk and dawn
     if (this.wild && !this.starved) need = Math.ceil(need * this.wild.waveNeed());
+    // the Wellwrought go few and heavy, soonest when the ley storm breaks
+    if (this.well && !this.starved) need = Math.ceil(need * this.well.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? 0.9)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.well?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need) {
       this.waveT = 25;

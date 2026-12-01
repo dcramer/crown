@@ -9,6 +9,7 @@ import { patchFog } from '../render/FogView';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
+import { drawShot, powered } from '../core/Well';
 import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
@@ -486,14 +487,16 @@ export class Building extends Entity {
     if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     if (this.key === 'oilrig') this.anim.work = 0;
-    this.updateQueue(dt);
-    if (this.def.weapon) this.updateTower(dt);
+    // a Wellwrought building off the grid pauses its work and its weapon falls silent
+    const live = this.faction !== 'well' || powered(this);
+    if (live) this.updateQueue(dt);
+    if (this.def.weapon && live) this.updateTower(dt);
     const vis = g.isVisible(this);
     if (vis) {
       this.emitT -= dt;
       if (this.emitT <= 0) {
         this.emitT = 0.15;
-        for (const e of this.model.emitters) {
+        for (const e of live ? this.model.emitters : []) {
           e.obj.getWorldPosition(tmp);
           if (e.kind === 'smoke') g.fx.chimney(tmp);
           else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
@@ -574,8 +577,10 @@ export class Building extends Entity {
     const turret = this.model.muzzle;
     if (turret.name === 'turret') turret.rotation.y = this.turretYaw;
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
-    // a ley storm throws a tower's aim off
-    this.cooldown = w.cooldown * (this.game.storm === 'raging' ? 1.6 : 1);
+    // a Spillgate spends aether on every shot
+    if (this.faction === 'well' && !drawShot(this)) return;
+    // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
+    this.cooldown = w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1);
     if (w.projectile === 'none') {
       // the Briar Ward: roots burst up under the foe and hold it fast
       t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);

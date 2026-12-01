@@ -6,6 +6,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
+import { callStorm, siphon, undertow, ward } from './Well';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -197,6 +198,18 @@ export class Combat {
           caster.mana += g.manaCost(sp.mana);
           g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
         }
+        break;
+      case 'ward':
+        ward(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'siphon':
+        siphon(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'undertow':
+        undertow(g, caster, x, z, sp.radius! * TILE);
+        break;
+      case 'callstorm':
+        callStorm(g, caster);
         break;
       case 'bloodrage':
         if (target instanceof Unit) {

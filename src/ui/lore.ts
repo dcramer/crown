@@ -61,7 +61,7 @@ interface NamesData {
   places: { place: string; name: string; flavour: string }[];
 }
 
-const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, any: {} });
+const empty = (): Record<LoreOwner, Record<string, string>> => ({ crown: {}, horn: {}, wild: {}, well: {}, any: {} });
 
 function parseNames(md: string): NamesData {
   const out: NamesData = { unit: empty(), building: empty(), research: {}, places: [] };
@@ -212,7 +212,7 @@ export function worldSections(): LoreSection[] {
   return out;
 }
 
-const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD };
+const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD, well: '' };
 
 /** A people's file as one page: its motto, then who they are, what they believe and want, and their notables. */
 export function peopleLore(f: Faction): { motto: string; html: string } {

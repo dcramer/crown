@@ -1,0 +1,379 @@
+/**
+ * The Wellwrought's mechanics, kept apart from the shared systems that call into them: the power
+ * grid (halls and wells feed conduits and coping walls; a building off the grid falls silent),
+ * wrought that mend only under a Tender's hands or near Councillor Ashlar, Overcharge in a ley
+ * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
+ */
+import * as THREE from 'three';
+import { BUILDINGS, NEUTRAL, isSeat, rollDamage, type BuildingKey, type Faction, type Team } from './defs';
+import type { Game } from './Game';
+import type { Player } from './Player';
+import type { Building } from '../entities/Building';
+import { Unit, type Order } from '../entities/Unit';
+import type { Entity } from '../entities/Entity';
+import { TILE, toTile } from '../world/GameMap';
+import { datan2, dhypot } from './dmath';
+
+const tmp = new THREE.Vector3();
+/** Aether cyan, for bursts and sparks. */
+export const AETHER: [number, number, number] = [1.1, 4.2, 4.6];
+
+export const GRID = {
+  /** A building works within this many tiles of a live node (or of a Cistern Golem). */
+  cover: 6,
+  /** A conduit (or a run of coping wall) is live within this many tiles of another live node. */
+  chain: 8,
+};
+
+/** Live whenever they stand: the seats of power and the wells. */
+const isRoot = (k: BuildingKey) => isSeat(k) || k === 'leywell';
+/** Carry power on from a live node. */
+const isLink = (k: BuildingKey) => k === 'conduit' || k === 'wall';
+/** Everything else the Wellwrought raise needs the grid, but for the mine works. */
+export const needsPower = (k: BuildingKey) => !isRoot(k) && !isLink(k) && k !== 'mineworks';
+
+class Grid {
+  /** Live nodes. Rebuilt only when a node is raised or falls, never per frame. */
+  live: Building[] = [];
+  /** Whether each building sits inside the live nodes' reach (cleared with `live`). */
+  readonly covered = new Map<Building, boolean>();
+}
+const grids = new WeakMap<Game, Grid[]>();
+function gridOf(g: Game, team: Team): Grid {
+  let gs = grids.get(g);
+  if (!gs) grids.set(g, (gs = []));
+  return (gs[team] ??= new Grid());
+}
+
+/** Squared gap between two footprints, in whole tiles (exact: no roots, no rounding). */
+function gap2(ax: number, az: number, as: number, bx: number, bz: number, bs: number) {
+  const gx = Math.max(bx - (ax + as), ax - (bx + bs), 0),
+    gz = Math.max(bz - (az + as), az - (bz + bs), 0);
+  return gx * gx + gz * gz;
+}
+
+/** A node was raised or fell (or is spawned standing): flood the side's grid again from its halls and wells. */
+export function powerChanged(g: Game, b: Building) {
+  if (b.team === NEUTRAL || b.faction !== 'well' || !(isRoot(b.key) || isLink(b.key))) return;
+  const gr = gridOf(g, b.team);
+  const nodes = g.players[b.team].buildings.filter((n) => !n.dead && n.built && (isRoot(n.key) || isLink(n.key)));
+  const live = nodes.filter((n) => isRoot(n.key));
+  const rest = nodes.filter((n) => !isRoot(n.key));
+  const R = GRID.chain * GRID.chain;
+  for (let i = 0; i < live.length; i++) {
+    const a = live[i];
+    for (let j = 0; j < rest.length; j++) {
+      const c = rest[j];
+      if (gap2(a.tx, a.tz, a.size, c.tx, c.tz, c.size) > R) continue;
+      live.push(c);
+      rest.splice(j--, 1);
+    }
+  }
+  gr.live = live;
+  gr.covered.clear();
+}
+
+function onGrid(gr: Grid, tx: number, tz: number, size: number) {
+  const R = GRID.cover * GRID.cover;
+  for (const n of gr.live) if (gap2(n.tx, n.tz, n.size, tx, tz, size) <= R) return true;
+  return false;
+}
+
+/** A Cistern Golem within reach of the footprint: it powers what stands around it. */
+function golemNear(p: Player, tx: number, tz: number, size: number) {
+  const x0 = tx * TILE,
+    x1 = (tx + size) * TILE,
+    z0 = tz * TILE,
+    z1 = (tz + size) * TILE;
+  const r = GRID.cover * TILE;
+  for (const u of p.units) {
+    if (u.key !== 'golem' || u.dead) continue;
+    const dx = Math.max(x0 - u.pos.x, 0, u.pos.x - x1),
+      dz = Math.max(z0 - u.pos.z, 0, u.pos.z - z1);
+    if (dx * dx + dz * dz <= r * r) return true;
+  }
+  return false;
+}
+
+/** Does this building have power? Only the Wellwrought's buildings ever lack it. */
+export function powered(b: Building): boolean {
+  if (b.faction !== 'well' || b.team === NEUTRAL || !needsPower(b.key)) return true;
+  const gr = gridOf(b.game, b.team);
+  let on = gr.covered.get(b);
+  if (on === undefined) {
+    on = onGrid(gr, b.tx, b.tz, b.size);
+    gr.covered.set(b, on);
+  }
+  return on || golemNear(b.game.players[b.team], b.tx, b.tz, b.size);
+}
+
+/** Placement: a Wellwrought building that needs power goes only where the grid (or a golem) reaches. */
+export function canPower(g: Game, team: Team, key: BuildingKey, tx: number, tz: number) {
+  const p = g.players[team];
+  if (p.faction !== 'well' || !needsPower(key)) return true;
+  const size = BUILDINGS[key].size;
+  return onGrid(gridOf(g, team), tx, tz, size) || golemNear(p, tx, tz, size);
+}
+
+/** Would a conduit (or wall) at this tile be live? */
+export function chained(g: Game, team: Team, tx: number, tz: number) {
+  const R = GRID.chain * GRID.chain;
+  return gridOf(g, team).live.some((n) => gap2(n.tx, n.tz, n.size, tx, tz, 1) <= R);
+}
+
+/** The side's live nodes, for drawing the grid's reach (read only: the view never rebuilds the grid). */
+export function liveNodes(g: Game, team: Team): readonly Building[] {
+  return gridOf(g, team).live;
+}
+
+// ---------------------------------------------------------------------------
+// Economy and the storm
+
+/** What a ley well pays its owner against its base yield: the Wellwrought draw half again, and ×3 in a storm (others ×2). */
+export function leyPay(g: Game, f: Faction) {
+  const raging = g.storm === 'raging';
+  return f === 'well' ? (raging ? 3 : 1) * 1.5 : raging ? 2 : 1;
+}
+
+/** Overcharge: in a raging ley storm the wrought move and strike a quarter harder. */
+export function overcharge(g: Game) {
+  return g.storm === 'raging' ? 1.25 : 1;
+}
+
+/** A Spillgate's beam costs a drop of aether a shot: dry, it goes dark. */
+export function drawShot(b: Building) {
+  const p = b.game.players[b.team as Team];
+  if (!p || p.oil < 1) return false;
+  p.oil -= 1;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// The wrought in a fight
+
+/** The Ley Lance's lock on its target: the beam builds while it stays on one foe. */
+const lances = new WeakMap<Unit, { t: Entity | null; since: number; last: number }>();
+
+/** How much harder a Wellwrought blow lands: Overcharge, and the Ley Lance's ramp (×1 to ×3 over 4 s on one target). */
+export function surge(u: Unit, t: Entity | null) {
+  let k = overcharge(u.game);
+  if (u.key === 'siege') {
+    const now = u.game.time;
+    let s = lances.get(u);
+    if (!s) lances.set(u, (s = { t: null, since: now, last: now }));
+    // a new target, or a lock let go of, starts the beam over
+    if (s.t !== t || now - s.last > 3) {
+      s.t = t;
+      s.since = now;
+    }
+    s.last = now;
+    k *= 1 + Math.min(1, (now - s.since) / 4) * 2;
+  }
+  return k;
+}
+
+/** The Spout's scalding jet hits every foe on the ground along three tiles of line through its target. */
+export function spout(u: Unit, t: Entity, basic: number, piercing: number) {
+  const g = u.game;
+  t.damage(rollDamage(basic, piercing, g.armorOf(t)), u);
+  const dx = t.pos.x - u.pos.x,
+    dz = t.pos.z - u.pos.z;
+  const d = dhypot(dx, dz) || 1;
+  const ux = dx / d,
+    uz = dz / d;
+  // from a tile short of the target to two beyond it
+  const a = Math.max(0, d - TILE),
+    b = d + 2 * TILE;
+  const mx = u.pos.x + (ux * (a + b)) / 2,
+    mz = u.pos.z + (uz * (a + b)) / 2;
+  for (const e of g.spatial.query(mx, mz, (b - a) / 2 + 3)) {
+    if (e === t || e.dead || e.team === u.team || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(u, e)) continue;
+    if (e instanceof Unit && e.domain === 'air') continue;
+    const rx = e.pos.x - u.pos.x,
+      rz = e.pos.z - u.pos.z;
+    const along = rx * ux + rz * uz;
+    if (along < a || along > b || Math.abs(rx * uz - rz * ux) > TILE * 0.6 + e.radius * 0.5) continue;
+    e.damage(rollDamage(basic, piercing, g.armorOf(e)), u);
+  }
+  if (g.isVisible(u) || g.isVisible(t)) {
+    for (let s = 0.3; s <= 1; s += 0.35) {
+      tmp.set(u.pos.x + ux * (d + 2 * TILE) * s, t.pos.y + 0.5, u.pos.z + uz * (d + 2 * TILE) * s);
+      g.fx.magicBurst(tmp, AETHER, 4);
+    }
+    t.aimPoint(tmp);
+    g.fx.steam(tmp);
+    g.sound.play('zap', u.pos);
+  }
+}
+
+/** Mended by Tenders and near Ashlar: every Wellwrought fighter (wrought never heal on their own). */
+export function wrought(u: Unit) {
+  return u.faction === 'well' && u.team !== NEUTRAL && !u.isWorker;
+}
+
+const mendState = new WeakMap<Unit, { work: number; repath: number }>();
+
+/**
+ * A Tender mends a wrought as a worker repairs a building, at twice the pace: a share of its
+ * gold price for each piece of health put back.
+ */
+export function mend(u: Unit, dt: number) {
+  const o = u.order as Extract<Order, { type: 'mend' }>;
+  const t = o.target;
+  const g = u.game;
+  if (!u.isWorker || t.dead || t.hidden || t.team !== u.team || !wrought(t) || t.hp >= t.maxHp) {
+    u.anim.work = -1;
+    return u.idle();
+  }
+  let s = mendState.get(u);
+  if (!s) mendState.set(u, (s = { work: 0, repath: 0 }));
+  const gap = dhypot(t.pos.x - u.pos.x, t.pos.z - u.pos.z) - t.radius - u.radius;
+  if (gap > TILE * 0.8) {
+    s.repath -= dt;
+    if (s.repath <= 0 || !u.moving) {
+      s.repath = 0.8;
+      u.goTo(t.pos.x, t.pos.z);
+    }
+    return;
+  }
+  u.path = [];
+  u.heading = datan2(t.pos.x - u.pos.x, t.pos.z - u.pos.z);
+  s.work += dt;
+  u.anim.work = (s.work % 0.8) / 0.8;
+  if (s.work < 0.5) return;
+  s.work = 0;
+  const p = g.players[u.team as Team];
+  const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024));
+  const cost = { gold: Math.ceil(t.def.cost.gold * (hp / t.maxHp) * 0.3), lumber: 0, oil: 0 };
+  if (!p.canAfford(cost)) {
+    g.notify(p.team, 'Not enough gold to mend', 'warn');
+    return u.idle();
+  }
+  p.spend(cost);
+  t.hp += hp;
+  if (g.isVisible(t)) {
+    t.aimPoint(tmp);
+    g.fx.sparks(tmp, 3);
+    g.sound.play('hammer', t.pos);
+  }
+}
+
+/** Can this worker mend that unit? */
+export function canMend(w: Unit, t: Unit) {
+  return w.isWorker && w.faction === 'well' && t.team === w.team && wrought(t) && t.hp < t.maxHp;
+}
+
+/** A Ward's skin takes the blow first, until it is spent (or its half-minute is up). */
+export function soak(u: Unit, amount: number) {
+  if (u.game.time > u.wardUntil) {
+    u.ward = 0;
+    return amount;
+  }
+  const s = Math.min(u.ward, amount);
+  u.ward -= s;
+  return amount - s;
+}
+
+const tickT = new WeakMap<Unit, number>();
+/** The golem's aether store, which tops up the Undrunk around it. */
+const stores = new WeakMap<Unit, number>();
+export const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
+export const ASHLAR = { reach: 5, mend: 3 };
+
+/** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Undrunk and refills on the grid. */
+export function wroughtTick(u: Unit, dt: number) {
+  const left = (tickT.get(u) ?? 0) - dt;
+  if (left > 0) return void tickT.set(u, left);
+  tickT.set(u, 0.5);
+  const g = u.game;
+  const reach = (u.key === 'councillor' ? ASHLAR.reach : GOLEM.reach) * TILE;
+  if (u.key === 'councillor') {
+    for (const e of g.spatial.query(u.pos.x, u.pos.z, reach + 1)) {
+      if (!(e instanceof Unit) || e === u || e.dead || e.team !== u.team || !wrought(e) || e.hp >= e.maxHp) continue;
+      if (dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > reach) continue;
+      e.hp = Math.min(e.maxHp, e.hp + ASHLAR.mend * 0.5);
+      if (g.isVisible(e) && Math.random() < 0.3) g.fx.magicMote(e.pos, 'well');
+    }
+    return;
+  }
+  let store = stores.get(u) ?? GOLEM.store;
+  for (const e of g.spatial.query(u.pos.x, u.pos.z, reach + 1)) {
+    if (store < 1) break;
+    if (!(e instanceof Unit) || e.dead || e.team !== u.team || e.key !== 'caster' || e.mana >= e.maxMana) continue;
+    if (dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > reach) continue;
+    const give = Math.min(store, GOLEM.give * 0.5, e.maxMana - e.mana);
+    e.mana += give;
+    store -= give;
+  }
+  if (store < GOLEM.store && onGrid(gridOf(g, u.team as Team), toTile(u.pos.x), toTile(u.pos.z), 1)) store = Math.min(GOLEM.store, store + GOLEM.refill * 0.5);
+  stores.set(u, store);
+}
+
+// ---------------------------------------------------------------------------
+// Spells
+
+/** Ward: every ally in the area soaks the next 60 damage. */
+export function ward(g: Game, caster: Unit, x: number, z: number, r: number) {
+  for (const e of g.spatial.query(x, z, r + 1)) {
+    if (!(e instanceof Unit) || e.dead || e.team !== caster.team || dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
+    e.ward = 60;
+    e.wardUntil = g.time + 30;
+    if (g.isVisible(e)) {
+      e.aimPoint(tmp);
+      g.fx.magicBurst(tmp, AETHER, 6);
+    }
+  }
+}
+
+/** Siphon: up to 50 aether from every foe caster in the area, into the Undrunk's own store. */
+export function siphon(g: Game, caster: Unit, x: number, z: number, r: number) {
+  let took = 0;
+  for (const e of g.spatial.query(x, z, r + 1)) {
+    if (!(e instanceof Unit) || e.dead || e.team === caster.team || e.team === NEUTRAL || !e.maxMana || dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
+    const t = Math.min(50, e.mana);
+    e.mana -= t;
+    took += t;
+    if (t && g.isVisible(e)) {
+      e.aimPoint(tmp);
+      g.fx.magicBurst(tmp, AETHER, 8);
+    }
+  }
+  caster.mana = Math.min(caster.maxMana, caster.mana + took);
+  return took;
+}
+
+/** Undertow: every foe on the ground in the area is dragged most of the way to its centre. */
+export function undertow(g: Game, caster: Unit, x: number, z: number, r: number) {
+  tmp.set(x, g.map.heightAt(x, z) + 0.3, z);
+  if (g.fog.isVisible(x, z) || caster.team === g.localTeam) g.fx.magicBurst(tmp, AETHER, 24);
+  for (const e of g.spatial.query(x, z, r + 1)) {
+    if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.team === NEUTRAL || e.domain !== 'land') continue;
+    if (dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
+    const nx = x + (e.pos.x - x) * 0.25,
+      nz = z + (e.pos.z - z) * 0.25;
+    if (!g.map.landFree(toTile(nx), toTile(nz))) continue;
+    e.pos.set(nx, g.map.heightAt(nx, nz), nz);
+    e.path = [];
+    e.pathIdx = 0;
+  }
+}
+
+/** When each side last called the storm (Call the Storm works once every eight minutes). */
+const calls = new WeakMap<Game, number[]>();
+export const STORM_CALL = { every: 480, lead: 20 };
+
+export function stormCallReady(g: Game, team: Team) {
+  return g.time - (calls.get(g)?.[team] ?? -1e9) >= STORM_CALL.every;
+}
+
+/** Call the Storm: the next ley storm breaks in twenty seconds, announced to everyone as usual. */
+export function callStorm(g: Game, caster: Unit) {
+  const team = caster.team as Team;
+  if (!stormCallReady(g, team)) return g.notify(team, 'The valves are still resetting', 'warn');
+  if (!g.weather.hasten(STORM_CALL.lead)) return g.notify(team, 'A storm is already on its way', 'warn');
+  let c = calls.get(g);
+  if (!c) calls.set(g, (c = []));
+  c[team] = g.time;
+  caster.aimPoint(tmp);
+  if (g.isVisible(caster)) g.fx.magicBurst(tmp, AETHER, 30);
+}

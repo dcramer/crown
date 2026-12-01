@@ -12,6 +12,7 @@ import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { TEAM_CSS } from '../pixel/palette';
 import { twilight } from '../core/Wild';
+import { mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 export type Order =
@@ -30,7 +31,9 @@ export type Order =
   | { type: 'board'; transport: Unit }
   | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
-  | { type: 'staff'; target: Building };
+  | { type: 'staff'; target: Building }
+  /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
+  | { type: 'mend'; target: Unit };
 
 type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
@@ -110,6 +113,9 @@ export class Unit extends Entity {
   rootedUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Wellwrought Ward: damage soaked before health, until spent or this time passes. */
+  ward = 0;
+  wardUntil = -1;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
@@ -179,6 +185,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
+    if (this.key === 'councillor') return ['callstorm'];
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -240,6 +247,7 @@ export class Unit extends Entity {
         break;
       case 'build':
       case 'repair':
+      case 'mend':
       case 'cast':
       case 'board':
       case 'unload':
@@ -363,6 +371,10 @@ export class Unit extends Entity {
 
   // ---------------------------------------------------------------------------
 
+  override damage(amount: number, from: Entity | null) {
+    super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+  }
+
   protected override onDamaged(from: Entity | null) {
     if (this.dead || !from) return;
     if (this.team === this.game.localTeam) this.game.alertAttack(this);
@@ -438,6 +450,7 @@ export class Unit extends Entity {
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
+    if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
 
     switch (this.order.type) {
       case 'idle':
@@ -488,6 +501,9 @@ export class Unit extends Entity {
         break;
       case 'repair':
         this.updateRepair(dt);
+        break;
+      case 'mend':
+        mend(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -647,10 +663,11 @@ export class Unit extends Entity {
     const g = this.game;
     const s = this.stats;
     // bloodrage doubles a blow; a war banner (relic) lifts the whole army's by a fifth
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1);
+    const t = this.attackFor;
+    // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * (this.faction === 'well' ? surge(this, t) : 1);
     this.cooldown = this.def.cooldown;
     this.revealUntil = g.time + 3;
-    const t = this.attackFor;
     if (this.def.explodes) {
       this.explode();
       return;
@@ -666,6 +683,8 @@ export class Unit extends Entity {
       }
       return;
     }
+    // the Spout's jet scalds a whole line
+    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, () => rollDamage(s.basic * rage, s.piercing * rage, g.armorOf(t)), this.def.splash ?? 0);
@@ -1157,7 +1176,7 @@ export class Unit extends Entity {
     const g = this.game;
     let want = 0;
     // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * TILE;
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
     if (this.moving) {
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,

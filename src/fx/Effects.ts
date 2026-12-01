@@ -43,6 +43,7 @@ const SPARK: Record<Faction, readonly [readonly [number, number, number], readon
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
   wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  well: [[1.6, 4.6, 5], [0.5, 2, 2.4]],
 };
 
 
@@ -501,7 +502,7 @@ export class Effects {
   }
 
   magicMote(pos: THREE.Vector3, faction: Faction) {
-    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : [1.5, 5, 1];
+    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 

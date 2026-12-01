@@ -88,6 +88,15 @@ export class Weather {
     }
   }
 
+  /** Councillor Ashlar opens the valves: a calm sky gathers a storm that breaks in `s` seconds. */
+  hasten(s: number) {
+    if (this.storm !== 'calm') return false;
+    this.storm = 'gathering';
+    this.stormT = s;
+    for (const t of this.g.teams()) this.g.notify(t, `The Undrunk call the storm: a ley storm breaks in ${s} seconds`, 'warn');
+    return true;
+  }
+
   /** Presentation only: the night grade, the storm's cast easing in and out, lightning near the camera. */
   frame(dt: number) {
     const g = this.g;

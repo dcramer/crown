@@ -3,6 +3,7 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
+import { canMend } from '../core/Well';
 import { Building } from '../entities/Building';
 import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -337,6 +338,11 @@ export class Input {
             }
           }
         }
+        // a Tender mends a hurt wrought
+        if (target instanceof Unit && canMend(u, target)) {
+          order(u, { type: 'mend', target });
+          continue;
+        }
         if (target instanceof Unit && target.team === this.local && target.key === 'transport' && u.domain === 'land') {
           order(u, { type: 'board', transport: target });
           continue;
@@ -346,7 +352,7 @@ export class Input {
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
     });
     if (p && movers.length) {
       const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
@@ -401,6 +407,7 @@ export class Input {
         break;
       case 'repair':
         if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }));
+        else if (target instanceof Unit) g.issue(orderCmd(units.filter((u) => canMend(u, target)), { type: 'mend', target }));
         this.ack(units, p, 0xffcc44);
         break;
       case 'harvest': {

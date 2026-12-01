@@ -53,6 +53,15 @@ const THEMES: Record<Fac, Theme> = {
     drums: [3, 1, 0, 1, 2, 1, 1, 1],
     pulse: [1, 0, 1, 0, 1, 0, 0, 1],
   },
+  well: {
+    day: [0, 2, 3, 5, 7, 9, 10], // D dorian: measured, like water in a channel
+    night: [0, 2, 3, 5, 7, 8, 10], // D aeolian
+    chords: [0, 0, 3, 3, 4, 4, 0, 6],
+    nightChords: [0, 5, 0, 3, 0, 5, 6, 4],
+    bpm: 68,
+    drums: [3, 0, 0, 1, 2, 0, 0, 1],
+    pulse: [2, 0, 1, 0, 2, 0, 1, 0],
+  },
 };
 
 const D2 = 73.42;

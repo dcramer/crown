@@ -31,7 +31,8 @@ export type WireOrder =
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
-  | { type: 'staff'; target: number };
+  | { type: 'staff'; target: number }
+  | { type: 'mend'; target: number };
 
 export type Command =
   /** Give each unit an order; `q` shift-queues it. */
@@ -58,7 +59,7 @@ export interface Stamped {
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
 const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'surrender']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff']);
+const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'mend']);
 
 /**
  * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
@@ -95,6 +96,7 @@ export function toWire(o: Order): WireOrder {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mend':
       return { ...o, target: o.target.id };
     case 'gather':
       return { type: 'gather', res: o.res, source: o.source?.id, tile: o.tile };
@@ -139,6 +141,10 @@ function fromWire(g: Game, o: WireOrder): Order | null {
       const t = ent(o.target);
       if (o.target !== undefined && (!t || t.dead)) return null;
       return { type: 'cast', spell: o.spell, target: t, x: o.x, z: o.z };
+    }
+    case 'mend': {
+      const t = ent(o.target);
+      return t instanceof Unit && !t.dead ? { type: 'mend', target: t } : null;
     }
     case 'board': {
       const t = ent(o.transport);

@@ -24,6 +24,7 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { canPower, leyPay, powerChanged } from './Well';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
@@ -276,6 +277,7 @@ export class Game {
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
+    powerChanged(this, b);
     return b;
   }
 
@@ -310,6 +312,8 @@ export class Game {
     for (const p of this.players) {
       let g = 0,
         a = 0;
+      // a raging ley storm floods the wells (and the Wellwrought draw more from them)
+      const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // every seat of power levies a small tax
@@ -318,15 +322,14 @@ export class Game {
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
           g += y.gold ?? 0;
-          // a raging ley storm floods the wells
-          a += (y.oil ?? 0) * (this.storm === 'raging' ? 2 : 1);
+          a += (y.oil ?? 0) * ley;
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
           g += (cy.gold ?? 0) * n;
-          a += (cy.oil ?? 0) * n * (this.storm === 'raging' ? 2 : 1);
+          a += (cy.oil ?? 0) * n * ley;
         }
       }
       g *= p.harvestBonus;
@@ -453,6 +456,7 @@ export class Game {
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
+    if (!canPower(this, team, key, tx, tz)) return false;
     // town halls keep a distance from gold mines (classic rule)
     if (key === 'hall') {
       for (const e of this.entities) if (e instanceof Building && e.key === 'goldmine' && !e.dead && Math.max(Math.abs(e.tx + 1.5 - (tx + 2)), Math.abs(e.tz + 1.5 - (tz + 2))) < 6.4) return false;
@@ -660,10 +664,12 @@ export class Game {
     }
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
+    if (e instanceof Building) powerChanged(this, e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 
   onBuildingComplete(b: Building) {
+    powerChanged(this, b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
@@ -729,7 +735,8 @@ export class Game {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
     const f = this.players[team].faction;
-    this.notify(team, `Not enough supply: ${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s or claim a village`, 'warn');
+    const more = f === 'well' ? `raise another ${BUILDING_NAMES[f].leywell} or ${BUILDING_NAMES[f].hall}` : `${f === 'wild' ? 'plant' : 'build'} more ${BUILDING_NAMES[f].farm}s`;
+    this.notify(team, `Not enough supply: ${more} or claim a village`, 'warn');
     this.speak('lowFood', true);
   }
 

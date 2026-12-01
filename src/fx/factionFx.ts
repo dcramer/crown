@@ -14,7 +14,8 @@ import type { Faction } from '../core/defs';
 const C = 24,
   COLS = 6,
   ROWS = 6;
-export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2 };
+// the Wellwrought borrow the Lionguard's row until they have their own
+export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 0 };
 export const DEATH_ROW = 3;
 export const IMPACT_FRAMES = 5;
 export const DEATH_FRAMES = 6;
@@ -99,6 +100,7 @@ function mote(p: Pix, x: number, y: number, c: number) {
 }
 
 const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
+  well: [],
   crown: [
     (p, ox, oy) => {
       cross(p, ox + 12, oy + 12, 4, [HOLY.white, HOLY.hi, HOLY.mid]);
@@ -202,6 +204,7 @@ function thorns(p: Pix, ox: number, oy: number, len: number, from: number) {
 
 // deaths: the body sits at the cell's lower middle (12, 17); everything rises from there
 const deaths: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
+  well: [],
   crown: [
     (p, ox, oy) => {
       blob(p, ox + 12, oy + 18, 2.5, HOLY.mid);
