@@ -77,13 +77,13 @@ const horseSide = HORSE_GAIT.map((g) => onCanvas(9, ...HORSE_SIDE_BODY, ...legRo
 
 /** Head-on: the chest between the saddle-cloth's flaps, two straight forelegs (hind legs hidden behind). */
 const HORSE_FRONT_BODY = [
-  '.........tt..........tt.........', // 18 cloth flaps either side
-  '........tttccccccccccttt........', // 19 a broad barded chest (narrower hid behind the rider)
-  '........tgtcccccccccctgt........', // 20
-  '........tttccccccccccttt........', // 23
-  '........gggccccccccccggg........', // 22 trim
-  '............cccccccc............', // 23
-  '............cccccccc............', // 24 forearms
+  '........tt............tt........', // 18 cloth flaps either side
+  '......ttttcccccccccccctttt......', // 19 a barded chest broader than its rider (a narrow one read as a man on a barrel)
+  '......tgttccccccccccccttgt......', // 20
+  '......ttttcccccccccccctttt......', // 21
+  '......ggggccccccccccccgggg......', // 22 trim
+  '...........cccccccccc...........', // 23
+  '...........cccccccccc...........', // 24 forearms
 ];
 /** Head-on gaits: the two forelegs (near), hind legs drawn behind them; a lifted leg is shorter. */
 export const frontGait = (n: number, l: number, r: number): Gait[] => {
@@ -98,7 +98,7 @@ export const frontGait = (n: number, l: number, r: number): Gait[] => {
 /** Head-on legs: both forelegs are on the near side. */
 export const frontLegs = (n: number, g: Gait, coat: string, hoof = 'f') =>
   legRows(n, { hn: g.fn, fn: g.ff, hf: g.hn, ff: g.hf }, coat, hoof, 2, false);
-const horseFront = frontGait(6, 12, 18).map((g) => onCanvas(18, ...HORSE_FRONT_BODY, ...frontLegs(6, g, 'c')));
+const horseFront = frontGait(6, 10, 20).map((g) => onCanvas(18, ...HORSE_FRONT_BODY, ...frontLegs(6, g, 'c')));
 /** The head, drawn below the rider's lap: ears, forelock, a pale blaze down the face (steel melted into the
  * rider's armour), dark muzzle. */
 const horseHeadFront = onCanvas(
@@ -125,7 +125,7 @@ const HORSE_BACK_BODY = [
   '............cccmmccc............', // 23
   '............cccmmccc............', // 24
 ];
-const horseBack = frontGait(6, 12, 18).map((g) => {
+const horseBack = frontGait(6, 10, 20).map((g) => {
   const rows = frontLegs(6, g, 'c');
   // the tail hangs between the hind legs
   for (let j = 0; j < 3; j++) rows[j] = rows[j].slice(0, 15) + (j < 2 ? 'mm' : '.m') + rows[j].slice(17);
@@ -160,20 +160,20 @@ const BOAR_GAIT: Gait[] = [
 const boarSide = BOAR_GAIT.map((g) => onCanvas(14, ...BOAR_SIDE_BODY, ...legRows(5, g, 'f', 'q')));
 
 const BOAR_FRONT_BODY = [
-  '...........F..FFFF..F...........', // 17 bristles
-  '..........ffffffffffff..........', // 18
-  '.........fttbbbbbbbbttf.........', // 19 saddle, cloth
-  '.........fttffffffffttf.........', // 20
-  '.........ftgffffffffgtf.........', // 21
-  '.........ffffffffffffff.........', // 22
-  '..........ffffffffffff..........', // 23
-  '...........ffffffffff...........', // 24
-  '............ffffffff............', // 25
+  '..........F..FFFFFF..F..........', // 17 bristles
+  '........ffffffffffffffff........', // 18 a broad humped brute, wider than his rider
+  '.......fttbbbbbbbbbbbbttf.......', // 19 saddle, cloth
+  '.......fttffffffffffffttf.......', // 20
+  '.......ftgffffffffffffgtf.......', // 21
+  '.......ffffffffffffffffff.......', // 22
+  '........ffffffffffffffff........', // 23
+  '.........ffffffffffffff.........', // 24
+  '..........ffffffffffff..........', // 25
 ];
-const boarFront = frontGait(5, 11, 19).map((g) => onCanvas(17, ...BOAR_FRONT_BODY, ...frontLegs(5, g, 'f', 'q')));
-/** The boar's head-on face over the rider's lap: ears, small eyes, a broad snout, tusks curling up. */
+const boarFront = frontGait(5, 9, 21).map((g) => onCanvas(17, ...BOAR_FRONT_BODY, ...frontLegs(5, g, 'f', 'q')));
+/** The boar's head-on face below the rider's lap (two rows lower than his lap hid it): ears, small eyes, a broad snout, tusks curling up. */
 const boarHeadFront = onCanvas(
-  17,
+  19,
   '...........ff......ff...........', // 17 ears
   '...........ffffffffff...........', // 18
   '............fkffffkf............', // 19 eyes
@@ -184,7 +184,7 @@ const boarHeadFront = onCanvas(
   '..............ffff..............', // 24 chin
 );
 const BOAR_BACK_BODY = BOAR_FRONT_BODY.map((r, j) => (j === 6 || j === 7 ? r.slice(0, 15) + 'mm' + r.slice(17) : r));
-const boarBack = frontGait(5, 11, 19).map((g) => onCanvas(17, ...BOAR_BACK_BODY, ...frontLegs(5, g, 'f', 'q')));
+const boarBack = frontGait(5, 9, 21).map((g) => onCanvas(17, ...BOAR_BACK_BODY, ...frontLegs(5, g, 'f', 'q')));
 
 export const BOAR = { down: boarFront, up: boarBack, side: boarSide, fore: { down: boarHeadFront }, seat: 13 };
 

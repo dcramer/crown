@@ -69,7 +69,7 @@ export const WATER = {
   /** Depth bands: surf-churned shallows, shallows, open water, deep. */
   // slate river water: saturation kept under the grade's 'vivid' threshold so it stays grim, not navy
   // (a step lighter than it was: open water measured near black beside the meadow and read as a slab)
-  depth: [0x6a7c7c, 0x58696e, 0x485a62, 0x3a4b56],
+  depth: [0x728686, 0x5c7074, 0x485a64, 0x344656],
   /** Soft foam (no white outline): lip and broken clumps. */
   foam: [0xa2aba7, 0x8c9996],
   /** Reeds in the shallows: stem, head. */

@@ -126,6 +126,7 @@ export abstract class Entity {
     if (this.hp - amount < 1 && this.game.companies.nell.unbreakable(this)) amount = Math.max(0, this.hp - 1);
     this.hp -= amount;
     this.lastHitTime = this.game.time;
+    this.model.flash?.();
     if (from && !this.game.allied(from.team, this.team)) this.lastAttacker = from;
     this.onDamaged(from);
     if (this.hp <= 0) {

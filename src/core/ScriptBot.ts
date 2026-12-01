@@ -4,8 +4,8 @@
  * what it sends and replays the log; the online test runs one in each browser of a networked match.
  *
  * It is no strategist: workers, the mine crew, farms, a barracks and a mill, soldiers, and every so
- * often a march on the enemy's hall, with a few stops, patrols, rallies and cancels to cover the
- * other commands.
+ * often a march on the enemy's hall, with a few stops, patrols, queued moves, follows, rallies and
+ * cancels to cover the other commands.
  */
 import type { Game } from './Game';
 import { isSeat, BUILDINGS, type BuildingKey, type Team, NEUTRAL } from './defs';
@@ -43,10 +43,10 @@ export class ScriptBot {
     const workers = units.filter((u) => u.isWorker);
     const soldiers = units.filter((u) => !u.isWorker && u.def.basic + u.def.piercing > 0);
     const has = (k: BuildingKey) => blds.some((b) => b.key === k);
-    const queue = (b: Building, kind: 'unit' | 'research' | 'upgrade', key: string) => {
+    const queue = (b: Building, kind: 'unit' | 'research' | 'upgrade', key: string, alt?: number[]) => {
       if (!b.built || b.queue.length >= 2) return;
       if (b.queueError(kind, key as never)) return;
-      send({ k: 'queue', b: b.id, kind, key: key as never });
+      send(alt?.length ? { k: 'queue', b: b.id, kind, key: key as never, alt } : { k: 'queue', b: b.id, kind, key: key as never });
     };
     if (!hall) return;
 
@@ -66,8 +66,9 @@ export class ScriptBot {
     }
 
     // soldiers from every barracks; the odd cancel
-    for (const b of blds.filter((b) => b.key === 'barracks' && b.built)) {
-      queue(b, 'unit', p.has('mill') && this.rnd() < 0.4 ? 'ranged' : 'melee');
+    const barracks = blds.filter((b) => b.key === 'barracks' && b.built);
+    for (const b of barracks) {
+      queue(b, 'unit', p.has('mill') && this.rnd() < 0.4 ? 'ranged' : 'melee', barracks.filter((x) => x !== b).map((x) => x.id));
       if (b.queue.length >= 2 && this.rnd() < 0.05) send({ k: 'unqueue', b: b.id, i: b.queue.length - 1 });
       if (!b.rally) send({ k: 'rally', b: b.id, x: b.cx + 6, z: b.cz + 6 });
     }
@@ -90,8 +91,11 @@ export class ScriptBot {
       send(moveCmd(soldiers, ex, ez, 'attackMove'));
     } else if (soldiers.length && this.rnd() < 0.08) {
       const s = soldiers[(this.rnd() * soldiers.length) | 0];
-      if (this.rnd() < 0.5) send({ k: 'stop', u: [s.id] });
-      else send(moveCmd([s], s.pos.x + (this.rnd() - 0.5) * 12, s.pos.z + (this.rnd() - 0.5) * 12, 'patrol'));
+      const r = this.rnd();
+      if (r < 0.3) send({ k: 'stop', u: [s.id] });
+      else if (r < 0.6) send(moveCmd([s], s.pos.x + (this.rnd() - 0.5) * 12, s.pos.z + (this.rnd() - 0.5) * 12, 'patrol'));
+      else if (r < 0.8) send(moveCmd([s], s.pos.x + (this.rnd() - 0.5) * 12, s.pos.z + (this.rnd() - 0.5) * 12, 'move', true));
+      else if (s !== soldiers[0]) send(orderCmd([s], { type: 'follow', target: soldiers[0] }));
     }
   }
 

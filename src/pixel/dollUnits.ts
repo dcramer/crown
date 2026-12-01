@@ -430,7 +430,8 @@ export const SPEARHURLER: FigureSpec = {
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
-  mats: { h: R.dark, o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
+  // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
+  mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
     down: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hheooehh', 'hnoooonh', 'hnOOOOnh', '.hooooh.'),
     up: P(4, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
@@ -476,9 +477,9 @@ export const BLASTKIN: FigureSpec = {
 
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  // the boar's coat a step darker than the rider (in the same fur they fused into one brown lump), so
-  // its pale snout and bone tusks carry the read
-  mats: { ...MARAUDER.mats, h: R.iron, f: [0x221a12, 0x382a1e, 0x4e3c2c, 0x665040], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  // the boar's own coat, lit along the spine and dark at the belly (in the rider's fur they fused into
+  // one lump, and a near-black coat made a rider over a hole); the pale snout and tusks carry the read
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x342618, 0x4e3a28, 0x6a523a, 0x86684c], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
   mount: BOAR,
 };
 

@@ -181,6 +181,9 @@ function side(st: Style, wheel: number, arm: number): Doll {
   } else {
     f.line(18, 21, 22, 15, 'd', 2);
   }
+  // a team-dyed panel over the rail, hide for the Tuskborn and canvas for the Lionguard: team colour
+  // as a mass on the engine, not just its pennant
+  if (!wreck) f.stamp(7, 18, H ? ['tttttt', 'tntttn', 't.t.t.'] : ['tttttt', 'tttttt', '.t..t.']);
   if (H) {
     // a tusked boar skull lashed to the front, tusks off the back
     f.stamp(24, 15, ['......n', '......n', '.nnn.n.', 'nnnnnn.', 'nknnnnn', 'nnnnnn.', '.n.n.n.']);
@@ -276,8 +279,10 @@ function front(st: Style, wheel: number, arm: number): Doll {
   const fr = new Sketch();
   if (arm === 2) fr.fill(15, 6, 2, 9, 'd').stamp(13, 3, H ? ['bbbbbb', 'bkkkkb', '.bbbb.'] : ['iiiiii', 'iDDDDi', '.iiii.']);
   if (wreck) fr.line(9, 18, 22, 13, 'd', 2);
+  // the team panel across the front of the frame (see `side`)
+  if (!wreck) fr.fill(10, 16, 12, 2, 't');
   if (H) {
-    fr.stamp(4, 16, ['n..', 'n..', 'nn.', '.nn', '..n']).stamp(25, 16, ['..n', '..n', '.nn', 'nn.', 'n..']);
+    // (the skull alone: tusks either side as well made the engine head-on read as a throne)
     fr.stamp(13, 20, SKULL);
   }
   if (!wreck) banner(fr, H, 20, 0, false);
@@ -352,7 +357,8 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
         else {
           const body = fx(draw(kind, view, 0, i === 0 ? 0 : 3));
           // the hit: the live colours, barely lifted (a pale wash read as a grey statue in the crowd)
-          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.85 : 0.6));
+          // the wreck stays scorched timber, not a black hole (at 0.6, through the grade, it went solid black)
+          row.push(i === 0 ? tint(body, 0.92, 14) : tint(body, i === 1 ? 0.95 : 0.8));
         }
       }
     frames.push(row);
