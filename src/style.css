@@ -451,7 +451,10 @@ canvas.cur-build {
   image-rendering: pixelated;
 }
 .army.compact {
-  gap: 6px;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+  align-content: center;
+  max-height: 100%;
 }
 .army.compact > span > img {
   /* the 32×32 icon at 1× */
@@ -461,6 +464,24 @@ canvas.cur-build {
 .army b {
   font-weight: normal;
   color: var(--text);
+}
+/* a narrow screen: the ledger folds to one column (narrower than three) and the roster may wrap, so both stay clear of the production list */
+@media (max-width: 1600px) {
+  .info-empty {
+    gap: 14px;
+  }
+  .emblem {
+    width: 48px;
+    height: 54px;
+  }
+  .ledger {
+    grid-template-columns: max-content;
+    gap: 0;
+    line-height: 1.15;
+  }
+  .ledger i {
+    width: 94px;
+  }
 }
 
 /* one thing selected: portrait | name, health, stats, description | progress and queue */

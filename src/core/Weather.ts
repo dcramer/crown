@@ -70,16 +70,16 @@ export class Weather {
     if (this.storm === 'calm') {
       this.storm = 'gathering';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) g.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
+      for (const t of g.teams()) g.notify(t, 'A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild', 'info');
     } else if (this.storm === 'gathering') {
       this.storm = 'raging';
       this.stormT = 60;
-      for (const t of [0, 1] as Team[]) g.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
+      for (const t of g.teams()) g.notify(t, 'The ley storm breaks: towers shoot wild', 'warn');
       g.sound.play('thunder');
     } else {
       this.storm = 'calm';
       this.stormT = 360 + srand() * 120;
-      for (const t of [0, 1] as Team[]) g.notify(t, 'The ley storm passes', 'info');
+      for (const t of g.teams()) g.notify(t, 'The ley storm passes', 'info');
     }
   }
 

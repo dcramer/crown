@@ -27,7 +27,7 @@ Crown's multiplayer copies the architecture of slag (`~/src/slag`, `docs/NETCODE
 | Tick | 60 Hz, worker timer when hidden | 60 Hz (`Game.STEP`), worker timer when hidden |
 | Desync | hashes every 60 frames → snapshot resync | hashes every 60 frames → the match ends for everyone. Crown can't snapshot its Three.js-backed entities yet |
 | Disconnect | grace, away, drop; host migration | silence pauses everyone, a minute later the player surrenders and the rest play on; losing the host ends the match (no migration yet) |
-| Players | up to 8 plus watchers | up to 8 in the protocol and lobby; the lobby offers as many seats as the game holds (`Game.MAX_SIDES`) |
+| Players | up to 8 plus watchers | 2 to 8, every player their own side (free for all) |
 
 ### The pieces
 
@@ -67,6 +67,17 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
 - Everyone pings every 500 ms. A player silent for 2.5 s pauses the match (a banner says who and for how long). After 60 s the host sequences a `surrender` for that side, so every machine drops it at the same frame. A guest that hears nothing from the host for 60 s declares the match over.
 - Surrender (game menu) is a command like any other. Quitting surrenders first.
 
+## Up to eight sides
+
+A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each player their own.
+
+- **Team numbers.** `Team` is `0`–`7`. Everything nobody plays (monsters, critters, mines, villages, crates, bridges) is `NEUTRAL` (8), and `Side` is either. *Neutral used to be team 2*; new code must use `NEUTRAL`, never a literal 2.
+- **Sides.** `GameOptions.sides` lists each side's people in order. `faction`/`enemyFaction` remain for two. Anything that addressed "the other side" now loops over `game.teams()`. Villages go to whichever single side holds one; two or more contest it.
+- **The end.** The match ends when one side (or none) stands. A side beaten earlier sees its defeat screen with **Watch the Battle**, and the map is revealed. Its machine keeps simulating, because a lockstep peer can't stop while others play on.
+- **The map.** Two sides play the Vale (`mapgen.ts`). Three to eight play the Crowned Ring (`src/world/realm.ts`), which is n-fold symmetric so every seat is alike. Halls sit on a ring near the edge, each with a home vein, a second vein and a ley stone. A ridge with a pass splits each pair of neighbours. Each gap holds a village, then a lair beside a rich vein. A lake at the heart gives the shipyards water. Noise is read in each sector's own mirrored angle.
+- **Colours.** Sides 0 and 1 keep the art pack's blue and red. Sides 2–7 (gold, green, violet, orange, pink, black) wear side 0's sprites with the cyan team paint turned to their hue (`toTeamHue` in `src/pixel/mw.ts`). Hero art's magenta placeholders take `TEAM_RAMPS[side]` as before. `TEAM_CSS` and `TEAM_RAMPS` in `src/pixel/palette.ts` list the eight sides, then neutral at index 8.
+- **Single player** is still one against one AI. The AI only knows one foe, so more sides are for online play.
+
 ## Running it
 
 - `npm run dev` serves the game and the signaling API on an in-memory store. Open the game, choose **Multiplayer → Create a Game**, and send the link (or the five-character code) to the others. They choose **Multiplayer → Join**, or just open the link.
@@ -75,8 +86,8 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
 
 ## Testing
 
-- `node tools/determinism.mjs [--minutes 5] [--seed N]` needs a server on `:5206`. It plays a game with two scripted players acting only through commands, records the command log, and replays the log alone on the same seed. It also plays AI against AI twice for twice as long. It compares state hashes every second. Putting `Math.random()` back into the damage roll makes it fail (checked).
-- `node tools/online-test.mjs [--minutes 5] [--players N] [--drop]` runs a real networked match between headless Chromium pages over WebRTC, through the dev server's signaling API. Each side is a scripted player. The host's own hash check runs throughout, and at the end the script compares every per-second hash the pages share. `--drop` closes a guest a minute in, and checks the rest wait for it and then play on.
+- `node tools/determinism.mjs [--minutes 5] [--seed N]` needs a server on `:5206`. It plays a game with two scripted players acting only through commands, records the command log, and replays the log alone on the same seed. It does the same with four sides on the ring map. It also plays AI against AI twice for twice as long. It compares state hashes every second. Putting `Math.random()` back into the damage roll makes it fail (checked).
+- `node tools/online-test.mjs [--minutes 5] [--players N] [--drop] [--shots dir]` runs a real networked match between headless Chromium pages over WebRTC, through the dev server's signaling API. Each side is a scripted player. The host's own hash check runs throughout, and at the end the script compares every per-second hash the pages share. `--drop` closes a guest a minute in, and checks the rest wait for it and then play on.
 
 ## Deploying
 
@@ -90,6 +101,10 @@ The game stays a static Vite build at the site root. The only server part is the
 Keys: `crown:<ROOM>:n` (join counter), `crown:<ROOM>:m` (members by join order), `crown:<ROOM>:p:<peer>` (liveness, 50 s), `crown:<ROOM>:b:<peer>` (handshake mailbox, 30 s). Everything expires by itself.
 
 ## Next steps
+
+- **Teams and alliances** for more than two sides (2v2, 4v4): today every side is alone.
+- **An AI for more than two sides**, so single player and short-handed rooms can fill seats.
+- **Balance the ring map**: it is laid out, symmetric and walkable everywhere, but untuned.
 
 - **Cross-engine determinism:** port slag's `dmath.ts` and ban the transcendental `Math` functions in sim code.
 - **Rejoin mid-match:** the host keeps the whole command log, so a refreshed guest could be sent the seed and the log and fast-forward. That is cheaper than snapshots, but takes seconds for a long match.

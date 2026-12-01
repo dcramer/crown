@@ -42,10 +42,30 @@ export const P = {
   oil: ramp('#050405', '#0e0b0c', '#1a1517', '#2a2326', '#3d3438'),
 };
 
-/** Team colour ramps: placeholder hues in art are swapped for these at bake time. */
-export const TEAM_RAMPS = [
+/** A six-step ramp from deep shadow to highlight around a hue (0..360) and saturation, for the extra sides. */
+function hueRamp(h: number, sat: number): Ramp {
+  const L = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7];
+  return L.map((l) => {
+    const a = sat * Math.min(l, 1 - l);
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    };
+    return (f(0) << 16) | (f(8) << 8) | f(4);
+  });
+}
+
+/**
+ * Team colour ramps, by side (0–7), then neutral at index 8 (NEUTRAL in core/defs). Placeholder hues in
+ * art are swapped for these at bake time. Blue and red are the art pack's own; the rest are hue ramps.
+ */
+export const TEAM_HUES = [220, 2, 45, 120, 275, 26, 320, 230];
+/** Saturation and brightness scale per side (side 7 is a near-black). */
+export const TEAM_TONE: [number, number][] = [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
+export const TEAM_RAMPS: Ramp[] = [
   ramp('#0a1240', '#13237a', '#1d39b0', '#2c55d6', '#4a7cee', '#7ea6fa'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
+  ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : hueRamp(h, 0.75))),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
 ];
 /** The placeholder ramp used while painting (pure magentas, never in real art). */
@@ -68,8 +88,8 @@ export function shadeOf(r: Ramp, v: number, dither = 0.5): number {
 export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 
-/** Team colours as CSS (HUD, minimap): the art pack's cyan and red. */
-export const TEAM_CSS = ['#3a7cc4', '#bc4e4e', '#b1b1b1'] as const;
+/** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
+export const TEAM_CSS: readonly string[] = ['#3a7cc4', '#bc4e4e', '#d0a830', '#4a9a3a', '#8a5cc4', '#d07a30', '#c45c9a', '#40404a', '#b1b1b1'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {

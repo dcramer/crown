@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
-import { UNITS } from '../core/defs';
+import { NEUTRAL, UNITS } from '../core/defs';
 import { Pix } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, type Stage } from './mwBuildings';
@@ -19,7 +19,7 @@ interface UnitSpriteSpec {
   ay: number;
   frames?: FrameSet[];
 }
-import { crop, sheet as mwSheet } from './mw';
+import { crop, sheet as mwSheet, toTeamHue } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
 import { P } from './palette';
@@ -78,7 +78,22 @@ function layout(spec: UnitSpriteSpec) {
   return { map: out, total: c };
 }
 
-export function unitFrames(f: Faction, k: UnitKey, team = 0) {
+/** Sides 2–7 wear side 0's art in their own hue (mw.ts toTeamHue). */
+const extraSide = (team: number) => team >= 2 && team < NEUTRAL;
+
+export function unitFrames(f: Faction, k: UnitKey, team = 0): ReturnType<typeof unitFrames0> {
+  if (!extraSide(team)) return unitFrames0(f, k, team);
+  const key = f + k + team;
+  let e = unitPix.get(key);
+  if (!e) {
+    const base = unitFrames0(f, k, 0);
+    e = { frames: base.frames.map((row) => row.map((p) => toTeamHue(p, team))), spec: base.spec };
+    unitPix.set(key, e);
+  }
+  return e;
+}
+
+function unitFrames0(f: Faction, k: UnitKey, team = 0) {
   const key = f + k + team;
   let e = unitPix.get(key);
   if (!e) {
@@ -126,7 +141,7 @@ export function buildingFrames(f: Faction, k: BuildingKey, team = 0, links = 0):
   const key = `${f}${k}${team}${links}`;
   let e = bPix.get(key);
   if (!e) {
-    e = BUILDING_STAGES(k).map((st) => paintMW(f, k, st, team, links).pix);
+    e = extraSide(team) ? buildingFrames(f, k, 0, links).map((p) => toTeamHue(p, team)) : BUILDING_STAGES(k).map((st) => paintMW(f, k, st, team, links).pix);
     bPix.set(key, e);
   }
   return e;

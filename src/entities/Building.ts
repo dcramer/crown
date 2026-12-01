@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -78,9 +78,9 @@ export class Building extends Entity {
   private growT = 0;
   private grow = 1;
 
-  constructor(game: Game, key: BuildingKey, team: Team | 2, faction: Faction, tx: number, tz: number, built: boolean) {
+  constructor(game: Game, key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean) {
     const def = buildingDef(faction, key);
-    super(game, team, faction, buildingModel(key, faction, team === 2 ? 2 : team));
+    super(game, team, faction, buildingModel(key, faction, team));
     this.key = key;
     this.def = def;
     this.tx = tx;
@@ -129,7 +129,7 @@ export class Building extends Entity {
     return this.built ? this.def.sight : 2;
   }
   get neutral() {
-    return this.team === 2;
+    return this.team === NEUTRAL;
   }
   get producing() {
     return this.queue.length > 0;
@@ -435,7 +435,7 @@ export class Building extends Entity {
     this.links = links;
     const vis = this.model.root.visible;
     this.game.scene.remove(this.model.root);
-    this.model = buildingModel(this.key, this.faction, this.team === 2 ? 2 : this.team, links);
+    this.model = buildingModel(this.key, this.faction, this.team, links);
     this.game.scene.add(this.model.root);
     this.model.root.visible = vis;
     this.model.root.traverse((o) => (o.userData.entity = this));
@@ -448,7 +448,7 @@ export class Building extends Entity {
     this.game.scene.remove(this.model.root);
     this.key = key;
     this.def = buildingDef(this.faction, key);
-    this.model = buildingModel(key, this.faction, this.team === 2 ? 2 : this.team);
+    this.model = buildingModel(key, this.faction, this.team);
     this.sprite.setStage('built');
     this.game.scene.add(this.model.root);
     this.model.root.traverse((o) => (o.userData.entity = this));
@@ -470,7 +470,7 @@ export class Building extends Entity {
     if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
       // the Thornwild's buildings grow by themselves once planted (faster near trees)
-      if (this.faction === 'wild' && this.team !== 2) {
+      if (this.faction === 'wild' && this.team !== NEUTRAL) {
         this.growT -= dt;
         if (this.growT <= 0) {
           this.growT = 3;
@@ -482,7 +482,7 @@ export class Building extends Entity {
       return;
     }
     // and once grown they mend themselves when left alone
-    if (this.faction === 'wild' && this.team !== 2 && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
+    if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     if (this.key === 'oilrig') this.anim.work = 0;
     this.updateQueue(dt);

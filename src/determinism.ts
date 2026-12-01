@@ -6,6 +6,7 @@
  *    commands only, and every command is recorded with its frame. A second game on the same seed is
  *    then driven by the log alone, the way the other machine in a networked match is. Any difference
  *    means the sim is not a function of (seed, commands).
+ *    The same again with four sides on the ring map (src/world/realm.ts).
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
  *
@@ -14,6 +15,7 @@
 import { Game, type GameOptions } from './core/Game';
 import { ScriptBot } from './core/ScriptBot';
 import type { Stamped } from './core/Commands';
+import type { Team } from './core/defs';
 import { ALL_FACTIONS, type Faction } from './core/defs';
 
 interface Run {
@@ -90,6 +92,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const byFrame = new Map<number, Stamped[]>();
   for (const s of recorded.log) byFrame.get(s.f)?.push(s) ?? byFrame.set(s.f, [s]);
   const replayed = await play(host, online, frames, (g) => byFrame.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('command log: replaying'));
+  // 1b: the same with four sides on the ring map
+  const four: GameOptions = { ...online, sides: ['crown', 'horn', 'wild', 'crown'] };
+  const bots4 = [0, 1, 2, 3].map((t) => new ScriptBot(t as Team, seed));
+  const rec4 = await play(host, four, frames, (g) => bots4.forEach((b) => b.update(g, (c) => g.apply(b.team, c))), true, say('four sides: recording'));
+  const byFrame4 = new Map<number, Stamped[]>();
+  for (const s of rec4.log) byFrame4.get(s.f)?.push(s) ?? byFrame4.set(s.f, [s]);
+  const rep4 = await play(host, four, frames, (g) => byFrame4.get(g.frameNo)?.forEach((s) => g.apply(s.t, s.c)), false, say('four sides: replaying'));
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -99,7 +108,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const ai2 = await play(host, ai, frames * 2, () => {}, false, say('AI vs AI: second'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('AI vs AI', ai1, ai2)];
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('AI vs AI', ai1, ai2)];
   const result: DeterminismResult = { ok: checks.every((c) => c.ok), seed, minutes, checks };
   (window as unknown as { determinismResult: DeterminismResult }).determinismResult = result;
   progress.textContent = result.ok ? 'PASS' : 'FAIL';
