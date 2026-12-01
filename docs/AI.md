@@ -32,17 +32,22 @@ These live in the shared core.
 |---|---|
 | **Workers are never idle.** | A spare worker crews the nearest works or well. If every crew is full, it raises a mine works on the next safe vein, which is expansion. A builder is pulled out of a crew when a job needs one, and goes back when the job is done. No worker is kept in reserve. |
 | **Workers are trained to need.** | The hall trains workers until the crew slots of every works, well and site going up are filled, plus two builders. |
-| **Production never stops while there is gold.** | Every production building keeps one unit queued (two when gold is plentiful). Gold that piles up becomes another production building. |
-| **Supply runs ahead of the cap.** | Farms (or wells, for the Wellwrought) are raised when free supply falls below what the production buildings will use in the time a farm takes to rise. Two can rise at once. |
-| **Expansion is on a schedule.** | Home veins first, then the next safe vein about every five minutes. A far vein gets an escort. |
+| **Income comes first.** | A free vein on our side of the map (nearer our hall than any foe's start) is the first thing gold is saved for once a Barracks stands, because a works pays for itself in half a minute. One claim of each kind (vein, well) is under way at a time. A site whose builder never got going is skipped for five minutes. |
+| **Production never stops while there is gold.** | Every production building keeps one unit queued (two when gold is plentiful). There is a Barracks for about every 30 gold a second of income, and gold that piles up anyway becomes another. While gold is saved for a tier, one building keeps training on half the savings until the army has ten soldiers. |
+| **Supply runs ahead of the cap.** | A farm goes up when free supply falls below 4 plus 3 for each production building, and two can rise at once. A farm we can't pay for yet is what the next gold is for. The Wellwrought's supply is their wells. |
+| **Expansion is on a schedule.** | Home veins (within 45 tiles) at once, then the next safe vein on a schedule (five minutes at Normal), sooner when workers stand idle. A far vein gets an escort squad. A vein with a monster pack on it is the army's first job: it clears the pack (a squad of two plus one and a half per monster, the guard included) before it thinks of pushing. |
 | **It scouts.** | One quick soldier looks at the foe's start by about minute 2, then makes a round of the veins, villages and stones. An air scout takes over once there is one. What it sees feeds `Intel`, which feeds counter-picks and the choice of target. |
-| **Soldiers are in groups with missions.** | Every soldier belongs to one group: **guard** (home, a small deliberate hold), **army** (the field force), **raid** (quick units), or **scout**. The army always has a mission: defend, push, take an objective (a village, a lair, a ruin, a guarded vein, a foe's outlying works), escort an expansion, or regroup. A new soldier joins the army, or the guard while the guard is short. |
+| **Soldiers are in groups with missions.** | Every soldier belongs to one group. The **guard** (15% of the army, two to six) holds a post in front of the hall and answers raids first. The **army** is the field force. The **raid** group is quick units. The **scout** is one unit. **Tasks** are squads split off for a village, a lair, a ruin, a guarded vein or an escort, each given the time it takes to walk there plus a minute and a half. The army always has a mission: defend, clear the next vein, push, take an objective, or regroup. A new soldier joins the guard while it is short, else the army. While the army is out, new soldiers gather at the rally and go out five at a time, so none walks to the front alone. |
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
 | **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding (unchanged). |
 
-**Strength** is the gold-and-aether cost of a group's units, scaled by their health. The army pushes when its strength is above the people's **push share** of the foe's strength as last seen (`Intel`), or when it nears full supply.
+**Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.
+
+The army pushes when its strength is above the people's **push share** of the foe's, plus a floor that grows with each push, or when it nears full supply. A long wait at the rally lowers the bar by up to a third over ten minutes. A push goes for an exposed outlying works when the foe is strong, and for the heart of the base (its economy and seat) when the push is clearly stronger. It comes home when it is losing where it stands, or has bled to a third of what set out.
+
+**Holds** are not counted as idle: the guard at its post, a squad standing on a village or ruin to take it, recruits gathering to go out together, and a people's own hold (the Thornwild in their wood, the Wellwrought waiting for a storm, the Lionguard home at night, the Rimebound sheltering from a storm).
 
 ## The peoples
 
@@ -58,7 +63,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 
 ### Lionguard: the slow hammer
 
-- **Opening:** a mine works and a Barracks together, then a Mill. A Watchtower and a Wardstone over the approach by minute 6. The Keep at about minute 5.
+- **Opening:** a farm and a Barracks, then the home vein, a Mill, a Watchtower and a Wardstone over the approach. The Keep at about minute 5.
 - **Timing:** pushes **by day** at 0.85 of the foe's strength. At dusk the army comes home to the tower line, because lanterns give it away at night.
 - **Mechanic:** halberdiers in front, longbows behind a Wardstone, Mangonels for towers. They take villages and hold them.
 - **Champion and ultimate:**
@@ -66,20 +71,20 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
   - a Herald walks at the foe's seat whenever one is spare;
   - two Friars sing at the dearest foe in reach;
   - at the Castle they lay the Colossus, four Serfs raise it, and the next push walks behind it.
-- **Fears:** night raids, magic on knights, and long wars. A guard tower at each new works.
+- **Fears:** night raids, magic on knights, and long wars. A watchtower beside every works away from the hall.
 
 ### Tuskborn: the night raiders
 
-- **Opening:** Barracks first. Marauders out by minute 2 to harass, then a mine works.
-- **Timing:** the army pushes at **dusk and through the night** at 0.7 of the foe's strength, and is home by full day (half-blind in the sun). By day it raids with Tusk Riders and takes lairs.
+- **Opening:** Barracks first, Marauders out by minute 2, then the home vein and a Mill. The first push goes before the first night, as an early harass.
+- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength. A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
 - **Mechanic:** cheap bodies that heal on kills, so they keep fighting, and the raid group never stops. Hexers raise the fallen in big fights.
-- **Champion and ultimate:** the Old Tusk drums in the thick of every push. The Great Tusker leads the late pushes, never beside the foe's fire casters.
+- **Champion and ultimate:** the Old Tusk drums in the thick of every push. The Great Tusker comes at the Citadel and walks with the army.
 - **Fears:** daylight, Wardstones and walls, and fire on the Tusker.
 
 ### Thornwild: the ambush in the woods
 
-- **Opening:** two groves and a Hunting Lodge together, then a mine works. Groves are the economy, so their first soldier comes a little later.
-- **Timing:** the army waits **hidden in a deep wood** between the homes; that's its hold. It strikes at **dusk and dawn** at 0.6 of the foe's strength, and falls back into the woods, not to the hall.
+- **Opening:** a Hunting Lodge with groves planted beside it (beside every works, well and free site near home, up to two a site). Groves are the economy and cost no crew.
+- **Timing:** the army waits **hidden in a deep wood** between the homes; that's its hold. It strikes at **dusk and dawn** at 0.47 of the foe's strength, and at 0.62 otherwise. It waits when twilight is less than 80 s off, and falls back into the woods, not to the hall.
 - **Mechanic:**
   - groves on every vein and stone they reach;
   - raids from the woods on works far from towers;
@@ -92,27 +97,27 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 
 ### Rimebound: the creeping winter
 
-- **Opening:** a Long Hall and a Frost Pit, then a Rime Spire toward the foe by minute 4.
-- **Timing:** the rime creeps forward with Spires and Wearers, and the army fights on its edge. It pushes only in **calm weather**, at 0.7. When a storm breaks, everything shelters on the rime.
-- **Mechanic:** a Spire at the front every few minutes, so the battle line moves toward the foe. Retreats go to the rime, where Rimebound mend and foes slow.
+- **Opening:** a Long Hall, then a Rime Spire toward the foe, then a Shard Cutter. Everything is built on their own rime; with no room left, a Spire spreads more.
+- **Timing:** the rime creeps forward with Spires (three to six, more as gold piles up), and the army gathers and fights on its edge. It pushes only in **calm weather**, at 0.7. When a storm breaks, a push comes home and everyone off the rime shelters on it.
+- **Mechanic:** each Spire goes on the edge nearest the foe, so the battle line moves toward them. Retreats go to the rime, where Rimebound mend and foes slow. The Maw Pit raises Wearers (one, plus one every two pushes) and Cold Maws. The Long Hall leans to archers against heavy armour and to hounds against massed shooters.
 - **Champion and ultimate:** Hild with the army, Long Winter when foes close in. The Mouth's Hand is called onto the spire nearest the foe's army.
 - **Fears:** ley storms, losing Spires, and quick raiders on the Pale Hands.
 
 ### Wellwrought: the storm hammer
 
-- **Opening:** two Cisterns (supply and aether) and a conduit line, then the Wrighting Floor.
-- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and strikes when a **ley storm** breaks, at 0.45 (0.35 in a storm). Ashlar calls the storm when the army is ready.
+- **Opening:** a Cistern on every ley stone it can hold (supply and aether), before any vein, with conduits ahead of the buildings, then the Wrighting Floor and a Mason's Lodge.
+- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.75 in calm weather, or at 0.49 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
 - **Mechanic:**
-  - hurt wrought come home and Tenders mend them, since they never heal alone;
-  - a Spillgate guards each Cistern;
-  - surplus gold becomes more Cisterns and Golems, never a bank.
-- **Champion and ultimate:** Ashlar stays home building and only lances what comes near. The Cistern Golem walks behind the line as a powered node.
+  - hurt wrought around the hall are mended by Tenders, since they never heal alone;
+  - gold buys Drawers, which carry aether in from free stones: one for every two Cisterns, plus one for every 2,000 gold banked, up to eight.
+- **Champion and ultimate:** Ashlar is the Commander. She clears the pack off the next ley stone within 70 tiles (her lance takes two wargs at once), comes home below half health, and otherwise stays home laying conduits. The Golem Pit raises a Cistern Golem, and another every three pushes.
+- **What the map allows:** their gold has nothing aether-free to buy. On a layout with one home ley stone and the rest guarded 115+ tiles out, they bank gold however they play, and their supply is capped by the wells they can hold.
 - **Fears:** swarms, cut conduits, and raids on wells.
 
 ### Free Companies: the mercenaries
 
-- **Opening:** a Muster Post first. Sellswords take the nearest lair by minute 4 for its bounty and brood.
-- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders. It pushes at 0.6 when ranks and bounty give it the edge.
+- **Opening:** a Muster Post, a Bolt Yard and a Watch Wagon. Lairs come first among the army's objectives, with a band of six (others wait for twelve), for the bounty and the brood.
+- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post leans to Outriders, then Lairbreakers, then the hired brood.
 - **Mechanic:** bounty is income, so a stalled company starves. Fights are picked, not waited for. The camp packs up and runs when its seat is about to fall.
 - **Champion and ultimate:** Nell with the army, picking skills in a fixed order. The Second Bridge Company is called against a push on the camp, or else at the foe's seat.
 - **Fears:** even fights with nothing to kill, and hunts on its wagons.

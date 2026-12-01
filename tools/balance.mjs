@@ -74,6 +74,7 @@ async function worker() {
         if (vs) q.set('vs', vs);
         if (layout !== null) q.set('layout', layout);
         if (idle) q.set('idle', '1');
+        if (args.includes('--trace')) q.set('trace', '1');
         // a loaded machine can take a while to serve and parse the bundle
         await page.goto(`${base}/?${q}`, { timeout: 180_000 });
         // poll rather than waitForFunction, so a page error ends the wait at once
@@ -104,7 +105,7 @@ async function worker() {
       minutes: round(r.minutes),
       winner: r.winner,
       timeout: r.winner === null,
-      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle } : {}) })),
+      sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle, trained: s.trained, kills: s.stats.kills, lost: s.stats.unitsLost, gold: Math.round(s.stats.gold) } : {}) })),
     };
     results.push(line);
     process.stdout.write(JSON.stringify(line) + '\n');
@@ -151,9 +152,9 @@ if (idle) {
   for (const [f, xs] of Object.entries(per)) {
     const col = (k) => mean(xs.map((x) => x[k]).filter((v) => v !== null));
     const at = (k, i) => mean(xs.map((x) => x[k][i]).filter((v) => v !== undefined));
-    summary.idle[f] = { workers: col('workers'), soldiers: col('soldiers'), idleLong: col('idleLong'), goldLate: col('goldLate'), capped: col('capped'), firstSoldier: col('firstSoldier'), producers: col('producers'), army: [0, 1, 2, 3].map((i) => at('army', i)), crew: [0, 1, 2, 3].map((i) => at('crew', i)) };
+    summary.idle[f] = { aiMsPerSec: col('aiMsPerSec'), aiMaxMs: Math.max(...xs.map((x) => x.aiMaxMs ?? 0)), workers: col('workers'), soldiers: col('soldiers'), idleLong: col('idleLong'), goldLate: col('goldLate'), capped: col('capped'), firstSoldier: col('firstSoldier'), producers: col('producers'), army: [0, 1, 2, 3].map((i) => at('army', i)), crew: [0, 1, 2, 3].map((i) => at('crew', i)) };
   }
-  for (const [f, x] of Object.entries(summary.idle)) log(`  ${f.padEnd(5)} idle workers ${x.workers} · idle soldiers ${x.soldiers} · idle >20s ${Math.round(x.idleLong * 100)}% · gold after 8 min ${x.goldLate} · capped ${Math.round(x.capped * 100)}% · first soldier ${x.firstSoldier} min · idle producers ${x.producers} · army@6/12/18/24 ${x.army.join('/')} · workers ${x.crew.join('/')}`);
+  for (const [f, x] of Object.entries(summary.idle)) log(`  ${f.padEnd(5)} idle workers ${x.workers} · idle soldiers ${x.soldiers} · idle >20s ${Math.round(x.idleLong * 100)}% · gold after 8 min ${x.goldLate} · capped ${Math.round(x.capped * 100)}% · first soldier ${x.firstSoldier} min · idle producers ${x.producers} · army@6/12/18/24 ${x.army.join('/')} · workers ${x.crew.join('/')} · AI ${x.aiMsPerSec} ms per game second, slowest update ${x.aiMaxMs} ms`);
 }
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(

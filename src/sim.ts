@@ -76,7 +76,7 @@ export async function runSim(app: HTMLElement, params: URLSearchParams) {
     const seatFell: (number | null)[] = game.players.map(() => null);
     const defeated: (number | null)[] = game.players.map(() => null);
     const frames = Math.round((maxMin * 60) / Game.STEP);
-    const sampler = idle ? new IdleSampler(game) : null;
+    const sampler = idle ? new IdleSampler(game, params.has('trace')) : null;
     while (game.frameNo < frames && !game.players.some((p) => p.defeated)) {
       // 30 s of game time per slice, watching for each side's fall every second
       for (let k = 0; k < 30 / Game.STEP && game.frameNo < frames; k++) {

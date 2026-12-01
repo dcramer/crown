@@ -27,6 +27,11 @@ export interface IdleReport {
   army: number[];
   /** Workers at minutes 6, 12, 18 and 24. */
   crew: number[];
+  /** AI cost (wall clock, this machine): ms per second of game, and the slowest single update. */
+  aiMsPerSec: number;
+  aiMaxMs: number;
+  /** Every 30 s (`trace=1`): minute, workers, idle workers, works and wells, gold, aether, supply used/cap, soldiers, idle producers, army job. */
+  trace?: string[];
 }
 
 /** Units that aren't soldiers for this report: workers, wagons, critters, Drawers, summons. */
@@ -43,7 +48,28 @@ export class IdleSampler {
   private army: number[][] = [[], []];
   private crew: number[][] = [[], []];
 
-  constructor(private game: Game) {}
+  private traces: string[][] = [[], []];
+
+  private aiMs = [0, 0];
+  private aiMax = [0, 0];
+
+  constructor(
+    private game: Game,
+    private trace = false,
+  ) {
+    // time each AI's update (performance.now is the view's clock: it never reaches the sim)
+    for (const ai of game.ais) {
+      const run = ai.update.bind(ai),
+        t = ai.player.team;
+      ai.update = (dt: number) => {
+        const t0 = performance.now();
+        run(dt);
+        const ms = performance.now() - t0;
+        this.aiMs[t] += ms;
+        if (ms > this.aiMax[t]) this.aiMax[t] = ms;
+      };
+    }
+  }
 
   private acc() {
     return { workers: 0, soldiers: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, capped: 0, producers: 0 };
@@ -92,6 +118,16 @@ export class IdleSampler {
       }
       if (p.foodCap < 200 && p.foodUsed >= p.foodCap) s.capped++;
       for (const b of p.buildings) if (!b.dead && b.built && !isSeat(b.key) && b.def.trains?.length && b.queue.length === 0) s.producers++;
+      if (this.trace && g.time % 30 < 10) {
+        const w = p.units.filter((u) => !u.dead && u.isWorker);
+        const works = p.buildings.filter((b) => !b.dead && b.key === 'mineworks').length,
+          wells = p.buildings.filter((b) => !b.dead && b.key === 'leywell').length;
+        const idleP = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && b.def.trains?.length && b.queue.length === 0).length;
+        const ai = g.ais.find((a) => a.player === p);
+        this.traces[p.team].push(
+          `${(g.time / 60).toFixed(1)}m w${w.length} idle${w.filter((u) => !u.hidden && u.order.type === 'idle').length} works${works} wells${wells} g${Math.round(p.gold)} a${Math.round(p.oil)} f${p.foodUsed}/${p.foodCap} army${soldiers} idleP${idleP}/${p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && b.def.trains?.length).length} ${ai?.describe() ?? ''}`,
+        );
+      }
       if (g.time % 360 < 10 && minute > 0 && minute <= 24) {
         this.army[p.team].push(soldiers);
         this.crew[p.team].push(p.units.filter((u) => !u.dead && u.isWorker).length);
@@ -117,6 +153,9 @@ export class IdleSampler {
       producers: r2(s.producers / n),
       army: this.army[team],
       crew: this.crew[team],
+      aiMsPerSec: r2(this.aiMs[team] / Math.max(1, this.game.time)),
+      aiMaxMs: r2(this.aiMax[team]),
+      ...(this.trace ? { trace: this.traces[team] } : {}),
     };
   }
 }

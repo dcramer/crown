@@ -1,0 +1,555 @@
+/**
+ * The AI's economy (docs/AI.md): workers trained to need and never idle, supply ahead of the cap,
+ * veins taken on a schedule, the people's opening and tech, tiers, research, and gold that piles up
+ * turned into production. It holds back gold only for something planned.
+ */
+import { isSeat, BUILD_MENU, RESEARCH, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
+import type { Game } from '../core/Game';
+import { Unit } from '../entities/Unit';
+import { Building } from '../entities/Building';
+import { N, TILE, tc } from '../world/GameMap';
+import { srand } from '../core/rng';
+import { dhypot } from '../core/dmath';
+import type { Core, Plan } from './People';
+
+/** What the economy needs from the AI beyond the plan's view of the core. */
+export interface EconomyHost extends Core {
+  readonly plan: Plan;
+  /** Soldiers standing (the army's head count). */
+  armySize(): number;
+  /** Ask the army to see a far vein claimed safely. */
+  escort(at: Building): void;
+}
+
+const ZERO: Cost = { gold: 0, lumber: 0, oil: 0 };
+
+export class Economy {
+  /** Held back this think for something planned: a tier, a champion, the next opening building. */
+  reserve: Cost = { ...ZERO };
+  /** Income has dried up and the treasury is empty: the army fights with what it has. */
+  starved = false;
+  private buildOrders = new Map<Unit, { t: number; key: string; limit: number }>();
+  /** Sites whose builder never got going (blocked, unreachable), and when: tried again after five minutes. */
+  private badSpots = new Map<string, number>();
+  private nextExpand = 0;
+  /** The nearest vein (or ley stone) a monster pack sits on, when that's the next one to take: the army clears it. */
+  guarded: Building | null = null;
+  /** Neutral veins and ley stones, and every seat of power (refreshed every few seconds). */
+  private veins: Building[] = [];
+  private stones: Building[] = [];
+  private seats: Building[] = [];
+  private sitesT = -1e9;
+
+  constructor(private ai: EconomyHost) {}
+
+  private get g() {
+    return this.ai.game;
+  }
+  private get p() {
+    return this.ai.player;
+  }
+
+  describe() {
+    const hall = this.ai.hall();
+    if (!hall) return '';
+    const vs = this.veins.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
+    const ss = this.stones.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
+    const drawers = this.p.units.filter((u) => !u.dead && u.key === 'drawer').length;
+    return `veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} drawers${drawers} hallq${hall.queue.map((q) => q.key).join('+')}`;
+  }
+
+  think() {
+    const hall = this.ai.hall();
+    this.expireBuildOrders();
+    if (this.g.time - this.sitesT > 5) this.refreshSites();
+    if (!hall) return this.rebuildHall();
+    this.starved = this.p.income.gold <= 3 && this.p.gold < 400;
+    this.planReserve(hall);
+    this.trainWorkers(hall);
+    this.placeWorkers(hall);
+    this.build(hall);
+    this.research();
+    this.ai.plan.economy();
+  }
+
+  /** Can we afford this and keep what's held back? `half`: only half of it (one producer keeps training while we save). */
+  canSpend(c: Cost, half = false) {
+    const p = this.p,
+      k = half ? 0.5 : 1;
+    // (a cost with no aether in it is never held up by aether saved for something else)
+    return p.gold - this.reserve.gold * k >= c.gold && (!c.oil || p.oil - this.reserve.oil * k >= c.oil);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Workers
+
+  private workers() {
+    return this.p.units.filter((u) => !u.dead && u.isWorker);
+  }
+
+  /** Every crew place in our works and wells, those still rising included. */
+  private crewSlots() {
+    let n = 0;
+    for (const b of this.p.buildings) if (!b.dead && b.def.crew) n += b.def.crew;
+    return n;
+  }
+
+  private trainWorkers(hall: Building) {
+    const p = this.p;
+    if (!hall.built || hall.queue.length) return;
+    let have = 0;
+    for (const u of p.units) if (!u.dead && u.isWorker) have++;
+    const want = Math.min(40, Math.round((this.crewSlots() + (this.ai.diff === 'easy' ? 1 : 2)) * this.ai.level.workers));
+    const cost = unitDef(p.faction, 'worker').cost;
+    if (have < want && p.foodUsed < p.foodCap && this.canSpend(cost)) hall.enqueue('unit', 'worker');
+  }
+
+  /** Spare hands crew the nearest works with room (mine works first), else mend a hurt building, else walk home. */
+  private placeWorkers(hall: Building) {
+    const p = this.p;
+    const crews = p.buildings.filter((b) => !b.dead && b.built && b.def.crew);
+    const coming = new Map<Building, number>();
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'staff') coming.set(u.order.target, (coming.get(u.order.target) ?? 0) + 1);
+    let repairing = p.units.some((u) => !u.dead && u.order.type === 'repair');
+    for (const w of p.units) {
+      if (w.dead || !w.isWorker || w.hidden || w.order.type !== 'idle' || this.buildOrders.has(w)) continue;
+      let best: Building | null = null,
+        bs = Infinity;
+      for (const b of crews) {
+        if (b.inside + (coming.get(b) ?? 0) >= (b.def.crew ?? 0)) continue;
+        const s = b.distTo(w.pos.x, w.pos.z) - (b.key === 'mineworks' ? 60 : 0);
+        if (s < bs) {
+          bs = s;
+          best = b;
+        }
+      }
+      if (best) {
+        w.command({ type: 'staff', target: best });
+        coming.set(best, (coming.get(best) ?? 0) + 1);
+        continue;
+      }
+      if (!repairing && p.gold > 600) {
+        const hurt = p.buildings.find((b) => !b.dead && b.built && b.hp < b.maxHp * 0.6 && b.distTo(hall.cx, hall.cz) < 60 && this.g.time - b.lastHitTime > 10);
+        if (hurt) {
+          w.command({ type: 'repair', target: hurt });
+          repairing = true;
+          continue;
+        }
+      }
+      if (hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 8, z: hall.cz + hall.size + 2 });
+    }
+  }
+
+  /** Workers standing idle with nothing to crew. */
+  private idleWorkers() {
+    let n = 0;
+    for (const w of this.p.units) if (!w.dead && w.isWorker && !w.hidden && w.order.type === 'idle' && !this.buildOrders.has(w)) n++;
+    return n;
+  }
+
+  /** Send a worker to build: an idle one, else one pulled out of the crew nearest the site. */
+  assignBuilder(key: BuildingKey, spot: [number, number]) {
+    const p = this.p;
+    const cx = tc(spot[0]),
+      cz = tc(spot[1]);
+    let w: Unit | null = null,
+      wd = Infinity;
+    for (const u of p.units) {
+      if (u.dead || !u.isWorker || u.hidden || u.order.type === 'build' || u.order.type === 'staff') continue;
+      const d = dhypot(u.pos.x - cx, u.pos.z - cz) + (u.order.type === 'idle' ? 0 : 40);
+      if (d < wd) {
+        wd = d;
+        w = u;
+      }
+    }
+    if (!w) {
+      // no free hands: the crew nearest the site gives one up for the job
+      const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
+      if (works) w = p.units.find((u) => !u.dead && u.inside === works) ?? null;
+      if (!w || !works) return false;
+      w.ejectFrom(works);
+    }
+    w.command({ type: 'build', key, tx: spot[0], tz: spot[1] });
+    // time allowed to get a site going: the walk there (at a worker's pace) plus a minute's slack
+    const walk = dhypot(w.pos.x - cx, w.pos.z - cz) / Math.max(0.5, w.def.speed);
+    this.buildOrders.set(w, { t: this.g.time, key: `${key}:${spot[0]},${spot[1]}`, limit: 60 + walk * 1.6 });
+    return true;
+  }
+
+  /** Drop build orders whose worker never got a site going in the time the walk should take. */
+  private expireBuildOrders() {
+    for (const [w, o] of this.buildOrders) {
+      if (w.dead || w.order.type !== 'build') {
+        this.buildOrders.delete(w);
+        continue;
+      }
+      if (this.g.time - o.t > o.limit) {
+        this.badSpots.set(o.key, this.g.time);
+        this.buildOrders.delete(w);
+        w.command({ type: 'idle' });
+      }
+    }
+  }
+
+  private rebuildHall() {
+    const p = this.p;
+    const w = p.units.find((u) => !u.dead && u.isWorker && !u.hidden);
+    if (!w || !p.canAfford(buildingDef(p.faction, 'hall').cost) || p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'hall')) return;
+    const spot = this.findSpot('hall', w.pos.x, w.pos.z, 0, 14);
+    if (spot) this.assignBuilder('hall', spot);
+  }
+
+  // ---------------------------------------------------------------------------
+  // What to build
+
+  private bdef(k: BuildingKey) {
+    return buildingDef(this.p.faction, k);
+  }
+  private menu(k: BuildingKey) {
+    const m = BUILD_MENU[this.p.faction];
+    return m.basic.includes(k) || m.advanced.includes(k);
+  }
+
+  /** How many of a building we have, rising or ordered (a tower counts in all its forms). */
+  count(k: BuildingKey) {
+    const kin = (key: BuildingKey) => key === k || (k === 'tower' && (key === 'guardtower' || key === 'cannontower')) || (k === 'hall' && isSeat(key));
+    let n = 0;
+    for (const b of this.p.buildings) if (!b.dead && kin(b.key)) n++;
+    for (const u of this.p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && kin(u.order.key)) n++;
+    return n;
+  }
+
+  private rising() {
+    let n = 0;
+    for (const b of this.p.buildings) if (!b.dead && !b.built) n++;
+    for (const u of this.p.units) if (!u.dead && !u.hidden && u.order.type === 'build') n++;
+    return n;
+  }
+
+  /** Production buildings this people trains its soldiers at (not a Chapel kept for two Friars). */
+  producers() {
+    return this.p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
+  }
+
+  /** Gold held back for a tier (once an army stands) and for the plan's champion. */
+  private planReserve(hall: Building) {
+    this.reserve = { ...ZERO };
+    const tier = this.tierWanted(hall);
+    if (tier && hall.queue.length === 0 && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
+      const c = this.bdef(tier).cost;
+      this.reserve = { gold: c.gold, lumber: 0, oil: c.oil };
+    }
+    this.reserve.gold += this.ai.plan.reserve();
+  }
+
+  private tierAt(k: BuildingKey) {
+    const d = this.ai.diff;
+    if (k === 'keep') return d === 'hard' ? 240 : d === 'easy' ? 420 : 300;
+    return d === 'hard' ? 480 : d === 'easy' ? 840 : 600;
+  }
+
+  private tierWanted(hall: Building): BuildingKey | null {
+    const p = this.p;
+    if (hall.key === 'hall' && p.has('barracks') && this.g.time > this.tierAt('keep')) return 'keep';
+    if (hall.key === 'keep' && p.meets(this.bdef('castle').requires) && this.g.time > this.tierAt('castle')) return 'castle';
+    return null;
+  }
+
+  private build(hall: Building) {
+    const p = this.p;
+    // tiers come out of the hall's queue
+    const tier = this.tierWanted(hall);
+    if (tier && hall.built && hall.queue.length === 0 && p.canAfford(this.bdef(tier).cost) && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) hall.enqueue('upgrade', tier);
+
+    let sites = this.rising();
+    const maxSites = Math.min(5, 2 + Math.floor(this.workers().length / 8) + Math.floor(p.gold / 1500));
+    const go = (k: BuildingKey, spot: [number, number] | null) => {
+      if (!spot || this.bad(`${k}:${spot[0]},${spot[1]}`) || !this.assignBuilder(k, spot)) return false;
+      sites++;
+      return true;
+    };
+    // supply first: free supply never runs below what the production buildings will use while a farm rises
+    const supply = this.supplyWanted();
+    if (supply && p.canAfford(this.bdef(supply).cost)) go(supply, this.spotFor(supply, hall));
+    // (and a farm we can't pay for yet is what the next gold is for)
+    else if (supply) this.reserve.gold += this.bdef(supply).cost.gold;
+    // then income: a works pays for itself in half a minute, so a free vein comes before anything else
+    this.expand(hall);
+    if (sites >= maxSites) return;
+    // production to match income: a barracks keeps busy on about 30 gold a second
+    const prods = this.count('barracks');
+    if (p.has('barracks') && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, Math.floor(p.income.gold / 30)) && p.gold - this.reserve.gold >= this.bdef('barracks').cost.gold) {
+      go('barracks', this.spotFor('barracks', hall));
+      if (sites >= maxSites) return;
+    }
+    const want = this.nextBuilding();
+    if (want) {
+      const c = this.bdef(want).cost;
+      if (p.canAfford(c) && p.gold - this.reserve.gold >= c.gold) go(want, this.spotFor(want, hall));
+      // the first production building is worth waiting for; anything later doesn't stop the soldiers
+      else if (!this.producers().length) this.reserve.gold += c.gold;
+      return;
+    }
+    // nothing on the list: gold piling up anyway becomes another barracks, then towers' upgrades
+    const busy = this.producers().every((b) => b.queue.length > 0 || b.key !== 'barracks');
+    if (busy && this.count('barracks') < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go('barracks', this.spotFor('barracks', hall));
+    this.upgradeTowers();
+  }
+
+  /** The supply building we need now, or null. */
+  private supplyWanted(): BuildingKey | null {
+    const p = this.p;
+    // the Wellwrought raise no farms: their supply is wells (expand()), and once the stones run out, another Wellhouse
+    const k: BuildingKey = this.menu('farm') ? 'farm' : 'hall';
+    let rising = 0;
+    for (const b of p.buildings) if (!b.dead && !b.built && b.key === k) rising++;
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === k) rising++;
+    if (k === 'hall' && (rising || this.ai.armySize() < 6 || p.gold < 3000)) return null;
+    const food = this.bdef(k).food ?? 4;
+    if (p.foodCap + rising * food >= 200 || rising >= 2) return null;
+    const head = 4 + this.producers().length * 3;
+    return p.foodCap - p.foodUsed + rising * food < head ? k : null;
+  }
+
+  /** The next building the plan wants (opening, then tech), or null. */
+  private nextBuilding(): BuildingKey | null {
+    const p = this.p,
+      plan = this.ai.plan;
+    for (const list of [plan.opening, plan.tech])
+      for (const [k, n] of list) {
+        if (this.count(k) >= n || !this.menu(k)) continue;
+        if (!p.meets(this.bdef(k).requires)) continue;
+        return k;
+      }
+    return null;
+  }
+
+  private spotFor(k: BuildingKey, hall: Building): [number, number] | null {
+    const own = this.ai.plan.spot(k);
+    if (own) return own;
+    if (k === 'tower' || k === 'wardstone') {
+      const e = this.ai.enemyBase();
+      const dx = e.x - hall.cx,
+        dz = e.z - hall.cz,
+        d = dhypot(dx, dz) || 1;
+      const r = k === 'wardstone' ? 12 : 18;
+      return this.findSpot(k, hall.cx + (dx / d) * r, hall.cz + (dz / d) * r, 0, 8);
+    }
+    return this.findSpot(k, hall.cx, hall.cz, 5, 16);
+  }
+
+  /** Lionguard and Tuskborn watchtowers grow into bow or bombard towers once gold allows. */
+  private upgradeTowers() {
+    for (const t of this.p.buildings) {
+      if (t.key !== 'tower' || !t.built || t.dead || t.queue.length || !t.def.upgradesTo?.length) continue;
+      const to: BuildingKey = this.p.has('smith') && t.id % 3 === 0 ? 'cannontower' : 'guardtower';
+      if (this.p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Veins and wells: expansion on a schedule
+
+  private refreshSites() {
+    this.sitesT = this.g.time;
+    this.veins = [];
+    this.stones = [];
+    this.seats = [];
+    for (const e of this.g.entities) {
+      if (!(e instanceof Building) || e.dead) continue;
+      if (e.team === NEUTRAL && e.key === 'goldmine') this.veins.push(e);
+      else if (e.team === NEUTRAL && e.key === 'leystone') this.stones.push(e);
+      else if (isSeat(e.key)) this.seats.push(e);
+    }
+  }
+
+  /** Wells to hold: one, two from the Keep; the Wellwrought every stone they can (supply and aether). */
+  private wellsWanted() {
+    if (!this.menu('leywell')) return 0;
+    if (this.p.faction === 'well') return 8;
+    if (this.ai.diff === 'easy') return 1;
+    return this.p.tier() >= 2 ? 2 : 1;
+  }
+
+  /** Claim the next vein or ley stone: home ones at once, far ones on the schedule (with an escort). */
+  private expand(hall: Building) {
+    const p = this.p,
+      g = this.g;
+    // one claim of each kind at a time
+    let veinBusy = false,
+      wellBusy = false;
+    for (const u of p.units)
+      if (!u.dead && !u.hidden && u.order.type === 'build') {
+        if (u.order.key === 'mineworks') veinBusy = true;
+        if (u.order.key === 'leywell') wellBusy = true;
+      }
+    const due = g.time >= this.nextExpand || this.idleWorkers() >= 2;
+    const home = (b: Building) => b.distTo(hall.cx, hall.cz) < 45 * TILE;
+    const wantWell = this.count('leywell') < this.wellsWanted();
+    const ley = wantWell && !wellBusy ? this.safeSite(this.stones, hall, (b) => home(b) || due || p.faction === 'well') : null;
+    const well = () => {
+      if (!ley || p.gold < this.bdef('leywell').cost.gold || !this.go('leywell', ley)) return false;
+      if (!home(ley)) this.ai.escort(ley);
+      return true;
+    };
+    // the Wellwrought take wells before veins: they are supply and aether both
+    const wellsFirst = p.faction === 'well';
+    this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins);
+    if (wellsFirst && well()) return true;
+    const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    const cost = this.bdef('mineworks').cost.gold;
+    // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
+    if (vein && p.gold - this.ai.plan.reserve() < cost && p.has('barracks')) this.reserve.gold += cost;
+    if (vein && p.gold - this.ai.plan.reserve() >= cost && this.go('mineworks', vein)) {
+      if (!home(vein)) {
+        this.nextExpand = g.time + this.ai.level.expandEvery;
+        this.ai.escort(vein);
+      }
+      return true;
+    }
+    return !wellsFirst && well();
+  }
+
+  /** The nearest reachable free site with monsters on it and no foe near: what the army clears for us next. */
+  private nextGuarded(hall: Building, list: Building[]) {
+    let best: Building | null = null,
+      bd = 120 * TILE;
+    for (const b of list) {
+      if (b.dead || b.team !== NEUTRAL) continue;
+      const d = b.distTo(hall.cx, hall.cz);
+      if (d >= bd || !monstersNear(this.g, b.cx, b.cz, 18) || !this.ours(b, hall)) continue;
+      if (!this.g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)) continue;
+      bd = d;
+      best = b;
+    }
+    return best;
+  }
+
+  private bad(key: string) {
+    const t = this.badSpots.get(key);
+    return t !== undefined && this.g.time - t < 300;
+  }
+
+  private go(k: BuildingKey, site: Building) {
+    if (this.bad(`${k}:${site.tx},${site.tz}`)) return false;
+    return this.assignBuilder(k, [site.tx, site.tz]);
+  }
+
+  /** Is this nearer our hall than any foe's start (our side of the map)? The Wellwrought take every ley stone they can hold. */
+  private ours(b: Building, hall: Building) {
+    if (b.key === 'leystone' && this.p.faction === 'well') return true;
+    const d = b.distTo(hall.cx, hall.cz);
+    for (const t of this.g.foes(this.p.team)) {
+      const s = this.g.map.starts[t];
+      if (b.distTo(tc(s.tx + 2), tc(s.tz + 2)) < d) return false;
+    }
+    return true;
+  }
+
+  /** The nearest free site on our side that we can reach, that no foe tower or seat overlooks and no pack or army guards. */
+  private safeSite(list: Building[], hall: Building, ok: (b: Building) => boolean): Building | null {
+    const g = this.g,
+      intel = this.ai.intel;
+    const foes = g.foes(this.p.team);
+    let best: Building | null = null,
+      bd = Infinity;
+    for (const b of list) {
+      if (b.dead || b.team !== NEUTRAL) continue;
+      const d = b.distTo(hall.cx, hall.cz);
+      if (d >= bd || !ok(b) || !this.ours(b, hall)) continue;
+      if (this.bad(`mineworks:${b.tx},${b.tz}`) || this.bad(`leywell:${b.tx},${b.tz}`)) continue;
+      let unsafe = false;
+      for (const t of foes) {
+        for (const x of intel.buildingsOf(t)) if ((x.def.weapon || isSeat(x.key)) && x.distTo(b.cx, b.cz) < 30) unsafe = true;
+        if (!unsafe && intel.armyOf(t).filter((u) => !u.dead && b.distTo(u.pos.x, u.pos.z) < 20).length >= 3) unsafe = true;
+      }
+      if (unsafe || monstersNear(g, b.cx, b.cz, 18)) continue;
+      if (!g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)) continue;
+      bd = d;
+      best = b;
+    }
+    return best;
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private research() {
+    const p = this.p;
+    if (p.gold - this.reserve.gold < (this.ai.diff === 'easy' ? 2000 : 700)) return;
+    for (const r of this.ai.plan.research) {
+      if (p.researched.has(r) || this.g.researching(p.team, r)) continue;
+      const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
+      if (!at || !this.canSpend(RESEARCH[r].cost)) continue;
+      if (at.enqueue('research', r) === null) return;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Placement
+
+  /** Spiral search for a free footprint that keeps veins and halls reachable and leaves a ring clear. */
+  findSpot(key: BuildingKey, x: number, z: number, minR: number, maxR: number): [number, number] | null {
+    const g = this.g;
+    const size = this.bdef(key).size;
+    const cx = Math.floor(x / TILE),
+      cz = Math.floor(z / TILE);
+    const near = (b: Building) => dhypot(b.cx - x, b.cz - z) < 50;
+    const mines = this.veins.filter(near).concat(this.p.buildings.filter((b) => !b.dead && b.key === 'mineworks' && near(b)));
+    const halls = this.seats.filter((b) => !b.dead && near(b));
+    const keepOut = mines.concat(halls);
+    const cands: [number, number, number][] = [];
+    for (let r = minR; r <= maxR; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          cands.push([cx + dx - Math.floor(size / 2), cz + dz - Math.floor(size / 2), r + srand() * 1.5]);
+        }
+    cands.sort((a, b) => a[2] - b[2]);
+    for (const [tx, tz] of cands) {
+      if (key !== 'hall') {
+        let bad = false;
+        for (const k of keepOut) {
+          const gap = k.key === 'goldmine' || k.key === 'mineworks' ? 2 : 1;
+          if (tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz) bad = true;
+        }
+        // keep a corridor free between halls and mines
+        if (!bad) for (const h of halls) for (const m of mines) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) bad = true;
+        if (bad) continue;
+      }
+      if (!g.canPlace(this.p.team, key, tx, tz)) continue;
+      if (!this.ringClear(tx, tz, size)) continue;
+      return [tx, tz];
+    }
+    return null;
+  }
+
+  private ringClear(tx: number, tz: number, size: number) {
+    const m = this.g.map;
+    for (let z = tz - 1; z <= tz + size; z++)
+      for (let x = tx - 1; x <= tx + size; x++) {
+        if (x >= tx && x < tx + size && z >= tz && z < tz + size) continue;
+        if (m.occupied[z * N + x]) return false;
+      }
+    return true;
+  }
+}
+
+function segHitsRect(ax: number, az: number, bx: number, bz: number, tx: number, tz: number, size: number) {
+  const x0 = (tx - 1) * TILE,
+    z0 = (tz - 1) * TILE,
+    x1 = (tx + size + 1) * TILE,
+    z1 = (tz + size + 1) * TILE;
+  for (let i = 0; i <= 20; i++) {
+    const x = ax + ((bx - ax) * i) / 20,
+      z = az + ((bz - az) * i) / 20;
+    if (x > x0 && x < x1 && z > z0 && z < z1) return true;
+  }
+  return false;
+}
+
+/** Live monsters within `r` of a point. */
+export function monstersNear(g: Game, x: number, z: number, r: number) {
+  let n = 0;
+  for (const e of g.spatial.query(x, z, r)) if (e instanceof Unit && !e.dead && !!e.def.monster && dhypot(e.pos.x - x, e.pos.z - z) < r) n++;
+  return n;
+}
