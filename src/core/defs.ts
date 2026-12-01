@@ -188,6 +188,7 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   hand: ['plate', 'siege'],
   golem: ['plate', 'siege'],
   councillor: ['mail', 'ley'],
+  drawer: ['mail', 'blade'],
   pedlar: ['fortified', 'blade'],
 };
 const classed = (us: Record<UnitKey, Omit<UnitDef, 'armourClass' | 'damageKind'>>) => {
@@ -533,7 +534,7 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
   // ranks and spends aether on every strike (Tuskborn.ts)
   horn: {
     wall: { hp: 36, cost: C(50), time: 3 * T },
-    cannontower: { cost: C(1000, 300, 50), weapon: W(12, 10, 6, 2.2, 'none', false) },
+    cannontower: { cost: C(1000, 300, 50), weapon: W(12, 10, 6, 2.2, 'none', false, undefined, 'ley') },
   },
   wild: {
     hall: { trains: ['worker', 'warden'] },

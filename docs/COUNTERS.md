@@ -85,8 +85,9 @@ The shared roster (Lionguard and Tuskborn today, and any key a people doesn't ov
 | champions (`warden`, `captain`, `hild`), `troll`, `treant`, `lairbreaker`, `wearer` | Plate | Blade |
 | `golem` (Cistern Golem) | Plate | Siege |
 | `councillor` (Ashlar) | Mail | Ley |
+| `drawer` (Wellwrought) | Mail | none |
 | `warg` | Light | Blade |
-| Towers | Fortified | Guard Tower: Pierce; Cannon Tower: Siege |
+| Towers | Fortified | Guard Tower: Pierce; Cannon Tower: Siege; the Tuskborn Storm Totem: Ley |
 
 Each people's own placements, set in its `FACTION_UNITS` overrides:
 
@@ -107,6 +108,15 @@ Each people's own placements, set in its `FACTION_UNITS` overrides:
 - **Free Companies:** **Outrider Light / Pierce** (a horse archer that hunts light troops, and dies
   to archers in turn), **Lairbreaker Plate / Blade**, the hired **Hill Troll Plate** and **Warg Light**,
   the Watch Wagon **Pierce**, and a packed **Camp Wagon is Mail**, a soft target for archers.
+
+## Known (1 December 2026)
+
+24 games a pair, seed0 100, layout 0, against main as of the merge: win splits mostly within noise
+of main, and games about 0.7 minutes longer on average (39.3 against 38.6 over 11 pairs). The
+**Rimebound gain about three games a pair** (Lionguard 8–16 → 5–19, Thornwild 11–13 → 4–16,
+Tuskborn 13–11 → 10–14): the AI's archer-, caster- and siege-heavy armies are Light, and the
+Rimebound field Mail. Neither moving the Wearer and Maw to Mail nor the Spire to Pierce changed it.
+The next things to try are a smaller Light edge (×1.075) and the AI training counters.
 
 ## For the AI
 
