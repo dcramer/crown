@@ -197,7 +197,8 @@ const winter: Tone = (r, g, b, kind) => {
   const mx = Math.max(r, g, b),
     mn = Math.min(r, g, b);
   const sat = mx ? (mx - mn) / mx : 0;
-  if (kind === 1) return [clamp8(r * 0.9), clamp8(g * 0.97), clamp8(b * 1.06)];
+  // cold slate water, half way to grey (bluer, the mere read as a flat navy disc)
+  if (kind === 1) return [clamp8(r * 0.45 + lum * 0.5), clamp8(g * 0.45 + lum * 0.52), clamp8(b * 0.5 + lum * 0.5)];
   const green = g >= r && g >= b && sat > 0.1;
   if (green && kind === 2) {
     // a crown: deep blue-green spruce, snow lying on its lit side
