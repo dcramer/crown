@@ -11,8 +11,9 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { cleave, lanternSightMul, sunsWatch } from '../core/Lionguard';
-import { dayBlind, nightCloaked, nightFury } from '../core/Tuskborn';
+import { assistColossus, cleave, colossusLaid, colossusTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { dayBlind, drummed, nightCloaked, nightFury, panic, sweep, tuskerTick } from '../core/Tuskborn';
+import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -132,6 +133,10 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
+  drummedUntil = -1;
+  /** A Great Tusker bolting from fire until this time. */
+  stampedeUntil = -1;
   /** Rimebound chill (Rime.ts): stacks, until when they last, and Frozen solid until. */
   chill = 0;
   chillUntil = -1;
@@ -363,7 +368,8 @@ export class Unit extends Entity {
     if (d === 'air') {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
-      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+      // the Colossus is too heavy for any bridge: it keeps to the fords
+      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
       const f = this.flow;
       const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
@@ -376,7 +382,7 @@ export class Unit extends Entity {
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
     if (dhypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
-    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.game.landPath;
+    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
@@ -425,6 +431,7 @@ export class Unit extends Entity {
 
   override damage(amount: number, from: Entity | null) {
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
+    if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
   }
 
   protected override onDamaged(from: Entity | null) {
@@ -510,6 +517,8 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.key === 'tusker') tuskerTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this, dt);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -759,7 +768,7 @@ export class Unit extends Entity {
     const t = this.attackFor;
     // the Wellwrought: Overcharge in a ley storm, and the Ley Lance's beam building on one target;
     // and a company soldier's shares, a hunter's quarry or a priced foe make it count for more
-    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this);
+    const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * nightFury(this) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
     // a foe Captain Nell fought dirty misses its next blow
@@ -774,6 +783,7 @@ export class Unit extends Entity {
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
+      else if (this.key === 'tusker') sweep(this, t, dmg);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
         g.fx.hit(tmp, t.kind === 'building', this.faction);
@@ -1080,6 +1090,7 @@ export class Unit extends Entity {
       }
       p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
+      if (o.key === 'colossus') colossusLaid(b);
     }
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
@@ -1091,7 +1102,15 @@ export class Unit extends Entity {
       if (this.team === g.localTeam) g.say(this, 'workDone');
       return this.idle();
     }
-    if (b.builder && b.builder !== this && !b.builder.dead) return this.idle();
+    if (b.builder && b.builder !== this && !b.builder.dead) {
+      // Serfs raise the Colossus together: the rest work from beside the site
+      if (b.key === 'colossus' && assistColossus(b, dt)) {
+        this.face(b.cx, b.cz, dt);
+        this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
+        if (!b.built && !b.dead) return;
+      }
+      return this.idle();
+    }
     b.builder = this;
     this.inside = b;
     this.model.root.visible = false;
@@ -1357,6 +1376,8 @@ export class Unit extends Entity {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== this.def.domain) continue;
+      // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
+      if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       const ox = nx - u.pos.x,
         oz = nz - u.pos.z;
       const d = dhypot(ox, oz);

@@ -63,12 +63,12 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Champion and ultimate
 
 - **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Mail, Blade.
-- **The Great Tusker** (ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply).
-  - 1800 hp, armour 6, speed 1.0. A tusk sweep (40, splash 1), and howdah spears (range 4, hits air).
-  - **Tramples** infantry: 30 damage and a shove to each foot soldier it walks through.
+- **The Great Tusker** (built: `tusker`, Plate/Siege; ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply), one at a time.
+  - 1800 hp, armour 6, speed 1.0. A tusk sweep (about 40; every foe on the ground within a tile of its target takes the blow, `sweep`). The howdah spears (range 4, hits air) are not yet built.
+  - **Tramples** foot soldiers: it ignores spacing with them and walks through; each one it passes takes 30, at most once a second (`tuskerTick`).
   - **Self-repairs** at 8 hp/s up to half health after 5 s unhit.
   - **Drum aura:** allies within 5 tiles strike 15% harder.
-  - **Fire panics it:** it stampedes for 3 s in a direction drawn from `srand()` inside its sim update (never on a frame path), trampling friend and foe.
+  - **Fire panics it:** a blow dealt inside `burning()` (the shared fire tag in `src/core/fire.ts`: Ashby's Fire, drake breath) sends it stampeding for 3 s toward a point drawn from `srand()` in the sim's damage path (`panic`), trampling friend and foe.
 
 ## Homage
 

@@ -68,7 +68,7 @@ export class AI {
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
-    this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player) : null;
+    this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player, this.intel) : null;
   }
 
   onTrained(u: Unit) {
@@ -665,6 +665,7 @@ export class AI {
     // asymmetry: the Lionguard's and the Tuskborn's champions
     if (this.champion) {
       this.champion.raise();
+      this.champion.colossus(this.hall() ?? null, (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
       if (this.diff !== 'easy' || srand() < 0.6) this.champion.use();
     }
     if (this.rime) {

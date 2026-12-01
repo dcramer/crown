@@ -303,6 +303,12 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // stage 3: the champions, the Lion Knight riding in with the line and the Old Tusk among her warband
     g.spawnUnit('lionknight', 0, 'crown', tc(tx - 11), tc(tz + 2)).mana = 200;
     g.spawnUnit('oldtusk', 1, 'horn', tc(tx), tc(tz)).mana = 200;
+    // stage 3b: a Great Tusker with the warband, and a magus to set it on fire
+    g.spawnUnit('tusker', 1, 'horn', tc(tx + 3), tc(tz - 3));
+    g.spawnUnit('caster', 0, 'crown', tc(tx - 13), tc(tz)).mana = 255;
+    // and the Colossus's site behind the Lionguard line, with four Serfs to raise it together
+    g.spawnBuilding('colossus', 0, 'crown', tx - 20, tz - 2, false);
+    for (let i = 0; i < 4; i++) g.spawnUnit('worker', 0, 'crown', tc(tx - 16), tc(tz - 3 + i));
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -315,8 +321,17 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const knight = g.players[0].units.find((u) => !u.dead && u.key === 'lionknight'),
       tusk = g.players[1].units.find((u) => !u.dead && u.key === 'oldtusk'),
       totem = g.players[1].buildings.find((b) => !b.dead && b.key === 'cannontower');
+    if (g.frameNo === 20) {
+      const site = g.players[0].buildings.find((b) => !b.dead && b.key === 'colossus');
+      const serfs = g.players[0].units.filter((u) => !u.dead && u.isWorker);
+      if (site) g.apply(0, orderCmd(serfs, { type: 'build', key: 'colossus', tx: site.tx, tz: site.tz }));
+    }
     if (g.frameNo === 90 && knight && totem) g.apply(0, orderCmd([knight], { type: 'cast', spell: 'breach', x: totem.cx, z: totem.cz }));
     if (g.frameNo === 600 && tusk) g.apply(1, orderCmd([tusk], { type: 'cast', spell: 'blooddrum', x: tusk.pos.x, z: tusk.pos.z }));
+    const tusker = g.players[1].units.find((u) => !u.dead && u.key === 'tusker'),
+      magus = g.players[0].units.find((u) => !u.dead && u.key === 'caster');
+    if (g.frameNo === 60 && tusker) g.apply(1, moveCmd([tusker], tusker.pos.x - 24, tusker.pos.z + 3, 'attackMove'));
+    if (g.frameNo === 420 && tusker && magus) g.apply(0, orderCmd([magus], { type: 'cast', spell: 'fireball', x: tusker.pos.x, z: tusker.pos.z }));
   };
   const nf0 = await play(host, online, fight, nightOrders, false, say('night fight: as side 0'), night);
   const nf1 = await play(host, { ...online, localTeam: 1 }, fight, nightOrders, false, say('night fight: as side 1'), night);

@@ -29,7 +29,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
-import { LANTERN_GLOW, lanternLit } from './Lionguard';
+import { LANTERN_GLOW, colossusAllowed, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
@@ -140,6 +140,11 @@ export class Game {
   readonly seaPath: Pathfinder;
   /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
   readonly woodPath: Pathfinder;
+  private heavy: Pathfinder | null = null;
+  /** Land without bridges, for the Colossus (made the first time one walks). */
+  get heavyPath() {
+    return (this.heavy ??= new Pathfinder((x, z) => this.map.landFree(x, z) && this.map.ground[z * N + x] !== Ground.Bridge));
+  }
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
@@ -539,6 +544,7 @@ export class Game {
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
+    if (key === 'colossus' && !colossusAllowed(this, team)) return false;
     if (!canPower(this, team, key, tx, tz)) return false;
     if (!this.rime.canPlace(team, key, tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
@@ -914,6 +920,11 @@ export class Game {
       const fields: Record<string, FlowField | null> = {};
       for (const u of units) {
         if (u.domain === 'air') continue;
+        // the Colossus finds its own way, round the bridges
+        if (u.key === 'colossus') {
+          u.flow = null;
+          continue;
+        }
         const d = u.woods ? 'wood' : (u.domain as 'land' | 'sea');
         if (!(d in fields)) fields[d] = this.flowField(d, x, z);
         u.flow = fields[d];

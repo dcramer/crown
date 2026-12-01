@@ -61,7 +61,7 @@ The rules that matter most:
 
 **Shared pieces** land once, in small shared helpers rather than a faction module. The session that first needs one writes it and notes its home here:
 - a "seen by all" announcement (the Colossus, the Mouth's Hand, the call-in): **`src/core/announce.ts`** (`announceToAll(g, text, x, z)` for a plain line; `announce(g, { x, z, text, textFor?, reveal?, r? })` for per-side words and a per-side reveal kept in `Sites.sights`);
-- a fire tag on damage (the Great Tusker, Old Rowan);
+- a fire tag on damage (the Great Tusker, Old Rowan): `src/core/fire.ts`. Wrap damage that burns in `burning(() => ...)`; read `isFire()` inside a damage hook. Ashby's Fire and drake breath are tagged;
 - items on a unit (Nell): **`src/core/items.ts`** (`g.items`: `give`, `has`, `of`, `keep`/`collect` for a strongroom; a carrier's items drop where it falls and the first unit over one takes it).
 
 **Build order:**
