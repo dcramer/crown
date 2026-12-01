@@ -6,12 +6,15 @@
  * report their state hash every second of game time; the host compares them as it would in any match,
  * and this script compares every hash the two pages have in common at the end.
  *
- *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--shots dir] [--url http://localhost:5206] [--net bc]
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--drop] [--shots dir] [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
+ *
+ * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
+ * Firefox player share a match over real WebRTC.
  *
  * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on.
  * Needs a dev server (`npx vite --port 5206 --strictPort`) or `vite preview` (same API).
  */
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -29,14 +32,22 @@ const room = 'T' + Math.random().toString(36).slice(2, 8).toUpperCase();
 const frames = Math.round(minutes * 3600);
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const engines = flag('--engines', 'chromium').split(',');
+const { existsSync } = await import('node:fs');
+const browsers = {};
+const browserFor = async (engine) =>
+  (browsers[engine] ??=
+    engine === 'chromium'
+      ? await chromium.launch({ ...(existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
+      : await { firefox, webkit }[engine].launch());
 // one context per player, so each has its own sessionStorage peer id; BroadcastChannel needs one context
-const shared = net ? await browser.newContext({ viewport: { width: 640, height: 400 } }) : null;
+const shared = net ? await (await browserFor(engines[0])).newContext({ viewport: { width: 640, height: 400 } }) : null;
 const pages = [];
 for (let i = 0; i < players; i++) {
-  const ctx = shared ?? (await browser.newContext({ viewport: { width: 640, height: 400 } }));
+  const engine = engines[i % engines.length];
+  const ctx = shared ?? (await (await browserFor(engine)).newContext({ viewport: { width: 640, height: 400 } }));
   const p = await ctx.newPage();
-  const name = i ? `guest${i}` : 'host';
+  const name = `${i ? `guest${i}` : 'host'}${engines.length > 1 ? ` (${engine})` : ''}`;
   p.on('pageerror', (e) => log(name, 'pageerror', e.message));
   p.on('console', (m) => {
     if (m.type() === 'error' || m.text().startsWith('[net]')) log(name, m.text());
@@ -117,6 +128,6 @@ if (shots) {
     await p.screenshot({ path: `${shots}/side${i}.png` });
   }
 }
-await browser.close();
-log(failed ? `FAIL ${failed}` : `PASS ${players} players, ${(end / 3600).toFixed(1)} min of game time in ${Math.round((Date.now() - t0) / 1000)} s, ${compared} hashes compared, no desync`);
+for (const b of Object.values(browsers)) await b.close();
+log(failed ? `FAIL ${failed}` : `PASS ${players} players${engines.length > 1 ? ` (${engines.join(', ')})` : ''}, ${(end / 3600).toFixed(1)} min of game time in ${Math.round((Date.now() - t0) / 1000)} s, ${compared} hashes compared, no desync`);
 process.exit(failed ? 1 : 0);
