@@ -53,6 +53,8 @@ export const HIGH = {
   // a step above the ground's darks: the screen grade crushes anything darker to a black slab
   cliff: [0x3c3934, 0x4e4a43, 0x625d54, 0x787166],
   cliffCrack: 0x2a2724,
+  /** Rock facets on a cliff face, shade → sunlit: cold in the dark, warm where the light falls. */
+  face: [0x2c2a27, 0x3c3934, 0x4e4a43, 0x625d54, 0x787166, 0x8e8676],
   cliffLip: [0x8a8274, 0xa49c8a],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
@@ -75,8 +77,9 @@ export const WATER = {
 
 /** Tree canopy ramps (dark→light) used by trees.ts; exported so the renderer can tint forests. */
 export const CANOPY = {
-  broadleaf: [0x22301c, 0x34462a, 0x4a5e36, 0x627646],
-  conifer: [0x1a2a1e, 0x26382a, 0x344a34, 0x445c40],
+  // (a fifth, sunlit step: with four, a wood measured a quarter of the meadow's value and read as a hole)
+  broadleaf: [0x24341e, 0x384c2d, 0x4e6439, 0x667c48, 0x82965c],
+  conifer: [0x1c2e20, 0x2a3e2d, 0x3a5238, 0x4e6846, 0x667e56],
   autumn: [0x3a2e1a, 0x5a4422, 0x7a5c2c, 0x98763a],
   dead: [0x2e2820, 0x463c30, 0x5c5040, 0x726452],
   bark: [0x241c14, 0x3a2e22, 0x52422e, 0x66543a],

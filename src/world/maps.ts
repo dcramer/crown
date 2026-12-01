@@ -32,7 +32,7 @@ export const MAPS: readonly MapInfo[] = [
   {
     id: 'ring',
     name: 'The Crowned Ring',
-    blurb: 'Every hall on a ring round a lake, a ridge between each pair of neighbours: free for all.',
+    blurb: 'Every hall on a ring round a lake, a ridge between each pair of neighbours: free for all, or in teams.',
     min: 3,
     max: 8,
     generate: (map, seed, sides, layout) => generateRealm(map, seed, sides, layout),

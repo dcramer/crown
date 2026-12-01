@@ -12,6 +12,7 @@ import { Pathfinder } from '../world/Pathfinder';
 import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
+import { Companies } from './Companies';
 import { Effects } from '../fx/Effects';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
@@ -48,6 +49,17 @@ export interface GameOptions {
    * so every match draws a fresh layout. 0 is the classic hand-placed map (the tutorial's). See world/mapgen.ts.
    */
   layout?: number;
+  /**
+   * Alliances: an alliance id per side, in side order ([0, 0, 1, 1] is two against two). Allies never fight,
+   * share sight, take villages together and win together. Absent, every side stands alone.
+   */
+  alliances?: number[];
+  /**
+   * AI seats: a difficulty for each side the computer plays (null or absent for a person), in side order. The AI
+   * is deterministic, so in a lockstep match every machine runs the same AIs. Absent, single player is one AI on
+   * side 1 (and side 0 too when spectating), as it always was.
+   */
+  ai?: (GameOptions['difficulty'] | null)[];
   /** The guided first game (src/ui/Tutorial.ts): the foe never acts, and `tutorial` commands are honoured. */
   tutorial?: boolean;
   /**
@@ -114,6 +126,8 @@ export class Game {
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
+  /** The Free Companies' bounty, shares and camps (Companies.ts). */
+  readonly companies: Companies;
   readonly fx: Effects;
   readonly sound = new Sound();
   /**
@@ -167,6 +181,7 @@ export class Game {
     this.seaPath = new Pathfinder((x, z) => this.map.seaFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
+    this.companies = new Companies(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
@@ -177,14 +192,23 @@ export class Game {
     };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
+    this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
     const diff = opts.difficulty;
-    if (!opts.online && !opts.tutorial) {
+    const bonus = (d: GameOptions['difficulty']) => (d === 'easy' ? 0.8 : d === 'hard' ? 1.35 : 1.05);
+    if (opts.ai) {
+      // seats the computer plays, created in side order so every machine builds the same ones
+      opts.ai.forEach((d, i) => {
+        if (!d || !this.players[i]) return;
+        this.players[i].harvestBonus = bonus(d);
+        this.ais.push(new AI(this, this.players[i], d));
+      });
+    } else if (!opts.online && !opts.tutorial) {
       this.players[1].harvestBonus = diff === 'easy' ? 0.8 : diff === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[1], diff));
     }
-    if (opts.spectate && !opts.online) {
+    if (opts.spectate && !opts.online && !opts.ai) {
       const d0 = opts.difficulty0 ?? diff;
       this.players[0].harvestBonus = d0 === 'easy' ? 0.8 : d0 === 'hard' ? 1.35 : 1.05;
       this.ais.push(new AI(this, this.players[0], d0));
@@ -392,6 +416,7 @@ export class Game {
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
+    this.companies.trained(u, b);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -429,11 +454,11 @@ export class Game {
    * answers mid-tick (docs/MULTIPLAYER.md).
    */
   detected(u: Unit, team: number): boolean {
-    if (u.team === team) return true;
+    if (this.allied(u.team, team)) return true;
     const hid = u.concealed;
     if (!u.def.stealth && !hid) return true;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
-      if (e.team !== team || e.dead) continue;
+      if (!this.allied(e.team, team) || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
@@ -551,10 +576,10 @@ export class Game {
   // Queries
 
   isVisible(e: Entity): boolean {
-    if (this.veiled(e) && e.team !== this.localTeam && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
+    if (this.veiled(e) && !this.allied(e.team, this.localTeam) && !this.opts.spectate && !this.detected(e, this.localTeam)) return false;
     // inside a whiteout, seen only by those inside with it
     if (!this.opts.spectate && !this.fog.revealAll && !this.rime.seenBy(e, this.localTeam)) return false;
-    if (this.fog.revealAll || e.team === this.localTeam) return true;
+    if (this.fog.revealAll || this.allied(e.team, this.localTeam)) return true;
     // a side whose last building has fallen is revealed, so its stragglers can be hunted down
     if (e instanceof Unit && e.team !== NEUTRAL && !this.players[e.team].buildings.some((b) => !b.dead)) return true;
     if (e instanceof Building) return this.fog.visibleTile(e.tx + 1, e.tz + 1) || this.fog.visibleTile(e.tx + e.size - 1, e.tz + e.size - 1) || this.fog.isVisible(e.cx, e.cz);
@@ -593,7 +618,7 @@ export class Game {
       z = a.pos.z;
     for (const e of this.spatial.query(x, z, range + 6)) {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
-      if (e.team === a.team || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
+      if (this.allied(e.team, a.team) || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if (air ? !hitsAir : !hitsGround) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
@@ -650,6 +675,7 @@ export class Game {
   // Events
 
   onDeath(e: Entity, killer: Entity | null) {
+    this.companies.onDeath(e, killer);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
     if (e instanceof Building && e.key === 'lair') {
@@ -958,8 +984,9 @@ export class Game {
 
   private teamSees(team: Team, e: Entity): boolean {
     if (!this.rime.seenBy(e, team)) return false;
-    const vis = this.vision![team];
-    const at = (tx: number, tz: number) => tx >= 0 && tz >= 0 && tx < N && tz < N && vis[tz * N + tx] === 1;
+    // allies share sight
+    const views = this.alliesOf(team).map((t) => this.vision![t]);
+    const at = (tx: number, tz: number) => tx >= 0 && tz >= 0 && tx < N && tz < N && views.some((v) => v[tz * N + tx] === 1);
     if (e instanceof Building) return at(e.tx + 1, e.tz + 1) || at(e.tx + e.size - 1, e.tz + e.size - 1) || at(toTile(e.cx), toTile(e.cz));
     return at(toTile(e.pos.x), toTile(e.pos.z));
   }
@@ -967,7 +994,7 @@ export class Game {
   private visionSources() {
     const out: { x: number; z: number; r: number }[] = [];
     for (const e of this.entities) {
-      if (e.team !== this.localTeam || e.dead) continue;
+      if (!this.allied(e.team, this.localTeam) || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
       // at night units see less; buildings keep their torches lit
       out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
@@ -1062,6 +1089,7 @@ export class Game {
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     this.rime.tick(dt);
+    this.companies.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.weather.tick(dt);
@@ -1090,20 +1118,55 @@ export class Game {
     return this.players.map((p) => p.team);
   }
 
+  /** Each side's alliance id (GameOptions.alliances; each side its own when absent). */
+  alliance: number[] = [];
+  /** Same side, or allies. Nobody is allied with the neutral world (monsters, critters, sites). */
+  allied(a: number, b: number): boolean {
+    return a === b || (a !== NEUTRAL && b !== NEUTRAL && this.alliance[a] !== undefined && this.alliance[a] === this.alliance[b]);
+  }
+  /** A side's allies, itself included, in side order. */
+  alliesOf(team: number): Team[] {
+    return this.teams().filter((t) => this.allied(t, team));
+  }
+  /** The sides still standing that aren't allied with this one, in side order: who an AI may fight. */
+  foes(team: number): Team[] {
+    return this.teams().filter((t) => !this.allied(t, team) && !this.players[t].defeated);
+  }
+  /**
+   * The foe an AI on this side should go after: the standing foe whose seat of power is nearest its own (ties to the
+   * lower side), or null when none stands. Deterministic: reads only sim state.
+   */
+  pickFoe(team: number): Team | null {
+    const home = this.players[team]?.buildings.find((b) => !b.dead && isSeat(b.key)) ?? null;
+    const at = home ? { x: home.cx, z: home.cz } : { x: tc(this.map.starts[team].tx) + 2, z: tc(this.map.starts[team].tz) + 2 };
+    let best: Team | null = null,
+      bd = Infinity;
+    for (const t of this.foes(team)) {
+      const seat = this.players[t].buildings.find((b) => !b.dead && isSeat(b.key));
+      const s = seat ? { x: seat.cx, z: seat.cz } : { x: tc(this.map.starts[t].tx) + 2, z: tc(this.map.starts[t].tz) + 2 };
+      const d = dhypot(s.x - at.x, s.z - at.z);
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
   private toldDefeat = false;
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam];
-    const standing = this.players.filter((p) => !p.defeated);
-    // the match is over when one side (or none) stands
-    if (standing.length <= 1) {
+    const standing = new Set(this.players.filter((p) => !p.defeated).map((p) => this.alliance[p.team]));
+    // the match is over when one alliance (or none) stands; allies beaten along the way share its victory
+    if (standing.size <= 1) {
       this.endT += dt;
       if (this.endT > 2) {
-        const won = !me.defeated;
+        const won = standing.has(this.alliance[this.localTeam]);
         this.state = won ? 'won' : 'lost';
         if (this.toldDefeat) return;
         this.sound.play(won ? 'victory' : 'defeat');

@@ -262,8 +262,8 @@ export const FOOTMAN: FigureSpec = {
     side: P(3, 5, '.tt....', 'hhhhh..', 'hhhhhh.', 'ihhhskh', 'iihssss', '.iisss.'),
   },
   torso: {
-    down: P(5, 0, '.hhtttthh.', 'hhhtttthhh', '.iittttii.', '.iittttii.', '.iittttii.', '.ssttttss.'),
-    up: P(5, 0, '.hhtttthh.', 'hhhtttthhh', '.iittttii.', '.iittttii.', '.iittttii.', '.ssttttss.'),
+    down: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
+    up: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
     side: P(3, 0, '..ttt..', '.tttttt', 'itttttt', '.ttttt.', '.btttb.', '.ttttt.'),
   },
   arm: P(1, 4, 'hhh', 'hhh', '.ii', '.ii', '.ss'),
@@ -290,8 +290,8 @@ export const MARAUDER: FigureSpec = {
   },
   // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, fur kilt
   torso: {
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhffttttffhhhh', 'oookatttttaakooo', 'aaakaattttaakaaa', 'oookaatttttakooo', '....ffffffff....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhffttttffhhhh', 'oookaatttttakooo', 'aaakaattttaakaaa', 'oookatttttaakooo', '....ffffffff....'),
+    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
+    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.ffffffff.'),
   },
   arm: P(2, 4, 'nhnh', 'hhhh', 'oooo', 'aaa.', 'ooo.'),
@@ -310,8 +310,8 @@ export const SERF: FigureSpec = {
     side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.ccttttcc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
-    up: P(5, 0, '..cccccc..', '.ccttttcc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    down: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
+    up: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'cckttttkcc', 'cckttttkcc', 'sskcccckss'),
     side: P(3, 0, '.cccc..', 'cctttc.', 'cctttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
@@ -329,8 +329,8 @@ export const LONGBOWMAN: FigureSpec = {
     side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhhtttthhb', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..tttttt..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhhttttbhh', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..tttttt..'),
+    down: P(5, 0, '.hhhhhhhh.', 'bhtttttthb', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
+    up: P(5, 0, '.hhhhhnnh.', 'hhtttttthh', 'bbttttttbb', 'bbttttttbb', 'ssttttttss', '..tttttt..'),
     side: P(3, 0, 'nhhh...', 'bhttth.', 'bbtttt.', '.btttt.', '.btttb.', '.tttt..'),
   },
   arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),
@@ -397,8 +397,8 @@ export const DRUDGE: FigureSpec = {
     side: P(3, 4, '..hhhh...', '.hhhhhh..', 'ohhhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
   },
   torso: {
-    down: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okattttako', '..aaaaaa..'),
-    up: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okattttako', '..aaaaaa..'),
+    down: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okttttttko', '..aaaaaa..'),
+    up: P(5, 0, '..tttttt..', 'otttttttto', 'okttttttko', 'okttttttko', 'okttttttko', '..aaaaaa..'),
     side: P(3, 0, '.ttt...', 'tttttt.', 'tttttt.', '.ttttt.', '.attta.', '.aaaaa.'),
   },
   arm: P(1, 4, 'oo', 'oo', 'oo', 'aa', 'oo'),
@@ -416,8 +416,8 @@ export const SPEARHURLER: FigureSpec = {
     side: P(3, 6, '..ttt....', '.hhhhh...', 'hhhhhhh..', 'hhhhhko..', 'hhhooooo.', 'hhoonOn..', '.hoooonoo', '..oooooo.'),
   },
   torso: {
-    down: P(6, 0, 'fffoooooofff', 'ffffttttffff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
-    up: P(6, 0, 'fffoooooofff', 'ffffttttffff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
+    down: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
+    up: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
     side: P(4, 0, 'ffff....', 'fffttth.', '.hhttth.', '.hhttth.', '.tttttt.', '.ffffff.'),
   },
   arm: P(1, 4, 'fff', 'fff', 'ooo', 'aaa', 'oo.'),
@@ -434,8 +434,8 @@ export const HEXER: FigureSpec = {
     side: P(3, 5, '.hhh.....', 'hhhhhh...', 'hhhhhhhh.', 'hhhhhoeo.', 'hhhhoooo.', 'hhhonOn..', '.hhooono.'),
   },
   torso: {
-    down: P(5, 0, '.hhnnnnhh.', 'hhhtttthhh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhtttthhh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..hhhhhh..'),
+    down: P(5, 0, '.hhnnnnhh.', 'hhtttttthh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..thhhht..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'hhkttttkhh', 'hhkttttkhh', 'ookttttkoo', '..hhhhhh..'),
     side: P(3, 0, 'hhhhn..', 'hhtttt.', 'hhtttt.', '.tttttt', '.htttt.', '.hhhht.'),
   },
   robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'hhhhhhhhhh'),
@@ -447,23 +447,24 @@ export const HEXER: FigureSpec = {
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold, e: R.gold },
+  // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
+  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
     side: P(4, 4, '..hhhh...', '.hhhhhew.', 'oohhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
   },
   torso: {
-    down: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..atttta..'),
-    up: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..atttta..'),
+    down: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..tttttt..'),
+    up: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..tttttt..'),
     side: P(4, 0, '..aaaa..', '.atttta.', 'oaattta.', '.aattta.', '.aattta.'),
   },
   arm: P(1, 4, 'ooo', '.oo', '.oo', '.aa', '.oo'),
   // a big round black bomb with a sputtering fuse
   weapon: [
-    P(2, 7, '...g.', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(2, 7, '.g...', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
-    P(0, 2, '.www...', 'wwwww..', 'wnwwwdg', 'wwwww..', '.www...'),
+    P(2, 8, '...f.', '...f.', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
+    P(2, 8, '.f...', '.f...', '..d..', '.www.', 'wwwww', 'wnwww', 'wwwww', '.www.', '..o..'),
+    P(0, 2, '.www....', 'wwwww...', 'wnwwwdff', 'wwwww...', '.www....'),
   ],
 };
 
@@ -472,7 +473,9 @@ export const BLASTKIN: FigureSpec = {
 
 export const TUSK_RIDER: FigureSpec = {
   ...MARAUDER,
-  mats: { ...MARAUDER.mats, h: R.iron, f: R.fur, n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
+  // the boar's coat a step darker than the rider (in the same fur they fused into one brown lump), so
+  // its pale snout and bone tusks carry the read
+  mats: { ...MARAUDER.mats, h: R.iron, f: [0x221a12, 0x382a1e, 0x4e3c2c, 0x665040], n: R.bone, k: R.dark, m: R.dark, q: R.dark, p: [0x7a4a3a, 0x9a6050, 0xb87a64, 0xd09880] },
   mount: BOAR,
 };
 

@@ -150,6 +150,12 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('horn', 'melee', 0),
     unit('horn', 'cavalry'),
     unit('crown', 'siege'),
+    unit('rime', 'melee', 0),
+    unit('rime', 'worker', 0),
+    unit('rime', 'cavalry'),
+    unit('rime', 'siege'),
+    unit('rime', 'wearer'),
+    unit('rime', 'hild', 0),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -163,6 +169,9 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('crown', 'hall'),
     bld('horn', 'farm'),
     bld('crown', 'barracks'),
+    bld('rime', 'farm'),
+    bld('rime', 'hall'),
+    bld('rime', 'tower'),
   ];
   const ground = 120;
   let W = 8;

@@ -8,6 +8,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { srand, spick } from '../core/rng';
 import { WildPlan } from './WildAI';
 import { RimePlan } from './RimeAI';
+import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
 
 type Diff = 'easy' | 'normal' | 'hard';
@@ -44,6 +45,8 @@ export class AI {
   private wild: WildPlan | null;
   /** The Rimebound's (rime, spires, storms, Hild, Whitesingers); null for the other peoples. */
   private rime: RimePlan | null;
+  /** The Free Companies' (lairs, the brood, Nell, tallymen, a camp that runs); null for the other peoples. */
+  private coin: CompaniesPlan | null;
 
   constructor(
     private game: Game,
@@ -53,6 +56,7 @@ export class AI {
     this.waveT = diff === 'easy' ? 300 : diff === 'hard' ? 150 : 200;
     this.wild = player.faction === 'wild' ? new WildPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
+    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player) : null;
   }
 
   onTrained(u: Unit) {
@@ -317,6 +321,7 @@ export class AI {
         if (foe.units.filter((u) => !u.dead && !u.isWorker && e.distTo(u.pos.x, u.pos.z) < 16).length >= base) continue;
         jobs.push({ b: e, need: base + guards * 2 });
       } else if ((e.key === 'goldmine' || e.key === 'leystone') && guards) jobs.push({ b: e, need: 2 + guards * 2 });
+      else if (e.key === 'lair' && this.coin?.lairBand(idle.length)) jobs.push({ b: e, need: this.coin.lairBand(idle.length) });
       else if (e.key === 'lair' && idle.length >= 16) jobs.push({ b: e, need: 12 });
     }
     const job = jobs
@@ -408,7 +413,7 @@ export class AI {
       const rich = Math.floor(p.gold / 2500);
       if (rich > 0) order.push(['barracks', Math.min(this.diff === 'easy' ? 3 : 7, 2 + rich)], ['farm', 40]);
       for (const [k, n] of order) {
-        if (this.count(k) >= n) continue;
+        if (this.count(k) >= n || this.coin?.skip(k)) continue;
         // the navy is parked while the land war is redesigned
         if (!NAVY && (k === 'shipyard' || k === 'refinery' || k === 'foundry')) continue;
         // what this people can't raise at all (the Rimebound's chapel)
@@ -422,7 +427,7 @@ export class AI {
     if (!want) {
       this.blocked = { gold: 0, lumber: 0, oil: 0 };
       // tower upgrades (a Briar Ward has none)
-      for (const t of this.wild ? [] : p.buildings) {
+      for (const t of this.wild || this.coin ? [] : p.buildings) {
         if (t.key === 'tower' && t.built && t.queue.length === 0) {
           const to: BuildingKey = p.has('smith') && srand() < 0.4 ? 'cannontower' : 'guardtower';
           if (p.meets(this.bdef(to).requires) && this.canSpend(this.bdef(to).cost)) t.enqueue('upgrade', to);
@@ -578,6 +583,7 @@ export class AI {
         if (p.has('mill')) opts.push('ranged', 'ranged');
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
+        if (this.coin) opts.push(...this.coin.troops());
         const k = spick(opts);
         if (p.gold - unitDef(p.faction, k).cost.gold > reserve) b.enqueue('unit', k);
       } else if (b.key === 'arcane' && this.units('caster').length < 4 + Math.floor(this.wave / 2)) {
@@ -599,6 +605,13 @@ export class AI {
     if (this.rime) {
       this.rime.hero();
       if (this.diff !== 'easy' || srand() < 0.6) this.rime.spells();
+      if (this.diff === 'hard') this.focusFire();
+      return;
+    }
+    if (this.coin) {
+      this.coin.captain();
+      if (this.diff !== 'easy' || srand() < 0.6) this.coin.spells(this.hall());
+      this.coin.camp(this.hall(), this.enemyBase(), (k, x, z, a, b) => this.findSpot(k, x, z, a, b));
       if (this.diff === 'hard') this.focusFire();
       return;
     }

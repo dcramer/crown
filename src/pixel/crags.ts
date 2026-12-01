@@ -79,3 +79,32 @@ export function cragStamps(): { crags: Stamp[]; snowy: Stamp[] } {
   cache = { crags: [1, 2, 3, 4, 8, 9, 11, 12, 15, 16, 17, 18].map((s) => make(s, false)), snowy: [5, 6, 7, 10, 13, 14, 19, 20].map((s) => make(s, true)) };
   return cache;
 }
+
+let massifCache: Stamp[] | null = null;
+
+/**
+ * Great massifs for the heart of a range (96×84, anchor at the foot of the main peak): a tall
+ * snow-crowned peak with two or three lower shoulders stepping down either side along a ridge,
+ * so a range rises from small crags at its edge to big peaks inside instead of one size on a grid.
+ */
+export function massifStamps(): Stamp[] {
+  if (massifCache) return massifCache;
+  const MW = 96,
+    MH = 84,
+    MX = 48,
+    MY = 81;
+  massifCache = [3, 7, 11, 23].map((seed) => {
+    const p = new Pix(MW, MH);
+    const r = (k: number) => hash2(seed, k, 37);
+    const lean = (r(1) - 0.5) * 14;
+    // shoulders behind, then the main peak over them
+    for (let i = 0; i < 3; i++) {
+      const side = i === 1 ? -1 : 1;
+      const off = side * (16 + r(10 + i) * 14) + (i === 2 ? side * 14 : 0);
+      peak(p, MX + off, 22 + Math.floor(r(20 + i) * 18), MY - 2 + i, 14 + r(30 + i) * 8, side * (3 + r(40 + i) * 5), seed * 5 + i, r(50 + i) < 0.5);
+    }
+    peak(p, MX + (r(2) - 0.5) * 6, 1 + Math.floor(r(3) * 5), MY, 24 + r(4) * 6, lean, seed, true);
+    return { pix: p, ax: MX, ay: MY };
+  });
+  return massifCache;
+}

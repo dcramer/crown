@@ -58,10 +58,11 @@ function thinRing() {
   return new THREE.CanvasTexture(c);
 }
 
-export function ringMaterial(kind: 'own' | 'enemy' | 'neutral') {
+export function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
-    const c = kind === 'own' ? 0x38f048 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
+    // own green, allies teal, foes red, the neutral world gold
+    const c = kind === 'own' ? 0x38f048 : kind === 'ally' ? 0x40d0e0 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
     // transparent pass, so renderOrder puts marks over the sprites (opaque ones drew first and were hidden)
     m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true });
     ringMats.set(kind, m);
@@ -96,7 +97,7 @@ export abstract class Entity {
   ) {
     game.scene.add(model.root);
     model.root.traverse((o) => (o.userData.entity = this));
-    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : 'enemy'));
+    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : game.allied(team, game.localTeam) ? 'ally' : 'enemy'));
     this.ring.visible = false;
     this.ring.renderOrder = 60;
     this.ring.frustumCulled = false;
@@ -123,7 +124,7 @@ export abstract class Entity {
     amount = this.game.rime.hit(this, amount, from);
     this.hp -= amount;
     this.lastHitTime = this.game.time;
-    if (from && from.team !== this.team) this.lastAttacker = from;
+    if (from && !this.game.allied(from.team, this.team)) this.lastAttacker = from;
     this.onDamaged(from);
     if (this.hp <= 0) {
       this.hp = 0;
