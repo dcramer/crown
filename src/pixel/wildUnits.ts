@@ -168,7 +168,8 @@ export const DRUID: FigureSpec = {
 
 /** The Green Warden: taller, cloaked in leaves, a crown of young antlers, a living branch for a staff. */
 export const GREEN_WARDEN: FigureSpec = {
-  mats: { h: MOSSY, t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
+  // (the mantle in a living moss a step lighter than the Druid's: in dark moss the robe was a wardrobe)
+  mats: { h: [0x46543a, 0x5e7048, 0x788c5a, 0x92a86e], t: R.team, g: R.gold, s: FEY, d: BARK, e: WISPR, n: R.bone, l: LEAF, c: LEAF, b: BARK },
   head: {
     // bark antlers budding leaf at the tips, the face narrow in its leaf hood over a moss beard (a wide
     // pale face under white antlers read as a cow's skull)
