@@ -10,6 +10,7 @@ import { cmdIcon, glyph, portrait } from './icons';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { pixelizeHud, pixelText } from './pixelFont';
+import { moveCmd, orderCmd } from '../core/Commands';
 
 interface Cmd {
   icon: string;
@@ -190,7 +191,7 @@ export class HUD {
     if (sel[0] instanceof Building) {
       const b = sel[0];
       if (!b.built) {
-        out[8] = cancel(() => b.cancelConstruction(), 'Cancel construction');
+        out[8] = cancel(() => g.issue({ k: 'cancelBuild', b: b.id }), 'Cancel construction');
         return out;
       }
       let i = 0;
@@ -239,9 +240,9 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
-      if (b.queue.length) out[8] = cancel(() => b.cancelQueue(b.queue.length - 1), 'Cancel last order');
+      if (b.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: b.id, i: b.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
-      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => b.releaseCrew(), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
+      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
 
@@ -272,29 +273,29 @@ export class HUD {
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
     const allSea = units.every((u) => u.domain === 'sea');
     out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => units.forEach((u) => u.stop()) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: units.map((u) => u.id) }) };
     if (fighters.length) {
       out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
       out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
-      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => fighters.forEach((u) => u.command({ type: 'standGround' })) };
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(fighters, { type: 'standGround' })) };
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
       out[4] = { icon: glyph('harvest'), title: 'Harvest Lumber / Mine Gold', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => workers.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => g.issue(orderCmd(workers.filter((w) => w.carry), { type: 'return' })) };
       out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
       out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
     }
     if (units.some((u) => u.def.tanker) && units.every((u) => u.def.tanker)) {
       out[4] = { icon: glyph('harvest'), title: 'Haul Oil', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => units.forEach((w) => w.carry && w.command({ type: 'return' })) };
+      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => g.issue(orderCmd(units.filter((w) => w.carry), { type: 'return' })) };
       const d = BUILDINGS.oilrig;
       const missing = p.missing(d.requires);
       out[6] = { icon: cmdIcon('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
-    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => units.forEach((u) => u.def.explodes && u.explode()) };
+    if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Blow the powder keg right here.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     const caster = units.find((u) => u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -325,7 +326,7 @@ export class HUD {
   }
 
   private queue(b: Building, kind: 'unit' | 'research' | 'upgrade', key: UnitKey | ResearchKey | BuildingKey) {
-    const err = b.enqueue(kind, key);
+    const err = b.queueError(kind, key) ?? this.game.issue({ k: 'queue', b: b.id, kind, key });
     if (err) {
       this.message(err, 'warn');
       this.game.sound.play('error');
@@ -570,7 +571,7 @@ export class HUD {
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"><img src="${img}"/></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== 2 || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
-        (e as Building).cancelQueue(Number(im.dataset.i));
+        this.game.issue({ k: 'unqueue', b: e.id, i: Number(im.dataset.i) });
         this.cardKey = '';
       };
     });
@@ -615,7 +616,7 @@ export class HUD {
       } else if (e.button === 2) {
         const units = this.input.ownUnits();
         if (units.length) {
-          this.game.issueMove(units, w.x, w.z, 'move');
+          this.game.issue(moveCmd(units, w.x, w.z, 'move'));
           this.game.sound.play('ack');
         }
       }
