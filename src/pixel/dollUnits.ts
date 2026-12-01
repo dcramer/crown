@@ -164,7 +164,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
     // (the windup is raised over the helm, so it goes on after the head, below; under it, a broad
     // brute's axe vanished and his swing read as a flinch)
-    if (weapon && swing !== 1) d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
+    if (weapon && swing !== 1) {
+      d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
+      // the fist closed over the haft (put first, the haft ran through the hand and the hand was gone)
+      if (!isBow) d.put(fistOf(arm), handF.x, handF.y, m, 3);
+    }
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
@@ -243,6 +247,14 @@ function trimShaft(p: Part, n: number): Part {
 
 /** The weapon arm in profile: the hanging arm bent forward at the elbow, still anchored at the hand. */
 const reachCache = new WeakMap<Part, Part>();
+/** The arm's last row (the hand) alone, anchored where it sits in the arm. */
+const fistCache = new WeakMap<Part, Part>();
+function fistOf(arm: Part): Part {
+  let f = fistCache.get(arm);
+  if (!f) fistCache.set(arm, (f = part(arm.ax, arm.ay - (arm.rows.length - 1), arm.rows[arm.rows.length - 1])));
+  return f;
+}
+
 function reach(arm: Part): Part {
   let r = reachCache.get(arm);
   if (!r) {
