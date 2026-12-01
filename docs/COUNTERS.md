@@ -24,7 +24,7 @@ through. The HUD's tooltips and the codex read the same fields.
 
 - **Blade**: swords, axes, tusks, teeth and clubs. Melee.
 - **Pierce**: arrows, spears, crossbow bolts. Most missiles, and arrow towers.
-- **Siege**: boulders, cannon, powder and the Cold Maw's bite.
+- **Siege**: boulders, cannon and powder.
 - **Ley**: aether loosed as a weapon. Casters' bolts, drake fire and the Rime Spire.
 
 Spells (Ashby's Fire, Frostfall, Steal Warmth and the rest) deal their stated damage and sit
@@ -101,7 +101,7 @@ Each people's own placements, set in its `FACTION_UNITS` overrides:
   **Spout Light / Ley**, **Strider Mail / Pierce**, **Ley Lance Light / Siege**, **Undrunk Light / Ley**,
   **Cistern Golem Plate / Siege**, **Ashlar Mail / Ley**, Spillgate Ley. Casters are the hard counter and swarms of
   archers the soft one ("swarm them").
-- **Rimebound:** **Barrow Hounds Light / Blade** (two cheap biters), **Cold Maw Plate / Siege**,
+- **Rimebound:** **Barrow Hounds Light / Blade** (two cheap biters), **Cold Maw Plate / Blade** (its bite already eats buildings at a tuned rate),
   **Wearer Plate / Blade**, **the Mouth's Hand Plate / Siege**, Rime Spire **Ley**. Their heavies want
   casters against them, and every spell cast feeds them: the counter costs.
 - **Free Companies:** **Outrider Light / Pierce** (a horse archer that hunts light troops, and dies
