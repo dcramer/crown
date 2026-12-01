@@ -66,6 +66,11 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
 - Every 60 frames each guest sends its state hash (`{t:'h'}`). The host compares it with its own; a mismatch ends the match for everyone and logs both hashes.
 - Everyone pings every 500 ms. A player silent for 2.5 s pauses the match (a banner says who and for how long). After 60 s the host sequences a `surrender` for that side, so every machine drops it at the same frame. A guest that hears nothing from the host for 60 s declares the match over.
 - Surrender (game menu) is a command like any other. Quitting surrenders first.
+- **Observers.** Up to four people per room (`MAX_OBSERVERS`) can watch instead of play: someone joining a room with no open seat watches, and anyone can switch in the lobby (`session.watch(on)`).
+  - The start message names them. An observer runs the whole game from the seed and the host's bundles, as a spectator with every side revealed, and gives no orders (`send` drops them).
+  - The host never waits on an observer: not for its acks (the lead limit counts seats only), nor its silence. An observer that falls out of step is told alone, and the players play on.
+  - Joining a match already under way isn't supported yet. It would mean replaying the whole command log from frame 0.
+  - `tools/online-test.mjs --observers 1 [--drop]` checks it: the observer's hashes match the players', and when it leaves the players never pause.
 
 ## Up to eight sides
 

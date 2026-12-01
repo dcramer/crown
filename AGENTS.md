@@ -101,7 +101,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 - **The peoples:** `docs/factions/` holds one design doc per people (identity, inspiration, lore fit, mechanics, roster, champion, ultimates, homages, AI plan, look). Each file has one owner, named in `docs/factions/README.md`.
 - **Game design:** `docs/DESIGN-v2.md` is the current direction: Red Alert pace and asymmetry with Supreme Commander scale. It records the user's decisions: workers keep building; factions are asymmetric with no traditional superweapons; map twists; 20–35-minute games; a third faction (the Thornwild). `docs/DESIGN.md` records v1 and what was built from it.
 - **Art direction:** `docs/ART-DIRECTION.md` (grim, muted; saturation only for team colour, blood, fire and magic). Open issues are in `docs/ART-AUDIT.md`.
-- **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*. Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.
+- **Lore and naming:** `docs/lore/`, an original world inspired by *He Who Fights with Monsters*, and openly an RTS parody (`docs/PARODY.md`: mock tropes with our own names, never another game's). Any player-facing name or line should come from `NAMES.md`, `GLOSSARY.md` and `STYLE.md`.
 - **Other docs:** `docs/MULTIPLAYER.md` (netcode), `docs/DETERMINISM.md` (the determinism audit), `docs/AUDIO.md`.
 
 ## Don'ts

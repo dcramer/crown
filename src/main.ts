@@ -201,7 +201,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       // computer seats run on every machine alike (lockstep)
       ai: s.seats.map((x) => x.ai ?? null),
       difficulty: 'normal',
-      spectate: false,
+      // a watcher sees everything and commands nothing
+      spectate: session.observer,
       online: true,
       seed: s.seed,
       layout: s.layout,

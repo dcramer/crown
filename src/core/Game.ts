@@ -193,6 +193,7 @@ export class Game {
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
+    this.fx.onLight = (x, z, r, k, s) => this.weather.addLight(x, z, r, k, s);
     this.fx.onShake = (pos, amt) => {
       const d = dhypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
       const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
@@ -222,6 +223,8 @@ export class Game {
       this.ais.push(new AI(this, this.players[0], d0));
       this.fog.revealAll = true;
     }
+    // someone watching an online match sees all of it (the sim's own sight is per side, so this is view only)
+    if (opts.spectate && opts.online) this.fog.revealAll = true;
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
     const s = this.map.starts[this.localTeam];
     this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);

@@ -19,7 +19,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 - **Outer powers:** the lost seventh clan, the White Stair, gave its warmth to a Mouth and became the Rimebound. The clans still leave a coin for Kesk at the foot of the Stair.
 - **Dry humour in dark places:** "Still here. Still a drudge."
 
-### Systems (parodied in mechanics only, never in text)
+### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Warcraft II's horde:** cheap axes and a catapult that throws worse things.
 - **Red Alert's Soviets:** mass, weight, and a Tesla coil (the Storm Totem).

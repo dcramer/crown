@@ -13,9 +13,20 @@ written text, not audio.
 
 ## 1. The voice in one line
 
-**Dry humour amid real danger.** People in this world are tired, competent, and used to terrible
-things. They joke the way soldiers do: under their breath, about the mud, while the troll is
-still coming. The text never winks at the player and never undercuts a real threat.
+**Deadpan parody inside a grim world.** People in this world are tired, competent, and used to
+terrible things, including the fact that their war is a game played from above (WORLD §0). They
+joke the way soldiers do: under their breath, about the mud, about the Rules, about the sky that
+clicks, while the troll is still coming.
+
+- **Mock the genre, not the player.** The joke is on RTS conventions (supply caps, build times,
+  workers who answer every click, towers that cost less than walls), told by people who live
+  inside them. A line never mocks the person playing, and never breaks a real threat.
+- **Never explain the joke.** Nobody says "like in a strategy game". The Serf just sighs.
+- **Fair first.** A gag never costs clarity: the mechanic in a tooltip or notice still lands in
+  the first five words.
+- **Ours only.** Mock the trope; a nod at one game gets a sound-alike or a spoof, never its real
+  names, quotes or characters. The only game named anywhere in the game is Warcraft II, once, in
+  the About credits, as the homage source. Full rules: [docs/PARODY.md](../PARODY.md).
 
 ## 2. Principles
 
@@ -302,8 +313,8 @@ must describe the game as it is.)
 ## 8. Borrowed words to avoid
 
 Crown takes its ideas from *He Who Fights with Monsters* (every concept recast in our own words: see
-WORLD §10 for the map), never its vocabulary. RTS games are parodied only in mechanics, never in
-text. So that our text
+WORLD §10 for the map), never its vocabulary. It parodies RTS games openly, in mechanics and in
+text, but by trope and spoof, never by another game's names or quotes (docs/PARODY.md). So that our text
 doesn't read as a copy, keep these out of names, UI and lore:
 
 - *(The rank ladder is the one exception: Iron, Bronze, Silver, Gold and Diamond are the books' metals, adopted by the user's decision. Their costs, forge reading and each people's own names are ours.)*
