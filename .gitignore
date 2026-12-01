@@ -1,6 +1,7 @@
 node_modules
 dist
 /audit/
+balance-report/
 
 # local secrets (e.g. TRIPO_STUDIO_COOKIE); never commit
 .env

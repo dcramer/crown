@@ -2,26 +2,53 @@
 
 One place for the AI-vs-AI balance picture across all six peoples: the Lionguard (`crown`), the Tuskborn (`horn`), the Thornwild (`wild`), the Rimebound (`rime`), the Wellwrought (`well`) and the Free Companies (`coin`). Each people's own doc in `docs/factions/` keeps its tuning history; this page is the current table.
 
-## How it's measured
+## How to measure
 
-    node tools/balance.mjs --games 24 --fa <a>,<b> --url <a frozen build> --jobs 6 --quiet
+Every tool below runs the sim in Node from the current source (`tools/fastsim/`): no browser, no `npm run build`, and the same play loop as `/?sim` (`src/simCore.ts`). Games queue for machine-wide CPU slots (three quarters of the cores, first come first served across every session), so runs from several sessions share the machine instead of piling onto it; `node tools/sim-slots.mjs` shows who holds them.
 
-- **Settings:** normal against normal, seeds 100–123, a different map layout per seed, sides alternating, 60-minute cap (a game still going then counts as a timeout).
-- **Frozen builds:** measure against a `vite build` served with `vite preview`, never the dev server, which hot-reloads mid-run.
-- **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. A change worth a game or two needs 48 games, or two seed sets (`--seed0 100` and `--seed0 200`), before it means anything.
+**Before a sim, check the map** (seconds, no games): `node tools/mapcheck.mjs --map <id>` (all maps and seat counts without `--map`; `--teams 0,0,1,1` for alliances, `--verbose`, `--json`). For each seat, over 10 layouts, it measures on the real pathing grid:
+
+- the walk to veins, ley stones, villages, ruins, lairs, monster packs, the centre, each foe and the nearest ally, and the walk to the nearest foe once a mere or tide has turned;
+- gold and sites within 40/80/140 tiles;
+- the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`);
+- buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime).
+
+**FAIL** means the seats' averages differ by more than 10% and more than a floor (6 tiles, 5000 gold, one site, one gap step). **warn** means only some layouts differ. The tool exits 1 on a FAIL.
+
+**The balance matrix** (the table below): `node tools/matrix.mjs`, then `--write-docs` to regenerate the table here.
+
+- **What it plays:** every pairing on every one-against-one map. `--pairs crown-horn,wild-rime` and `--maps vale,winter,ring:2v2,ring:ffa4` narrow or widen it; `--maps all` adds teams and free-for-all.
+- **Games:** batches of 8, both seat orders. A pairing stops once its 80% Wilson interval is inside the 62/38 line (from 24 games), or once its 95% interval is past it (from 16), and otherwise at 48. `--games N` fixes the count instead.
+- **Cache:**
+  - Results are cached by build hash, shared by every session and worktree (`~/.cache/crown-balance`), so a game already played on these sources isn't played again.
+  - After a change, each pairing replays its two longest cached games. If both end bit-identical, the pairing's results carry over and nothing else is replayed.
+- **Output:**
+  - a terminal grid;
+  - an HTML report (`balance-report/index.html`): the grid per map with confidence by colour, seat win rates, map check, idle report and trends against the last run;
+  - a line in `~/.cache/crown-balance/runs.jsonl`.
+
+**One pairing, by hand:** `node tools/balance.mjs --fa <a>,<b> --games 24 [--map id] [--idle]` prints one JSON line per game.
+- `--check N` replays N games in Chromium as well and fails unless every end-state hash matches.
+- `--engine browser` (or `--url`, `--dist`) plays in Chromium pages, as before.
+
+**The CI gate:** `node tools/matrix.mjs --gate` plays three pairings on every one-against-one map, 8 games of up to 30 minutes each. A lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. The three pairings cover all six peoples once, and each map gets a different split, so five maps cover all 15 pairings. It fails on any of:
+- a pairing past the line with 95% confidence;
+- a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
+- an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
+
+After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs, and a newer push cancels an older run. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+
+**Reading the numbers:**
+- **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
 - **Target:** every pairing within about 15–9 of 24 (62/38), and games of 20–35 minutes.
+- **Seats:** seat win rates are pooled over every pairing on a map; OFF means a seat's 95% interval excludes its fair share.
 
 ## Current table
 
-On main at 22c027d: the reach fix, Intel, and the Free Companies and Rimebound trims, before Old Rowan. Wins for the row's people first.
+<!-- matrix:begin -->
+<!-- matrix:end -->
 
-| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
-|---|---|---|---|---|---|
-| **Lionguard** | 12–12 | 12–11, 1 timeout | 13–11 | 14–8, 2 | 11–13 |
-| **Tuskborn** | | 13–10, 1 | 11–13 | 13–10, 1 | 9–15 |
-| **Thornwild** | | | 9–15 | 13–10, 1 | 11–11, 2 |
-| **Rimebound** | | | | 10–13, 1 | 11–13 |
-| **Wellwrought** | | | | | 10–14 |
+## Earlier runs, by hand
 
 **With Old Rowan** (c7497cd, the Thornwild's ultimate), 48 games, seeds 100–123 and 200–223.
 
@@ -71,6 +98,12 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 
 ## Per map
 
+**Seats on every two-sided map were unfair before the mirror fix (2026-12-01).** duel.ts mirrored points a tile off:
+- 2,100–5,400 tiles walked differently from their twins on every map, the Vale included;
+- the Vale's home ley stone was 67 tiles' walk from the south-west hall and 42 from the north-east.
+
+Every table on two-sided maps recorded before the fix carries that lean. `tools/maphash.mjs` (`asym=`) and `tools/mapcheck.mjs` now show the halves equal.
+
 The table above is the Sundered Vale. Other maps get their own runs here (`--map <id>`, docs/MAPS.md); a flag is a pairing a map moves past the 15–9 line.
 
 ### The Winterfold (`--map winter`)
@@ -112,17 +145,57 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
   - The Thornwild do best in the fens: their woods walking ignores the marsh.
   - The Tuskborn and the Wellwrought do worst.
 
-### The Cinderwaste (`--map waste`), at the first build
+### The Cinderwaste (`--map waste`), after the mirror fix (d2dee9a)
+
+48 games per pairing (seeds 100–123 and 200–223):
+
+| Pairing | Wins | Timeouts |
+|---|---|---|
+| **Lionguard–Tuskborn** | **32–14** | 2 |
+| Tuskborn–Thornwild | 22–26 | 0 |
+| Wellwrought–Free Companies | 19–24 | 5 |
+| **Thornwild–Rimebound** | **10–34** | 2 |
+
+- **Seats fixed:** the south-west won 97 of 181 decided games (54%). Before the fix it was 57 of 96. It was the half-tile mirror, not the vents, which already burst in mirrored pairs.
+- **Games land in the window:** 10–15 of each 24 end inside 20–35 minutes.
+- **Flags:**
+  - The Lionguard over the Tuskborn: 70% on open ground, where the Tuskborn's raids have nowhere to hide.
+  - The Thornwild at 23%: few woods on a waste. That's the people's terrain, and it compounds the Thornwild AI's general weakness (see the cross-map note below).
+
+### Hollowcrown (`--map crown`), at the first build
 
 | Pairing | Wins | Mean length | Timeouts |
 |---|---|---|---|
-| **Lionguard–Tuskborn** | **17–7** | 34.3 min | 0 |
-| Tuskborn–Thornwild | 9–15 | 31.6 min | 0 |
-| Wellwrought–Free Companies | 10–13 | 32.9 min | 1 |
-| **Thornwild–Rimebound** | **7–17** | 37.1 min | 0 |
+| Lionguard–Tuskborn | 11–13 | 33.2 min | 0 |
+| Tuskborn–Thornwild | 11–13 | 35.6 min | 0 |
+| Wellwrought–Free Companies | 12–12 | 32.6 min | 0 |
+| Thornwild–Rimebound | 8–14 | 36.4 min | 2 |
 
-- **Games land in the window:** 13–19 of each 24 end inside 20–35 minutes, the best of any map.
-- **Flag: seats.** The south-west seat won 57 of 96, nearly two standard deviations off even. The land is mirrored and the vents burst in mirrored pairs, so this wants a second seed set before anyone digs.
+- **The most even map so far.** Every pairing is inside the line.
+- **Seats:** the south-west won 39 of 96, under two standard deviations off even. A second seed set should look before anyone digs.
+- **What changed it.** The first build walled the drawn natural in with woods, and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
+
+### The team maps (`--seats`), after the mirror fix
+
+Team against team, 24 games each, odd games swapping which team holds the south-west halls:
+
+| Map | Team (listed first) | Against | Wins | Mean length |
+|---|---|---|---|---|
+| The Moot | Lionguard + Thornwild | Tuskborn + Rimebound | 11–13 | 33.2 min |
+| The Moot | Thornwild + Rimebound | Wellwrought + Free Companies | **7–17** | 32.6 min |
+| The Long Ice | Lionguard + Thornwild | Tuskborn + Rimebound | **8–16** | 31.3 min |
+| The Long Ice | Wellwrought + Free Companies | Lionguard + Tuskborn | **19–5** | 30.0 min |
+| The Long Ice | Thornwild + Rimebound | Wellwrought + Free Companies | **3–20** | 29.7 min |
+| The Mirefields | Lionguard + Thornwild + Tuskborn | Rimebound + Wellwrought + Free Companies | **6–18** | 34.9 min |
+| The Mirefields | Wellwrought + Free Companies + Rimebound | Lionguard + Tuskborn + Thornwild | **23–1** | 32.6 min |
+
+- **Seats are fair:** the team on the south-west halls won 26 of 48 on the Moot, 35 of 71 on the Long Ice and 25 of 48 on the Mirefields. No game timed out.
+- **Games land in the window:** 14–22 of each 24 end inside 20–35 minutes.
+- **The Moot's fire.** At first it singed only the Thornwild (the one people who stand in woods) and burnt their home woods: their teams went 8–16 and 4–20. Now it hurts nobody and keeps 32 tiles from every hall; the same teams go 11–13 and 7–17.
+- **Flags, the same on every team map:**
+  - Any team with the Thornwild loses.
+  - Any team with the Wellwrought and the Free Companies wins.
+  - That's the AIs' pairing strength (team games reward the strongest late game), not the maps. It's routed to the AI design session. Rerun after its rebuild.
 
 ### The maps for many players (`tools/manyai.mjs`), at the first build
 

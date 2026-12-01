@@ -39,19 +39,21 @@ function live(kind) {
   for (const name of readdirSync(SLOT_DIR)) {
     if (!name.startsWith(kind + '-')) continue;
     const p = join(SLOT_DIR, name);
-    let pid = 0;
+    // read once: another process may drop its file at any moment
+    let text;
     try {
-      pid = Number(readFileSync(p, 'utf8').split(' ')[0]);
+      text = readFileSync(p, 'utf8');
     } catch {
       continue;
     }
+    const pid = Number(text.split(' ')[0]);
     if (pid && !alive(pid)) {
       try {
         unlinkSync(p);
       } catch {}
       continue;
     }
-    out.push({ name, path: p, text: readFileSync(p, 'utf8') });
+    out.push({ name, path: p, text });
   }
   return out;
 }

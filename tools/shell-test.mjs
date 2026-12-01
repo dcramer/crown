@@ -25,6 +25,10 @@
  * in the game: in a battle it asks first, over a dialog it closes the dialog, from the codex,
  * a replay, a watched battle or a room it returns to the title. Then each deep link (`?play`,
  * `?replay`, `?room`, `#codex/…`, `#about`) as a fresh page.
+ *
+ * Part 6 plays a page older than the site: the codex chunk answers 404, as a redeploy leaves it. The
+ * codex must say Crown was updated, with a Refresh on the title, and only a note in a battle (no
+ * reload there), and the refresh is offered once the battle is left.
  */
 import { chromium } from 'playwright-core';
 
@@ -431,6 +435,42 @@ await inGame();
 await page.evaluate(() => game.simulate(20));
 const m = await page.evaluate(() => ({ sides: game.players.length, ais: game.ais.length, allies: game.alliance.join(',') }));
 check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,102,101,102', JSON.stringify(m));
+console.log('Part 6: a page older than the site');
+// a deploy renames the lazy chunks: this page's codex is gone from the server
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const old = await ctx.newPage();
+  old.on('pageerror', (e) => errors.push(e.message));
+  let reloads = -1;
+  old.on('load', () => reloads++);
+  await ctx.route((u) => /\/(assets\/codex-[\w-]+\.js|src\/ui\/codex\.ts)$/.test(u.pathname), (r) => r.fulfill({ status: 404, body: 'gone' }));
+  const note = () => old.evaluate(() => { const n = document.querySelector('.stale-note'); return n ? { text: n.textContent, refresh: !!n.querySelector('.refresh') } : null; });
+  await old.goto(base);
+  await old.waitForSelector('.title .start', { timeout: 120000 });
+  await old.waitForFunction(() => !document.querySelector('#boot, .curtain'), null, { timeout: 120000 });
+  await old.click('[data-m=codex]');
+  await old.waitForSelector('.stale-note', { timeout: 15000 }).catch(() => {});
+  const out = await note();
+  check('out of a battle, the codex that won\'t load says Crown was updated, with Refresh', !!out?.refresh && /updated/.test(out.text) && !(await old.$('.codex')), JSON.stringify(out));
+  await old.click('.stale-note .close');
+  await old.click('.title .start');
+  await old.waitForFunction(() => window.game && window.hud && !document.querySelector('.curtain'), null, { timeout: 120000 });
+  await old.evaluate(() => document.querySelector('.stale-note')?.remove());
+  await old.keyboard.press('F10');
+  await old.click('[data-a=codex]');
+  await old.waitForSelector('.stale-note', { timeout: 15000 }).catch(() => {});
+  const mid = await note();
+  check('in a battle, it says so and offers no reload', !!mid && !mid.refresh && /battle is over/.test(mid.text) && reloads === 0 && (await old.evaluate(() => !!window.game)), JSON.stringify(mid));
+  await old.keyboard.press('Escape');
+  await old.keyboard.press('F10');
+  await old.click('[data-a=quit]');
+  await old.click('.shell-modal.confirm .yes');
+  await old.waitForSelector('.title .start', { timeout: 120000 });
+  await old.waitForSelector('.stale-note .refresh', { timeout: 15000 }).catch(() => {});
+  const after = await note();
+  check('back at the title, the refresh is offered', !!after?.refresh && reloads === 0, JSON.stringify(after));
+  await ctx.close();
+}
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');

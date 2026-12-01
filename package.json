@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node tools/smoke/smoke.mjs",
     "ci": "tsc --noEmit -p . && npm run determinism:ban && npm run build && npm run smoke",
-    "determinism:ban": "node tools/determinism-ban.mjs"
+    "determinism:ban": "node tools/determinism-ban.mjs",
+    "mapcheck": "node tools/mapcheck.mjs",
+    "balance:gate": "node tools/matrix.mjs --gate"
   },
   "type": "module",
   "dependencies": {

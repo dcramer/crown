@@ -627,9 +627,11 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.ellipse(hx, hy, 4.5, 5, 'h', 1, 5);
     g.ellipse(hx - 1, hy - 4, 3.5, 2.5, 'h', 1, 6);
     // a dark ear flap behind the eye parts the head from the barrel (all one shag, the head vanished)
-    g.ellipse(hx - 3, hy + 1, 2, 3.5, 'H', 1, 7);
+    g.ellipse(hx - 3, hy + 1, 2.4, 3.8, 'd', 1, 7);
+    // (a pale brow over a dark eye: an ink eye on dark hide was invisible)
     g.set(hx + 1, hy - 1, 'k');
-    g.set(hx + 1, hy - 2, 's');
+    g.set(hx, hy - 2, 'n');
+    g.set(hx + 1, hy - 2, 'n');
     // the tusk from the mouth, down and forward, curling up, an iron cap at the tip; swung up, level,
     // then low; the trunk hangs over it (drawn after it, the tusk read as a claw on the trunk's end)
     const tx = hx + 1,
@@ -641,8 +643,8 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.set(tip[0], tip[1], 'i');
     g.set(tip[0], tip[1] - 1, 'i');
     // (the trunk in the hide's own dark, not the bare-skin grey: grey, it read as another beast's head)
-    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 'H', 3, 2);
-    g.set(hx + 5 + sweep, hy + 11, 'H');
+    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 'd', 3, 2);
+    g.set(hx + 5 + sweep, hy + 11, 'd');
     howdah(10 + sway, 7 + bob, 12);
   } else {
     const cx = W / 2 + sway;
@@ -693,7 +695,8 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 // Thornwild: the Mossback (siege), a walking stump that hurls stones, and the Woken Oak (treant)
 
 const WOOD_MATS: Mats = {
-  r: [0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], // bark
+  // (a step lighter: at the closer zoom the Stoneroot's bulk sat at black, a dark slab with no material)
+  r: [0x3a2e22, 0x564636, 0x74624c, 0x927e64], // bark
   m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
   l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot

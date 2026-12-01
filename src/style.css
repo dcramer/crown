@@ -3455,3 +3455,52 @@ body[data-enter] .fe.room .fe-board {
 .audio-lab .off {
   color: var(--gold-hi);
 }
+
+/* ==== stale page note (src/ui/chunks.ts): Crown was updated since this page loaded ==== */
+.stale-note {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 57;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, 90vw);
+  padding: 10px 12px 10px 16px;
+  background: var(--board, #17161a);
+  color: var(--text, #d8ccb0);
+  border: 1px solid var(--gold-lo, #4e3a1c);
+  box-shadow:
+    0 0 0 1px #000,
+    0 6px 18px rgba(0, 0, 0, 0.6);
+  font: 500 15px/1.35 'Alegreya Sans', sans-serif;
+  animation: shell-fade 0.3s ease-out both;
+}
+.stale-note p {
+  margin: 0;
+}
+.stale-note button {
+  flex: none;
+}
+.stale-note .close {
+  padding: 0 6px;
+  background: none;
+  border: none;
+  color: var(--gold, #a8874a);
+  font-size: 18px;
+  cursor: pointer;
+}
+.stale-note .refresh {
+  padding: 4px 14px;
+  font: 600 13px/1.4 'Cinzel', serif;
+  letter-spacing: 0.04em;
+  color: var(--ink, #0c0a08);
+  background: var(--gold, #a8874a);
+  border: 1px solid var(--gold-hi, #e0c890);
+  box-shadow: 0 0 0 1px #000;
+  cursor: pointer;
+}
+.stale-note .refresh:hover {
+  background: var(--gold-hi, #e0c890);
+}

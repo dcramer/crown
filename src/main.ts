@@ -3,6 +3,7 @@ import { installUiSounds } from './ui/dialogs';
 import { mountTitle, type RoomPreset } from './ui/title';
 import { backLayer, clearLayers, layersOpen, pushLayer } from './ui/layer';
 import { boot, curtain, type Curtain } from './ui/curtain';
+import { chunks, noteStale, offerRefresh, warmChunks } from './ui/chunks';
 import { titleBattle } from './ui/titleBattle';
 import { shell } from './shell';
 import { WarTable } from './ui/WarTable';
@@ -71,7 +72,9 @@ function urlFor(s: Screen) {
   if (s.session) return `?room=${s.session.room}${keep}`;
   if (s.replay) return `?replay=${s.replay.rec.id}${s.replay.at ? `&at=${s.replay.at}` : ''}`;
   const o = s.opts;
-  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.map ? `&map=${o.map}` : ''}${o.spectate ? '&spectate=1' : ''}${keep}`;
+  // (with how many sides, so a reload plays the same match on a map for more than two)
+  const n = o.sides && o.sides.length > 2 ? `&n=${o.sides.length}` : '';
+  return `?play=1&f=${o.faction}&e=${o.enemyFaction}&d=${o.difficulty}${o.map ? `&map=${o.map}` : ''}${n}${o.spectate ? '&spectate=1' : ''}${keep}`;
 }
 
 /** The screen a URL names (null: a tool page, not a screen). */
@@ -85,12 +88,14 @@ function routeOf(q: URLSearchParams): Route | null {
     const f = (q.get('f') as Faction) ?? 'crown';
     const e = (q.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
     const d = (q.get('d') as GameOptions['difficulty']) ?? 'normal';
-    const map = mapById(q.get('map') ?? undefined)?.id;
-    // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating)
-    const n = Math.min(8, Number(q.get('n')) || 2);
+    const map = mapById(q.get('map') ?? undefined);
+    // `&n=8`: that many sides, the peoples in turn from `f`, every other side an AI (all of them when spectating);
+    // absent, as many as the map holds at least, and on a team map its sides are the teams
+    const n = Math.min(8, Number(q.get('n')) || map?.min || 2);
     const many = n > 2 ? Array.from({ length: n }, (_, i) => ALL_FACTIONS[(ALL_FACTIONS.indexOf(f) + i) % ALL_FACTIONS.length]) : null;
-    const more = many ? { sides: many, ai: many.map((_, i) => (i || q.has('spectate') ? d : null)) } : {};
-    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map, ...more } } : { to: 'title' };
+    const teams = many && map?.sides ? { alliances: many.map((_, i) => Math.floor((i * map.sides!) / n)) } : {};
+    const more = many ? { sides: many, ai: many.map((_, i) => (i || q.has('spectate') ? d : null)), ...teams } : {};
+    return ALL_FACTIONS.includes(f) && ALL_FACTIONS.includes(e) ? { to: 'play', opts: { faction: f, enemyFaction: e, difficulty: d, spectate: q.has('spectate'), map: map?.id, ...more } } : { to: 'title' };
   }
   return ['sim', 'determinism', 'gallery', 'audio', 'hd'].some((k) => q.has(k)) ? null : { to: 'title' };
 }
@@ -142,6 +147,7 @@ addEventListener('popstate', () => {
   go(to, 'none');
 });
 
+shell.inBattle = () => last?.to === 'play' && !last.replay;
 shell.toTitle = () => {
   if (ours()?.overTitle) {
     leaving = true;
@@ -201,6 +207,9 @@ async function show(next: Screen, nav: Nav = 'push') {
     await frames(2);
     await v.lift();
   }
+  // the screen is up: fetch the rest of the game while idle, and offer a refresh if this page is out of date
+  warmChunks();
+  if (next.to !== 'play') offerRefresh();
 }
 
 /** The live battle behind the title and the room. Building it blocks for a moment: under a curtain. */
@@ -267,7 +276,14 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
     const to = Math.min(replay.at, replay.rec.frames);
     if (!(await pb.catchUp(to, (f) => veil.progress(0.7 + (0.25 * f) / Math.max(1, to)), () => my !== token))) return gone;
   }
-  const viewer = replay && pb ? (await import('./replay/viewer')).mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } }, 'replace')) : null;
+  // (a page older than the site can't load the viewer: back to the title, which offers the refresh)
+  const view = replay ? await chunks.viewer().catch(noteStale) : null;
+  if (replay && !view) {
+    gone();
+    setTimeout(() => shell.toTitle());
+    return () => {};
+  }
+  const viewer = replay && pb && view ? view.mountViewer(game, pb, replay.rec, (at) => void show({ ...screen, replay: { rec: replay.rec, at } }, 'replace')) : null;
   // every match is kept as a replay
   const kept = replay ? null : keepReplay(game);
   // `&bot=1` hands this side to the scripted player (the online test plays whole matches this way)
@@ -283,9 +299,9 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
   // one-time tips: the game's onboarding (not while watching a replay)
-  void import('./ui/Tips').then((m) => {
+  void chunks.tips().then((m) => {
     if (!game.life.signal.aborted && !replay) m.startTips(game);
-  });
+  }, noteStale);
   return () => {
     kept?.finish();
     viewer?.();
@@ -398,6 +414,5 @@ else {
   if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
   else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
   else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
-  else if (params.has('hd')) ready.then(() => import('./pixel/hd/lab')).then((m) => m.hdLab(app));
   else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }

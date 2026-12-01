@@ -32,7 +32,8 @@ export async function createPool({ jobs, lock = true, label = '', log = () => {}
   const workers = [];
   const spawn = () =>
     new Promise((ready, fail) => {
-      const w = new Worker(workerFile, { workerData: { file } });
+      // a larger young generation: the sim allocates freely, and fewer scavenges save ~8% of a game's CPU
+      const w = new Worker(workerFile, { workerData: { file }, resourceLimits: { maxYoungGenerationSizeMb: Number(process.env.CROWN_YOUNG_MB ?? 48) } });
       // one game at a time per worker: `w.job` is the one it is playing
       w.on('message', (m) => {
         if (m.ready) return ready(w);
@@ -48,6 +49,10 @@ export async function createPool({ jobs, lock = true, label = '', log = () => {}
       });
       workers.push(w);
     });
+  let active = 0;
+  const entering = [];
+  const enter = () => (active < jobs ? (active++, Promise.resolve()) : new Promise((r) => entering.push(r)));
+  const leave = () => (entering.length ? entering.shift()() : active--);
   // workers start lazily, up to `jobs`, as games come in
   let started = 0;
   const getWorker = async () => {
@@ -72,16 +77,19 @@ export async function createPool({ jobs, lock = true, label = '', log = () => {}
     jobs,
     /** Play one spec; resolves to its GameResult plus `ms` of wall time. */
     run(spec) {
-      return this.send({ spec });
+      return this.send({ spec }, true);
     },
-    /** Analyse one map (a FairnessSpec, src/mapFairness.ts). */
+    /** Analyse one map (a FairnessSpec, src/mapFairness.ts): seconds of work, so it doesn't queue behind games. */
     fairness(spec) {
-      return this.send({ fairness: spec });
+      return this.send({ fairness: spec }, false);
     },
-    async send(msg) {
+    async send(msg, slot) {
       if (closed) throw new Error('pool closed');
+      // at most `jobs` at once, then a machine slot, and only then a worker: a run waiting in the queue holds
+      // no idle workers (each is ~150 MB)
+      await enter();
+      const release = lock && slot ? await acquire(label) : () => {};
       const w = await getWorker();
-      const release = lock ? await acquire(label) : () => {};
       try {
         return await new Promise((resolve, reject) => {
           w.job = { resolve, reject };
@@ -90,6 +98,7 @@ export async function createPool({ jobs, lock = true, label = '', log = () => {}
       } finally {
         release();
         putWorker(w);
+        leave();
       }
     },
     async close() {

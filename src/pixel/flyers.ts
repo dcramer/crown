@@ -30,7 +30,7 @@ type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; be
 const KIND: Partial<Record<Faction, Kind>> = {
   // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
   crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
-  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
+  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0x8a7048, 0xa88a5c], style: 'leather' },
   // the Moss Drake: a drake's neck and tail on wings shaped like two great leaves, a pale midrib down
   // each (as a moth it read as a bat or a hedgehog, and its name said drake); the leaves a dark moss
   // with bark-brown edges, so they don't sink into the grass
@@ -82,7 +82,9 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       f3 = out(L(tip, back, 0.75), 1.05);
     const dip = (a: [number, number], b: [number, number]) => out(L(a, b, 0.5), 0.62);
     const edge: [number, number][] = [root, tip, dip(tip, f2), f2, dip(f2, f3), f3, dip(f3, back), back];
-    p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[1] : w[2]);
+    // (the membrane a shade darker than the spars over it: a shade apart, at play size the ribs vanished and
+    // the wing was a slab)
+    p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[0] : w[1]);
     // the leading spar in bone, the fingers a shade of the hide (all in bone they read as bare sticks)
     for (const f of [f2, f3]) p.line(root[0], root[1], Math.round(f[0]), Math.round(f[1]), dark ? w[2] : w[3]);
     p.line(root[0], root[1], tip[0], tip[1], dark ? w[3] : R.bone[1]);
