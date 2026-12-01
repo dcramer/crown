@@ -11,7 +11,7 @@ Lockstep multiplayer needs every client to run the same simulation from the same
 - **Fixed step for lockstep.** `Game.STEP = 1/60`. A lockstep match runs on the real clock in fixed steps and catches up after a stall (`Game.run()`, `Lockstep.update`).
 - **Per-side sight.** In an online match each side's sight is simulated (`Game.vision`), and soldiers only target what their own side sees (`Game.ts`, the target scan). Single player still uses the local fog there, which is fine with one human.
 - **The map.** `new GameMap(7)` comes from seeded noise.
-- **A determinism check.** `/?determinism=<minutes>` (`src/determinism.ts`) records two scripted players, replays the command log alone on the same seed, and plays AI against AI twice, comparing state hashes every second. `node tools/determinism.mjs` runs it headless.
+- **A determinism check.** `/?determinism=<minutes>` (`src/determinism.ts`) records two scripted players, replays the command log alone on the same seed, and plays AI against AI twice, comparing state hashes every second. `node tools/determinism.mjs` runs it headless, and the smoke test (`npm run smoke`) runs it in CI on every push, 6 minutes per run on seed 12345.
 
 ## Still open
 

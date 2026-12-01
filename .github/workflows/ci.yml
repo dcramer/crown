@@ -39,7 +39,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright-core install --with-deps chromium
 
-      - name: Smoke test (production build, served statically)
+      - name: Smoke test and determinism check (production build, served statically)
         run: npm run smoke
         env:
           # software GL on a 2-core runner: shorter balance-sim games keep the run near 5 minutes
