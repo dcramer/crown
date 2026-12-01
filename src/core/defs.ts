@@ -257,7 +257,12 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
 for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
-for (const u of Object.values(UNITS)) u.speed *= 1.15;
+for (const u of Object.values(UNITS)) {
+  u.speed *= 1.15;
+  // fights resolve faster: the side that wins a battle can finish the job before the next wave forms
+  u.basic = Math.round(u.basic * 1.3);
+  u.piercing = Math.round(u.piercing * 1.3);
+}
 
 // Fix up upgrade costs for halls/towers: their cost is the upgrade price.
 BUILDINGS.tower.trains = undefined;
