@@ -14,6 +14,7 @@ import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph } from './icons';
 import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
+import { scale2x } from './fine';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
@@ -1452,7 +1453,8 @@ function panelTexture(f: Faction) {
       for (let x = 4; x < S; x += 8) px(x, by + 2, '#4a4a50');
     }
   }
-  return c.toDataURL();
+  // through Scale2x and shown 1:1 (128px tiles), a step finer than the world like the rest of the HUD
+  return scale2x(c).toDataURL();
 }
 
 /** What a unit is doing, for the selection panel. */
