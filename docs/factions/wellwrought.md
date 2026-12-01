@@ -157,7 +157,7 @@ Against the Rimebound after their own retune (2026-12-01): **14–6, 4 timeouts*
 - **Cisterns pay the Wellwrought ×1.1, not the design's ×1.5:** the rest of their aether rides on the Drawers, as the design says. With ×1.5 and Drawers on top they won about 80% of games.
 - The AI keeps a Drawer for every two Cisterns, up to three, and never sends them with a wave.
 
-**Not built yet:** the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings and the Ley Lance; the Kite Engine's kite (the art session offered to add a kite style to `flyers.ts`).
+**Not built yet:** the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings.
 
 ## Open questions
 
