@@ -37,13 +37,16 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
-const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040 };
+const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
   wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
+  rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
+  coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
 };
 
 

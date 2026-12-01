@@ -25,7 +25,7 @@ interface Theme {
   pulse: number[];
 }
 
-const THEMES: Record<Fac, Theme> = {
+const BASE_THEMES: Record<'crown' | 'horn' | 'wild', Theme> = {
   crown: {
     day: [0, 2, 4, 5, 7, 9, 10], // D mixolydian: bright, a touch archaic
     night: [0, 2, 3, 5, 7, 8, 10], // D aeolian
@@ -54,6 +54,8 @@ const THEMES: Record<Fac, Theme> = {
     pulse: [1, 0, 1, 0, 1, 0, 0, 1],
   },
 };
+// the three newer peoples borrow a theme until they get their own
+const THEMES: Record<Fac, Theme> = { ...BASE_THEMES, well: BASE_THEMES.crown, rime: BASE_THEMES.wild, coin: BASE_THEMES.horn };
 
 const D2 = 73.42;
 
