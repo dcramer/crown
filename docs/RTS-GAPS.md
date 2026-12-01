@@ -37,10 +37,10 @@ The user wants every faction to have one or two "ultimate" units, each working t
 | 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
 | 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |
 | 11 | **End-game graphs** | A stats table only; no army, income or tech over time. | S |
-| 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
+| 12 | ~~**High ground and line of sight**~~ | **Done:** nothing sees above its own level (fliers see all; cliff faces show from below), in the fog and in each side's lockstep vision; shots fired uphill miss a quarter of the time (`UPHILL_MISS`). | — |
 | 13 | **Heroes and veterancy** | **In progress:** Free Companies veterancy and Captain Nell's levels, skills and items are built. The other champions and ultimates come with each faction. | M (ties to #1) |
 | 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
-| 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. | M |
+| 15 | ~~**Formation and targeting**~~ | **Done:** a gathered group marches at its slowest member's pace until it fights, fighters in front and archers, casters and workers behind; auto-targeting puts whoever is fighting your side first, then archers and casters, before the nearest. | — |
 | 16 | **Single-player surrender** | Online only. | S |
 
 ## Tier 3: polish and longevity

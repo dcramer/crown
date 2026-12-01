@@ -170,6 +170,7 @@ export class Game {
     this.camera = this.renderer.camera;
     this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed);
     this.fog = new FogOfWar();
+    this.fog.levels = this.map.sightLevel;
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
     if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
@@ -633,9 +634,15 @@ export class Game {
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.isVisible(e)) continue;
+      // threats first: whoever is fighting this side, then archers and casters, before the nearest body
       let s = d;
       if (e instanceof Building) s += e.def.weapon ? 3 : 10;
-      else if (e instanceof Unit && !(e.def.basic + e.def.piercing)) s += 4;
+      else if (e instanceof Unit) {
+        const armed = e.def.basic + e.def.piercing > 0;
+        if (e.target && !e.target.dead && this.allied(e.target.team, a.team)) s -= 2 * TILE;
+        if ((armed && e.def.range > 1) || e.maxMana) s -= 1.5 * TILE;
+        else if (!armed) s += 4;
+      }
       if (s < bs) {
         bs = s;
         best = e;
@@ -851,31 +858,49 @@ export class Game {
     const ang = datan2(x - cx, z - cz);
     const s = dsin(ang),
       c = dcos(ang);
+    // row 0 is the front, at the destination; each row fills from its middle out, so a short row stays centred
+    const mid = (cols - 1) / 2;
+    const order = Array.from({ length: cols }, (_, i) => i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
     const slots: { x: number; z: number }[] = [];
     for (let i = 0; i < n; i++) {
-      const col = i % cols,
-        row = Math.floor(i / cols);
-      const lx = (col - (cols - 1) / 2) * spacing,
+      const row = Math.floor(i / cols),
+        col = order[i % cols];
+      const lx = (col - mid) * spacing,
         lz = -row * spacing;
       slots.push({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
     }
-    const rest = units.map((u, i) => ({ u, p: from[i] }));
-    for (const slot of slots) {
-      let bi = 0,
-        bd = 1e9;
-      rest.forEach(({ p }, i) => {
-        const d = dhypot(p.x - slot.x, p.z - slot.z);
-        if (d < bd) {
-          bd = d;
-          bi = i;
-        }
-      });
-      const { u, p } = rest.splice(bi, 1)[0];
-      const tx = n === 1 ? x : slot.x,
-        tz = n === 1 ? z : slot.z;
-      const o: Order = type === 'patrol' ? { type: 'patrol', ax: p.x, az: p.z, bx: tx, bz: tz, leg: 0 } : { type, x: tx, z: tz };
-      if (queue) u.enqueueOrder(o);
-      else u.command(o);
+    // fighters take the front rows; archers, casters and workers fall in behind
+    const melee = (u: Unit) => u.def.basic + u.def.piercing > 0 && u.stats.range <= 1;
+    const fore = units.filter(melee),
+      aft = units.filter((u) => !melee(u));
+    const marching = !queue && type !== 'patrol' && n > 1;
+    // a gathered group marches at its slowest member's pace (per domain); one strung across the map doesn't wait
+    const pace: Record<string, number> = {};
+    if (marching && from.every((p) => dhypot(p.x - cx, p.z - cz) < 12 * TILE)) for (const u of units) pace[u.domain] = Math.min(pace[u.domain] ?? 1e9, u.def.speed);
+    for (const [band, first] of [
+      [fore, 0],
+      [aft, fore.length],
+    ] as [Unit[], number][]) {
+      const rest = band.map((u) => ({ u, p: queue ? u.lastWaypoint() : u.pos }));
+      for (let si = first; si < first + band.length; si++) {
+        const slot = slots[si];
+        let bi = 0,
+          bd = 1e9;
+        rest.forEach(({ p }, i) => {
+          const d = dhypot(p.x - slot.x, p.z - slot.z);
+          if (d < bd) {
+            bd = d;
+            bi = i;
+          }
+        });
+        const { u, p } = rest.splice(bi, 1)[0];
+        const tx = n === 1 ? x : slot.x,
+          tz = n === 1 ? z : slot.z;
+        const o: Order = type === 'patrol' ? { type: 'patrol', ax: p.x, az: p.z, bx: tx, bz: tz, leg: 0 } : { type, x: tx, z: tz };
+        if (queue) u.enqueueOrder(o);
+        else u.command(o);
+        if (marching && pace[u.domain] < u.def.speed) u.pace = pace[u.domain];
+      }
     }
   }
 
@@ -975,13 +1000,25 @@ export class Game {
       if (e.team !== team || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, (e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5) + 0.55));
+      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, (e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5) + 0.55), this.eyeLevel(e));
     }
-    for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55);
+    for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55, 2);
   }
 
-  /** Mark the tiles within `reach` tiles of a world point as seen. */
-  private seeAround(vis: Uint8Array, wx: number, wz: number, reach: number) {
+  /** The level an entity sees from: its ground's, or above them all for a flier. */
+  private eyeLevel(e: Entity) {
+    return e instanceof Unit && e.domain === 'air' ? 2 : this.map.levelAt(e.pos.x, e.pos.z);
+  }
+
+  /** A shot from `a` at `t` goes up onto higher ground (and may miss: UPHILL_MISS). Fliers are never uphill. */
+  uphill(a: Entity, t: Entity) {
+    if ((a instanceof Unit && a.domain === 'air') || (t instanceof Unit && t.domain === 'air')) return false;
+    return this.map.levelAt(t.pos.x, t.pos.z) > this.map.levelAt(a.pos.x, a.pos.z);
+  }
+
+  /** Mark the tiles within `reach` tiles of a world point, and no higher than level `lv`, as seen. */
+  private seeAround(vis: Uint8Array, wx: number, wz: number, reach: number, lv: number) {
+    const levels = this.map.sightLevel;
     const cx = wx / TILE,
       cz = wz / TILE;
     const x0 = Math.max(0, Math.floor(cx - reach)),
@@ -992,7 +1029,7 @@ export class Game {
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx,
           dz = z + 0.5 - cz;
-        if (dx * dx + dz * dz < reach * reach) vis[z * N + x] = 1;
+        if (dx * dx + dz * dz < reach * reach && levels[z * N + x] <= lv) vis[z * N + x] = 1;
       }
   }
 
@@ -1006,12 +1043,12 @@ export class Game {
   }
 
   private visionSources() {
-    const out: { x: number; z: number; r: number }[] = [];
+    const out: { x: number; z: number; r: number; lv?: number }[] = [];
     for (const e of this.entities) {
       if (!this.allied(e.team, this.localTeam) || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
       // at night units see less; buildings keep their torches lit
-      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5 });
+      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : e.sight * this.sightMul + 0.5, lv: this.eyeLevel(e) });
     }
     for (const s of this.sites.sights) if (this.allied(s.team, this.localTeam)) out.push(s);
     return out;
