@@ -156,11 +156,15 @@ export class GameRenderer {
           // cold shadows, dull-amber light
           c *= mix(vec3(0.84, 0.93, 1.05), vec3(1.06, 1.0, 0.88), smoothstep(0.12, 0.7, lum));
           // night: the land goes dark and cold; fire, spells and team colours still burn
-          vec3 nightC = c * vec3(0.38, 0.46, 0.7);
+          // (a touch above black: the grim grade already sits low, and armies must still read)
+          vec3 nightC = c * vec3(0.48, 0.55, 0.8);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
           // a ley storm: a bruised violet cast, and the flash of its lightning
-          c = mix(c, c * vec3(0.82, 0.72, 1.08), min(uStorm, 1.0) * 0.7);
+          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
+          vec3 stormC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.5) * vec3(0.7, 0.58, 0.96);
+          stormC = mix(stormC, c, clamp(glow + team * 0.5, 0.0, 1.0));
+          c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
           c += vec3(0.55, 0.45, 0.85) * max(uStorm - 1.0, 0.0);
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);

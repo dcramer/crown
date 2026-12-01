@@ -100,7 +100,8 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     if (v > 0.86 && s < 0.18) p.px[i] = scale(c & 0xffffff, 0.72, 0x9a9488, 0.3);
     // pale dressed stone darkens to weathered granite
     else if (s < 0.16 && v > 0.5) p.px[i] = scale(c & 0xffffff, 0.8, 0x5a5e66, 0.18);
-    else if (h > 0.04 && h < 0.15 && s > 0.28 && v > 0.42 && v < 0.97) p.px[i] = scale(c & 0xffffff, 0.74, 0x6a6052, 0.35);
+    // (strongly saturated warm pixels are lamplight and forge glow, not timber: they keep)
+    else if (h > 0.04 && h < 0.15 && s > 0.28 && s < 0.7 && v > 0.42 && v < 0.97) p.px[i] = scale(c & 0xffffff, 0.74, 0x6a6052, 0.35);
   }
 
   // 3. soot streaks from the eaves: a few columns darken for a stretch below each roof's lower edge
