@@ -1,5 +1,5 @@
 /**
- * The determinism check's staged game for the Winterfold's Hoarmere (src/core/Thaw.ts): just before nightfall a
+ * The determinism check's staged game for the Winterfold's Hoarmere (src/core/Shifts.ts): just before nightfall a
  * band of each side waits on its own shore; the mere freezes, both bands cross and fight on the ice, and the clock
  * is put on to the end of dawn so the ice goes with soldiers on it, who are hauled out at the shore. Played once as
  * each side; anything the sim decides from this machine's view shows up as a mismatch.
@@ -15,11 +15,12 @@ import { dhypot } from './core/dmath';
 function shores(g: Game) {
   let sx = 0,
     sz = 0;
-  for (const i of g.map.ice) {
+  const ice = g.map.shifts.find((s) => s.kind === 'mere')?.tiles ?? [];
+  for (const i of ice) {
     sx += i % N;
     sz += (i / N) | 0;
   }
-  const n = Math.max(1, g.map.ice.length);
+  const n = Math.max(1, ice.length);
   const c = { x: tc(Math.round(sx / n)), z: tc(Math.round(sz / n)) };
   return {
     c,

@@ -14,7 +14,7 @@ import { generateWinterfold } from './winterfold';
 
 export type MapId = 'vale' | 'winter' | 'ring';
 /** A terrain theme: the palette the land is painted in (src/pixel/terrainPalette.ts THEMES). */
-export type Theme = 'forest' | 'winter';
+export type Theme = 'forest' | 'winter' | 'swamp' | 'wasteland';
 
 export interface MapInfo {
   id: MapId;
@@ -24,6 +24,11 @@ export interface MapInfo {
   min: number;
   max: number;
   theme: Theme;
+  /**
+   * A team map: its halls split into this many sides, in seat order (the first half of the seats against the
+   * second on a two-sided map). A seat with no team plays for its side; absent, such a seat stands alone.
+   */
+  sides?: number;
   generate(map: GameMap, seed: number, sides: number, layout: number): void;
 }
 

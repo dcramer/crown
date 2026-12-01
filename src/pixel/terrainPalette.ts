@@ -222,5 +222,61 @@ const winter: Tone = (r, g, b, kind) => {
   return [clamp8(r - 2), g, clamp8(b + 5)];
 };
 
+/** A colour's value, and whether it is a green (the sward and the crowns are greens; earth, stone and timber aren't). */
+const read = (r: number, g: number, b: number) => {
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  return { lum: r * 0.3 + g * 0.59 + b * 0.11, sat: mx ? (mx - mn) / mx : 0, green: g >= r && g >= b && mx > 0 && (mx - mn) / mx > 0.1 };
+};
+const mixGrey = (r: number, g: number, b: number, keep: number, k: number): [number, number, number] => {
+  const l = r * 0.3 + g * 0.59 + b * 0.11;
+  return [clamp8((l + (r - l) * keep) * k), clamp8((l + (g - l) * keep) * k), clamp8((l + (b - l) * keep) * k)];
+};
+
+/** Sallow moss over peat, by the value of the green it replaces. */
+const MOSS: [number, number][] = [
+  [30, 0x262c1c],
+  [70, 0x3e4428],
+  [100, 0x50542e],
+  [125, 0x5e6234],
+  [150, 0x6c6e3c],
+  [190, 0x7c7a48],
+];
+/**
+ * Swamp: the sward gone to sallow moss, woods black willow and alder with olive light in them, earth to peat,
+ * water a brown-green murk.
+ */
+const swamp: Tone = (r, g, b, kind) => {
+  const { lum, green } = read(r, g, b);
+  if (kind === 1) return [clamp8(r * 0.92 + 10), clamp8(g * 0.98 + 8), clamp8(b * 0.72)];
+  if (green && kind === 2) return [clamp8(lum * 0.74 + 4), clamp8(lum * 0.86 + 4), clamp8(lum * 0.56)];
+  if (green) return along(MOSS, lum);
+  // earth darkens to peat, stone keeps a little damp green
+  return lum > 40 ? mixGrey(r, g, b, 0.7, 0.86) : [r, g, b];
+};
+
+/** Baked red earth, by the value of the green it replaces. Muted: the grade, not the ground, carries the heat. */
+const BAKED: [number, number][] = [
+  [30, 0x38261c],
+  [70, 0x583e2c],
+  [100, 0x6e523a],
+  [125, 0x806244],
+  [150, 0x90704e],
+  [190, 0x9e7e5c],
+];
+/**
+ * Wasteland: the sward baked to cracked red earth, woods dead and scorched to grey-brown snags, roads and earth
+ * grey with ash (so they still read against the red), water dark as tar.
+ */
+const wasteland: Tone = (r, g, b, kind) => {
+  const { lum, green } = read(r, g, b);
+  if (kind === 1) return [clamp8(r * 0.78 + 12), clamp8(g * 0.72 + 8), clamp8(b * 0.62 + 4)];
+  if (green && kind === 2) return [clamp8(lum * 0.92), clamp8(lum * 0.8), clamp8(lum * 0.66)];
+  if (green) return along(BAKED, lum);
+  // no snow on these peaks: pale stone goes to ash
+  if (lum > 140) return [clamp8(lum * 0.8), clamp8(lum * 0.74), clamp8(lum * 0.68)];
+  return lum > 40 ? mixGrey(r, g, b, 0.4, 0.92) : [r, g, b];
+};
+
 /** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */
-export const THEMES: Record<Theme, Tone | null> = { forest: null, winter };
+export const THEMES: Record<Theme, Tone | null> = { forest: null, winter, swamp, wasteland };
