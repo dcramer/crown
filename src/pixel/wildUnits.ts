@@ -18,6 +18,8 @@ const BARK = [0x3a2e22, 0x54443a, 0x70604a, 0x8c7860];
 const LEAF = [0x2e3a24, 0x44543a, 0x5c6e48, 0x768858];
 /** Fey skin: pale and cool as birch bark (grey-green, it sat in the Tuskborn's olive and they read as goblins). */
 const FEY = [0x56564f, 0x7c7b72, 0xa2a094, 0xc2c0b2];
+/** Living bark a step lighter than the dead stuff, so a body reads as grained wood, not a black hood. */
+const LIVEBARK = [0x44382c, 0x5e5040, 0x7a6a56, 0x96846c];
 /** Amber eyes: the forest folk's own mark at the face (kept under the team swap's red threshold). */
 const AMBER = [0x6a4a18, 0x986a20, 0xc08c30, 0xe0b048];
 const MOSSY = [0x384230, 0x4e5a3e, 0x66724e, 0x7e8a5e];
@@ -79,11 +81,13 @@ export const BRIARKIN: FigureSpec = {
   // a bark helm crowned in leaf, amber eyes; a body of striated bark with moss on the shoulders; the team
   // colour on a hanging cloth and the shield's boss (a team tabard made him a Lionguard in a mask, and a
   // moss body and an olive face a Tuskborn goblin)
-  mats: { h: BARK, b: BARK, r: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY, y: LEAF, a: AMBER },
+  mats: { h: BARK, b: LIVEBARK, r: LIVEBARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: LIVEBARK, i: MOSSY, y: LEAF, a: AMBER },
+  // leaves rising clear of the helm's outline, a birch-pale face plate with a dark lenticel mark under
+  // the amber eyes (a 1px leaf band read as a headband, and a brown brow over a pale chin as a gag)
   head: {
-    down: P(3, 5, 'y.yy.y', 'yhhhhy', 'hhhhhh', 'hasash', 'hssssh', '.ssss.'),
-    up: P(3, 5, 'y.yy.y', 'yhhhhy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, '.y.y...', 'yhhhy..', 'hhhhhh.', 'hhhhsah', 'hhhssss', '.hhsss.'),
+    down: P(3, 5, '.y.yy.', 'yyhhyy', 'hssssh', 'sassas', 'ssksss', '.ssss.'),
+    up: P(3, 5, '.y.yy.', 'yyhhyy', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 5, '..y.y..', '.yyhy..', 'hhssss.', 'hhssas.', 'hhsksss', '.hhsss.'),
   },
   torso: {
     // moss pauldrons thorned in bone across the full shoulder line: the Briarkin's warrior bulk
@@ -103,7 +107,7 @@ export const BRIARKIN: FigureSpec = {
 
 export const THORN_ARCHER: FigureSpec = {
   build: 'lean',
-  mats: { h: MOSSY, t: R.team, b: BARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone, m: MOSSY, r: BARK, a: AMBER },
+  mats: { h: MOSSY, t: R.team, b: LIVEBARK, l: R.leather, s: FEY, w: R.bone, d: R.wood, c: LEAF, n: R.bone, v: ASH, y: R.bone, m: MOSSY, r: LIVEBARK, a: AMBER },
   head: {
     // a tall peaked hood: the archer's head line, apart from the Briarkin's thorns and the Druid's antlers
     // (pale fletchings over the right shoulder: the quiver, so the archer reads with the bow at rest)

@@ -419,7 +419,9 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
     if (uDead == 0.0) {
       float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.6 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl))) + 0.04 * uNightW, vec3(1.0));
+      // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
+      float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
+      diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.6 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
     }
     // after dusk the silhouette's top edge takes the team colour: by day the side reads from
     // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -434,7 +436,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
       // (keyed tight, saturated cloth only, and drawn toward the capped team colour, never past it: a loose
       // key caught brown boar hide and a max() lift flooded whole Tuskborn bodies to clipped orange)
       if (sat > 0.14 && dot(normalize(cc), normalize(tcc)) > 0.96)
-        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.55 * uNightW * smoothstep(0.14, 0.24, sat));
+        // (a quarter of the way, not half: at 0.55 the red cloth came out brighter at night than by day, salmon)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.25 * uNightW * smoothstep(0.14, 0.24, sat));
       // (the top edge only: round the whole figure it was a sticker, and on the left too a packed army
       // became a mesh of team-coloured lines with no unit picked out)
       bool edge = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;

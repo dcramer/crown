@@ -18,7 +18,7 @@ import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, bobRow, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -399,6 +399,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
 
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
+  const bobbed: [number, number][] = [];
   // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
   if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
   const frames: Pix[][] = [];
@@ -422,7 +423,12 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
         // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
-        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
+        else if (s.action === 'walk') {
+          // the passing steps are drawn unbobbed and bobbed after the shrink: bobbed first, the body sat a row
+          // off the shrink's dropped rows and horns, brims and eyes came and went on every other step
+          if (i % 2) bobbed.push([dir, row.length]);
+          row.push(fx(figure(spec, view, 'walk', i, s.carry, { ...o, noBob: true })));
+        }
         else if (s.action === 'attack') {
           // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
           const p = figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
@@ -451,7 +457,23 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
   // every figure is drawn on the full doll (about three heads tall), then brought down to three-quarter size;
   // a champion keeps the full doll, a size step over the line (at line size the Lion Knight was a knight
   // on a grey horse and the Old Tusk a Marauder)
-  return outlined(full ? out : small(out), team);
+  const done = full ? out : small(out);
+  const line = full ? bobRow(spec) : shrunkIndex(bobRow(spec));
+  for (const [d, j] of bobbed) done.frames[d][j] = bob(done.frames[d][j], line);
+  return outlined(done, team);
+}
+
+/** The walk's bob: every row above `line` dropped one pixel (the legs stay planted). */
+function bob(p: Pix, line: number): Pix {
+  const q = p.clone();
+  for (let y = line; y >= 0; y--)
+    for (let x = 0; x < p.w; x++) {
+      const v = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
+      if (y === line) {
+        if (v) q.px[y * p.w + x] = v;
+      } else q.px[y * p.w + x] = v;
+    }
+  return q;
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */

@@ -44,6 +44,15 @@ export interface FigureSpec {
 
 /** Infantry cell. */
 export const CELL = 24;
+
+/**
+ * The first full-doll row the walk's bob leaves still: the hips (or a rider's seat). Everything above it
+ * drops a pixel on the passing steps.
+ */
+export function bobRow(s: FigureSpec): number {
+  const size = s.mount ? MOUNT_CELL : CELL;
+  return s.mount ? size - 1 - s.mount.seat : size - 2 - (4 - (s.squat ? 1 : 0));
+}
 export { MOUNT_CELL };
 
 /** Feet land two rows above the bottom: row 22 of a 24×24 frame, row 30 of a mounted 32×32 one. */
@@ -51,12 +60,13 @@ export { MOUNT_CELL };
  * `opts.turn` draws a side-view body with the front or back head: the diagonal facings (toward or
  * away from the viewer), which otherwise repeat the plain profile.
  */
-export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
+export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up'; noBob?: boolean }): Pix {
   const mounted = !!s.mount;
   const size = mounted ? MOUNT_CELL : CELL;
   const d = new Doll(size, size);
   const m = s.mats;
-  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  // (`noBob`: the caller bobs the frame after the shrink; see bobRow)
+  const bob = !opts?.noBob && act === 'walk' && frame % 2 === 1 ? 1 : 0;
   // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
   let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
   const foot = size - 2;
@@ -724,9 +734,10 @@ export const HERALD: FigureSpec = {
   squat: true,
   mats: { p: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.cloth, s: R.skin, n: R.bone, i: R.iron, d: R.wood },
   head: {
-    down: P(4, 5, '..pppp..', '.pppppp.', 'pppppppp', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '..pppp..', '.pppppp.', 'pppppppp', '.ssssss.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '..pppp...', '.pppppp..', 'ppppppppp', '..ssssss.', '..ssssks.', '...ssss..'),
+    // a team band round the cap, seen from every side (the breast patch hid behind his arm in profile)
+    down: P(4, 5, '..pppp..', '.pppppp.', 'pttttttp', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..pppp..', '.pppppp.', 'pttttttp', '.ssssss.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..pppp...', '.pppppp..', 'ptttttttp', '..ssssss.', '..ssssks.', '...ssss..'),
   },
   // the satchel strap across the smock, a team patch sewn on the breast
   torso: {
@@ -769,7 +780,9 @@ export const BORROWED: FigureSpec = {
     side: P(3, 0, '.rrnn..', 'rrrknn.', '.rnnnn.', '.nkknn.', '..knk..', '.tttt..'),
   },
   arm: P(1, 4, 'rr', 'tt', '.n', '.n', 'nn'),
-  weapon: sword,
+  // the notched sword hangs point-down at rest, dragged (held up like a soldier's, every Borrowed Dead
+  // seemed to be cheering); raised and struck as anyone's
+  weapon: [P(1, 1, '.d.', 'gdg', '.w.', '.w.', '.w.', '.w.', '.w.'), sword[1], sword[2]],
   heap: [
     P(6, 5, '....rrr.....', '...rnnnr....', '...nknkn.n..', '.n..nnnnnn..', 'nnnttttnn.nn', '.nn.tt.nnnn.'),
     P(6, 4, '.....rrr....', '....rnnnn...', '.nn.nknkn.n.', 'nnnnnttnnnnn', '.n.nnttttn.n'),
@@ -786,7 +799,8 @@ const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
 
 /** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
 const handbell: [Part, Part, Part] = [
-  P(1, 1, '.d.', '.d.', '.g.', 'ggg', 'ggg', 'gkg'),
+  // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
+  P(1, 4, '.g.', 'ggg', 'ggg', 'gkg', '.d.'),
   P(1, 7, '.g.', 'ggg', 'ggg', 'gkg', '.d.', '.d.', '.d.', '.d.'),
   P(1, 6, '..gg', '.ggg', 'gggk', 'gg..', '.d..', '.d..', 'd...'),
 ];
@@ -809,8 +823,9 @@ export const FRIAR: FigureSpec = {
   },
   // the habit to the ankles, the rope's end hanging at the front
   // (sandals under the hem, not a dark band across it: with one he knelt on a plinth)
-  robe: P(5, 4, '.ccccycc..', '.ccccycc..', '.cccccccc.', '.cccccccc.', '.bb....bb.'),
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  robe: P(5, 4, '.ccccycc..', '.ccccycc..', '.cccccccc.', 'cccccccccc', 'ccbbccbbcc'),
+  // a team cuff on the sleeve: in profile the bell arm hid the scapular
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'tt', 'ss'),
   weapon: handbell,
   // the open hymnal in the off hand
   shield: {
