@@ -142,10 +142,9 @@ const bar = await ev(([x, z, t, f]) => {
 const bp = await ev((id) => { const b = window.game.entityById(id); window.game.rig.jumpTo(b.cx + 4, b.cz); return [b.cx, b.cz]; }, bar[0]);
 await frames(4);
 const bs = await scr(bp[0], bp[1]);
-await page.mouse.click(bs.x, bs.y);
-await page.mouse.click(bs.x, bs.y);
+await page.mouse.dblclick(bs.x, bs.y);
 await frames(4);
-check('double-click selects both barracks', (await ev(() => window.game.selection.filter((e) => e.key === 'barracks').length)) === 2);
+check('double-click selects both barracks', (await ev(() => window.game.selection.filter((e) => e.key === 'barracks').length)) === 2, await ev(() => window.game.selection.map((e) => `${e.key}@${e.team}`).join()));
 const hot = await ev(() => window.hud.cmds[0].key);
 for (let i = 0; i < 4; i++) await page.keyboard.press(hot.toLowerCase());
 const qs = await ev((ids) => ids.map((id) => window.game.entityById(id).queue.length), bar);
