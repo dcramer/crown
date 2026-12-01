@@ -20,11 +20,6 @@ const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barrack
  * `anim` shows every frame (walk/attack/die) for one facing; otherwise all 8 idle facings.
  */
 export function pixelPreview(container: HTMLElement) {
-  // bake-off route B: the high-resolution pixel units (src/pixel/hires)
-  if (new URLSearchParams(location.search).get('gallery') === 'hd') {
-    void import('./hires/lab').then((m) => m.hiresLab(container));
-    return;
-  }
   document.body.style.background = '#' + P.grass[3].toString(16).padStart(6, '0');
   container.style.cssText = 'padding:10px;display:flex;flex-direction:column;gap:10px;image-rendering:pixelated;color:#fff;font:12px monospace';
   const q = new URLSearchParams(location.search);
