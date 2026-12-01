@@ -26,9 +26,15 @@ const KIND: Partial<Record<Faction, Kind>> = {
   wild: { style: 'moth', body: [0x1e2618, 0x2c3622, 0x3a4630, 0x4c5a3c], wing: [0x2e2418, 0x463626, 0x5e4a34, 0x786048], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
   // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
+  // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
+  // every side it has flown for (PATCHES)
+  coin: { style: 'leather', body: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], wing: [0x2a2824, 0x403c34, 0x5a5448, 0x766e5e], head: [0x3c3830, 0x58524a, 0x78705e, 0x988e78], beak: R.bone, belly: [0x988e78, 0xb0a68e] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
+
+/** Old sides' cloth on a sellsword drake's saddle, muted (ochre, slate, moss), never a live team's colour. */
+const PATCHES = [0x8a7434, 0x56606a, 0x4e5a3a];
 
 /** Wing tip height (relative to the back) for a beat phase 0..3: raised, level, swept down, level. */
 const BEAT = [-12, -5, 7, -4];
@@ -194,6 +200,16 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
+  // the sellsword's string of old sides' pennants, streaming back from the saddle over the wing
+  if (f === 'coin') {
+    const sway = [0, 1, 0, -1][beat];
+    p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
+    PATCHES.forEach((c, i) => {
+      const x = 10 - i * 3,
+        y = Math.round(cy - 5 - ((13 - x) * (4 - sway)) / 11);
+      p.rect(x - 1, y + 1, 2, 2, c);
+    });
+  }
   p.outline(INK);
   return p;
 }
@@ -244,6 +260,7 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   }
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
+  if (f === 'coin') PATCHES.forEach((c, i) => p.set(cx - 2 + i * 2, cy + (back ? 0 : 2), c));
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
   p.rect(cx - 1, cy - (back ? 7 : 6), 3, 2, R.steel[1]);
   p.set(cx - 1, cy - (back ? 7 : 6), R.steel[3]);
