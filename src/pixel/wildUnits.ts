@@ -209,13 +209,15 @@ const ELK_GAIT: Gait[] = [
 ];
 const elkSide = ELK_GAIT.map((g) => onCanvas(6, ...ELK_SIDE_BODY, ...legRows(7, g, 'c')));
 const ELK_FRONT_BODY = [
-  '........tt............tt........', // 18
-  '......ttttcccccccccccctttt......', // 19 broader than the rider, so the elk reads head-on
-  '......tgttccccccccccccttgt......', // 20
-  '......ttttcccccccccccctttt......', // 21
-  '......ggggccccccccccccgggg......', // 22
-  '...........cccccccccc...........', // 23
-  '...........cccccccccc...........', // 24
+  // the saddle-cloth: a band across the chest and long panels hanging either side, fringed (short square
+  // flaps out at the shoulders read as two round team-coloured pauldrons)
+  '.......tttttttttttttttttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......ttt.cccccccccc.ttt.......',
+  '.......g.g.cccccccccc.g.g.......',
 ];
 const elkFront = frontGait(6, 10, 20).map((g) => onCanvas(18, ...ELK_FRONT_BODY, ...frontLegs(6, g, 'c')));
 const elkHeadFront = onCanvas(
@@ -236,13 +238,14 @@ const elkHeadFront = onCanvas(
   '..............kCCk..............', // 26
 );
 const ELK_BACK_BODY = [
-  '........tt............tt........', // 18
-  '......ttttcccccccccccctttt......', // 19 broader than the rider, so the elk reads head-on
-  '......tgttccccccccccccttgt......', // 20
-  '......ttttcccccmmccccctttt......',
-  '......ggggcccccmmcccccgggg......',
-  '...........ccccmmcccc...........',
-  '...........ccccmmcccc...........',
+  // the cloth's panels either side of the rump, the tail down the middle
+  '.......tttttttttttttttttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......tttccccccccccccttt.......',
+  '.......tttcccccmmcccccttt.......',
+  '.......tttcccccmmcccccttt.......',
+  '.......ttt.ccccmmcccc.ttt.......',
+  '.......g.g.ccccmmcccc.g.g.......',
 ];
 const elkBack = frontGait(6, 10, 20).map((g) => onCanvas(18, ...ELK_BACK_BODY, ...frontLegs(6, g, 'c')));
 const ELK = { down: elkFront, up: elkBack, side: elkSide, fore: { down: elkHeadFront }, seat: 14 };

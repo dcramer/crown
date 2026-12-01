@@ -393,10 +393,19 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.set(wx, 20 + bob, 'G');
   }
   // the belfry: an open arch with the bell inside, swinging; a steep roof over it
+  // (a wide round-headed arch, a timber headstock and a bell with a flared lip: a 2px bronze blob in a
+  // small slot read as a heart in a robot's face)
   g.rect(cx - hw + 1, 4 + bob, hw * 2 - 2, 8, 's');
-  g.rect(cx - 3, 6 + bob, 6, 5, 'k');
-  g.ellipse(cx + swing, 8.5 + bob, 2, 2.2, 'b');
-  g.set(cx + swing, 11 + bob, 'b');
+  g.rect(cx - 4, 5 + bob, 8, 7, 'k');
+  g.set(cx - 4, 5 + bob, 's');
+  g.set(cx + 3, 5 + bob, 's');
+  g.rect(cx - 3, 5 + bob, 6, 1, 'w');
+  const bx = cx + swing;
+  g.rect(bx - 1, 6 + bob, 2, 1, 'b');
+  g.rect(bx - 2, 7 + bob, 4, 3, 'b');
+  g.rect(bx - 3, 10 + bob, 6, 1, 'b');
+  g.set(bx - 1, 7 + bob, 'g');
+  g.set(bx - swing, 11 + bob, 'b');
   for (let y = 0; y < 4; y++) g.rect(cx - 1 - y * 2, y + bob, 2 + y * 4, 1, 'S');
   g.set(cx, -1 + bob, 's');
   // shoulders (their banners go on after the arms, or the arms hid them)
@@ -488,18 +497,22 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       hy = 16 + bob - (sweep < 0 ? 1 : 0);
     g.ellipse(hx, hy, 4.5, 5, 'h', 1, 5);
     g.ellipse(hx - 1, hy - 4, 3.5, 2.5, 'h', 1, 6);
+    // a dark ear flap behind the eye parts the head from the barrel (all one shag, the head vanished)
+    g.ellipse(hx - 3, hy + 1, 2, 3.5, 'H', 1, 7);
     g.set(hx + 1, hy - 1, 'k');
-    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 10, 's', 3, 1.5);
-    g.set(hx + 3 + sweep, hy + 11, 's');
-    // the tusk: down and forward, curling up, an iron cap at the tip; swung up, level, then low
+    g.set(hx + 1, hy - 2, 's');
+    // the tusk from the mouth, down and forward, curling up, an iron cap at the tip; swung up, level,
+    // then low; the trunk hangs over it (drawn after it, the tusk read as a claw on the trunk's end)
     const tx = hx + 1,
       ty = hy + 4;
-    const mid: [number, number] = [tx + 4, ty + 4 + sweep],
-      tip: [number, number] = [tx + 7, ty + 1 + sweep * 2];
+    const mid: [number, number] = [tx + 3, ty + 5 + sweep],
+      tip: [number, number] = [tx + 6, ty + 2 + sweep * 2];
     g.line(tx, ty, mid[0], mid[1], 'n', 2, 2);
     g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2, 1.5);
     g.set(tip[0], tip[1], 'i');
-    g.set(tip[0] - 1, tip[1], 'i');
+    g.set(tip[0], tip[1] - 1, 'i');
+    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 's', 3, 2);
+    g.set(hx + 5 + sweep, hy + 11, 's');
     howdah(10 + sway, 7 + bob, 12);
   } else {
     const cx = W / 2 + sway;

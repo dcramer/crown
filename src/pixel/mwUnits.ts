@@ -202,12 +202,13 @@ const ORNITHOPTER_SIDE = [
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  // a narrow hide bag with two great tusks lashed along its band, curving down (curving up, they read as
+  // a narrow hide bag with two great tusks lashed along its band, curving down (no skull painted on the
+  // front: at play scale its sockets and jaw were a smiley face in the middle of the horde) (curving up, they read as
   // a mascot's raised arms) (the Free Companies' patched envelope
   // shared the old full-width outline, 0.98 alike)
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', '...khhknnkhhk...', '...kThnnnnhTk...', '...kThnknkhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khThhhhThk...', '...khThhhhThk...', '...kThhhhhhTk...', '...kThhhhhhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.kk.k.....', '....k......k....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
   // the burner's flicker at the mouth and the ropes swaying in, for the walk's second beat
-  ['.....kkkkkk.....', '....kkThhTkk....', '...khTnnnnThk...', '...khhknnkhhk...', '...kThnnnnhTk...', '...kThnknkhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
+  ['.....kkkkkk.....', '....kkThhTkk....', '...khThhhhThk...', '...khThhhhThk...', '...kThhhhhhTk...', '...kThhhhhhTk...', '.nnkrrrrrrrrknn.', 'nn.kThhhhhhTk.nn', 'n...khThhThk...n', '.....khhhhk.....', '......khhk......', '.....k.yy.k.....', '.....k....k.....', '....kbbbbbbk....', '....kbnbbnbk....', '.....kkkkkk.....'],
 ];
 
 // The Free Companies' scout, the Spyglass Balloon: an envelope patched from three different cloths, a team
@@ -297,7 +298,9 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
     r = q.w * 0.36;
   // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs;
   // from behind: over the head (a blow struck up-screen showed nothing at all)
-  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : view === 'up' ? [-2.7, -0.6] : [2.0, 4.3];
+  // (a short arc, about 70°: at 120° and more it closed round the weapon into a hoop, and a halberd's
+  // chop read as a short mace inside a ring)
+  const [a0, a1] = view === 'side' ? [-0.5, 0.7] : view === 'up' ? [-2.3, -1.1] : [2.5, 3.7];
   let k = 0;
   // two pixels thick (a 1px arc vanished in a crowd): a bone-white leading third fading back to steel
   for (const rr of [r, r - 1])

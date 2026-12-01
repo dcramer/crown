@@ -345,23 +345,24 @@ export const MARAUDER: FigureSpec = {
   handX: -6,
   mats: { h: R.dark, o: R.orc, t: R.team, a: R.hide, b: R.leather, l: R.hide, s: R.orc, w: R.steel, d: R.wood, n: R.bone, f: R.fur },
   // (horns a pixel past the helm, not out to the cell's edge: as wide as his body he looked a chibi toy)
-  // the head sinks a row into the shoulders (chin on the torso's top row): a hunched brute under a
+  // the chin rests on a dark collar (sunk a row into the shoulders, he had no head): a hunched brute under a
   // horned helm, with a jaw wider than the brow and two bone tusks either side of a dark mouth
   head: {
     // a red band round the helm, seen from every side (at 2-5 px of team colour on his diagonals the
     // commonest Tuskborn carried his side only in his ring), tusks curling up outside the jaw (inside it they were lost and he had no face), a braid down his back
-    down: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
-    up: P(5, 6, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
-    side: P(3, 6, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'noooooooon', 'noooooooon', '.nOOOOOOn.', '..oooooo..'),
+    up: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
+    side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
-  // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
+  // spiked black pauldrons over thick bare arms; a dark hide jerkin, a team mantle and a team-dyed kilt
   // (a fur kilt left the team colour a small patch on a near-black body)
   torso: {
-    // a team sash slung shoulder to hip over the hide jerkin (a 6-wide plate split by the diagonals'
-    // dark centre read as two glowing eyes on a box)
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttaaaaafhhh', 'oookaattaaaakooo', 'aaakaaaattaakaaa', 'oookaaaaaattkooo', '....tttttttt....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfaaaaattfhhh', 'oookaaaattaakooo', 'aaakaattaaaakaaa', 'oookttaaaaaakooo', '....tttttttt....'),
-    side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
+    // a dark hide collar under the jaw, then a team mantle across the shoulders and a team kilt below a
+    // leather belt (his head sank into an olive chest, a headless box; a sash slung corner to corner read
+    // on the red side as sword cuts)
+    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    side: P(5, 0, '.nhnhaaa..', 'nhhhtttta.', 'hhhhaaaaa.', '.aaaaaaaa.', '.abbbbbba.', '.tttttttt.'),
   },
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
   arm: P(2, 4, 'nhnh', 'hhhh', 'tttt', 'ttt.', 'ooo.'),
