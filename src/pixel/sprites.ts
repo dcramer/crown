@@ -3,6 +3,7 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
+import { WORLD } from '../world/GameMap';
 import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
@@ -291,6 +292,51 @@ function unitShadow(w: number, team: number) {
 
 const UNIT_LIFT = 1.08;
 
+/**
+ * Canopy x-ray. The trees are baked into the terrain, so a unit among them is always drawn over the
+ * crowns and reads as standing on the treetops. When a unit's feet are under canopy, the pixels whose
+ * view ray lands on canopy are drawn as a 50% art-pixel checker, so it reads as walking under the
+ * trees; a unit in front of a wood (feet in the open) draws whole. The mask comes from the terrain
+ * painter (`terrain.canopyTex`: R8, 255 under a crown, same UV as the terrain); until it is set,
+ * nothing changes.
+ */
+const canopyU = { uCanopy: { value: null as THREE.Texture | null } };
+export function setCanopyTexture(t: THREE.Texture | null) {
+  canopyU.uCanopy.value = t;
+}
+function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCanopy = canopyU.uCanopy;
+    sh.uniforms.uFeet = { value: feet };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uFeet;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+  vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  vec3 fw = (modelMatrix * vec4(uFeet, 0.0, 1.0)).xyz;
+  // the camera's forward ray, followed from this pixel down to the ground at the unit's feet
+  vec3 cd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  vec3 g = wp - cd * ((wp.y - fw.y) / min(cd.y, -0.05));
+  vGround = g.xz;
+  vFoot = fw.xz;`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCanopy;\nvarying vec2 vGround;\nvarying vec2 vFoot;')
+      .replace(
+        '#include <alphatest_fragment>',
+        `#include <alphatest_fragment>
+  {
+    vec2 uvF = vec2(vFoot.x / ${WORLD.toFixed(1)}, 1.0 - vFoot.y / ${WORLD.toFixed(1)});
+    vec2 uvG = vec2(vGround.x / ${WORLD.toFixed(1)}, 1.0 - vGround.y / ${WORLD.toFixed(1)});
+    if (texture2D(uCanopy, uvF).r > 0.5 && texture2D(uCanopy, uvG).r > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+  }`,
+      );
+  };
+  // one program for every unit, whether or not the mask is set yet (an unset sampler reads 0)
+  mat.customProgramCacheKey = () => 'unit-xray';
+}
+
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
   tex.repeat.set(1 / sheet.cols, 1 / sheet.rows);
@@ -331,6 +377,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   let shadow: THREE.Mesh | null = null;
   let base: THREE.Mesh | null = null;
   if (domain === 'land') {
+    xray(body.material as THREE.MeshBasicMaterial, new THREE.Vector2(-body.position.x / body.scale.x, -body.position.y / body.scale.y));
     base = unitShadow(sheet.fw >= 40 ? 28 : 16, team);
     base.position.set(0.1, -0.05, -0.01);
     root.add(base);
