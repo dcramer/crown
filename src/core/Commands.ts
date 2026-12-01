@@ -53,6 +53,9 @@ export type Command =
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
   | { k: 'pack'; b: number }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
+  /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
+  | { k: 'callHand'; b: number }
+  | { k: 'slap'; u: number[] }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
@@ -69,7 +72,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. Not `tutorial`: its aids (gold, veterans) exist only for the single-player tutorial. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy', 'pester', 'autocast']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow']);
 
 /**
@@ -240,6 +243,13 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       const w = units(c.u).find((u) => u.key === 'camp');
       return w ? g.companies.unpack(w, c.tx, c.tz) : null;
     }
+    case 'callHand': {
+      const b = own(c.b, Building);
+      return b ? g.rime.callHand(team, b) : null;
+    }
+    case 'slap':
+      for (const u of units(c.u)) g.rime.slap(u);
+      return null;
     case 'surrender':
       g.surrender(team);
       return null;

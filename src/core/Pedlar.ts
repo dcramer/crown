@@ -1,12 +1,13 @@
 /**
  * The Pedlar's Wagon: a neutral trader that rolls round the Vale's villages on a fixed round and sells
  * to any side with a soldier alongside. Wares are one-shot scrolls (defs `WARES`); each side has its own
- * stock of each, which comes back over time. Buying is the `buy` command.
+ * stock of each, which comes back over time, and it hires out lairbreakers (in their own make, so a
+ * hired one earns no Free Company shares: Companies.isCompany). Buying is the `buy` command.
  */
-import { NEUTRAL, PEDLAR_REACH, WARES, WARE_NAMES, type Team, type WareKey } from './defs';
+import { NEUTRAL, PEDLAR_REACH, UNITS, WARES, WARE_NAMES, type Team, type WareKey } from './defs';
 import type { Game } from './Game';
 import { Unit } from '../entities/Unit';
-import { N, TILE, tc } from '../world/GameMap';
+import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { datan2, dhypot } from './dmath';
 
@@ -78,7 +79,7 @@ export class Pedlar {
       return o;
     });
     g.fx.poof(this.wagon.pos);
-    for (const t of g.teams()) g.notify(t, "A pedlar's wagon rolls into the Vale: scrolls for sale at the villages", 'info');
+    for (const t of g.teams()) g.notify(t, "A pedlar's wagon rolls into the Vale: scrolls and lairbreakers for hire", 'info');
   }
 
   /** What a side has left of a ware, and when one more comes in (0 when full). Reads only: the HUD calls it. */
@@ -106,9 +107,23 @@ export class Pedlar {
     if (!this.canTrade(team)) return 'Bring a soldier beside the wagon to trade';
     const s = this.left(team, k);
     if (!s.n) return `Sold out: more in ${Math.ceil(s.at - this.g.time)} seconds`;
-    const lack = cost && this.g.players[team].lacking(WARES[k].cost);
+    const p = this.g.players[team];
+    const hire = WARES[k].hire;
+    if (hire && p.foodUsed + UNITS[hire.unit].food > p.foodCap) return 'Not enough supply';
+    const lack = cost && p.lacking(WARES[k].cost);
     if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
     return null;
+  }
+
+  /** A free tile beside the wagon (its own spot if the ground round it is full). */
+  private spotBeside(w: Unit) {
+    const m = this.g.map;
+    const tx = toTile(w.pos.x),
+      tz = toTile(w.pos.z);
+    for (let r = 1; r <= 4; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === r && m.landFree(tx + dx, tz + dz)) return { x: tc(tx + dx), z: tc(tz + dz) };
+    return { x: w.pos.x, z: w.pos.z };
   }
 
   buy(team: Team, id: number, k: WareKey, x = 0, z = 0): string | null {
@@ -123,6 +138,15 @@ export class Pedlar {
     this.stock[team][k] = { n: s.n - 1, at: s.at || g.time + WARES[k].restock };
     const R = PEDLAR_REACH.ware * TILE;
     const near = () => p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && dhypot(u.pos.x - w.pos.x, u.pos.z - w.pos.z) < R);
+    const hire = WARES[k].hire;
+    if (hire) {
+      const at = this.spotBeside(w);
+      const u = g.spawnUnit(hire.unit, team, hire.faction, at.x, at.z);
+      g.fx.poof(u.pos);
+      g.sound.play('coin', w.pos);
+      g.notify(team, 'A lairbreaker signs on at the wagon', 'good');
+      return null;
+    }
     if (k === 'farsight') {
       g.sites.sights.push({ team, x, z, r: 12, until: g.time + 20 });
       g.fx.magicBurst(w.pos.clone().setY(1.5), [0.6, 0.8, 1.4], 10);
