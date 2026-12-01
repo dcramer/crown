@@ -446,7 +446,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
-export const GROVE = { gold: 3.3, oil: 0.25, reach: 5, perSite: 2 };
+export const GROVE = { gold: 3.8, oil: 0.28, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
