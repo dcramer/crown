@@ -18,6 +18,13 @@
  *
  * Part 4 sets up the Crowned Ring for four (you and three computers, two teams) and starts a
  * two-against-two.
+ *
+ * Part 5 is the game as one page: it films every way between screens (Start, Quit, Restart, Play
+ * Again, Main Menu, a replay and back, Watch a Battle, a room joined and left) and fails on a frame
+ * that shows nothing (flat, or all but black) and on any page load. The browser's Back must stay
+ * in the game: in a battle it asks first, over a dialog it closes the dialog, from the codex,
+ * a replay, a watched battle or a room it returns to the title. Then each deep link (`?play`,
+ * `?replay`, `?room`, `#codex/…`, `#about`) as a fresh page.
  */
 import { chromium } from 'playwright-core';
 
@@ -26,7 +33,11 @@ const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chro
 // --gpu: the real GPU (frame rates mean something there); otherwise software GL, as in CI
 const gpu = process.argv.includes('--gpu') ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
 const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...gpu, '--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const page = await context.newPage();
+// a second page decodes the filmed frames (part 5)
+const lab = await browser.newPage();
+await lab.setContent('<canvas width=160 height=100></canvas>');
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
@@ -89,9 +100,10 @@ const fps = async () => {
   await page.waitForTimeout(2000);
   return page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => (++n, performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(n / 2)); requestAnimationFrame(f); }));
 };
-const atTitle = async () => {
+const atTitle = async (settle = 1500) => {
   await page.waitForSelector('.title .start', { timeout: 120000 });
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => !document.querySelector('.curtain, #boot'), null, { timeout: 120000 });
+  await page.waitForTimeout(settle);
 };
 const focused = () => page.evaluate(() => { const a = document.activeElement; const c = a?.closest('.fe-cycle'); return c ? `${c.closest('.fe-seat')?.dataset.i ?? '-'}:${c.dataset.k}` : a?.className; });
 const seats = () => page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').seats ?? []);
@@ -110,7 +122,7 @@ const beginByKeys = async () => {
 /** Home → Start Battle. */
 const begin = () => page.click('.title .start');
 const inGame = async () => {
-  await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.loading-card'), null, { timeout: 120000 });
+  await page.waitForFunction(() => window.game && window.hud && !document.querySelector('.title') && !document.querySelector('.curtain, #boot'), null, { timeout: 120000 });
   await page.waitForTimeout(800);
 };
 /** Until the camera stops gliding (a new battle eases in to its seat): movement is only ours after. */
@@ -124,6 +136,12 @@ const settle = () =>
     null,
     { timeout: 30000, polling: 100 },
   );
+/** Battle → F10 → Quit → yes. */
+const quitByMenu = async () => {
+  await page.keyboard.press('F10');
+  await page.click('[data-a=quit]');
+  await page.click('.shell-modal.confirm .yes');
+};
 const menuOpen = () => page.evaluate(() => !document.querySelector('.game-menu').closest('.modal').classList.contains('hidden'));
 
 console.log('Part 1: three battles, back to the title each time');
@@ -220,12 +238,175 @@ const clash = await page.evaluate(() => {
 });
 check('1280×720, a barracks with a full queue: no panel column overlaps another', clash.parts === 4 && !clash.bad.length && clash.queued >= 5, JSON.stringify(clash));
 
-console.log('Part 4: a two-against-two with computer seats');
+console.log('Part 5: one page, no blank frames, Back stays in the game');
 if (await page.evaluate(() => table.open)) await page.keyboard.press('Backquote');
+await page.setViewportSize({ width: 1280, height: 800 });
+await quitByMenu();
+await atTitle(500);
+const cdp = await page.context().newCDPSession(page);
+let film = [];
+cdp.on('Page.screencastFrame', (f) => {
+  film.push(f.data);
+  cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+});
+/** Luma spread and the share of near-black pixels in one frame, on a 160×100 thumbnail. */
+const look = (b64) =>
+  lab.evaluate(async (b64) => {
+    const bm = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob());
+    const g = document.querySelector('canvas').getContext('2d');
+    g.drawImage(bm, 0, 0, 160, 100);
+    const d = g.getImageData(0, 0, 160, 100).data;
+    let s = 0, s2 = 0, dark = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      s += l;
+      s2 += l * l;
+      if (l < 24) dark++;
+    }
+    const n = d.length / 4, m = s / n;
+    return { sd: Math.sqrt(Math.max(0, s2 / n - m * m)), dark: dark / n };
+  }, b64);
+/** Film `act` until `until` and a moment after: every frame must show something, and nothing may load the page. */
+const filmed = async (name, act, until) => {
+  const loads = (await probe()).loads;
+  film = [];
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 50, maxWidth: 640, maxHeight: 400 });
+  const t0 = Date.now();
+  await act();
+  await until();
+  const ms = Date.now() - t0;
+  await page.waitForTimeout(300);
+  await cdp.send('Page.stopScreencast');
+  let blank = 0;
+  for (const f of film) {
+    const v = await look(f);
+    if (v.sd < 6 || v.dark > 0.97) blank++;
+  }
+  const loaded = (await probe()).loads - loads;
+  check(`${name}: no blank frame, no page load`, film.length > 3 && !blank && !loaded, `${film.length} frames, ${blank} blank, ${loaded} loads, ${ms} ms`);
+};
+const url = () => page.url().slice(base.replace(/\/$/, '').length);
+const confirmUp = () => page.$('.shell-modal.confirm').then((e) => !!e);
+const inBattle = () => page.evaluate(() => !!window.game && !!window.hud && !document.querySelector('.title'));
+const loads0 = (await probe()).loads;
+
+await filmed('title → battle', begin, inGame);
+await filmed('battle → menu → quit → title', quitByMenu, () => atTitle(300));
+const len = await page.evaluate(() => history.length);
+await begin();
+await inGame();
+await quitByMenu();
+await atTitle(300);
+check('a battle and back again adds no history entries', (await page.evaluate(() => history.length)) === len, `${len} → ${await page.evaluate(() => history.length)}`);
+
+await begin();
+await inGame();
+await page.goBack();
+await page.waitForTimeout(300);
+check('Back in a battle asks before leaving', (await confirmUp()) && (await inBattle()) && url().startsWith('/?play'), url());
+await page.click('.shell-modal.confirm .close');
+await page.waitForTimeout(300);
+check('Cancel stays in the battle', !(await confirmUp()) && (await inBattle()) && url().startsWith('/?play'));
 await page.keyboard.press('F10');
-await page.click('[data-a=quit]');
-await page.click('.shell-modal.confirm .yes');
-await atTitle();
+await page.click('[data-a=settings]');
+await page.goBack();
+await page.waitForTimeout(300);
+check('Back over a dialog closes only that dialog', (await menuOpen()) && !(await page.$('.settings')) && (await inBattle()), url());
+await page.goBack();
+await page.waitForTimeout(300);
+check('Back again closes the menu', !(await menuOpen()) && (await inBattle()));
+await filmed('battle → restart', async () => {
+  await page.keyboard.press('F10');
+  await page.click('[data-a=restart]');
+  await page.click('.shell-modal.confirm .yes');
+  await page.waitForFunction(() => !window.game);
+}, inGame);
+await page.evaluate(() => game.issue({ k: 'surrender' }));
+await page.waitForSelector('.modal.end', { timeout: 30000 });
+await filmed('the end screen → Play Again', async () => {
+  await page.click('.modal.end [data-a=again]');
+  await page.waitForFunction(() => !window.game);
+}, inGame);
+// a minute of play, so the match is kept as a replay
+await page.evaluate(() => game.simulate(62, game.constructor.STEP));
+await page.evaluate(() => game.issue({ k: 'surrender' }));
+await page.waitForSelector('.modal.end', { timeout: 30000 });
+await filmed('the end screen → Main Menu', () => page.click('.modal.end [data-a=menu]'), () => atTitle(300));
+
+await page.click('[data-m=replays]');
+await page.waitForSelector('.archive [data-a=watch]');
+await filmed('title → a replay', () => page.click('.archive [data-a=watch]'), async () => {
+  await page.waitForSelector('.rp-leave', { timeout: 120000 });
+  await page.waitForFunction(() => !document.querySelector('.curtain'));
+});
+const replayUrl = url();
+await filmed('a replay → Leave → title', () => page.click('.rp-leave'), () => atTitle(300));
+await page.goForward();
+await page.waitForSelector('.rp-leave', { timeout: 120000 });
+await page.waitForFunction(() => !document.querySelector('.curtain'));
+check('Forward returns to the replay', url() === replayUrl, url());
+await page.goBack();
+await atTitle(300);
+check('Back from a replay is the title, without asking', !(await confirmUp()) && url() === '/', url());
+
+for (const [m, sel, hash] of [['codex', '.codex', '#codex'], ['about', '.about', '#about']]) {
+  await page.click(`[data-m=${m}]`);
+  await page.waitForSelector(sel);
+  const opened = url();
+  await page.goBack();
+  await page.waitForTimeout(300);
+  const closed = !(await page.$(sel)) && url() === '/';
+  await page.goForward();
+  await page.waitForSelector(sel);
+  const again = url() === opened;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check(`${m}: its link is ${hash}…, Back closes it, Forward opens it, Esc closes it`, opened.startsWith(`/${hash}`) && closed && again && !(await page.$(sel)) && url() === '/', opened);
+}
+await page.click('[data-m=settings]');
+await page.keyboard.press('Escape');
+
+await filmed('title → Watch a Battle', () => page.click('[data-m=watch]'), inGame);
+await filmed('a watched battle → Back → title, without asking', () => page.goBack(), () => atTitle(300));
+await filmed('title → join a room', async () => {
+  await page.fill('.mp-code', 'ZZZZ');
+  await page.click('.mp-join');
+}, () => page.waitForSelector('.fe.room'));
+check('the room keeps the battle behind it', (await page.evaluate(() => document.querySelectorAll('#app canvas').length)) === 1);
+await filmed('a room → Back → title', () => page.goBack(), () => atTitle(300));
+// an open seat makes Start open a room for friends
+await page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .next');
+await page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .next');
+await filmed('title → open a room', begin, () => page.waitForSelector('.fe.room'));
+await filmed('a room → Leave → title', () => page.click('.fe.room [data-a=leave]'), () => atTitle(300));
+await page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .prev');
+await page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .prev');
+check('no page load through all of it, and still on the game', (await probe()).loads === loads0 && page.url().startsWith(base), url());
+
+// each link straight in: the boot loader, then that screen
+// the same browser profile: the replay is kept there
+const fresh = await context.newPage();
+fresh.on('pageerror', (e) => errors.push(e.message));
+const settled = () => fresh.waitForFunction(() => !document.querySelector('#boot, .curtain'), null, { timeout: 120000 });
+for (const [path, sel] of [
+  ['/?play=1&f=crown&e=horn&d=normal', '.hud'],
+  [replayUrl, '.rp-leave'],
+  ['/?room=ABCD&net=bc', '.fe.room'],
+  ['/#codex/units/crown/cavalry', '.codex .cx-card.on'],
+  ['/#about', '.about'],
+]) {
+  await fresh.goto('about:blank');
+  const t0 = Date.now();
+  // (not to load: the page loads once its first screen is built, by when the loader has gone)
+  await fresh.goto(base.replace(/\/$/, '') + path, { waitUntil: 'commit' });
+  const boot = await fresh.waitForSelector('#boot', { state: 'attached', timeout: 30000 }).catch(() => null);
+  await fresh.waitForSelector(sel, { timeout: 120000 });
+  await settled();
+  check(`a link to ${path} opens on that screen, the boot loader first`, !!boot && fresh.url().endsWith(path), `${boot ? '' : 'no boot loader · '}${fresh.url().endsWith(path) ? '' : `at ${fresh.url()} · `}${Date.now() - t0} ms`);
+}
+await fresh.close();
+
+console.log('Part 4: a two-against-two with computer seats');
 await page.evaluate(() =>
   localStorage.setItem(
     'crown.match',

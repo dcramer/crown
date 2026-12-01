@@ -162,10 +162,16 @@ const LEVEL: Partial<Record<SoundName, number>> = {
 /** Per-people call trims (dB), so every people's calls land at the same loudness. */
 const CALL_DB: Record<string, number> = { crown: -0.5, horn: -1, wild: 1, well: -1.5, rime: 1, coin: 3.5 };
 
+/** Seconds a bank takes to fade in when it starts, and out when its game is disposed. */
+const FADE_IN = 1.2,
+  FADE_OUT = 0.9;
+
 /** Procedural WebAudio effects, a battle-aware score, place ambience and the factions' wordless calls. */
 export class Sound {
   private ctx: BaseAudioContext | null = null;
   private master!: GainNode;
+  /** Fades the whole bank in when it starts and out when it is disposed: a screen change crossfades. */
+  private fader!: GainNode;
   /** Taps the final mix (used for level meters / diagnostics). */
   analyser: AnalyserNode | null = null;
   /** Everything heard in the world (effects and ambience), under the settings' effects level. */
@@ -227,7 +233,12 @@ export class Sound {
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 2048;
     clip.connect(this.analyser);
-    this.master = gain(limiter);
+    this.fader = gain(limiter);
+    if (!offline) {
+      this.fader.gain.setValueAtTime(0, ctx.currentTime);
+      this.fader.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
+    }
+    this.master = gain(this.fader);
     // the world's effects and ambience share a glue compressor that lets transients through
     const glue = ctx.createDynamicsCompressor();
     glue.threshold.value = -24;
@@ -274,13 +285,18 @@ export class Sound {
     this.offSettings = onSettings(() => this.applySettings());
   }
 
-  /** Done with this bank (its game is disposed): stop the score and close the audio context. */
+  /** Done with this bank (its game is disposed): stop the score, fade out what is still ringing, and close the audio context. */
   dispose() {
     clearInterval(this.ticker);
     this.offSettings();
     const ctx = this.ctx;
     this.ctx = null;
-    if (ctx instanceof AudioContext && ctx.state !== 'closed') void ctx.close();
+    if (!(ctx instanceof AudioContext) || ctx.state === 'closed') return;
+    const g = this.fader.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(g.value, ctx.currentTime);
+    g.linearRampToValueAtTime(0, ctx.currentTime + FADE_OUT);
+    setTimeout(() => void ctx.close(), FADE_OUT * 1000 + 50);
   }
 
   /** Schedule the score ahead and roll the ambience's critters (every ~120 ms). */
