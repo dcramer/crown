@@ -110,6 +110,10 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 
 Recorded before the mirror fix (d2dee9a); the balance-tools matrix reruns the Winterfold on exact land.
 
+**After the AI rebuild (44549b9)**, the AI-design session's 12-game check:
+- Thornwild–Rimebound 6–2 and Tuskborn–Thornwild 2–6, so the Thornwild lean below is gone.
+- The new issue is length: armies stalemate at the defended gates, and a third of the games reach the 60-minute cap. The AI-design session owns that (pushes don't break a gate), so the gates stay as they are.
+
 24 games per run, frozen builds. Wins for the first-named people first:
 
 | Pairing | Vale, same build | Winterfold, 7-tile gates | No freezing | 13-tile gates | 12-tile gates (shipped) | + spruce at the gates (shipped) |
