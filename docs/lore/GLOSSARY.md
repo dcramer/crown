@@ -103,7 +103,7 @@ people's own in their voice lines.
 | Term | Means |
 |---|---|
 | **Light**, **Mail**, **Plate**, **Fortified** | What a unit wears: cloth or nothing; the line's rings; heavy horse, champions and the big Unfired; every building and wall. Write "Mail armour", not "medium" or "heavy". |
-| **Blade**, **Pierce**, **Siege**, **Ley** | What a weapon does: swords, tusks and teeth; arrows and spears; boulders, cannon and the Maw's bite; aether loosed as a weapon. "Ley" stays capitalised here as a class name. Never "magic damage" or "normal". |
+| **Blade**, **Pierce**, **Siege**, **Ley** | What a weapon does: swords, tusks and teeth; arrows and spears; boulders, cannon and powder; aether loosed as a weapon. "Ley" stays capitalised here as a class name. Never "magic damage" or "normal". |
 
 ## 5. Gods and powers
 
