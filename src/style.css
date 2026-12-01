@@ -917,10 +917,11 @@ canvas.cur-build {
   color: var(--text);
 }
 .modal.end.won h1 {
-  color: #ffe58a;
+  color: var(--gold-hi);
 }
+/* tarnished, not coral: the end screen is part of the same grim world */
 .modal.end.lost h1 {
-  color: #ff8a70;
+  color: #b0584a;
 }
 /* text sits on dark wells inside the stone so it never fights the texture */
 .modal .cols {
@@ -1008,10 +1009,10 @@ canvas.cur-build {
   margin: 2px 0;
 }
 .b0 {
-  background: #4a7ae8;
+  background: #3e5f9e;
 }
 .b1 {
-  background: #d8483a;
+  background: #9e3e32;
 }
 .modal .row {
   display: flex;

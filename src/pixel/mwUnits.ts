@@ -391,8 +391,17 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
  */
 function teamOutline(p: Pix, team: number, dead = false): Pix {
   if (team === NEUTRAL) return p;
-  const tr = TEAM_RAMPS[team % TEAM_RAMPS.length];
-  const q = p.clone();
+  // a third of the way to grey: steel blue and oxblood (the raw ramp's royal blue made every man a sticker)
+  const steel = (c: number) => {
+    const r = c >> 16,
+      g = (c >> 8) & 255,
+      b = c & 255;
+    const l = 0.3 * r + 0.59 * g + 0.11 * b;
+    const k = (v: number) => Math.round(v + (l - v) * 0.33);
+    return (k(r) << 16) | (k(g) << 8) | k(b);
+  };
+  const tr = TEAM_RAMPS[team % TEAM_RAMPS.length].map(steel);
+  const q = dropIslands(p.clone());
   for (let y = 0; y < q.h; y++)
     for (let x = 0; x < q.w; x++) {
       const v = q.px[y * q.w + x];
@@ -404,6 +413,47 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
       // saturated line all round read as a sticker)
       if (edge) q.px[y * q.w + x] = 0x1000000 | (dead ? tr[0] : lit ? tr[2] : tr[1]);
     }
+  return q;
+}
+
+/**
+ * Remove specks cut off from the figure (8-connected blobs under 10px beside a bigger body): the 3/4
+ * shrink can drop a tool's handle and leave its head floating, which flickers as a stray dot in motion.
+ */
+function dropIslands(q: Pix): Pix {
+  const W = q.w,
+    H = q.h;
+  const lab = new Int32Array(W * H).fill(-1);
+  const sizes: number[] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < W * H; i++) {
+    if (!q.px[i] || lab[i] >= 0) continue;
+    const id = sizes.length;
+    let n = 0;
+    lab[i] = id;
+    stack.push(i);
+    while (stack.length) {
+      const j = stack.pop()!;
+      n++;
+      const x = j % W,
+        y = (j / W) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const k = ny * W + nx;
+          if (q.px[k] && lab[k] < 0) {
+            lab[k] = id;
+            stack.push(k);
+          }
+        }
+    }
+    sizes.push(n);
+  }
+  if (sizes.length < 2) return q;
+  const big = Math.max(...sizes);
+  for (let i = 0; i < W * H; i++) if (lab[i] >= 0 && sizes[lab[i]] < 10 && sizes[lab[i]] < big) q.px[i] = 0;
   return q;
 }
 

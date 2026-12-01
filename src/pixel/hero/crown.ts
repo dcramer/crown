@@ -1359,10 +1359,8 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   castle: hero(4, 24, castle),
   barracks: hero(3, 14, barracks),
   mill: hero(3, 14, mill),
-  smith: hero(3, 20, smith, [
-    { x: 37, y: -20, kind: 'smoke' },
-    { x: 14, y: 26, kind: 'fire' },
-  ]),
+  // (no flame emitter: the forge is drawn glowing, and a live flame on the house read as "it's burning")
+  smith: hero(3, 20, smith, [{ x: 37, y: -20, kind: 'smoke' }]),
   stables: hero(3, 12, stables),
   arcane: hero(3, 24, arcane, [
     { x: 34, y: -20, kind: 'magic' },

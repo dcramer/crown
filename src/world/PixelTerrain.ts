@@ -10,7 +10,7 @@ import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2, vnoise } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
 import { boulderStamps, bushStamps, stumpStamps } from '../pixel/props';
-import { GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
+import { CANOPY, GROUND, HIGH, WATER, terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW, crownStamps, treeStamps } from '../pixel/trees';
 import { cragStamps } from '../pixel/crags';
 
@@ -209,6 +209,7 @@ export class PixelTerrain {
         }
     }
     this.buildSoft();
+    this.underpaint();
     // paint in 8×8-tile chunks: those near the focus now, the rest a few per frame
     {
       const CH = 8;
@@ -935,10 +936,11 @@ export class PixelTerrain {
       const T = HIGH.timber;
       if (lp < 2) return { c: lp < 1 ? T[0] : T[3], solid: true }; // rail and its lit top
       if (lp < 3) return { c: HIGH.timberSeam, solid: true }; // rail shadow on the deck
-      const plank = Math.floor(ap / 3);
-      // the deck a step lighter than the rails, so it stands off the dark water
+      const plank = Math.floor(ap / 4);
+      // the deck a step lighter than the rails, so it stands off the dark water; seams in dark timber,
+      // one per 4px plank (near-black seams every 3px read as an iron grate)
       let c = plank & 1 ? T[3] : T[2];
-      if (((Math.floor(ap) % 3) + 3) % 3 === 0) c = HIGH.timberSeam;
+      if (((Math.floor(ap) % 4) + 4) % 4 === 0) c = T[1];
       else if (hash2(plank, Math.floor(lp / 5), 61) < 0.12) c = T[3];
       // posts where the rails meet the piers
       if (lp < 4 && ((Math.floor(ap) % 18) + 18) % 18 < 2) c = T[0];
@@ -1032,6 +1034,44 @@ export class PixelTerrain {
   }
 
   clear(_tx: number, _tz: number, _size: number) {}
+
+  /**
+   * A flat colour per tile under everything, before any chunk is painted: a chunk still queued for
+   * background painting showed as a blue-black void with a ruled edge when the 1× view reached it.
+   */
+  private underpaint() {
+    const m = this.map;
+    const d32 = new Uint32Array(this.data.buffer);
+    // RGBA bytes on a little-endian Uint32: 0xAABBGGRR
+    const abgr = (c: number) => (0xff000000 | ((c & 0xff) << 16) | (c & 0xff00) | ((c >> 16) & 0xff)) >>> 0;
+    for (let tz = 0; tz < N; tz++)
+      for (let tx = 0; tx < N; tx++) {
+        const i = tz * N + tx,
+          g = m.ground[i];
+        const c = m.trees[i]
+          ? CANOPY.broadleaf[1]
+          : g === Ground.Water
+            ? WATER.depth[2]
+            : g === Ground.Shallow || g === Ground.Ford
+              ? WATER.depth[0]
+              : g === Ground.Rock
+                ? HIGH.mountain[2]
+                : g === Ground.Cliff
+                  ? HIGH.cliff[1]
+                  : g === Ground.Dirt
+                    ? GROUND.dirt[2]
+                    : g === Ground.Marsh
+                      ? HIGH.marsh[0]
+                      : g === Ground.Bridge
+                        ? HIGH.timber[2]
+                        : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
+        const v = abgr(c);
+        for (let y = 0; y < TPX; y++) {
+          const o = (tz * TPX + y) * SIZE + tx * TPX;
+          d32.fill(v, o, o + TPX);
+        }
+      }
+  }
 
   /** Paint queued chunks for up to `budgetMs`. Returns true while work remains. */
   paintSome(budgetMs: number) {

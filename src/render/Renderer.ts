@@ -181,7 +181,8 @@ export class GameRenderer {
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
           float lit = texture2D(uLight, world / ${WORLD.toFixed(1)}).r;
-          lit = clamp(floor(lit * 3.0 + bayer(gl_FragCoord.xy / uPx)) / 3.0, 0.0, 1.0);
+          // (six steps, so the dither between them is fine: three left a visible screen-door of warm and cold dots)
+          lit = clamp(floor(lit * 6.0 + bayer(gl_FragCoord.xy / uPx)) / 6.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           vec3 lamp = mix(vec3(lum), c, 0.5) * vec3(1.3, 0.96, 0.62);
           vec3 nightC = mix(moon, lamp, lit * 0.9);

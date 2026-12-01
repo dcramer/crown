@@ -163,7 +163,8 @@ export function fogOverlay(fog: FogOfWar) {
         if (f < 0.18 + (b - 0.5) * 0.26) a = 1.0;
         else if (f < 0.62 + (b - 0.5) * 0.24) a = 0.5;
         if (a == 0.0) discard;
-        gl_FragColor = vec4(0.0, 0.0, 0.02, a);
+        // the unknown is the direction's warm brown-black, never pure black
+        gl_FragColor = vec4(0.06, 0.048, 0.04, a);
       }`,
   });
   const g = new THREE.PlaneGeometry(WORLD + 40, WORLD + 40);

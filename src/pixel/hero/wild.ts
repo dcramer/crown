@@ -270,9 +270,11 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
       for (let k = -1; k <= 1; k++) q.line(x0 + k, y0, x1 + k, y1, k < 0 ? B[3] : k > 0 ? B[1] : B[2]);
     }
   });
-  canopy(p, cx, crY - 2, S / 2 - 3 + grand, 13 + grand * 3, 21 + grand, LOW);
-  canopy(p, cx - (S / 2 - 9), crY + 18, 9 + grand, 8, 31, LOW);
-  canopy(p, cx + (S / 2 - 9), crY + 17, 9 + grand, 8, 33, LOW);
+  // (its own lighter leaf: through the screen grade the low-growth green went near-black, a flat umbrella)
+  const OAK = [0x34442a, 0x4a5e36, 0x627646, 0x7a8e56, 0x94a468];
+  canopy(p, cx, crY - 3, S / 2 - 7 + grand, 16 + grand * 3, 21 + grand, OAK);
+  canopy(p, cx - (S / 2 - 9), crY + 18, 9 + grand, 8, 31, OAK);
+  canopy(p, cx + (S / 2 - 9), crY + 17, 9 + grand, 8, 33, OAK);
   // a bower or two at its feet
   bower(p, 2, gy + 3, 14, 8, 41 + grand);
   bower(p, S - 16, gy + 4, 14, 7, 43 + grand);
@@ -805,9 +807,10 @@ export function halfGrown(full: Pix): Pix {
 }
 
 export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: hero(4, 40, (p, F, S) => heartOak(p, F, S, 0), [{ x: 32, y: 50, kind: 'smoke' }]),
-  keep: hero(4, 48, (p, F, S) => heartOak(p, F, S, 1), [{ x: 32, y: 58, kind: 'smoke' }]),
-  castle: hero(4, 56, (p, F, S) => heartOak(p, F, S, 2), [{ x: 32, y: 66, kind: 'smoke' }, { x: 18, y: 30, kind: 'magic' }]),
+  // (no smoke: a living tree doesn't smoke, and the puffs read as stray white blobs on the trunk)
+  hall: hero(4, 40, (p, F, S) => heartOak(p, F, S, 0)),
+  keep: hero(4, 48, (p, F, S) => heartOak(p, F, S, 1)),
+  castle: hero(4, 56, (p, F, S) => heartOak(p, F, S, 2), [{ x: 18, y: 30, kind: 'magic' }]),
   farm: hero(2, 12, berryBower),
   barracks: hero(3, 26, lodge, [{ x: 24, y: 23, kind: 'smoke' }]),
   mill: hero(3, 18, bowyer),
