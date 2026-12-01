@@ -12,6 +12,7 @@ import { RimePlan } from './RimeAI';
 import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
+import { DAY, dayPos } from '../core/Weather';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -744,6 +745,8 @@ export class AI {
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
     // the Thornwild time their waves to dusk and dawn
     if (this.wild && !this.starved) need = Math.ceil(need * this.wild.waveNeed());
+    // asymmetry (docs/factions): the Tuskborn wait for the dark, the Lionguard hold at night
+    else if (!this.starved) need = Math.ceil(need * clockNeed(this.game, p.faction));
     // the Wellwrought go few and heavy, soonest when the ley storm breaks
     if (this.well && !this.starved) need = Math.ceil(need * this.well.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
@@ -855,3 +858,13 @@ export class AI {
   }
 }
 
+/** asymmetry (docs/factions): a wave's size by the clock. The Tuskborn strike in the dark and wait for it when it's close; the Lionguard push by day. */
+function clockNeed(g: Game, f: string) {
+  const ph = g.phase;
+  if (f === 'horn') {
+    if (ph === 'night') return 0.75;
+    return ph === 'dusk' || (ph === 'day' && DAY.day - dayPos(g.time) < 60) ? 1.6 : 1;
+  }
+  if (f === 'crown') return ph === 'night' ? 1.4 : 1;
+  return 1;
+}

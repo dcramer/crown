@@ -209,7 +209,8 @@ const axe: [Part, Part, Part] = [
 /** A halberd: spike and axe blade high on a long shaft, held upright at rest; raised, then chopped down. */
 const halberd: [Part, Part, Part] = [
   P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
-  P(3, 5, '.......ww', '......www', '.....wwdw', '....d.ww.', '...d.....', '..d......', '.d.......', 'd........'),
+  // the windup: heaved up and back over the shoulder at full length (a short diagonal read as a sword)
+  P(11, 10, 'ww..........', 'www.........', 'wwdw........', '.ww.d.......', '.....d......', '......d.....', '.......d....', '........d...', '.........d..', '..........d.', '...........d'),
   // the strike: a full-length chop forward and down at 45° (a level thrust hid half its shaft behind
   // the body and read as a 6px stub)
   P(3, 3, 'd..........', '.d.........', '..d........', '...d.......', '....d......', '.....d.....', '......d.ww.', '.......dwww', '........ww.', '.........w.'),
@@ -403,9 +404,10 @@ export const SAPPER: FigureSpec = {
   // a powder keg held at the hip, lit fuse
   weapon: [
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'vvvvvvv', 'wwwwwww', 'vvvvvvv', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'vvvvvvv..', 'wvwvwvwff', 'vvvvvvv..', '.vvvvv...'),
+    // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
+    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvv...', 'tvtvtvt..', 'vvvvvvvff', 'tvtvtvt..', '.vvvvv...'),
   ],
   // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
   // (the keg at his hip hid his chest and read as a beard)
@@ -482,7 +484,8 @@ export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
   // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
-  mats: { o: R.orc, h: R.hide, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: R.gold, f: FIRE, v: ASH },
+  // (a team-dyed hood over dull brass goggles: bright gold goggles under a hide cap read as a gold dome)
+  mats: { o: R.orc, h: R.team, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: [0x4e4028, 0x6a5834, 0x867044, 0xa08a56], f: FIRE, v: ASH },
   head: {
     down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
     up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
