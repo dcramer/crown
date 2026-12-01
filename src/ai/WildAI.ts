@@ -12,6 +12,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { grovesAt, treesNear } from '../core/Wild';
+import { dhypot } from '../core/dmath';
 
 type Pt = { x: number; z: number };
 
@@ -30,7 +31,7 @@ export class WildPlan {
     this.rallyT = this.game.time;
     const dx = enemy.x - hall.cx,
       dz = enemy.z - hall.cz;
-    const d = Math.hypot(dx, dz) || 1;
+    const d = dhypot(dx, dz) || 1;
     this.rallyAt = this.woodNear(hall.cx + (dx / d) * 22, hall.cz + (dz / d) * 22, 14, hall);
     return this.rallyAt;
   }
@@ -52,7 +53,7 @@ export class WildPlan {
         if (!m.landReachable(toTile(fx), toTile(fz), tx, tz, 1)) continue;
         // deep woods hide a crowd; nearer the aim point is better
         const deep = treesNear(this.game, tx - 1, tz - 1, 3, 1);
-        const s = deep * 2 - Math.hypot(dx, dz) * 0.8;
+        const s = deep * 2 - dhypot(dx, dz) * 0.8;
         if (s > bs) {
           bs = s;
           best = { x: tc(tx), z: tc(tz) };
@@ -65,7 +66,7 @@ export class WildPlan {
   stagePoint(dest: Pt, from: Pt): Pt | null {
     const dx = from.x - dest.x,
       dz = from.z - dest.z;
-    const d = Math.hypot(dx, dz);
+    const d = dhypot(dx, dz);
     if (d < 70) return null;
     return this.woodNear(dest.x + (dx / d) * 40, dest.z + (dz / d) * 40, 12, from);
   }
@@ -123,7 +124,7 @@ export class WildPlan {
       } else if (u.key === 'caster' || (u.key === 'cavalry' && u.maxMana)) {
         if (u.key === 'caster' && p.researched.has('spell3') && u.mana >= g.manaCost(110)) {
           // mend a hurt knot of our own
-          const hurt = p.units.find((a) => !a.dead && !a.hidden && a.domain === 'land' && a.hp < a.maxHp * 0.6 && Math.hypot(a.pos.x - u.pos.x, a.pos.z - u.pos.z) < 12 && this.allies(a.pos, 2.4 * TILE) >= 3);
+          const hurt = p.units.find((a) => !a.dead && !a.hidden && a.domain === 'land' && a.hp < a.maxHp * 0.6 && dhypot(a.pos.x - u.pos.x, a.pos.z - u.pos.z) < 12 && this.allies(a.pos, 2.4 * TILE) >= 3);
           if (hurt) {
             u.command({ type: 'cast', spell: 'wildgrowth', x: hurt.pos.x, z: hurt.pos.z });
             continue;
@@ -146,19 +147,19 @@ export class WildPlan {
       cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;
     const dx = hall.cx - cx,
       dz = hall.cz - cz,
-      d = Math.hypot(dx, dz) || 1;
+      d = dhypot(dx, dz) || 1;
     if (d < 12) return false;
     const x = cx + (dx / d) * 7,
       z = cz + (dz / d) * 7;
-    if (Math.hypot(x - u.pos.x, z - u.pos.z) > 9 * TILE || toTile(x) < 1 || toTile(z) < 1 || toTile(x) >= N - 1 || toTile(z) >= N - 1) return false;
+    if (dhypot(x - u.pos.x, z - u.pos.z) > 9 * TILE || toTile(x) < 1 || toTile(z) < 1 || toTile(x) >= N - 1 || toTile(z) >= N - 1) return false;
     u.command({ type: 'cast', spell: 'thicket', x, z });
     return true;
   }
 
   private allies(at: Pt, r: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.player.team && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
   private foes(at: Pt, r: number, team: number) {
-    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    return this.game.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== team && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
 }

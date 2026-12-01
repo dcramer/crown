@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { type Faction, type Team, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './model';
+import { dhypot } from '../core/dmath';
 
 let nextId = 1;
 /** Ids are part of the lockstep state (commands name entities by id): every game numbers from 1. */
@@ -107,7 +108,7 @@ export abstract class Entity {
   }
 
   distTo(x: number, z: number): number {
-    return Math.max(0, Math.hypot(x - this.pos.x, z - this.pos.z) - this.radius);
+    return Math.max(0, dhypot(x - this.pos.x, z - this.pos.z) - this.radius);
   }
 
   /** Where shots land. `r` is the randomness: the sim passes `srand`, effects leave the default. */

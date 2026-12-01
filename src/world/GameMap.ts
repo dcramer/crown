@@ -2,6 +2,7 @@ import { createNoise2D } from 'simplex-noise';
 import { mulberry32, smoothstep, clamp } from '../core/util';
 import { generateVale } from './mapgen';
 import { generateRealm } from './realm';
+import { dhypot } from '../core/dmath';
 
 export const N = 256;
 export const TILE = 2;
@@ -237,7 +238,7 @@ export class GameMap {
           for (let dx = -1; dx <= 2; dx++) {
             const tx = clamp(Math.floor(fx) + dx, 0, N - 1),
               tz = clamp(Math.floor(fz) + dz, 0, N - 1);
-            const d = Math.hypot(tx - fx, tz - fz);
+            const d = dhypot(tx - fx, tz - fz);
             const k = Math.max(0, 1.6 - d);
             s += th[tz * N + tx] * k;
             w += k;
