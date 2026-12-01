@@ -139,6 +139,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     if (weapon && swing !== 1) d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
+    // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
+    // one pose)
+    if (!mounted) d.put(arm, handB.x, handB.y, m, 3, true);
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
