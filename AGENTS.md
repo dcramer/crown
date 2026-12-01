@@ -18,9 +18,8 @@ Useful URLs on any server:
 
 | URL | What |
 |---|---|
-| `/` | Title screen (a live AI-vs-AI battle behind it) |
+| `/` | Home: the match setup (seats, map, Start; an open seat opens an online room), a live battle behind it |
 | `/?play=1&f=crown&e=horn&d=normal` | A skirmish (`f`/`e` = `crown`, `horn`, `wild`; `d` = `easy`, `normal`, `hard`; `&spectate=1` to watch two AIs) |
-| `/?play=1&f=crown&e=horn&d=easy&tutorial=1` | The guided first game (`src/ui/Tutorial.ts`) |
 | `/?sim=10&d=normal&max=60` | Balance sim: N AI-vs-AI games, no rendering, results on `window.simResults` (`vs=` pits two difficulties; `seed0=` fixes seeds; `tools/balance.mjs` runs many in parallel) |
 | `/?determinism=5&seed=12345` | Determinism check (run it with `tools/determinism.mjs`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
@@ -51,12 +50,13 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - startup under about 3 s to the first frame, with background terrain painting finished within a minute.
   - Measure before and after anything on a hot path, and say so in the commit.
 - **Hot paths** are `Unit.update` and `move`, `Combat`, `Spatial`, the fog update, `FlowField`, `PixelTerrain.repaint` and the AI think. They allocate nothing per frame, never scan every entity for every entity (use `game.spatial.query`), and cache what doesn't change.
-- **Screens and dialogs.** The page never reloads between screens: `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD, tutorial and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
+- **Screens and dialogs.** The page never reloads between screens: `show()` in `src/main.ts` swaps the title, a room and a battle in place, and the HUD and lobby leave through `shell.toTitle()` / `shell.again()` (`src/shell.ts`), never `location.*`. Every mount returns an unmount. A battle's listeners pass `{ signal: game.life.signal }` and `game.dispose()` aborts them, stops the frame loop and closes the audio, so a disposed game leaves nothing running. Every modal goes through `pushLayer` (`src/ui/layer.ts`): it owns Esc and stops every other key reaching the game, and a game's key handlers return early while `layersOpen()`.
 - **Comments say why, not what.** Keep them short. A function that needs a paragraph to explain probably needs splitting.
 - **Before every push**, run:
   - `npm run typecheck`;
   - `npm run smoke` if you touched loading, menus or the build;
   - `tools/shell-test.mjs` (against a dev server, `--gpu` for real frame rates) if you touched screens, dialogs or what a game sets up and tears down;
+  - `tools/tips-test.mjs` if you touched the tips;
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
   - before/after captures (`tools/audit/`) if you touched visuals.
@@ -66,7 +66,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
 
 Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game must be a pure function of its seed and the players' commands.
 
-- **Player actions go through commands.** Input, the HUD, the war table, the tutorial and test bots build a `Command` (`src/core/Commands.ts`) and call `game.issue(...)`. UI code never calls a unit's or building's mutating methods directly. A new player action needs a new command type.
+- **Player actions go through commands.** Input, the HUD, the war table and test bots build a `Command` (`src/core/Commands.ts`) and call `game.issue(...)`. UI code never calls a unit's or building's mutating methods directly. A new player action needs a new command type.
 - **Simulation math uses `src/core/dmath.ts` (`dsin`, `dcos`, `datan2`, `dhypot`, `dexp`, `dpow`), never `Math.sin/cos/atan2/hypot/exp/pow` or `**`:** browser engines approximate those differently, and a Chrome player and a Firefox player must agree to the bit. `npm run determinism:ban` checks the sim files; view code inside one may opt out with `// determinism: view (why)`.
 - **Simulation randomness uses `srand()` from `src/core/rng.ts`, never `Math.random()`.** Purely visual randomness (sparks, debris, voice picks) keeps `Math.random()` / `rand()` from `util.ts`. Never draw from the sim stream in code that runs only when something is on screen: the two players see different things.
 - **No wall-clock time in game logic.** Use `game.time` and the fixed `simulate` step. `performance.now()` is for rendering, audio and UI only.
@@ -90,10 +90,10 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/world/` | `maps.ts` (the maps and the players each holds), `mapgen.ts` (the 256×256 Sundered Vale, two sides, with seeded layouts), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
-| `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tutorial` |
+| `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup) |
 | `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
 | `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
-| `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `online-test.mjs` (a networked match between headless browsers), `tutorial-test.mjs`, `audit/` (visual capture tools) |
+| `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `online-test.mjs` (a networked match between headless browsers), `tips-test.mjs`, `audit/` (visual capture tools) |
 
 ## Design, art and words
 

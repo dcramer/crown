@@ -81,7 +81,7 @@ A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each playe
 ## Maps, player counts and layouts
 
 - **Which map.** `src/world/maps.ts` lists the maps and the players each holds: the Sundered Vale (2) and the Crowned Ring (3–8). `mapFor(players)` picks one, and `GameMap` generates through it. A new map is a generator `(map, seed, sides, layout)` plus an entry in `MAPS`. The lobby names the map for its current seat count.
-- **Layouts.** The land keeps its tuned seed (`TERRAIN_SEED`). Where the expansions lie (veins and their richness, villages, ley stones, lairs) comes from `GameOptions.layout`, which defaults to the match seed, so every battle draws its own. Layout 0 is the classic hand-placed map, which the tutorial keeps.
+- **Layouts.** The land keeps its tuned seed (`TERRAIN_SEED`). Where the expansions lie (veins and their richness, villages, ley stones, lairs) comes from `GameOptions.layout`, which defaults to the match seed, so every battle draws its own. Layout 0 is the classic hand-placed map.
   - On the Vale, each start always keeps its home vein and ley stone. A drawn layout then picks:
     - a natural vein, two lane veins, and three lairs, one of them guarding a rich vein;
     - four villages and two contested ley stones;
