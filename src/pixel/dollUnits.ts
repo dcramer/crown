@@ -738,9 +738,11 @@ export const HERALD: FigureSpec = {
   mats: { p: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.cloth, s: R.skin, n: R.bone, i: R.iron, d: R.wood },
   head: {
     // a team band round the cap, seen from every side (the breast patch hid behind his arm in profile)
-    down: P(4, 5, '..pppp..', '.pppppp.', 'pttttttp', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '..pppp..', '.pppppp.', 'pttttttp', '.ssssss.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '..pppp...', '.pppppp..', 'ptttttttp', '..ssssss.', '..ssssks.', '...ssss..'),
+    // (the band on the crown of the cap, a brim row of leather under it: at the brim, right over the eyes,
+    // it read as a blindfold)
+    down: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..pppp..', '.tttttt.', 'pppppppp', '.ssssss.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..pppp...', '.tttttt..', 'ppppppppp', '..ssssss.', '..ssssks.', '...ssss..'),
   },
   // the satchel strap across the smock, a team patch sewn on the breast
   torso: {
