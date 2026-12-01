@@ -5,6 +5,7 @@
  * walling off an advance with thickets.
  */
 import { Game } from '../core/Game';
+import { DAY, dayPos } from '../core/Weather';
 import type { Player } from '../core/Player';
 import { isSeat, GROVE, buildingDef, type BuildingKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -74,8 +75,8 @@ export class WildPlan {
    * and one that is nearly ready at twilight goes anyway. Returns a multiplier on the wave's size.
    */
   waveNeed(): number {
-    const D = Game.DAY;
-    const p = this.game.time % (D.day + D.dusk + D.night + D.dawn);
+    const D = DAY;
+    const p = dayPos(this.game.time);
     const ph = this.game.phase;
     if (ph === 'dusk' || ph === 'dawn') return 0.75;
     const until = ph === 'day' ? D.day - p : D.day + D.dusk + D.night - p;
@@ -91,7 +92,7 @@ export class WildPlan {
     if (!spend(def.cost)) return;
     const have = p.buildings.filter((b) => !b.dead && b.key === 'grove').length;
     const works = p.buildings.filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell')).length;
-    if (have >= Math.min(14, 2 + works * 2)) return;
+    if (have >= Math.min(8, 2 + works)) return;
     const foe = g.players[1 - p.team];
     const sites = g.entities
       .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === 2)))

@@ -29,8 +29,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit -p .
 
+      # vite alone: the step above already typechecked (npm run build typechecks too, for Vercel)
       - name: Build
-        run: npm run build
+        run: npx vite build
 
       - name: Cache Playwright Chromium
         uses: actions/cache@v6
