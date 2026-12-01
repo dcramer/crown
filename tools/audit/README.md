@@ -34,6 +34,7 @@ It drives the game with playwright-core and headless Chromium (path from `$CHROM
 | `battle-1..3` | Two armies meeting, three moments of the melee (effects) |
 | `end-victory`, `end-defeat` | The end screens |
 | `spectate-2x`, `spectate-1x` | The AI's own base after 7 minutes, at 2× and 1× |
+| `spectate-select` | A hall with a training queue selected while spectating (panels must stay solid) |
 
 In the page, `window.audit` has helpers: `openArea(w, h)` (most open tile rectangle near the
 local hall), `lineup()`, `clear()`.

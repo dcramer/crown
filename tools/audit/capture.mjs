@@ -340,6 +340,20 @@ if (want('spectate')) {
   const p = await page('/?play=1&f=crown&e=horn&d=normal&spectate=1');
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 60000 });
   await p.evaluate(() => game.simulate(420));
+  // a selection while spectating: the panels must stay solid (an opacity fade once washed them out)
+  if (want('spectate-select')) {
+    await p.evaluate(() => {
+      const hall = game.players[0].buildings.find((b) => ['hall', 'keep', 'castle'].includes(b.key)) ?? game.players[0].buildings[0];
+      hall.enqueue('unit', 'worker');
+      game.simulate(2);
+      game.hud.input.setSelection([hall]);
+      game.rig.jumpTo(hall.cx, hall.cz - 6);
+      game.rig.r.setScale(2);
+    });
+    await p.waitForTimeout(600);
+    await shot(p, 'spectate-select');
+    await p.evaluate(() => game.hud.input.setSelection([]));
+  }
   for (const s of [2, 1]) {
     await p.evaluate((s) => {
       const me = game.players[0];
