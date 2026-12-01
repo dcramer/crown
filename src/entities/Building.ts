@@ -508,7 +508,8 @@ export class Building extends Entity {
     const turret = this.model.muzzle;
     if (turret.name === 'turret') turret.rotation.y = this.turretYaw;
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
-    this.cooldown = w.cooldown;
+    // a ley storm throws a tower's aim off
+    this.cooldown = w.cooldown * (this.game.storm === 'raging' ? 1.6 : 1);
     tmp.set(this.cx, this.baseY + this.model.height * 0.85, this.cz);
     g.combat.launch(this, t, w.projectile, tmp, () => rollDamage(w.basic, w.piercing, g.armorOf(t)), w.splash ?? 0);
   }

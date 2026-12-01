@@ -304,9 +304,9 @@ export class HUD {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),
-          desc: `${SPELL_DESC[sk]} (${sp.mana} mana)`,
-          enabled: learned && caster.mana >= sp.mana,
-          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < sp.mana ? 'Not enough mana' : undefined,
+          desc: `${SPELL_DESC[sk]} (${g.manaCost(sp.mana)} mana)`,
+          enabled: learned && caster.mana >= g.manaCost(sp.mana),
+          reason: !learned ? `Research ${SPELL_NAMES[sk]} at the ${BUILDING_NAMES[f][sk === 'heal' || sk === 'runes' ? 'chapel' : 'arcane']}` : caster.mana < g.manaCost(sp.mana) ? 'Not enough mana' : undefined,
           run: () => this.input.setMode({ kind: 'cast', spell: sk as SpellKey }),
         };
       });
@@ -935,7 +935,7 @@ export class HUD {
       [this.res.gold, `${Math.floor(p.gold).toLocaleString()} +${Math.round(p.income.gold)}`],
       [this.res.oil, `${Math.floor(p.oil).toLocaleString()} +${Math.round(p.income.oil)}`],
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
-      [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}`],
+      [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}${this.game.storm === 'raging' ? ' Storm' : ''}`],
     ];
     for (const [el, v] of vals)
       if (el.dataset.v !== v) {

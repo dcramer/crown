@@ -97,10 +97,11 @@ export class GameRenderer {
         uMid: { value: GRIM.mid },
         uVig: { value: GRIM.vignette },
         uNight: { value: 0 },
+        uStorm: { value: 0 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm;
         vec3 rgb2hsv(vec3 c){
           vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
           vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -158,6 +159,9 @@ export class GameRenderer {
           vec3 nightC = c * vec3(0.38, 0.46, 0.7);
           nightC = mix(nightC, c * vec3(1.0, 0.92, 0.85), clamp(glow * 0.9 + team * 0.35, 0.0, 1.0));
           c = mix(c, nightC, uNight);
+          // a ley storm: a bruised violet cast, and the flash of its lightning
+          c = mix(c, c * vec3(0.82, 0.72, 1.08), min(uStorm, 1.0) * 0.7);
+          c += vec3(0.55, 0.45, 0.85) * max(uStorm - 1.0, 0.0);
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));
@@ -217,6 +221,10 @@ export class GameRenderer {
   /** 0 day … 1 deep night (the grade darkens and cools the world). */
   setNight(v: number) {
     (this.blitMat.uniforms.uNight as { value: number }).value = v;
+  }
+  /** 0 calm, 1 storm cast, above 1 a lightning flash. */
+  setStorm(v: number) {
+    (this.blitMat.uniforms.uStorm as { value: number }).value = v;
   }
 
   render(_dt: number) {

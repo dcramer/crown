@@ -136,6 +136,20 @@ export class Game {
     for (const o of m.oil) this.spawnBuilding('oilpatch', 2, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', 2, 'crown', v.tx, v.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', 2, 'crown', l.tx, l.tz, true);
+    // packs guard what is worth taking far from either start: contested villages, distant ley stones,
+    // rich far veins (the map is mirrored, so both sides face the same guards)
+    const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => Math.hypot(s.tx + 2 - tx, s.tz + 2 - tz)));
+    const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
+      kinds.forEach((k, i) => {
+        const a = (i / kinds.length) * Math.PI * 2 + 0.4;
+        this.spawnUnit(k, 2, 'horn', cx + Math.cos(a) * 4, cz + Math.sin(a) * 4);
+      });
+    for (const v of m.villages) {
+      const d = far(v.tx + 1.5, v.tz + 1.5);
+      if (d > 70) pack(tc(v.tx) + 2, tc(v.tz) + 2, d > 110 ? ['troll', 'warg', 'warg'] : ['warg', 'warg']);
+    }
+    for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
+    for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
       const lair = this.spawnBuilding('lair', 2, 'horn', l.tx, l.tz, true);
@@ -200,6 +214,56 @@ export class Game {
     if (p < D.day + D.dusk + D.night) return 0;
     return (p - D.day - D.dusk - D.night) / D.dawn;
   }
+  // ---------------------------------------------------------------------------
+  // Ley storms: every 6-8 minutes, announced a minute ahead, a storm rages for a minute. Wells pay
+  // double, spells cost half, towers' aim wavers; violet lightning walks the land.
+
+  storm: 'calm' | 'gathering' | 'raging' = 'calm';
+  private stormT = 420 + Math.random() * 120;
+  private stormVis = 0;
+  private flash = 0;
+  private boltT = 0;
+  manaCost(base: number) {
+    return this.storm === 'raging' ? Math.ceil(base / 2) : base;
+  }
+  private tickStorm(dt: number) {
+    this.stormT -= dt;
+    if (this.stormT > 0) return;
+    if (this.storm === 'calm') {
+      this.storm = 'gathering';
+      this.stormT = 60;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'A ley storm gathers: in a minute wells pay double and spells cost half', 'info');
+    } else if (this.storm === 'gathering') {
+      this.storm = 'raging';
+      this.stormT = 60;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The ley storm breaks', 'warn');
+      this.sound.play('thunder');
+    } else {
+      this.storm = 'calm';
+      this.stormT = 360 + Math.random() * 120;
+      for (const t of [0, 1] as Team[]) this.notify(t, 'The storm passes', 'info');
+    }
+  }
+  /** Visuals only: the cast eases in and out, lightning strikes near the camera. */
+  private stormFrame(dt: number) {
+    const want = this.storm === 'raging' ? 1 : this.storm === 'gathering' ? 0.35 : 0;
+    this.stormVis += (want - this.stormVis) * Math.min(1, dt * 0.8);
+    this.flash = Math.max(0, this.flash - dt * 4);
+    if (this.storm === 'raging' && this.state === 'playing') {
+      this.boltT -= dt;
+      if (this.boltT <= 0) {
+        this.boltT = 1.5 + Math.random() * 3.5;
+        this.flash = 1;
+        const f = this.rig.focus;
+        const p = new THREE.Vector3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
+        this.fx.magicBurst(p.clone().setY(1.2), [1.2, 0.9, 2.2], 18);
+        this.fx.scorch(p, 1.2);
+        this.sound.play('thunder');
+      }
+    }
+    this.renderer.setStorm(this.stormVis + this.flash * 0.8);
+  }
+
   /** Where in the day we are, for the clock. */
   get phase(): 'day' | 'dusk' | 'night' | 'dawn' {
     const D = Game.DAY;
@@ -243,14 +307,15 @@ export class Game {
         const y = b.def.yields;
         if (y) {
           g += y.gold ?? 0;
-          a += y.oil ?? 0;
+          // a raging ley storm floods the wells
+          a += (y.oil ?? 0) * (this.storm === 'raging' ? 2 : 1);
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
           g += (cy.gold ?? 0) * n;
-          a += (cy.oil ?? 0) * n;
+          a += (cy.oil ?? 0) * n * (this.storm === 'raging' ? 2 : 1);
         }
       }
       g *= p.harvestBonus;
@@ -386,12 +451,18 @@ export class Game {
         this.villageState.set(v, st);
       }
       const near = [0, 0];
-      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.team === 2 || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
-        if (v.distTo(e.pos.x, e.pos.z) > R) continue;
+      let guarded = false;
+      for (const e of this.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
+        // a village's monster guards must fall before anyone can claim it
+        if (e.def.monster) {
+          if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;
+          continue;
+        }
+        if (e.team === 2 || v.distTo(e.pos.x, e.pos.z) > R) continue;
         near[e.team]++;
       }
-      const holder = near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
+      const holder = guarded ? -1 : near[0] && !near[1] ? 0 : near[1] && !near[0] ? 1 : -1;
       if (holder >= 0 && holder !== v.team) {
         if (st.who !== holder) {
           st.who = holder;
@@ -983,6 +1054,7 @@ export class Game {
 
   private frame(dt: number) {
     this.renderer.setNight(1 - this.light);
+    this.stormFrame(dt);
     this.fx.update(this.state === 'paused' ? 0 : dt * this.speed);
     this.terrain.update(performance.now() / 1000);
     // crowds and the 1× view get compact selection marks instead of bracket boxes
@@ -1032,6 +1104,7 @@ export class Game {
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);
     this.tickDay();
+    this.tickStorm(dt);
     this.fogT -= dt;
     if (this.fogT <= 0) {
       this.fogT = 0.12;
