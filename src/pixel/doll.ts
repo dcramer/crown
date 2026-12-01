@@ -25,7 +25,9 @@ export const R = {
   hide: [0x32281e, 0x4a3c2e, 0x645242, 0x806c58],
   // the art pack's red: the placeholder the team swap keys on (never change these values)
   team: [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a],
-  wood: [0x3a2c1e, 0x5a4532, 0x75604a, 0x8e7a60],
+  // (a step lighter: hafts, staves and tool handles in the old wood were dark lines on dark bodies, and
+  // worker, soldier and thrower shared one outline at 1:1)
+  wood: [0x46362a, 0x6a5440, 0x8a7258, 0xa48c6e],
   leather: [0x2e2219, 0x4a3628, 0x634a36, 0x7c6048],
   cloth: [0x4a463e, 0x67625a, 0x85806f, 0xa29c88],
   green: [0x263424, 0x34462f, 0x46593c, 0x5a6e4a],

@@ -5,7 +5,7 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, carry, pick, shortbow, staff, type FigureSpec } from './dollUnits';
+import { ASH, FIRE, carry, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 import { Pix, hash2 } from './Pix';
 
@@ -31,13 +31,15 @@ const ELKC = [0x3e3226, 0x5a4a38, 0x78644c, 0x947e62];
 
 /** A knotted club studded with thorns: raised, mid-swing, struck. */
 const club: [Part, Part, Part] = [
-  P(2, 9, 'n.n.n', 'nwwwn', '.www.', 'nwwwn', '.www.', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (a head a row wider each side, so it breaks the outline: the Briarkin passed for the Druid)
+  P(3, 9, 'n.n.n.n', 'nwwwwwn', '.wwwww.', 'nwwwwwn', '.wwwww.', '...d...', '...d...', '...d...', '...d...', '...d...'),
   P(1, 5, '...n.n.', '...wwwn', '..nwww.', '..dwn..', '..d....', '.d.....', 'd......'),
   P(0, 1, '......n.n.', 'ddddddwwww', '......n.n.'),
 ];
 /** A short hooked sickle for the Seedtender's work. */
 const sickle: [Part, Part, Part] = [
-  P(1, 5, '.ww.', 'w..w', '...w', '..w.', '.d..', 'd...'),
+  // held up by its long handle, the crescent over his hat (a pick made him the Briarkin with a hat)
+  P(2, 9, '.www.', 'w...w', '....w', '...w.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 4, '..www', '.w..w', '.d...', 'd....', 'd....'),
   P(0, 1, '.....ww', 'dddww.w', '......w'),
 ];
@@ -68,7 +70,7 @@ export const SEEDTENDER: FigureSpec = {
     side: P(3, 0, '.hhh...', 'hhtttc.', 'ccyyyy.', '.cbbbb.', '.cbbbb.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: pick,
+  weapon: sickle,
   carry,
   // a woven seed basket on the back, sprouts showing over the rim: with the hat alone the Seedtender
   // was the Serf's outline in another colour
@@ -81,6 +83,8 @@ export const SEEDTENDER: FigureSpec = {
 };
 
 export const BRIARKIN: FigureSpec = {
+  // (stout: at a lean archer's build he was the fourth small hooded figure)
+  build: 'stout',
   // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
   // a bark helm crowned in leaf, amber eyes; a body of striated bark with moss on the shoulders; the team
   // colour on a hanging cloth and the shield's boss (a team tabard made him a Lionguard in a mask, and a
@@ -106,7 +110,7 @@ export const BRIARKIN: FigureSpec = {
   // left him the archer's and the tender's outline
   shield: {
     front: P(3, 0, 'n.rr.n', 'rryyrr', 'ryttyr', 'ryttyr', 'nryyrn', '.rrrr.'),
-    side: P(1, 0, 'nr', 'rt', 'rt', 'ry', '.r'),
+    side: P(2, 0, 'nrr', 'rtt', 'rtt', 'ryy', '.rr'),
   },
 };
 
@@ -170,13 +174,14 @@ export const GREEN_WARDEN: FigureSpec = {
   weapon: branch,
 };
 
-const POD = ['..q.q..', '.ggqgg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
+// (a fuse's flare like every sapper's charge, over the vent's glow: a green sprout said flower, not bomb)
+const POD = ['.f.f.f.', '..fqf..', '.ggggg.', 'ggwgggg', 'gggggwg', 'gwggggg', 'ggggwgg', '.ggggg.', '..ggg..'];
 /** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
   // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),

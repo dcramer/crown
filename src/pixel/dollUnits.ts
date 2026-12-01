@@ -160,7 +160,12 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const front = swing >= 0;
   if (view === 'side' && !farArm && !bowDraw) {
     d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
-    if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
+    // an archer at rest holds the bow out before him, its arc forward (laid mirrored along his body, the
+    // stave read as a stick and the archer as a spearman)
+    // (every weapon: a staff laid behind the head left a robed figure with no focus, a pick behind the cap a
+    // worker with no tool, and a club or pike behind the shoulder a soldier who passed for an archer)
+    const restBow = !front;
+    if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !restBow);
   }
   d.put(headP, cx, neck, m, 5);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -301,7 +306,8 @@ export const staff = (top: [string, string, string, string]): [Part, Part, Part]
   P(1, 12, ...top, ...shaft16),
 ];
 /** The hexer's staff: a horned skull with glowing eyes on a tall haft. */
-const SKULL = ['.nnn.', 'nenen', '.nnn.', '.ndn.'];
+// (a witch-light over the skull: a pale tip alone gave the Hexer no focus at 1:1)
+const SKULL = ['.nen.', 'nenen', '.nnn.', '.ndn.'];
 const skullStaff: [Part, Part, Part] = [
   P(2, 13, ...SKULL, ...Array(16).fill('..d..')),
   P(2, 16, ...SKULL, ...Array(16).fill('..d..')),
@@ -310,7 +316,8 @@ const skullStaff: [Part, Part, Part] = [
 /** A miner's pick held upright, its curved head at face height. */
 export const pick: [Part, Part, Part] = [
   // the head a solid T standing over the worker's own (a thin hooked head at face height never read at 1:1)
-  P(2, 10, 'wwwww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (two rows thick: one row of steel over the cap was taken for a feather)
+  P(2, 10, 'wwwww', 'wwdww', 'w.d.w', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 4, '..www', '..dww', '..d.w', '.d...', '.d...', 'd....'),
   P(0, 1, '......w', 'ddddddw', '......w'),
 ];
@@ -441,7 +448,7 @@ export const MAGUS: FigureSpec = {
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
 // a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
-const KEG = ['..f.f..', '...f...', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
+const KEG = ['.f.f.f.', '..fff..', '.vvvvv.', 'vuuuuuv', 'vvvvvvv', 'ttttttt', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
 const KEG_PACK: Record<View, Part> = {
   down: P(3, 10, ...KEG),
   side: P(8, 10, ...KEG),
@@ -504,14 +511,17 @@ export const DRUDGE: FigureSpec = {
   carry,
   // a lumpy hide sack of ore slung high on the back, bone-tied: from behind he and the Serf were one figure
   pack: {
-    down: P(-3, 6, '.ff.', 'ffff', 'fnff', 'ffff', '.ff.'),
-    side: P(8, 6, '.ff...', 'fffff.', 'fnfff.', 'fffff.', '.fff..'),
-    up: P(3, 4, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'ffffff', '.ffff.'),
+    // (a great sack, wider than he is and up past his shoulders: a fist-sized one left him the Marauder's
+    // outline)
+    down: P(-2, 8, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'fnffff', 'ffffff', '.ffff.'),
+    side: P(9, 8, '..ff...', '.fffff.', 'ffnffff', 'fffffff', 'fnfffff', 'fffffff', '.fffff.'),
+    up: P(4, 6, '...ff...', '..ffff..', '.ffnfff.', 'ffffffff', 'fffnffff', 'ffffffff', '.ffffff.'),
   },
 };
 
 /** Ranged: leaner than the marauder but still broad, hide hood with a team crest, fur mantle, a long spear. */
-const JAVELINS = ['w.w.w', 'w.w.w', 'd.d.d', 'd.d.d', 'd.d.d', 'tdtdt', 'd.d.d', 'd.d.d', 'd.d.d', 'd.d.d', '.d.d.'];
+// a team-dyed quiver of javelins, the points standing out of it (a bare bundle of three read as a pitchfork)
+const JAVELINS = ['w.w.w', 'www.w', 'd.d.d', 'd.d.d', 'ttttt', 'tbbbt', 'tbtbt', 'tbbbt', 'tbtbt', 'tbbbt', '.ttt.'];
 export const SPEARHURLER: FigureSpec = {
   build: 'lean',
   mats: { h: R.hide, o: R.orc, l: R.hide, s: R.orc, t: R.team, a: R.hide, b: R.leather, w: R.steel, d: R.wood, f: R.fur, n: R.bone },
@@ -536,8 +546,8 @@ export const SPEARHURLER: FigureSpec = {
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
-  // hunched low under a hood with two bone horns: the three casters were one robed outline with a staff
-  squat: true,
+  // hooded with two bone horns, standing tall in a robe to the ground (hunched squat, he was the third
+  // stocky orc beside the Drudge and the Marauder)
   // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
   mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
@@ -556,7 +566,8 @@ export const HEXER: FigureSpec = {
 };
 
 /** Sapper: squat, hide cap with brass goggles pushed up, a team bandolier, a black bomb with a lit fuse. */
-const BOMB = ['...ff..', '...fd..', '.wwwww.', 'wnnwwww', 'wnwwwww', 'uuuuuuu', 'wwwwwww', 'wwwwwww', '.wwwww.'];
+// (lit iron, not black, and a fuse burning three pixels high: black on his dark hide it was found by elimination)
+const BOMB = ['.f.f.f.', '..fff..', '.ffdff.', '.hhhhh.', 'hnnhhhh', 'hnhhhhh', 'uuuuuuu', 'hhhhhhh', 'hhhhhhh', '.hhhhh.'];
 export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
@@ -584,7 +595,7 @@ export const BLASTKIN: FigureSpec = {
   ],
   // a great iron bomb on his back over his head, team-banded, the fuse sputtering: his own outline (with
   // the Lionguard's keg he was their sapper in olive)
-  pack: { down: P(3, 10, ...BOMB), side: P(8, 10, ...BOMB), up: P(3, 10, ...BOMB) },
+  pack: { down: P(3, 11, ...BOMB), side: P(8, 11, ...BOMB), up: P(3, 11, ...BOMB) },
 };
 
 // ---------------------------------------------------------------------------
