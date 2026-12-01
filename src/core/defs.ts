@@ -555,12 +555,12 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     // the Coping Wall carries power like a conduit
     wall: { hp: 110, cost: C(100) },
   },
-  // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 30% less
+  // the Free Companies: the camp packs up and moves (Companies.ts); mines and tax pay 22% less
   coin: {
-    hall: { tax: 5.6, trains: ['worker', 'captain'] },
-    keep: { tax: 5.6, trains: ['worker', 'captain'] },
-    castle: { tax: 5.6, trains: ['worker', 'captain'] },
-    mineworks: { yields: { gold: 4.9 }, crewYield: { gold: 2.8 } },
+    hall: { tax: 6.24, trains: ['worker', 'captain'] },
+    keep: { tax: 6.24, trains: ['worker', 'captain'] },
+    castle: { tax: 6.24, trains: ['worker', 'captain'] },
+    mineworks: { yields: { gold: 5.46 }, crewYield: { gold: 3.12 } },
     barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege', 'lairbreaker', 'warg', 'troll'] },
     // the Watch Wagon: an arrow tower from the start, no upgrades
     tower: { hp: 200, armor: 10, cost: C(650), time: 25 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(4, 10, 6, 1.2, 'arrow', true) },

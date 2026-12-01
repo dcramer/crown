@@ -127,9 +127,12 @@ AI vs AI, normal, 24 games per set (`node tools/balance.mjs --games 24 --fa coin
 |---|---|---|---|---|---|
 | Stage 2, bounty 15% (c2cfad0) | 6–9, 9 timeouts | 7–6, 11 | 9–13, 2 | 6–8, 10 | 24–0 (their AI stalled; fixed in 02314c5) |
 | Bounty 18% (8e122b8) | 8–10, 6 | 11–7, 6 | 9–10, 5 | 13–8, 3 | 11–2, 11 (after 02314c5) |
-| **Now:** the AI strikes at 60% of the foe's army and hunts lairs with six | **9–11, 4** | (as above) | **8–9, 7** | (as above) | **13–8, 3** |
+| The AI strikes at 60% of the foe's army and hunts lairs with six (601784e) | 9–11, 4 | (as above) | 8–9, 7 | (as above) | 13–8, 3 |
+| After the balance session's pacing push (7c5bed6: base wave bar 0.75, beaten AIs yield) | 4–19, 1 | 5–17, 2 | 8–14, 2 | 11–12, 1 | 2–20, 2 |
+| Mines and tax 15% less (from 30%) | 15–7, 2 | 18–5, 1 | 16–7, 1 | 18–5, 1 | 15–7, 2 |
+| **Now:** mines and tax 22% less | **10–14, 0** | **12–12, 0** | **16–4, 4** (seeds 200–223: **15–8, 1**) | **14–8, 2** | **14–10, 0** |
 
-Close to even against all five within the noise of 24 games. The Rimebound builder saw the Companies' AI never attack a bigger, slower army (timeouts); it now fights outnumbered, as a people that eats from bounty should, and those timeouts fell from 11 to 3. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
+After the pacing push the Companies starved: on 30% less mine and tax income they earned 31 gold a second to the Tuskborn's 48 for the first 18 minutes, and bounty can't pay for a fight that hasn't started. At 22% less they're even with the Lionguard, the Tuskborn, the Wellwrought and the Rimebound within the noise of 24 games, and ahead of the Thornwild (31–12 over 48 games). Games now end in 31–35 minutes on average, with few timeouts. (Earlier: the AI never attacked a bigger, slower army; it now fights outnumbered, at 60% of the foe's army.) Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
 
 ## Open questions
 
