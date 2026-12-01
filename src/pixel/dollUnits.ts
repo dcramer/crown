@@ -384,7 +384,8 @@ export const MARAUDER: FigureSpec = {
     // (the tusks two pixels thick where they leave the jaw: at one they were lost at play scale)
     // (tusks three rows tall from the jaw corners up past the cheeks: shorter, under the helm and band, the
     // Marauder read as a tanned Viking)
-    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', 'nookookoon', 'noooooooon', 'nnoooooonn', '.nOOOOOOn.', '..oooooo..'),
+    // (the tusks inside the jaw's corners, rising past the lip: on the outline they read as ears or hair)
+    down: P(5, 7, '.n......n.', '.nnhhhhnn.', '..tttttt..', '.ookookoo.', 'oooooooooo', 'onoooooono', 'onOOOOOOno', '..oooooo..'),
     // (a topknot over the helm from behind: with his head sunk in his shoulders, the back view was a barrel)
     up: P(5, 7, '.n..ff..n.', '.nnhffhnn.', '..tttttt..', '.hhhffhhh.', '.hhhffhhh.', 'ooooffoooo', 'ooooffoooo', '.oooffooo.'),
     side: P(3, 7, '.n........', '.nnhhh....', '..tttttt..', '.hhhhhhko.', '..hhooooon', '..oooonOnn', '..oooooono', '...oooooo.'),
@@ -655,7 +656,8 @@ export const TUSK_RIDER: FigureSpec = {
 // Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
 
 const lance: [Part, Part, Part] = [
-  P(1, 13, '..w', '..w', 'ttd', '.td', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '..d', '.hd', '..d', '..d', '..d'),
+  // (at rest slanted forward, a pixel every four rows: dead upright, it cut the rider and his horse in two)
+  P(1, 13, '....w', '....w', '..ttd', '...td', '...d.', '...d.', '...d.', '...d.', '..d..', '..d..', '..d..', '..d..', '.d...', '.hd..', '.d...', '.d...', 'd....'),
   P(2, 5, '........w', '.......w.', '.....td..', '....ttd..', '...hd....', '..hh.....', '.d.......', 'd........'),
   P(3, 1, '....h.......', 'ddddhhddddww', '....h..ttt..', '........tt..'),
 ];
