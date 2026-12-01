@@ -195,11 +195,12 @@ const ORNITHOPTER_SIDE = [
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
-// (team-dyed panels between the seams and a bone skull on the front: a brown bag with a thin band carried no side)
+// (team-dyed panels between the seams and a bone skull on the front, two sockets over a toothed jaw: a
+// brown bag with a thin band carried no side, and a block with one slot read as a robot's face)
 // (a teardrop envelope tapering to its mouth, ropes fanning out to a wide basket with sandbags: a
 // team-red dome over a narrow stem read as a mushroom)
 const BALLOON = [
-  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhnkknhhThk.', 'khhThhnnnnhhThhk', 'khhThhhnnhhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkhThhThkk...', '..khThnnnnhThk..', '.khThhknnkhhThk.', 'khhThhnnnnhhThhk', 'khhThhnknkhhThhk', 'nkrrrrrrrrrrrrkn', '.khhThhhhhhThhk.', '..khhThhhhThhk..', '...kkhThhThkk...', '.....khhhhk.....', '....k.kkkk.k....', '...k........k...', '...kbbbbbbbbk...', '...kbBnbbnBbk...', '....kkkkkkkk....'],
 ];
 
 // The Thornwild's scout, the Watcher Owl: an owl seen head-on (eyes a pixel and a pupil each: 2×2 lanterns
