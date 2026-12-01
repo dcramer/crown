@@ -9,20 +9,53 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
 - **Pace: 20–35-minute games.**
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
-- **A third faction, also asymmetric** (2026-12-01). See below.
+- **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built. See below.
 
-## The third people (proposal): the Thornwild
+## The third people: the Thornwild (built)
 
-The Lionguard own the day and the Tuskborn own the night. The Thornwild own **the woods**.
+The Lionguard own the day and the Tuskborn own the night. The Thornwild own **the woods**. Internal faction id `wild`; lore and names are in [lore/THORNWILD.md](lore/THORNWILD.md). Playable from the menu against either AI, and the AI plays them.
 
-- **A living base.** Buildings are grown, not built: a seed is planted by a worker, then grows by itself, faster near trees. A grown building slowly heals itself.
-- **Forest walkers.** Thornwild units pass through forest tiles (slowed), and are hidden there until they attack. Every wood on the map is their road and their ambush.
-- **Roots.** Their signature defence, the **Briar Ward**, sends roots that hold enemies in place. Their druids can grow a short-lived thicket that blocks a path or a bridge.
-- **Twilight.** At dusk and dawn they move faster and see further; full day and full night are neutral for them.
-- **Hero: the Green Warden**, who calls the forest awake: trees within reach fight for a short time.
-- **Economy twist:** instead of taking villages by presence, they can plant groves beside veins and ley stones that pay less, but can't be captured.
+**How it's built.** The three peoples share unit and building *keys*, so the tech tree, HUD and AI stay one system. A people's own stats, costs and rosters are overrides merged on top: `FACTION_UNITS`, `FACTION_BUILDINGS`, `unitDef(f, k)` and `buildingDef(f, k)` in `src/core/defs.ts`. Thornwild mechanics live in `src/core/Wild.ts`, their AI in `src/ai/WildAI.ts`, and their art in `src/pixel/wildUnits.ts` and `src/pixel/hero/wild.ts`.
 
-**Open questions:** what their tier-I units are (dryads, thorn archers, boar-riding wildmen?), how forest stealth reads on screen, and whether the AI can use woods well enough.
+| Key | Thornwild | Notes |
+|---|---|---|
+| worker | **Seedtender** | Plants a building and walks away (see below). |
+| melee | **Briarkin** | Lighter and quicker than a halberdier: 55 hp, armour 1, speed 1.55. |
+| ranged | **Thorn Archer** | Cheaper (350 gold), a little frailer. Becomes the **Glade Stalker** after ranger training. |
+| cavalry | **Elk Rider** | 85 hp, fast (2.3). After **The Wild Hunt** they become **Wild Hunters** and can cast Entangle. |
+| siege | **Stoneroot** | A walking stone-tree: 150 hp, armour 2, range 7, hits for 70. |
+| caster | **Druid** | Spells: **Entangle**, then **Thicket** (spell2) and **Wild Growth** (spell3). |
+| `warden` (new) | **Green Warden** | Hero, trained at the Heart Oak once a Hunting Lodge stands. Only one at a time. Casts **Wake the Wood**. |
+| `treant` (new) | **Woken Oak** | Summoned by the Warden: 190 hp, fights for 30 seconds, then sleeps again. |
+| tower | **Briar Ward** | Built with its weapon (no upgrades). Its roots strike and hold a foe in place for 2.2 seconds. |
+| `grove` (new) | **Grove** | Economy (see below). |
+| `thicket` (new) | **Thicket** | A druid's thorn wall, 1×1 tiles, 90 hp each, withers after about 25 seconds. |
+
+What each mechanic does in the code:
+
+- **A living base.** A Seedtender pays, plants a seed and walks on. The site grows by itself at 0.8× the normal build speed in the open, rising to 1.6× with many trees within three tiles (`growthRate`). The art grows with it: a seed mound, then a half-grown shape, never a scaffold. Once grown, a Thornwild building left alone for six seconds heals 0.6% of its health a second.
+- **Forest walkers.** Thornwild land units path through woods: a third pathfinder, `woodPath`, where a tree tile costs 1.5. Shared flow fields are keyed `wood`. In the trees they move at 70% speed and are **concealed**: enemies can't see, target or auto-acquire them. They are found by detectors, towers in sight range, or any enemy unit within 1.6 tiles. A walker who strikes is revealed for 3 seconds. Your own hidden units draw faintly.
+- **Roots.** The Briar Ward and Entangle root land units (`rootedUntil`): rooted units can't move but can still fight. **Entangle** (70 mana) roots every foe in 1.8 tiles for 4 seconds and deals 10 damage. **Thicket** (80 mana) grows thorn tiles over open ground within about 1.8 tiles, bridges included, but never on a unit; it refunds its mana if there's no room. **Wild Growth** (110 mana) heals allies in the area 9 hp a second for 6 seconds.
+- **Twilight.** At dusk and dawn (`game.phase`), Thornwild units move ×1.2 and see ×1.3. Full day and full night are neutral for them.
+- **The Green Warden.** **Wake the Wood** (100 mana) wakes up to four trees within 4 tiles of the target point as Woken Oaks. With no trees in reach it refunds its mana.
+- **Economy.** **Groves** (350 gold, 2×2) are planted within 5 tiles of a gold vein or mine works (3.5 gold/s), or of ley stones or a ley well (0.3 aether/s), whoever owns the site. They need no crew, and up to three groves can draw on one site. The Thornwild **never claim villages**. Their presence contests a capture, and standing alone at a village a foe holds sets it free (it goes back to neutral). They still raise mine works and ley wells.
+
+**The AI** (`WildPlan`):
+- Plants groves beside its own works and wells and beside free sites near home.
+- Rallies new troops in a deep wood between home and the enemy.
+- Gathers each wave in a forest short of its target, then strikes from it.
+- Times waves to twilight: a wave that is ready close to dusk or dawn waits for it, and one that is three-quarters ready at twilight goes anyway.
+- Raises the Green Warden early and has her wake trees in fights.
+- Has druids entangle clumps (or cavalry and siege), mend hurt knots with Wild Growth, and grow thickets across a column closing on the hall.
+- Frees foe-held villages instead of claiming neutral ones.
+
+**Balance** (AI vs AI, normal, `?sim=10&d=normal&fa=<f>,<f>`): see *Balance log* below.
+
+**Still open:**
+- The Woken Oak and Stoneroot are the troll frame repainted. They want their own silhouettes.
+- Shipyard-line buildings and the wall borrow Tuskborn art.
+- The menu's key art shows only two peoples.
+- No Thornwild voice clips yet.
 
 ## The target
 

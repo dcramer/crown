@@ -72,6 +72,13 @@ const RATE: Partial<Record<SoundName, [perSec: number, burst: number]>> = {
 /** Melee and missile sounds that thin out as the battle bed swells. */
 const CROWD = new Set<SoundName>(['clang', 'chop', 'thud', 'bow', 'thunk', 'throw', 'death', 'growl']);
 
+/**
+ * Play the recorded packs in public/voices/. Off while the clips say the old lines (the script in
+ * VOICE, src/core/defs.ts, was rewritten): every faction uses its wordless calls until they are
+ * re-recorded. Flip back on once the new clips are in the manifest.
+ */
+const RECORDED_VOICES = false;
+
 /** Voice kinds, most important first: a higher one may cut a lower one off. */
 const VOICE_PRIORITY: Record<string, number> = { attacked: 5, lowFood: 4, ready: 3, built: 3, ack: 2, workDone: 1, select: 1 };
 /** Minimum seconds between two lines of the same kind. */
@@ -148,7 +155,8 @@ export class Sound {
     this.callBus = ctx.createGain();
     this.callBus.gain.value = 4;
     this.callBus.connect(this.voiceBus);
-    void this.loadVoices();
+    if (RECORDED_VOICES) void this.loadVoices();
+    else this.voicesReady = true;
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = 0.22;
     this.musicBus.connect(this.master);
@@ -297,7 +305,7 @@ export class Sound {
       this.voiceSrc = src;
       dur = buf.duration;
     } else {
-      dur = wordlessCall(this.synth, this.callBus, ctx.currentTime + 0.01, kind, index ?? this.nextVoice(key, CALL_VARIANTS[kind]));
+      dur = wordlessCall(this.synth, this.callBus, ctx.currentTime + 0.01, faction, kind, index ?? this.nextVoice(key, CALL_VARIANTS[kind]));
     }
     this.voiceAt.set(kind, now);
     this.voiceNow = { kind, until: now + dur };

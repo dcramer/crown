@@ -342,7 +342,7 @@ await page.waitForFunction(() => window.tips && window.game?.hud, null, { timeou
 await watchTips();
 const first = await provoke();
 log(`  tips shown: ${JSON.stringify(first)}`);
-const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Food'];
+const want = ['A Village', 'Night Falls', 'Your Works Is Raided', 'Out of Supply'];
 for (const t of want) {
   const n = first.filter((x) => x === t).length;
   if (n !== 1) fail(`tip "${t}" shown ${n} times`);
