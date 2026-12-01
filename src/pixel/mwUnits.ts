@@ -13,6 +13,7 @@ import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } 
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
+import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, golemFrom, stonify } from './wellUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 export type Action = 'idle' | 'walk' | 'attack' | 'die';
 export type Carry = 'gold' | 'lumber' | 'oil';
@@ -208,6 +209,7 @@ const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
+  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
@@ -272,7 +274,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
+function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
   const sz = kind === 'troll' ? TROLL_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
@@ -280,8 +282,8 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
     const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
-    const walk = [0, 1, 2, 3].map((i) => fx(monsterFrame(kind, view, 'walk', i)));
-    const atk = [0, 1, 2, 2].map((i) => fx(monsterFrame(kind, view, 'attack', i)));
+    const walk = [0, 1, 2, 3].map((i) => fx(recast(monsterFrame(kind, view, 'walk', i))));
+    const atk = [0, 1, 2, 2].map((i) => fx(recast(monsterFrame(kind, view, 'attack', i))));
     const body = walk[0];
     frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
   }
@@ -353,6 +355,12 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Thornwild's Stoneroot (siege) is a walking stump that hurls a boulder, and a woken tree is a
   // walking oak with a leafy crown (monsters.ts); a troll's frame in bark read as a troll
   if (k === 'treant' || (k === 'siege' && f === 'wild')) return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  // the Wellwrought (wellUnits.ts): the golem recut from the troll; their engines and fliers recast in stone and bronze
+  if (k === 'golem') return outlined(monsterFrames('troll', team, golemFrom), team);
+  if (f === 'well' && (k === 'siege' || k === 'air' || k === 'scout')) {
+    const m = mwUnitFrames('crown', k, team)!;
+    return { ...m, frames: m.frames.map((r) => r.map((p) => stonify(p, team))) };
+  }
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {

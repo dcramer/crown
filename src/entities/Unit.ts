@@ -11,7 +11,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 export type Order =
@@ -160,7 +160,7 @@ export class Unit extends Entity {
   spellList(): SpellKey[] {
     if (this.key === 'caster') return FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
-    if (this.key === 'councillor') return ['callstorm'];
+    if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
     return [];
   }
@@ -898,8 +898,8 @@ export class Unit extends Entity {
         this.sync(0);
       }
     } else if (this.order.type === 'build') {
-      // constructing: handled by building progress
-      b.construct(dt);
+      // constructing: handled by building progress (Ashlar raises it four times as fast)
+      b.construct(this.key === 'councillor' ? dt * ASHLAR.build : dt);
       if (b.built) {
         b.builder = null;
         this.ejectFrom(b);

@@ -12,6 +12,7 @@ import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { limestone } from './hero/well';
 
 export type Stage = 'site' | 'frame' | 'built';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
@@ -240,7 +241,8 @@ function bannerPix(f: Faction, team: number): Pix {
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
-  const out = teamed(wallSprite(f, links), team);
+  // the Wellwrought's Coping Wall is the Lionguard's stone run recut in limestone
+  const out = teamed(f === 'well' ? limestone(wallSprite('crown', links)) : wallSprite(f, links), team);
   return stage === 'built' ? out : tint(out, 0.75);
 }
 

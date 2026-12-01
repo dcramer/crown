@@ -75,7 +75,6 @@ export class AI {
 
   onDeath(e: Entity) {
     if (e instanceof Unit && e.key === 'warden' && e.team === this.player.team) this.wardenFell = this.game.time;
-    if (e instanceof Unit && e.team === this.player.team) this.well?.onDeath(e);
     if (e instanceof Unit) {
       this.attackers.delete(e);
       this.attackSent.delete(e);

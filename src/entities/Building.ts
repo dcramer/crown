@@ -9,7 +9,7 @@ import { patchFog } from '../render/FogView';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
-import { drawShot, powered } from '../core/Well';
+import { ashlarReady, drawShot, powered } from '../core/Well';
 import { datan2, dhypot } from '../core/dmath';
 
 export interface QueueItem {
@@ -364,6 +364,7 @@ export class Building extends Entity {
     if (kind === 'unit') {
       const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
+      if (key === 'councillor' && !ashlarReady(this.game, p.team)) return 'Ashlar cannot be woken yet';
       if (d.hero && (p.units.some((u) => !u.dead && u.key === key) || p.buildings.some((b) => !b.dead && b.queue.some((q) => q.key === key)))) return `Only one ${UNIT_NAMES[p.faction][key as UnitKey]} may walk the land`;
       cost = d.cost;
       time = d.time;

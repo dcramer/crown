@@ -7,7 +7,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
 import { awaken, entangle, growThicket } from './Wild';
-import { callStorm, siphon, undertow, ward } from './Well';
+import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -211,6 +211,9 @@ export class Combat {
         break;
       case 'callstorm':
         callStorm(g, caster);
+        break;
+      case 'sluice':
+        if (!sluice(g, caster, x, z)) caster.mana += g.manaCost(sp.mana);
         break;
       case 'bloodrage':
         if (target instanceof Unit) {

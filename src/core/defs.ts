@@ -110,7 +110,7 @@ export type ResearchKey =
   | 'spell3'
   | 'paladin';
 
-export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'ward' | 'siphon' | 'undertow' | 'callstorm';
+export type SpellKey = 'fireball' | 'blizzard' | 'polymorph' | 'hexbolt' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -234,7 +234,8 @@ export const UNITS: Record<UnitKey, UnitDef> = {
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
   // the Wellwrought's Cistern Golem and their champion, Councillor Ashlar
   golem: { key: 'golem', domain: 'land', hp: 600, armor: 8, basic: 16, piercing: 4, range: 1, sight: 6, speed: 0.8, cooldown: 1.6, cost: C(700, 0, 300), time: 50 * T, food: 3, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
-  councillor: { key: 'councillor', domain: 'land', hp: 420, armor: 5, basic: 4, piercing: 10, range: 5, sight: 8, speed: 1.25, cooldown: 1.4, cost: C(600, 0, 250), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.5, mana: 200, hero: true },
+  // Ashlar starts the game on the field and builds like a Tender, only faster; re-woken at the Council Seat
+  councillor: { key: 'councillor', domain: 'land', hp: 900, armor: 5, basic: 3, piercing: 5, range: 4, sight: 8, speed: 1.05, cooldown: 1.4, cost: C(1500, 0, 400), time: 40 * T, food: 1, producer: 'castle', requires: ['castle'], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.5, mana: 200, hero: true, worker: true },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 };
 
@@ -331,8 +332,8 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
   },
   // the Wellwrought: supply from the hall and the wells (no farms); everything else sits on the grid
   well: {
-    hall: { food: 6, trains: ['worker', 'councillor'] },
-    keep: { food: 6, trains: ['worker', 'councillor'] },
+    hall: { food: 6 },
+    keep: { food: 6 },
     castle: { food: 6, trains: ['worker', 'councillor'] },
     leywell: { food: 8 },
     workshop: { trains: ['golem', 'scout', 'sapper'] },
@@ -423,6 +424,7 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   siphon: { key: 'siphon', mana: 20, range: 7, target: 'ground', requires: 'spell2', radius: 2 },
   undertow: { key: 'undertow', mana: 110, range: 7, target: 'ground', requires: 'spell3', radius: 2.5 },
   callstorm: { key: 'callstorm', mana: 0, range: 999, target: 'ground' },
+  sluice: { key: 'sluice', mana: 60, range: 6, target: 'ground' },
 };
 
 /** Spells cavalry learn from the chapel research. */
@@ -502,6 +504,7 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   siphon: 'Siphon',
   undertow: 'Undertow',
   callstorm: 'Call the Storm',
+  sluice: 'Sluice Lance',
 };
 
 export const SPELL_DESC: Record<SpellKey, string> = {
@@ -521,6 +524,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   siphon: "Draws up to 50 aether from every foe caster in the area into the Undrunk's own store.",
   undertow: 'A pull like a sluice opening: every foe in the area is dragged to its centre.',
   callstorm: 'Ashlar opens the old valves: the next ley storm breaks in twenty seconds. Once every eight minutes.',
+  sluice: 'A two-tile jet of raw ley, five tiles long: 400 to everything on the ground in it, friend or foe. Twenty seconds to build pressure again.',
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
@@ -545,7 +549,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
   golem: 'A walking cistern of stone and bronze. Buildings near it count as powered, and it tops up the Undrunk around it.',
-  councillor: 'Champion. The last of the Undrunk council: wrought near her mend, and she can call the next ley storm early.',
+  councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls, she burns, and the grid goes dark for a minute and a half.',
 };
 
 /** One line for the end screen, by the player's people. */

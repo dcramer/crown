@@ -314,7 +314,8 @@ export class HUD {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
         const learned = !sp.requires || p.researched.has(sp.requires);
-        out[6 + i] = {
+        // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
+        out[(caster.isWorker ? 4 : 6) + i] = {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),

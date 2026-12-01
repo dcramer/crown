@@ -2,8 +2,8 @@
  * How the computer plays the Wellwrought, beside the shared AI (AI.ts calls in at a few points):
  * a well on every ley stone it can hold (they are supply, aether and the grid's roots), conduits
  * laid out ahead of the buildings that need them, Tenders mending the wrought between fights, few
- * but heavy waves that go when the ley storm breaks, the golem and Ashlar raised once the
- * Undercroft stands, and the Undrunk warding, siphoning and pulling foes into a knot.
+ * but heavy waves that go when the ley storm breaks, Ashlar kept home building (and re-woken
+ * when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
@@ -11,7 +11,7 @@ import { buildingDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs'
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { canMend, chained, liveNodes, needsPower, stormCallReady, wrought } from '../core/Well';
+import { ashlarReady, canMend, chained, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
 import { srand } from '../core/rng';
 import { dcos, dhypot, dsin } from '../core/dmath';
 
@@ -20,17 +20,10 @@ type FindSpot = (k: BuildingKey, x: number, z: number, minR: number, maxR: numbe
 type Assign = (k: BuildingKey, spot: [number, number]) => boolean;
 
 export class WellPlan {
-  /** When Ashlar last fell: she is raised again no sooner than four minutes after. */
-  private ashlarFell = -1e9;
-
   constructor(
     private game: Game,
     private player: Player,
   ) {}
-
-  onDeath(u: Unit) {
-    if (u.key === 'councillor') this.ashlarFell = this.game.time;
-  }
 
   /** Wells are the Wellwrought's farms: hold every stone the AI can reach safely. */
   wellWant() {
@@ -41,6 +34,13 @@ export class WellPlan {
   economy(hall: Building, spend: (c: Cost) => boolean, findSpot: FindSpot, assign: Assign) {
     this.extendGrid(hall, spend, findSpot, assign);
     this.mend(hall);
+    // Ashlar stays out of fights: idle and away from home, she walks back
+    const ashlar = this.ashlar();
+    if (ashlar && ashlar.order.type === 'idle' && hall.distTo(ashlar.pos.x, ashlar.pos.z) > 14) ashlar.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 6, z: hall.cz + hall.size * TILE * 0.5 + 4 });
+  }
+
+  private ashlar() {
+    return this.player.units.find((u) => !u.dead && u.key === 'councillor');
   }
 
   private extendGrid(hall: Building, spend: (c: Cost) => boolean, findSpot: FindSpot, assign: Assign) {
@@ -57,7 +57,12 @@ export class WellPlan {
       const n = near[Math.floor(srand() * near.length)];
       const a = srand() * Math.PI * 2;
       const spot = findSpot('conduit', n.cx + dcos(a) * 7 * TILE, n.cz + dsin(a) * 7 * TILE, 0, 2);
-      if (spot && chained(g, p.team, spot[0], spot[1]) && assign('conduit', spot)) return;
+      if (!spot || !chained(g, p.team, spot[0], spot[1])) continue;
+      // Ashlar lays the grid when she is free: she builds four times as fast
+      const ashlar = this.ashlar();
+      if (ashlar && ashlar.order.type === 'idle') ashlar.command({ type: 'build', key: 'conduit', tx: spot[0], tz: spot[1] });
+      else if (!assign('conduit', spot)) continue;
+      return;
     }
   }
 
@@ -77,7 +82,7 @@ export class WellPlan {
     }
   }
 
-  /** The Cistern Golem from the Golem Pit, and Councillor Ashlar once the Undercroft stands. */
+  /** The Cistern Golem from the Golem Pit, and Ashlar re-woken at the Council Seat. */
   train(wave: number) {
     const p = this.player;
     const golems = p.units.filter((u) => !u.dead && u.key === 'golem').length;
@@ -86,7 +91,7 @@ export class WellPlan {
       if (pit && p.oil >= 400) pit.enqueue('unit', 'golem');
     }
     const ashlar = p.units.some((u) => !u.dead && u.key === 'councillor') || p.buildings.some((b) => b.queue.some((q) => q.key === 'councillor'));
-    if (!ashlar && p.has('keep') && this.game.time - this.ashlarFell > 240) {
+    if (!ashlar && ashlarReady(this.game, p.team)) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('councillor') && b.queue.length === 0);
       if (seat) seat.enqueue('unit', 'councillor');
     }
@@ -111,6 +116,7 @@ export class WellPlan {
       if (u.key === 'councillor') {
         // call the storm down on a fight already joined
         if (g.storm === 'calm' && stormCallReady(g, p.team) && this.fighting() >= 6) u.command({ type: 'cast', spell: 'callstorm', x: u.pos.x, z: u.pos.z });
+        else if (u.mana >= g.manaCost(60)) this.sluice(u);
         continue;
       }
       if (u.key !== 'caster') continue;
@@ -129,6 +135,15 @@ export class WellPlan {
       const knot = p.units.find((a) => !a.dead && !a.hidden && wrought(a) && a.ward <= 0 && a.target && dhypot(a.pos.x - u.pos.x, a.pos.z - u.pos.z) < 12 && this.count(a.pos, 1.5 * TILE, true) >= 3);
       if (knot) u.command({ type: 'cast', spell: 'ward', x: knot.pos.x, z: knot.pos.z });
     }
+  }
+
+  /** Sluice Lance at a line of foes with none of our own in it. */
+  private sluice(u: Unit) {
+    const foe = this.game.findTarget(u, 5 * TILE, false, true);
+    if (!(foe instanceof Unit)) return;
+    const d = dhypot(foe.pos.x - u.pos.x, foe.pos.z - u.pos.z) || 1;
+    const hit = sluiceLine(this.game, u, (foe.pos.x - u.pos.x) / d, (foe.pos.z - u.pos.z) / d);
+    if (hit.length >= 2 && !hit.some((e) => e.team === u.team)) u.command({ type: 'cast', spell: 'sluice', x: foe.pos.x, z: foe.pos.z });
   }
 
   /** Our soldiers already in a fight. */

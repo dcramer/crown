@@ -24,7 +24,7 @@ import { AI } from '../ai/AI';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
-import { canPower, leyPay, powerChanged } from './Well';
+import { canPower, leyPay, powerChanged, pyre, wakeAshlar } from './Well';
 import { nullPresenter } from './headless';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
@@ -245,6 +245,7 @@ export class Game {
         works.hp = works.maxHp;
         for (const w of ws.slice(0, 2)) w.command({ type: 'staff', target: works });
       }
+      if (p.faction === 'well') wakeAshlar(this, hall);
     });
     // critters
     let placed = 0;
@@ -665,6 +666,7 @@ export class Game {
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     if (e instanceof Building) powerChanged(this, e);
+    if (e instanceof Unit && e.key === 'councillor') pyre(this, e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 

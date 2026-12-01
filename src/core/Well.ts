@@ -37,6 +37,10 @@ class Grid {
   live: Building[] = [];
   /** Whether each building sits inside the live nodes' reach (cleared with `live`). */
   readonly covered = new Map<Building, boolean>();
+  /** Ashlar's pyre puts the whole grid out until this time. */
+  darkUntil = -1;
+  /** When Ashlar last fell (she can be re-woken four minutes later). */
+  ashlarFell = -1e9;
 }
 const grids = new WeakMap<Game, Grid[]>();
 function gridOf(g: Game, team: Team): Grid {
@@ -97,8 +101,10 @@ function golemNear(p: Player, tx: number, tz: number, size: number) {
 
 /** Does this building have power? Only the Wellwrought's buildings ever lack it. */
 export function powered(b: Building): boolean {
-  if (b.faction !== 'well' || b.team === NEUTRAL || !needsPower(b.key)) return true;
+  if (b.faction !== 'well' || b.team === NEUTRAL) return true;
   const gr = gridOf(b.game, b.team);
+  if (b.game.time < gr.darkUntil) return false;
+  if (!needsPower(b.key)) return true;
   let on = gr.covered.get(b);
   if (on === undefined) {
     on = onGrid(gr, b.tx, b.tz, b.size);
@@ -274,11 +280,84 @@ export function soak(u: Unit, amount: number) {
   return amount - s;
 }
 
+// ---------------------------------------------------------------------------
+// Councillor Ashlar, the Commander
+
+export const ASHLAR = { reach: 5, mend: 3, build: 4, pyre: 600, pyreReach: 5, dark: 90, rewake: 240, sluiceEvery: 20, sluiceLen: 5, sluiceWide: 2, sluiceHit: 400 };
+
+/** The last councillor starts the game on the field beside the Wellhouse. */
+export function wakeAshlar(g: Game, hall: Building) {
+  const spot = g.freeTileNear(hall, 'land', new THREE.Vector3(hall.cx, 0, hall.cz + 40));
+  if (spot) g.spawnUnit('councillor', hall.team, 'well', spot.x, spot.z);
+}
+
+/** Has Ashlar been gone long enough to be re-woken at the Council Seat? */
+export function ashlarReady(g: Game, team: Team) {
+  return g.time - gridOf(g, team).ashlarFell >= ASHLAR.rewake;
+}
+
+/** Ashlar falls and goes up as a pyre: everything near her burns, and her people's grid goes dark. */
+export function pyre(g: Game, u: Unit) {
+  if (u.faction !== 'well' || u.team === NEUTRAL) return;
+  const gr = gridOf(g, u.team as Team);
+  gr.ashlarFell = g.time;
+  gr.darkUntil = g.time + ASHLAR.dark;
+  const r = ASHLAR.pyreReach * TILE;
+  for (const e of g.spatial.query(u.pos.x, u.pos.z, r + 6)) {
+    if (e === u || e.dead || (e instanceof Unit && (e.hidden || e.domain === 'air'))) continue;
+    if (e.distTo(u.pos.x, u.pos.z) <= r) e.damage(ASHLAR.pyre, u);
+  }
+  for (const t of g.teams()) g.notify(t, t === u.team ? 'Ashlar has fallen: the grid is dark' : 'Councillor Ashlar burns', t === u.team ? 'bad' : 'good');
+  u.aimPoint(tmp);
+  if (g.fog.isVisible(u.pos.x, u.pos.z) || u.team === g.localTeam) {
+    g.fx.explosion(tmp, 3);
+    g.fx.magicBurst(tmp, AETHER, 40);
+  }
+}
+
+const sluiceAt = new WeakMap<Unit, number>();
+
+/** Sluice Lance: a two-tile jet of raw ley five tiles long, toward the point, that hits everything on the ground in it. */
+export function sluice(g: Game, caster: Unit, x: number, z: number) {
+  if (g.time - (sluiceAt.get(caster) ?? -1e9) < ASHLAR.sluiceEvery) {
+    g.notify(caster.team as Team, 'The sluice is still building pressure', 'warn');
+    return false;
+  }
+  sluiceAt.set(caster, g.time);
+  const d = dhypot(x - caster.pos.x, z - caster.pos.z) || 1;
+  const ux = (x - caster.pos.x) / d,
+    uz = (z - caster.pos.z) / d;
+  const len = ASHLAR.sluiceLen * TILE,
+    half = (ASHLAR.sluiceWide * TILE) / 2;
+  for (const e of sluiceLine(g, caster, ux, uz, len, half)) e.damage(ASHLAR.sluiceHit, caster);
+  if (g.fog.isVisible(caster.pos.x, caster.pos.z) || caster.team === g.localTeam)
+    for (let s = 0.15; s <= 1; s += 0.2) {
+      tmp.set(caster.pos.x + ux * len * s, caster.pos.y + 0.5, caster.pos.z + uz * len * s);
+      g.fx.magicBurst(tmp, AETHER, 10);
+      g.fx.steam(tmp);
+    }
+  g.sound.play('boom', caster.pos);
+  return true;
+}
+
+/** Who a Sluice Lance from `caster` along (ux,uz) would hit: every ground unit in the strip, friend or foe. */
+export function sluiceLine(g: Game, caster: Unit, ux: number, uz: number, len = ASHLAR.sluiceLen * TILE, half = (ASHLAR.sluiceWide * TILE) / 2): Unit[] {
+  const out: Unit[] = [];
+  for (const e of g.spatial.query(caster.pos.x + (ux * len) / 2, caster.pos.z + (uz * len) / 2, len / 2 + half + 2)) {
+    if (!(e instanceof Unit) || e === caster || e.dead || e.hidden || e.domain === 'air' || e.key === 'critter') continue;
+    const rx = e.pos.x - caster.pos.x,
+      rz = e.pos.z - caster.pos.z;
+    const along = rx * ux + rz * uz;
+    if (along < 0 || along > len || Math.abs(rx * uz - rz * ux) > half + e.radius * 0.5) continue;
+    out.push(e);
+  }
+  return out;
+}
+
 const tickT = new WeakMap<Unit, number>();
 /** The golem's aether store, which tops up the Undrunk around it. */
 const stores = new WeakMap<Unit, number>();
 export const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
-export const ASHLAR = { reach: 5, mend: 3 };
 
 /** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Undrunk and refills on the grid. */
 export function wroughtTick(u: Unit, dt: number) {
