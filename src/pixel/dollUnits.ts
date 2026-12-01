@@ -132,7 +132,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // breaks the other side from the toward-camera diagonal (SE and NE were one silhouette)
   // (not an archer: walking away with the bow on the far shoulder, he drew it in the near hand, and the bow
   // jumped hands every time he stopped to shoot)
-  const farArm = view === 'side' && opts?.turn === 'up' && !mounted && swing < 0 && s.weapon !== bow && s.weapon !== shortbow;
+  // (no longer for anyone: the weapon rode the far shoulder at rest but struck from the near hand, and it
+  // jumped hands every time a unit walking away began to fight)
+  const farArm = false;
   if (farArm) {
     d.put(reach(arm), cx - 4, handY, m, 0.4, true);
     if (weapon) {
@@ -183,7 +185,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     const restBow = !front;
     // (bows unmirrored, arc forward; anything else mirrored as before, blade forward clear of the head: laid
     // unmirrored, the Marauder's axe blade lay over his dark helm and vanished)
-    if (weapon) d.put(weapon, handS.x + (restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
+    if (weapon) d.put(weapon, handS.x + (restBow && isBow ? 1 : restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
   d.put(headP, cx, neck, m, 5);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -393,7 +395,8 @@ export const MARAUDER: FigureSpec = {
     // a dark hide collar under the jaw, then a team mantle across the shoulders and a team kilt below a
     // leather belt (his head sank into an olive chest, a headless box; a sash slung corner to corner read
     // on the red side as sword cuts)
-    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhtttttttthhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
+    // (no team mantle: band, mantle, armband and kilt stacked four red stripes, and a crowd read as tyres)
+    down: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhaaaaaaaahhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
     // (from behind, hide across the shoulders and only the kilt in team: three bands stacked, he was a barrel)
     up: P(8, 0, 'nhnhaaaaaaaahnhn', 'hhhhaaaaaaaahhhh', 'oookaaaaaaaakooo', 'aaakaaaaaaaakaaa', 'oookbbbbbbbbkooo', '....tttttttt....'),
     side: P(5, 0, '.nhnhaaa..', 'nhhhtttta.', 'hhhhaaaaa.', '.aaaaaaaa.', '.abbbbbba.', '.tttttttt.'),
