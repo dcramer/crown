@@ -135,11 +135,12 @@ function side(st: Style, wheel: number, arm: number): Doll {
   }
   d.put(back.part(), 0, 0, far(m), 0);
 
-  // banner on top of the far post
+  // banner on top of the far post (its pole runs two rows into the post: ending at its top, the turned
+  // diagonals opened a gap and the pennant hung in the air)
   const flag = new Sketch();
   if (!wreck) {
-    if (H) flag.line(21, 3, 21, 10, 'd').stamp(19, 0, ['.nnn.', 'nkdkn', '.nnn.']).stamp(22, 4, ['tttt', 'tttt', 'tTtt', 't.t.']);
-    else flag.line(21, 3, 21, 10, 'd').dot(21, 2, 'g').stamp(22, 3, ['tttt', 'ttt.', 'tt..']);
+    if (H) flag.line(21, 3, 21, 12, 'd').stamp(19, 0, ['.nnn.', 'nkdkn', '.nnn.']).stamp(22, 4, ['tttt', 'tttt', 'tTtt', 't.t.']);
+    else flag.line(21, 3, 21, 12, 'd').dot(21, 2, 'g').stamp(22, 3, ['tttt', 'ttt.', 'tt..']);
   }
   d.put(flag.part(), 0, 0, m, 1);
 

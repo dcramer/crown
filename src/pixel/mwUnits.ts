@@ -10,7 +10,7 @@ import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
-import { monsterFrame, woodFrame, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
+import { monsterFrame, woodFrame, COLOSSUS_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
@@ -182,16 +182,17 @@ const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a645
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 // (weathered canvas wings with a team stripe at the root: all team, the wings were the most saturated
-// thing on screen and read as two blue blades)
+// thing on screen and read as two blue blades; a team band along the hull keeps its side when the wings
+// beat level and the stripe goes thin)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kcccTTkbbkTTccck', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbTTTTTTbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kcccTTkbbkTTccck', '.kkkkbwwbbbkkkk.', '..kbbTTTTTTbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
 // (one sprite for all eight facings read as a beetle)
 const ORNITHOPTER_SIDE = [
-  ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbbbbbbbbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbTTTTTTbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
   ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwbk', '.kbkkkkkkkbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
@@ -218,21 +219,21 @@ const SPYGLASS = [
 // made a cartoon face), a team band across its
 // breast (a top-down V of wings read as a bat)
 const OWL = [
-  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kBBBbwwbbwwbBBBk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', 'kkkkbbbbbbbbkkkk', 'kTTBbwwbbwwbBTTk', '.kBBbwwbbwwbBBk.', '..kkbbTTTTbbkk..', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings raised beside the head, the downbeat's pair (head-on it hung in the air without a beat)
   ['................', '....kk....kk....', 'k...kbbbbbbk...k', 'kBk.kbbbbbbk.kBk', 'kBBkkbyobboykBBk', '.kBBkbbnnbbkBBk.', '..kkbbbbbbbbkk..', '...kbwwbbwwbk...', '...kbwwbbwwbk...', '...kbbTTTTbbk...', '....kbbbbbbk....', '.....kgkkgk.....', '................', '................', '................', '................'],
   // wings swept down below the body: the third pose, so the beat runs level, down, up (two poses flickered)
-  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kBBkbbTTTTbbkBBk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
+  ['................', '....kk....kk....', '....kbbbbbbk....', '...kbbbbbbbbk...', '...kbyobboybk...', '...kbbbnnbbbk...', '...kbbbbbbbbk...', 'kk.kbwwbbwwbk.kk', 'kBkkbwwbbwwbkkBk', 'kTTkbbTTTTbbkTTk', '.kBBkbbbbbbkBBk.', '..kk.kgkkgk.kk..', '................', '................', '................', '................'],
 ];
 
 // the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
 // facings read as an emoji
 // (talons tucked up in flight: legs hanging read as a bird perched in mid-air)
 const OWL_SIDE = [
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
-  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBTTBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
+  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBTTBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
   // wings swept down and back: the third pose of the beat (in profile it twitched one frame of four)
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBBBBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '.......kbbbbk...', '......kbbbbk....', '..kkkkbbbwbk....', '.kBBBBbbwwbk....', 'kBTTBBbTTbk.....', '.kBBBkbbbk......', '..kkkBBkkk......', '..kk............', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)
@@ -439,8 +440,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg' | 'mammoth', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
-  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : WARG_CELL;
+function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
+  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -456,8 +457,8 @@ function monsterFrames(kind: 'troll' | 'warg' | 'mammoth', team: number, recast:
     const atk = [0, 1, 2, 2].map((i) => fx(recast(monsterFrame(kind, view, 'attack', i))));
     const body = walk[0];
     // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
-    // nose-down like a dark post)
-    const lie = (pool: boolean) => (kind === 'troll' ? fallen(body, undefined, pool) : downed(body, pool));
+    // nose-down like a dark post); the Colossus topples like a felled tower, and stone doesn't bleed
+    const lie = (pool: boolean) => (kind === 'troll' || kind === 'colossus' ? fallen(body, undefined, pool && kind === 'troll') : downed(body, pool));
     frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
