@@ -677,7 +677,7 @@ export const WARE_NAMES: Record<WareKey, string> = {
 export const WARE_DESC: Record<WareKey, string> = {
   farsight: 'Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet.',
   mending: 'Your soldiers within 10 tiles of the wagon regain half their health. Smells of camphor.',
-  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds.',
+  stride: 'Your soldiers within 10 tiles of the wagon move 40% faster for 20 seconds. Read it walking.',
   lairbreaker: 'A lairbreaker signs on with you: double damage to monsters, champions and summoned things. Paid up front.',
 };
 

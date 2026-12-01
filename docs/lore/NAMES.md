@@ -346,7 +346,7 @@ voice. All names and lines below are in the game.
 | `pedlar` | **Pedlar's Wagon** | Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice. |
 | `pumphouse` | **Pumphouse** | A Wellwright ruin: draws 0.4 aether a second for whoever holds it. Still pumping, mostly. |
 | `watchfire` | **Old Watchfire** | A Wellwright ruin: its holder sees 14 tiles around it. Somebody keeps it lit. |
-| `mendinghouse` | **Mending House** | A Wellwright ruin: its holder's soldiers heal beside it. *Proposed flavour line:* "The beds are still made." |
+| `mendinghouse` | **Mending House** | A Wellwright ruin: its holder's soldiers heal beside it. The beds are still made. |
 
 **The pedlar's wares** (`WARE_NAMES`, `WARE_DESC`):
 
@@ -354,7 +354,7 @@ voice. All names and lines below are in the game.
 |---|---|
 | Scroll of Far Sight | Shows 12 tiles around a spot you choose for 20 seconds. The ink is still wet. |
 | Scroll of Mending | Soldiers within 10 tiles of the wagon regain half their health. Smells of camphor. |
-| Scroll of the Long Road | Soldiers within 10 tiles move 40% faster for 20 seconds. *Proposed flavour line:* "Read it walking." |
+| Scroll of the Long Road | Soldiers within 10 tiles move 40% faster for 20 seconds. Read it walking. |
 | Lairbreaker | A lairbreaker signs on with you. Paid up front. |
 
 **Things nobody owns:**
