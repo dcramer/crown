@@ -1,11 +1,13 @@
 /**
- * The home screen is the match setup, as in slag: the live battle behind; your people (banner, motto,
- * soldiers) and the small entries (watch, codex, settings, about) at the left; and the war council: a
- * row per seat (who sits there, their people, their team), the map their number calls for with its
- * layout, and Start. An open seat turns Start into "Open the Room", which carries the seats into the
- * online room (src/ui/Lobby.ts) for friends to fill.
+ * The home screen is the match setup, as an RTS lobby is: the live battle behind; your people (banner,
+ * motto, how they fight) and the small entries (watch, codex, settings, about) at the left; and the war
+ * council. The map owns the seats, as in SC2 or AoE2: pick a map (and, where it holds a range, how many
+ * seats it has) and that many seats appear, each you, the computer at a difficulty, open for a friend,
+ * or closed, with their people and their team. Start; or, with an open seat, "Open the Room", which
+ * carries the seats into the online room (src/ui/Lobby.ts) for friends to fill.
  *
- * Any seat may be the computer, at any difficulty, in any team: a local battle of two to eight sides.
+ * A map is generated for the sides that play, so a closed seat leaves the map a side smaller, and the
+ * map's least number must still sit.
  *
  * Scale: lengths and type follow `--u` (the screen as 640×360 units, so text stays crisp at any size);
  * the HUD's frames show 1:1 (src/ui/hudArt.ts draws them fine), and the menu's own pixel art (banners,
@@ -14,20 +16,19 @@
  * Keys: up and down walk the controls, left and right change the one in hand, Enter starts.
  */
 import type { Game, GameOptions } from '../core/Game';
-import { ALL_FACTIONS, FACTIONS, UNIT_NAMES, type Faction, type UnitKey } from '../core/defs';
+import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
 import { ROOM_RE } from '../net/signal-protocol';
 import { TEAM_BASE, type SlotChange } from '../net/session';
 import { buildTag } from '../build';
 import { Pix } from '../pixel/Pix';
 import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
-import { portraitCanvas } from '../pixel/sprites';
 import { mapLayout } from '../world/GameMap';
-import { mapFor } from '../world/maps';
+import { MAPS, type MapInfo } from '../world/maps';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
 import { paintVellum } from './WarTable';
-import { BANNER, banner, crest, graded, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
+import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
 import { titleBattle } from './titleBattle';
 
@@ -40,6 +41,12 @@ interface Seat {
   f: Pick;
   /** 0 on their own, else a team number. */
   team: number;
+}
+interface Setup {
+  map: MapInfo['id'];
+  /** How many play (within the map's range). */
+  n: number;
+  seats: Seat[];
 }
 /** What the room needs to set itself up as this screen was: this player's choice, then each other slot. */
 export interface RoomPreset {
@@ -54,9 +61,10 @@ export interface TitleHooks {
   started(game: Game): void;
 }
 
-const SEATS = 8;
+const SEATS = Math.max(...MAPS.map((m) => m.max));
 const TEAMS = 4;
 const AI: Diff[] = ['easy', 'normal', 'hard'];
+const WHO: Who[] = [...AI, 'open', 'closed'];
 const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
 
 const PLAY: Record<Faction, string> = {
@@ -70,6 +78,7 @@ const PLAY: Record<Faction, string> = {
 
 const MORE: { m: string; label: string; hint: string }[] = [
   { m: 'watch', label: 'Watch a Battle', hint: 'Two computer generals fight it out while you watch' },
+  { m: 'replays', label: 'Replays', hint: 'Watch your past battles again' },
   { m: 'codex', label: 'Codex', hint: 'Every people, unit, building and spell, and the lore of the Vale' },
   { m: 'settings', label: 'Settings', hint: 'Sound and camera' },
   { m: 'about', label: 'About', hint: 'Credits and build' },
@@ -95,39 +104,26 @@ function getArt(): Art {
   return art;
 }
 
-/** A people's line: four of its soldiers, as drawn in battle. */
-const ARMY: UnitKey[] = ['melee', 'ranged', 'cavalry', 'caster'];
-const armies = new Map<Faction, HTMLElement[]>();
-function army(f: Faction) {
-  let a = armies.get(f);
-  if (!a) {
-    a = ARMY.map((k) => {
-      const fig = document.createElement('figure');
-      const c = graded(portraitCanvas('unit', k, f, 0));
-      c.style.setProperty('--w', String(c.width));
-      c.style.setProperty('--h', String(c.height));
-      const cap = document.createElement('figcaption');
-      cap.textContent = UNIT_NAMES[f][k];
-      fig.append(c, cap);
-      return fig;
-    });
-    armies.set(f, a);
-  }
-  return a;
-}
-
 /** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
 function scales() {
   const u = Math.min(innerWidth / 640, innerHeight / 360);
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
 
-function loadSeats(): Seat[] {
-  const fresh: Seat[] = [{ who: 'you', f: 'crown', team: 0 }, { who: 'normal', f: 'any', team: 0 }, ...Array.from({ length: SEATS - 2 }, (): Seat => ({ who: 'closed', f: 'any', team: 0 }))];
+const mapById = (id: string) => MAPS.find((m) => m.id === id) ?? MAPS[0];
+function loadSetup(): Setup {
+  const seat = (i: number): Seat => ({ who: i ? 'normal' : 'you', f: i ? 'any' : 'crown', team: 0 });
+  const fresh: Setup = { map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)) };
   try {
-    const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Seat[];
-    if (!Array.isArray(s) || s.length !== SEATS || s[0].who !== 'you') return fresh;
-    return s.map((x) => ({ who: x.who in WHO_NAME ? x.who : 'closed', f: x.f === 'any' || ALL_FACTIONS.includes(x.f as Faction) ? x.f : 'any', team: x.team >= 0 && x.team <= TEAMS ? x.team : 0 }));
+    const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Setup;
+    const map = mapById(s.map);
+    if (!Array.isArray(s.seats) || s.seats.length !== SEATS) return fresh;
+    const seats = s.seats.map((x, i) => ({
+      who: i === 0 ? 'you' : WHO.includes(x.who) ? x.who : 'normal',
+      f: x.f === 'any' || ALL_FACTIONS.includes(x.f as Faction) ? x.f : 'any',
+      team: x.team >= 0 && x.team <= TEAMS ? x.team : 0,
+    }));
+    return { map: map.id, n: Math.max(map.min, Math.min(map.max, s.n | 0)), seats };
   } catch {
     return fresh;
   }
@@ -135,14 +131,14 @@ function loadSeats(): Seat[] {
 
 const isAI = (w: Who): w is Diff => (AI as string[]).includes(w);
 const randomOf = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+const cycle = <T>(a: readonly T[], v: T, d: number) => a[(a.indexOf(v) + d + a.length) % a.length];
 
 export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
-  // the in-game chrome themes the page by the last people played; the home screen is everyone's
-  document.body.classList.remove(...ALL_FACTIONS.map((f) => `theme-${f}`));
   const game = titleBattle(app);
   hooks.started(game);
   const A = getArt();
-  const seats = loadSeats();
+  const setup = loadSetup();
+  const seats = setup.seats;
   let layout = 1 + Math.floor(Math.random() * 9999);
 
   const el = document.createElement('div');
@@ -159,26 +155,25 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       </header>
       <section class="fe-people">
         <img class="fe-banner" alt=""/>
-        <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p><div class="fe-army"></div></div>
+        <div class="fe-who"><h3></h3><p class="motto"></p><p class="line"></p></div>
       </section>
       <nav class="fe-more">${MORE.map((e) => `<button data-m="${e.m}" title="${e.hint}">${e.label}</button>`).join('')}</nav>
     </aside>
     <main class="fe-board">
       <header class="fe-head"><h2>War Council</h2><span class="fe-status"></span></header>
       <div class="fe-body">
-        <div class="fe-seats">
-          <div class="fe-seat fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
-          ${Array.from({ length: SEATS }, (_, i) => `<div class="fe-seat" data-i="${i}"><i class="chip"></i>${spin('who', i)}${spin('f', i)}${spin('team', i)}</div>`).join('')}
+        <div class="fe-left">
+          <div class="fe-grid fe-mapsel"><span class="lbl">Map</span>${cycler('map', 'The map')}<span class="lbl">Players</span>${cycler('n', 'How many play')}</div>
+          <div class="fe-well">
+            <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
+            ${Array.from({ length: SEATS }, (_, i) => `<div class="fe-grid fe-seat" data-i="${i}"><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
+          </div>
+          <div class="fe-notes"><p class="fe-cap"></p><div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div></div>
         </div>
-        <div class="fe-mapcol">
-          <h4 class="fe-maptitle"></h4>
-          <figure class="fe-map"><canvas width="192" height="192"></canvas></figure>
-          <p class="fe-cap"></p>
-          <div class="fe-layout"><span>Layout <b></b></span><button class="reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
-        </div>
+        <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
       </div>
       <footer class="fe-foot">
-        <div class="fe-join"><span>Join a friend's room</span><input class="mp-code" maxlength="12" placeholder="CODE" spellcheck="false" aria-label="Room code"/><button class="mp-join">Join</button></div>
+        <span class="lbl">Join a room</span><input class="mp-code" maxlength="12" placeholder="Code" spellcheck="false" aria-label="Room code"/><button class="sec mp-join">Join</button>
         <button class="go start">Start Battle</button>
       </footer>
     </main>
@@ -208,16 +203,18 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   addEventListener('resize', rescale, on);
 
   // ---- the seats
-  /** The side each filled seat plays, in seat order (closed seats don't count). */
-  const sideOf = (i: number) => seats.slice(0, i).filter((s) => s.who !== 'closed').length;
-  const whoChoices = (i: number): Who[] => (i === 0 ? ['you'] : [...AI, 'open', 'closed']);
-  const filled = () => seats.filter((s) => s.who !== 'closed');
+  const map = () => mapById(setup.map);
   const alliance = (i: number) => (seats[i].team ? TEAM_BASE + seats[i].team : i);
-  const anyOpen = () => seats.some((s) => s.who === 'open');
-  const readiness = (): true | string => {
-    if (filled().length < 2) return 'Add a foe: a computer, or an open seat for a friend';
-    if (new Set(seats.flatMap((s, i) => (s.who === 'closed' ? [] : [alliance(i)]))).size < 2) return 'Everyone is on one team';
-    return true;
+  /** The seats that play, with their seat index (closed seats sit out). */
+  const playing = () => seats.slice(0, setup.n).flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
+  /** The side a seat plays: its place among the seats that play. */
+  const sideOf = (i: number) => playing().findIndex((p) => p.i === i);
+  const anyOpen = () => playing().some(({ s }) => s.who === 'open');
+  const why = (): string | null => {
+    const m = map();
+    if (playing().length < m.min) return `${m.name} needs ${m.min} players or more: open a closed seat`;
+    if (new Set(playing().map(({ i }) => alliance(i))).size < 2) return 'Everyone is on one team';
+    return null;
   };
 
   const preview = $<HTMLCanvasElement>('.fe-map canvas');
@@ -227,39 +224,38 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   const mottos: Partial<Record<Faction, string>> = {};
 
   const sync = () => {
-    localStorage.setItem('crown.match', JSON.stringify(seats));
-    const lastFilled = seats.reduce((m, s, i) => (s.who !== 'closed' ? i : m), 0);
-    el.querySelectorAll<HTMLElement>('.fe-seat[data-i]').forEach((row) => {
+    localStorage.setItem('crown.match', JSON.stringify(setup));
+    const m = map();
+    setCycler($('.fe-mapsel'), 'map', m.name, MAPS.length > 1);
+    setCycler($('.fe-mapsel'), 'n', `<span class="num">${setup.n}</span>`, m.min < m.max);
+    el.querySelectorAll<HTMLElement>('.fe-seat').forEach((row) => {
       const i = Number(row.dataset.i);
       const s = seats[i];
-      // the filled seats, and one closed seat after them to add another
-      row.hidden = s.who === 'closed' && i !== lastFilled + 1;
-      row.classList.toggle('closed', s.who === 'closed');
-      row.querySelector<HTMLElement>('.chip')!.style.background = s.who === 'closed' ? 'transparent' : TEAM_CSS[sideOf(i)];
-      setSpin(row, 'who', s.who === 'closed' ? '+ Add a seat' : WHO_NAME[s.who], whoChoices(i).length > 1);
-      // seat colour is the only player colour here: the people go by name
-      setSpin(row, 'f', s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, s.who !== 'closed' && s.who !== 'open');
-      setSpin(row, 'team', s.team ? `Team <span class="num">${s.team}</span>` : 'No team', s.who !== 'closed');
+      row.hidden = i >= setup.n;
+      const side = sideOf(i);
+      row.classList.toggle('closed', side < 0);
+      row.querySelector<HTMLElement>('.chip')!.style.background = side < 0 ? 'transparent' : TEAM_CSS[side];
+      setCycler(row, 'who', WHO_NAME[s.who], i > 0);
+      setCycler(row, 'f', side < 0 ? '' : s.who === 'open' ? 'Their choice' : s.f === 'any' ? 'Random' : FACTIONS[s.f].short, side >= 0 && s.who !== 'open');
+      setCycler(row, 'team', side < 0 ? '' : s.team ? `Team <span class="num">${s.team}</span>` : 'No team', side >= 0);
     });
-    const n = filled().length;
-    const map = mapFor(n);
-    $('.fe-maptitle').textContent = map.name;
-    $('.fe-cap').textContent = map.blurb;
+    $('.fe-cap').textContent = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;
-    const key = `${map.id}:${n}:${layout}`;
+    const sides = Math.max(2, playing().length);
+    const key = `${m.id}:${sides}:${layout}`;
     if (key !== mapKey) {
       mapKey = key;
-      const m = mapLayout(layout, Math.max(2, n));
-      starts = m.starts;
-      mapBase = valeBase(m);
+      const g = mapLayout(layout, sides);
+      starts = g.starts;
+      mapBase = valeBase(g);
     }
-    drawSeats(preview, mapBase!, starts, n);
-    const ready = readiness();
+    drawSeats(preview, mapBase!, starts, sides);
     const open = anyOpen();
-    $('.fe-status').textContent = ready !== true ? ready : open ? 'Open seats wait for friends: open the room and send them its code' : `${n} sides on ${map.name}`;
+    const no = why();
+    $('.fe-status').textContent = no ?? (open ? 'Open seats wait for friends: open the room and send them its code' : `${m.name} · ${playing().length} players`);
     const go = $<HTMLButtonElement>('.start');
     go.textContent = open ? 'Open the Room' : 'Start Battle';
-    go.disabled = ready !== true;
+    go.disabled = !!no;
     // your people, large
     const mine = seats[0].f === 'any' ? null : seats[0].f;
     const ban = $<HTMLImageElement>('.fe-banner');
@@ -270,42 +266,49 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
     $('.fe-who h3').textContent = mine ? FACTIONS[mine].name : 'A People by Lot';
     $('.fe-who .motto').textContent = mine ? (mottos[mine] ?? '') : 'Fortune picks your banner when the battle begins.';
     $('.fe-who .line').textContent = mine ? PLAY[mine] : '';
-    $('.fe-army').replaceChildren(...(mine ? army(mine) : []));
     // the council's board wears your people's metal, as the battle's chrome will
     $('.fe-board').style.setProperty('--fe-plate', `url(${plateFrame(mine ?? 'crown')})`);
   };
 
   const FACT: Pick[] = ['any', ...ALL_FACTIONS];
-  const step = (i: number, k: SpinKey, d: number) => {
-    const s = seats[i];
-    if (k === 'who') {
-      const c = whoChoices(i);
-      s.who = c[(c.indexOf(s.who) + d + c.length) % c.length];
-    } else if (k === 'f') {
-      if (s.who === 'closed' || s.who === 'open') return;
-      s.f = FACT[(FACT.indexOf(s.f) + d + FACT.length) % FACT.length];
-    } else if (s.who !== 'closed') s.team = (s.team + d + TEAMS + 1) % (TEAMS + 1);
+  /** Step a cycler: the map or the count (no seat), or a seat's who, people or team. */
+  const step = (k: CycleKey, i: number, d: number) => {
+    if (k === 'map') {
+      const m = cycle(MAPS, map(), d);
+      setup.map = m.id;
+      setup.n = Math.max(m.min, Math.min(m.max, setup.n));
+    } else if (k === 'n') {
+      const m = map();
+      setup.n = m.min + ((setup.n - m.min + d + (m.max - m.min + 1)) % (m.max - m.min + 1));
+    } else if (k === 'who' && i > 0) seats[i].who = cycle(WHO, seats[i].who, d);
+    else if (k === 'f' && seats[i].who !== 'open' && seats[i].who !== 'closed') seats[i].f = cycle(FACT, seats[i].f, d);
+    else if (k === 'team' && seats[i].who !== 'closed') seats[i].team = (seats[i].team + d + TEAMS + 1) % (TEAMS + 1);
     sync();
   };
-  $('.fe-seats').addEventListener('click', (e) => {
+  const seatOf = (c: Element) => Number(c.closest<HTMLElement>('.fe-seat')?.dataset.i ?? -1);
+  $('.fe-left').addEventListener('click', (e) => {
     const t = e.target as Element;
-    const sp = t.closest<HTMLElement>('.fe-spin');
-    const row = t.closest<HTMLElement>('.fe-seat[data-i]');
-    if (sp && row) step(Number(row.dataset.i), sp.dataset.k as SpinKey, t.closest('.prev') ? -1 : 1);
+    const c = t.closest<HTMLElement>('.fe-cycle');
+    if (c && !c.classList.contains('fixed')) step(c.dataset.k as CycleKey, seatOf(c), t.closest('.prev') ? -1 : 1);
   });
 
   // ---- start
   const begin = () => {
-    if (readiness() !== true) return;
+    if (why()) return;
     const f = (p: Pick): Faction => (p === 'any' ? randomOf(ALL_FACTIONS) : p);
+    const used = playing();
     if (anyOpen()) {
-      // the room seats this player first; the others follow in seat order
-      const slots = seats.map((s, i): SlotChange => (i === 0 ? {} : s.who === 'open' || s.who === 'closed' ? { kind: s.who } : { kind: 'ai', ai: s.who as Diff, faction: f(s.f), alliance: alliance(i) }));
+      // the room seats this player first; the others follow in seat order, and the rest stay shut
+      const slots = Array.from({ length: SEATS }, (_, i): SlotChange => {
+        const s = seats[i];
+        if (i === 0) return {};
+        if (i >= setup.n || s.who === 'closed') return { kind: 'closed' };
+        return s.who === 'open' ? { kind: 'open', alliance: alliance(i) } : { kind: 'ai', ai: s.who as Diff, faction: f(s.f), alliance: alliance(i) };
+      });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
       return hooks.room(newRoomCode(), { me, slots });
     }
-    const used = seats.flatMap((s, i) => (s.who === 'closed' ? [] : [{ s, i }]));
     const sides = used.map(({ s }) => f(s.f));
     hooks.play({
       faction: sides[0],
@@ -325,7 +328,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   };
 
   // ---- keys: up and down walk the controls in reading order, left and right change one, Enter starts
-  const controls = () => [...el.querySelectorAll<HTMLElement>('.fe-seat:not([hidden]) .fe-spin .val:not([disabled]), .reroll, .start:not([disabled]), .fe-more button')];
+  const controls = () => [...el.querySelectorAll<HTMLElement>('.fe-cycle:not(.fixed) .val, .reroll, .start:not([disabled]), .fe-more button')].filter((b) => !b.closest('[hidden]'));
   addEventListener(
     'keydown',
     (e) => {
@@ -338,12 +341,11 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
         const i = list.indexOf(at!);
         const d = e.key === 'ArrowDown' ? 1 : -1;
         list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length]?.focus();
-      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && at?.closest('.fe-spin')) {
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && at?.closest('.fe-cycle')) {
         e.preventDefault();
-        const sp = at.closest<HTMLElement>('.fe-spin')!;
-        const i = Number(sp.closest<HTMLElement>('.fe-seat')!.dataset.i);
-        step(i, sp.dataset.k as SpinKey, e.key === 'ArrowRight' ? 1 : -1);
-      } else if (e.key === 'Enter' && !(at instanceof HTMLButtonElement && !at.closest('.fe-spin'))) {
+        const c = at.closest<HTMLElement>('.fe-cycle')!;
+        step(c.dataset.k as CycleKey, seatOf(c), e.key === 'ArrowRight' ? 1 : -1);
+      } else if (e.key === 'Enter' && !(at instanceof HTMLButtonElement && !at.closest('.fe-cycle'))) {
         // Enter starts, except on a plain button (which presses itself)
         e.preventDefault();
         begin();
@@ -353,7 +355,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
   );
   // the hand and the keys share one highlight
   el.addEventListener('pointerover', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('.fe-spin .val:not([disabled]), .fe-more button, .start:not([disabled]), .reroll');
+    const b = (e.target as Element).closest<HTMLElement>('.fe-cycle:not(.fixed) .val, .fe-more button, .start:not([disabled]), .sec');
     if (b && b !== document.activeElement && !(document.activeElement instanceof HTMLInputElement)) b.focus({ preventScroll: true });
   });
 
@@ -379,6 +381,7 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
       const b = seats[1].f === 'any' || seats[1].f === a ? randomOf(ALL_FACTIONS.filter((x) => x !== a)) : seats[1].f;
       hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
+    replays: () => void import('../replay/archive').then((m) => m.openArchive()),
     codex: () => codex(),
     settings: () => openSettings(),
     about,
@@ -407,24 +410,24 @@ export function mountTitle(app: HTMLElement, hooks: TitleHooks): () => void {
 }
 
 // ---------------------------------------------------------------------------
-// a ‹ value › selector
+// a cycler: one field, its value between ‹ and ›
 
-type SpinKey = 'who' | 'f' | 'team';
-const SPIN_LABEL: Record<SpinKey, string> = { who: 'Who sits here', f: 'Their people', team: 'Their team' };
-const spin = (k: SpinKey, i: number) =>
-  `<div class="fe-spin" data-k="${k}"><button class="prev" tabindex="-1" aria-label="Previous">‹</button><button class="val" aria-label="${SPIN_LABEL[k]}, seat ${i + 1}"></button><button class="next" tabindex="-1" aria-label="Next">›</button></div>`;
-function setSpin(row: HTMLElement, k: SpinKey, html: string, live: boolean) {
-  const sp = row.querySelector<HTMLElement>(`.fe-spin[data-k="${k}"]`)!;
-  const v = sp.querySelector<HTMLButtonElement>('.val')!;
+type CycleKey = 'map' | 'n' | 'who' | 'f' | 'team';
+const cycler = (k: CycleKey, label: string) =>
+  `<div class="fe-cycle" data-k="${k}"><button class="prev" tabindex="-1" aria-label="Previous">‹</button><button class="val" aria-label="${label}"></button><button class="next" tabindex="-1" aria-label="Next">›</button></div>`;
+/** Set a cycler's value; a fixed one shows its value with no arrows (your own seat, a map's only count). */
+function setCycler(host: HTMLElement, k: CycleKey, html: string, live: boolean) {
+  const c = host.querySelector<HTMLElement>(`.fe-cycle[data-k="${k}"]`)!;
+  const v = c.querySelector<HTMLButtonElement>('.val')!;
   if (v.innerHTML !== html) v.innerHTML = html;
-  sp.classList.toggle('off', !live);
-  for (const b of sp.querySelectorAll('button')) b.disabled = !live;
+  c.classList.toggle('fixed', !live);
+  v.tabIndex = live ? 0 : -1;
 }
 
 // ---------------------------------------------------------------------------
-// the map preview: the war table's parchment at three pixels to four tiles, each side's shield at its seat
+// the map preview: the war table's parchment, each side's shield at its seat
 
-const MAP = 192;
+const MAP = 160;
 function valeBase(m: ReturnType<typeof mapLayout>) {
   const c = document.createElement('canvas');
   c.width = c.height = MAP;
