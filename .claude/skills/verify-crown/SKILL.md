@@ -1,0 +1,97 @@
+---
+name: verify-crown
+description: Launch and drive the real Crown browser RTS (the War Council title, battles, the in-match menu, codex, Watch a Battle, replays) in headless Chromium and keep screenshot and JSON proof. Use it to prove a user-facing change works in the actual game rather than only in tests: after touching screens, menus, dialogs, the HUD or anything a player clicks.
+---
+
+# Verify Crown
+
+Crown is a browser RTS (Vite, TypeScript, Three.js). The surface a player touches is a web page: the War Council title screen, battles with a HUD and an in-match menu (F10), and dialogs (codex, settings, About, replays). Screens swap in place: a whole session is **one page load**, and the helper fails any journey that loads the page twice.
+
+Everything runs through one executable helper next to this file:
+
+```bash
+V=.claude/skills/verify-crown/crown-verify.mjs   # run from the repo root
+```
+
+It needs `node_modules` (launch installs them if missing) and Chromium at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. Set `CHROME=` to use another.
+
+## Launch
+
+```bash
+RUN=$(node $V launch my-check | tail -1)   # prints "ok launch <url> pid <pid>", then the run dir
+```
+
+- Starts its own Vite dev server on the first free port in 5240–5299 (`--strictPort --bypass-lock`), detached, logging to `$RUN/vite.log`.
+- **Ready** means the page is served with its boot loader (`id="boot"`); launch waits up to 90 s.
+- The run dir is `${CROWN_VERIFY_DIR:-/tmp/crown-verify}/<run-id>`. It holds `url`, `vite.pid`, `vite.log` and `artifacts/`.
+- There is no database or seed data: a fresh browser context starts with empty localStorage and IndexedDB (no settings, no replays, no seen tips).
+- Several runs can go side by side, each on its own port and browser context. Never drive a dev server you didn't launch: the user and other sessions keep their own (for example `:5199`).
+
+## Doctor
+
+```bash
+node $V doctor "$RUN"   # ok doctor, or FAIL with every problem found
+```
+
+Read-only. It checks that:
+- the recorded vite pid is alive and owns the port;
+- a fresh page reaches a **usable** title (boot loader gone, Start Battle present);
+- the on-screen build tag names the checkout's `HEAD`, so you know which code is being served;
+- no page errors occurred.
+
+Run it first, and again whenever a journey fails strangely.
+
+## Drive
+
+```bash
+node $V drive "$RUN" <journey> [--gpu]   # exit 0 = proved, 1 = failed (reasons printed)
+```
+
+Journeys walk real player paths by clicking real controls:
+
+| Journey | Player path |
+|---|---|
+| `title` | Page loads: boot crown, then the War Council with its menu |
+| `start-battle` | Title → Start Battle → a running battle |
+| `menu-codex` | Battle → F10 → Codex → Esc |
+| `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
+| `watch` | Title → Watch a Battle → spectating two computers |
+| `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
+
+Stable handles they use:
+- `.go.start` (Start Battle);
+- `.fe-more [data-m=watch|replays|codex|settings|about]` (the title's small entries);
+- F10 for the menu, then `[data-a=resume|codex|settings|restart|surrender|quit|…]`;
+- `.modal.confirm .yes` (confirm buttons);
+- `.modal.codex`;
+- `.ar-row [data-a=watch]` (a replay's Watch button);
+- `.build-tag`.
+
+Game state is read from `window.game` while a battle runs (`game.time`, `game.players[i].units/buildings`). Read it only; never drive the game through it. Battles are driven with clicks and keys. To add a journey, add a function to `JOURNEYS` in the helper and a recipe in `features/`.
+
+Default rendering is software GL (`--use-angle=swiftshader`), like CI. Pass `--gpu` for real frame rates on the dev box.
+
+## Evidence
+
+Each journey writes to `$RUN/artifacts/<journey>/`:
+- numbered screenshots, one per step plus a `failure` shot on error;
+- `journey.json`, holding every step's label, the game state read at that moment, the page-load count and the URL, plus the list of failures.
+
+Proof standards:
+- Drive the player's path: clicks, keys and real dialogs, never internal setters.
+- The one sanctioned shortcut is fast-forwarding game time where a journey needs minutes of play, and the journey logs it as scaffolding. Use `game.step()` in a loop (the real fixed step): `game.simulate(n)` skips the frame counter the replay recorder reads.
+- Capture the action and the state after it, not only the final screen.
+- Check side effects too. For example, a replay row exists after leaving a battle; the URL changes with the screen and still holds exactly one page load.
+- A green journey proves that path only. If `features/` lists other entry points (keyboard, title or in-match), say which ones you didn't drive.
+
+## Cleanup
+
+```bash
+node $V stop "$RUN"   # kills only the vite process group this run started; keeps $RUN/artifacts
+```
+
+Never kill by name (`pkill vite`, `pkill node`): other sessions and the user run their own servers. Stop leaves the run dir in place. Delete old run dirs under `/tmp/crown-verify/` only when their proof is no longer wanted.
+
+## Features
+
+`features/README.md` is the verification map: one file per player-facing feature, with its entry points, a recipe and its gotchas. Read the matching file before verifying a feature, and keep it current when the feature changes (`/pstack:maintain-verification-skill`).

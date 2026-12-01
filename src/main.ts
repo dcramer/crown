@@ -414,6 +414,5 @@ else {
   if (params.has('sim')) ready.then(() => import('./sim')).then((m) => m.runSim(app, params));
   else if (params.has('determinism')) ready.then(() => import('./determinism')).then((m) => m.runDeterminism(app, params));
   else if (params.has('audio')) void import('./audio/lab').then((m) => m.runAudioLab(app));
-  else if (params.has('hd')) ready.then(() => import('./pixel/hd/lab')).then((m) => m.hdLab(app));
   else ready.then(() => import('./pixel/preview')).then((m) => m.pixelPreview(app));
 }

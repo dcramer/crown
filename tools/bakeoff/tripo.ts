@@ -1,8 +1,8 @@
 /**
  * Bake-off route A (docs/art-audit/bakeoff/): Tripo-generated, auto-rigged GLBs baked through the game's
- * oblique projection (as bake.ts) into (a) a straight 32 px/unit sprite and (b) a stylised pixel-art sprite
+ * oblique projection (as the HD pilot's bake.ts, in git at 2d20835) into (a) a straight 32 px/unit sprite and (b) a stylised pixel-art sprite
  * (24 or 12 px/unit, the game's palette, its selective outline and rim). A trial, not wired into the game:
- * tools/bakeoff/index.html loads it, and tools/bakeoff/bake.mjs saves its atlases.
+ * index.html here loads it, and bake.mjs saves its atlases. Kept out of src/: route A lost the bake-off, so the game carries none of it.
  *
  * Team colour: Tripo paints the tabard (kilt) plain off-white; a mask pass marks off-white texels on the
  * torso and hips (by skin weight, so tusks, steel and the weapon stay out), and the 2D pass swaps them for
@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { P, TEAM_RAMPS, rgb } from '../palette';
+import { P, TEAM_RAMPS, rgb } from '../../src/pixel/palette';
 
 const RAW = 96; // px per world unit rendered (3x of 32, 4x of 24, 8x of 12)
 const SUN = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
