@@ -20,6 +20,7 @@ import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
 import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
 import { MAX_PLAYERS } from './signal-protocol';
+import { mapFor } from '../world/maps';
 import type { LinkStatus, Transport } from './transport';
 
 type Difficulty = GameOptions['difficulty'];
@@ -71,6 +72,8 @@ export interface LobbyState {
   /** Who is watching (at most MAX_OBSERVERS), and whether this machine is one of them. */
   observers: Observer[];
   watching: boolean;
+  /** The layout the host has chosen (GameOptions.layout): every machine's preview shows it, and the match plays it. */
+  layout: number;
   /** Seats the game can hold now. */
   max: number;
   /** Turned away: the room is full or already playing. */
@@ -91,7 +94,7 @@ type Msg =
   | { t: 'hello'; name: string; faction: Faction }
   | { t: 'pick'; faction?: Faction; alliance?: number }
   | { t: 'watch'; on: boolean }
-  | { t: 'lobby'; slots: Slot[]; observers?: Observer[] }
+  | { t: 'lobby'; slots: Slot[]; observers?: Observer[]; layout?: number }
   | { t: 'refuse'; why: string }
   | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number }
   | { t: 'c'; c: Command[] }
@@ -130,6 +133,8 @@ export class NetSession implements Lockstep {
   observers: Observer[] = [];
   /** This machine watches the match: it simulates every frame, sees everything, and gives no orders. */
   observer = false;
+  /** Where the expansions lie: the host's pick (a home screen's reroll, or the room's), mirrored to guests. */
+  layout = 1 + Math.floor(Math.random() * 9999);
   game: Game | null = null;
   team: Team = 0;
   private status: LinkStatus = 'connecting';
@@ -166,7 +171,10 @@ export class NetSession implements Lockstep {
       status: (s, d) => {
         this.status = s;
         this.detail = d ?? '';
-        if (s === 'open' && this.isHost() && !this.slots.length) this.slots = Array.from({ length: this.max }, (_, i): Slot => (i ? { kind: 'open' } : { kind: 'human', peer: t.self, ...this.me, alliance: 0 }));
+        // a fresh room is a one-against-one on the Vale, as the home screen's default: the host and one open seat;
+        // the host opens more ("+ Add a seat"), and the map follows the count. Joiners past the open seats watch.
+        if (s === 'open' && this.isHost() && !this.slots.length)
+          this.slots = Array.from({ length: this.max }, (_, i): Slot => (i === 0 ? { kind: 'human', peer: t.self, ...this.me, alliance: 0 } : i < mapFor(2).max ? { kind: 'open' } : { kind: 'closed' }));
         if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
         this.lobby();
       },
@@ -228,6 +236,7 @@ export class NetSession implements Lockstep {
       ready: this.readiness(),
       observers: this.observers,
       watching: this.observers.some((o) => o.peer === this.t.self),
+      layout: this.layout,
       max: this.max,
       refused: this.refused || undefined,
     });
@@ -274,6 +283,13 @@ export class NetSession implements Lockstep {
     this.pushLobby();
   }
 
+  /** The host picks the layout the room will play (a reroll); guests see it in their preview. */
+  setLayout(layout: number) {
+    if (!this.isHost() || this.game || !Number.isSafeInteger(layout) || layout < 1) return;
+    this.layout = layout;
+    this.pushLobby();
+  }
+
   /** This player renames themself in the lobby. */
   rename(name: string) {
     this.me.name = name;
@@ -308,7 +324,7 @@ export class NetSession implements Lockstep {
   start(layout?: number) {
     if (!this.isHost() || this.readiness() !== true || this.game) return;
     const seed = (Math.random() * 4294967296) >>> 0;
-    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, ...(Number.isSafeInteger(layout) ? { layout } : {}) };
+    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout };
     this.post({ t: 'start', ...s });
     this.begin(s);
   }
@@ -332,7 +348,7 @@ export class NetSession implements Lockstep {
   }
 
   private pushLobby() {
-    this.post({ t: 'lobby', slots: this.slots, observers: this.observers });
+    this.post({ t: 'lobby', slots: this.slots, observers: this.observers, layout: this.layout });
     this.lobby();
   }
 
@@ -403,6 +419,7 @@ export class NetSession implements Lockstep {
         if (!host && Array.isArray(m.slots)) {
           this.slots = m.slots;
           this.observers = Array.isArray(m.observers) ? m.observers : [];
+          if (Number.isSafeInteger(m.layout)) this.layout = m.layout!;
           this.lobby();
         }
         return;

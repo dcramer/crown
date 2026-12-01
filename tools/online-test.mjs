@@ -4,7 +4,8 @@
  * signaling API (in memory). Each page's side is played by the scripted player (`&bot=1`,
  * src/core/ScriptBot.ts) through the command layer, exactly as a person's clicks are. Both machines
  * report their state hash every second of game time; the host compares them as it would in any match,
- * and this script compares every hash the two pages have in common at the end.
+ * and this script compares every hash the two pages have in common at the end. At the start the host
+ * pings the map, and only the host, its allies and observers may show it.
  *
  *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--observers 1] [--drop] [--shots dir]
  *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
@@ -63,7 +64,9 @@ for (let i = 0; i < players; i++) {
   });
   await p.goto(`${base}/?room=${room}${net}&bot=1`);
   // the first page must be hosting before the next arrives
-  await p.waitForFunction(() => document.querySelector('.lobby .seat.me'), null, { timeout: 30000 });
+  await p.waitForFunction(() => document.querySelector('.fe.room .fe-seat.me'), null, { timeout: 30000 });
+  // a fresh room opens one seat (the Vale's two): the host opens one for each player to come
+  if (!i) await p.evaluate((n) => { for (let k = 1; k < n; k++) window.net.setSlot(k, { kind: 'open' }); }, players);
   pages.push(p);
 }
 const host = pages[0];
@@ -79,7 +82,7 @@ await host.evaluate(
   },
   { ais, teams, players },
 );
-await host.waitForFunction(() => window.net.readiness?.() === true || document.querySelector('[data-a=start]:not([disabled])'), null, { timeout: 30000 });
+await host.waitForFunction(() => window.net.readiness?.() === true || document.querySelector('.fe.room .start:not([disabled])'), null, { timeout: 30000 });
 if (observers) {
   // a room the map fills: close the open seats, so whoever joins now watches
   await host.evaluate(() => window.net.slots.forEach((sl, i) => sl.kind === 'open' && window.net.setSlot(i, { kind: 'closed' })));
@@ -98,7 +101,7 @@ if (observers) {
 }
 log(`room ${room}: ${players} players${ais.length ? ` and ${ais.length} AI` : ''} seated${teams.length ? `, teams ${teams.join(',')}` : ''}, starting`);
 const t0 = Date.now();
-await host.locator('[data-a=start]').click();
+await host.locator('.fe.room .start').click();
 for (const p of pages) await p.waitForFunction(() => window.game?.lockstep, null, { timeout: 60000 });
 for (const p of pages) await p.evaluate(() => (window.game.rig.edgeScroll = false));
 
@@ -115,7 +118,17 @@ const state = (p) =>
 
 let dropped = false;
 let failed = '';
-for (;;) {
+
+// a ping from the host travels the lockstep stream: the host, its allies and the observers show it, its foes never do
+const pinger = await host.evaluate(() => {
+  input.ping(128, 128);
+  return game.localTeam;
+});
+await new Promise((r) => setTimeout(r, 1500));
+const pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, shown: input.pings.shown, want: game.opts.spectate || game.allied(game.localTeam, t) ? 1 : 0 }), pinger)));
+if (pinged.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
+else log(`ping from side ${pinger}: shown on ${pinged.filter((x) => x.shown).length} of ${pinged.length} machines, as it should be`);
+while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
   const live = dropped ? pages.slice(0, -1) : pages;
   const s = await Promise.all(live.map(state));

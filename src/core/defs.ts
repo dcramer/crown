@@ -1,7 +1,7 @@
 import { srand } from './rng';
 // Game data for Crown.
 // Six peoples share unit and building keys; each differs by the per-faction overrides below
-// (FACTION_UNITS, FACTION_BUILDINGS). `rime` and `coin` start on the shared stats.
+// (FACTION_UNITS, FACTION_BUILDINGS) and by its own rules module (Lionguard.ts, Tuskborn.ts, Wild.ts, Well.ts, …).
 
 /** A player's side: up to eight in a match. */
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -147,10 +147,10 @@ export const ARMOUR_NAMES: Record<ArmourClass, string> = { light: 'Light', mail:
 export const DAMAGE_NAMES: Record<DamageKind, string> = { blade: 'Blade', pierce: 'Pierce', siege: 'Siege', ley: 'Ley' };
 /** Damage multiplier by kind, then by the target's armour class. */
 export const COUNTER: Record<DamageKind, Record<ArmourClass, number>> = {
-  blade: { light: 1.25, mail: 0.75, plate: 1, fortified: 0.75 },
-  pierce: { light: 1.25, mail: 1.25, plate: 0.5, fortified: 0.5 },
-  siege: { light: 0.75, mail: 1, plate: 1.25, fortified: 1.5 },
-  ley: { light: 1, mail: 1, plate: 1.5, fortified: 0.5 },
+  blade: { light: 1.15, mail: 0.9, plate: 1, fortified: 1 },
+  pierce: { light: 1.15, mail: 1.1, plate: 0.7, fortified: 0.6 },
+  siege: { light: 0.85, mail: 1, plate: 1.15, fortified: 1.4 },
+  ley: { light: 1, mail: 1, plate: 1.35, fortified: 0.75 },
 };
 /** Where each shared unit sits in the web; a people's own placements are FACTION_UNITS overrides. */
 const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
@@ -382,7 +382,7 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   captain: { key: 'captain', domain: 'land', hp: 400, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
   camp: { key: 'camp', domain: 'land', hp: 300, armor: 5, basic: 0, piercing: 0, range: 0, sight: 4, speed: 0.9, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.85 },
   // the Rimebound's walking rime source and their hero (Rime.ts)
-  wearer: { key: 'wearer', domain: 'land', hp: 500, armor: 4, basic: 14, piercing: 4, range: 1, sight: 5, speed: 0.85, cooldown: 1.6, cost: C(1000, 0, 60), time: 40 * T, food: 2, producer: 'workshop', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
+  wearer: { key: 'wearer', domain: 'land', hp: 500, armor: 4, basic: 14, piercing: 4, range: 1, sight: 5, speed: 0.85, cooldown: 1.6, cost: C(900), time: 40 * T, food: 2, producer: 'workshop', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
   // its grasp is its blow: every 5 s it takes a foe whole (150 hp or less) or tears 80 from it (Rime.hit)
   hand: { key: 'hand', domain: 'land', hp: 1400, armor: 4, basic: 1, piercing: 0, range: 1, sight: 6, speed: 0.9, cooldown: 5, cost: C(0), time: 1, food: 0, producer: 'tower', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.1 },
   hild: { key: 'hild', domain: 'land', hp: 420, armor: 4, basic: 10, piercing: 6, range: 1, sight: 7, speed: 1.35, cooldown: 1.1, cost: C(900, 0, 60), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true, spells: ['longwinter'] },
@@ -461,6 +461,20 @@ type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
 type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 
 export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
+  // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
+  // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
+  crown: {
+    melee: { hp: 70, speed: 1.3 },
+    cavalry: { hp: 100, speed: 1.95 },
+    siege: { range: 9, speed: 0.65 },
+  },
+  // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
+  horn: {
+    melee: { armor: 1, time: 16 * T },
+    ranged: { hp: 45, range: 3, piercing: 7 },
+    cavalry: { hp: 105, armor: 3 },
+    siege: { range: 7, splash: 1.6 },
+  },
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
   wild: {
     melee: { armor: 3, speed: 1.55, cost: C(400) },
@@ -590,7 +604,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
-export const GROVE = { gold: 3.3, oil: 0.25, reach: 5, perSite: 2 };
+export const GROVE = { gold: 3.8, oil: 0.28, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
@@ -612,18 +626,6 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   // no building researches it: a Free Company earns it by razing a lair (Companies.ts)
   brood: { key: 'brood', cost: C(0), time: 1, at: 'barracks', requires: [] },
 };
-
-/** Peoples whose research is paid in gold instead of aether, at this many gold for each aether it would cost. */
-const RESEARCH_IN_GOLD: Partial<Record<Faction, number>> = {
-  // the Rimebound's aether is the Thinning's alone, kept for Hild, Wearers and the Whitesingers' songs
-  rime: 4,
-};
-/** What a research costs this people. */
-export function researchCost(f: Faction, k: ResearchKey): Cost {
-  const c = RESEARCH[k].cost,
-    x = RESEARCH_IN_GOLD[f];
-  return x && c.oil ? { gold: c.gold + c.oil * x, lumber: c.lumber, oil: 0 } : c;
-}
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
   fireball: { key: 'fireball', mana: 100, range: 8, target: 'ground', radius: 1.5 },
@@ -698,6 +700,8 @@ export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', hor
 export const isSeat = (k: BuildingKey) => !!BUILDINGS[k].seat;
 /** Gold a tribute wagon carries from a village to its lord's hall. */
 export const TRIBUTE = 400;
+/** The share of shots fired up onto higher ground that miss (fliers aim true and are never uphill). */
+export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
   crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit' },
@@ -782,11 +786,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 };
 
 export const UNIT_DESC: Record<UnitKey, string> = {
-  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield.',
-  melee: 'Sturdy front-line infantry. Holds the line so others can kill.',
+  worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield. Answers every order. Every one.',
+  melee: 'Sturdy front-line infantry. Comes in dozens; leaves in dozens.',
   ranged: 'Strikes from afar, and can hit fliers.',
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
-  siege: 'Wrecks buildings from long range. Cannot hit fliers.',
+  siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
   caster: 'Spends aether on battle-spells. Fragile.',
   air: 'Flies over everything. Breathes fire.',
   tanker: 'Builds oil platforms and hauls oil.',
@@ -794,7 +798,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   transport: 'Carries up to six land units across water.',
   battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
   sapper: 'Bursts against the enemy, wrecking walls and buildings. Single use.',
-  scout: 'Fast unarmed flier. Sees what hides.',
+  scout: 'Fast unarmed flier. Sees what hides. Does not fight; do not ask it to.',
   submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
   wagon: "Carries a village's tribute to the nearest hall. Easy prey for raiders.",
@@ -806,7 +810,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
-  camp: 'A company building packed for the road. Unpack it anywhere it can stand.',
+  camp: 'A company building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
   wearer: 'An Unfired wearing a dead troll. Rime forms under it wherever it walks, so the Rimebound can build forward.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',

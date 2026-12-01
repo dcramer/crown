@@ -37,13 +37,13 @@ already fit the lore and keeps the player's muscle memory.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `worker` | Serf | Serf | Bound to the land, unlit, and grumbling beautifully. Builds, repairs and staffs the works. |
-| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. The sergeants are Iron rank; nobody else is. |
+| `worker` | Serf | Serf | Builds anything in a minute and says so, every time. Bound to the land, unlit, and grumbling beautifully. |
+| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. Comes in dozens; leaves in dozens. Will take the long way round, and has never once been told why. |
 | `ranged` | Longbowman | Longbowman | Yeoman archers, trained from boyhood. Can hit fliers. |
-| `ranged` + ranger | Warden | ✱ **Wick Ranger** | Saint Wenna's watchmen: they see further and shoot further than the line. |
+| `ranged` + ranger | Warden | ✱ **Wick Ranger** | Same bow, better hat, one more tile of range. Saint Wenna's watchmen. |
 | `cavalry` | Knight | Knight | The houses' sons and daughters, Iron and Bronze rank. They decide fights by arriving in them. |
 | `cavalry` + paladin | Paladin | Paladin | Oath-sworn to the Sun at Silver rank. Heals with Sun's Mercy, and never forgets a promise. |
-| `siege` | Mangonel | Mangonel | A throwing engine, six grumbling serfs, and one engineer who swears at it. |
+| `siege` | Mangonel | Mangonel | A throwing engine, six grumbling serfs, and one engineer who swears at it. Cannot hit anything standing next to it. |
 | `caster` | Magus | Magus | A Bronze-rank scholar of the Arcanum. Never call them mages. |
 | `air` | Skyhawk Rider | Skyhawk Rider | A knight on a great quickened hawk, raised in the Eyrie. |
 | `sapper` | Powder Sapper | Powder Sapper | A volunteer with a keg. Paid in advance. |
@@ -54,8 +54,8 @@ already fit the lore and keeps the player's muscle memory.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. |
-| `melee` | Marauder | Marauder | An axe and a grudge. The ones who live get blooded. |
+| `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. Still here. Still a drudge. |
+| `melee` | Marauder | Marauder | An axe and a grudge. Trains fast. Dies faster. The ones who live get blooded. |
 | `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
 | `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
@@ -73,7 +73,7 @@ The Thornwild session named these; they stay.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `worker` | Seedtender | Seedtender | Plants the buildings and tends them while they grow. |
+| `worker` | Seedtender | Seedtender | Plants a building and walks off. It finishes itself. |
 | `melee` | Briarkin | Briarkin | Wildfolk in bark armour with thorned clubs. Never the first to swing. |
 | `ranged` | Thorn Archer | Thorn Archer | Thorn-headed arrows from living yew. |
 | `ranged` + ranger | Glade Stalker | Glade Stalker | You won't see one until it wants you to. |
@@ -84,53 +84,66 @@ The Thornwild session named these; they stay.
 | `air` | Moss Drake | Moss Drake | Sleeps half the year under moss and fights the other half. |
 | `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
 | `scout` | Night Owl | Night Owl | Lantern-eyed, silent, and sees what hides. |
-| `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. |
+| `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
 | `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
 
-### The three new peoples *(planned)*
+### The Wellwrought
 
-Designed in `docs/factions/` (one file per people); names here are the source for `defs.ts` when they're built.
+The player is the **Keeper**. The wrought speak in tones; the Tenders and the Undrunk talk like engineers at a sluice ("Flow is good." "Pressure holding." "Someone has built a well wrong. Again."). Undrunk names are mason's words: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin. Spells: **Ward**, **Siphon**, **Undertow**; champion **Call the Storm**.
 
-**Voices and naming.**
-- **Wellwrought** (the player is the **Keeper**). The wrought speak in tones; the Tenders and the Undrunk speak like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk names are mason's words worn as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin.
-- **Rimebound** (the player is the **Speaker**, who speaks for the Mouth). Quiet, slow, never cruel on purpose: "We are patient." "It is warmer there." "We will wait." They keep only the name they had when they gave their warmth, and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names, Brannoc Who Gave His Hunger.
-- **Free Companies** (the player is the **Paymaster**, addressed "boss"). Banter in prices: "What's it pay?" "Half now, half after." "That's extra." A given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge.
+| Key | Name | Flavour |
+|---|---|---|
+| `worker` | Tender | Vale folk apprenticed to the Undrunk. Mends wrought with mortar, twice as fast as anyone mends a wall. |
+| `melee` | Pier Guard | Built to keep the bridge piers. Still faintly offended that the bridges on top keep burning. |
+| `ranged` | Spout | A pump that spits scalding ley-water down a line. Made for flushing sour channels. Works on people. |
+| `cavalry` | Strider | A long-legged bronze messenger. Their only fast thing, and it swats fliers. |
+| `siege` | Ley Lance | Holds a beam on one target until it gets hot. Switches target and starts over, with a sigh. |
+| `caster` | Undrunk | A Wellwright woken from the stones. Each one woken is one fewer asleep. |
+| `air` | Kite Engine | A bronze-ribbed kite on a tether, with a lamp that burns aether. |
+| `scout` | Sounding Kite | Reads the ley from above. Sees what hides. Does not fight. |
+| `sapper` | Burst Cistern | A cistern built to fail. It walks to the wall and does. |
+| `golem` | Cistern Golem | A walking well-head. Wherever it stands, the grid stands, so it is always asked to stand very still. |
+| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. Kill her from further off than she can burst. |
 
-| Key | Wellwrought | Rimebound | Free Companies |
-|---|---|---|---|
-| `worker` | Tender | Pale Hand | Camp Hand |
-| `melee` | Pier Guard | Frostbitten | Sellsword |
-| `ranged` | Spout | Rime Archer | Arbalest |
-| `cavalry` | Strider | Barrow Hounds | Outrider |
-| `siege` | Ley Lance | Cold Maw | Powder Cart |
-| `caster` | Undrunk | Whitesinger | Tallyman |
-| `air` | Kite Engine | Rime Wraith | Hired Drake |
-| `scout` | Sounding Kite | White Crow | Spyglass Balloon |
-| `sapper` | Burst Cistern | Cold Seed | Petardier |
-| signature | Cistern Golem (`golem`) | Wearer (`wearer`) | Lairbreaker (`lairbreaker`) |
-| champion | Councillor Ashlar (`councillor`) | Hild Who Gave the Sun (`hild`) | Captain Nell Fourteen-Shares (`captain`) |
+### The Rimebound
 
-| Key | Wellwrought | Rimebound | Free Companies |
-|---|---|---|---|
-| `hall` / `keep` / `castle` | Wellhouse / Undercroft / Council Seat | Barrow / Deep Barrow / Throne of Rime | Company Camp / Fortified Camp / Counting House |
-| `farm` | — | Cairn | Cook Tent |
-| `mineworks` | Sluice Works | Frost Pit | Claim |
-| `leywell` | Cistern | — | Ley Tap |
-| `barracks` | Wrighting Floor | Long Hall | Muster Post |
-| `mill` | Mason's Lodge | Shard Cutter | Bolt Yard |
-| `smith` | Bronze Kiln | Cold Forge | Armourer's Wagon |
-| `stables` | Strider Gantry | Hound Barrow | Remount Lines |
-| `arcane` | Undrunk Cloister | Choir Stair | Tallyhouse |
-| `aviary` | Kite Loft | Wraith Roost | Drake Pens |
-| `workshop` | Golem Pit | Maw Pit | Powder Store |
-| `tower` | Spillgate | Rime Spire | Watch Wagon |
-| `wall` | Coping Wall | Ice Wall | — |
-| new | Conduit | — | Caltrops |
+The player is **the Speaker**, who speaks for the Mouth. Quiet, slow, never cruel on purpose ("We are patient." "It is warmer there." "We will wait."). They keep the name they had and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names. Spells: **Steal Warmth**, **Whiteout**, **Open the Sky**; champion **Long Winter**. Research: Rimed Edges / Black Ice Edges, Hoarfrost Hides / Glacier Plate, Ice-Tipped Arrows / Shard Arrows, **Stair Watchers**, Deeper Maws / Hungering Maws. Their ultimate is **the Mouth's Hand**, paid for by **the Thinning**; the homage command is **the Slap**.
 
-Spells: Wellwrought **Ward**, **Siphon**, **Undertow**, champion **Call the Storm**; Rimebound **Steal Warmth**, **Whiteout**, **Open the Sky**, champion **Long Winter**; Free Companies **Appraise**, **Pay the Wounded**, **Writ of Seizure**, champion **Double Pay**.
+| Key | Name | Flavour |
+|---|---|---|
+| `worker` | Pale Hand | Builds without hurrying, because it can't. Will not go near a well. |
+| `melee` | Frostbitten | Axes rimed to the haft. Slow, hard, and every blow chills. |
+| `ranged` | Rime Archer | Arrows tipped with frost that doesn't melt. |
+| `ranged` + ranger | Stair Watcher | Watched the Stair for forty years. Sees further for it. |
+| `cavalry` | Barrow Hounds | The clan's herding dogs, who followed them into the cold. Come in pairs, because they always did. |
+| `siege` | Cold Maw | A jaw with something wearing it. Eats walls, and grows by what it eats. |
+| `caster` | Whitesinger | Gave the warmth of her voice and kept the voice. She doesn't need to cast much: you'll do it for her. |
+| `air` | Rime Wraith | Drifting frost with something inside it. |
+| `scout` | White Crow | The Stair's crows, white since the trade. Sees what hides. |
+| `sapper` | Cold Seed | A shard of the Cold, carried to the wall and let go. |
+| `wearer` | Wearer | An Unfired wearing a dead troll like a coat. The head lolls. Nobody mentions it. |
+| `hild` | Hild Who Gave the Sun | Sees only the warmth of the living, very clearly. The only Rimebound who still seems sad. Foes frozen: all of them, eventually. |
+| `hand` | The Mouth's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
 
-Rimebound research (built): Rimed Edges / Black Ice Edges (melee), Hoarfrost Hides / Glacier Plate (armour), Ice-Tipped Arrows / Shard Arrows (ranged), **Stair Watchers** (the ranger research; Rime Archers become Stair Watchers), Deeper Maws / Hungering Maws (siege), Whiteout and Open the Sky (spells). Their ultimate is **the Mouth's Hand**, fed by **the Thinning** (their favour); the homage command is **the Slap**.
+### The Free Companies
+
+The player is the **Paymaster**, addressed "boss". Banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Spells: **Appraise**, **Pay the Wounded**, **Writ of Seizure**, **Caltrops**; the captain's **Double Pay**, **Mounted Charge**, **Hire Watch**, **Last Contract**.
+
+| Key | Name | Flavour |
+|---|---|---|
+| `worker` | Camp Hand | Cooks, carters and the ones who know which wagon has the ale. Packs anything by sunset. |
+| `melee` | Sellsword | Cheap, brittle and ambitious. Asks for a raise at Silver rank. |
+| `ranged` | Arbalest | A heavy crossbow and the patience to wind it. Punches through plate. |
+| `cavalry` | Outrider | Shoots on the move and never stays. The company's favourite raider. |
+| `siege` | Powder Cart | A gun on a wagon. Unlimbers, fires, limbers, leaves. |
+| `caster` | Tallyman | Orm's priest and the company's accountant. Works miracles, if you pay. |
+| `air` | Hired Drake | Has flown for every side, and keeps a tally of their banners on its saddle. |
+| `scout` | Spyglass Balloon | A patched balloon and a camp hand who doesn't mind heights. |
+| `sapper` | Petardier | A bell-shaped charge you carry to a gate, and then regret. |
+| `lairbreaker` | Lairbreaker | Kills monsters, champions and summoned things for a living, and invoices for it. |
+| `captain` | Captain Nell Fourteen-Shares | Bought fourteen shares, three more than her captain. The vote took ten minutes. Kills: most of them. Debts: none she'll admit to. Drops everything when she falls; so would you. |
+| `camp` | Camp Wagon | A building folded onto wheels. Still counts as alive, which the other side finds unfair. |
 
 ### The wilds
 
@@ -138,7 +151,7 @@ Rimebound research (built): Rimed Edges / Black Ice Edges (melee), Hoarfrost Hid
 |---|---|---|---|
 | `troll` | Hill Troll | Hill Troll | Hill earth and old blood, risen to guard a lair. Hits hard, heals nothing. |
 | `warg` | Warg | Warg | A wolf that drank from a sour pool. Runs with the trolls. |
-| `critter` | Sheep | Sheep | Has survived the Sundering, six centuries of monsters and two invasions. Baa. |
+| `critter` | Sheep | Sheep | Has survived the Sundering and every war since, which were all the same war. Baa. |
 
 ### The parked navy
 
@@ -157,17 +170,17 @@ names. When the navy returns, rename everything with "oil" in it (GLOSSARY §7).
 | `hall` | Town Hall | ✱ **Marshal's Hall** | Your seat in the Vale. Levies tolls on the roads; trains serfs. |
 | `keep` | Keep | Keep | A stone keep. Upgrading proves you mean to stay. |
 | `castle` | Castle | Castle | Walls, a chapel bell and a flag the enemy can see from the river. |
-| `farm` | Farm | Farm | Barley, turnips and a pig with a name. Feeds four. |
-| `barracks` | Barracks | Barracks | Where the levy learns which end of the halberd to hold. |
-| `mill` | Fletchery | Fletchery | Arrows by the sheaf, and the bowyers' arguments about yew. |
+| `farm` | Farm | Farm | Barley, turnips and a pig with a name. Feeds exactly four. Nobody has asked why four. |
+| `barracks` | Barracks | Barracks | Soldiers come out of it already armed and already bored. |
+| `mill` | Fletchery | Fletchery | Arrows by the sheaf. Required for archers, for reasons. |
 | `smith` | Smithy | Smithy | Blades, mail and the iron shod on mangonel stones. |
 | `stables` | Stables | Stables | Warhorses for the houses' knights. |
-| `arcane` | Arcanum | Arcanum | The magi's college. Smells of ink and singed eyebrows. |
+| `arcane` | Arcanum | Arcanum | The magi's college. Smells of ink and singed eyebrows. Asks for the Castle first. |
 | `aviary` | Eyrie | Eyrie | Where skyhawks are raised and their riders are bitten. |
-| `tower` | Watchtower | Watchtower | A timber lookout. Upgrade it to fight. |
+| `tower` | Watchtower | Watchtower | A timber lookout that watches. Pay more and it does something. |
 | `guardtower` | Guard Tower | ✱ **Bow Tower** | Stone, arrow-slits and a longbow crew. Hits fliers. |
 | `cannontower` | Cannon Tower | ✱ **Bombard Tower** | A powder gun on a stone drum. Ground only, and very loud. |
-| `wall` | Stone Wall | Stone Wall | Cheap, grey and patient. |
+| `wall` | Stone Wall | Stone Wall | Cheap, grey and patient. Never quite meets at the corners. |
 | `workshop` | Tinker's Workshop | Tinker's Workshop | Ornithopters, powder kegs and a long list of near misses. |
 | `chapel` | Chapel of Light | Chapel of Light | Aurel's house. Paladins swear their oath here. |
 | `mineworks` | Mine Works | Mine Works | Pits, sluices and a stamp-mill on a gold vein, with a cupboard shrine to Orm. |
@@ -221,11 +234,76 @@ Every Thornwild building is grown from a seed, grows faster near trees and slowl
 | `grove` | Grove | Grove | Planted beside a vein or ley stones. Pays a little, and nobody can take it. |
 | `thicket` | Thicket | Thicket | A druid's wall of thorns, gone in half a minute. |
 
+### The Wellwrought
+
+No farm and no chapel: the wrought don't eat, and the Undrunk don't pray.
+
+| Key | Name | Flavour |
+|---|---|---|
+| `hall` | Wellhouse | The seat of the grid. Every conduit runs back to it eventually. |
+| `keep` | Undercroft | The Wellwright halls under the stones, swept for the first time in six hundred years. |
+| `castle` | Council Seat | One chair. The others are for the councillors who drank, and nobody sits in them. |
+| `leywell` | Cistern | Draws the ley properly. It is also the grid, so it is also the target. |
+| `mineworks` | Sluice Works | Washes the gold out of the vein with ley-water. Tidy. |
+| `barracks` | Wrighting Floor | Where the wrought are put together. They walk out through a gap left in the wall for them. |
+| `mill` | Mason's Lodge | Guild masons, guild rules, and the Spouts' arcs drawn in chalk. |
+| `smith` | Bronze Kiln | Casts bronze for the wrought. Runs hot; the Undrunk find that reassuring. |
+| `stables` | Strider Gantry | A frame the Striders hang on between wars. |
+| `arcane` | Undrunk Cloister | Built over a stone to wake its sleeper. The Undrunk call it a waking-room. |
+| `aviary` | Kite Loft | Kites, tethers and a strong opinion about wind. |
+| `workshop` | Golem Pit | Where the big wrought are poured. Mind the edge. |
+| `tower` | Spillgate | A sluice-gate that opens on a beam. Goes dark when the grid does. |
+| `wall` | Coping Wall | Carries the grid along its top, as the old aqueducts did. |
+| `conduit` | Conduit | A ley line laid by hand. Cut it and everything past it sulks. |
+
+### The Rimebound
+
+No ley well and no chapel: a well is a bonfire, and they've given up on gods.
+
+| Key | Name | Flavour |
+|---|---|---|
+| `hall` | Barrow | They live where the dead used to. The dead didn't mind. |
+| `keep` | Deep Barrow | Deeper, colder, and quieter, if that was possible. |
+| `castle` | Throne of Rime | Nobody sits on it. It is for the Mouth, when it comes through. |
+| `farm` | Cairn | Not a larder: they don't eat. Each cairn lets the Mouth keep four more of them. |
+| `mineworks` | Frost Pit | Gold cut out of frozen ground, slowly. |
+| `barracks` | Long Hall | Long, cold, and very quiet at meals, since there aren't any. |
+| `mill` | Shard Cutter | Ice cut into arrowheads that don't melt. |
+| `smith` | Cold Forge | A forge that runs cold. Its smith is the happiest in the Vale. |
+| `stables` | Hound Barrow | The hounds sleep here. They don't need to. They like to. |
+| `arcane` | Choir Stair | Where the Whitesingers learn the songs that open the sky. |
+| `aviary` | Wraith Roost | A roost for things that don't perch. |
+| `workshop` | Maw Pit | Where the Cold Maws are fed until they are hungry enough. |
+| `tower` | Rime Spire | Spreads rime and fires a chilling bolt, and is very patient about both. |
+| `wall` | Ice Wall | Cheap, built only on rime, and melts in a storm, as ice would. |
+
+### The Free Companies
+
+No stone walls: walls don't pack.
+
+| Key | Name | Flavour |
+|---|---|---|
+| `hall` | Company Camp | Tents, a strongbox and a sign-up table. Packs by sunset. |
+| `keep` | Fortified Camp | The same tents, with a ditch. |
+| `castle` | Counting House | A fortified tent with a very large lock. A company that holds one has credit. |
+| `farm` | Cook Tent | Stew for four. Always four. |
+| `mineworks` | Claim | A staked claim, not a holding. Pays less, and the tallyman checks. |
+| `leywell` | Ley Tap | A tap hammered into the ley stones. Somewhere an Undrunk weeps. |
+| `barracks` | Muster Post | A table, a ledger and a queue. |
+| `mill` | Bolt Yard | Crossbow bolts by the barrel, priced by the dozen. |
+| `smith` | Armourer's Wagon | An anvil on wheels. Mind the brakes. |
+| `stables` | Remount Lines | Horses, bought cheap and sold dear. |
+| `arcane` | Tallyhouse | Where tallymen learn which miracles pay. |
+| `aviary` | Drake Pens | Drakes for hire, by the day or the war. |
+| `workshop` | Powder Store | Stand well back. Further. |
+| `tower` | Watch Wagon | An arrow tower on wheels. Packs up like everything else. |
+| `wall` | Stockade | Not a wall: a wall doesn't pack. This packs, just about. |
+
 ### Sites of the Vale (every people)
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `goldmine` | Gold Vein | Gold Vein | Rock cooked rich by the Sundering. Raise mine works on it to draw gold. |
+| `goldmine` | Gold Vein | Gold Vein | Rock cooked rich by the Sundering. Raise mine works on it; the gold comes out in neat loads, as the Rules require. |
 | `leystone` | Ley Stones | Ley Stones | Old standing stones where aether pools. Raise a well on them. |
 | `village` | Village | Village | Vale folk who pay whoever holds the ground. Every cellar has two banners. |
 | `lair` | Monster Lair | Monster Lair | A sour pool and its brood. Break it and claim the relic it leaves. |
@@ -335,17 +413,23 @@ are not in the game yet.
 | North lane village | **Wolfwatch** | Pays the most for protection, and needs it. |
 | Centre village (under the hill) | **Underhill** | Sleepy until the armies arrive. |
 | Contested village (by the north ford) | **Fordwick** | On the front, by Gallows Ford. Changes hands most, and is quickest at swapping banners. |
+| The fog | **The Unlooked** | Land nobody has looked at isn't there. What you last saw is what you think is still there. |
 
 ---
 
-## 8b. Neutrals of the Vale
+## 8b. Neutral units
+
+| Key | Name | Flavour (tooltip) |
+|---|---|---|
+| `pedlar` | **Pedlar's Wagon** | Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice. |
+
+## 8c. Neutral buildings
 
 Built by the map session (`src/core/Pedlar.ts`, `Sites.ts`, `Eel.ts`, `Sheep.ts`); reviewed here for
 voice. All names and lines below are in the game.
 
 | Key | Name | Flavour (tooltip) |
 |---|---|---|
-| `pedlar` | **Pedlar's Wagon** | Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice. |
 | `pumphouse` | **Pumphouse** | A Wellwright ruin: draws 0.4 aether a second for whoever holds it. Still pumping, mostly. |
 | `watchfire` | **Old Watchfire** | A Wellwright ruin: its holder sees 14 tiles around it. Somebody keeps it lit. |
 | `mendinghouse` | **Mending House** | A Wellwright ruin: its holder's soldiers heal beside it. The beds are still made. |

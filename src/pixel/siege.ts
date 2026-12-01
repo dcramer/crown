@@ -6,6 +6,8 @@
  */
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
+import { turned } from './flyers';
+import { ASH } from './dollUnits';
 import { flipX, teamed, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
@@ -85,17 +87,19 @@ const TIMBER = [0x4e3e2c, 0x6e5a42, 0x8e7858, 0xa8926e];
 const LOGS = [0x463828, 0x64523c, 0x84704f, 0x9e8866];
 const STYLE: Record<SiegeKind, Style> = {
   // d timber, i iron, r rope skein, b leather pad, t team, s stone
-  mangonel: { horn: false, mats: { d: TIMBER, i: R.steel, r: R.cloth, b: R.leather, t: R.team, s: R.cloth, g: R.gold } },
+  mangonel: { horn: false, mats: { p: ASH, d: TIMBER, i: R.steel, r: R.cloth, b: R.leather, t: R.team, s: R.cloth, g: R.gold } },
   // d bark logs, e cut ends, b hide lashings, n bone, t team, s skull ammo
-  skullflinger: { horn: true, mats: { d: LOGS, e: TIMBER, i: LOGS, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
+  skullflinger: { horn: true, mats: { p: ASH, d: LOGS, e: TIMBER, i: LOGS, r: R.leather, b: R.leather, t: R.team, s: R.bone, n: R.bone, g: R.bone } },
 };
 
 // ---------------------------------------------------------------------------
 // shared stamps
 
+// an iron-shod wheel: rim, hub and open spokes, turned 45° between walk frames (a solid disc of light and
+// dark wood read as a checker, not a wheel)
 const WHEEL_IRON = [
-  ['..iii..', '.idDdi.', 'iddDddi', 'iDDiDDi', 'iddDddi', '.idDdi.', '..iii..'],
-  ['..iii..', '.iDdDi.', 'idDdDdi', 'iddiddi', 'idDdDdi', '.iDdDi.', '..iii..'],
+  ['..iii..', '.i.d.i.', 'i..d..i', 'iddDddi', 'i..d..i', '.i.d.i.', '..iii..'],
+  ['..iii..', '.id.di.', 'i.d.d.i', 'i..D..i', 'i.d.d.i', '.id.di.', '..iii..'],
 ];
 // log-slice wheel with bone studs that roll round
 const WHEEL_LOG = [
@@ -152,9 +156,11 @@ function side(st: Style, wheel: number, arm: number): Doll {
     if (arm === 0) a.stamp(2, 11, ammo);
     if (arm === 1) a.stamp(11, 2, ammo);
   } else {
-    // snapped arm lying across the frame
+    // snapped arm lying across the frame, its broken ends splintered in fresh pale wood: the one light
+    // accent on a wreck (all scorched timber, it read as a mud pile)
     a.line(6, 20, 16, 18, 'd', 2);
     a.line(17, 17, 23, 16, 'd');
+    a.stamp(15, 16, ['.p.', 'pp.', '.pp']).stamp(17, 15, ['p.', '.p']);
   }
   d.put(a.part(), 0, 0, m, 2);
 
@@ -187,9 +193,9 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // as a mass on the engine, not just its pennant
   if (!wreck) f.stamp(7, 18, H ? ['tttttt', 'tntttn', 't.t.t.'] : ['tttttt', 'tttttt', '.t..t.']);
   if (H) {
-    // a tusked boar skull lashed to the front, tusks off the back
-    f.stamp(24, 15, ['......n', '......n', '.nnn.n.', 'nnnnnn.', 'nknnnnn', 'nnnnnn.', '.n.n.n.']);
-    f.stamp(1, 18, ['n...', 'nn..', '.nnn']);
+    // two bone tusks lashed to the front beam: the skull it throws is the one white head in profile (a
+    // boar skull on the front and tusks off the back made three, round the arm, and noise)
+    f.stamp(26, 16, ['...n', '..n.', 'nn..']);
   }
   d.put(f.part(), 0, 0, m, 3);
 
@@ -201,7 +207,10 @@ function side(st: Style, wheel: number, arm: number): Doll {
   // near wheels
   const w = new Sketch();
   w.stamp(5, 23, W[wheel]);
-  w.stamp(20, wreck ? 24 : 23, W[1 - wheel]);
+  // the wreck: the near fore wheel off and lying flat by the bed, and the torn team pennant in the mud
+  // (in game a flame covers the middle, and every wreck read as one cart with a bonfire)
+  if (wreck) w.stamp(22, 27, ['.dddddd.', 'ddd.dddd', '.dddddd.']).stamp(1, 27, ['d.tt', 'dttt.', '.t.t']);
+  else w.stamp(20, 23, W[1 - wheel]);
   d.put(w.part(), 0, 0, m, 5);
   return d;
 }
@@ -340,7 +349,7 @@ function back(st: Style, wheel: number, arm: number): Doll {
 
 function draw(kind: SiegeKind, view: View, wheel: number, arm: number): Pix {
   const st = STYLE[kind];
-  return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render();
+  return (view === 'side' ? side : view === 'down' ? front : back)(st, wheel, arm).render({ flat: true });
 }
 
 /** All frames for one siege engine, in the `MWFrames` layout units use. */
@@ -349,7 +358,12 @@ export function siegeFrames(kind: SiegeKind, team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
-    const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
+    // the diagonals turned a quarter toward the camera or away (one profile served all three each way)
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? turned(p, tilt) : p;
+      return teamed(D === 'left' ? flipX(q) : q, team);
+    };
     const row: Pix[] = [];
     for (const s of SETS)
       for (let i = 0; i < s.n; i++) {

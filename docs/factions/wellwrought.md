@@ -10,7 +10,7 @@ Owner: the Wellwrought builder session. Status: **built and playable** (first pa
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
 
 - **Reaching for godhood, and refusing:** the Wellwright council drank the Crown to become gods and broke the world. The Undrunk are the apprentices who said no; their whole ethic is "draw, don't drink".
 - **Magic as infrastructure:** the ley as a utility grid, wells as plumbing, conduits as hand-laid ley lines.
@@ -114,7 +114,7 @@ Where it lives:
 - **Hooks:** `Game` (spawn, building complete, deaths and Ashlar's shattering, placement, the wells' pay, the supply warning, Ashlar at the start); `Unit` (the `mend` order, Ward's soak, Overcharge on speed and blows, the Spout's jet, Ashlar's 4× building, her and the golem's tick); `Building` (no power, no work and no weapon; the Spillgate's aether; no storm misfire; Ashlar's re-waking delay); `Weather.hasten` (Call the Storm); `Combat.cast`; one new order on the wire (`mend`).
 - **AI:** `src/ai/WellAI.ts`, hooked into `AI.ts` the way `WildAI` is.
 - **Art:** `src/pixel/wellUnits.ts` (figures on the doll kit; the golem recut from the troll's frame; the Ley Lance, Kite Engine and Sounding Kite recast from the shared engines in stone and bronze) and `src/pixel/hero/well.ts` (the Conduit, the Cistern and the Spillgate drawn by hand; the other buildings and the Coping Wall are the Lionguard's recut in limestone under verdigris copper). The grid's reach in placement mode is `src/ui/PowerOverlay.ts`, view only.
-- **Determinism:** `src/determinism.ts` check 1d: a barracks powered only through a conduit trains while Lionguard knights cut the conduit (production stops), then a Tender raises it again (it resumes), with Ashlar calling the storm and a Tender mending a wrought, watched from either side. It passes in Chromium and Firefox.
+- **Determinism:** `src/determinism.ts` check 1d: a barracks powered only through a conduit trains while Lionguard knights cut the conduit (production stops), then a Tender raises it again (it resumes), with Ashlar calling the storm and a Tender mending a wrought; then Ashlar falls and shatters, and the barracks stands dark for exactly 90 s before it works again. Watched from either side, three minutes long. It passes in Chromium and Firefox.
 
 **The grid in the sim.** Nodes are seats of power and Cisterns (always live) and conduits and Coping Walls (live within 8 tiles of a live node, by footprint gap). The live set is a flood fill run only when a node is spawned, completes or dies, and each building's coverage is cached against it. A Cistern Golem powers what stands within 6 tiles of it, checked only for buildings the grid misses. Unpowered: production, research and upgrades pause, a tower's weapon stops, and its smoke and sparks go out. Mine works, Cisterns, conduits and walls never need power.
 
@@ -122,7 +122,7 @@ Where it lives:
 - **Tenders take no supply:** they are apprentices, not wrought. Supply is for fighting machines, from halls (6) and Cisterns (8), plus villages.
 - **Pier Guard:** 125 hp, armour 5, 375 gold + 60 aether (design: 140 hp, armour 6, 350 + 40). At the design's numbers they won about 70% of games against every people.
 - **Spout:** 70 hp, armour 2, range 4, a 2 s jet, 290 gold + 70 aether. Its line runs from a tile short of the target to two beyond, about a tile wide, and hits everything on the ground in it.
-- **Strider:** 110 hp, armour 1, speed 2.2, range 3, hits air and ground, 340 gold + 90 aether. Drawn as a wrought rider on a bronze horse for now.
+- **Strider:** 110 hp, armour 1, speed 2.2, range 3, hits air and ground, 340 gold + 90 aether. A wrought rides in the seat of a bronze walker carried high on four thin jointed legs, splayed like a water-strider's.
 - **Ley Lance:** 160 hp, armour 4, range 8, a 22/6 beam every 1.5 s that climbs ×1 → ×3 over 4 s on one target (the lock drops after 3 s without a shot), 400 gold + 160 aether.
 - **Undrunk:** 80 hp, 450 gold + 200 aether. Ward costs 60 aether and lasts up to 30 s; Siphon costs 20; Undertow costs 110 and pulls each foe three-quarters of the way in, onto open ground only.
 - **Cistern Golem:** 600 hp, armour 8, 700 gold + 300 aether, 3 supply. Its store gives 4 aether a second to each Undrunk within 3 tiles and refills at 2 a second while it stands on the grid.
@@ -142,9 +142,9 @@ Where it lives:
 | Halfway (350 + 70, 275 + 80, 325 + 100, 400 + 175) | 8–16 | 9–15 | 7–13, 4 | 14–0, 10 | 12–10, 2 |
 | **Now** (375 + 60, 290 + 70, 340 + 90, 400 + 160) | **11–12, 1** | **11–12, 1** | **12–11, 1** | **20–3, 1** | **10–12, 2** |
 
-The Rimebound lose most matchups in their own first pass, so 20–3 says as much about them as about the Wellwrought. A sim step with Wellwrought on the field costs the same as without them (0.21–0.34 ms against 0.22–0.38 ms for Lionguard–Tuskborn, 160–210 units, headless at minute 18).
+Against the Rimebound after their own retune (2026-12-01): **14–6, 4 timeouts** (seeds 100–123) and **12–4, 8 timeouts** (seeds 200–223). With Ashlar never calling the storm the first set goes 12–8, so Call the Storm is worth about two games in 24 against them: the designed counter (the Rimebound are weak to ley storms), not an accident. The 20–3 above was their first pass. A sim step with Wellwrought on the field costs the same as without them (0.21–0.34 ms against 0.22–0.38 ms for Lionguard–Tuskborn, 160–210 units, headless at minute 18).
 
-**Not built yet:** the Drawer (homage); the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings, the Strider's walker, the Ley Lance and the fliers.
+**Not built yet:** the Drawer (homage); the Wellwrought's own death and impact effects (they borrow the Lionguard's row in `factionFx.ts`); recorded voice; bespoke drawings for the recast buildings and the Ley Lance; the Kite Engine's kite (the art session offered to add a kite style to `flyers.ts`).
 
 ## Open questions
 

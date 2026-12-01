@@ -1,6 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, researchCost, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
+import { isSeat, BUILDINGS, BUILD_MENU, RESEARCH, FACTION_SPELLS, RIDER_SPELL, buildingDef, unitDef, type BuildingKey, type ResearchKey, type UnitKey, NEUTRAL, type Team } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -12,6 +12,7 @@ import { RimePlan } from './RimeAI';
 import { CompaniesPlan } from './CompaniesAI';
 import { dhypot } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
+import { DAY, dayPos } from '../core/Weather';
 
 type Diff = 'easy' | 'normal' | 'hard';
 
@@ -320,7 +321,7 @@ export class AI {
       if (c.distTo(hall.cx, hall.cz) > 140 || this.monstersNear(c.cx, c.cz, 16)) continue;
       if (p.units.some((u) => !u.dead && u.order.type === 'move' && dhypot(u.order.x - c.cx, u.order.z - c.cz) < 2)) continue;
       const u = p.units
-        .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
+        .filter((x) => !x.dead && !x.hidden && !x.isWorker && x.key !== 'wagon' && x.domain === 'land' && x.order.type === 'idle' && !this.attackers.has(x))
         .sort((a, b) => c.distTo(a.pos.x, a.pos.z) - c.distTo(b.pos.x, b.pos.z))[0];
       if (u && c.distTo(u.pos.x, u.pos.z) < 90) u.command({ type: 'move', x: c.cx, z: c.cz });
     }
@@ -584,7 +585,7 @@ export class AI {
     for (const r of wants) {
       if (p.researched.has(r) || this.game.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
-      if (!at || !this.canSpend(researchCost(p.faction, r), true)) continue;
+      if (!at || !this.canSpend(RESEARCH[r].cost, true)) continue;
       if (at.enqueue('research', r) === null) return;
     }
   }
@@ -729,7 +730,7 @@ export class AI {
     const mopUp = !foeP.buildings.some((b) => !b.dead) && foeP.units.some((u) => !u.dead);
     if (mopUp) {
       // endgame: every idle soldier chases the nearest straggler until none are left
-      const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
+      const hunters = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'wagon' && (u.domain === 'land' || u.domain === 'air') && (u.order.type === 'idle' || u.order.type === 'move' || u.order.type === 'attackMove'));
       const prey = foeP.units.filter((u) => !u.dead && !u.hidden);
       for (const h of hunters) {
         const t = prey.sort((a, b) => dhypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) - dhypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z))[0];
@@ -738,19 +739,21 @@ export class AI {
       this.waveT = 6;
       return;
     }
-    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'scout' && u.key !== 'hand' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
+    const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'critter' && u.key !== 'wagon' && u.key !== 'scout' && u.key !== 'hand' && (u.domain === 'land' || u.domain === 'air') && !this.attackers.has(u) && (u.order.type === 'idle' || u.order.type === 'move'));
     // a starved side can't grow its army any further, so it fights with whatever it has
     // waves grow as the war goes on, so late attacks are real armies
     let need = this.starved ? 1 : Math.min(this.diff === 'easy' ? 14 : this.diff === 'hard' ? 40 : 28, 4 + this.wave * 3);
     // the Thornwild time their waves to dusk and dawn
     if (this.wild && !this.starved) need = Math.ceil(need * this.wild.waveNeed());
+    // asymmetry (docs/factions): the Tuskborn wait for the dark, the Lionguard hold at night
+    else if (!this.starved) need = Math.ceil(need * clockNeed(this.game, p.faction));
     // the Wellwrought go few and heavy, soonest when the ley storm breaks
     if (this.well && !this.starved) need = Math.ceil(need * this.well.waveNeed());
     // against a broken foe there is no reason to wait for a full wave
     const foeArmy = foeP.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'critter').length;
     // a wave smaller than the army defending is fed to it piecemeal: wait until it can match them
     // (the Thornwild strike outnumbered, from the woods: they match a smaller share, least at twilight)
-    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? 0.9)), this.cap() * 0.7));
+    if (!this.starved) need = Math.max(need, Math.min(Math.ceil(foeArmy * (this.wild?.matchShare() ?? this.rime?.matchShare() ?? this.well?.matchShare() ?? this.coin?.matchShare() ?? 0.9)), this.cap() * 0.7));
     need = Math.min(need, Math.max(6, Math.ceil(foeArmy * 1.5) + 4));
     if (army.length < need || this.rime?.holdWave()) {
       this.waveT = 25;
@@ -855,3 +858,13 @@ export class AI {
   }
 }
 
+/** asymmetry (docs/factions): a wave's size by the clock. The Tuskborn strike in the dark and wait for it when it's close; the Lionguard push by day. */
+function clockNeed(g: Game, f: string) {
+  const ph = g.phase;
+  if (f === 'horn') {
+    if (ph === 'night') return 0.75;
+    return ph === 'dusk' || (ph === 'day' && DAY.day - dayPos(g.time) < 60) ? 1.6 : 1;
+  }
+  if (f === 'crown') return ph === 'night' ? 1.4 : 1;
+  return 1;
+}

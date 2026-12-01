@@ -10,7 +10,7 @@ Owner: the asymmetry session until another session takes it (the balance session
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/THORNWILD.md](../lore/THORNWILD.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/THORNWILD.md](../lore/THORNWILD.md).
 
 - **Essences and awakening:** a *seed* pressed into the palm and left to take (**rooting**). Their bearers don't burn, they grow: the same cost, paid slowly.
 - **Ranks with a cost:** unrooted, sapling, greenwood, oakheart, old growth, heartwood. A heartwood druid hasn't left his glade in a century; the Green Warden gave her name to the Hush for the title.
@@ -36,7 +36,7 @@ They were here first, in every wood, through the Sundering: they don't tell that
 
 ## Core mechanics (built)
 
-**How it's built.** The three peoples share unit and building *keys*, so the tech tree, HUD and AI stay one system. A people's own stats, costs and rosters are overrides merged on top: `FACTION_UNITS`, `FACTION_BUILDINGS`, `unitDef(f, k)` and `buildingDef(f, k)` in `src/core/defs.ts`. Thornwild mechanics live in `src/core/Wild.ts`, their AI in `src/ai/WildAI.ts`, and their art in `src/pixel/wildUnits.ts` and `src/pixel/hero/wild.ts`.
+**How it's built.** All six peoples share unit and building *keys*, so the tech tree, HUD and AI stay one system. A people's own stats, costs and rosters are overrides merged on top: `FACTION_UNITS`, `FACTION_BUILDINGS`, `unitDef(f, k)` and `buildingDef(f, k)` in `src/core/defs.ts`. Thornwild mechanics live in `src/core/Wild.ts`, their AI in `src/ai/WildAI.ts`, and their art in `src/pixel/wildUnits.ts` and `src/pixel/hero/wild.ts`.
 
 | Key | Thornwild | Notes |
 |---|---|---|

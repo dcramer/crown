@@ -14,7 +14,7 @@ Owner: the Free Companies builder session. Status: **playable, with both ultimat
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
 
 - **A chartered society of monster-hunters:** lairbreakers under Orm's charter, every kill witnessed and taxed by a tallyman. Ours are lairbreakers, never "adventurers".
 - **Monster cores:** bounty is paid on **heartstones**, cut out before the body is cold.
@@ -118,6 +118,18 @@ Its own plan file beside `src/ai/WildAI.ts`:
 - **Palette:** ochre and patched motley, mismatched captured gear, coin sigils on the banners. Faction colour ochre `0xc8802a`, accent leather `0x6a4a2a`.
 - **Silhouettes:** wagons, tents and pennants; everything looks as if it could be packed by sunset.
 - **Voice:** banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge. The player is the **Paymaster**, addressed "boss".
+
+## Balance log
+
+AI vs AI, normal, 24 games per set (`node tools/balance.mjs --games 24 --fa coin,<f> --max 50`, seeds 100–123); a game still going at 50 minutes counts as a timeout. The Companies' wins come first.
+
+| Build | Tuskborn | Lionguard | Thornwild | Wellwrought | Rimebound |
+|---|---|---|---|---|---|
+| Stage 2, bounty 15% (c2cfad0) | 6–9, 9 timeouts | 7–6, 11 | 9–13, 2 | 6–8, 10 | 24–0 (their AI stalled; fixed in 02314c5) |
+| Bounty 18% (8e122b8) | 8–10, 6 | 11–7, 6 | 9–10, 5 | 13–8, 3 | 11–2, 11 (after 02314c5) |
+| **Now:** the AI strikes at 60% of the foe's army and hunts lairs with six | **9–11, 4** | (as above) | **8–9, 7** | (as above) | **13–8, 3** |
+
+Close to even against all five within the noise of 24 games. The Rimebound builder saw the Companies' AI never attack a bigger, slower army (timeouts); it now fights outnumbered, as a people that eats from bounty should, and those timeouts fell from 11 to 3. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
 
 ## Open questions
 

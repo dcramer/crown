@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite, wakeSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
-import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeScorchTexture, makeSmokeSprite } from '../render/textures';
+import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
 import type { Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES } from './factionFx';
+import { Lanterns } from './Lanterns';
+import type { Game } from '../core/Game';
+import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
   light: THREE.PointLight;
@@ -37,6 +39,8 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
+/** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
+const QUAD = new THREE.PlaneGeometry(1, 1);
 const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
@@ -66,48 +70,80 @@ function bloodTexture(seed: number) {
     ctx.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2);
     ctx.fill();
   };
-  // pool: a few overlapping lobes, darker at the heart
-  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(70,14,12,0.95)');
-  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(48,8,8,0.95)');
+  // pool: a dark rim and a fresh red heart. The screen grade crushes darks, so a pool all in
+  // (70,14,12) came out near (35,22,18) and read as ink; the heart is pushed red enough to survive it
+  // brown-maroon, not team red: a Tuskborn ring standing in a pool of (105,12,10)-ish blood vanished,
+  // so blood parts from team red by hue as well as value
+  for (let i = 0; i < 5; i++) blob(32 + (rnd() - 0.5) * 14, 32 + (rnd() - 0.5) * 10, 7 + rnd() * 7, 'rgba(62,26,18,0.95)');
+  for (let i = 0; i < 3; i++) blob(32 + (rnd() - 0.5) * 8, 32 + (rnd() - 0.5) * 6, 4 + rnd() * 4, 'rgba(92,32,22,0.95)');
   // a wet highlight and spatter
-  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.6, 'rgba(120,32,26,0.9)');
+  blob(28 + rnd() * 4, 28 + rnd() * 3, 1.8, 'rgba(132,54,36,0.95)');
   for (let i = 0; i < 9; i++) {
     const a = rnd() * Math.PI * 2,
       d = 18 + rnd() * 10;
-    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, 'rgba(78,16,14,0.95)');
+    blob(32 + Math.cos(a) * d, 32 + Math.sin(a) * d * 0.8, 1 + rnd() * 2, i & 1 ? 'rgba(84,30,20,0.95)' : 'rgba(62,26,18,0.95)');
   }
   return new THREE.CanvasTexture(c);
 }
 
-function bonesTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = 'rgba(235,225,200,0.95)';
-  ctx.strokeStyle = 'rgba(235,225,200,0.95)';
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(32, 20, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(30,25,20,0.9)';
-  ctx.fillRect(28, 18, 3, 3);
-  ctx.fillRect(34, 18, 3, 3);
-  ctx.lineWidth = 3;
-  for (const [x1, y1, x2, y2] of [
-    [32, 28, 32, 46],
-    [24, 34, 40, 34],
-    [24, 38, 40, 38],
-    [32, 46, 22, 58],
-    [32, 46, 42, 58],
-    [20, 30, 12, 40],
-    [44, 30, 52, 42],
-  ]) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+/**
+ * A blast's char mark as pixel art (32 px): a ragged black-brown heart, a scorched ring, a dithered
+ * rim and blast rays, a few embers still glowing. The soft radial burn it replaces dithered away to
+ * a few specks on grass and read as nothing.
+ */
+function scorchTexture() {
+  const p = new Pix(32, 32);
+  const h = (n: number) => {
+    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let y = 0; y < 32; y++)
+    for (let x = 0; x < 32; x++) {
+      const dx = x + 0.5 - 16,
+        dy = (y + 0.5 - 16) * 1.15;
+      const a = Math.atan2(dy, dx);
+      const r = 11 + Math.sin(a * 5 + 1.3) * 1.6 + Math.sin(a * 9) * 1;
+      const u = Math.hypot(dx, dy) / r;
+      if (u < 0.45) p.set(x, y, h(x * 31 + y) < 0.15 ? 0x3a2f24 : 0x2e261e);
+      else if (u < 0.75) p.set(x, y, h(x + y * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      else if (u < 1) {
+        if ((x + y) & 1) p.set(x, y, 0x4c3e2e);
+      } else if (u < 1.35 && (x + y) % 3 === 0 && h(x * 7 + y * 3) < 0.5) p.set(x, y, 0x4c3e2e);
+    }
+  // blast rays thrown out past the rim
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + h(i) * 0.6;
+    for (let d = 9; d < 13; d++) if (h(i * 13 + d) < 0.7) p.set(Math.round(16 + Math.cos(a) * d), Math.round(16 + Math.sin(a) * d * 0.87), d < 12 ? 0x3c3024 : 0x4c3e2e);
   }
-  return new THREE.CanvasTexture(c);
+  for (let i = 0; i < 5; i++) p.set(12 + Math.round(h(i + 40) * 8), 12 + Math.round(h(i + 50) * 8), i & 1 ? 0x8a3a18 : 0x6a2a12);
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  return t;
+}
+
+/**
+ * What's left of a soldier, in a 16 px cell shown 1:1: a skull on its side and a few loose bones
+ * scattered round it, in dirty bone (a cream skull-and-crossbones read as an icon, not a body).
+ */
+function bonesTexture() {
+  const p = new Pix(16, 16);
+  const rows = [
+    '..........b.',
+    '.oBo.....b..',
+    'oBkBb...b...',
+    '.Bbbo.......',
+    '..o......bb.',
+    '.....bBb..b.',
+    '..b.........',
+    '.b......o.Bb',
+  ];
+  const col: Record<string, number> = { B: 0x968c73, b: 0x7a705c, k: 0x2a241c, o: 0x3a3226 };
+  rows.forEach((r, y) => [...r].forEach((ch, x) => col[ch] !== undefined && p.set(2 + x, 4 + y, col[ch])));
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  return t;
 }
 
 function rubbleTexture() {
@@ -149,11 +185,12 @@ export class Effects {
   private di = 0;
   private dci = 0;
   private pi = 0;
-  private scorchTex = makeScorchTexture();
+  private scorchTex = scorchTexture();
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
+  private lanterns: Lanterns;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
   private wi = 0;
@@ -176,13 +213,15 @@ export class Effects {
     private scene: THREE.Scene,
     private map: GameMap,
   ) {
-    for (const t of [this.scorchTex, this.bonesTex, this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
+    // the pixel stamps (scorch, bones) keep raw colours like every sprite; an sRGB decode drew them near black
+    for (const t of [this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
     this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
     this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
     this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
     this.flames.mesh.renderOrder = 9;
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = new FactionSprites(scene);
+    this.lanterns = new Lanterns(scene);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
       scene.add(light);
@@ -227,12 +266,15 @@ export class Effects {
   }
 
   /** Re-draw a soft decal as hard-edged, dithered pixel art at ~2px per world unit. */
-  private pixelized = new WeakMap<THREE.Texture, THREE.Texture>();
+  private pixelized = new WeakMap<THREE.Texture, Map<number, THREE.Texture>>();
+  /** `size` is the result's width in texels: a decal pixelized at its own size × PPU is shown 1:1. */
   private pixelize(tex: THREE.Texture, size: number) {
-    let t = this.pixelized.get(tex);
+    const n = Math.max(4, Math.round(size));
+    let bySize = this.pixelized.get(tex);
+    if (!bySize) this.pixelized.set(tex, (bySize = new Map()));
+    let t = bySize.get(n);
     if (t) return t;
     const src = tex.image as HTMLCanvasElement;
-    const n = Math.max(12, Math.round(size));
     const c = document.createElement('canvas');
     c.width = c.height = n;
     const ctx = c.getContext('2d')!;
@@ -245,26 +287,30 @@ export class Effects {
       const a = id.data[i * 4 + 3] / 255;
       const keep = a > (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
       id.data[i * 4 + 3] = keep ? 255 : 0;
-      for (let k = 0; k < 3; k++) id.data[i * 4 + k] = Math.round(id.data[i * 4 + k] / 24) * 24;
+      for (let k = 0; k < 3; k++) id.data[i * 4 + k] = Math.round(id.data[i * 4 + k] / 12) * 12;
     }
     ctx.putImageData(id, 0, 0);
     t = new THREE.CanvasTexture(c);
     t.magFilter = THREE.NearestFilter;
     t.minFilter = THREE.NearestFilter;
     t.generateMipmaps = false;
-    this.pixelized.set(tex, t);
+    bySize.set(n, t);
     return t;
   }
 
   private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
-    tex = this.pixelize(tex, 24);
+    // every decal is shown 1:1 on the art grid, turned only by quarters (a rotated, non-integer resample
+    // shredded the bones into pale shards): soft canvas decals are re-drawn as pixel art at their own
+    // size × PPU, the stamps (scorch, bones) are pixel art already
+    const px = Math.max(4, Math.round(size * 8));
+    if (tex !== this.scorchTex && tex !== this.bonesTex) tex = this.pixelize(tex, px);
     const d = this.decals[this.dci++ % this.decals.length];
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
     d.mat.map = tex;
-    d.mesh.position.set(x, h + 0.05, z);
-    d.mesh.rotation.set(0, Math.random() * Math.PI * 2, 0);
-    d.mesh.scale.set(size, 1, size);
+    d.mesh.position.set(Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8);
+    d.mesh.rotation.set(0, Math.floor(Math.random() * 4) * (Math.PI / 2), 0);
+    d.mesh.scale.set(px / 8, 1, px / 8);
     d.mesh.visible = true;
     d.life = d.max = life;
     d.mat.opacity = opacity;
@@ -272,8 +318,9 @@ export class Effects {
   }
 
   scorch(pos: THREE.Vector3, size: number) {
-    // a blast mark that stays a minute: the ground remembers where the siege fell
-    this.decal(this.scorchTex, pos.x, pos.z, size * 0.7, 60, 0.7);
+    // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
+    // 32 px of char shown 1:1 (4 world units), or doubled under a fallen building
+    this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
   }
 
   /** Expanding shockwave ring on the ground. */
@@ -301,7 +348,7 @@ export class Effects {
   bones(pos: THREE.Vector3) {
     // the body's blood soaks the ground under the bones
     this.blood(pos, 2.2, 50);
-    this.decal(this.bonesTex, pos.x, pos.z, 1.3, 40, 0.9);
+    this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
   }
 
   /** A blood stain on the ground: from a fall (big, lasting) or a wound (small, brief). */
@@ -382,7 +429,7 @@ export class Effects {
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
       for (let i = 0; i < 6; i++)
-        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.34, 0.46), g: 0.05, b: 0.04, a: 1, gravity: 16 });
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.38, 0.48), g: 0.12, b: 0.08, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
     }
@@ -407,15 +454,28 @@ export class Effects {
       const x = w[o],
         y = w[o + 1],
         z = w[o + 2];
-      if (Math.random() < dt * 4 * k) this.spriteFx('flame', x + rand(-0.5, 0.5), y, z + 0.05, rand(0.8, 1.2), 0.4 + 0.15 * k);
-      if (Math.random() < dt * 14) this.glow.spawn({ x: x + rand(-0.5, 0.5), y: y + 0.4, z, vx: rand(-0.4, 0.4), vy: rand(1.5, 3), vz: 0, life: rand(0.6, 1.1), size: 0.1, r: 3, g: 1.3, b: 0.3, gravity: -0.4 });
+      // a small fire at the bed's left end (about 4×6 art px), so the snapped arm, the fallen wheel and the
+      // pennant in the mud still read; a bonfire centred on the wreck hid all of it
+      if (Math.random() < dt * 3 * k) this.spriteFx('flame', x - 0.3 + rand(-0.08, 0.08), y, z + 0.05, rand(0.8, 1.2), 0.25);
+      if (Math.random() < dt * 10) this.glow.spawn({ x: x - 0.3 + rand(-0.15, 0.15), y: y + 0.3, z, vx: rand(-0.4, 0.4), vy: rand(1.5, 3), vz: 0, life: rand(0.6, 1.1), size: 0.1, r: 3, g: 1.3, b: 0.3, gravity: -0.4 });
       if ((w[o + 4] -= dt) <= 0) {
         w[o + 4] = 0.45;
-        this.puff(x + rand(-0.2, 0.2), y + 1.2, z, true, rand(1.8, 2.4));
+        // the smoke climbs past the snapped arm at the right end
+        this.puff(x + 0.4 + rand(-0.1, 0.1), y + 1, z, true, rand(2.8, 3.6), 0.75);
         // the wreck's firelight, flickering as it dies down
         this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
       }
     }
+  }
+
+  /** After dark: the Lionguard's lanterns and the Tuskborn's eyes (Lanterns.ts). Called once a drawn frame. */
+  night(g: Game) {
+    this.lanterns.update(g);
+  }
+
+  /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
+  salute(pos: THREE.Vector3, height: number) {
+    this.fsprites.spawn(SALUTE_ROW, SALUTE_FRAMES, pos.x, pos.y + height, pos.z + 0.05, 1.3, 0, false);
   }
 
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */
@@ -467,9 +527,11 @@ export class Effects {
     // smoke rises from above the blast so the fighters underneath stay readable
     // one billow at most: a column of them stood over the fight like a wall
     const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
-    for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(0.7, 1.1));
-    this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
-    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 0.7);
+    for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(1.4, 2));
+    // the white-hot instant: a big additive bloom for a frame or two before the fireball
+    this.glow.spawn({ x: pos.x, y: pos.y + 0.5, z: pos.z + 0.1, life: 0.09, size: 1.6 + scale * 1.2, sizeEnd: 0.6, r: 3.2, g: 2.6, b: 1.6 });
+        this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
+    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
@@ -491,6 +553,7 @@ export class Effects {
   wake(pos: THREE.Vector3) {
     if (this.sfx.length > 260) return;
     const m = wakeSprite();
+    m.userData.sharedMap = true;
     m.position.set(Math.round((pos.x + rand(-0.3, 0.3)) * 8) / 8, 0.2, pos.z + rand(-0.3, 0.3));
     if (Math.random() < 0.5) m.scale.x *= -1;
     this.scene.add(m);
@@ -538,6 +601,7 @@ export class Effects {
   private glowFx(x: number, z: number, scale: number) {
     if (this.sfx.length > 260) return;
     const m = fireGlowSprite();
+    m.userData.sharedMap = true;
     m.scale.multiplyScalar(scale);
     m.position.set(Math.round(x * 8) / 8, Math.round(0.6 * 8) / 8, z + 0.02);
     (m.material as THREE.MeshBasicMaterial).opacity = rand(0.7, 1);
@@ -667,28 +731,34 @@ export class Effects {
     this.sfx.push({ m, t: 0, life, fps: 0, vy: dark ? rand(0.9, 1.5) : rand(1.4, 2.1), vx: 0.35 + wind() * 0.55 + rand(-0.1, 0.1), loop: false });
   }
   private debrisTex: THREE.Texture | null = null;
-  /** A small dark chunk (stone, timber) flung from a blast. */
+  /**
+   * A chunk of stone or timber flung from a blast: three irregular 4 px shapes (an L of stone, a
+   * splinter on the diagonal, a lump), lit on top with a dark underside and no closed frame (a framed
+   * 4×3 box read as a hollow UI square over the fight).
+   */
   private debrisChunk(x: number, y: number, z: number, scale: number) {
     if (this.sfx.length > 260) return;
     if (!this.debrisTex) {
-      const c = document.createElement('canvas');
-      c.width = 4;
-      c.height = 3;
-      const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#171717';
-      ctx.fillRect(0, 0, 4, 3);
-      ctx.fillStyle = '#5a4630';
-      ctx.fillRect(1, 1, 2, 1);
-      ctx.fillStyle = '#8a7050';
-      ctx.fillRect(1, 1, 1, 1);
-      const t = new THREE.CanvasTexture(c);
+      const p = new Pix(12, 4);
+      const shapes = [
+        ['.ss.', 'sSs.', 'ssd.', '.d..'],
+        ['..tT', '.tT.', 'tT..', 'd...'],
+        ['....', '.Ss.', 'sSsd', '.dd.'],
+      ];
+      const col: Record<string, number> = { s: 0x6e655a, S: 0x9a9080, d: 0x3a332c, t: 0x5a4630, T: 0x8a7050 };
+      shapes.forEach((rows, k) => rows.forEach((r, yy) => [...r].forEach((ch, xx) => col[ch] !== undefined && p.set(k * 4 + xx, yy, col[ch]))));
+      const t = new THREE.CanvasTexture(p.toCanvas());
       t.magFilter = THREE.NearestFilter;
       t.minFilter = THREE.NearestFilter;
       t.colorSpace = THREE.NoColorSpace;
       this.debrisTex = t;
     }
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.debrisTex, transparent: true, depthTest: false, depthWrite: false }));
-    m.scale.set(4 / 8, 3 / 8, 1);
+    // a clone per chunk (sharing the image) picks its shape; disposing the clone leaves the shared upload alone
+    const map = this.debrisTex.clone();
+    map.repeat.set(1 / 3, 1);
+    map.offset.set(Math.floor(Math.random() * 3) / 3, 0);
+    const m = new THREE.Mesh(QUAD, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
+    m.scale.set((Math.random() < 0.5 ? -4 : 4) / 8, 4 / 8, 1);
     m.position.set(x, y, z + 0.06);
     m.renderOrder = 13;
     this.scene.add(m);
@@ -735,7 +805,9 @@ export class Effects {
       f.t += dt;
       if (f.t >= f.life) {
         this.scene.remove(f.m);
-        (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
+        // a sprite drawn straight on a shared texture (firelight, wake) must not free it: that forced a
+        // re-upload each time one expired
+        if (!f.m.userData.sharedMap) (f.m.material as THREE.MeshBasicMaterial).map?.dispose();
         (f.m.material as THREE.Material).dispose();
         this.sfx.splice(i, 1);
         continue;

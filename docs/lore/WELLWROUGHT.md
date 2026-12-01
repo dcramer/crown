@@ -86,6 +86,16 @@ Tech and magic: few elite machines on a ley power grid (`DESIGN-v2`).
 - **Few and dear.** A Wellwrought army is a dozen machines that each cost what a company of
   halberdiers does, and each one is worth it until somebody cuts the grid behind them.
 
+### Field notes
+
+*The Keeper's work order, in chalk.*
+
+- Tender. Tender. Conduit.
+- A Cistern on the nearest stones. A second Cistern before anything with a sword.
+- Wrighting Floor within six tiles of a live node. Check the node. Check it again.
+- Wait for a storm.
+- When the storm breaks: everything.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |
@@ -204,7 +214,7 @@ note, like a bell in a well). Their humour is a professional's despair.
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **Reaching for godhood, and refusing it.** The books are full of beings who want to become something greater, and of what that costs everyone near them. The Wellwright council's drink is ours; the Undrunk are the ones who said no.
 - **Magic as infrastructure.** Magic as something a society builds systems on, not just something heroes cast, taken literally: the ley as a utility grid, wells as plumbing.

@@ -134,13 +134,16 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   // centre the body on the cell, as the standing figure was
   const dx = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0;
   if (pool) {
-    // an irregular pool spreading from the chest end, not a slab under the whole body
+    // an irregular pool spreading from the chest end, not a slab under the whole body; a fresh core in a
+    // darker rim, brown-maroon like the splats so team red parts from it by hue (kept under the red→team
+    // swap's r > 90 test; the unit shader lifts it by value)
     const cx = (src.w - 1) / 2 + (x1 - x0 + 1) / 4,
       rx = (x1 - x0 + 1) / 3;
-    for (let y = foot - 1; y <= foot + 2; y++)
+    // (2.2 rows tall, not 1.5: at three-quarters a flatter pool baked to a hard 9×2 bar)
+    for (let y = foot - 2; y <= foot + 2; y++)
       for (let x = 0; x < src.w; x++) {
-        const d = ((x - cx) / rx) ** 2 + ((y - foot - 0.5) / 1.5) ** 2;
-        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, (x + y) % 3 ? 0x4a1c16 : 0x5a2218);
+        const d = ((x - cx) / rx) ** 2 + ((y - foot) / 2.2) ** 2;
+        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a2016 : (x + y) % 3 ? 0x3e1a12 : 0x4a1c14);
       }
   }
   // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel

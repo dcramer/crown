@@ -46,7 +46,7 @@ import { buildingDesc, researchDesc, researchGlyph } from './HUD';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
 import { flavour, peopleLore, places, researchFlavour, worldSections } from './lore';
-import { CONTROLS, controlsHtml } from './controls';
+import { controls, controlsHtml } from './controls';
 
 export type CodexSection = 'peoples' | 'units' | 'buildings' | 'spells' | 'research' | 'wilds' | 'sites' | 'vale' | 'world' | 'controls';
 
@@ -146,10 +146,14 @@ function trainedAt(f: Faction, k: UnitKey): BuildingKey | undefined {
   return peopleBuildings(f).find((b) => buildingDef(f, b).trains?.includes(k));
 }
 
+const rides = (f: Faction) => peopleBuildings(f).includes('chapel');
+
 function peopleSpells(f: Faction): SpellKey[] {
   const out = [...FACTION_SPELLS[f]];
-  if (!out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
+  // riders learn their spell at the chapel: a people without one has no rider spell
+  if (rides(f) && !out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
   if (f === 'wild') out.push('awaken');
+  if (f === 'well') out.push('sluice', 'callstorm');
   return out;
 }
 
@@ -157,8 +161,9 @@ function peopleSpells(f: Faction): SpellKey[] {
 function casters(f: Faction, s: SpellKey) {
   const who: string[] = [];
   if (FACTION_SPELLS[f].includes(s)) who.push(link('units', f, 'caster', UNIT_NAMES[f].caster));
-  if (RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
+  if (rides(f) && RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
   if (s === 'awaken') who.push(link('units', f, 'warden', UNIT_NAMES[f].warden));
+  if (s === 'sluice' || s === 'callstorm') who.push(link('units', f, 'councillor', UNIT_NAMES[f].councillor));
   return who.join(', ');
 }
 
@@ -327,7 +332,7 @@ function entries(section: CodexSection, f: Faction): Entry[] {
     case 'world':
       return worldSections().map((s, i) => ({ key: String(i), title: s.title, body: () => `<div class="cx-prose">${s.html}</div>` }));
     case 'controls':
-      return CONTROLS.map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
+      return controls().map((c, i) => ({ key: String(i), title: c.title, sub: `${c.keys.length} controls`, body: () => `<div class="cx-prose">${controlsHtml([c], 'h4')}</div>` }));
   }
 }
 

@@ -1,6 +1,6 @@
 # The Tuskborn (`horn`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nightsight, blood given back) is being built, and stages 2–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nightsight, blood given back) is built, and stages 2–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A landslide with a drum in it, out of the dark.**
 
@@ -10,7 +10,7 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nights
 
 ### Lore
 
-Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-where-the-ideas-come-from)). Full lore: [lore/TUSKBORN.md](../lore/TUSKBORN.md).
+Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *He Who Fights with Monsters* ideas ([WORLD §10](../lore/WORLD.md#10-writing-where-the-ideas-come-from)). Full lore: [lore/TUSKBORN.md](../lore/TUSKBORN.md).
 
 - **Essences and awakening:** a *tooth*, cut into the chest over the heart by **biting**. The best teeth come from monster jaws, so the clans hunt lairs for meat and for rank at once.
 - **Monster cores:** warriors burn **heartstones** at the feast after a hunt, which is why a Tuskborn veteran likes his meat rare.
@@ -37,8 +37,8 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 ## Core mechanics
 
-1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 3 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
-2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 20% of its health.
+1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 2.5 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
+2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 12% of its health.
 3. **Necromancy** (stage 4). Corpses lie for 40 s in a sim-side list with deterministic ids, despawned on game time. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
 **Economy:** the shared flow economy, cheap to spend. **Night:** theirs. **Magic:** hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Bloodsworn Riders (Rune Trap). **Map twists:** they raid wagons and villages in the dark.
@@ -48,10 +48,10 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Drudge | Builds, repairs, staffs works and wells. |
-| `melee` | Marauder | 65 hp, armour 1, 375 gold, trains 20% faster. |
-| `ranged` | Spearhurler → Trapper | 45 hp, range 3, hits harder, 325 gold. |
-| `cavalry` | Tusk Rider → Bloodsworn Rider | 110 hp, armour 3, 575 gold. |
-| `siege` | Skullflinger | Range 7, splash 1.6, 750 gold (850 elsewhere). |
+| `melee` | Marauder | Armour 1, trains 20% faster. |
+| `ranged` | Spearhurler → Trapper | 45 hp, range 3, hits harder. |
+| `cavalry` | Tusk Rider → Bloodsworn Rider | 105 hp, armour 3. |
+| `siege` | Skullflinger | Range 7, splash 1.6. |
 | `caster` | Hexer | Kesk's Loan (stage 4), Bloodrage, Kesk's Flies. |
 | `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
 | new | **Borrowed Dead** (stage 4) | Raised corpses: 50 hp, 40 s. |

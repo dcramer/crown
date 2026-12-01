@@ -147,27 +147,6 @@ export function makeSmokeSprite(): THREE.Texture {
   return new THREE.CanvasTexture(c);
 }
 
-export function makeScorchTexture(): THREE.Texture {
-  const s = 128;
-  const [c, ctx] = canvas(s, s);
-  const rng = mulberry32(9);
-  // soft radial burn: warm brown rim fading into a darker (not black) centre
-  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  g.addColorStop(0, 'rgba(40,28,18,0.6)');
-  g.addColorStop(0.45, 'rgba(62,42,24,0.42)');
-  g.addColorStop(0.8, 'rgba(90,64,38,0.15)');
-  g.addColorStop(1, 'rgba(90,64,38,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, s, s);
-  for (let i = 0; i < 18; i++) {
-    const a = rng() * Math.PI * 2,
-      d = rng() * s * 0.3;
-    ctx.fillStyle = `rgba(${150 + rng() * 80},${70 + rng() * 40},20,${0.25 + rng() * 0.3})`;
-    ctx.fillRect(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 1.5, 1.5);
-  }
-  return new THREE.CanvasTexture(c);
-}
-
 export function makeRingTexture(): THREE.Texture {
   const s = 128;
   const [c, ctx] = canvas(s, s);

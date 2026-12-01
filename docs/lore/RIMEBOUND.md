@@ -73,6 +73,16 @@ Attrition and area denial (`DESIGN-v2`).
   Rimebound caught off rime start to burn. Every enemy who has fought them learns to wait for the
   sky to go green.
 
+### Field notes
+
+*The Speaker's instructions, said once.*
+
+- Pale Hands. Slowly.
+- Let the rime spread. It knows the way.
+- A Cairn when the Mouth can keep no more of us.
+- A Spire toward them. Another Spire.
+- Let them cast. Thank them.
+
 ### The roster, in lore
 
 | Key | Name | Who they are |
@@ -184,7 +194,7 @@ as "we".
 
 ### Lore
 
-From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-where-the-ideas-come-from)), never its names or text:
+From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
 - **Outer powers pressing on the world.** Vast things beyond reality and a membrane they push against: our Cold, its Mouths and the sky-skin. The Rimebound are what happens when a people opens the door from the inside.
 - **Power through a bargain with something greater.** What you owe the power that made you strong, with the terms written down: the giving.
