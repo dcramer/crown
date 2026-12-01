@@ -167,7 +167,7 @@ const quad = new THREE.PlaneGeometry(1, 1);
 // share the transparent pass with shadows: renderOrder only orders within a pass, and an opaque
 // flame would otherwise always be dimmed by a 50% building shadow drawn after it.
 // a flyer's shadow: a soft darkening of the ground, not a black disc (with a ring round it, it read as a pit)
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false });
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
   g.rotateX(-Math.PI / 2);
@@ -348,7 +348,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     const hsl = { h: 0, s: 0, l: 0 };
     tc = new THREE.Color().setHex(TEAM_RAMPS[team][3], THREE.LinearSRGBColorSpace);
     tc.getHSL(hsl, THREE.LinearSRGBColorSpace);
-    tc.setHSL(hsl.h, Math.min(hsl.s, 0.62), 0.5, THREE.LinearSRGBColorSpace);
+    // (light enough to hold through the night grade on either side: a darker red rim sank to maroon)
+    tc.setHSL(hsl.h, Math.min(hsl.s, 0.62), 0.62, THREE.LinearSRGBColorSpace);
   }
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCanopy = canopyU.uCanopy;

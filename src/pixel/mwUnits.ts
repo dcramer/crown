@@ -181,17 +181,18 @@ function sheepFrames(): MWFrames {
 const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, o: 0x2a1e10, y: 0xd8b448 };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
-// (the wing canvas in team colour, the scout's largest area: with team only on two struts it carried none)
+// (weathered canvas wings with a team stripe at the root: all team, the wings were the most saturated
+// thing on screen and read as two blue blades)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kTk..........kTk', 'kTTk........kTTk', '.kTTk......kTTk.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kTTTTTkbbkTTTTTk', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTk..kTTTk..', '...kkTTkkTTkk...', '.....kbbbbk.....', '...kkbwwbbbkk...', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
+  ['................', '................', '................', '................', '................', 'kkkk........kkkk', 'kTTTTkk..kkTTTTk', 'kcccTTkbbkTTccck', '.kkkkbwwbbbkkkk.', '..kbbbbbbbbbbk..', '.kBbbbbbbbbbbBk.', '..kBBBBBBBBBBk..', '...kkkkkkkkkk...', '....kg....gk....', '...kggggggggk...', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
 // (one sprite for all eight facings read as a beetle)
 const ORNITHOPTER_SIDE = [
-  ['.kk.............', '.kwTk...........', '.kwTTTk.........', '..kwTTTTk.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbbbbbbbbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
-  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkTTTTTTTkkwwbk', '.kbkkkkkkkbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['.kk.............', '.kwck...........', '.kwccck.........', '..kwcccck.......', '...kwTTTTTk.....', '....kwTTTTk.....', 'kk...kwTTTk.kk..', 'kTk...kwkkkkknk.', 'kTkbbbbbbbbkwwbk', '.kbbbbbbbbbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
+  ['................', '................', '................', '................', '................', '................', 'kk.kkkkkkkk.kk..', 'kTkwwwwwwwwkknk.', 'kTkcccTTcckkwwbk', '.kbkkkkkkkbkwwbk', '..kBbbbbbbbbbbk.', '...kBBBBBBBBBk..', '....kkkkkkkkk...', '.....kg...gk....', '....kgggggggk...', '................'],
 ];
 // The Tuskborn scout: a seamed hide gasbag girdled by a team band with bone tusks lashed at its
 // sides, ropes, a wicker basket (it was a candy-red ball with a white face)
@@ -220,9 +221,10 @@ const OWL = [
 
 // the Watcher Owl in profile (facing right), wings level then raised: one head-on face for all eight
 // facings read as an emoji
+// (talons tucked up in flight: legs hanging read as a bird perched in mid-air)
 const OWL_SIDE = [
-  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
-  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkgk......', '..kk..kgk.......', '................', '................'],
+  ['................', '................', '.........kk.....', '........kbbk....', '.......kbbybk...', '.......kbbbnk...', '..kkk..kbbbbk...', '.kBBBkkbbbbk....', 'kBBBBBbbbwbk....', '.kkBBBbbwwbk....', '...kkbbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
+  ['................', '..kkk...........', '.kBBBk..kk......', 'kBBBBBk.kbbk....', '.kBBBBkkbbybk...', '..kBBBbkbbbnk...', '...kBbbbbbbbk...', '....kbbbbbbk....', '....kbbbbwbk....', '....kbbbwwbk....', '....kkbTTbk.....', '....kbbbbk......', '...kBBkkk.......', '..kk............', '................', '................'],
 ];
 // flying away: the owl's back (no face; a tail fan below), the ornithopter's (no glazing; a tail boom
 // and fin toward the camera). Head-on art for north had them flying backwards.
@@ -230,18 +232,22 @@ const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? r.replace(/[
 const ORNITHOPTER_BACK = ORNITHOPTER.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][]): MWFrames {
-  const mk = (r: string[], dy = 0, flip = false) => {
-    const p = new Pix(16, 16);
+  const mk = (r: string[], dy = 0, flip = false, tilt = 0) => {
+    let p = new Pix(16, 16);
     p.stamp(0, dy, r, SCOUT_KEY);
+    if (tilt) p = turned(p, tilt);
     return teamed(flip ? flipX(p) : p, team);
   };
-  const pair = (g: string[][], flip = false) => [mk(g[0], 0, flip), g[1] ? mk(g[1], 0, flip) : mk(g[0], bob ? 1 : 0, flip)];
+  // (the side diagonals turned toward or away from the camera, like the flyers)
+  const pair = (g: string[][], flip = false, tilt = 0) => [mk(g[0], 0, flip, tilt), g[1] ? mk(g[1], 0, flip, tilt) : mk(g[0], bob ? 1 : 0, flip, tilt)];
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const [a, b] = side && dir % 4 ? pair(side, dir > 4) : dir === 4 && back ? pair(back) : pair(rows);
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const [a, b] = side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
     // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
-    frames.push([a, a, b, a, b, b, a, b, a, tint(a, 0.92, 14), downed(a, false), downed(a, true)]);
+    // (no blood pool: most are machines, and a bird's is the splat's job)
+    frames.push([a, a, b, a, b, b, a, b, a, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
   }
   return { frames, w: 16, h: 16, ax: 8, ay: 13, sets: [...FRAMES] };
 }
