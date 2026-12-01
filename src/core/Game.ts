@@ -134,7 +134,7 @@ export class Game {
   readonly sound = new Sound();
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
-   * renderer, tutorial) passes this signal to its window listeners, so a disposed game leaves nothing
+   * renderer, tips) passes this signal to its window listeners, so a disposed game leaves nothing
    * listening behind it.
    */
   readonly life = new AbortController();

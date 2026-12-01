@@ -15,7 +15,7 @@ const WAVE: UnitKey[] = ['melee', 'melee', 'cavalry', 'ranged', 'ranged', 'melee
 const FW = 26,
   FH = 10;
 /** How far below the middle of the screen the fight sits, as a fraction of the view's height. */
-const LOW = 0.3;
+const LOW = 0.38;
 /** How far (world units) a staged soldier may chase before it is called back to the field. */
 const LEASH = 30;
 
