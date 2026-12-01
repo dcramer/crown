@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, UNITS, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -597,7 +597,7 @@ export class Building extends Entity {
     }
     if (w.projectile === 'none') {
       // the Briar Ward: roots burst up under the foe and hold it fast
-      t.damage(rollDamage(w.basic, w.piercing, g.armorOf(t)), this);
+      t.damage(g.combat.roll(this, t, w.basic, w.piercing), this);
       if (t instanceof Unit) root(t, 2.2);
       if (g.isVisible(t)) {
         t.aimPoint(tmp);
@@ -608,7 +608,7 @@ export class Building extends Entity {
       return;
     }
     tmp.set(this.cx, this.baseY + this.model.height * 0.85, this.cz);
-    g.combat.launch(this, t, w.projectile, tmp, () => rollDamage(w.basic, w.piercing, g.armorOf(t)), w.splash ?? 0);
+    g.combat.launch(this, t, w.projectile, tmp, (e) => g.combat.roll(this, e, w.basic, w.piercing), w.splash ?? 0);
   }
 
   protected override onDamaged(from: Entity | null) {

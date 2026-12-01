@@ -12,7 +12,7 @@
 import type { Faction } from '../core/defs';
 import { Pix } from './Pix';
 import { R } from './doll';
-import { flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint } from './mw';
 import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
@@ -167,7 +167,9 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.line(9, cy, 4, cy + 2, k.body[1]);
     p.line(9, cy + 1, 4, cy + 3, k.body[0]);
     p.line(4, cy + 2, 1, cy + 1, k.body[1]);
-    p.poly([[0, cy - 1], [3, cy + 1], [0, cy + 3]], R.bone[1]);
+    // the drake's barb in bone; the Moss Drake's tail ends in a leaf
+    if (k.style === 'leaf') p.poly([[0, cy - 2], [4, cy + 1], [0, cy + 4]], k.wing[2]);
+    else p.poly([[0, cy - 1], [3, cy + 1], [0, cy + 3]], R.bone[1]);
   }
   // body: lit back, pale belly
   p.ellipse(15, cy, k.style === 'feather' ? 6 : 7, 4, k.body[2]);
@@ -211,8 +213,14 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.set(hx, hy - 1, INK);
     p.rect(hx + 2, hy, 2, 2, k.head[1]);
     p.set(hx + 3, hy + 1, k.beak[1]);
-    // horns swept back from the brow
-    p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]);
+    if (k.style === 'leaf') {
+      // branched antlers, not horns, and a crest of leaves down the neck: the Moss Drake's own head line
+      // (with the Ember Drake's horns and barb it was that drake in green)
+      p.line(hx - 1, hy - 2, hx - 3, hy - 6, R.bone[1]);
+      p.line(hx - 2, hy - 4, hx - 5, hy - 5, R.bone[1]);
+      p.line(hx, hy - 2, hx + 1, hy - 5, R.bone[0]);
+      for (const [x, y] of [[21, cy - 4], [23, cy - 6], [25, cy - 8]]) p.rect(x, y - 1, 2, 1, k.wing[3]);
+    } else p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]); // horns swept back from the brow
   }
   // the rider: a team saddle cloth and a small dark helm with a team plume (a tall pale helm was the
   // brightest thing on the sprite and read as a spike, not a rider)
@@ -224,20 +232,19 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
-  // the sellsword's kit: a bedroll strapped behind the saddle and a crossbow slung across him (the same
-  // drake as the Tuskborn's otherwise), then his string of old sides' pennants over the wing
+  // the sellsword's kit: a bedroll behind the saddle, a crossbow slung across him, saddlebags hanging under
+  // the belly, and his old sides' pennants on a tall pole standing up behind him (trailing back over the
+  // wing, they left the Ember Drake's outline; up on a pole they're his)
   if (f === 'coin') {
     p.rect(10, cy - 5, 3, 2, R.cloth[2]);
     p.set(10, cy - 5, R.cloth[3]);
     p.line(13, cy - 9, 18, cy - 5, R.wood[2]);
     p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
+    p.rect(12, cy + 3, 3, 3, R.leather[1]);
+    p.rect(16, cy + 3, 2, 3, R.leather[2]);
     const sway = [0, 1, 0, -1][beat];
-    p.line(13, cy - 5, 2, cy - 9 + sway, R.wood[1]);
-    PATCHES.forEach((c, i) => {
-      const x = 10 - i * 3,
-        y = Math.round(cy - 5 - ((13 - x) * (4 - sway)) / 11);
-      p.rect(x - 1, y + 1, 2, 2, c);
-    });
+    p.line(11, cy - 5, 11, cy - 15, R.wood[1]);
+    PATCHES.forEach((c, i) => p.rect(8 + sway * (i & 1), cy - 15 + i * 3, 3, 2, c));
   }
   p.outline(INK);
   return p;
@@ -261,8 +268,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     if (k.style === 'feather') for (let i = -2; i <= 2; i++) p.line(cx, cy + 4, cx + i * 2, cy + 9 - Math.abs(i), k.wing[2 + (i & 1)]);
     else if (k.style === 'moth') p.ellipse(cx, cy + 6, 1.5, 2.5, k.body[1]); // the short abdomen
     else {
-      p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb
-      p.poly([[cx - 2, cy + 9], [cx + 3, cy + 9], [cx, cy + 12]], R.bone[1]);
+      p.line(cx, cy + 5, cx, cy + 9, k.body[1]); // a long tail with a barb (a leaf on the Moss Drake)
+      p.poly([[cx - 2, cy + 9], [cx + 3, cy + 9], [cx, cy + 12]], k.style === 'leaf' ? k.wing[2] : R.bone[1]);
     }
   } else if (k.style === 'feather') {
     p.ellipse(cx, cy + 5, 2.5, 2, k.head[2]);
@@ -287,6 +294,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
+    if (k.style === 'leaf') {
+      // antler tines off the horns
+      p.set(cx - 6, cy + 3, R.bone[1]);
+      p.set(cx - 4, cy + 3, R.bone[1]);
+      p.set(cx + 6, cy + 3, R.bone[1]);
+      p.set(cx + 4, cy + 3, R.bone[1]);
+    }
   }
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
@@ -416,7 +430,13 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
         if (s.action === 'idle') row.push(hover);
         else if (s.action === 'walk') row.push(draw(i % 4));
         else if (s.action === 'attack') row.push(draw([1, 0, 2, 2][i], [0, 0, 2, 1][i]));
-        else row.push(i === 0 ? tint(hover, 0.92, 14) : downed(hover, i === 2, true));
+        // struck: it tips nose-down and drops, then crashes
+        else {
+          // (the frame is already mirrored for the left facings, so the nose dips the other way)
+          const b = buckle(hover, 0.8);
+          const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true));
+        }
       }
     frames.push(row);
   }

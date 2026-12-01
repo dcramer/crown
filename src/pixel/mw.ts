@@ -113,6 +113,23 @@ export function rot90(src: Pix): Pix {
  * lowered onto the foot line (a plain 90° turn left it standing sideways in mid-air). `pool`
  * spreads a dark stain under it for the last death frame.
  */
+/**
+ * The first frame of a big thing's death: squashed toward its feet to `k` of its height, buckling as it
+ * goes down (mounts, engines, flyers and treants snapped from standing to lying in one frame).
+ */
+export function buckle(src: Pix, k = 0.8): Pix {
+  let y1 = -1;
+  for (let i = src.px.length - 1; i >= 0 && y1 < 0; i--) if (src.px[i]) y1 = Math.floor(i / src.w);
+  const out = new Pix(src.w, src.h);
+  if (y1 < 0) return out;
+  for (let y = src.h - 1; y >= 0; y--)
+    for (let x = 0; x < src.w; x++) {
+      const v = src.px[y * src.w + x];
+      if (v) out.px[(y1 - Math.round((y1 - y) * k)) * src.w + x] = v;
+    }
+  return out;
+}
+
 export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   const r = rot90(src);
   let y0 = r.h,
@@ -143,7 +160,7 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
     for (let y = foot - 2; y <= foot + 2; y++)
       for (let x = 0; x < src.w; x++) {
         const d = ((x - cx) / rx) ** 2 + ((y - foot) / 2.2) ** 2;
-        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a2016 : (x + y) % 3 ? 0x3e1a12 : 0x4a1c14);
+        if (d <= 1 && !(d > 0.6 && (x * 7 + y * 3) % 5 === 0)) out.set(x, y, d < 0.45 ? 0x5a1410 : (x + y) % 3 ? 0x3e1a12 : 0x4a1812);
       }
   }
   // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel
