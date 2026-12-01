@@ -243,12 +243,74 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
         a[o + 1] = Math.round(a[o + 1] * k * 0.88);
         a[o + 2] = Math.round(a[o + 2] * k * 0.85);
       }
+    if (stage === 2) breakUp(a, c.width, c.height, fw, fh, hash, hole);
     ctx.putImageData(d, 0, 0);
     t = makeTexture(c);
     sootCache.set(key, t);
   }
   const clone = t.clone();
   return clone;
+}
+
+/**
+ * Heavy damage breaks the building, not just its paint: a bite out of its roofline (the new edge
+ * charred), a charred beam across each burnt hole, and fallen stone and timber at its foot (a
+ * building at a fifth of its health had read as a clean one on fire).
+ */
+function breakUp(a: Uint8ClampedArray, W: number, H: number, fw: number, fh: number, hash: (n: number) => number, hole: Uint8Array) {
+  const op = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 0;
+  const put = (x: number, y: number, r: number, g: number, b: number) => {
+    const o = (y * W + x) * 4;
+    a[o] = r;
+    a[o + 1] = g;
+    a[o + 2] = b;
+    a[o + 3] = 255;
+  };
+  for (let fy = 0; fy < H; fy += fh)
+    for (let fx = 0; fx < W; fx += fw) {
+      // the roofline: each column's top in this frame
+      const topOf = (x: number) => {
+        for (let y = fy; y < fy + fh; y++) if (op(x, y)) return y;
+        return -1;
+      };
+      // a bite out of the roof, a quarter of the width, jagged, 6–11px deep
+      const bw = Math.max(4, Math.round(fw * 0.24)),
+        bx = fx + Math.round(fw * (0.25 + hash(fx * 0.37 + 5) * 0.4));
+      for (let x = bx; x < bx + bw && x < fx + fw; x++) {
+        const t0 = topOf(x);
+        if (t0 < 0) continue;
+        const u = (x - bx) / bw;
+        const depth = Math.round((6 + hash(x * 1.7) * 5) * Math.sin(u * Math.PI));
+        for (let y = t0; y < t0 + depth; y++) a[(y * W + x) * 4 + 3] = 0;
+        // the broken edge charred, the odd ember
+        const e = t0 + depth;
+        if (op(x, e)) put(x, e, hash(x * 3.1) < 0.2 ? 210 : 34, hash(x * 3.1) < 0.2 ? 100 : 26, hash(x * 3.1) < 0.2 ? 36 : 22);
+        if (op(x, e + 1) && hash(x * 2.3) < 0.5) put(x, e + 1, 52, 40, 30);
+      }
+      // a charred beam across each burnt hole, corner to corner
+      for (let y = fy + 1; y < fy + fh - 1; y++)
+        for (let x = fx + 1; x < fx + fw - 1; x++) {
+          const j = y * W + x;
+          if (!hole[j] || hole[j - W - 1] || !op(x, y)) continue;
+          for (let k = 0; k < 7; k++) {
+            const xx = x + k - 1,
+              yy = y + Math.round(k * 0.6);
+            if (op(xx, yy)) put(xx, yy, k & 1 ? 58 : 44, k & 1 ? 42 : 32, 26);
+          }
+        }
+      // fallen stone and timber along the foot
+      let foot = -1;
+      for (let y = fy + fh - 1; y >= fy && foot < 0; y--) for (let x = fx; x < fx + fw; x++) if (op(x, y)) { foot = y; break; }
+      if (foot < 0) continue;
+      for (let i = 0; i < Math.round(fw / 5); i++) {
+        const x = fx + 2 + Math.floor(hash(i * 5.3 + fx) * (fw - 6)),
+          y = foot - Math.floor(hash(i * 2.9 + fx) * 3);
+        const stone = hash(i * 7.7) < 0.6;
+        put(x, y, stone ? 92 : 70, stone ? 88 : 52, stone ? 80 : 36);
+        put(x + 1, y, stone ? 64 : 50, stone ? 60 : 38, stone ? 56 : 26);
+        if (y > fy) put(x, y - 1, stone ? 118 : 88, stone ? 112 : 66, stone ? 100 : 44);
+      }
+    }
 }
 
 const bShadowTex = new Map<number, THREE.Texture>();
