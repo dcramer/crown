@@ -467,8 +467,9 @@ export class PixelTerrain {
         // instead of notching on the 16px grid
         let w = 0;
         if (nf & F.water) {
-          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12)),
-            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12));
+          // (two scales of warp: at one small one a lake's shores still ran dead straight along its tiles)
+          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12 + (this.noise(this.noiseA, x * 0.09 + 911, y * 0.09) - 0.5) * 16)),
+            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12 + (this.noise(this.noiseB, x * 0.09, y * 0.09 + 911) - 0.5) * 16));
           // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
           w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
         }
@@ -488,7 +489,8 @@ export class PixelTerrain {
           const e = w - 0.5;
           // depth bands: foam, shallows, water, deep
           // depth bands with ordered-dither seams instead of stair steps
-          const dv = shore + (bayer(x, y) - 0.5) * 0.9;
+          // (dithered in 2px clusters: a 1px checker between bands read as a screen door at 3x)
+          const dv = shore + (bayer(x >> 1, y >> 1) - 0.5) * 0.9;
           let band = dv < 2.2 ? 1 : dv < 3.4 ? 2 : dv < 5 ? 3 : 4;
           // currents: drifting patches one shade lighter or darker, stepped on a 2px grid
           if (band >= 2) {
@@ -564,6 +566,8 @@ export class PixelTerrain {
           continue;
         }
         const e = 0.5 - w;
+        // the land just above the strand is wet and darker, fading back over a few pixels
+        if (e >= 0.2 && e < 0.3) this.shadowNext = e < 0.24 ? 0.45 : e < 0.27 ? 0.28 : 0.12;
         if (e < 0.2 && nf & F.dirt && this.sf(this.soft.dirt, x, y) > 0.42) {
           // a road runs on into the water as churned wet mud (a strip of sand across it cut it off)
           this.put(x, y, e < 0.08 ? DIRT[0] : hash2(x >> 1, y >> 1, 87) < 0.5 ? DIRT[0] : DIRT[1]);
@@ -650,9 +654,11 @@ export class PixelTerrain {
                 north = k;
                 break;
               }
-          if (north && north <= 2) {
+          // ...and the cliff band itself, which lies on the low side of such an edge, is rock in shade
+          // (it was grass in shadow: from the low ground the edge read as a thin green ribbon)
+          if (north && (north <= 2 || cf > 0.35)) {
             this.lift = 0;
-            this.putRaw(x, y, HIGH.face[north === 1 ? 1 : 2]);
+            this.putRaw(x, y, north <= 2 ? HIGH.face[north === 1 ? 1 : 2] : this.rockFacet(x, y, north, 26, -0.6));
             continue;
           }
           if (north) {
@@ -756,9 +762,9 @@ export class PixelTerrain {
           road = this.sf(this.soft.dirt, dwx, dwy) * 0.6 + this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)) * 0.4;
           // trodden ground round buildings: blurred and warped a little (it stays on the footprint), so
           // a yard is a scuffed blot, not a rounded rectangle
-          const wx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.5 + 311, y * 0.5) - 0.5) * 14)),
-            wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 14));
-          const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12;
+          const wx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.5 + 311, y * 0.5) - 0.5) * 22)),
+            wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 22));
+          const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
           worn = wear > road;
           dirt = Math.max(road, wear) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
         }
@@ -849,6 +855,17 @@ export class PixelTerrain {
         if (dry > 0.6 && hash2(x >> 1, y >> 1, 86) < (dry - 0.6) * 12) c = DRY[k];
         else if (patch < 0) c = LUSH[k];
 
+        // patches of tall grass: denser, longer blades lit at the tip, so the sward has places in it
+        const tall = this.noise(this.noiseA, x * 0.16 + 410, y * 0.16 + 230);
+        if (tall > 0.64) {
+          const lx = x & 1,
+            ly = (y + ((x >> 1) & 1) * 2) & 3;
+          if (lx === 0 && hash2(x >> 1, (y + ((x >> 1) & 1) * 2) >> 2, 98) < (tall - 0.64) * 6) c = ly === 0 ? GRASS[2][3] : ly === 3 ? GRASS[0][0] : GRASS[1][2];
+        }
+        // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
+        // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)
+        const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + (hash2(x >> 1, y >> 1, 99) - 0.5) * 0.04;
+        if (bare > 0.8) c = bare > 0.815 ? DIRT[2] : DIRT[1];
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
@@ -870,6 +887,12 @@ export class PixelTerrain {
           if (hs < (rf - 0.12) * 1.4) c = hs < (rf - 0.12) * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
         }
         this.put(x, y, c);
+        // a broad, low-contrast drift across the meadow, warmer here and cooler there over tens of
+        // tiles: red and blue trade places, so the value holds (a flat green field read as one sheet)
+        const drift = (this.noise(this.noiseA, x * 0.012 + 1500, y * 0.012 + 700) - 0.5) * 0.16;
+        const o = (y * SIZE + x) * 4;
+        this.data[o] = Math.min(255, this.data[o] * (1 + drift));
+        this.data[o + 2] = Math.min(255, this.data[o + 2] * (1 - drift));
       }
     for (let y = R.y0 >> 1; y < R.y1 >> 1; y++) this.canopy.fill(0, y * CS + (R.x0 >> 1), y * CS + (R.x1 >> 1));
     this.foot = new Int16Array((R.x1 - R.x0) * (R.y1 - R.y0)).fill(-1);
@@ -1033,10 +1056,12 @@ export class PixelTerrain {
           // open meadow detail on the other half-tiles, in clumps by noise: tufts most, heather in
           // patches, now and then a scatter of pebbles (a flat sage plain read as monotone)
           const hd = hash2(sx, sz, 91);
-          const clump = this.noise(this.noiseA, sx * 2 + 70, sz * 2 + 30);
+          const clump = this.noise(this.noiseA, sx * 0.6 + 70, sz * 0.6 + 30);
           const heath = this.noise(this.noiseB, sx * 0.7 + 210, sz * 0.7 + 90);
           const D = this.detail;
           // (sparse: at a third of the half-tiles the plain turned to noise)
+          // (tufts and heather follow the same clumping: an even scatter of dark tufts read as noise)
+          if (clump < 0.42) continue;
           if (heath > 0.7 && hd < 0.14) this.stamp(D.heather[Math.floor(hash2(sx, sz, 92) * D.heather.length)], bx, by, R, hd < 0.07);
           else if (hd < 0.03 + Math.max(0, clump - 0.5) * 0.3) this.stamp(D.tufts[Math.floor(hash2(sx, sz, 93) * D.tufts.length)], bx, by, R, hd < 0.015);
           else if (hd > 0.985) this.stamp(D.pebbles[Math.floor(hash2(sx, sz, 94) * D.pebbles.length)], bx, by, R, hd > 0.993);
@@ -1048,10 +1073,13 @@ export class PixelTerrain {
           else if (this.headland(tx, tz) && ht < 0.45) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 58) * this.boulders.length)], cx + Math.floor((ht - 0.2) * 10), cy, R, ht < 0.2);
           else if (m.ground[i] === Ground.Grass && !m.occupied[i] && this.wear[i] < 0.3) {
             // rocks and scrub gather in clusters with open ground between (evenly spread, they read as a grid)
-            const cl = this.noise(this.noiseB, tx * 5 + 300, tz * 5 + 120);
+            // (noise() takes pixels: at tx * 5 it changed every tile and clustered nothing)
+            const cl = this.noise(this.noiseB, tx * 0.9 + 300, tz * 0.9 + 120);
             // ...and thicker along the edges of woods, where a fallen log lies now and then
+            // (open meadow carries almost none: an even sprinkle of the same rock read as procedural)
             const edge = this.near[i] & F.trees;
-            ht /= (cl > 0.6 ? 3.5 : cl > 0.52 ? 0.6 : 0.06) * (edge ? 2.5 : 1);
+            const cliff = this.near[i] & F.cliff;
+            ht /= (cl > 0.62 ? 2.2 : cl > 0.55 ? 0.35 : 0.03) * (edge ? 2.5 : 1) * (cliff ? 4 : 1);
             if (edge && ht < 0.012) {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
               continue;
@@ -1434,15 +1462,19 @@ export class PixelTerrain {
 
   /** Trodden ground around a building. */
   paintDirt(tx: number, tz: number, size: number) {
-    for (let z = tz - 1; z <= tz + size; z++)
-      for (let x = tx - 1; x <= tx + size; x++) {
+    // trampled hardest under the doors and south, thinning out unevenly over two tiles: each ring
+    // tile its own wear, so the yard's outline is lumpy and never the footprint's rectangle
+    for (let z = tz - 2; z <= tz + size + 1; z++)
+      for (let x = tx - 2; x <= tx + size + 1; x++) {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
-        const inside = x >= tx && x < tx + size && z >= tz && z < tz + size;
-        this.wear[z * N + x] = Math.max(this.wear[z * N + x], inside ? 0.62 : 0.2);
+        const ring = Math.max(tx - x, x - (tx + size - 1), tz - z, z - (tz + size - 1), 0);
+        const h = hash2(x, z, 301);
+        const w = ring === 0 ? 0.62 : ring === 1 ? 0.22 + h * 0.3 + (z > tz + size - 1 ? 0.1 : 0) : h * 0.24;
+        this.wear[z * N + x] = Math.max(this.wear[z * N + x], w);
       }
-    this.buildNear(tx - 3, tz - 3, tx + size + 3, tz + size + 3);
+    this.buildNear(tx - 4, tz - 4, tx + size + 4, tz + size + 4);
     this.soft.wear = this.softMap((_g, i) => this.wear[i]);
-    this.touch(tx - 1, tz - 1, tx + size, tz + size);
+    this.touch(tx - 2, tz - 2, tx + size + 1, tz + size + 1);
   }
 
   /** A worn footpath between two world points. */

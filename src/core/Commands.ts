@@ -65,7 +65,9 @@ export type Command =
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
-  | { k: 'pester'; s: number };
+  | { k: 'pester'; s: number }
+  /** Mark (x,z) for one's allies. Presentation only: it changes nothing in the sim (src/ui/Pings.ts). */
+  | { k: 'ping'; x: number; z: number };
 
 /** A command as the lockstep stream carries it: who gave it and the frame it applies on. */
 export interface Stamped {
@@ -75,7 +77,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast', 'ping']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend', 'draw']);
 
 /**
@@ -99,7 +101,7 @@ export function validCommand(v: unknown): v is Command {
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
   if (c.k === 'skill' && !(typeof c.s === 'string' && Object.hasOwn(SKILLS, c.s))) return false;
-  if (c.k === 'callin' && !nums(c.x, c.z)) return false;
+  if ((c.k === 'callin' || c.k === 'ping') && !nums(c.x, c.z)) return false;
   if (c.k === 'queue') {
     const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
     if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
@@ -272,5 +274,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
+    case 'ping':
+      g.hud?.ping?.(team, c.x, c.z);
+      return null;
   }
 }

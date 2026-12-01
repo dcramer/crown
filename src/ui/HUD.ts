@@ -6,7 +6,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, researchCost, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -16,6 +16,7 @@ import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph } from './icons';
 import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
 import { scale2x } from './fine';
+import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
@@ -26,7 +27,7 @@ import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
-import { lastWord, shrug } from './notices';
+import { hadHelp, lastWord, shrug } from './notices';
 
 export interface Cmd {
   icon: string;
@@ -297,7 +298,7 @@ export class HUD {
           icon: glyph(researchGlyph(rk, f), rk.endsWith('2') ? 2 : 1),
           title: `Research ${RESEARCH_NAMES[f][rk]}`,
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
-          cost: researchCost(f, rk),
+          cost: r.cost,
           desc: researchDesc(rk),
           enabled: missing.length === 0 && room === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
@@ -665,19 +666,23 @@ export class HUD {
     if (sel.length === 1) return this.renderSingle(sel[0]);
     // the type the card follows (Tab cycles it) is lit among the chips
     const active = this.input.activeKey();
-    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}`).join(',');
+    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
     const kinds = Object.entries(sel.reduce((a, e) => ((a[e.name] = (a[e.name] ?? 0) + 1), a), {} as Record<string, number>));
     if (sel.length > 12) return this.renderGroups(sel);
-    this.info.innerHTML = `<div class="multi-head">${sel.length} selected<span class="multi-kinds">${kinds.map(([n, c]) => `${c} ${n}`).join(', ')}</span></div><div class="multi">${sel
+    void kinds;
+    // one row of full chips while they fit beside the group well, else two rows of small ones
+    const compact = sel.length * 76 > this.info.clientWidth - 560;
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main"><div class="multi-head">${sel.length} selected</div><div class="multi${compact ? ' compact' : ''}">${sel
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
+        const mana = u instanceof Unit && u.maxMana ? `<div class="bar chip-mana"><i style="width:${(u.mana / u.maxMana) * 100}%"></i></div>` : '';
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip${active && u.key === active ? ' active' : ''}" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip${active && u.key === active ? ' active' : ''}" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
-      .join('')}</div>`;
+      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
       el.onclick = (ev) => {
         const id = Number(el.dataset.id);
@@ -687,6 +692,48 @@ export class HUD {
         else this.input.setSelection([e]);
       };
     });
+  }
+
+  /**
+   * The right of a group's panel (WC3's group well): pooled health and aether, the group's strength
+   * (blows a round, average armour) and what it is made of.
+   */
+  private groupSummary(sel: Entity[]) {
+    let hp = 0,
+      max = 0,
+      mana = 0,
+      maxMana = 0,
+      lo = 0,
+      hi = 0,
+      armour = 0,
+      units = 0;
+    const counts = new Map<string, { n: number; e: Entity }>();
+    for (const e of sel) {
+      hp += e.hp;
+      max += e.maxHp;
+      const k = (e as Unit).key + (e instanceof Building ? ':b' : '');
+      const c = counts.get(k);
+      if (c) c.n++;
+      else counts.set(k, { n: 1, e });
+      if (!(e instanceof Unit)) continue;
+      units++;
+      const s = e.stats;
+      hi += s.basic + s.piercing;
+      lo += Math.max(1, Math.round((s.basic + s.piercing) * 0.5));
+      armour += s.armor;
+      if (e.maxMana) {
+        mana += e.mana;
+        maxMana += e.maxMana;
+      }
+    }
+    const f = max ? hp / max : 0;
+    const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
+    const shown = kinds.slice(0, 3);
+    return `<div class="group-sum"><div class="gs-bars"><small>Health ${Math.ceil(hp)} / ${max}</small><div class="bar gs-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${
+      maxMana ? `<small>Aether ${Math.floor(mana)} / ${maxMana}</small><div class="bar mana-bar"><i style="width:${(mana / maxMana) * 100}%"></i></div>` : ''
+    }</div>${units ? `<div class="stats">${stat('damage', 'Damage a round', `${lo}-${hi}`)}${stat('armour', 'Average armour', (armour / units).toFixed(1).replace(/\.0$/, ''))}</div>` : ''}<div class="gs-kinds">${shown
+      .map(({ n, e }) => `<span><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', (e as Unit).key, e.faction, e.team as Side, 'sm')}"/><b>${n}</b> ${e.name}</span>`)
+      .join('')}${kinds.length > shown.length ? `<span class="more">+${kinds.length - shown.length} more kinds</span>` : ''}</div></div>`;
   }
 
   /** A big selection: one chip per unit type, with its count and pooled health. */
@@ -700,13 +747,13 @@ export class HUD {
       groups.get(k)!.push(u);
     }
     const list = [...groups.values()].sort((a, b) => b.length - a.length);
-    this.info.innerHTML = `<div class="multi-head">${sel.length} selected</div><div class="multi groups">${list
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main"><div class="multi-head">${sel.length} selected</div><div class="multi groups">${list
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
         return `<div class="chip group${active && u.key === active ? ' active' : ''}" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
-      .join('')}</div>`;
+      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
       el.onclick = (ev) => {
         const us = list[Number(el.dataset.i)];
@@ -828,7 +875,10 @@ export class HUD {
     this.mini.addEventListener('contextmenu', (e) => e.preventDefault());
     this.mini.addEventListener('pointerdown', (e) => {
       const w = toWorld(e);
-      if (e.button === 0) {
+      if (e.button === 0 && (e.altKey || this.input.mode?.kind === 'ping')) {
+        if (this.input.mode?.kind === 'ping') this.input.setMode(null);
+        this.input.ping(w.x, w.z);
+      } else if (e.button === 0) {
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
       } else if (e.button === 2) {
@@ -950,6 +1000,7 @@ export class HUD {
       ctx.fillStyle = '#ffd0a0';
       ctx.fillRect(x - px, y - px, px * 2, px * 2);
     }
+    this.input.pings.drawMinimap(ctx, k, px);
     const pts: { x: number; z: number }[] = [];
     const inset = 290 * uiScale();
     for (const [x, y] of [
@@ -988,8 +1039,35 @@ export class HUD {
   // ---------------------------------------------------------------------------
   // Overlay
 
+  /** A side pinged the map (Game.HudLike): the input's ping queue shows it to allies. */
+  ping(team: Team, x: number, z: number) {
+    this.input.pings.add(team, x, z);
+  }
+
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
+  /**
+   * Free Companies ranks over every ranked sellsword in view: little coin stamps, not chevrons, since
+   * their ranks are counted in shares of the take. One coin per rank, struck in that rank's metal.
+   */
+  private drawRanks(ctx: CanvasRenderingContext2D, p: THREE.Vector3) {
+    const g = this.game;
+    const f = g.rig.focus,
+      v = g.renderer.viewSize;
+    for (const e of g.spatial.near(f.x, f.z, Math.hypot(v.w, v.h) * 0.6 + 2)) {
+      if (!(e instanceof Unit) || !e.rank || e.dead || e.hidden || !e.model.root.visible) continue;
+      p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
+      const s = this.input.toScreen(p);
+      if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
+      const coin = rankCoin(e.rank);
+      const n = e.rank,
+        step = coin.width + 1;
+      const x0 = Math.round(s.x - (n * step - 1) / 2),
+        y0 = Math.round(s.y - 6 - coin.height);
+      for (let i = 0; i < n; i++) ctx.drawImage(coin, x0 + i * step, y0);
+    }
+  }
+
   private drawOverlay() {
     const g = this.game;
     const ctx = this.octx;
@@ -1056,6 +1134,7 @@ export class HUD {
         ctx.fillText(e.name, Math.round(s.x), Math.round(s.y - 4));
       }
     }
+    this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
     const b = this.input.ownBuilding();
     if (b?.rally) {
@@ -1077,6 +1156,7 @@ export class HUD {
       ctx.lineTo(r.x + 2, r.y - 10);
       ctx.fill();
     }
+    this.input.pings.draw(ctx, (p) => this.input.toScreen(p));
     const ds = this.input.dragStart,
       dc = this.input.dragCur;
     if (ds && dc && Math.hypot(dc.x - ds.x, dc.y - ds.y) > 6) {
@@ -1132,6 +1212,11 @@ export class HUD {
       if (pressed(e, 'idle') && !g.opts.spectate) {
         e.preventDefault();
         this.input.selectIdleWorker(e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (pressed(e, 'ping') && !g.opts.spectate) {
+        e.preventDefault();
+        this.input.setMode({ kind: 'ping' });
         return;
       }
       if (pressed(e, 'army') && !g.opts.spectate) {
@@ -1339,7 +1424,7 @@ export class HUD {
         .join('')}
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>${many ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)}</p>`}
+    el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>${many ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)} ${hadHelp(foe.harvestBonus)}</p>`}
       ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
@@ -1559,6 +1644,22 @@ function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
 }
 
+/** A 9×9 coin stamp per rank (Iron, Bronze, Silver, Gold): an ink rim, the metal with a lit edge, a dot struck in the middle. */
+const COINS: HTMLCanvasElement[] = [];
+function rankCoin(rank: number) {
+  if (COINS[rank]) return COINS[rank];
+  const metal = [0, 0x8a8a84, 0xa0703c, 0xb8b8b2, 0xc8a048][rank] ?? 0xc8a048;
+  const p = new Pix(9, 9);
+  p.ellipse(4.5, 4.5, 4.5, 4.5, 0x0c0a08);
+  p.ellipse(4.5, 4.5, 3.5, 3.5, metal);
+  // the lit upper-left of the rim and the shade below, then the struck dot
+  const lift = (c: number, k: number) => ((Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k)) >>> 0;
+  for (const [x, y] of [[3, 1], [4, 1], [2, 2], [1, 3], [1, 4]]) p.set(x, y, lift(metal, 1.35));
+  for (const [x, y] of [[7, 4], [7, 5], [6, 6], [5, 7], [4, 7]]) p.set(x, y, lift(metal, 0.62));
+  p.set(4, 4, lift(metal, 0.45));
+  return (COINS[rank] = p.toCanvas());
+}
+
 /** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
 const MINI_DOT: string[] = [];
 function liftCss(css: string) {
@@ -1694,6 +1795,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Where should the company march?';
     case 'rally':
       return 'Set rally point';
+    case 'ping':
+      return 'Ping for your allies';
     case 'scroll':
       return `Read ${WARE_NAMES[m.ware]}`;
     default:

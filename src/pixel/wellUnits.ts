@@ -10,7 +10,7 @@
  */
 import { R, part, type Part } from './doll';
 import { pick, carry, staff, SAPPER, type FigureSpec } from './dollUnits';
-import { legRows, onCanvas, type Gait, type Leg } from './mounts';
+import { onCanvas } from './mounts';
 import { Pix, hash2 } from './Pix';
 import { isTeam } from './weather';
 
@@ -176,14 +176,6 @@ const WALKER_SIDE_BODY = [
   '.........gggggggggggggg.........', // 17 trim
   '...........cccccccccc...........', // 18 belly
 ];
-// hind legs kick back to a knee then drop; fore legs reach forward then drop (thin stilts, one pixel)
-const WALKER_GAIT: Gait[] = [
-  { hn: [11, 10, 9, 8, 8, 8, 8, 8, 8, 8, 8], hf: [13, 12, 11, 10, 10, 10, 10, 10, 10, 10, 10], fn: [20, 21, 22, 23, 23, 23, 23, 23, 23, 23, 23], ff: [18, 19, 20, 21, 21, 21, 21, 21, 21, 21, 21] },
-  { hn: [11, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4], hf: [13, 12, 11, 11, 11, 12, 12, 13, 13, 14, 14], fn: [20, 21, 22, 23, 24, 25, 25, 26, 26, 27, 27], ff: [18, 19, 20, 20, 20, 19, 19, 18, 18, 17, 17] },
-  { hn: [11, 10, 9, 8, 8, 8, 8, 8, 8, 8, 8], hf: [13, 12, 11, 11, 11, 11, 10, 10], fn: [20, 21, 22, 23, 23, 23, 23, 23, 23, 23, 23], ff: [18, 19, 20, 21, 21, 21, 20, 20] },
-  { hn: [11, 10, 10, 10, 11, 11, 12, 12, 13, 13, 13], hf: [13, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6], fn: [20, 21, 21, 21, 20, 20, 19, 19, 18, 18, 18], ff: [18, 19, 20, 21, 22, 23, 23, 24, 24, 25, 25] },
-];
-const walkerSide = WALKER_GAIT.map((g) => onCanvas(13, ...WALKER_SIDE_BODY, ...legRows(11, g, 'c', 'f', 1, false)));
 /** Head-on and from behind: the round tank, legs splayed wide like a water-strider's. */
 const WALKER_FRONT_BODY = [
   '...........gggggggggg...........', // 13
@@ -194,19 +186,52 @@ const WALKER_FRONT_BODY = [
   '...........cccccccccc...........', // 18
 ];
 const WALKER_BACK_BODY = WALKER_FRONT_BODY.map((r, j) => (j === 3 ? '.........ccccccccccccccc.........'.slice(0, 32) : r));
-const splay = (lift: number, side: -1 | 1): Leg => {
-  // out from the hip and down, lifted legs shorter
-  const xs = [0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4].map((d) => 16 + side * (5 + d) - (side < 0 ? 1 : 0));
-  return xs.slice(0, xs.length - lift);
-};
-const WALKER_FRONT_GAIT: Gait[] = [0, 1, 0, 2].map((k) => ({
-  fn: splay(k === 1 ? 2 : 0, -1),
-  ff: splay(k === 2 ? 2 : 0, 1),
-  hn: splay(0, -1).map((x) => x + 2),
-  hf: splay(0, 1).map((x) => x - 2),
-}));
-const walkerFront = WALKER_FRONT_GAIT.map((g) => onCanvas(13, ...WALKER_FRONT_BODY, ...legRows(11, g, 'c', 'f', 1, false)));
-const walkerBack = WALKER_FRONT_GAIT.map((g) => onCanvas(13, ...WALKER_BACK_BODY, ...legRows(11, g, 'c', 'f', 1, false)));
+/**
+ * A water-strider's legs: each from the hip up to a knee raised above the tank, then down and out to a
+ * splayed foot (legs that only hung down from the tank made a table on stilts). `legs` is hip, knee and
+ * foot per leg; far legs in the forced-dark coat. Drawn into the 32-row canvas over the body rows.
+ */
+function walkerFrame(body: string[], legs: { hip: [number, number]; knee: [number, number]; foot: [number, number]; far: boolean }[]): Part {
+  const g = Array.from({ length: 32 }, (_, y) => (y >= 13 && y < 13 + body.length ? body[y - 13] : '.'.repeat(32)).split(''));
+  const line = (x0: number, y0: number, x1: number, y1: number, ch: string) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / n),
+        y = Math.round(y0 + ((y1 - y0) * i) / n);
+      // over the tank only where it's empty: the legs pass behind the body; two pixels wide (one-pixel
+      // diagonals broke into loose fragments in the shrink to three-quarters)
+      for (const xx of [x, x + 1]) if (xx >= 0 && y >= 0 && xx < 32 && y < 32 && g[y][xx] === '.') g[y][xx] = ch;
+    }
+  };
+  // far legs first, so the near ones cross over them
+  for (const l of [...legs].sort((p, q) => Number(q.far) - Number(p.far))) {
+    const ch = l.far ? 'C' : 'c';
+    line(l.hip[0], l.hip[1], l.knee[0], l.knee[1], ch);
+    line(l.knee[0], l.knee[1], l.foot[0], l.foot[1], ch);
+    g[l.knee[1]][l.knee[0]] = 'g'; // a verdigris knee joint
+    g[l.foot[1]][l.foot[0]] = l.far ? 'F' : 'f';
+  }
+  return onCanvas(0, ...g.map((r) => r.join('')));
+}
+const STEP = [0, 1, 0, -1];
+// profile: hind pair kneeing up behind, fore pair up in front, the feet stepping in turn
+const walkerSide = STEP.map((st) =>
+  walkerFrame(WALKER_SIDE_BODY, [
+    { hip: [10, 16], knee: [5, 9], foot: [2 + st, 30], far: false },
+    { hip: [12, 16], knee: [8, 10], foot: [6 - st, 30], far: true },
+    { hip: [22, 16], knee: [27, 9], foot: [30 - st, 30], far: false },
+    { hip: [20, 16], knee: [24, 10], foot: [26 + st, 30], far: true },
+  ]),
+);
+// head-on and from behind: legs splayed wide either side, knees high
+const walkerLegs = (st: number) => [
+  { hip: [11, 16] as [number, number], knee: [4, 9] as [number, number], foot: [1, 30 - Math.max(0, st)] as [number, number], far: false },
+  { hip: [21, 16] as [number, number], knee: [28, 9] as [number, number], foot: [31, 30 - Math.max(0, -st)] as [number, number], far: false },
+  { hip: [12, 17] as [number, number], knee: [7, 11] as [number, number], foot: [5, 30] as [number, number], far: true },
+  { hip: [20, 17] as [number, number], knee: [25, 11] as [number, number], foot: [27, 30] as [number, number], far: true },
+];
+const walkerFront = STEP.map((st) => walkerFrame(WALKER_FRONT_BODY, walkerLegs(st * 2)));
+const walkerBack = STEP.map((st) => walkerFrame(WALKER_BACK_BODY, walkerLegs(st * 2)));
 const WALKER = { down: walkerFront, up: walkerBack, side: walkerSide, seat: 19 };
 
 /** Strider: a wrought rider in the seat of a long-legged bronze walker. */

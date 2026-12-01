@@ -13,13 +13,16 @@ import type { Faction } from '../core/defs';
  */
 const C = 24,
   COLS = 6,
-  ROWS = 6;
+  ROWS = 7;
 /** Atlas row per people; the newer peoples share a drawn row until they get their own. */
 export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 0, rime: 2, coin: 1 };
 type Drawn = 'crown' | 'horn' | 'wild';
 export const DEATH_ROW = 3;
 export const IMPACT_FRAMES = 5;
 export const DEATH_FRAMES = 6;
+/** Row 6: the ping salute, a hand that comes up to the brow without much conviction and sags. */
+export const SALUTE_ROW = 6;
+export const SALUTE_FRAMES = 6;
 
 // palettes: muted at the rim, saturated only at the heart (docs/ART-DIRECTION.md: magic, fire, blood)
 const HOLY = { white: 0xfffbe6, hi: 0xfff0b8, mid: 0xecc860, lo: 0xb8902e, rim: 0x7a5c1e };
@@ -302,6 +305,36 @@ function embers(p: Pix, ox: number, oy: number, rise: number, n: number, hot: nu
   }
 }
 
+/** A forearm from (11, 19) at `deg` (0 = level, −90 = straight up) ending in a flat hand; `lift` px higher at the peak. */
+function salute(p: Pix, ox: number, oy: number, deg: number, lift: number) {
+  const SKIN = 0xc8a07c,
+    SKIN_DK = 0x8a6a50,
+    SLEEVE = 0x5a5048,
+    INK = 0x14110e;
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  const x0 = ox + 10,
+    y0 = oy + 21 - lift;
+  const q = new Pix(C, C);
+  // sleeve then hand, two pixels thick, so the whole limb gets one ink edge
+  for (let k = 0; k <= 7; k++) {
+    const x = x0 - ox + c * k,
+      y = y0 - oy + s * k;
+    const col = k < 5 ? SLEEVE : SKIN_DK;
+    q.set(Math.round(x), Math.round(y), col);
+    q.set(Math.round(x + 1), Math.round(y), col);
+  }
+  // the flat hand: a 3-wide palm and fingers carried on past the wrist, a thumb tucked under
+  const hx = x0 - ox + c * 8,
+    hy = y0 - oy + s * 8;
+  for (let k = 0; k < 4; k++)
+    for (let w = -1; w <= 1; w++) q.set(Math.round(hx + c * k - s * w), Math.round(hy + s * k + c * w), w === -1 ? SKIN_DK : SKIN);
+  q.set(Math.round(hx + s * 2), Math.round(hy - c * 2), SKIN_DK);
+  q.outline(INK);
+  p.blit(q, ox, oy);
+}
+
 let atlasTex: THREE.Texture | null = null;
 function atlas() {
   if (atlasTex) return atlasTex;
@@ -311,6 +344,8 @@ function atlas() {
     impacts[f].forEach((draw, i) => draw(out, i * C, r * C));
     deaths[f].forEach((draw, i) => draw(out, i * C, (DEATH_ROW + r) * C));
   }
+  // the salute: forearm and flat hand over the soldier's head, rising to the brow, then sagging
+  [-80, -55, -28, -38, -58, -82].forEach((deg, i) => salute(out, i * C, SALUTE_ROW * C, deg, i === 2 ? 2 : i === 3 ? 1 : 0));
   const t = new THREE.CanvasTexture(out.toCanvas());
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -354,7 +389,7 @@ export class FactionSprites {
     this.vy = new Float32Array(n);
   }
 
-  spawn(row: number, frames: number, x: number, y: number, z: number, life: number, vy = 0) {
+  spawn(row: number, frames: number, x: number, y: number, z: number, life: number, vy = 0, mirror = true) {
     const i = this.next;
     this.next = (i + 1) % this.n;
     const m = this.meshes[i];
@@ -364,7 +399,7 @@ export class FactionSprites {
     m.position.set(Math.round(x * PPU) / PPU, Math.round(y * PPU) / PPU, z);
     // always 1:1, so each art pixel lands on one screen pixel (times the view scale)
     const s = C / PPU;
-    m.scale.set(Math.random() < 0.5 ? -s : s, s, 1);
+    m.scale.set(mirror && Math.random() < 0.5 ? -s : s, s, 1);
     this.t[i] = 0;
     this.life[i] = life;
     this.row[i] = row;

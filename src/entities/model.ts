@@ -26,6 +26,8 @@ export interface Model {
   setProgress?: (p: number) => void;
   /** A one-frame hit flash (presentation only; unit models). */
   flash?: () => void;
+  /** Local selection, for posture only (unit models; view state, never read by the sim). */
+  setSelected?: (on: boolean) => void;
   flying?: boolean;
 }
 

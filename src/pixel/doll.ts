@@ -91,9 +91,10 @@ export class Doll {
   /**
    * Shade like the pack and return pixels. `volume` (unit figures) adds a 3-step form ramp across
    * each part, light from the upper left: a lit band on top, a shaded right flank and underside,
-   * and a rim light down the figure's left silhouette. Ships and siege keep the flat two-tone look.
+   * and a rim light down the figure's left silhouette. Ships keep the flat two-tone look; `flat` (siege)
+   * is one mid-tone per part with a dark underside, and no ink seams where parts overlap.
    */
-  render(opts: { volume?: boolean } = {}): Pix {
+  render(opts: { volume?: boolean; flat?: boolean } = {}): Pix {
     const { w, h } = this;
     const out = new Pix(w, h);
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? null : this.cells[y * w + x]);
@@ -107,14 +108,19 @@ export class Doll {
         }
         const nb = [at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)];
         // ink where a part drawn later (in front) meets this one
-        if (nb.some((o) => o && o.group > c.group && o.group >= 0 && c.group >= 0)) {
+        if (!opts.flat && nb.some((o) => o && o.group > c.group && o.group >= 0 && c.group >= 0)) {
           out.set(x, y, INK);
           continue;
         }
         const [up, dn, , rt] = nb;
         let step: number;
         if (opts.volume) step = this.formStep(x, y, c, at);
-        else {
+        else if (opts.flat) {
+          // timber as one mid-tone with a dark underside, lit only on the silhouette's top-left (a lit
+          // top and dark bottom row on every 2px beam banded an engine into a ladder of stripes)
+          const dn2 = dn && dn.ramp === c.ramp;
+          step = !dn2 ? 1 : !up && !at(x - 1, y) ? 3 : 2;
+        } else {
           const edgeUp = !up || up.ramp !== c.ramp;
           const edgeDn = !dn || dn.ramp !== c.ramp;
           const edgeRt = !rt || rt.ramp !== c.ramp;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, researchCost, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, UNITS, rollDamage, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -113,7 +113,7 @@ export class Building extends Entity {
     if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
-    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 6);
+    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 12);
     // selection box around the whole drawn building: an upright frame on the south edge, as
     // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
     const body = this.model.root.children[0];
@@ -375,7 +375,7 @@ export class Building extends Entity {
       const r = RESEARCH[key as ResearchKey];
       if (p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
       if (!p.meets(r.requires)) return 'Requirements not met';
-      cost = researchCost(p.faction, r.key);
+      cost = r.cost;
       time = r.time;
     } else {
       const d = buildingDef(p.faction, key as BuildingKey);
@@ -604,7 +604,7 @@ export class Building extends Entity {
   }
 
   protected override onDamaged(from: Entity | null) {
-    if (this.team === this.game.localTeam && from) this.game.alertAttack(this);
+    if (this.team === this.game.localTeam && from) this.game.alertAttack(this, from);
   }
 
   protected onDeath() {

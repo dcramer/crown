@@ -38,7 +38,7 @@ already fit the lore and keeps the player's muscle memory.
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Serf | Serf | Builds anything in a minute and says so, every time. Bound to the land, unlit, and grumbling beautifully. |
-| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. Comes in dozens; leaves in dozens. |
+| `melee` | Halberdier | Halberdier | Levy with a polearm and a breastplate. Comes in dozens; leaves in dozens. Will take the long way round, and has never once been told why. |
 | `ranged` | Longbowman | Longbowman | Yeoman archers, trained from boyhood. Can hit fliers. |
 | `ranged` + ranger | Warden | ✱ **Wick Ranger** | Same bow, better hat, one more tile of range. Saint Wenna's watchmen. |
 | `cavalry` | Knight | Knight | The houses' sons and daughters, Iron and Bronze rank. They decide fights by arriving in them. |
@@ -104,7 +104,7 @@ The player is the **Keeper**. The wrought speak in tones; the Tenders and the Un
 | `scout` | Sounding Kite | Reads the ley from above. Sees what hides. Does not fight. |
 | `sapper` | Burst Cistern | A cistern built to fail. It walks to the wall and does. |
 | `golem` | Cistern Golem | A walking well-head. Wherever it stands, the grid stands, so it is always asked to stand very still. |
-| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. |
+| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. Kill her from further off than she can burst. |
 
 ### The Rimebound
 
@@ -124,7 +124,7 @@ The player is **the Speaker**, who speaks for the Mouth. Quiet, slow, never crue
 | `sapper` | Cold Seed | A shard of the Cold, carried to the wall and let go. |
 | `wearer` | Wearer | An Unfired wearing a dead troll like a coat. The head lolls. Nobody mentions it. |
 | `hild` | Hild Who Gave the Sun | Sees only the warmth of the living, very clearly. The only Rimebound who still seems sad. Foes frozen: all of them, eventually. |
-| `hand` | The Mouth's Hand | Something that has watched the board for a long time, reaching in to take a turn. |
+| `hand` | The Mouth's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
 
 ### The Free Companies
 
@@ -142,7 +142,7 @@ The player is the **Paymaster**, addressed "boss". Banter in prices ("What's it 
 | `scout` | Spyglass Balloon | A patched balloon and a camp hand who doesn't mind heights. |
 | `sapper` | Petardier | A bell-shaped charge you carry to a gate, and then regret. |
 | `lairbreaker` | Lairbreaker | Kills monsters, champions and summoned things for a living, and invoices for it. |
-| `captain` | Captain Nell Fourteen-Shares | Bought fourteen shares, three more than her captain. The vote took ten minutes. Kills: most of them. Debts: none she'll admit to. |
+| `captain` | Captain Nell Fourteen-Shares | Bought fourteen shares, three more than her captain. The vote took ten minutes. Kills: most of them. Debts: none she'll admit to. Drops everything when she falls; so would you. |
 | `camp` | Camp Wagon | A building folded onto wheels. Still counts as alive, which the other side finds unfair. |
 
 ### The wilds
@@ -413,6 +413,7 @@ are not in the game yet.
 | North lane village | **Wolfwatch** | Pays the most for protection, and needs it. |
 | Centre village (under the hill) | **Underhill** | Sleepy until the armies arrive. |
 | Contested village (by the north ford) | **Fordwick** | On the front, by Gallows Ford. Changes hands most, and is quickest at swapping banners. |
+| The fog | **The Unlooked** | Land nobody has looked at isn't there. What you last saw is what you think is still there. |
 
 ---
 

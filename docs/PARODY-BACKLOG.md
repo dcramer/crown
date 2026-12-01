@@ -2,7 +2,11 @@
 
 Ranked candidates: real-time strategy tropes Crown doesn't parody yet.
 
-**Status:** the first batch is built (7e871c7): #1, #2, #4, #6, #14 in `src/ui/notices.ts`, #15 and #17 in the lore files the codex reads. Everything else is still a proposal. What's already built or
+**Status** (2026-12-01):
+- **Built:** #1, #2, #3, #4, #6, #8 (the notice), #10, #11, #14, #16 in `src/ui/notices.ts` and `src/ui/quips.ts`; #12, #13, #15, #17, #21 in the lore files the codex reads. They're now rows in [PARODY.md](PARODY.md) ("Notices and quips").
+- **With the balance/AI session (low priority):** #7 the farm wall, #8 the rush's AI half.
+- **With art-audit:** #9 idle workers sitting, #18 the ping salute, #19 standing straighter.
+- **Awaiting owner:** #5 old words (needs an Input owner and a typed-input design; a strong Warcraft II nod), #20 tower defence (a map-event system, after balance and pacing settle), #22 the Tuskborn work grunt (audio).
 designed is in [PARODY.md](PARODY.md). Everything here is a proposal for the owner to pick from.
 
 Every row follows the PARODY.md rules: ours only (the source is named here, for us, never in the
