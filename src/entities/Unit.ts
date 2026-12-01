@@ -986,7 +986,7 @@ export class Unit extends Entity {
       return this.idle();
     }
     // a bridge is mended from whichever bank is nearer: its middle may be open water
-    const end = b.key === 'bridge' ? g.bridgeEnd(b, this.pos.x, this.pos.z) : null;
+    const end = b.key === 'bridge' ? g.sites.bridgeEnd(b, this.pos.x, this.pos.z) : null;
     const near = end ? Math.hypot(end.x - this.pos.x, end.z - this.pos.z) < 3 : this.nearBuilding(b);
     if (!near) {
       if (!this.moving) {

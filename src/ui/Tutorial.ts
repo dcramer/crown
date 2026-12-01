@@ -352,7 +352,7 @@ export class Tutorial {
   private relicTaken() {
     if (!this.lair || !this.lair.dead) return false;
     // the relic appears a moment after the lair falls, and a soldier standing there takes it at once
-    const pending = (this.game as unknown as { pendingSites: { key: BuildingKey }[] }).pendingSites.some((s) => s.key === 'relic');
+    const pending = this.game.sites.pendingSites.some((s) => s.key === 'relic');
     return !pending && !this.relic();
   }
 

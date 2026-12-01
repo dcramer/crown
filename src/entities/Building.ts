@@ -185,7 +185,7 @@ export class Building extends Entity {
       if (this.hp - amount <= 0) {
         this.hp = 1;
         this.broken = true;
-        this.game.breakBridge(this);
+        this.game.sites.breakBridge(this);
         return;
       }
     }
