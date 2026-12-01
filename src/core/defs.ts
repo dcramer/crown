@@ -679,6 +679,14 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
 export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
 
+/**
+ * Veins run dry (Veins.ts, DESIGN-v2 "Veins run dry"). A hall's own vein holds `home` gold: a full works (23 a
+ * second) empties it in about fifteen minutes. Every other vein holds its map richness times `scale`, so a
+ * natural (35-45k) holds 19-25k and a rich, guarded one (55-70k) 30-38k: the prizes are out there. `warn` is the
+ * gold left when the owner hears the works is running thin (two minutes of it).
+ */
+export const VEIN = { home: 21000, scale: 0.55, warn: 2800 };
+
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
   melee2: { key: 'melee2', cost: C(1800, 0, 250), time: 50, at: 'smith', requires: ['melee1'] },

@@ -39,7 +39,7 @@ The user wants every faction to have one or two "ultimate" units, each working t
 | 11 | ~~**End-game graphs**~~ | **Done:** `src/core/Timeline.ts` samples army value, income, workers, kills and tech every 10 s of game time; the end screen has a tab per series beside the tally (`src/ui/endGraphs.ts`). | — |
 | 12 | ~~**High ground and line of sight**~~ | **Done:** nothing sees above its own level (fliers see all; cliff faces show from below), in the fog and in each side's lockstep vision; shots fired uphill miss a quarter of the time (`UPHILL_MISS`). | — |
 | 13 | ~~**Heroes and veterancy**~~ | **Done:** every people has a champion (the Lion Knight, the Old Tusk, the Green Warden, Hild, Ashlar, Captain Nell) and its ultimates, each parodying a different RTS mechanic. Free Companies ranks are the veterancy system. | — |
-| 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
+| 14 | **Economy pressure** | **Veins run dry** (the user's call, 2026-12-01): a hall's own vein holds 21,000 gold (about 15 minutes of a full works), the far ones more, and a worked-out works falls in (DESIGN-v2 "Veins run dry", `src/core/Veins.ts`). Still open: upkeep and supply by unit size (every unit costs 1 supply, a dragon too). | S–M |
 | 15 | ~~**Formation and targeting**~~ | **Done:** a gathered group marches at its slowest member's pace until it fights, fighters in front and archers, casters and workers behind; auto-targeting puts whoever is fighting your side first and, for shooters, archers and casters next, before the nearest. | — |
 | 16 | ~~**Single-player surrender**~~ | **Done:** Surrender in the game menu in every match, through the same command as online. | — |
 
@@ -49,7 +49,7 @@ Campaign or scenarios · map editor · matchmaking and ranked play · an observe
 
 ## Decisions only the user can make
 
-- **#14 economy pressure:** should mines run out, should units have upkeep, should big units cost more supply?
+- **#14 economy pressure:** mines run out (decided 2026-12-01). Still open: should units have upkeep, and should big units cost more supply?
 - **Tier 3:** is a campaign or scenario set wanted?
 
 ## Already in flight

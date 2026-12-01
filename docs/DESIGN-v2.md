@@ -9,6 +9,7 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
 - **Pace: 20–35-minute games.**
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
+- **Veins run dry** (2026-12-01, RTS-GAPS #14): gold veins hold a finite amount, as in Warcraft II. See "Veins run dry" below.
 - **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built.
 - **At least six peoples** (2026-11-30), each with one or two ultimates that parody a classic RTS, and parody as a layer across the game. See [docs/factions/](factions/README.md).
 
@@ -118,6 +119,23 @@ The sidebar is what makes Red Alert feel fast, and it fits scale: less worker ba
 
 Still open: about one game in eight is a stalemate of 50+ minutes, which pulls the mean up.
 - **AI personalities:** a Hard AI may try one early rush per game (seeded chance and timing, minute 3–4). An Easy AI rings its hall with farms, badly, with gaps.
+
+## Veins run dry
+
+The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amount, and a worked-out vein is gone. The point is to make expansion matter by mid-game and to give late games a reason to end. Rule: `src/core/Veins.ts`; numbers: `VEIN` in `defs.ts`.
+
+- **How much.** A hall's own vein holds **21,000**, about fifteen minutes for a full works (23 gold a second). Every other vein holds its map richness × 0.55: a natural 19–25k, a lane vein 25–30k, a rich or guarded one 30–38k. The prizes lie away from home.
+- **Where it sits.** The gold is on the neutral vein, moves onto the works raised there, and goes back to the vein if the works is razed (a razed works no longer leaves a bottomless vein).
+- **Running dry.** At 2,800 gold left (about two minutes) the owner hears "running thin" and the minimap marks it. At 0 the works falls in and leaves a **spent vein**: a husk nothing can be raised on. No loss is counted. Its crew walk to the nearest works with room, or stand idle with a notice to raise works on a new vein.
+- **Seen.** Selecting a vein shows the gold left. Selecting a works shows the gold left and about how many minutes it lasts at its crew, in amber once thin.
+- **The peoples:**
+  - **Thornwild groves** draw from the same vein as the works beside them. That includes an enemy's works: a grove planted on a foe's vein speeds its death. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before.
+  - **Wellwrought** aether (ley wells, the pools of a storm, Drawers) is untouched. Only gold runs dry.
+  - **Free Companies** bounty is untouched. A works of theirs pays 22% less, so their veins last 22% longer.
+  - **Rimebound** rime and their sky-trickle of aether are untouched.
+  - **Hall tax and village tribute** stay: 8 gold a second a seat, so a mined-out side is poor, not dead. Villages become worth more.
+- **Determinism.** Depletion is a function of the economy tick and sim state only. The gold left is in `stateHash`, and `tools/determinism.mjs` covers a works running dry mid-game.
+- **The AI** reads the gold left (`b.gold` on a `goldmine` or `mineworks`) and plans its next works before the current one runs out. Spent veins (`goldmine` with `gold <= 0`) are not sites.
 
 ## What changes from today
 

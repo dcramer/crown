@@ -3504,3 +3504,8 @@ body[data-enter] .fe.room .fe-board {
 .stale-note .refresh:hover {
   background: var(--gold-hi, #e0c890);
 }
+
+/* ==== veins run dry: a works close to worked out ==== */
+.carry.thin b {
+  color: #e0a050;
+}

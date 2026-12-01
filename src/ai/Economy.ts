@@ -366,7 +366,7 @@ export class Economy {
     this.seats = [];
     for (const e of this.g.entities) {
       if (!(e instanceof Building) || e.dead) continue;
-      if (e.team === NEUTRAL && e.key === 'goldmine') this.veins.push(e);
+      if (e.team === NEUTRAL && e.key === 'goldmine' && e.gold > 0) this.veins.push(e); // a spent vein takes no works
       else if (e.team === NEUTRAL && e.key === 'leystone') this.stones.push(e);
       else if (isSeat(e.key)) this.seats.push(e);
     }
