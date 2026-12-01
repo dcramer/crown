@@ -617,7 +617,7 @@ export class AI {
       if (b.key === 'barracks') {
         const opts: UnitKey[] = ['melee', 'melee'];
         if (p.has('mill')) opts.push('ranged', 'ranged');
-        if (this.rime && p.has('mill')) opts.push('ranged');
+        if (this.rime && p.has('mill')) for (const k of this.rime.mix()) if (k === 'ranged' || p.has('stables')) opts.push(k);
         if (p.has('stables')) opts.push('cavalry', 'cavalry');
         if (p.has('smith') && this.units('siege').length < 2 + Math.floor(this.wave / 2)) opts.push('siege');
         if (this.coin) opts.push(...this.coin.troops());
