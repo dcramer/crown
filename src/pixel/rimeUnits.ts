@@ -148,6 +148,9 @@ export const WHITESINGER: FigureSpec = {
 
 /** Hild Who Gave the Sun: tall, a crown of ice spikes over a hollow, a violet mantle, cold light in ice. */
 export const HILD: FigureSpec = {
+  // (the staff in her other hand: with it on the same side as the Green Warden's and Ashlar's, the three robed
+  // champions stacked into one tall box with a staff)
+  handX: 5,
   // her mantle a step lighter than the soldiers' frost-violet (in it, mantle, arm and staff merged into one
   // dark board beside her)
   mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], c: BONEW, t: R.team, g: ICE, i: ICE, s: DEAD, d: HOLLOW, e: COLD, q: HOLLOW },
