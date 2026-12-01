@@ -35,7 +35,7 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands', time: TRUCE.ends - 8, bands: [[0, [64, 140], [64, 114]], [4, [64, 114], [64, 140]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
+  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
   {
     map: 'wheel',
     name: 'Wheelfen: both causeways drain and flood under two bands',

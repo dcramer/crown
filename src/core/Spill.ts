@@ -1,7 +1,7 @@
 /**
  * The Hearthmouth's Spill (docs/MAPS.md): the pit at the map's heart is a pool of the Deep Hearth's heat that nobody
- * draws off, so it sours, and at every nightfall it overflows. Its brood goes for whoever stands strongest (the
- * most supply in use), which is the free-for-all's oldest gag: the leader gets ganged up on, here by the map.
+ * draws off, so it sours, and at every nightfall it overflows. Its brood goes for whoever stands weakest (the least
+ * supply in use), as a pack culls the herd: the free-for-all's vultures, played by the map, so eight-way matches end.
  *
  * Each night's brood is a little bigger than the last, up to a cap on how many may be abroad at once. The pit is
  * `map.spill` (hearthmouth.ts); a map without one never builds this. It reads only the clock and each side's own
@@ -14,9 +14,10 @@ import { FACTIONS, NEUTRAL, isSeat } from './defs';
 import { TILE } from '../world/GameMap';
 import { phaseAt } from './Weather';
 import { datan2, dcos, dsin } from './dmath';
+import { srand } from './rng';
 
 /** At most this many of the brood abroad at once. */
-const CAP = 18;
+const CAP = 30;
 const EMBER: [number, number, number] = [5, 1.6, 0.4];
 
 export class Spill {
@@ -40,21 +41,19 @@ export class Spill {
   private spill() {
     const g = this.g;
     this.nights++;
-    // the strongest standing side: most supply in use, the lower seat on a tie
-    let target = -1,
-      best = -1;
-    for (const p of g.players) {
-      if (p.defeated) continue;
-      const used = p.foodUsed;
-      if (used > best) [best, target] = [used, p.team];
-    }
-    if (target < 0) return;
+    // the weakest standing side: least supply in use, a tie settled by lot (never by seat order)
+    const standing = g.players.filter((p) => !p.defeated);
+    if (!standing.length) return;
+    const least = Math.min(...standing.map((p) => p.foodUsed));
+    const weakest = standing.filter((p) => p.foodUsed === least);
+    const target = weakest[Math.floor(srand() * weakest.length)].team;
     const p = g.players[target];
     const seat = p.buildings.find((b) => !b.dead && isSeat(b.key)) ?? p.buildings.find((b) => !b.dead);
     if (!seat) return;
     this.brood = this.brood.filter((u) => !u.dead);
-    const trolls = Math.min(3, 1 + (this.nights >> 1)),
-      wargs = Math.min(6, 2 + this.nights);
+    // a bigger brood each night, so a free-for-all of eight keeps losing its stragglers
+    const trolls = Math.min(6, this.nights),
+      wargs = Math.min(10, 1 + 2 * this.nights);
     const keys = [...Array<'troll'>(trolls).fill('troll'), ...Array<'warg'>(wargs).fill('warg')].slice(0, Math.max(0, CAP - this.brood.length));
     // they climb out on the shore facing their mark
     const side = Math.round((datan2(seat.cz - this.at.z, seat.cx - this.at.x) / (Math.PI * 2)) * 16) / 16;
