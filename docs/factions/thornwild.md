@@ -25,7 +25,8 @@ They were here first, in every wood, through the Sundering: they don't tell that
 
 - They **never claim villages**; they free them.
 - **They hate** anyone who cuts trees: everyone, but the Lionguard most (stone and engineering).
-- **They feel kin to nothing**, though the Rimebound's frost on their roots comes close to fear.
+- **They are kin to the Wellwrought**, and both sides know it: the Wellwrights were wildfolk who chose stone over root ([lore/THORNWILD.md](../lore/THORNWILD.md#their-secret-about-the-sundering)). Neither brings it up.
+- **They fear** the Rimebound: frost on the roots is the one thing a wood can't wait out.
 
 ## Core mechanics (built)
 

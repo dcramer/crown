@@ -26,8 +26,8 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nights
 They came down from the Gnash because their own pools ran dry and their honoured dead are getting cold ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)). They want aether for the dead, *teeth* (essences), room, and to get there before the Lionguard seal the wells.
 
 - **They hate** the Lionguard's Sun-church.
-- **They mourn** the Rimebound: cousins from the White Stair. They leave a coin for Kesk when they pass.
-- **They respect** the Free Companies' prices.
+- **They mourn** the Rimebound: the White Stair was the Gnash's seventh clan. They leave a coin for Kesk at the foot of the Stair, in case anyone up there is waiting to be collected ([lore/RIMEBOUND.md](../lore/RIMEBOUND.md)).
+- **They respect** the Free Companies' prices, and pay them in goats, honestly, on time.
 
 ## Core mechanics
 

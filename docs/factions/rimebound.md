@@ -9,24 +9,26 @@ Owner: the Rimebound builder session. Status: designed, not built. Numbers here 
 ## Inspiration
 
 - **World lore:** the Cold, the Unfired and the Mouths, and the sky-skin that thins over high places and wherever much magic is spent ([WORLD §6](../lore/WORLD.md#6-the-cold-outer-threats)). Ley storms as Thurl fighting the Cold.
-  - From the *He Who Fights with Monsters*-inspired layer: things from outside the world that want in (our Cold, never "astral"), power taken at a terrible price, and the dry joke told while the building burns. They named themselves after what they gave away.
+  - From the *He Who Fights with Monsters*-inspired layer: things from outside the world that want in (our Cold, never "astral"), power through a bargain with something bigger than you, and ranks with a literal price. They take no essences: each rank is something more **given** to the Mouth (warm, frosted, rimed, hollowed, sunless, the Mouth's own), and they are named for what they gave. Full lore: [lore/RIMEBOUND.md](../lore/RIMEBOUND.md).
 - **RTS games it borrows from:**
   - **StarCraft's Zerg creep** (rime).
   - **They Are Billions** attrition.
   - **Age of Mythology's** myth units paid in favour (the Mouth's Hand).
   - **Dungeon Keeper's** slap (the Speaker's Slap).
 - **Touchstones:**
-  - The wendigo: a hunger born of famine winters.
+  - The Year Without a Summer (1816) and the Great Famine (1315–17): real famines that emptied mountain valleys.
+  - Faust, and every bargain struck in good faith with something you can't see the bottom of.
   - Fimbulwinter, Dante's frozen ninth circle, and Andersen's *Snow Queen* (a heart turned to ice).
   - Lovecraft's high cold places, where something older waits.
 
 ## Lore fit
 
-Above the Gnash's Cold Stair the sky-skin is thinnest. In the third winter of a famine, the clans of the **White Stair** let a Mouth in. It kept them alive by taking the warmth they would have died of losing. They don't eat, sleep or hurry.
+Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the third winter of a famine, the **White Stair** (the Gnash's seventh clan) climbed to the top and let a Mouth in. It kept them alive by taking the warmth they would have died of losing. They don't eat, sleep or hurry; they are alive, not undead. Warmth hurts them now, which is why they build no ley wells: a well is a bonfire.
 
-- **The Tuskborn** knew them as cousins, and now leave a coin for Kesk when they pass the Stair.
-- **They want** the Vale's aether *spent*: every spell thins the sky, and their Mouth is waiting.
-- **They hate** Thurl, the storm god who keeps the sky closed, and so they hate ley storms.
+- **The Tuskborn** knew them as kin, and now leave a coin for Kesk at the foot of the Stair.
+- **They want** the Vale's aether *spent*: every spell thins the sky, and their Mouth is waiting. The Mouth has promised that when it comes through it will give back everything they gave. They know it might be lying. They are waiting to see.
+- **They hate** Thurl, the storm god who keeps the sky closed, and so they hate ley storms; and the Wellwrought, who would seal the wells and starve the Thinning.
+- **The Cairn** is a stone the Mouth keeps its hold through, not a larder: they don't eat. Tooltips say it "keeps" four more, never "feeds".
 
 ## Core mechanics (`src/core/Rime.ts`)
 

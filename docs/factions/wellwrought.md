@@ -9,7 +9,7 @@ Owner: the Wellwrought builder session. Status: designed, not built. Numbers her
 ## Inspiration
 
 - **World lore:** the Wellwrights, who raised the ley stones and drank the Crown ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)), and the ley and aether as plumbing ([WORLD §2](../lore/WORLD.md#2-aether-the-ley-and-how-magic-works)).
-  - From the *He Who Fights with Monsters*-inspired layer: the ranks (the Undrunk are Blaze-old), the cost of power (six hundred years asleep in a stone), and the Sundering as the great "people who tried to become the power" story. The Wellwrought are the ones who refused.
+  - From the *He Who Fights with Monsters*-inspired layer: magic as infrastructure (the ley as a utility grid), the ranks counted in courses of stone (rubble to capstone; Ashlar is capstone, Blaze), the cost of power (six hundred years asleep in a stone), and the Sundering as the great "people who tried to become the power" story. The Wellwrought are the ones who refused. Full lore: [lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md).
 - **RTS games it borrows from:**
   - **StarCraft II's pylons** (the grid).
   - **Total Annihilation's Commander** (Ashlar).
@@ -23,11 +23,18 @@ Owner: the Wellwrought builder session. Status: designed, not built. Numbers her
 
 ## Lore fit
 
-When the last council drank the Crown, a few apprentices refused. They are the **Undrunk**. They bound themselves into the ley stones to wait, and their **wrought** (stone-and-bronze constructs built to tend the wells) kept walking the empty Vale for six centuries, mending stones nobody used. The Swell woke the Undrunk.
+When the last council drank the Crown, a few hundred apprentices refused, one sworn to each ley stone by custom. They are the **Undrunk**. They bound themselves into their stones to wait, and their **wrought** (stone-and-bronze constructs built to tend the wells) kept walking the empty Vale for six centuries, mending stones nobody used. That is why the stones still stand; but a stone only gathers aether, and only a living hand can draw it, so the Vale soured anyway. The Swell warmed the stones and woke the Undrunk.
 
-- **They want** every well in the Vale sealed and drawn properly.
+- **They want** every well in the Vale sealed and drawn properly, by them.
 - **Their rival is** the Chapel of Light, which wants the same thing, so the Lionguard hate them most.
+- **They hate** the Rimebound, who want the Vale's magic burned and whose Mouth waited at the crack the council made.
+- **They pity** the Thornwild, their oldest kin.
 - **They think** everyone else is a plumbing disaster.
+
+How the mechanics read in lore:
+- The **Undrunk Cloister** is built over a stone and wakes its sleeper: each caster trained is one fewer asleep.
+- **Call the Storm:** Ashlar can't summon Thurl. She vents every sluice on the nearest stones at once; the plume draws the Cold, the Cold presses, and Thurl comes to fight it. It's the most dangerous thing an Undrunk does.
+- **Going Pyre:** when Ashlar falls she burns everything she holds at once, and her stone takes her back to rebuild her. While it does, her grid is dark.
 
 ## Core mechanics (`src/core/Well.ts`)
 

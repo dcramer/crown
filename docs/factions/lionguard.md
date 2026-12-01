@@ -25,9 +25,10 @@ Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Sun's 
 
 They came from the west to claim the Vale for the Crown, and to seal its wells under the Chapel so no one can repeat the Sundering ([WORLD §7](../lore/WORLD.md#7-a-history-of-the-sundered-vale)). They also want the Vale's essences and its gold, because Wendmere is broke.
 
-- **They hate** the Tuskborn: the night, borrowed dead, and drinking the Chapel's wells for "the dead's warmth".
-- **They distrust** the Wellwrought: the Chapel wants the same wells.
+- **The army hates** the Tuskborn: the night, borrowed dead, and drinking the Chapel's wells for "the dead's warmth".
+- **The Chapel hates** the Wellwrought more: they want the same wells, say they cut them in the first place, and call the Sworn Sun's wells "plumbing" ([lore/WELLWROUGHT.md](../lore/WELLWROUGHT.md)).
 - **They despise** the Free Companies, and hire them anyway.
+- **They fear** the Rimebound, who have no use for the sun.
 
 ## Core mechanics
 

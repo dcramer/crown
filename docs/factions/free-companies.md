@@ -9,7 +9,7 @@ Owner: the Free Companies builder session. Status: designed, not built. Numbers 
 ## Inspiration
 
 - **World lore:** lairbreakers and Orm's tallymen ([WORLD §8](../lore/WORLD.md#8-the-people-in-between)), Orm the Tally ([WORLD §5](../lore/WORLD.md#5-the-gods-and-their-churches)), lairs and relics ([WORLD §4](../lore/WORLD.md#4-monsters-lairs-and-spills)).
-  - From the *He Who Fights with Monsters*-inspired layer: the five ranks as earned veterancy (Spark, Ember, Brand), lairs as where essences and relics form, and the dry, mercenary humour. Ours are lairbreakers, never "adventurers".
+  - From the *He Who Fights with Monsters*-inspired layer: chartered monster-hunting as a trade, loot that makes you stronger, the five ranks as earned veterancy (Spark, Ember, Brand), lairs as where essences and relics form, and the dry, mercenary humour. Ours are lairbreakers, never "adventurers". Full lore: [lore/FREE-COMPANIES.md](../lore/FREE-COMPANIES.md).
 - **RTS games it borrows from:**
   - **Company of Heroes and Red Alert 2** veterancy.
   - **Warcraft III's** levelling hero with items (Nell).
@@ -20,15 +20,19 @@ Owner: the Free Companies builder session. Status: designed, not built. Numbers 
   - The free companies of the Hundred Years' War and Hawkwood's White Company in Italy.
   - The condottieri, and the Landsknechte's motley.
   - Glen Cook's *Black Company*.
-  - The joint-stock company, and Pratchett's dry eye on money.
+  - The joint-stock company, pirates' articles (a written share of the take), and Pratchett's dry eye on money.
+  - Orm's tallymen borrow from Mercury and Hermes, and from medieval tally sticks.
 
 ## Lore fit
 
 The lairbreakers came for the Swell's relics and essences. Each company is a joint venture with shares, a contract and a tallyman to count. Their contract is with Orm, which in the Vale means they work for themselves. They'll take the Crown if nobody else is holding it, and sell it back.
 
 - **They hate** nobody in particular, and charge everybody extra.
-- **They're wary of** the Rimebound: the dead don't pay.
+- **They're wary of** the Rimebound, who carry no purses and freeze their loot solid; and of the Thornwild, because there's nothing to sell in a forest.
+- **They like** the Tuskborn, who pay in goats, honestly, on time.
 - **Orm's tallymen** come with them; every other people pays those tallymen too, and grumbles.
+
+**Why only they rank in the field.** Lairbreakers are the one trade with a steady supply of essences: besides the rare ones, a broken lair gives up **pennyweights**, weak essences from the brood's runts that no kingdom bothers with. A sellsword who survives a couple of fights is handed one at the muster with a mug of ale (**signing on**). The cost: pennyweight bearers climb fast and stall early, few get past Brand, and pennyweights come from sour pools, so now and then one sours its bearer. Their rank names are in shares: day-hire, half-share, full share, double share, captain's share.
 
 ## Core mechanics (`src/core/Companies.ts`)
 
