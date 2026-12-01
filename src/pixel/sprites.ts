@@ -432,7 +432,8 @@ function xray(mat: THREE.MeshBasicMaterial, feet: THREE.Vector2, xr: number, fla
     // (blood keeps its red, only brightened: lifted like the rest it went brown and read as dirt shadow;
     // and the base a step lower, so the body's outline stays dark enough not to look ghosted)
     if (uDead > 0.0) {
-      bool blood = diffuseColor.r > diffuseColor.g * 2.2 && diffuseColor.r > 0.15;
+      // (dark reds only: team red cloth caught by the same test clipped to a coral badge on every Tuskborn corpse)
+      bool blood = diffuseColor.r > diffuseColor.g * 2.2 && diffuseColor.r > 0.15 && diffuseColor.r < 0.42;
       diffuseColor.rgb = blood ? min(diffuseColor.rgb * 1.6, vec3(1.0)) : mix(vec3(0.16, 0.12, 0.09) + diffuseColor.rgb * 0.8, vec3(0.3, 0.24, 0.19), uDead * 0.25);
     }
   }`,

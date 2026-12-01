@@ -232,10 +232,14 @@ const OWL_SIDE = [
 // stroke (two poses snapped back and forth and strobed like an insect's)
 const midBeat = (g: string[][], rows: number[]) => [...g, g[0].map((r, i) => (rows.includes(i) ? '.'.repeat(16) : r))];
 const ORNITHOPTER_3 = midBeat(ORNITHOPTER, [1, 2]);
+// the balloon's sway: the envelope a pixel over its basket, between the still and the burner beats
+const BALLOON_3 = [...BALLOON, BALLOON[0].map((r, i) => (i <= 10 ? '.' + r.slice(0, 15) : r))];
 const ORNITHOPTER_SIDE_3 = midBeat(ORNITHOPTER_SIDE, [0, 1, 2]);
 // flying away: the owl's back (no face; a tail fan below), the ornithopter's (no glazing; a tail boom
 // and fin toward the camera). Head-on art for north had them flying backwards.
-const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? r.replace(/[yon]/g, 'b') : i === 7 || i === 8 ? r.replace(/w/g, 'b') : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
+// (barred: a plain brown back read as a bell or a sack)
+const bar = (r: string, i: number) => r.split('').map((c, x) => (c === 'b' && (x + i) % 3 === 0 ? 'B' : c)).join('');
+const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replace(/[yon]/g, 'b'), i) : i === 7 || i === 8 ? bar(r.replace(/w/g, 'b'), i) : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
 const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][]): MWFrames {
@@ -388,7 +392,13 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
     const D = DIR8[dir];
     const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
-    const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
+    // riders' diagonals also turn the whole frame a quarter toward or away from the camera, like the
+    // flyers (a horse or boar is all profile, and SE, E and NE were one outline)
+    const tilt = spec.mount ? (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0) : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? turned(p, tilt) : p;
+      return teamed(flip ? flipX(q) : q, team);
+    };
     // diagonals: the profile with the head turned toward the viewer (next to front) or away (next to back)
     const turn = dir === 1 || dir === 7 ? ('down' as const) : dir === 3 || dir === 5 ? ('up' as const) : undefined;
     const o = { turn };
@@ -439,7 +449,10 @@ function monsterFrames(kind: 'troll' | 'warg', team: number, recast: (p: Pix) =>
     const walk = [0, 1, 2, 3].map((i) => fx(recast(monsterFrame(kind, view, 'walk', i))));
     const atk = [0, 1, 2, 2].map((i) => fx(recast(monsterFrame(kind, view, 'attack', i))));
     const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.95), tint(fallen(body, undefined, true), 0.88)]);
+    // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
+    // nose-down like a dark post)
+    const lie = (pool: boolean) => (kind === 'warg' ? downed(body, pool) : fallen(body, undefined, pool));
+    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -536,7 +549,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
-    return handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
+    return handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined);
   }
   const d = mwDesc(f, k);
   if (!d) return null;

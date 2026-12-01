@@ -126,7 +126,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // a resting bow is held out at the side, clear of the body (over the torso it vanished into the cloth)
     // (the windup is raised over the helm, so it goes on after the head, below; under it, a broad
     // brute's axe vanished and his swing read as a flinch)
-    if (weapon && swing !== 1) d.put(weapon, handF.x - (s.weapon === bow && swing < 0 ? 2 : 0), handF.y, m, 3);
+    if (weapon && swing !== 1) d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
     if (shield) d.put(shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
@@ -398,18 +398,18 @@ export const MAGUS: FigureSpec = {
   },
 };
 
-/** A keg on the back (v pale stave, w band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
+/** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */
 const KEG_PACK: Record<View, Part> = {
-  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
-  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'wvvvw..', 'vvvvv..', 'wvvvw..', 'vvvvv..'),
-  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'wvvvw', 'vvvvv', 'wvvvw', 'vvvvv'),
+  down: P(-2, 5, '...ff', '...f.', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
+  side: P(7, 5, '..f....', '..f....', 'vvvvv..', 'uvvvu..', 'vvvvv..', 'uvvvu..', 'vvvvv..'),
+  up: P(-1, 3, '..f..', '..f..', 'vvvvv', 'uvvvu', 'vvvvv', 'uvvvu', 'vvvvv'),
 };
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
   // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
   // leather vanished, and he read as a serf
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: ASH, f: FIRE },
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: ASH, f: FIRE, u: R.steel },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -506,12 +506,13 @@ export const BLASTKIN: FigureSpec = {
   build: 'stout',
   squat: true,
   // an iron bomb with a highlight and a burning fuse (black on brown, it vanished and he read as a Drudge)
-  // (a team-dyed hood over dull brass goggles: bright gold goggles under a hide cap read as a gold dome)
-  mats: { o: R.orc, h: R.team, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.iron, d: R.wood, n: R.bone, g: R.gold, e: [0x4e4028, 0x6a5834, 0x867044, 0xa08a56], f: FIRE, v: ASH },
+  // a dark iron cap with two short horns over dark goggle lenses and his tusked face, and team-hooped kegs
+  // (a team hood over brass goggles read as a tan dome with no face, and with no head he was a rock)
+  mats: { o: R.orc, h: R.iron, t: R.team, a: R.hide, b: R.hide, l: R.hide, s: R.orc, w: R.dark, d: R.wood, n: R.bone, g: R.gold, e: [0x4e4028, 0x6a5834, 0x867044, 0xa08a56], f: FIRE, v: ASH, u: R.team },
   head: {
-    down: P(5, 4, '...hhhh...', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
-    up: P(5, 4, '...hhhh...', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
-    side: P(4, 4, '..hhhh...', '.hhhhhew.', 'oohhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
+    down: P(5, 5, 'n........n', '.n.hhhh.n.', '.heweeweh.', 'oookookooo', '..noooon..', '..nOOOOn..', '...oooo...'),
+    up: P(5, 5, 'n........n', '.n.hhhh.n.', '.heeeeeeh.', 'oohhhhhhoo', '..oooooo..', '..oooooo..', '...oooo...'),
+    side: P(4, 5, '.n.......', '..nhhh...', '.hhhhhew.', 'oohhhkoo.', '..ooooooo', '..oonOn..', '...ooono.'),
   },
   torso: {
     down: P(5, 0, '..aaaaaa..', 'ookttttkoo', 'ookttttkoo', 'ookttttkoo', '..tttttt..'),
