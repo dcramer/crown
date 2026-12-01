@@ -119,6 +119,17 @@ Its own plan file beside `src/ai/WildAI.ts`:
 - **Silhouettes:** wagons, tents and pennants; everything looks as if it could be packed by sunset.
 - **Voice:** banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge. The player is the **Paymaster**, addressed "boss".
 
+## Balance log
+
+AI vs AI, normal, 24 games per set (`node tools/balance.mjs --games 24 --fa coin,<f> --max 50`, seeds 100–123); a game still going at 50 minutes counts as a timeout. The Companies' wins come first.
+
+| Build | Tuskborn | Lionguard | Thornwild | Wellwrought | Rimebound |
+|---|---|---|---|---|---|
+| Stage 2, bounty 15% (c2cfad0) | 6–9, 9 timeouts | 7–6, 11 | 9–13, 2 | 6–8, 10 | 24–0 (their AI stalled; fixed in 02314c5) |
+| **Now:** bounty 18% (8e122b8) | **8–10, 6** | **11–7, 6** | **9–10, 5** | **13–8, 3** | **11–2, 11** (after 02314c5) |
+
+Close to even against four of five within the noise of 24 games. The Rimebound matchup still leans to the Companies, which their builder is tuning. Many games still run past 45 minutes, against the 20–35 target; that is the shared AI's pacing more than this people's.
+
 ## Open questions
 
 - Is bounty plus weaker mines enough pressure, or does it make a losing company unrecoverable?
