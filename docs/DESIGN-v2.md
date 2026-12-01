@@ -66,6 +66,43 @@ In the current Lionguard runs the Thornwild out-killed the Lionguard in three of
 - No recorded Thornwild voice clips.
 - Balance rests on small samples. Long games (timeouts at 50 minutes) hide the result of most Lionguard–Thornwild games.
 
+## The Lionguard and the Tuskborn, made asymmetric (plan, 2026-11-30)
+
+Until now the two shared every stat; only names and spells differed. The plan splits the clock three ways: **the Lionguard own the day, the Tuskborn own the night, the Thornwild own the twilight and the woods.** Same pattern as the Thornwild: overrides in `FACTION_UNITS`/`FACTION_BUILDINGS`, mechanics in `src/core/Lionguard.ts` and `src/core/Tuskborn.ts`, surgical hooks in `Game.ts`, `Unit.ts` and `Building.ts`. No superweapons.
+
+### The Lionguard: a wall of steel that wins by day and builds better than anyone
+
+Fewer, dearer, tougher soldiers behind stone.
+
+- **Sun's Watch.** In full day, Lionguard units get +1 armour.
+- **Lanterns.** At night they keep 85% of their sight (everyone else 60%), but they carry light: every foe sees a 1.5-tile circle around each Lionguard unit after dark. They can't sneak.
+- **Engineering.** Only the Lionguard keep the tower line (Watchtower → Bow Tower / Bombard Tower). Stone Walls have 1.5× hp and Serfs repair 50% faster.
+- **Wardstone** (new building, 2×2, needs a Barracks, 600 gold + 50 aether): a dome 5 tiles across in which allies take 40% less damage from missiles and spells. It drains 0.15 aether/s and goes dark when the treasury has none.
+- **Herald** (new unit, Barracks, needs the Keep): foes' units and towers never auto-target it, because it looks like one of their own workers. Sent into a foe's building it is spent: from a seat it steals 15% of the owner's gold (at most 500); from a tower, it blinds it for 30 s; from anything else, it reveals the area for 30 s.
+- **Hero: the Lion Knight** (Dame Isolde Varrow, from the hall once there's a Keep, one at a time): mounted, 420 hp, armour 6, speed 2.4; her blows cleave the units beside her target. **Breaching Charge**: plants powder on a building that bursts for 400 after 3 s.
+- **Roster.** Halberdier 70 hp, armour 3, speed 1.35, 500 gold. Longbowman range 5, 425 gold. Knight 100 hp, armour 5, 650 gold. Mangonel range 9. Magus unchanged.
+
+### The Tuskborn: a landslide with a drum in it, out of the dark
+
+Cheap bodies, blood, and the night.
+
+- **Nightsight.** No night sight penalty. At night a Tuskborn unit is seen by foes only within 3 tiles (towers and detectors see as usual), and is revealed for 3 s after it attacks. In full day they are half-blind: sight −1.
+- **Blood given back.** A Tuskborn unit that lands a killing blow heals 20% of its health.
+- **Necromancy.** Corpses lie for 40 s (a sim-side list). The Hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
+- **Storm Totem** (replaces the Brazier Tower as the Lookout's second upgrade): chain lightning that strikes and arcs to up to three more foes within 2 tiles. Each strike costs 2 aether; with none it falls silent.
+- **Palisade**: half the cost and build time of a Stone Wall, 0.6× hp.
+- **Hero: the Old Tusk** (Grandmother Ruk Ninewinters, from the hall once there's a Tusk Hold, one at a time): 460 hp, armour 3, hits hard; sight 4 by day, +50% damage at night. **Blood Drum**: every ally within 4 tiles is bloodraged for 6 s.
+- **Roster.** Marauder 65 hp, armour 1, 375 gold, trains 20% faster. Spearhurler 45 hp, range 3, hits harder, 325 gold. Tusk Rider 110 hp, armour 3, 575 gold. Skullflinger range 7, splash 1.6, 600 gold.
+
+### Stages (each pushed, determinism-checked and balance-run)
+
+1. Rosters and stats; Sun's Watch, Lanterns, Nightsight, blood given back.
+2. Defences: Wardstone, Storm Totem, walls and Palisades.
+3. Heroes: the Lion Knight and the Old Tusk.
+4. Necromancy and the Herald.
+
+Each stage teaches the AI in small marked additions in `AI.ts`. Art asks: Lion Knight, Old Tusk, Herald and Borrowed Dead (art-audit); Wardstone and Storm Totem (terrain-light); the dome, chain lightning, lantern glow and buttons (fx-hud).
+
 ## The target
 
 > **Red Alert's pace and personality, Supreme Commander's scale, a dark medieval world where magic is industry.**
