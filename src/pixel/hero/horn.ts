@@ -80,6 +80,11 @@ function hideShape(l: Pix, cx: number, y: number, hw: number, h: number, prof: (
 const dome = (t: number) => Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
 const bell = (t: number) => Math.min(1, 0.25 + 1.1 * Math.sqrt(t));
 const cone = (t: number) => 0.08 + 0.92 * t;
+/**
+ * A hide tent over a pole frame: a slightly bulged cone, narrow at the smoke hole and widest at
+ * the eave. (The old domes reached full width halfway down and then dropped straight: a loaf.)
+ */
+const tent = (t: number) => 0.12 + 0.88 * (0.55 * t + 0.45 * dome(t));
 
 /** Smile-curved stitched seams (latitudes of a dome seen from above-front), rib poles and mottling, then light and shade. */
 function hideDetail(l: Pix, cx: number, y: number, h: number, opts: { ribs?: number; seams?: number; seed?: number; curve?: number } = {}) {
@@ -103,7 +108,8 @@ function hideDetail(l: Pix, cx: number, y: number, h: number, opts: { ribs?: num
       const [a, b] = span(y + j);
       if (a < 0) continue;
       const xx = Math.round(a + (b - a) * f);
-      if (xx > a && xx < b) l.set(xx, y + j, RD);
+      // team paint, so the roof stays one piece for weathering (it reads as a dark line in the tar)
+      if (xx > a && xx < b) l.set(xx, y + j, RX);
     }
   }
   // seams
@@ -637,7 +643,7 @@ function greatHall(): Pix {
   // main hall walls: a ring of logs
   layer(p, (l) => logs(l, 10, 52, 42, 29, false));
   // one great hide dome
-  hideRoof(p, 31, 17, 25, 37, (t) => dome(Math.min(1, t * 1.7)), { seams: 9, seed: 2, curve: 4 });
+  hideRoof(p, 31, 17, 25, 37, tent, { ribs: 5, seams: 9, seed: 2, curve: 4 });
   flaps(p, 6, 56, 53);
   // smoke hole with crossed poles
   layer(p, (l) => {
@@ -678,7 +684,7 @@ function stronghold(): Pix {
   // lower hall on a fieldstone footing
   rubble(p, 12, 74, 46, 9, 17);
   layer(p, (l) => logs(l, 13, 52, 42, 23, false));
-  hideRoof(p, 35, 32, 27, 24, (t) => dome(Math.min(1, t * 2.2)), { seams: 8, seed: 5, curve: 3 });
+  hideRoof(p, 35, 32, 27, 24, tent, { ribs: 5, seams: 8, seed: 5, curve: 3 });
   flaps(p, 9, 61, 55);
   // bone spikes driven through the hides
   tusk(p, 15, 54, 9, -1, 3);
@@ -689,7 +695,7 @@ function stronghold(): Pix {
   hornCurve(p, 26, 22, 15, 15, 21, 0, 7, 3);
   hornCurve(p, 44, 22, 56, 15, 51, 0, 7, 3);
   layer(p, (l) => planks(l, 24, 22, 22, 14));
-  hideRoof(p, 35, 6, 14, 20, (t) => dome(Math.min(1, t * 1.6)), { seams: 7, seed: 6, curve: 2 });
+  hideRoof(p, 35, 6, 14, 20, tent, { ribs: 5, seams: 7, seed: 6, curve: 2 });
   layer(p, (l) => l.rect(32, 6, 6, 2, T5));
   // fanged gate
   doorway(p, 27, 63, 16, 19, false);
@@ -726,7 +732,7 @@ function citadel(): Pix {
     });
   // the great hall: black stone walls under hide
   rubble(p, 3, 50, 48, 30, 23, true);
-  hideRoof(p, 27, 30, 27, 24, (t) => dome(Math.min(1, t * 2.4)), { seams: 8, seed: 13, curve: 3 });
+  hideRoof(p, 27, 30, 27, 24, tent, { ribs: 5, seams: 8, seed: 13, curve: 3 });
   flaps(p, 2, 53, 53);
   // iron spikes jutting from the eaves
   for (const [x, y, d] of [[4, 50, -1], [50, 50, 1], [9, 38, -1], [45, 38, 1]] as const) spike(p, x, y, x + d * 7, y - 3, 3);
@@ -734,7 +740,7 @@ function citadel(): Pix {
   hornCurve(p, 18, 20, 4, 14, 7, 0, 7, 3);
   hornCurve(p, 36, 20, 50, 14, 47, 0, 7, 3);
   layer(p, (l) => planks(l, 17, 21, 21, 12));
-  hideRoof(p, 27, 4, 14, 21, (t) => dome(Math.min(1, t * 1.7)), { seams: 7, seed: 14, curve: 2 });
+  hideRoof(p, 27, 4, 14, 21, tent, { ribs: 5, seams: 7, seed: 14, curve: 2 });
   stake(p, 27, 0, 6, 0, true);
   // log buttresses and a hanging war-hide break up the stone
   layer(p, (l) => {
@@ -878,7 +884,7 @@ function bloodforge(): Pix {
   yard(p, 0, 52, 48, 18, 5);
   // squat forge hut
   layer(p, (l) => planks(l, 2, 36, 28, 26));
-  hideRoof(p, 15, 18, 15, 21, (t) => dome(Math.min(1, t * 1.5)), { seams: 7, seed: 9 });
+  hideRoof(p, 15, 18, 15, 21, tent, { ribs: 5, seams: 7, seed: 9 });
   doorway(p, 7, 46, 9, 16);
   // tall stone chimney with a crown of jagged iron spikes
   for (const [x0, y0, x1, y1] of [[32, 10, 26, 1], [36.5, 9, 36.5, 0], [41, 10, 47, 2]]) spike(p, x0, y0, x1, y1, 3.5);
@@ -956,7 +962,7 @@ function boarPens(): Pix {
   );
   // low hide shelter at the back
   layer(p, (l) => planks(l, 2, 14, 32, 18));
-  hideRoof(p, 18, 1, 19, 17, (t) => dome(Math.min(1, t * 2.2)), { seams: 6, seed: 21, curve: 2 });
+  hideRoof(p, 18, 1, 19, 17, tent, { ribs: 5, seams: 6, seed: 21, curve: 2 });
   doorway(p, 9, 21, 11, 11, false);
   // feed trough, and a skull on a post
   layer(p, (l) => {

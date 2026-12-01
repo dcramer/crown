@@ -475,7 +475,8 @@ export class HUD {
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
-        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        // a box-drag can catch a building with the units: draw it as one, not as a unit
+        return `<div class="chip" data-id="${e.id}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -503,7 +504,7 @@ export class HUD {
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
-        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon('unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip group" data-i="${i}" title="${u.name}"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as 0 | 1 | 2)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {

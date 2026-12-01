@@ -22,7 +22,10 @@ section ends with the fix and an after capture taken at the same spot.
 | 12 | Hover names and HP bars use the smooth body font | `HUD.ts` overlay | Fixed |
 | 13 | Units out of scale with the map: soldiers as tall as trees | `dollUnits.ts`, `mwUnits.ts`, `mw.ts`, `trees.ts` | Fixed (trees await wiring) |
 | 14 | Cheerful, toy-like look overall; the user wants grim | everything; see `docs/ART-DIRECTION.md` | Fixed for units, buildings, effects, UI; terrain awaits wiring |
-| 15 | Sprites upside down after a partial terrain repaint | `PixelTerrain.ts` upload, `Renderer.ts` | Worked around; root cause reported |
+| 15 | Sprites upside down after a partial terrain repaint | `PixelTerrain.ts` upload | Fixed at the source on `main` |
+| 16 | HUD misalignment: clipped single-selection panel, mixed icon scales, clipped glyphs, zig-zag ledger, text sitting high | `HUD.ts`, `icons.ts`, `style.css` | Fixed |
+| 17 | Odd shapes: candy dragons, a red-ball scout with a face, team-colour sail slabs, white sheep, loaf-shaped Horn roofs | `mwUnits.ts`, `weather.ts`, `hero/horn.ts` | Fixed |
+| 18 | Lone meadow trees still the pack's lollipops; cliff faces read as black tombstones | `PixelTerrain.ts` (terrain session) | Palette lightened; painter fixes reported |
 
 ---
 
@@ -320,6 +323,25 @@ state cache. Every sprite sheet uploaded afterwards (any unit type seen for the 
 building trampled the ground) came out upside down, floating above its shadow. `GameRenderer.render()`
 now re-syncs the flag each frame. The root cause (use `renderer.state.pixelStorei` in `upload()`)
 is reported to the terrain session.
+
+## 16–17. Alignment and odd shapes (second pass)
+
+The user: "theres a lot of things that have odd shapes, mismatched alignment, etc. you can start w/ the hud".
+
+- **HUD**, measured with `tools/audit/layout.mjs` rather than by eye:
+  - a single selection's details were 52px taller than the panel and got clipped; the name and owner now share a line, and the row is centred;
+  - icons use one fixed scale per box for units and the largest fitting scale for buildings;
+  - command glyphs are 63px in their 64px slots, and hotkeys sit inside the bevel;
+  - the idle ledger is label/value pairs on one column;
+  - pixel text is nudged 2px down to centre on icons;
+  - a box-drag that caught a building no longer crashes the chip panel.
+- **Units:**
+  - dragons are regraded onto dull ash-bronze (Lionguard) and old-blood (Tuskborn) scale ramps;
+  - the ornithopter is weathered canvas and dark timber;
+  - the Tuskborn balloon is a seamed hide gasbag with a team band and lashed tusks, where it was a red ball with a white face;
+  - ship sails are weathered canvas with a team stripe and hem (`sailcloth()` in `weather.ts`);
+  - sheep have dirty wool.
+- **Horn buildings:** the great hall, stronghold, citadel, bloodforge and boar pens have hide-tent roofs, a slightly bulged cone over rib poles. They were domes that reached full width halfway down and dropped straight: a loaf.
 
 ## Handoff to the terrain renderer
 
