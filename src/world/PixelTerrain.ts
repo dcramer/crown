@@ -323,14 +323,17 @@ export class PixelTerrain {
             float sway = floor(sin(p.y * 0.55 + floor(uTime * 5.0) * 0.8 + sin(p.x * 0.05 + p.y * 0.02) * 2.0) + 0.5);
             vec4 n = texture2D(map, (p + vec2(sway, 0.0) + 0.5) / ${SIZE.toFixed(1)});
             if (n.a > 0.965 && n.a < 0.995) c.rgb = n.rgb;
-            // drifting glints, a few pixels each, stepping like hand animation
-            vec2 cell = floor(vec2(p.x / 12.0, p.y / 7.0));
+            // glints: short streaks drifting along the water, stepping like hand animation, pale but not
+            // white (single white dots read as evenly scattered stars)
+            float drift = floor(uTime * 3.0);
+            vec2 cell = floor(vec2((p.x + drift) / 16.0, p.y / 9.0));
             float r = h(cell);
-            float ph = fract(r * 7.0 + floor(uTime * 6.0) / 24.0);
-            float lx = mod(p.x + floor(r * 9.0), 12.0);
-            float ly = mod(p.y, 7.0);
-            float on = step(0.9, ph) * step(ly, 0.5) * step(lx, 2.5 * (1.0 - abs(ph - 0.95) * 14.0));
-            c.rgb = mix(c.rgb, vec3(0.72, 0.9, 0.86), on * 0.9);
+            float ph = fract(r * 7.0 + floor(uTime * 5.0) / 20.0);
+            float lx = mod(p.x + drift + floor(r * 11.0), 16.0);
+            float ly = mod(p.y + floor(r * 5.0), 9.0);
+            float len = 4.0 * (1.0 - abs(ph - 0.94) * 12.0);
+            float on = step(0.88, ph) * step(ly, 0.5) * step(lx, len) * step(0.5, h(cell + 7.0));
+            c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
           }
           gl_FragColor = vec4(c.rgb, 1.0);
         }`,
@@ -496,13 +499,14 @@ export class PixelTerrain {
             // stepping stones: flat slabs, one per 7×6 cell, each its own size and place in the cell (one
             // slab size on a fixed grid read as tiling), a pale wet top and a dark waterline below,
             // only where the ford is shallowest (scattered dashes read as glitter)
-            const sx = Math.floor(x / 7),
-              sy = Math.floor(y / 6);
-            if (ff > 0.66 && hash2(sx, sy, 63) < 0.5) {
-              const sw = 3 + Math.floor(hash2(sx, sy, 64) * 3),
-                sh = hash2(sx, sy, 65) < 0.45 ? 2 : 3;
-              const lx = x - sx * 7 - Math.floor(hash2(sx, sy, 66) * (7 - sw)),
-                ly = y - sy * 6 - Math.floor(hash2(sx, sy, 67) * (6 - sh));
+            // (fewer and bigger, one per 10×8 cell: small ones everywhere read as confetti)
+            const sx = Math.floor(x / 10),
+              sy = Math.floor(y / 8);
+            if (ff > 0.66 && hash2(sx, sy, 63) < 0.45) {
+              const sw = 4 + Math.floor(hash2(sx, sy, 64) * 4),
+                sh = hash2(sx, sy, 65) < 0.45 ? 3 : 4;
+              const lx = x - sx * 10 - Math.floor(hash2(sx, sy, 66) * (10 - sw)),
+                ly = y - sy * 8 - Math.floor(hash2(sx, sy, 67) * (8 - sh));
               if (lx >= 0 && lx < sw && ly >= 0 && ly < sh && !((lx === 0 || lx === sw - 1) && ly === 0)) {
                 this.putRaw(x, y, ly === sh - 1 ? HIGH.cliff[0] : ly === 0 ? HIGH.cliffLip[1] : HIGH.cliffLip[0]);
                 continue;
@@ -531,7 +535,8 @@ export class PixelTerrain {
             // foam laps 2-3px out from the beach in broken white clumps
             // a broad surf: a solid white lip, then broken foam clumps over pale surf-churned shallows
             const clump = hash2(x >> 1, y >> 1, 83);
-            const foam = (e < 0.075 || (e < 0.16 && clump < 0.5 - (e - 0.075) * 4)) && hash2(x, y >> 1, 84) < 0.88;
+            // (the lip broken into dashes along the shore: one unbroken line ran round every bank)
+            const foam = (e < 0.075 || (e < 0.16 && clump < 0.5 - (e - 0.075) * 4)) && hash2((x + (y >> 2)) >> 2, y >> 3, 84) < 0.7;
             wc = foam ? WATER.foam[e < 0.075 ? 0 : 1] : e < 0.11 ? WD[0] : WD[1];
           }
           this.put(x, y, wc, true, band === 0 && e < 0.11, true);
