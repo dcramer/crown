@@ -90,10 +90,10 @@ still coming. The text never winks at the player and never undercuts a real thre
 
 ## 4. The peoples' voices
 
-| | Lionguard | Tuskborn | Thornwild *(planned)* |
+| | Lionguard | Tuskborn | Thornwild |
 |---|---|---|---|
 | **Register** | Formal, loyal, clipped. Weary competence. | Blunt, short, whole sentences. Menace in what's left unsaid. | Soft, unhurried, too calm. Speaks as "we". |
-| **Addresses the player as** | "my lord" (the Marshal) | "warlord", "chief" | "Eldest" |
+| **Addresses the player as** | "my lord" (the Marshal) | "warlord", "chief" | "Warden" |
 | **Swears by** | the Sun, the Crown, Saint Wenna | the Mother, blood, the drum | root and branch, the season |
 | **Humour** | Polite complaint. "Another bridge, my lord?" | Literal statements. "The goats have opinions." | Unsettling patience. "It will be remembered." |
 | **Never** | Grovelling, modern slang. | **Broken English.** No "What you want?", no "Need more pens". | Elvish lilt, "thee/thou", anything twee. |
@@ -156,8 +156,8 @@ text and why. Notifications stay in the neutral narrator voice; voice lines need
   "forces" is a press release.
 
 **6. Out of supply** (`warnFood`)
-- Before: `` Not enough food. Build more ${Farms|Goat Pens}. ``
-- After: `` Not enough supply: build more ${Farms|Goat Pens} or claim a village ``
+- Before: `` Not enough food. ${Plant|Build} more ${BUILDING_NAMES[f].farm}s. ``
+- After: `` Not enough supply: ${plant|build} more ${BUILDING_NAMES[f].farm}s or claim a village ``
 - Why: one word for one thing (GLOSSARY: supply), the game's colon pattern, and it teaches the
   second answer (villages add supply).
 
@@ -244,7 +244,8 @@ text and why. Notifications stay in the neutral narrator voice; voice lines need
 - Lionguard after: `The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day.`
 - Tuskborn before: `Tusked clans of marauders, boar riders and hexers who answer only to the war drum.`
 - Tuskborn after: `The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.`
-- Thornwild (new): `The covenant of the deep woods: briarkin, harts and druids who grow their halls and strike from the trees.`
+- Thornwild before: `Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.`
+- Thornwild after: `The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.`
 - Why: each card now says where they come from and their relation to the clock, the asymmetry
   the design is built on.
 

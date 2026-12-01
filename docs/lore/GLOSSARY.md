@@ -24,7 +24,7 @@ file.
 | `gold` | Gold | **Keep** | **gold** | Comes from mine works, hall tax and village tribute. Lore: the leftover of the world's firing-heat, cooked out of the rock; veins never die, only run thin. |
 | `oil` (the `Cost.oil` field, `Player.oil`) | Aether (HUD), but "oil" in `costString()` | **Keep "aether"; rename the leaks** | **aether** | Raw magic, the world's leftover firing-heat. `costString()` in `src/core/defs.ts` still prints `"N oil"`; it should print `"N aether"`. Never show "oil" to a player. |
 | `lumber` | Lumber (manual, worker command, `costString`) | **Rename (retire)** | *(nothing)* | Lumber is retired. Remove it from the manual ("chop trees"), the worker's "Harvest Lumber / Mine Gold" button and `costString`. |
-| `food` (`foodUsed` / `foodCap`) | Supply (HUD tooltip), food (notifications, manual) | **Rename to one word** | **supply** | Farms and sworn villages add supply; each soldier uses one. "Not enough food" → "Not enough supply". |
+| `food` (`foodUsed` / `foodCap`) | Supply (HUD tooltip), food (notifications, manual, Thornwild "Plant more" notice) | **Rename to one word** | **supply** | Farms and sworn villages add supply; each soldier uses one. "Not enough food" → "Not enough supply". |
 | `mana` (caster pool) | Mana (info panel, spell tooltips, "Not enough mana") | **Rename** | **aether** | A caster's store is the same substance as the treasury's. Info panel: "Aether 120 / 255". Spell cost: "(100 aether)". The failure reason becomes **"Too drained"** so it can't be mistaken for the treasury's "Not enough aether". Lore: a caster who runs out is *drained*. |
 
 ## 2. The map and its sites
@@ -34,14 +34,16 @@ file.
 | *(map)* | The Sundered Vale | **Keep** | **the Sundered Vale**, or **the Vale** | Capitalise "Vale" whenever it means this place ("the whole Vale is revealed"). |
 | *(river)* | — | **Lore** | **the Sunder** | The river in the Vale's crack. Usable in campaign text and future notifications ("Enemy crossing the Sunder"). |
 | `goldmine` | Gold Vein | **Keep** | **gold vein** | Its tooltip ("Workers carry gold from here to your hall") is stale. Use: "A gold vein. Build Mine Works on it." |
-| `mineworks` | Mine Works / Gold Pit (Tuskborn) | **Keep** | **mine works** (plural form, like "ironworks") / **gold pit** | Staffed by workers. A worked-out vein "runs thin". |
+| `mineworks` | Mine Works / Gold Pit (Tuskborn) / Rootdelve (Thornwild) | **Keep** | **mine works** (plural form, like "ironworks") / **gold pit** / **rootdelve** | Staffed by workers. A worked-out vein "runs thin". |
 | `leystone` | Ley Stones | **Keep** | **ley stones** | Wellwright standing stones where aether pools. Build a well on them. |
-| `leywell` | Ley Well / Spirit Stones (Tuskborn) | **Keep Ley Well; rename Spirit Stones** | **Ley Well** / **Spirit Well** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. |
+| `leywell` | Ley Well / Spirit Stones (Tuskborn) / Moonwell (Thornwild) | **Keep Ley Well and Moonwell; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Moonwell** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. |
 | *(ley lines)* | — | **Lore** | **the ley** | The cracks aether rises through. "Ley" is always lower case except at the start of a sentence. |
 | `village` | Village | **Keep** | **village** | A village **swears fealty** when claimed and **pays tribute**. When it changes hands, it now **pays the enemy**. |
 | `wagon` | Tribute Wagon / Tribute Cart | **Keep** | **tribute wagon** / **tribute cart** | |
 | `bridge` | Bridge | **Keep** | **bridge** | Bridges **burn** and are **rebuilt**. Lore: timber decks on Wellwright piers that never burn. |
-| `crate` | Treasure Chest | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
+| `crate` | Treasure Chest (all three peoples) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
+| `grove` | Grove (Thornwild) | **Keep** | **grove** | Planted beside a vein or ley stones, anyone's. Pays a little, needs no crew, can't be captured. |
+| `thicket` | Thicket | **Keep** | **thicket** | A druid's wall of thorns, gone in half a minute. |
 | `relic` | Relic | **Keep** | **relic** | An object steeped in a lair's pooled aether. Claiming one is "claiming a relic". |
 | `lair` | Monster Lair | **Keep** | **monster lair** / **lair** | A pool gone sour, with a brood around it. Razing one "breaks" it. |
 | *(watchtower, mercenary camp, ruin)* | — *(DESIGN.md §4)* | **Lore, for later** | **watch post**, **lairbreakers' camp**, **Wellwright ruin** | Suggested names if these neutral sites are built. |
@@ -94,7 +96,7 @@ mechanic's name unless a building or spell is already named for them.
 | **Kesk, the Lender** | God of death and debts; patron of hexers. | Hex Bolt, Plague Swarm, necromancy *(planned)*. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
-| **The Gloaming Hart** | The Thornwild's not-a-god of dusk and dawn. | Twilight *(planned)*. |
+| **The Gloaming Hart** | The Thornwild's not-a-god of dusk and dawn. | Twilight bonus, Standing Stones. |
 | **The Kilnwrights** | The world's makers, long gone. | Menu and campaign text only. Keep them offstage. |
 | **The Wellwrights** | The vanished people who raised the ley stones and caused the Sundering. | Ruins, ley stones, bridge piers. |
 | **The Cold**, **the Unfired**, **Mouths** | What's outside the world; what lives there; the great ones. | Ley storm flavour; a future outer-threat event or campaign. |
@@ -105,11 +107,11 @@ mechanic's name unless a building or spell is already named for them.
 |---|---|---|
 | **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
 | **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
-| **the Thornwild** *(planned)* | **Keep** | The forest covenant of **the Hush**. Never "elf". |
+| **the Thornwild** (`wild`) | **Keep** | The forest covenant of **the Hush**. Never "elf". |
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
-| The player (Thornwild) | **Lore** | **Eldest**. |
-| Heroes *(planned)* | **Lore** | **the Lion Knight** (Lionguard), **the Old Tusk** (Tuskborn; proposed), **the Green Warden** (Thornwild). Call the class "champion" in UI text, not "hero". |
+| The player (Thornwild) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
+| Heroes | **Lore** | **the Green Warden** (Thornwild, in game), **the Lion Knight** (Lionguard, planned), **the Old Tusk** (Tuskborn; proposed). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
 | **lairbreaker** | **Lore** | Sellswords who clear lairs. Future neutral units. |
 | **villagers**, **sworn villages** | **Lore** | Vale folk who pay whoever protects them. |
 
@@ -122,6 +124,7 @@ these need changing:
 |---|---|---|---|
 | `BUILDING_NAMES.horn.leywell` | Spirit Stones | **Spirit Well** | Collides with "Ley Stones", the site it is built on. |
 | `BUILDING_NAMES.*.crate` | Treasure Chest | **Strongbox** | Tone (§2). |
+| `BUILDING_NAMES.wild.mill` | Bowyer’s Glade (curly apostrophe) | **Bowyer's Glade** (straight) | The pixel font has no `’` glyph (STYLE §5). |
 | `UNIT_DESC.caster` | "Wields spells. Requires mana." | "Spends aether on battle-spells. Fragile." | Mana → aether. |
 | `HUD.ts` upgrade desc, keep | "Unlocks stables, rangers and battleships." | Faction names: "Unlocks Stables, Warden Training and the Tinker's Workshop." | The navy is parked; "rangers" is the wrong name. |
 | `HUD.ts` upgrade desc, castle | "Unlocks mages and flyers." | "Unlocks the Arcanum and the Eyrie." (Tuskborn: "the Hex Altar and the Drake Roost.") | "Mages" is wrong (magi, hexers); use the buildings' names. |
