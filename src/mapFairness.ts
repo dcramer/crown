@@ -1,0 +1,335 @@
+/**
+ * Static map fairness (tools/mapcheck.mjs): for one map, seat count and layout, what each seat has within reach
+ * on the real pathing grid, with no simulation. It sets a match up (halls, works, neutrals, every building's
+ * footprint) and measures from each hall: walking distance to veins, ley stones, villages, ruins, lairs,
+ * neutral packs, the centre and every other seat; what lies within distance bands; the narrowest gap on the way
+ * out of the base and on the way to the nearest foe; buildable ground near home; and what particular peoples lean on
+ * (woods for the Thornwild, open land for rime, ley and ruins for the Wellwrought, lairs for the Free
+ * Companies). `compare` then flags any metric whose seats differ beyond a tolerance.
+ *
+ * Distances are in tiles walked by the land pathfinder's rules (8 ways, no corner cutting, trees and
+ * buildings block). `time` weighs each step by the ground's speed (roads quicker, fords and marsh slower).
+ */
+import { Game } from './core/Game';
+import { NEUTRAL, type Faction } from './core/defs';
+import { Unit } from './entities/Unit';
+import { N, type GameMap } from './world/GameMap';
+import type { MapId } from './world/maps';
+
+export interface FairnessSpec {
+  map?: MapId;
+  seats: number;
+  layout: number;
+  /** An alliance id per seat; absent, every seat stands alone (free for all, or a duel). */
+  alliances?: number[];
+}
+
+/** One seat's numbers, flat, so seats compare metric by metric. Distances in tiles; null where unreachable. */
+export type SeatMetrics = Record<string, number | null>;
+
+export interface FairnessReport {
+  map: string;
+  mapId: MapId | undefined;
+  seats: number;
+  layout: number;
+  alliances: number[];
+  seat: SeatMetrics[];
+  /** Walking distance between every pair of halls. */
+  between: (number | null)[][];
+  ms: number;
+}
+
+const SQRT2 = Math.SQRT2;
+const DIRS: [number, number, number][] = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, SQRT2],
+  [1, -1, SQRT2],
+  [-1, 1, SQRT2],
+  [-1, -1, SQRT2],
+];
+/** Walking-distance bands for what lies within reach of each hall. */
+export const BANDS = [40, 80, 140];
+
+interface Field {
+  dist: Float32Array;
+}
+
+/** Dijkstra from `sources` over `free` tiles; `cost(i)` weighs entering tile i. */
+function field(sources: number[], free: (x: number, z: number) => boolean, cost?: (i: number) => number): Field {
+  const dist = new Float32Array(N * N).fill(Infinity);
+  const heap: number[] = [];
+  const key = (i: number) => dist[i];
+  const push = (i: number) => {
+    heap.push(i);
+    let k = heap.length - 1;
+    while (k > 0) {
+      const p = (k - 1) >> 1;
+      if (key(heap[p]) <= key(heap[k])) break;
+      [heap[p], heap[k]] = [heap[k], heap[p]];
+      k = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let k = 0;
+      for (;;) {
+        const l = 2 * k + 1,
+          r = l + 1;
+        let m = k;
+        if (l < heap.length && key(heap[l]) < key(heap[m])) m = l;
+        if (r < heap.length && key(heap[r]) < key(heap[m])) m = r;
+        if (m === k) break;
+        [heap[m], heap[k]] = [heap[k], heap[m]];
+        k = m;
+      }
+    }
+    return top;
+  };
+  for (const s of sources) {
+    dist[s] = 0;
+    push(s);
+  }
+  const done = new Uint8Array(N * N);
+  while (heap.length) {
+    const cur = pop();
+    if (done[cur]) continue;
+    done[cur] = 1;
+    const cx = cur % N,
+      cz = (cur / N) | 0;
+    for (const [dx, dz, c] of DIRS) {
+      const nx = cx + dx,
+        nz = cz + dz;
+      if (!free(nx, nz)) continue;
+      if (dx && dz && (!free(cx + dx, cz) || !free(cx, cz + dz))) continue;
+      const ni = nz * N + nx;
+      const nd = dist[cur] + (cost ? c * cost(ni) : c);
+      if (nd < dist[ni]) {
+        dist[ni] = nd;
+        push(ni);
+      }
+    }
+  }
+  return { dist };
+}
+
+/** Open tiles touching a footprint (the ring a worker or soldier stands on to reach it). */
+function ring(m: GameMap, tx: number, tz: number, size: number, free: (x: number, z: number) => boolean): number[] {
+  const out: number[] = [];
+  for (let z = tz - 1; z <= tz + size; z++)
+    for (let x = tx - 1; x <= tx + size; x++) {
+      if (x >= tx && x < tx + size && z >= tz && z < tz + size) continue;
+      if (m.inBounds(x, z) && free(x, z)) out.push(z * N + x);
+    }
+  return out;
+}
+
+const reach = (f: Field, tiles: number[]) => {
+  let best = Infinity,
+    at = -1;
+  for (const i of tiles)
+    if (f.dist[i] < best) {
+      best = f.dist[i];
+      at = i;
+    }
+  return { d: best, at };
+};
+const fin = (d: number) => (Number.isFinite(d) ? Math.round(d * 10) / 10 : null);
+
+/** Each open tile's clearance: steps (8 ways) to the nearest blocked tile or the map's edge, 1 beside one. */
+function clearance(free: (x: number, z: number) => boolean): Uint8Array {
+  const c = new Uint8Array(N * N);
+  let q: number[] = [];
+  for (let i = 0; i < N * N; i++) {
+    const x = i % N,
+      z = (i / N) | 0;
+    if (!free(x, z)) continue;
+    let edge = false;
+    for (const [dx, dz] of DIRS) if (!free(x + dx, z + dz)) edge = true;
+    if (edge) {
+      c[i] = 1;
+      q.push(i);
+    }
+  }
+  for (let d = 2; q.length && d < 255; d++) {
+    const next: number[] = [];
+    for (const i of q)
+      for (const [dx, dz] of DIRS) {
+        const x = (i % N) + dx,
+          z = ((i / N) | 0) + dz;
+        if (!free(x, z) || c[z * N + x]) continue;
+        c[z * N + x] = d;
+        next.push(z * N + x);
+      }
+    q = next;
+  }
+  return c;
+}
+
+/**
+ * The narrowest gap every walk from `a` to any of `b` must pass, as a width in tiles (2 × clearance − 1): the widest
+ * path's bottleneck. Tiles join from the most open down, and the clearance at which a and b first connect is it.
+ */
+function bottleneck(c: Uint8Array, a: number[], b: number[]): number | null {
+  const parent = new Int32Array(N * N).fill(-1);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  const byLevel: number[][] = [];
+  for (let i = 0; i < N * N; i++) if (c[i]) (byLevel[c[i]] ??= []).push(i);
+  const aSet = new Set(a),
+    bSet = new Set(b);
+  const bIn: number[] = [];
+  let aRoot = -1;
+  for (let lv = byLevel.length - 1; lv >= 1; lv--) {
+    for (const i of byLevel[lv] ?? []) {
+      parent[i] = i;
+      const x = i % N,
+        z = (i / N) | 0;
+      for (const [dx, dz] of DIRS) {
+        const j = (z + dz) * N + x + dx;
+        if (x + dx < 0 || x + dx >= N || z + dz < 0 || z + dz >= N || parent[j] < 0) continue;
+        if (dx && dz && (parent[z * N + x + dx] < 0 || parent[(z + dz) * N + x] < 0)) continue;
+        parent[find(j)] = find(i);
+      }
+      if (aSet.has(i)) aRoot = i;
+      if (bSet.has(i)) bIn.push(i);
+    }
+    if (aRoot >= 0 && bIn.some((j) => find(j) === find(aRoot))) return 2 * lv - 1;
+  }
+  return null;
+}
+
+export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessReport {
+  const t0 = performance.now();
+  const sides: Faction[] = Array.from({ length: spec.seats }, () => 'crown');
+  // a match set up and never stepped: halls, works and neutrals all stand where a real one puts them.
+  // `online` seats no AI, so nothing draws from the sim's random stream beyond setup.
+  const game = new Game(host, { faction: 'crown', enemyFaction: 'crown', sides, difficulty: 'normal', spectate: true, online: true, headless: true, seed: spec.layout, layout: spec.layout, map: spec.map, alliances: spec.alliances });
+  const m = game.map;
+  const alliances = game.alliance.slice();
+  const land = (x: number, z: number) => m.landFree(x, z);
+  const wood = (x: number, z: number) => m.woodFree(x, z);
+  // the mere as it is at night: frozen, walkable
+  const ice = new Set(m.ice);
+  const night = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && ice.has(z * N + x) && m.occupied[z * N + x] === 0);
+  const slow = (i: number) => 1 / m.speedAt(i % N, (i / N) | 0);
+  const halls = game.players.map((p) => p.buildings.find((b) => b.key === 'hall')!);
+  // the land as it lies, without the seats' own starting works in the way (for gap widths)
+  const own = new Set<number>();
+  for (const p of game.players) for (const b of p.buildings) for (let z = b.tz; z < b.tz + b.size; z++) for (let x = b.tx; x < b.tx + b.size; x++) own.add(z * N + x);
+  const open = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && own.has(z * N + x));
+  const clear = clearance(open);
+  const hallTiles = (t: number) => {
+    const out: number[] = [];
+    for (let z = halls[t].tz; z < halls[t].tz + halls[t].size; z++) for (let x = halls[t].tx; x < halls[t].tx + halls[t].size; x++) out.push(z * N + x);
+    return out;
+  };
+  const hallRing = (t: number, free = land) => ring(m, halls[t].tx, halls[t].tz, halls[t].size, free);
+  const mines = m.mines.map((v) => ({ tx: v.tx, tz: v.tz, size: 3, gold: v.gold }));
+  const leys = m.leys.map((v) => ({ ...v, size: 2 }));
+  const villages = m.villages.map((v) => ({ ...v, size: 3 }));
+  const lairs = m.lairs.map((v) => ({ ...v, size: 3 }));
+  const ruins = m.ruins.map((v) => ({ ...v, size: 2 }));
+  const packs = game.entities.filter((e): e is Unit => e instanceof Unit && e.team === NEUTRAL && !e.dead && game.isMonster(e)).map((u) => (Math.floor(u.pos.z / 2) * N + Math.floor(u.pos.x / 2)) as number);
+  // the centre: the walkable ground nearest the middle of the map (a lake's whole shore, where the middle is water)
+  const centre: number[] = [];
+  {
+    const r2 = (i: number) => ((i % N) + 0.5 - N / 2) ** 2 + (((i / N) | 0) + 0.5 - N / 2) ** 2;
+    let r0 = Infinity;
+    for (let i = 0; i < N * N; i++) if (land(i % N, (i / N) | 0)) r0 = Math.min(r0, Math.sqrt(r2(i)));
+    for (let i = 0; i < N * N; i++) if (land(i % N, (i / N) | 0) && Math.sqrt(r2(i)) <= r0 + 6) centre.push(i);
+  }
+  // a pack's ground: open tiles within two of each neutral unit
+  const packGround: number[] = [];
+  for (const i of packs)
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const x = (i % N) + dx,
+          z = ((i / N) | 0) + dz;
+        if (land(x, z)) packGround.push(z * N + x);
+      }
+  const landF = halls.map((_, t) => field(hallRing(t), land));
+  const timeF = halls.map((_, t) => field(hallRing(t), land, slow));
+  const woodF = halls.map((_, t) => field(hallRing(t, wood), wood, (i) => (m.trees[i] ? 1.5 : 1)));
+  const nightF = m.ice.length ? halls.map((_, t) => field(hallRing(t, night), night)) : null;
+  const between = halls.map((_, a) => halls.map((_, b) => (a === b ? 0 : fin(reach(landF[a], hallRing(b)).d))));
+
+  const seat = halls.map((hall, t) => {
+    const f = landF[t];
+    const out: SeatMetrics = {};
+    const dTo = (s: { tx: number; tz: number; size: number }, fl = f, free = land) => reach(fl, ring(m, s.tx, s.tz, s.size, free)).d;
+    const sorted = <T extends { tx: number; tz: number; size: number }>(xs: T[]) => xs.map((s) => ({ s, d: dTo(s) })).sort((a, b) => a.d - b.d);
+    // veins: the nearest three, and gold within each band
+    const ms = sorted(mines);
+    ms.slice(0, 3).forEach((x, k) => (out[`vein${k + 1}`] = fin(x.d)));
+    out.vein1Gold = ms[0]?.s.gold ?? null;
+    for (const band of BANDS) {
+      out[`gold<${band}`] = ms.filter((x) => x.d < band).reduce((a, x) => a + x.s.gold, 0);
+      out[`veins<${band}`] = ms.filter((x) => x.d < band).length;
+    }
+    const ls = sorted(leys);
+    out.ley1 = fin(ls[0]?.d ?? Infinity);
+    out.ley2 = fin(ls[1]?.d ?? Infinity);
+    for (const band of BANDS) out[`leys<${band}`] = ls.filter((x) => x.d < band).length;
+    const vs = sorted(villages);
+    out.village1 = fin(vs[0]?.d ?? Infinity);
+    for (const band of BANDS) out[`villages<${band}`] = vs.filter((x) => x.d < band).length;
+    out.lair1 = fin(sorted(lairs)[0]?.d ?? Infinity);
+    for (const kind of [0, 1, 2]) out[`ruin${kind}`] = fin(sorted(ruins.filter((r) => r.kind === kind))[0]?.d ?? Infinity);
+    // the nearest monster pack (not critters or the pedlar)
+    out.neutrals = fin(reach(f, packGround).d);
+    out.centre = fin(reach(f, centre).d);
+    // the narrowest gap on any way out of the base: to anywhere 60 tiles' walk or more from the hall (its ramp or gate)
+    const outside: number[] = [];
+    for (let i = 0; i < N * N; i++) if (f.dist[i] >= 60 && f.dist[i] < 64) outside.push(i);
+    out.chokeOut = bottleneck(clear, hallTiles(t), outside);
+    // foes and allies
+    const foes = halls.map((_, u) => u).filter((u) => u !== t && alliances[u] !== alliances[t]);
+    const allies = halls.map((_, u) => u).filter((u) => u !== t && alliances[u] === alliances[t]);
+    const near = (us: number[]) => us.map((u) => ({ u, d: between[t][u] ?? Infinity })).sort((a, b) => a.d - b.d)[0];
+    const foe = near(foes);
+    out.foeNear = fin(foe?.d ?? Infinity);
+    out.foeFar = fin(Math.max(...foes.map((u) => between[t][u] ?? Infinity)));
+    if (allies.length) out.allyNear = fin(near(allies).d);
+    if (foe) {
+      out.foeTime = fin(reach(timeF[t], hallRing(foe.u)).d);
+      // the narrowest gap on any way to that foe (ramps, gates, bridges, gaps in the woods)
+      out.chokeFoe = bottleneck(clear, hallTiles(t), hallTiles(foe.u));
+      // the Thornwild walk the woods: how much of the walk they save
+      out.woodFoe = fin(reach(woodF[t], hallRing(foe.u, wood)).d);
+      if (nightF) out.nightFoe = fin(reach(nightF[t], hallRing(foe.u, night)).d);
+    }
+    // buildable ground near home (open firm ground within a short walk)
+    for (const r of [20, 35]) {
+      let n = 0;
+      for (let i = 0; i < N * N; i++) if (f.dist[i] <= r && m.buildable(i % N, (i / N) | 0)) n++;
+      out[`build<${r}`] = n;
+    }
+    // woods round home (the Thornwild's groves, cover and walk) and land rime can cover
+    const hx = hall.tx + hall.size / 2,
+      hz = hall.tz + hall.size / 2;
+    let trees = 0,
+      landTiles = 0;
+    for (let z = Math.floor(hz - 30); z <= hz + 30; z++)
+      for (let x = Math.floor(hx - 30); x <= hx + 30; x++) {
+        if (!m.inBounds(x, z) || Math.hypot(x + 0.5 - hx, z + 0.5 - hz) > 30) continue;
+        const i = z * N + x;
+        if (m.trees[i]) trees++;
+        if (Math.hypot(x + 0.5 - hx, z + 0.5 - hz) <= 16 && m.isLandTile(x, z)) landTiles++;
+      }
+    out.woods30 = trees;
+    out.rimeRoom16 = landTiles;
+    // grove sites: veins and ley stones within a modest walk (src/core/Wild.ts plants beside them)
+    out.groveSites = [...ms, ...ls].filter((x) => x.d < 60).length;
+    return out;
+  });
+  game.dispose();
+  return { map: m.name, mapId: spec.map, seats: spec.seats, layout: spec.layout, alliances, seat, between, ms: Math.round(performance.now() - t0) };
+}
