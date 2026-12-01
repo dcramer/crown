@@ -36,7 +36,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
 - an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
 
-After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs, and a newer push cancels an older run. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
+After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs. To fit a 2-core runner in about 15 minutes, each CI run checks every map's fairness but plays the pairings on one map, the next map each run (`--rotate`). A running gate finishes, and GitHub keeps only the newest waiting run behind it. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
@@ -108,6 +108,8 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 
 ### The Winterfold (`--map winter`)
 
+Recorded before the mirror fix (d2dee9a); the balance-tools matrix reruns the Winterfold on exact land.
+
 24 games per run, frozen builds. Wins for the first-named people first:
 
 | Pairing | Vale, same build | Winterfold, 7-tile gates | No freezing | 13-tile gates | 12-tile gates (shipped) | + spruce at the gates (shipped) |
@@ -130,20 +132,27 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 - **Seats are fair:** 47 of 96 to the south-west.
 - **Games run long:** means of 33–39 minutes.
 
-### The Drowned March (`--map march`), at the first build
+### The Drowned March (`--map march`), on exact land (d035d24)
+
+48 games per pairing (seeds 100–123 and 200–223):
 
 | Pairing | Wins | Mean length | Timeouts |
 |---|---|---|---|
-| Lionguard–Tuskborn | 15–6 | 40.7 min | 3 |
-| **Tuskborn–Thornwild** | **5–19** | 36.5 min | 0 |
-| **Wellwrought–Free Companies** | **4–20** | 42.1 min | 0 |
-| Thornwild–Rimebound | 10–11 | 40.9 min | 3 |
+| Lionguard–Tuskborn | 25–22 | 40.0 min | 1 |
+| **Tuskborn–Thornwild** | **10–37** | 36.9 min | 1 |
+| Wellwrought–Free Companies | 25–21 | 37.5 min | 2 |
+| **Thornwild–Rimebound** | **35–11** | 39.2 min | 2 |
 
-- **Seats are fair:** 44 of 96 to the south-west.
-- **Flags:**
-  - Games run long: only 4–11 of each 24 end inside 20–35 minutes. Slow marsh and the tide's closings both stretch the walk.
-  - The Thornwild do best in the fens: their woods walking ignores the marsh.
-  - The Tuskborn and the Wellwrought do worst.
+- **Seats are fair:** the south-west won 96 of 186.
+- **The Wellwrought 4–20 was the map.** Their supply is their wells, and the March kept its ley stones and veins far apart across water: its second stone was 106 tiles away, and it held 171k gold within 140 tiles (the Vale holds 252k). Now:
+  - a nearer stone, and a drawn layout places a stone and a vein more;
+  - 4 ley stones and 201k gold within 140 tiles;
+  - a ford nearer the middle shortens the walk between halls from 329 to 311 tiles;
+  - the Wellwrought are even: 25–21.
+- **Games run long:** 37–40 minutes on average, and only 3–12 of each 24 end inside 20–35. It isn't the tide. A variant with a gentler tide (40 s in every 300) and half the marsh played as long (36.6–40.3 min) and moved no pairing. It's the islands: the halls are 311 tiles apart, against the Vale's 277. Accepted as the map's character: it's the long map of the suite.
+- **Flag: the Thornwild at 76%.** They walk through woods, and on islands everyone else goes round. Thinning the fen's woods didn't help (22–2 and 20–4 against the Tuskborn), so the woods stay.
+  - Against the Rimebound (35–11), it's the people's terrain: a lean, like the Cinderwaste's against them.
+  - Against the Tuskborn (10–37), traces show the Tuskborn AI sortieing little on every map; on the March it can't get at a Thornwild who isn't on its roads. Routed to the AI design session.
 
 ### The Cinderwaste (`--map waste`), after the mirror fix (d2dee9a)
 
@@ -162,18 +171,20 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
   - The Lionguard over the Tuskborn: 70% on open ground, where the Tuskborn's raids have nowhere to hide.
   - The Thornwild at 23%: few woods on a waste. That's the people's terrain, and it compounds the Thornwild AI's general weakness (see the cross-map note below).
 
-### Hollowcrown (`--map crown`), at the first build
+### Hollowcrown (`--map crown`), on exact land
+
+48 games per pairing (seeds 100–123 and 200–223):
 
 | Pairing | Wins | Mean length | Timeouts |
 |---|---|---|---|
-| Lionguard–Tuskborn | 11–13 | 33.2 min | 0 |
-| Tuskborn–Thornwild | 11–13 | 35.6 min | 0 |
-| Wellwrought–Free Companies | 12–12 | 32.6 min | 0 |
-| Thornwild–Rimebound | 8–14 | 36.4 min | 2 |
+| Lionguard–Tuskborn | 29–16 | 37.7 min | 3 |
+| Tuskborn–Thornwild | 14–30 | 34.4 min | 4 |
+| Wellwrought–Free Companies | 23–23 | 36.5 min | 2 |
+| Thornwild–Rimebound | 19–25 | 39.1 min | 4 |
 
-- **The most even map so far.** Every pairing is inside the line.
-- **Seats:** the south-west won 39 of 96, under two standard deviations off even. A second seed set should look before anyone digs.
-- **What changed it.** The first build walled the drawn natural in with woods, and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
+- **Seats are fair:** the south-west won 84 of 179.
+- **Still the most even 1v1 after the Vale:** two pairings near even. The Lionguard (64%) and the Thornwild over the Tuskborn (68%) lean, but sit near the line.
+- **The first build walled its drawn natural in with woods,** and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
 
 ### The team maps (`--seats`), after the mirror fix
 
@@ -197,39 +208,35 @@ Team against team, 24 games each, odd games swapping which team holds the south-
   - Any team with the Wellwrought and the Free Companies wins.
   - That's the AIs' pairing strength (team games reward the strongest late game), not the maps. It's routed to the AI design session. Rerun after its rebuild.
 
-### The maps for many players (`tools/manyai.mjs`), at the first build
+### The maps for many players (`tools/teamsim.mjs`)
 
-These are team and free-for-all maps, so the 1v1 sim doesn't apply. Each game has every seat an AI (Normal), seeds 400–405.
+Every seat is an AI (Normal), in Node (tools/fastsim) on the machine-wide sim slots, over two seed sets (400–405, 500–505). On team maps, both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats. In the free-for-all, every seat has its own people, rotated by seed. Before simming, each map passed `tools/mapcheck.mjs` at its seat count, or its flags are explained below.
 
-- **Mirrored peoples:** on the team maps (`--mirror`), both teams field the same peoples on twin seats, rotated by seed, so a team's wins measure its seats.
-- **Peoples on every seat:** the earlier unmirrored runs, and the free-for-all, put a different people on every seat.
+| Map | Games | Wins | First of its team to fall, by seat | Lengths | Timeouts |
+|---|---|---|---|---|---|
+| The Tithefields (4v4) | 12 | south 7, north 5 | 0 2 2 1 · 0 3 3 1 (pockets 5, flanks 7) | 26–36.5 min | 0 |
+| The Wheelfen (4v4) | 12 | first pair of corners 5, second 7 | 2 4 2 2 · 2 4 1 2 | 23–39 min | 0 |
+| The Sherds (2v2v2) | 12 | 5 / 5 / 2 (sets: 4/1/1 and 1/4/1) | 4 3 · 7 3 · 4 6 | 39.5–58.5 min | 0 |
+| The Hearthmouth (8 FFA) | 12 | by seat 1 0 2 1 4 0 1 3 | | 43.5–78 min, median 56 | 0 |
 
-| Map | Games | Wins by team | Timeouts | Lengths |
-|---|---|---|---|---|
-| The Tithefields (4v4) | 6 | south 3, north 2 | 1 at 45 min | 29–41 min |
-| The Wheelfen (4v4) | 6 | first pair of corners 2, second 3 | 1 at 45 min | 32.5–40 min |
-| The Sherds (2v2v2) | 6 | first shard 1, second 0, third 1 | **4 at 45 min** | 40–42.5 min when one ends |
-| The Hearthmouth (8 FFA) | 2 | seats 5 and 3 | none at 80 min | 65 and 77 min |
-
-- **Seats are fair:**
-  - The team maps split their games as evenly as six games can show.
-  - On the Sherds, each pair's summed walk to its natural vein (84–87 tiles) and to the basin's rich vein (167–171) agree within 3%. The first shard's better record (2 seats fallen against 4 and 5) is noise at six games.
-- **Flag: the Sherds run long.** Three teams stall: two fight while the third builds, and four of six games were still going at 45 minutes. The Slides narrow the ways between shards in turn, which slows it further. Candidate levers, if a longer run confirms it:
-  - a richer basin;
-  - shorter shut turns;
-  - closing only one stair in two cycles.
-- **Free for all runs long.** An eight-way free-for-all on the Hearthmouth ends at 65–77 minutes, past the 20–35-minute target. The Ring with eight was still running at 35 minutes in the same harness. That's the shape of an eight-way free-for-all as much as of either map.
-- **Stuck movers** (an order that went nowhere in 20 s) per side per minute:
-
-  | Map | Stuck per side per minute |
-  |---|---|
-  | Tithefields | 0.63 |
-  | Wheelfen | 0.90 |
-  | Sherds | 0.81 |
-  | Hearthmouth | 1.31 |
-  | Crowned Ring, eight sides | 1.19 |
-
-  None of the new maps adds stuck pathing beyond the Ring's.
+- **mapcheck:**
+  - The Wheelfen and the Hearthmouth have no systematic flags.
+  - The Sherds keeps two small ones: gold within 40 tiles is 11% apart, and ley stones within 140 tiles differ because cross-canyon walks of 135 and 146 tiles fall either side of the 140 cut-off. Both come from turning a three-fold map onto the grid.
+  - The Tithefields flags the pocket and flank roles, which a north-against-south row can't avoid: the pocket has more within 80 tiles and is nearer the middle; the flank has more room.
+- **What it took:**
+  - **The Tithefields.** An arc of halls round the middle made both enemy flanks every seat's nearest foe, and the AI marches on its nearest foe: a flank was the first of its team to fall in 12 of 12 games. A straight row, each hall facing a foe's, spreads it: pockets 5, flanks 7.
+  - **The Wheelfen.** Each corner's sites are mirrored across its diagonal and its rivers run straight, so a corner's two halls match in every drawn layout.
+  - **The Sherds.**
+    - Each shard's sites are mirrored about its middle line.
+    - Its ramps used to miss their cliffs. That cut the stair roads and stalled 4 of 6 games past 45 minutes; now every game ends.
+    - Its home ley stones failed to place on some seats; they're now inside the mesa.
+  - **The Hearthmouth.**
+    - The Spill now goes for the weakest side, not the strongest. Hitting the leader kept everyone alive, and games ran 65–90 minutes.
+    - Its brood grows each night.
+    - Ties for weakest are drawn by lot. Breaking them toward the lower seat had favoured the high seats.
+- **Flags:**
+  - **Hearthmouth seat 4** won 4 of 12, against 1.5 expected. It's within what twelve games across eight seats can throw up, but worth a third seed set. Three of 12 games ran past 60 minutes (65, 75, 78).
+  - **The Sherds' third team** won 2 of 12, but the two seed sets disagree on which team leads (4/1/1, then 1/4/1), so that reads as noise.
 
 ## What moved, and why (2026-12-01)
 

@@ -382,3 +382,30 @@ Nothing below is wired in on this branch (`PixelTerrain.ts` is untouched relativ
 3. **Building portraits at 1×**: in the portrait and on the command card, buildings over 52 px tall fall to 1× in their box (barracks, castles), so they look small next to units drawn at 3–6×.
 4. **Building scale**: the hall and keep dwarf the 3×3 production buildings. Worth a pass once the 256-map spacing is in.
 5. **Group chips by role**: the grouped panel sorts by count. Sorting by role (melee, ranged, siege) would match how players think.
+
+## 18. Blind review at the default 3× (2026-12-01)
+
+A fresh reviewer saw every people's roster in a shuffled in-game lineup at 3× (`node` script in the session's
+scratchpad: spawn the roster on open ground near the base, `fog.revealAll`, one screenshot per people) and named
+each unit without the key. Fixed the same day: the ink band at the knees of every robed figure (robes cut two
+rows short of the waist: the champions looked as if they stood in front of a dark board), flyers without an
+edge over the pines (a sky-lit top edge, the Ember Drake's amber belly, a lighter Moss Drake), the Great
+Tusker's hidden tusks, the round Tuskborn balloon, the owl's profile, the Lion Knight's crossguard, the
+Colossus's fists, the Herald's board, and fists closed over hafts.
+
+Still open, for the owning sessions:
+
+- **Thornwild, your own concealed units at 62% opacity** (`Unit.ts`, the veil for `concealed`). On the woods'
+  edge, Briarkin, Seedtender, Stoneroot and Rotbloom read as ghosts, grey-green on grey-green, the faction's
+  lowest contrast. A team-coloured rim or a smaller fade would keep the cue and the figure.
+- **Rimebound, five hooded units are one silhouette**: Whitesinger, Pale Hand, The Mouth's Hand, Rime Archer
+  and Frostbitten all show a pale hood over a black face with violet eyes. Each needs its own headgear, width
+  or a large prop. The Cold Maw has dark vertical streaks through its legs and body that read as holes. The
+  White Crow is tan, not white.
+- **Wellwrought, one tan, teal and cyan scheme**: Drawer, Tender, Undrunk and Spout could not be told apart,
+  and the Cistern Golem reads small and crouched where it should be the heavy unit.
+- **Free Companies**: the Sellsword and Arbalest are twins. The Powder Cart draws a profile barrel on a wheel
+  seen face-on, so it doesn't read as a cart. The Spyglass Balloon and the Hired Drake are blotchy over the
+  pines.
+- **The flat flyers** (Sounding Kite, White Crow, the two balloons) are symmetrical and flat-shaded beside
+  the shaded dolls.

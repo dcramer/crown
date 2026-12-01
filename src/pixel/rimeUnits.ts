@@ -70,9 +70,11 @@ export const PALE_HAND: FigureSpec = {
   squat: true,
   mats: { h: BONEW, c: FROST, t: R.team, b: HOLLOW, l: FROST, s: DEAD, w: ICE, d: R.wood, g: R.gold, q: HOLLOW, e: GLOW },
   head: {
-    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhqqqqhh', 'hqeqqeqh', '.hqqqqh.'),
-    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
+    // archer, singer and soldier, the five were one figure in a blind test)
+    down: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
+    up: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
+    side: P(4, 5, '..cccc..', '..cccc..', 'cccccccc', '.hhhhqq.', '.hhhhqe.', '..hhqq..'),
   },
   torso: {
     down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
@@ -88,9 +90,10 @@ export const PALE_HAND: FigureSpec = {
 export const FROSTBITTEN: FigureSpec = {
   mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: GLOW },
   head: {
-    down: P(4, 5, 'i..ii..i', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
-    up: P(4, 5, 'i..ii..i', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(3, 5, '..i.i...', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
+    // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
+    down: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
+    up: P(4, 6, '...ii...', '..iiii..', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(3, 6, '..ii....', '.iiii...', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
   },
   torso: {
     down: P(5, 0, 'i.hhhhhh.i', 'ihhtttthhi', '.ppttttpp.', '.ppttttpp.', '.ipttttpi.', '.sspbbpss.'),
@@ -106,9 +109,10 @@ export const RIME_ARCHER: FigureSpec = {
   build: 'lean',
   mats: { h: BONEW, t: R.team, b: FROST, l: FROST, s: DEAD, w: ICE, d: HOLLOW, c: BONEW, n: ICE, v: PALE, y: ICE, q: HOLLOW, e: GLOW },
   head: {
-    down: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'hqqqqh', 'heqqeh', '.hqqh.'),
-    up: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhhqqq', 'hhhhqeq', '.hhhqq.'),
+    // a tall hood peaked to a point (a round hood was the worker's and the singer's)
+    down: P(3, 6, '...h..', '..hh..', '.hhhh.', 'hhhhhh', 'hqqqqh', 'heqqeh', '.hqqh.'),
+    up: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
+    side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhhqqq', 'hhhhqeq', '.hhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'bhhtttthhb', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..cccccc..'),
@@ -123,9 +127,10 @@ export const RIME_ARCHER: FigureSpec = {
 export const WHITESINGER: FigureSpec = {
   mats: { h: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOW, e: GLOW, n: ICE, q: HOLLOW },
   head: {
-    down: P(4, 6, '...nn...', '..nhhn..', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 6, '...nn...', '..nhhn..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 6, '..nn....', '..nhhn..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
+    down: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 7, '...n.n..', '...nnn..', '..nnhn..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -416,46 +421,52 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       my = by - lift * 0.4;
     const tx = bx + (grab ? reach * 0.45 : reach) + step,
       ty = grab ? by + 5 : foot;
-    g.line(bx, by, kx, ky, m, w, w - 0.3);
-    g.line(kx, ky, mx, my, m, w - 0.3, w - 0.6);
-    g.line(mx, my, tx, ty, m, w - 0.6, 1.2);
+    // thick, blunt fingers with a pale knuckle at each joint and a broad nail at the tip (thin and tapered
+    // to points, they were a spider's or a giraffe's legs, the gaps between them dark holes)
+    g.line(bx, by, kx, ky, m, w, w - 0.2);
+    g.line(kx, ky, mx, my, m, w - 0.2, w - 0.4);
+    g.line(mx, my, tx, ty, m, w - 0.4, w - 0.8);
     g.set(Math.round(kx), Math.round(ky) - 1, 'n');
+    g.set(Math.round(kx) + 1, Math.round(ky) - 1, 'n');
+    g.set(Math.round(mx), Math.round(my) - 1, 'n');
     g.set(Math.round(tx), ty, 'q');
     g.set(Math.round(tx), ty - 1, 'n');
+    g.set(Math.round(tx) + (reach < 0 ? -1 : 1), ty - 1, 'n');
+    g.set(Math.round(tx), ty - 2, 'n');
   };
   if (view === 'side') {
     // walking right: the far fingers first, darker, then the back of the hand, then the near fingers over it
     const stepOf = (i: number) => (act === 'walk' ? [0, 2, 0, -2][(frame + i) % 4] : 0);
-    finger(17, py, 7, 5, stepOf(1), 2, 'b');
-    finger(21, py - 1, 11, 7, stepOf(3), 2, 'b');
+    finger(17, py, 7, 5, stepOf(1), 2.8, 'b');
+    finger(21, py - 1, 11, 7, stepOf(3), 2.8, 'b');
     // the wrist: a short thick stump torn off at the back, the Mouth's band round it
     g.line(13, py + 1, 7, py - 2, 'f', 5, 4.4);
     for (let y = py - 5; y <= py + 1; y++) if (hash2(5, y, 13) < 0.7) g.set(5, y, 'q');
     g.rect(9, py - 3, 2, 4, 't');
     // the back of the hand: long, flat, the knuckles a ridge at its front
-    g.ellipse(18, py + 1, 8, 3.5, 'f', 0.4, 5);
-    finger(19, py + 2, 9, 6, stepOf(0), 2.2);
-    finger(23, py + 1, 12, 8, stepOf(2), 2.2);
+    g.ellipse(18, py + 1, 9, 4.5, 'f', 0.4, 5);
+    finger(19, py + 2, 9, 6, stepOf(0), 3.2);
+    finger(23, py + 1, 12, 8, stepOf(2), 3.2);
     // the thumb, tucked back under the palm
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
-    g.line(14, py + 3, 12 + ts, foot - (grab ? 6 : 0), 'b', 2, 1.2);
+    g.line(14, py + 3, 12 + ts, foot - (grab ? 6 : 0), 'b', 3, 2.2);
     g.set(12 + ts, foot - (grab ? 6 : 0), 'q');
     // the seam of the palm opens on a violet eye, just under the knuckles
     g.set(22, py + 3, 'e');
   } else {
     const front = view === 'down';
     // the back of the hand, domed, carried high over its fingers
-    g.ellipse(20, py, 8, 5, 'f', 0.4, 7);
+    g.ellipse(20, py, 9, 6, 'f', 0.4, 7);
     // four fingers fanned left and right, arching up over the hand like the legs of something that waits
     const spread = [-1.6, -0.55, 0.55, 1.6];
     for (let i = 0; i < 4; i++) {
       const step = act === 'walk' ? [0, 1, 0, -1][(frame + i) % 4] : 0;
       const bx = 20 + spread[i] * 3.5;
-      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 9 : 7, step, 2.3, i === 1 || i === 2 ? 'f' : 'b');
+      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 9 : 7, step, 3.2, i === 1 || i === 2 ? 'f' : 'b');
     }
     // the thumb, low on the left
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
-    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 2.2, 1.2);
+    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 3, 2.2);
     g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
     if (front) {
       // under the knuckles the palm's seam opens on a single violet eye
@@ -503,8 +514,16 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
 }
 
 /** The White Crow (scout), head-on with its wings beating; drawn in mwUnits' scout key (k ink, w/n pale, c grey, T team). */
+// cold white, its far wing in shadow (drawn in the scouts' warm canvas tans, the White Crow was tan)
 export const CROW = [
-  ['................', '................', '......kkkk......', '.....knnnnk.....', '.....knkknk.....', '......kcck......', 'kk...kwwwwk...kk', 'kwkkkwwwwwwkkkwk', 'kwwwwwwnnwwwwwwk', '.kwcwwwwwwwwcwk.', '..kkkwTTTTwkkk..', '.....kwwwwk.....', '.....kcwwck.....', '......kcck......', '.......kk.......', '................'],
-  ['k..............k', 'kwk...kkkk...kwk', 'kwwk.knnnnk.kwwk', '.kwwkknkknkkwwk.', '..kwwwkcckwwwk..', '...kkwwwwwwkk...', '.....kwwwwk.....', '.....kwnnwk.....', '.....kwwwwk.....', '....kwTTTTwk....', '.....kwwwwk.....', '.....kcwwck.....', '......kcck......', '.......kk.......', '................', '................'],
+  ['................', '................', '......kkkk......', '.....kWWWWk.....', '.....kWWWWk.....', '......kkkk......', 'kk...kWWWWk...kk', 'kWkkkWWWWWVkkkVk', 'kWWWWWWWWWVVVVVk', '.kWUWWWWWWVVUVk.', '..kkkWTTTTVkkk..', '.....kWWWWk.....', '.....kUWWUk.....', '......kUUk......', '.......kk.......', '................'],
+  ['k..............k', 'kWk...kkkk...kVk', 'kWWk.kWWWWk.kVVk', '.kWWkkWWWWkkVVk.', '..kWWWkUUkVVVk..', '...kkWWWWWVkk...', '.....kWWWWk.....', '.....kWWWWk.....', '.....kWWWWk.....', '....kWTTTTVk....', '.....kWWWWk.....', '.....kUWWUk.....', '......kUUk......', '.......kk.......', '................', '................'],
+];
+// the White Crow in profile (facing right): a pointed black beak, a wedge tail, the wing raised, down,
+// then level (one head-on cross for all eight facings read as a plane)
+export const CROW_SIDE = [
+  ['................', '................', '.kk.............', 'kWWkk...........', 'kVWWWkk...kkk...', '.kVWWWWk.kWkWk..', '..kVWTTWkWWWWkkk', '...kVWWWWWWWWk..', 'kk..kWWWWWWVk...', 'kWkkWWWWWVVk....', '.kWWWWVVVk......', '..kkkkkkk.......', '................', '................', '................', '................'],
+  ['................', '................', '................', '................', '..........kkk...', '.........kWkWk..', '...kkkkkkWWWWkkk', '..kWWWWWWWWWWk..', 'kk.kWWTTWWWVk...', 'kWkkVWWWWVVk....', '.kWWkVWWVk......', '..kkkVVVk.......', '....kVVk........', '.....kk.........', '................', '................'],
+  ['................', '................', '................', '................', '..........kkk...', '.........kWkWk..', 'kkkkkk..kWWWWkkk', 'kVVWWWkkWWWWWk..', 'kk.kWWTTWWWVk...', 'kWkkWWWWWVVk....', '.kWWWWVVVk......', '..kkkkkkk.......', '................', '................', '................', '................'],
 ];
 

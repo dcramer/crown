@@ -1,8 +1,11 @@
 import type * as THREE from 'three';
+import type { UnitSprite } from '../pixel/unitBatch';
 
 /** Animation state an entity hands to its sprite each frame. */
 export interface Anim {
   time: number;
+  /** Which way it faces (radians; a unit's sim heading, handed over for its sprite row). */
+  heading: number;
   moving: boolean;
   speed: number;
   /** Attack phase 0..1, or -1. */
@@ -29,6 +32,8 @@ export interface Model {
   /** Local selection, for posture only (unit models; view state, never read by the sim). */
   setSelected?: (on: boolean) => void;
   flying?: boolean;
+  /** A unit's batched sprite (pixel/unitBatch.ts), drawn in place of meshes under the root. */
+  sprite?: UnitSprite;
 }
 
-export const newAnim = (): Anim => ({ time: Math.random() * 10, moving: false, speed: 0, attack: -1, work: -1, carry: null, dead: 0, cargo: 0 });
+export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, carry: null, dead: 0, cargo: 0 });
