@@ -5,7 +5,7 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, FIRE, carry, pick, shortbow, staff, type FigureSpec } from './dollUnits';
+import { ASH, FIRE, carry, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 import { Pix, hash2 } from './Pix';
 
@@ -38,7 +38,8 @@ const club: [Part, Part, Part] = [
 ];
 /** A short hooked sickle for the Seedtender's work. */
 const sickle: [Part, Part, Part] = [
-  P(1, 5, '.ww.', 'w..w', '...w', '..w.', '.d..', 'd...'),
+  // held up by its long handle, the crescent over his hat (a pick made him the Briarkin with a hat)
+  P(2, 9, '.www.', 'w...w', '....w', '...w.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 4, '..www', '.w..w', '.d...', 'd....', 'd....'),
   P(0, 1, '.....ww', 'dddww.w', '......w'),
 ];
@@ -69,7 +70,7 @@ export const SEEDTENDER: FigureSpec = {
     side: P(3, 0, '.hhh...', 'hhtttc.', 'ccyyyy.', '.cbbbb.', '.cbbbb.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: pick,
+  weapon: sickle,
   carry,
   // a woven seed basket on the back, sprouts showing over the rim: with the hat alone the Seedtender
   // was the Serf's outline in another colour

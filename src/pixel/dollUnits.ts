@@ -306,7 +306,8 @@ export const staff = (top: [string, string, string, string]): [Part, Part, Part]
   P(1, 12, ...top, ...shaft16),
 ];
 /** The hexer's staff: a horned skull with glowing eyes on a tall haft. */
-const SKULL = ['.nnn.', 'nenen', '.nnn.', '.ndn.'];
+// (a witch-light over the skull: a pale tip alone gave the Hexer no focus at 1:1)
+const SKULL = ['.nen.', 'nenen', '.nnn.', '.ndn.'];
 const skullStaff: [Part, Part, Part] = [
   P(2, 13, ...SKULL, ...Array(16).fill('..d..')),
   P(2, 16, ...SKULL, ...Array(16).fill('..d..')),
@@ -510,9 +511,11 @@ export const DRUDGE: FigureSpec = {
   carry,
   // a lumpy hide sack of ore slung high on the back, bone-tied: from behind he and the Serf were one figure
   pack: {
-    down: P(-3, 6, '.ff.', 'ffff', 'fnff', 'ffff', '.ff.'),
-    side: P(8, 6, '.ff...', 'fffff.', 'fnfff.', 'fffff.', '.fff..'),
-    up: P(3, 4, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'ffffff', '.ffff.'),
+    // (a great sack, wider than he is and up past his shoulders: a fist-sized one left him the Marauder's
+    // outline)
+    down: P(-2, 8, '..ff..', '.ffff.', 'ffnfff', 'ffffff', 'fnffff', 'ffffff', '.ffff.'),
+    side: P(9, 8, '..ff...', '.fffff.', 'ffnffff', 'fffffff', 'fnfffff', 'fffffff', '.fffff.'),
+    up: P(4, 6, '...ff...', '..ffff..', '.ffnfff.', 'ffffffff', 'fffnffff', 'ffffffff', '.ffffff.'),
   },
 };
 
@@ -543,8 +546,8 @@ export const SPEARHURLER: FigureSpec = {
 
 /** Caster: hunched under a bent black hood, glowing eyes, bone necklace, a skull staff. */
 export const HEXER: FigureSpec = {
-  // hunched low under a hood with two bone horns: the three casters were one robed outline with a staff
-  squat: true,
+  // hooded with two bone horns, standing tall in a robe to the ground (hunched squat, he was the third
+  // stocky orc beside the Drudge and the Marauder)
   // a dusky grey-violet hood and cloak: in the near-black ramp his back views were a black blob
   mats: { h: [0x2a2430, 0x403848, 0x585064, 0x726a80], o: R.orc, t: R.team, n: R.bone, d: R.wood, e: [0x2f7a28, 0x57b03a, 0x98e05a, 0xe0ffb0], s: R.orc, k: R.dark },
   head: {
