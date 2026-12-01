@@ -71,6 +71,12 @@ Mean game length is 33–39 minutes. In 38–71% of each pairing's games the gam
 
 ## Per map
 
+**Seats on every two-sided map were unfair before the mirror fix (2026-12-01).** duel.ts mirrored points a tile off:
+- 2,100–5,400 tiles walked differently from their twins on every map, the Vale included;
+- the Vale's home ley stone was 67 tiles' walk from the south-west hall and 42 from the north-east.
+
+Every table on two-sided maps recorded before the fix carries that lean. `tools/maphash.mjs` (`asym=`) and `tools/mapcheck.mjs` now show the halves equal.
+
 The table above is the Sundered Vale. Other maps get their own runs here (`--map <id>`, docs/MAPS.md); a flag is a pairing a map moves past the 15–9 line.
 
 ### The Winterfold (`--map winter`)
