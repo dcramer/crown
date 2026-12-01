@@ -1,3 +1,5 @@
+import { pressed } from './keybinds';
+import { settings } from '../core/settings';
 import { isSeat } from '../core/defs';
 /**
  * The war table: zoom out past 1× and the realm becomes an inked parchment map on the commander's
@@ -69,7 +71,7 @@ export class WarTable {
     );
     window.addEventListener('keydown', (e) => {
       // Tab is the HUD's (unit types in a mixed selection)
-      if (e.code === 'Backquote' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (pressed(e, 'warTable') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();
       }
@@ -129,7 +131,8 @@ export class WarTable {
 
   private layout() {
     const c = this.canvas;
-    const hudH = 156;
+    // the console's height (style.css --hud-h) at the player's interface size
+    const hudH = Math.round(156 * settings.uiScale);
     const W = window.innerWidth,
       H = window.innerHeight - hudH;
     if (c.width !== W || c.height !== H) {

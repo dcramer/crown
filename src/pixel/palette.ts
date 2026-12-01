@@ -2,6 +2,8 @@
  * Hand-picked colour ramps (dark → light). Shadows lean cool/purple, highlights
  * lean warm, the way a pixel artist hue-shifts rather than just darkening.
  */
+import { settings } from '../core/settings';
+
 const hex = (s: string) => parseInt(s.slice(1), 16);
 const ramp = (...c: string[]) => c.map(hex);
 
@@ -56,18 +58,28 @@ function hueRamp(h: number, sat: number): Ramp {
 }
 
 /**
+ * The colour-blind sides (Settings): blue and red stay (they part on the blue–yellow axis every
+ * kind of colour blindness keeps), and the green, purple and pink sides become yellow, teal, bone,
+ * a darker orange and magenta, set apart by lightness as much as hue. Read once per page load,
+ * because every sprite, bust and icon cache bakes these colours in.
+ */
+const CB = settings.colourBlind;
+
+/**
  * Team colour ramps, by side (0–7), then neutral at index 8 (NEUTRAL in core/defs). Placeholder hues in
  * art are swapped for these at bake time. Blue and red are the art pack's own; the rest are hue ramps.
  */
-export const TEAM_HUES = [220, 2, 45, 120, 275, 26, 320, 230];
+export const TEAM_HUES = CB ? [220, 2, 52, 175, 40, 28, 300, 230] : [220, 2, 45, 120, 275, 26, 320, 230];
 /** Saturation and brightness scale per side (side 7 is a near-black). */
-export const TEAM_TONE: [number, number][] = [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
+export const TEAM_TONE: [number, number][] = CB
+  ? [[1, 1], [1, 1], [1, 1], [0.9, 1], [0.12, 1], [1, 0.8], [0.6, 1], [0.25, 0.5]]
+  : [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
 export const TEAM_RAMPS: Ramp[] = [
   // steel blue, not royal: the brightest, most saturated thing on screen was a Lionguard banner
   // (lifted in value so tabards and shields read as a mass at 2×, not navy blobs on green)
   ramp('#121e3c', '#24386a', '#38569a', '#5072b8', '#6e8ed0', '#9ab2e2'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
-  ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : hueRamp(h, 0.75))),
+  ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : CB && i === 2 ? hueRamp(h, 0.12) : hueRamp(h, 0.75))),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
 ];
 /** The placeholder ramp used while painting (pure magentas, never in real art). */
@@ -91,7 +103,9 @@ export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map
 export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 
 /** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
-export const TEAM_CSS: readonly string[] = ['#3a7cc4', '#bc4e4e', '#d0a830', '#4a9a3a', '#8a5cc4', '#d07a30', '#c45c9a', '#40404a', '#b1b1b1'];
+export const TEAM_CSS: readonly string[] = CB
+  ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
+  : ['#3a7cc4', '#bc4e4e', '#d0a830', '#4a9a3a', '#8a5cc4', '#d07a30', '#c45c9a', '#40404a', '#b1b1b1'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {

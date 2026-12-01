@@ -34,14 +34,14 @@ The user wants every faction to have one or two "ultimate" units, each working t
 |---|---|---|---|
 | 7 | **Replays** | None. The deterministic command log already exists in `determinism.ts`, so this is cheap. | M |
 | 8 | ~~**Teams and alliances**, and AI for 3–8 sides~~ | **Done:** alliances, shared vision, team victory and lobby slots for people or AI with teams (2f9a292). The AI fights `game.pickFoe()` across any number of sides (c18ad4c). | — |
-| 9 | **Settings** | Only volume and scrolling. Missing: keybinds, colour-blind team colours, UI scale, graphics quality, always-on health bars. | M |
+| 9 | ~~**Settings**~~ | **Done:** rebindable field shortcuts and command-card keys by name or by position (`src/ui/keybinds.ts`; a taken key swaps, camera keys, group digits and Esc stay fixed), interface size, health bars for the selection, the wounded or everyone, and colour-blind side colours (fixed per page load, since every sprite cache bakes them in). No graphics quality: the field already renders at art resolution, so there's nothing real to scale. | — |
 | 10 | ~~Save and load~~ | Dropped by the user: "i dont know that we need save/load but replays are great". | — |
-| 11 | **End-game graphs** | A stats table only; no army, income or tech over time. | S |
+| 11 | ~~**End-game graphs**~~ | **Done:** `src/core/Timeline.ts` samples army value, income, workers, kills and tech every 10 s of game time; the end screen has a tab per series beside the tally (`src/ui/endGraphs.ts`). | — |
 | 12 | **High ground and line of sight** | Terrain levels affect only pathing; fog is radial. | S–M |
 | 13 | **Heroes and veterancy** | **In progress:** Free Companies veterancy and Captain Nell's levels, skills and items are built. The other champions and ultimates come with each faction. | M (ties to #1) |
 | 14 | **Economy pressure** | Every unit costs 1 supply (a dragon too), there's no upkeep, and mines never run dry. Nothing forces expansion or punishes floating money. | S–M, design call |
 | 15 | **Formation and targeting** | Groups don't speed-match while moving; targeting is nearest-first, with no threat priority. | M |
-| 16 | **Single-player surrender** | Online only. | S |
+| 16 | ~~**Single-player surrender**~~ | **Done:** Surrender in the game menu in every match, through the same command as online. | — |
 
 ## Tier 3: polish and longevity
 

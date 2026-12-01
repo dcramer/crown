@@ -2844,3 +2844,80 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
     var(--panel-tex, none) var(--board);
   background-size: auto, 128px 128px;
 }
+
+/* ==== settings: interface size, keys (src/ui/dialogs.ts, src/ui/keybinds.ts) ===== */
+/* the interface size scales the chrome, never the field: the bar, the top strip, messages, tooltips, the HUD's dialogs */
+.hud > .console,
+.hud > .topbar,
+.hud > .messages,
+.hud > .status,
+.hud > .modal > .panel {
+  zoom: var(--ui-scale, 1);
+}
+.shell-modal.settings .panel {
+  width: min(860px, 96vw);
+}
+.set-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  text-align: left;
+}
+.shell-modal .set-row.choice,
+.shell-modal .set-row.key-row {
+  grid-template-columns: 1fr auto;
+}
+.shell-modal .seg {
+  display: flex;
+  gap: 4px;
+}
+.shell-modal .seg button,
+.shell-modal button.key {
+  padding: 3px 10px;
+  font-size: 14px;
+  color: var(--dim, #9a8e76);
+}
+.shell-modal .seg button[aria-pressed='true'] {
+  background: #5a4218;
+  color: var(--gold-hi, #e0c890);
+  box-shadow:
+    0 0 0 2px var(--ink, #0c0906),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+.shell-modal button.key {
+  min-width: 64px;
+  font: 600 14px / 1.4 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi, #e0c890);
+}
+.shell-modal .key-row {
+  font-size: 14px;
+}
+/* the card's slots as the card lays them out */
+.key-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  justify-content: end;
+  margin: 2px 0 6px;
+}
+.shell-modal .set-note.warn {
+  color: #e0a050;
+  opacity: 1;
+}
+.shell-modal .key-reset {
+  align-self: flex-end;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.key-capture {
+  z-index: 45;
+}
+.key-capture .panel {
+  min-width: 340px;
+}
+@media (max-width: 760px) {
+  .set-cols {
+    grid-template-columns: 1fr;
+  }
+}
