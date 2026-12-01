@@ -165,7 +165,7 @@ What it shows:
 - **The Wellwrought bank.** They hold over 8,000 gold, because their units cost aether and gold had nothing to buy.
 - **Armies are small.** About 20 soldiers at minute 12–18 on a 200-supply cap.
 
-**The rebuild** (the full 15-pair table, 24 games a pair, seeds 100–123, so each people is averaged over 120 games):
+**The rebuild**, v3 (the full 15-pair table, 24 games a pair, seeds 100–123, so each people is averaged over 120 games):
 
 | | Idle workers | Idle soldiers | Idle > 20 s | Gold | Capped | First soldier (min) | Idle producers | Army at 6/12/18/24 min | Workers at 6/12/18/24 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -175,6 +175,14 @@ What it shows:
 | Rimebound | 0.9 | 0.7 | 1% | 659 | 5% | 1.7 | 0.8 | 10/28/37/48 | 10/12/14/16 |
 | Wellwrought | 0.7 | 0.3 | 0% | 54,114 | 4% | 1.2 | 4.0 | 8/25/32/37 | 13/18/21/23 |
 | Free Companies | 0.9 | 0.7 | 1% | 581 | 4% | 3.0 | 1.0 | 7/17/23/32 | 10/15/17/18 |
+
+On v5 (on main), the same report reads:
+- idle workers 0.6–1.2;
+- idle soldiers 0.6–1.6;
+- soldiers idle over 20 s 0–2%;
+- gold after minute 8: 534–641 (Wellwrought 48,582);
+- capped 4–5%;
+- first soldier at minutes 1.3–3.2.
 
 Against the targets:
 - **Idle workers:** about 0.7–1.1 (was 4.3–5.4). The Thornwild sit at 1.1, because their Seedtenders plant a grove and walk away.
@@ -190,26 +198,50 @@ Against the targets:
   - Objectives are listed every 15 s, and reachability is remembered between refreshes.
   - Single updates still spike to tens of milliseconds when several group moves land in one think. Spreading those over frames is the next perf step.
 
-**The 15-pair table** on the rebuild (wins for the row's people first, then timeouts):
+**The 15-pair table.** Wins for the row's people first, then timeouts. Two builds were measured:
+- **v3** (the first push, 44549b9).
+- **v5** (on main, 6461711), which adds four changes on top of v3:
+  - the Free Companies weight their Arbalests 5;
+  - the Wellwrought push at 0.6;
+  - siege grows with the length of the war;
+  - a push stuck on one target for four minutes picks another.
 
-| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
+| v3 / v5 | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
 |---|---|---|---|---|---|
-| **Lionguard** | 13–11 | 9–14, 1 | 12–10, 2 | 17–7 | 17–7 |
-| **Tuskborn** | | 8–15, 1 | 8–12, 4 | 8–14, 2 | 12–11, 1 |
-| **Thornwild** | | | 9–11, 4 | 15–5, 4 | 10–13, 1 |
-| **Rimebound** | | | | 10–13, 1 | 16–7, 1 |
-| **Wellwrought** | | | | | 10–7, 7 |
+| **Lionguard** | 13–11 / 12–8, 4 | 9–14, 1 / 16–8 | 12–10, 2 / 10–11, 3 | 17–7 / 11–12, 1 | 17–7 / 11–11, 2 |
+| **Tuskborn** | | 8–15, 1 / 6–14, 4 | 8–12, 4 / 7–14, 3 | 8–14, 2 / 11–11, 2 | 12–11, 1 / 8–14, 2 |
+| **Thornwild** | | | 9–11, 4 / 10–9, 5 | 15–5, 4 / 11–7, 6 | 10–13, 1 / 5–19 |
+| **Rimebound** | | | | 10–13, 1 / 18–4, 2 | 16–7, 1 / 14–8, 2 |
+| **Wellwrought** | | | | | 10–7, 7 / 9–12, 3 |
 
-Totals over 120 games: Lionguard 68–49, Thornwild 63–46, Rimebound 59–49, Wellwrought 49–57, Tuskborn 47–65, Free Companies 45–65. Decided games average 35.5 minutes (33.6 on the old AI), and 29 of 384 games reached the 60-minute cap (none of 72 on the old AI).
+Totals over 120 games each:
 
-Still open:
-- Five pairings sit past 15–9:
-  - Lionguard over the Wellwrought (17–7);
-  - Lionguard over the Free Companies (17–7);
-  - Thornwild over the Wellwrought (15–5);
-  - Rimebound over the Free Companies (16–7);
-  - Thornwild over the Tuskborn (15–8).
-- Timeouts, mostly in Wellwrought and Thornwild pairs: a Wellwrought base with Spillgates and fast rebuilding isn't broken by a push, and the Wellwrought can't break out either.
+| | v3 | v5 |
+|---|---|---|
+| Lionguard | 68–49 | 60–50 |
+| Thornwild | 63–46 | 48–57 |
+| Rimebound | 59–49 | 66–39 |
+| Wellwrought | 49–57 | 43–63 |
+| Tuskborn | 47–65 | 40–65 |
+| Free Companies | 45–65 | 64–47 |
+
+Game length:
+- decided games average 35.5 minutes on v3 and 36.6 on v5 (33.6 on the old AI);
+- games that reached the 60-minute cap: 29 of 384 on v3, 41 of 384 on v5 (none of 72 on the old AI).
+
+A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by three or four between builds mean little. The totals and the timeouts mean more.
+
+**Still open:**
+- **Pairings past 15–9 on v5:**
+  - Thornwild–Free Companies 5–19;
+  - Rimebound–Wellwrought 18–4;
+  - Lionguard–Thornwild 16–8;
+  - the Tuskborn against the Thornwild, the Rimebound and the Free Companies (6–14, 7–14, 8–14).
+- **The Tuskborn are the weakest people under the new core.** On mix alone they went from 4–19 to about even against two peoples. Push timing, push share, the dawn recall and a still heavier spear mix moved nothing further.
+- **Timeouts and long games.** Games rarely end before minute 35 when both sides defend well: the Wellwrought's Spillgates and fast rebuilding, and gates on the Winterfold. Pushes trade evenly at a defended line while production refills both sides.
+  - The late all-in (after minute 40 nobody falls back) did not end them.
+  - Siege-by-time and push retargeting cut the Winterfold's timeouts (4 → 3 of 12) but not the Vale's.
+  - Breaking a defended line needs a better push: siege leading, then the line behind it. That's the next AI step.
 
 **Spectated** (Lionguard against Tuskborn, seed 104, Normal):
 - [Minute 11](ai/march-minute-11.png): the Lionguard field army (16 strong, on its third push) marches out in column.
