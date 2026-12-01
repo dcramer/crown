@@ -11,10 +11,15 @@
  * (src/core/Shifts.ts, 'sluice').
  */
 import { Ground, type GameMap } from './GameMap';
-import { generateMany, type ManySpec } from './many';
+import { generateMany, type ManySpec, type P } from './many';
 
 /** The mere's radius, the pier's at its heart, and the Wheel's half-width (tiles). */
 export const WHEEL = { mere: 25, pier: 4, half: 1.6 };
+
+/** A corner's two halls are mirror images across its diagonal: the south-west seat's point, and its twin's. */
+const m = ([x, z]: P): P => [256 - z, 256 - x];
+const twin = (p: P): P[] => [p, m(p)];
+const twins = (r: [number, number, number]): [number, number, number][] => [r, [...m([r[0], r[1]]), r[2]]];
 
 export const WHEELFEN: ManySpec = {
   k: 4,
@@ -23,64 +28,53 @@ export const WHEELFEN: ManySpec = {
   order: [0, 2, 1, 3],
   seats: [
     { hall: [34, 172], vein: [20, 182], ley: [46, 186] },
-    { hall: [84, 222], vein: [74, 236], ley: [70, 210] },
+    { hall: m([34, 172]), vein: m([20, 182]), ley: m([46, 186]) },
   ],
   lakes: [[128, 128, WHEEL.mere]],
   rivers: [
     // the south arm, mere to edge (its turns are the west, north and east arms)
-    { pts: [[128, 150], [124, 170], [131, 192], [126, 214], [128, 262]], w: 3.6, bridges: [[126.6, 230]], fords: [[127.2, 180]] },
+    // straight, so each corner stays its own mirror image across its diagonal; noise roughens the banks
+    { pts: [[128, 150], [128, 262]], w: 3.6, bridges: [[128, 230]], fords: [[128, 180]] },
   ],
   massifs: [
-    [14, 244, 16, 12, 0.8], // the corner behind both halls
+    [13, 243, 16, 12, Math.PI / 4], // the corner behind both halls
   ],
   ridges: [],
   plateaus: [],
   marsh: [
-    [100, 160, 10],
-    [58, 196, 6],
+    [98, 158, 10],
+    [60, 196, 6],
   ],
   riverMarsh: true,
   roads: [
     // hall to hall, round the corner
-    [[34, 176], [50, 204], [80, 218]],
+    [[36, 176], [51, 205], m([36, 176])],
     // each hall to the crossings on its arm
     [[38, 168], [44, 146], [38, 136]],
-    [[88, 218], [110, 222], [118, 228]],
-    // and down to the Wheel's landing
-    [[50, 204], [80, 180], [104, 152]],
+    [m([38, 168]), m([44, 146]), m([38, 136])],
+    // and down the diagonal to the Wheel's landing
+    [[51, 205], [80, 176], [106, 150]],
   ],
-  woods: [
-    [8, 210, 12],
-    [46, 250, 12],
-    [62, 168, 7],
-    [100, 196, 6],
-  ],
+  woods: [...twins([8, 210, 12]), ...twins([62, 168, 7])],
   hedges: [],
-  clear: [[104, 152, 7]],
+  clear: [[105, 151, 7]],
   wood: -0.06,
   mines: [
-    [38, 214, 45000, 7], // shared natural, in the corner between the halls
-    [72, 140, 50000, 7], // by the west ford
-    [114, 196, 50000, 7], // by the south ford
-    [88, 166, 62000, 6], // rich, on the mere's shore
+    [40, 216, 45000, 7], // shared natural, in the corner between the halls
+    ...twin([72, 140]).map((p): [number, number, number, number] => [...p, 50000, 7]), // by each hall's ford
+    [86, 170, 62000, 6], // rich, on the mere's shore
   ],
   villages: [
-    [16, 140], // by the west bridge
-    [112, 242], // by the south bridge
-    [62, 186], // between the halls
+    ...twin([16, 140]), // by each hall's bridge
+    [66, 190], // between the halls
   ],
-  leys: [
-    [96, 146], // contested, on the shore by the landing
-  ],
-  lairs: [
-    [80, 158], // by the rich vein
-  ],
+  leys: twin([96, 146]), // contested, on the shore either side of the landing
+  lairs: [[94, 162]], // by the rich vein
   ruins: [
-    [52, 138, 0],
-    [116, 208, 1],
-    [70, 168, 2],
+    ...([[50, 140, 0], [72, 152, 1], [56, 192, 2]] as [number, number, 0 | 1 | 2][]).flatMap(([x, z, k]) => twin([x, z]).map((p): [number, number, 0 | 1 | 2] => [...p, k])),
   ],
   drift: 4,
+  mirror: true,
   after(map, t) {
     // the pier at the heart, and the two causeways across the mere on the diagonals, flooded until the first bell
     // (Shifts 'sluice'). Which pair of corners the wheel joins first is the layout's draw.
