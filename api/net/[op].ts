@@ -3,9 +3,13 @@
  * The logic is shared with the dev server's middleware (src/net/server/handlers.ts). Needs a Redis
  * store from the Vercel Marketplace (Upstash); without one every op answers 503 `unconfigured`.
  * See docs/MULTIPLAYER.md → Deploying.
+ *
+ * Vercel runs this as Node ESM (package.json `"type": "module"`), which resolves no extensionless
+ * imports: everything this file reaches imports with an explicit `.js`, which TypeScript and Vite map
+ * back to the `.ts` source.
  */
-import { handleRequest, iceFromEnv } from '../../src/net/server/handlers';
-import { storeFromEnv } from '../../src/net/server/store';
+import { handleRequest, iceFromEnv } from '../../src/net/server/handlers.js';
+import { storeFromEnv } from '../../src/net/server/store.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
