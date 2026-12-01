@@ -201,8 +201,10 @@ const winter: Tone = (r, g, b, kind) => {
   const green = g >= r && g >= b && sat > 0.1;
   if (green && kind === 2) {
     // a crown: deep blue-green spruce, snow lying on its lit side
-    const spruce: [number, number, number] = [clamp8(lum * 0.6), clamp8(lum * 0.86), clamp8(lum * 0.84)];
-    const t = Math.max(0, Math.min(1, (lum - 94) / 30));
+    // (greener, and snow on every crown's lit cap, not only the wood's sunward rim: inside a wood the
+    // blue-grey crowns read as heaped boulders)
+    const spruce: [number, number, number] = [clamp8(lum * 0.56), clamp8(lum * 0.84), clamp8(lum * 0.74)];
+    const t = Math.max(0, Math.min(1, (lum - 72) / 22));
     if (!t) return spruce;
     const s = along(SNOW, lum + 18);
     return [Math.round(spruce[0] + (s[0] - spruce[0]) * t), Math.round(spruce[1] + (s[1] - spruce[1]) * t), Math.round(spruce[2] + (s[2] - spruce[2]) * t)];

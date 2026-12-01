@@ -414,6 +414,30 @@ Wheelfen, Winterfold.
    Their twists (vents bursting, bog lights, tide fords, sliding canyon walls) are transient and
    not captured yet.
 
+## Batch 8: winter woods and water glints
+
+### 24. Winter broadleaf (`terrainPalette.ts` `winter`; `winter-wood-*`)
+
+**Boulders, not trees:** the winter tone turned broadleaf crowns blue-grey, with snow only where a
+crown was lit as brightly as the wood's sunward rim. Inside a wood they read as heaped boulders.
+
+**Fixed:**
+
+- the crowns are a deeper spruce green;
+- snow settles on every crown's lit cap.
+
+Frame brightness 107.3 to 114.0.
+
+### 25. Glints on the melt (`PixelTerrain.ts`)
+
+**Water specks on lava:** the water shader's drifting glints (pale streaks, animated) also played
+over the Hearthmouth's lava, as white specks on the crust.
+
+**Fixed:** melt is not flagged as water, so it gets no surf, sway or glints.
+
+On water the glints stay. They are animated streaks that read as glitter in motion; still captures
+catch them mid-step as specks.
+
 ## Ranked: what's left
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
