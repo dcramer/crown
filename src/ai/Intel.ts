@@ -44,6 +44,23 @@ export class Intel {
       const st = g.map.starts[t];
       if (st && this.inSight((st.tx + 2) * TILE, (st.tz + 2) * TILE)) this.scouted.add(t);
     }
+    // where a foe could have built out of sight: every vein, ley stone and village, and when we last looked
+    if (!this.sites.length) for (const s of [...g.map.mines, ...g.map.leys, ...g.map.villages]) this.sites.push({ x: (s.tx + 1.5) * TILE, z: (s.tz + 1.5) * TILE, t: -1 });
+    for (const s of this.sites) if (this.inSight(s.x, s.z)) s.t = g.time;
+  }
+  private sites: { x: number; z: number; t: number }[] = [];
+  /** The place to search for a foe that has no building we know of: the site looked at least recently, nearest first. */
+  searchPoint(x: number, z: number): { x: number; z: number } | null {
+    let best: { x: number; z: number; t: number } | null = null,
+      bs = Infinity;
+    for (const s of this.sites) {
+      const score = s.t * 4 + Math.abs(s.x - x) + Math.abs(s.z - z);
+      if (score < bs) {
+        bs = score;
+        best = s;
+      }
+    }
+    return best;
   }
   /** Foes whose start this side has laid eyes on. */
   private scouted = new Set<number>();

@@ -167,6 +167,10 @@ export class AI {
     const left = this.intel.unitsOf(foe.team).filter((u) => !u.dead && !u.hidden && u.domain === 'land');
     const prey = left.find((u) => u.isWorker) ?? left[0];
     if (prey) return { x: prey.pos.x, z: prey.pos.z };
+    // their start is bare: search the sites they may have built on out of sight
+    const home = this.hall();
+    const look = this.intel.startScouted(foe.team) ? this.intel.searchPoint(home?.cx ?? 0, home?.cz ?? 0) : null;
+    if (look) return look;
     const s = this.game.map.starts[foe.team];
     return { x: tc(s.tx + 2), z: tc(s.tz + 2) };
   }
