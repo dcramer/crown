@@ -8,12 +8,16 @@
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
- *     [--json] [--min-fps n] [--max-draws n]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
  * on both. `--uncapped` lifts vsync and the frame-rate cap, so the number is the headroom rather than 60. Prints
  * the load average: on a busy machine, compare A/B runs rather than numbers across hours.
+ *
+ * `--startup` measures startup instead, cold (a fresh profile) and warm (a reload): when the boot loader's
+ * stages began, when the title was up and usable (the War Council over its running battle, the loader lifted),
+ * and the worst frame in the 1.5 s after it. CI gates startup on CPU time in the smoke test (SMOKE_STARTUP_MS).
  *
  * Gates: `--min-fps n` (the real GPU only: on CI's software GL a frame is ~120 ms of software rasterising and
  * the rate swings by a fifth between runs) and `--max-draws n`, the most draw calls in any sampled frame, which
@@ -52,6 +56,8 @@ async function measure(base) {
   const r = await page.evaluate(
     async ([n, scale, secs, night]) => {
       const g = window.game;
+      // every unit drawn: the fog would hide whatever the spectator hasn't seen yet
+      g.revealMap(true);
       if (scale) g.rig.setZoom(scale);
       // the middle of the night: the light map, torchlit rims and the night grade all at work
       if (night) {
@@ -187,6 +193,54 @@ async function measure(base) {
   );
   await page.close();
   return r;
+}
+
+/** The title from a cold profile, then a reload: the boot loader's marks (ms from navigation) and the frame after. */
+async function startup(base) {
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));
+  const out = {};
+  for (const run of ['cold', 'warm']) {
+    if (run === 'cold') await page.goto(`${base}/`);
+    else await page.reload();
+    await page.waitForFunction(() => window.crownBoot?.marks?.done, null, { timeout: 60000, polling: 20 });
+    const worst = await page.evaluate(
+      () =>
+        new Promise((ok) => {
+          let last = performance.now(),
+            w = 0;
+          const end = last + 1500;
+          const f = (t) => {
+            w = Math.max(w, t - last);
+            last = t;
+            if (t < end) requestAnimationFrame(f);
+            else ok(w);
+          };
+          requestAnimationFrame(f);
+        }),
+    );
+    out[run] = { ...(await page.evaluate(() => window.crownBoot.marks)), worst: Math.round(worst) };
+  }
+  await ctx.close();
+  return out;
+}
+
+if (args.includes('--startup')) {
+  const all = new Map(urls.map((u) => [u, []]));
+  for (let i = 0; i < runs; i++)
+    for (const u of urls) {
+      const r = await startup(u);
+      all.get(u).push(r);
+      if (!json) for (const k of ['cold', 'warm']) console.log(`${u} ${k}: title usable at ${r[k].done} ms (art ${r[k].art}, building the battle ${r[k].vale ?? '-'}), worst frame after ${r[k].worst} ms; load ${os.loadavg()[0].toFixed(0)}`);
+    }
+  await browser.close();
+  served?.server.close();
+  if (json) console.log(JSON.stringify(Object.fromEntries(all), null, 1));
+  else
+    for (const [u, rs] of all)
+      if (rs.length > 1) for (const k of ['cold', 'warm']) console.log(`${u} ${k}: mean of ${rs.length}, title usable at ${Math.round(rs.reduce((a, r) => a + r[k].done, 0) / rs.length)} ms`);
+  process.exit(0);
 }
 
 const results = new Map(urls.map((u) => [u, []]));

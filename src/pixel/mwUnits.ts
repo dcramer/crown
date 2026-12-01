@@ -597,7 +597,7 @@ function massed(m: MWFrames): MWFrames {
  * a dark drake keeps an edge over the dark pines (without it the drakes were brown smears over the woods).
  * The fallen lie on the ground and keep their colour.
  */
-function skylit(m: MWFrames): MWFrames {
+function skylit(m: MWFrames, k = 0.55): MWFrames {
   let at = 0,
     die = 1e9;
   for (const st of m.sets) {
@@ -614,7 +614,7 @@ function skylit(m: MWFrames): MWFrames {
         const up = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
         const up2 = y > 1 ? p.px[(y - 2) * p.w + x] : 0;
         if (up && !(ink(up) && !up2)) continue;
-        const mix = (c: number, l: number) => Math.round(c + (l - c) * 0.55);
+        const mix = (c: number, l: number) => Math.round(c + (l - c) * k);
         q.px[y * p.w + x] = 0x1000000 | (mix((v >> 16) & 255, 0xd8) << 16) | (mix((v >> 8) & 255, 0xd0) << 8) | mix(v & 255, 0xbc);
       }
     return q;
@@ -632,7 +632,10 @@ function grow(m: MWFrames, k = 4 / 3): MWFrames {
   const frames = m.frames.map((r) => r.map(up));
   return { ...m, frames, w: frames[0][0].w, h: frames[0][0].h, ax: Math.round(m.ax * k), ay: Math.round(m.ay * k) };
 }
-const outlined = (m: MWFrames, team: number): MWFrames => {
+// every ground unit's top edge a touch lit (a fifth of the flyers' sky light), so a dark figure keeps an edge
+// on dark ground and in the woods; flyers bring their own, stronger
+const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
+  const m = lit ? skylit(m0, 0.22) : m0;
   // the falling and the fallen keep only a dark team trace: a bright outline made corpses read as living men
   let at = 0,
     die = -1;
@@ -683,7 +686,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team);
+  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team, false);
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller)
@@ -692,7 +695,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS));
+    // (the ornithopter a step larger: at the scouts' 4/3 a flying machine was a wedge smaller than a footman)
+    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS), grid === ORNITHOPTER ? 1.6 : 4 / 3);
   }
   const d = mwDesc(f, k);
   if (!d) return null;

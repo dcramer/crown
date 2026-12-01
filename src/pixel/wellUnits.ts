@@ -149,17 +149,20 @@ export const ASHLAR: FigureSpec = {
     up: P(6, 0, 'vvvvvvvvvvvv', 'vvvvvvvvvvvv', 'v.vvvvvvvv.v', '..hktttkhh..', '..sktttkss..', '...hhhhhh...'),
     side: P(3, 0, 'vvvvv..', 'vvtttt.', 'vgtttt.', '.vgggvv', '.htttt.', '.hhhht.'),
   },
-  robe: P(5, 4, '.hvhhhhvh.', '.hvhhhhvh.', 'hhvhhhhvhh', 'hhvhhhhvhh', 'gggggggggg'),
+  // (the hem parted over the feet: a full-width hem stood her on a plinth)
+  robe: P(5, 4, '.hvhhhhvh.', '.hvhhhhvh.', 'hhvhhhhvhh', 'hhvhh.hvhh', '.gggg.ggg.'),
   arm: P(1, 4, 'vvv', 'hhh', 'hhh', '.hh', '.ss'),
   weapon: staff(['lll', 'lel', 'lll', '.v.']),
 };
 
 /** Burst Cistern: a squat wrought hauling a big pale stone jar of raw ley, aether at the stopper. */
+/** Fired clay, dark and warm: the Burst Cistern's jar (in pale stone it was the Pier Guard's slab at a glance). */
+const CLAY = [0x4a3424, 0x6a4a32, 0x8a6444, 0xa47e5a];
 const CISTERN_JAR = ['..fff..', '..vvv..', '.vvvvv.', 'vvvvvvv', 'vfffffv', 'vvvvvvv', 'vvvvvvv', '.vvvvv.', '..vvv..'];
 export const BURST_CISTERN: FigureSpec = {
   ...SAPPER,
   // (a plain stone jar, its hoops in the jar's own stone: banded, it was the Lionguard's powder keg)
-  mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], u: [0x6e6a5c, 0x948e7c, 0xb8b09a, 0xccc4ae], f: AETH, g: VERDI, o: GLOW },
+  mats: { ...SAPPER.mats, h: STONE, n: STONE, s: STONE, b: VERDI, l: STONE, w: VERDI, c: STONE, v: CLAY, u: CLAY, f: AETH, g: VERDI, o: GLOW },
   // a round stone dome with its aether core glowing through (under the wrought's cap it was the Pier Guard's
   // and the Drawer's double at a glance)
   head: {

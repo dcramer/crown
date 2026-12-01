@@ -267,7 +267,7 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
       const x0 = cx + sd * 4,
         y0 = F + 8,
         x1 = cx + sd * (S / 2 - 10),
-        y1 = crY + 22;
+        y1 = crY + 14;
       for (let k = -1; k <= 1; k++) q.line(x0 + k, y0, x1 + k, y1, k < 0 ? B[3] : k > 0 ? B[1] : B[2]);
     }
   });
@@ -279,8 +279,10 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
   canopy(p, cx - 9, crY - 5, 11 + g, 10 + grand, 23 + grand, OAK);
   canopy(p, cx + 10, crY - 3, 11 + g, 9 + grand, 24 + grand, OAK);
   canopy(p, cx - 1, crY - 12 - grand * 2, 11 + g, 9 + grand, 21 + grand, OAK);
-  canopy(p, cx - (S / 2 - 9), crY + 18, 9 + grand, 8, 31, OAK);
-  canopy(p, cx + (S / 2 - 9), crY + 17, 9 + grand, 8, 33, OAK);
+  // the low lobes hang off the crown's flanks, overlapping it (apart, at the end of straight
+  // boughs, they read as lollipops on poles)
+  canopy(p, cx - (S / 2 - 12), crY + 11, 11 + grand, 8, 31, OAK);
+  canopy(p, cx + (S / 2 - 12), crY + 10, 11 + grand, 8, 33, OAK);
   // a bower or two at its feet
   bower(p, 2, gy + 3, 14, 8, 41 + grand);
   bower(p, S - 16, gy + 4, 14, 7, 43 + grand);
@@ -332,8 +334,10 @@ function basket(p: Pix, x: number, y: number, seed: number) {
 
 function lodge(p: Pix, F: number, S: number) {
   mat(p, F, S, 61);
-  trunk(p, S - 10, F + 14, F - 16, 7, 7);
-  canopy(p, S - 12, F - 16, 15, 11, 63);
+  // (the crown sat right on the ridge with its trunk hidden behind the roof, and floated: now a
+  // stretch of trunk stands clear of the turf)
+  trunk(p, S - 10, F + 14, F - 18, 7, 7);
+  canopy(p, S - 12, F - 17, 13, 8, 63);
   // a longhouse of split logs under a steep turf roof, seen from its long side
   const eave = F + 20,
     ground = F + S - 6;
@@ -697,20 +701,20 @@ function drakeHollow(p: Pix, F: number, S: number) {
 }
 
 function briarWard(p: Pix, F: number, S: number) {
-  // a spire of knotted thorn-wood rising from roots, with a cold eye of light near its top
+  // a tall spire of knotted thorn-wood rising from roots, twice a soldier's height and more,, with a cold eye of light near its top
   layer(p, (q) => {
     for (let i = 0; i < 5; i++) {
       const x0 = S / 2 - 7 + i * 3.5;
-      q.line(Math.round(x0), F + S - 4, Math.round(S / 2 + (i - 2) * 0.8), F - 20 + Math.abs(i - 2) * 3, B[2]);
-      q.line(Math.round(x0) + 1, F + S - 4, Math.round(S / 2 + (i - 2) * 0.8) + 1, F - 20 + Math.abs(i - 2) * 3, B[1]);
+      q.line(Math.round(x0), F + S - 4, Math.round(S / 2 + (i - 2) * 0.8), F - 30 + Math.abs(i - 2) * 4, B[2]);
+      q.line(Math.round(x0) + 1, F + S - 4, Math.round(S / 2 + (i - 2) * 0.8) + 1, F - 30 + Math.abs(i - 2) * 4, B[1]);
     }
     q.ellipse(S / 2, F + S - 5, 9, 3, B[2]);
     // great thorns jutting from the spire, angled up and out, so it reads as a thorn-tower
     // rather than a dark spike
     for (let k = 0; k < 7; k++) {
-      const y = F - 14 + k * 5,
+      const y = F - 24 + k * 6,
         side = k & 1 ? 1 : -1;
-      const half = 2 + (y - (F - 20)) * 0.12;
+      const half = 2 + (y - (F - 30)) * 0.1;
       const x0 = Math.round(S / 2 + side * half);
       const len = 3 + (k % 3);
       q.line(x0, y, x0 + side * len, y - Math.ceil(len / 2), B[2]);
@@ -720,14 +724,15 @@ function briarWard(p: Pix, F: number, S: number) {
   });
   layer(p, (q) => {
     // the hollow and its cold eye, with a little of its light on the wood round it
-    q.ellipse(S / 2, F - 12, 3, 3.5, INK);
-    q.rect(S / 2 - 1, F - 14, 3, 3, WISP[1]);
-    q.set(S / 2, F - 13, WISP[2]);
-    q.set(S / 2 - 3, F - 12, WISP[0]);
-    q.set(S / 2 + 3, F - 11, WISP[0]);
+    q.ellipse(S / 2, F - 20, 3, 3.5, INK);
+    q.rect(S / 2 - 1, F - 22, 3, 3, WISP[1]);
+    q.set(S / 2, F - 21, WISP[2]);
+    q.set(S / 2 - 3, F - 20, WISP[0]);
+    q.set(S / 2 + 3, F - 19, WISP[0]);
   }, false);
   bramble(p, 1, F + S - 14, S - 2, 10, 125);
-  ribbon(p, S / 2 + 4, F - 4, 5);
+  // the owner's ribbon hangs from a thorn, clear of the spire (against it, it read as a stray C)
+  ribbon(p, S / 2 + 8, F - 13, 6);
 }
 
 function stoneCircle(p: Pix, F: number, S: number) {
@@ -853,7 +858,7 @@ export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
   stables: hero(3, 18, paddock),
   arcane: hero(3, 14, moonwell, [{ x: 24, y: 32, kind: 'magic' }]),
   aviary: hero(3, 14, drakeHollow),
-  tower: hero(2, 26, briarWard, [{ x: 16, y: 14, kind: 'magic' }]),
+  tower: hero(2, 36, briarWard, [{ x: 16, y: 16, kind: 'magic' }]),
   workshop: hero(3, 8, rotGarden),
   chapel: hero(3, 30, stoneCircle, [{ x: 24, y: 48, kind: 'magic' }]),
   grove: hero(2, 28, grove, [{ x: 16, y: 44, kind: 'magic' }]),
