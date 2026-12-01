@@ -230,16 +230,18 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
   const cx = q.w / 2 + (view === 'side' ? 1 : 0),
     cy = q.h * 0.6,
     r = q.w * 0.36;
-  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [0.35, 2.8];
+  // profile: in front of the face; head-on: round the weapon side (the viewer's left), clear of the legs
+  const [a0, a1] = view === 'side' ? [-1.1, 1.0] : [2.0, 4.3];
   let k = 0;
-  for (let a = a0; a <= a1; a += 0.04) {
-    const x = Math.round(cx + Math.cos(a) * r),
-      y = Math.round(cy + Math.sin(a) * r * (view === 'side' ? 1 : 0.55));
-    if (q.has(x, y)) continue;
-    // brightest at the leading end, fading back along the arc; one team fleck mid-swing
-    const t = (a - a0) / (a1 - a0);
-    q.set(x, y, k++ === 9 ? R.team[2] : t > 0.6 ? R.steel[2] : R.steel[1]);
-  }
+  // two pixels thick (a 1px arc vanished in a crowd): a bone-white leading third fading back to steel
+  for (const rr of [r, r - 1])
+    for (let a = a0; a <= a1; a += 0.04) {
+      const x = Math.round(cx + Math.cos(a) * rr),
+        y = Math.round(cy + Math.sin(a) * rr);
+      if (q.has(x, y)) continue;
+      const t = (a - a0) / (a1 - a0);
+      q.set(x, y, rr === r && k++ === 9 ? R.team[2] : t > 0.66 ? R.bone[2] : t > 0.33 ? R.steel[2] : R.steel[1]);
+    }
   return q;
 }
 

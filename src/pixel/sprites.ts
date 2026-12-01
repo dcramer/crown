@@ -279,7 +279,8 @@ function unitShadow(w: number, team: number) {
   let tex = unitShadowTexs.get(team);
   if (!tex) {
     const p = new Pix(14, 6);
-    if (team !== NEUTRAL) p.ellipse(7, 3, 7, 3, (TEAM_RAMPS[team] ?? TEAM_RAMPS[0])[3]);
+    // (the rim a step brighter than the ramp's middle, so it still reads once the night grade darkens it)
+    if (team !== NEUTRAL) p.ellipse(7, 3, 7, 3, (TEAM_RAMPS[team] ?? TEAM_RAMPS[0])[4]);
     p.ellipse(7, 3, team !== NEUTRAL ? 6 : 7, team !== NEUTRAL ? 2.2 : 3, 0x0c2410);
     tex = makeTexture(p.toCanvas());
     unitShadowTexs.set(team, tex);

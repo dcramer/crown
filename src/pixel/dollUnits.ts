@@ -290,11 +290,12 @@ export const MARAUDER: FigureSpec = {
     up: P(5, 6, 'n........n', 'nn.hhhh.nn', '.nhhhhhhn.', '.hhhhhhhh.', '.hhhhhhhh.', 'oooooooooo', 'oooooooooo', '.oooooooo.'),
     side: P(3, 6, 'n.........', 'nn.hhh....', '.nhhhhhh..', '.hhhhhhko.', '..hhoooooo', '..oooonOn.', '..oooooono', '...oooooo.'),
   },
-  // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, fur kilt
+  // spiked black pauldrons over thick bare arms; a dark hide jerkin with a team sash, a team-dyed kilt
+  // (a fur kilt left the team colour a small patch on a near-black body)
   torso: {
-    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
-    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....ffffffff....'),
-    side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.ffffffff.'),
+    down: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....tttttttt....'),
+    up: P(8, 0, 'nhnhoooooooohnhn', 'hhhhfttttttfhhhh', 'oookattttttakooo', 'aaakattttttakaaa', 'oookattttttakooo', '....tttttttt....'),
+    side: P(5, 0, '.nhnhaaa..', 'nhhhtttaa.', 'hhhhtttaa.', '.aaatttta.', '.aaattttt.', '.tttttttt.'),
   },
   arm: P(2, 4, 'nhnh', 'hhhh', 'oooo', 'aaa.', 'ooo.'),
   weapon: axe,
@@ -418,9 +419,9 @@ export const SPEARHURLER: FigureSpec = {
     side: P(3, 6, '..ttt....', '.hhhhh...', 'hhhhhhh..', 'hhhhhko..', 'hhhooooo.', 'hhoonOn..', '.hoooonoo', '..oooooo.'),
   },
   torso: {
-    down: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
-    up: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...ffffff...'),
-    side: P(4, 0, 'ffff....', 'fffttth.', '.hhttth.', '.hhttth.', '.tttttt.', '.ffffff.'),
+    down: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...tttttt...'),
+    up: P(6, 0, 'fffoooooofff', 'fffttttttfff', 'oookttttkooo', 'aaakttttkaaa', 'oookttttkooo', '...tttttt...'),
+    side: P(4, 0, 'ffff....', 'fffttth.', '.hhttth.', '.hhttth.', '.tttttt.', '.tttttt.'),
   },
   arm: P(1, 4, 'fff', 'fff', 'ooo', 'aaa', 'oo.'),
   handX: -5,

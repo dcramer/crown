@@ -31,11 +31,20 @@ const BEAT = [-12, -5, 7, -4];
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
   const w = dark ? k.wing.map((c) => c) : k.wing;
-  const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 2 : -2)];
+  const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 3 : -3)];
   p.poly([root, tip, mid, back], dark ? w[0] : w[1]);
+  // a doubled leading edge, so a wing seen level is still 2px thick (at 1px it flickered to nothing)
   p.line(root[0], root[1], tip[0], tip[1], dark ? w[1] : w[3]);
+  p.line(root[0], root[1] + 1, tip[0], tip[1] + 1, dark ? w[0] : w[2]);
   p.line(root[0], root[1], mid[0], mid[1], w[0]);
   p.line(tip[0], tip[1], mid[0], mid[1], dark ? w[1] : w[2]);
+  // a team band across the inner wing: the side reads from above, not just from the rider's plume
+  if (!dark) {
+    const bx = Math.round(root[0] + (tip[0] - root[0]) * 0.35),
+      by = Math.round(root[1] + (tip[1] - root[1]) * 0.35);
+    p.line(bx, by, bx + Math.sign(back[0] - root[0]) * 2, by + 2, R.team[2]);
+    p.line(bx + 1, by, bx + 1 + Math.sign(back[0] - root[0]) * 2, by + 2, R.team[1]);
+  }
 }
 
 /** Profile, facing right. */
@@ -57,7 +66,7 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   p.rect(13, cy + 3, 1, 2, k.body[0]);
   p.rect(17, cy + 3, 1, 2, k.body[0]);
   // neck and head, lunging forward on the strike
-  const hx = 25 + lunge,
+  const hx = 27 + lunge,
     hy = cy - 5 + Math.round(lunge / 2);
   p.line(20, cy - 1, hx - 1, hy + 1, k.body[2]);
   p.line(20, cy, hx - 1, hy + 2, k.body[1]);
