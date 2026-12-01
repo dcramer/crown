@@ -7,6 +7,7 @@
 import type { BuildingKey, Faction } from '../core/defs';
 import { BUILDINGS } from '../core/defs';
 import { weather } from './weather';
+import { wildSite } from './hero/wild';
 import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
@@ -121,7 +122,8 @@ function piece(p: Piece, team: number): Pix {
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const r = paintRaw(f, k, stage, team, links);
-  if (k === 'oilpatch') return r;
+  // (the Thornwild's planted seed is fresh earth and a sapling: nothing on it to weather)
+  if (k === 'oilpatch' || (stage !== 'built' && f === 'wild')) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 
@@ -132,6 +134,8 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
   // farms are drawn per plot: `links` picks one of three variants
   const hero = k === 'farm' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  // a Thornwild building half grown is a young tree on its planted mound
+  if (hero && stage === 'frame' && f === 'wild' && k !== 'farm') return { pix: wildSite(size, hero.top, 1), top: hero.top };
   if (hero && stage !== 'site') {
     let pix = teamed(hero.draw(), team);
     if (stage === 'frame') {
@@ -139,8 +143,11 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
       pix = pix.clone();
       const cut = Math.floor(pix.h * 0.55);
       for (let y = 0; y < cut; y++) for (let x = 0; x < pix.w; x++) pix.px[y * pix.w + x] = 0;
-      const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
-      for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
+      // the Thornwild's buildings grow: no scaffold, just the lower half come up out of the ground
+      if (f !== 'wild') {
+        const scaf = crop(sheet('red-docks'), 48, 0, 16, 16);
+        for (let x = 0; x < size; x++) pix.blit(scaf, x * 16, cut - 8);
+      }
       pix = tint(pix, 0.85);
     }
     return { pix, top: hero.top };
@@ -148,6 +155,8 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   // hero-only buildings (no pack recipe) still need a staked-out plot at the site stage
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: hero?.top ?? 0, pieces: [] });
   const pix = new Pix(S, S + r.top);
+  // the Thornwild plant a seed rather than stake out a plot
+  if (stage === 'site' && f === 'wild') return { pix: wildSite(size, r.top), top: r.top };
   if (stage === 'site') {
     // staked-out plot: plank floor and a few crates
     for (let y = 0; y < size; y++)

@@ -4,6 +4,7 @@
  * outlines. Used where a single massed structure reads better than a compound.
  */
 import { Pix } from './Pix';
+import { WILD_HERO } from './hero/wild';
 
 export const INK = 0x171717;
 export const C = {
@@ -144,5 +145,5 @@ export interface Hero {
 }
 
 export function heroFor(f: Faction, k: BuildingKey): Hero | null {
-  return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
+  return (f === 'crown' ? CROWN_HERO[k] : f === 'wild' ? WILD_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
 }

@@ -7,7 +7,8 @@ import { wagonFrames } from './wagon';
 import { Pix } from './Pix';
 import { cell, fallen, flipX, regrade, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
-import { monsterFrame, TROLL_CELL, WARG_CELL } from './monsters';
+import { monsterFrame, woodFrame, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
+import { BRIARKIN, DRUID, GLOAM_MOTH, HART_RIDER, ROTBLOOM, TENDER, THORN_ARCHER, WARDEN, WATCHER_OWL } from './wildUnits';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -169,7 +170,7 @@ function sheepFrames(): MWFrames {
 
 // Scouts (also missing from the pack), drawn in its palette; team colour via the red→cyan swap.
 // grim: weathered canvas and dark timber, team colour only on trims and stripes; `h`/`H` stitched hide
-const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c };
+const SCOUT_KEY: Record<string, number> = { k: 0x171717, c: 0x8a8272, C: 0x6a6458, T: 0xa43434, b: 0x6a5642, B: 0x4a3c2e, w: 0xb8ae98, g: 0x5a5a5a, r: 0xbc4e4e, R: 0xa43434, h: 0x6e5440, H: 0x3a2a1e, n: 0xc4b89c, m: 0x7a6e5a, M: 0x4e4638, o: 0x2a1e10, y: 0xd8b448 };
 // A wood-and-canvas flier seen from the same oblique angle as every other unit: wings beating
 // over a boat-shaped hull with a glazed cockpit (the old top-down cross read as a "+").
 const ORNITHOPTER = [
@@ -198,6 +199,7 @@ function handFrames(rows: string[][], team: number, bob: boolean): MWFrames {
 const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER },
+  wild: { worker: TENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: HART_RIDER, warden: WARDEN },
 };
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
@@ -249,6 +251,23 @@ function monsterFrames(kind: 'troll' | 'warg', team: number): MWFrames {
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
 
+/** Mossback and Woken Oak frames in the shared layout. */
+function woodFrames(kind: 'mossback' | 'oak', team: number): MWFrames {
+  const sz = kind === 'mossback' ? STUMP_CELL : OAK_CELL;
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const view = D === 'left' || D === 'right' ? 'side' : D;
+    const flip = D === 'left';
+    const fx = (p: Pix) => neutralRags(teamed(flip ? flipX(p) : p, team), team);
+    const walk = [0, 1, 2, 3].map((i) => fx(woodFrame(kind, view, 'walk', i)));
+    const atk = [0, 1, 2, 2].map((i) => fx(woodFrame(kind, view, 'attack', i)));
+    const body = walk[0];
+    frames.push([body, ...walk, ...atk, tint(body, 0.62, 64), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.6)]);
+  }
+  return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
+}
+
 /** Unclaimed monsters wear undyed rags: the team placeholder (pack red) becomes dull brown cloth. */
 function neutralRags(p: Pix, team: number): Pix {
   if (team !== 2) return p;
@@ -284,6 +303,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const m = monsterFrames(k, team);
     return outlined(k === 'warg' ? small(m) : m, team);
   }
+  // Thornwild creatures (monsters.ts): the Mossback is their siege, the Woken Oak the Warden's call
+  if ((k === 'siege' && f === 'wild') || k === 'treant') return outlined(small(woodFrames(k === 'siege' ? 'mossback' : 'oak', team)), team);
+  if (f === 'wild' && k === 'air') return outlined(handFrames(GLOAM_MOTH, team, true), team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(small(siegeFrames(engine, team)), team);
   if (isShipKey(k)) {
@@ -293,7 +315,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   }
   const doll = DOLLS[f]?.[k];
   if (doll) return dollFrames(doll, team);
-  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : BALLOON, team, true);
+  if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? WATCHER_OWL : BALLOON, team, true);
   const d = mwDesc(f, k);
   if (!d) return null;
   const C = d.cell;
