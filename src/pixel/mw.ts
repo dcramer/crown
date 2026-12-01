@@ -101,6 +101,47 @@ export function rot90(src: Pix): Pix {
   return p;
 }
 
+/**
+ * A body on the ground: the standing sprite turned on its side, flattened by the camera's tilt and
+ * lowered onto the foot line (a plain 90° turn left it standing sideways in mid-air). `pool`
+ * spreads a dark stain under it for the last death frame.
+ */
+export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
+  const r = rot90(src);
+  let y0 = r.h,
+    y1 = -1,
+    x0 = r.w,
+    x1 = -1;
+  for (let y = 0; y < r.h; y++)
+    for (let x = 0; x < r.w; x++)
+      if (r.px[y * r.w + x]) {
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+  const out = new Pix(src.w, src.h);
+  if (y1 < 0) return out;
+  const hh = y1 - y0 + 1;
+  const nh = Math.max(3, Math.round(hh * 0.62));
+  // centre the body on the cell, as the standing figure was
+  const dx = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0;
+  if (pool) {
+    const cx = (src.w - 1) / 2,
+      rx = (x1 - x0 + 1) / 2 + 1;
+    for (let y = foot - 1; y <= foot + 1; y++)
+      for (let x = 0; x < src.w; x++) if (((x - cx) / rx) ** 2 + ((y - foot) / 1.6) ** 2 <= 1) out.set(x, y, 0x40201a);
+  }
+  for (let ny = 0; ny < nh; ny++) {
+    const sy = y0 + Math.min(hh - 1, Math.round((ny * (hh - 1)) / (nh - 1)));
+    for (let x = x0; x <= x1; x++) {
+      const v = r.px[sy * r.w + x];
+      if (v) out.set(x + dx, foot - nh + 1 + ny, v & 0xffffff);
+    }
+  }
+  return out;
+}
+
 /** Swap the red team colours for cyan ones. */
 export function toCyan(src: Pix): Pix {
   const p = src.clone();

@@ -191,9 +191,10 @@ function lift(rows: string[], left: boolean): string[] {
 
 /**
  * Legs for a walk cycle: frame 0 stand, 1 left foot lifted, 2 stand, 3 right foot lifted.
- * The last row is the foot line. `squat` drops the thigh row for short, stocky units.
+ * The last row is the foot line. `short` drops that many rows from the thigh down (1 for
+ * infantry, 2 for short, stocky units), keeping the hips, the stride and the feet.
  */
-export function legs(view: View, frame: number, build: Build = 'normal', squat = false): Part {
+export function legs(view: View, frame: number, build: Build = 'normal', short = 0): Part {
   const f = frame % 4;
   let rows: string[];
   if (view === 'side') {
@@ -203,6 +204,6 @@ export function legs(view: View, frame: number, build: Build = 'normal', squat =
     const stand = LEGS_FRONT[build];
     rows = f === 1 ? lift(stand, true) : f === 3 ? lift(stand, false) : stand;
   }
-  if (squat) rows = rows.filter((_, j) => j !== 1);
+  if (short) rows = rows.filter((_, j) => j < 1 || j > short);
   return part(Math.floor(rows[0].length / 2) - (view === 'side' ? 1 : 0), 0, ...rows);
 }

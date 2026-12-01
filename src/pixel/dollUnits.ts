@@ -51,9 +51,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   const cx = size / 2;
   const foot = size - 2;
-  const leg = legs(view, act === 'walk' ? frame : 0, s.build, s.squat);
+  // infantry stand a row shorter in the legs and the body than the full doll (riders keep it)
+  const leg = legs(view, act === 'walk' ? frame : 0, s.build, mounted ? (s.squat ? 1 : 0) : s.squat ? 2 : 1);
   const legY = foot - (leg.rows.length - 1);
-  const torso = s.torso[view];
+  const torso = mounted ? s.torso[view] : shorter(s.torso[view], 3, 6);
+  const arm = mounted ? s.arm : shorter(s.arm, 2, 5);
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
@@ -66,7 +68,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const weapon = s.weapon?.[swing < 0 ? 0 : swing];
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
-  const handY = torsoY + s.arm.ay;
+  const handY = torsoY + arm.ay;
   const handF = { x: cx + hx, y: handY };
   const handB = { x: cx - 1 - hx, y: handY };
   const handS = { x: cx + 3, y: handY };
@@ -80,7 +82,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'side' && s.shield) d.put(s.shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(s.robe, cx, foot, m, 1);
+  } else if (s.robe) d.put(shorter(s.robe, 1, 5), cx, foot, m, 1);
   else d.put(leg, cx, legY, m, 1);
   d.put(torso, cx, torsoY, m, 2);
   const fore = s.mount?.fore?.[view];
@@ -88,7 +90,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the weapon shares its arm's group: a 1px haft or blade crossing the arm would otherwise ink
   // over the whole limb at this size
   if (view === 'down') {
-    d.put(s.arm, handF.x, handF.y, m, 3);
+    d.put(arm, handF.x, handF.y, m, 3);
     if (weapon) d.put(weapon, handF.x, handF.y, m, 3);
     if (s.shield) d.put(s.shield.front, cx - hx, torsoY + 1, m, 4);
   } else if (view === 'up') {
@@ -99,13 +101,31 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // front view, so it is mirrored here to face forward
   const front = swing >= 0;
   if (view === 'side') {
-    d.put(reach(s.arm), handS.x, handS.y, m, front ? 6 : 4.4);
+    d.put(reach(arm), handS.x, handS.y, m, front ? 6 : 4.4);
     if (weapon) d.put(weapon, handS.x, handS.y, m, front ? 6 : 4.4, !front);
   }
   d.put(s.head[view], cx, neck, m, 5);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
   return d.render({ volume: true });
+}
+
+/**
+ * A part with row `drop` removed, if it has at least `min` rows (the anchor row moves up with it
+ * when it sat below the cut). Used to take a row out of infantry bodies, arms and robes.
+ */
+const shortCache = new WeakMap<Part, Map<string, Part>>();
+function shorter(p: Part, drop: number, min: number): Part {
+  if (p.rows.length < min) return p;
+  let m = shortCache.get(p);
+  if (!m) shortCache.set(p, (m = new Map()));
+  const k = `${drop}`;
+  let r = m.get(k);
+  if (!r) {
+    r = part(p.ax, p.ay > drop ? p.ay - 1 : p.ay, ...p.rows.filter((_, j) => j !== drop));
+    m.set(k, r);
+  }
+  return r;
 }
 
 /** The weapon arm in profile: the hanging arm bent forward at the elbow, still anchored at the hand. */
