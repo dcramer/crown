@@ -23,7 +23,9 @@ const G1 = 0xd8d8d8;
 const G2 = 0xb1b1b1;
 const G3 = 0x818181;
 const G4 = 0x515151;
-const TH = [0x6e5228, 0x9a7838, 0xc49c4c, 0xe0c070]; // thatch, dark → light
+// thatch, dark → light: grey old straw under weathering's saturation band, darker than the walls
+// (in warm straw roof and plaster weathered to the same tan)
+const TH = [0x38342a, 0x524c3c, 0x6e6854, 0x8e8670];
 const PLASTER = 0xe8dcc0;
 const PLASTER_DK = 0xc4b494;
 const WIN = 0x3a3a52;
@@ -208,7 +210,8 @@ function stones(p: Pix, F: number, well: boolean) {
   ];
   // ley veins in the turf: faint broken threads from the altar to each stone (a full ring of dots
   // read as a selection circle)
-  for (const [x, base] of ring)
+  // (round the well's crystal they crossed it as stray lines: veins only for the bare stones)
+  for (const [x, base] of well ? [] : ring)
     for (let k = 2; k < 9; k++) {
       const t = k / 10;
       const vx = Math.round(16 + (x - 16) * t),
