@@ -343,14 +343,13 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     for (const half of [0, 1]) for (const p of spec.run) map.run.push(half ? { tx: M - Math.round(p[0]), tz: M - Math.round(p[1]) } : { tx: Math.round(p[0]), tz: Math.round(p[1]) });
   }
   const stampRoad = (x: number, z: number) => {
-    for (const [qx, qz] of [
-      [x, z],
-      [N - x, N - z],
-    ])
-      for (let dz = 0; dz <= 1; dz++)
-        for (let dx = 0; dx <= 1; dx++) {
-          const tx = Math.floor(qx - 0.5) + dx,
-            tz = Math.floor(qz - 0.5) + dz;
+    // a two-tile road, each tile with its exact mirror
+    for (let dz = 0; dz <= 1; dz++)
+      for (let dx = 0; dx <= 1; dx++)
+        for (const [tx, tz] of [
+          [Math.floor(x - 0.5) + dx, Math.floor(z - 0.5) + dz],
+          [M - Math.floor(x - 0.5) - dx, M - Math.floor(z - 0.5) - dz],
+        ]) {
           if (!inB(tx, tz)) continue;
           const i = at(tx, tz);
           const g = ground[i];
@@ -385,14 +384,16 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         const x = Math.floor(cx + u[0] * a + v[0] * b),
           z = Math.floor(cz + u[1] * a + v[1] * b);
         if (!inB(x, z)) continue;
-        const i = at(x, z);
-        if (ground[i] === Ground.Water || ground[i] === Ground.Shallow) {
-          ground[i] = kind;
-          out?.push(i);
-        } else if (Math.abs(a) < 9 && Math.abs(b) < 1.3 && (ground[i] === Ground.Marsh || ground[i] === Ground.Grass)) {
-          ground[i] = Ground.Dirt;
-          road[i] = 1;
-        }
+        // each tile with its exact mirror: rounding each half's crossing on its own left a diagonal bridge a tile
+        // narrower on one side than its twin (and at high water on the March, every army crosses a bridge)
+        for (const i of [at(x, z), at(M - x, M - z)])
+          if (ground[i] === Ground.Water || ground[i] === Ground.Shallow) {
+            ground[i] = kind;
+            out?.push(i);
+          } else if (Math.abs(a) < 9 && Math.abs(b) < 1.3 && (ground[i] === Ground.Marsh || ground[i] === Ground.Grass)) {
+            ground[i] = Ground.Dirt;
+            road[i] = 1;
+          }
       }
   };
   spec.river?.bridges.forEach((t, k) => spanAt(bridges[k].c, u, halfW(t) + 2.2, Ground.Bridge, 2.6));
