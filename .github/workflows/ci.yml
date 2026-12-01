@@ -90,30 +90,3 @@ jobs:
           # xvfb-run: headless Firefox has no WebGL on a GPU-less runner without a display (Mesa's
           # llvmpipe needs one); Chromium uses SwiftShader and WebKit its own, so they don't care.
           xvfb-run -a node tools/determinism.mjs --minutes 6 --engines chromium,firefox,webkit --url http://localhost:4173
-
-  # The balance gate (docs/BALANCE.md, "How to measure"): six pairings on every one-against-one map in the
-  # Node sim, plus the static map check. Fails on a pairing past the 62/38 line with 95% confidence, a new
-  # map-fairness FAIL, or an idle regression against tools/balance-baseline.json. The game cache rides along
-  # between runs, so a push that leaves a pairing's games bit-identical replays two of them, not eight.
-  balance-gate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - name: Restore the balance cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/crown-balance
-          key: crown-balance-${{ github.sha }}
-          restore-keys: crown-balance-
-
-      - name: Balance gate
-        run: CROWN_SIM_SLOTS=$(nproc) node tools/matrix.mjs --gate --no-html

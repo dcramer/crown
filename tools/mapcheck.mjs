@@ -18,6 +18,7 @@
  * A difference counts when it is over `--tol` of the metric's mean AND over its floor (6 tiles for distances, one step (2 tiles) for gap widths,
  * 5000 gold, one site for counts, 10 tiles for areas). Exits 1 on any FAIL, so CI and map sessions can gate on it.
  */
+import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
 import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
 import { CORE, judge } from './fastsim/fairness.mjs';

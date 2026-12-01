@@ -23,11 +23,13 @@
  * plays N seats free for all, the peoples rotating round the seats (one cell per map: each people's share of
  * wins against 1/N). Default: every one-against-one map. `all` adds 2v2 and ffa4 on every map that holds four.
  *
- * Gate (`--gate`): six pairings that cover every people twice, on every one-against-one map, 8 games of up to
- * 45 minutes each, plus the map check. It fails on a pairing past the line with 95% confidence, a map-fairness
+ * Gate (`--gate`): on every one-against-one map, three pairings that cover the six peoples once (a different split
+ * on each map, so five maps cover all fifteen), 8 games of up to 30 minutes each, plus the map check. Short games
+ * keep it cheap on CI: a lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. It fails on a pairing past the line with 95% confidence, a map-fairness
  * FAIL not accepted in tools/balance-baseline.json, or an idle regression against the baseline's idle report.
  * `--update-baseline` writes the baseline from this run (accepting today's map flags and idle numbers).
  */
+import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
 import { availableParallelism } from 'node:os';
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -49,13 +51,21 @@ const say = (s) => process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
 const FACTIONS = sim.ALL_FACTIONS;
-const GATE_PAIRS = ['crown-horn', 'wild-rime', 'well-coin', 'crown-wild', 'horn-well', 'rime-coin'];
+/**
+ * The gate's pairings on the k-th map: the k-th of the five ways to split the six peoples into three pairs
+ * (a round-robin's rounds), so every map sees every people once and successive maps see different pairings.
+ */
+const matching = (k, fs) => {
+  const r = k % 5;
+  const at = (i) => fs[((i % 5) + 5) % 5];
+  return [[at(r), fs[5]], [at(r + 1), at(r - 1)], [at(r + 2), at(r - 2)]];
+};
 
 // ------------------------------------------------------------------ settings
 const fixed = flag('--games', gate ? '8' : null);
 const S = {
   seed0: Number(flag('--seed0', 100)),
-  max: Number(flag('--max', gate ? 45 : 60)),
+  max: Number(flag('--max', gate ? 30 : 60)),
   line: Number(flag('--line', 0.62)),
   batch: Number(flag('--batch', 8)),
   minGames: Number(fixed ?? flag('--min-games', 16)),
@@ -64,7 +74,7 @@ const S = {
 };
 if (fixed) S.batch = Number(fixed);
 const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
-const pairs = (flag('--pairs', null)?.split(',') ?? (gate ? GATE_PAIRS : null))?.map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
+const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
 const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
 const useCache = !has('--no-cache');
 
@@ -100,7 +110,8 @@ function specOf(cell, i) {
   return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
 }
 
-const cells = SETUPS.flatMap((setup) => (setup.kind === 'ffa' ? [{ id: setup.id, setup, games: [] }] : pairs.map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] }))));
+const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k, FACTIONS) : pairs);
+const cells = SETUPS.flatMap((setup, k) => (setup.kind === 'ffa' ? [{ id: setup.id, setup, games: [] }] : pairsFor(setup, k).map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] }))));
 
 const commit = (() => {
   try {
@@ -115,7 +126,7 @@ let played = 0,
   cached = 0,
   carried = 0;
 const t0 = Date.now();
-say(`matrix: ${cells.length} cells (${pairs.length} pairings × ${SETUPS.filter((s) => s.kind === 'pair').length} map setups${SETUPS.some((s) => s.kind === 'ffa') ? ` + ${SETUPS.filter((s) => s.kind === 'ffa').length} free-for-all` : ''}) · ${fixed ? `${fixed} games each` : `${S.minGames}–${S.maxGames} games, sequential stop`} · max ${S.max} min · seeds from ${S.seed0} · build ${pool.hash} (${commit}) · ${jobs} workers`);
+say(`matrix: ${cells.length} cells (${gate ? '3 pairings, a different matching per map' : `${pairs.length} pairings`} × ${SETUPS.filter((s) => s.kind === 'pair').length} map setups${SETUPS.some((s) => s.kind === 'ffa') ? ` + ${SETUPS.filter((s) => s.kind === 'ffa').length} free-for-all` : ''}) · ${fixed ? `${fixed} games each` : `${S.minGames}–${S.maxGames} games, sequential stop`} · max ${S.max} min · seeds from ${S.seed0} · build ${pool.hash} (${commit}) · ${jobs} workers on Node ${process.version}`);
 
 const same = (x, y) => x.hash === y.hash && x.frames === y.frames && x.winner === y.winner;
 /** Play game i of a cell, or take it from the cache. */

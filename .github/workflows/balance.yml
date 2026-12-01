@@ -1,0 +1,49 @@
+name: Balance gate
+
+# docs/BALANCE.md, "How to measure": three pairings per one-against-one map in the Node sim, plus the static
+# map check. Fails on a pairing past the 62/38 line with 95% confidence, a new map-fairness FAIL, or an idle
+# regression against tools/balance-baseline.json. Runs only when the sim's sources change (not art, UI, audio or
+# docs), and only the newest push's run matters, so a newer one cancels an older one.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '!src/pixel/**'
+      - '!src/render/**'
+      - '!src/audio/**'
+      - '!src/ui/**'
+      - '!src/fx/**'
+      - 'tools/matrix.mjs'
+      - 'tools/fastsim/**'
+      - 'tools/balance-baseline.json'
+  workflow_dispatch:
+
+concurrency:
+  group: balance-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # the game cache rides along between runs: a pairing a push didn't touch replays two games, not eight
+      - name: Restore the balance cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/crown-balance
+          key: crown-balance-${{ github.sha }}
+          restore-keys: crown-balance-
+
+      - name: Balance gate
+        run: CROWN_SIM_SLOTS=$(nproc) node tools/matrix.mjs --gate --no-html

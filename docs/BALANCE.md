@@ -31,12 +31,12 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - `--check N` replays N games in Chromium as well and fails unless every end-state hash matches.
 - `--engine browser` (or `--url`, `--dist`) plays in Chromium pages, as before.
 
-**The CI gate:** `node tools/matrix.mjs --gate` runs six pairings that cover every people twice, on every one-against-one map, 8 games of up to 45 minutes. It fails on any of:
+**The CI gate:** `node tools/matrix.mjs --gate` plays three pairings on every one-against-one map, 8 games of up to 30 minutes each. A lopsided pairing ends early, and an even one runs to the limit, which doesn't count against it. The three pairings cover all six peoples once, and each map gets a different split, so five maps cover all 15 pairings. It fails on any of:
 - a pairing past the line with 95% confidence;
 - a map-check FAIL that `tools/balance-baseline.json` doesn't accept;
 - an idle regression against that baseline (idle workers or soldiers, idle producers, banked gold, the first soldier).
 
-After an intended change, `--gate --update-baseline` rewrites the baseline.
+After an intended change, `--gate --update-baseline` rewrites the baseline. CI runs the gate (`.github/workflows/balance.yml`) only when sim code changes, not art, UI, audio or docs, and a newer push cancels an older run. The game cache carries over between runs, so a push that leaves a pairing's games bit-identical replays two of its games, not eight.
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.

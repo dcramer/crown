@@ -1,7 +1,7 @@
 /**
  * The Node sim bundle: src/simCore.ts and everything it imports, built once per source state into
- * node_modules/.cache/crown-fastsim/<hash>/sim.mjs. The hash covers src/, this folder and the
- * lockfile, so it doubles as the build hash the matrix caches results under (tools/matrix.mjs).
+ * node_modules/.cache/crown-fastsim/<hash>/sim.mjs. The hash covers src/, the files here that build and run
+ * the bundle, and the lockfile, so it doubles as the build hash the matrix caches results under (tools/matrix.mjs).
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
@@ -21,10 +21,13 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** A short hash of every source the sim is built from (src/, tools/fastsim/, the lockfile). */
+const RUNTIME = ['entry.ts', 'three-headless.ts', 'shims.mjs', 'png.mjs', 'worker.mjs', 'build.mjs'];
+
+/** A short hash of every source the sim is built from and run by (src/, the bundle's own files, the lockfile). */
 export function buildHash(dir = root) {
   const h = createHash('sha1');
-  const files = [...walk(join(dir, 'src')), ...walk(join(dir, 'tools/fastsim')), join(dir, 'package-lock.json')].filter(existsSync);
+  // what the bundle is built from and what runs it; the tools around it (pool, cache, report) don't count
+  const files = [...walk(join(dir, 'src')), ...RUNTIME.map((f) => join(dir, 'tools/fastsim', f)), join(dir, 'package-lock.json')].filter(existsSync);
   for (const f of files) {
     h.update(relative(dir, f));
     h.update(readFileSync(f));

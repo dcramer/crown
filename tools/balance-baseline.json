@@ -1,0 +1,144 @@
+{
+ "note": "Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.",
+ "commit": "6c410da",
+ "mapFlags": {
+  "vale:2": [
+   "ley1",
+   "groveSites"
+  ],
+  "winter:2": [
+   "ley1",
+   "chokeOut"
+  ],
+  "march:2": [],
+  "waste:2": []
+ },
+ "idle": {
+  "crown": {
+   "workers": 4.79,
+   "soldiers": 6.33,
+   "idleLong": 0.15,
+   "goldLate": 1395,
+   "capped": 0.02,
+   "firstSoldier": 4.07,
+   "producers": 1.37,
+   "army": [
+    4.22,
+    16.47,
+    28.38,
+    39.48
+   ],
+   "crew": [
+    14.22,
+    17.72,
+    19.47,
+    20.87
+   ]
+  },
+  "coin": {
+   "workers": 5.43,
+   "soldiers": 4.47,
+   "idleLong": 0.19,
+   "goldLate": 1016.09,
+   "capped": 0.03,
+   "firstSoldier": 5.3,
+   "producers": 0.95,
+   "army": [
+    2.03,
+    9.66,
+    17.84,
+    27.39
+   ],
+   "crew": [
+    13.41,
+    17.19,
+    17.44,
+    17.97
+   ]
+  },
+  "horn": {
+   "workers": 4.8,
+   "soldiers": 6.32,
+   "idleLong": 0.16,
+   "goldLate": 1400.5,
+   "capped": 0.03,
+   "firstSoldier": 4.13,
+   "producers": 1.8,
+   "army": [
+    5.13,
+    15.75,
+    26.16,
+    37.97
+   ],
+   "crew": [
+    14.19,
+    17.97,
+    18.84,
+    20.07
+   ]
+  },
+  "rime": {
+   "workers": 4.9,
+   "soldiers": 7.19,
+   "idleLong": 0.12,
+   "goldLate": 1141.94,
+   "capped": 0.03,
+   "firstSoldier": 3.45,
+   "producers": 0.98,
+   "army": [
+    5.22,
+    19.41,
+    38.41,
+    56.91
+   ],
+   "crew": [
+    12.53,
+    16.03,
+    17.03,
+    18.47
+   ]
+  },
+  "wild": {
+   "workers": 4.82,
+   "soldiers": 5.44,
+   "idleLong": 0.15,
+   "goldLate": 870.25,
+   "capped": 0.02,
+   "firstSoldier": 5.07,
+   "producers": 0.99,
+   "army": [
+    2.88,
+    16.47,
+    29.06,
+    36.52
+   ],
+   "crew": [
+    12.66,
+    18,
+    19.06,
+    19.68
+   ]
+  },
+  "well": {
+   "workers": 5.54,
+   "soldiers": 4.22,
+   "idleLong": 0.16,
+   "goldLate": 13652.19,
+   "capped": 0.08,
+   "firstSoldier": 2.8,
+   "producers": 3.61,
+   "army": [
+    4.56,
+    12.88,
+    18.34,
+    29.87
+   ],
+   "crew": [
+    13.97,
+    18.81,
+    20.53,
+    19.74
+   ]
+  }
+ }
+}
