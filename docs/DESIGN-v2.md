@@ -31,7 +31,7 @@ The first three split the clock (day, night, twilight); the three new peoples ea
 
 The user, after the ultimates: "we can do the parody for more than just these ultimate units". So affectionate parody of classic RTS games is a deliberate layer across the whole game.
 
-**The hard rule** (the user: lore from *He Who Fights with Monsters*, systems parodied): parody the *mechanic and the feel*, never the text. No names, quotes, art or music from those games. Everything a player sees stays in Crown's voice (`docs/lore/STYLE.md`); the joke is in the design. Which game is being parodied is for us to know, never for the UI to say.
+**The rule** (the user, replacing "systems only": Crown is openly an RTS parody, the way slag is a platformer parody, inside the same grim world): parody openly, in mechanics *and* text, by trope and spoof: never another game's names, quotes, characters, art, music or maps. Never explain the joke; fair first. The only game named in the game is Warcraft II, once, in the About credits. Rules and the full sheet: [docs/PARODY.md](PARODY.md). The premise that makes it belong is [lore/WORLD.md §0](lore/WORLD.md#0-the-premise-the-vale-is-a-board). Which game is being parodied is for us to know, never for the UI to say.
 
 Each people's own homages are in its file under [docs/factions/](factions/README.md).
 
@@ -57,7 +57,7 @@ Each people's own homages are in its file under [docs/factions/](factions/README
 ### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
 
 - **Acknowledgements when clicked too often**, in each people's own voice (STYLE.md), never quoting another game. A Serf: "My lord has a great many fingers." A Drudge: "Still here. Still a drudge." A Pale Hand: "…" (then, on the tenth click, "We are patient. You are not.").
-- **Codex field notes**, written entirely in-world: what a Vale soldier, priest or tallyman would set down about the thing, drawn from `docs/lore/`. On the Colossus: "Saint Oswy's bones are in the bell-chamber. The engineers say he hums when it walks." Codex entries never nod to other games: the parody lives in the mechanics, not the words.
+- **Codex field notes**, written entirely in-world: what a Vale soldier, priest or tallyman would set down about the thing, drawn from `docs/lore/`. On the Colossus: "Saint Oswy's bones are in the bell-chamber. The engineers say he hums when it walks." Codex entries may mock the genre's tropes (the Rules of the Vale) in the people's own voice; they never name another game.
 - **Tooltips that underplay**, as the house style already does. On the Great Tusker: "Mind the fire. It does."
 
 

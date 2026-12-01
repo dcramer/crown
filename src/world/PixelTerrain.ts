@@ -271,6 +271,7 @@ export class PixelTerrain {
           this.depth[i] = Math.max(0.5, s / c);
         }
     }
+    this.wearRamps();
     this.buildSoft();
     this.buildNear();
     this.placeDecor();
@@ -590,10 +591,13 @@ export class PixelTerrain {
           const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py) + jit * 0.2;
           const h0 = H(x, y);
           const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
-          if (h0 >= 0.5 && h0 < 0.57) {
+          // (a little wider and brighter: since high ground hides from below, this lip is the line
+          // players read as 'that's up there')
+          // (not across a ramp, which has no edge: worn ground there is the way up)
+          if (h0 >= 0.5 && h0 < 0.59 && this.wear[tz * N + tx] < 0.5) {
             // the lit rim along the top of every edge, with grass hanging over it in clumps
             this.lift = 0;
-            this.putRaw(x, y, HIGH.cliffLip[h0 < 0.53 ? 1 : 0]);
+            this.putRaw(x, y, HIGH.cliffLip[h0 < 0.535 ? 1 : 0]);
             continue;
           }
           // a face is wherever high ground stands just above: from the smooth contour alone, so a
@@ -781,6 +785,13 @@ export class PixelTerrain {
         if (dirt > 0.5) {
           // warm trodden earth: mid brown, specks of light grit and dark pebbles; a road keeps a darker rim
           let c = DIRT[2];
+          // on a ramp, worn terraces step up the slope: a dark riser under a lit tread, five to a ramp
+          if (this.lift > 0.06 && this.lift < 0.94) {
+            const q = this.lift * 5 + jit * 0.3,
+              fr = q - Math.floor(q);
+            if (fr < 0.1) c = DIRT[0];
+            else if (fr < 0.2) c = DIRT[3];
+          }
           if (!worn && dirt < 0.53) c = DIRT[0];
           else if (!worn && dirt < 0.58) c = DIRT[1];
           else if (hb < 0.07) c = DIRT[1];
@@ -1055,6 +1066,37 @@ export class PixelTerrain {
           }
         }
       }
+  }
+
+  /**
+   * Ramps, the way up onto high ground, are worn bare by traffic: high-ground tiles that meet the low
+   * ground with no cliff between, and the tiles a couple either side of them (mapgen's ramps).
+   */
+  private wearRamps() {
+    const m = this.map;
+    const edge: number[] = [];
+    for (let tz = 1; tz < N - 1; tz++)
+      for (let tx = 1; tx < N - 1; tx++) {
+        const i = tz * N + tx;
+        if (!m.level[i] || m.ground[i] === Ground.Cliff) continue;
+        for (const d of [1, -1, N, -N])
+          if (!m.level[i + d] && m.ground[i + d] !== Ground.Cliff && m.ground[i + d] !== Ground.Water) {
+            edge.push(tx, tz);
+            break;
+          }
+      }
+    for (let k = 0; k < edge.length; k += 2)
+      for (let dz = -2; dz <= 2; dz++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const x = edge[k] + dx,
+            z = edge[k + 1] + dz;
+          if (!m.inBounds(x, z)) continue;
+          const i = z * N + x,
+            g = m.ground[i];
+          if (g === Ground.Cliff || g === Ground.Water || g === Ground.Rock || m.trees[i]) continue;
+          const d = Math.max(Math.abs(dx), Math.abs(dz));
+          this.wear[i] = Math.max(this.wear[i], d <= 1 ? 0.95 : 0.45);
+        }
   }
 
   /**

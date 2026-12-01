@@ -1702,6 +1702,15 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   scrollbar-width: auto;
   scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
 }
+.lobby .watchers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0;
+  font-size: 0.9em;
+  text-align: left;
+}
 .lobby .map-line {
   margin: 4px 0 10px;
   font-size: 0.9em;
