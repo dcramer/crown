@@ -34,7 +34,6 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
 
 /** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
 export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
-const STORM: [number, number, number] = [2.2, 2.6, 6];
 const from = new THREE.Vector3(),
   to = new THREE.Vector3();
 
@@ -56,7 +55,7 @@ export function stormStrike(b: Building, t: Entity): boolean {
     struck.push(cur);
     cur.damage(Math.max(1, Math.round(rollDamage(w.basic, w.piercing, g.armorOf(cur)) * share)), b);
     cur.aimPoint(to);
-    if (g.isVisible(cur)) g.fx.magicBurst(to, STORM, 8);
+    if (g.isVisible(cur)) g.fx.chainBolt(from, to);
     from.copy(to);
     share *= TOTEM.falloff;
     let next: Entity | null = null,

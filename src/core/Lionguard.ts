@@ -2,6 +2,7 @@
  * The Lionguard's own rules (docs/factions/lionguard.md): the day is theirs, they carry the Sun's light
  * into the dark, and they build better than anyone. Type-only entity imports: Entity.ts calls in here.
  */
+import * as THREE from 'three';
 import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
@@ -32,6 +33,7 @@ export function lanternLit(u: Unit) {
 
 /** A Wardstone's dome: its reach in tiles from the stone's edge, the share of a ranged blow it turns, and its aether a second. */
 export const WARD = { r: 2.5, cut: 0.4, drain: 0.15 };
+const flare = new THREE.Vector3();
 
 /**
  * Under an allied Wardstone's dome, blows struck from range (arrows, shot, bolts, breath, spells, towers) land
@@ -46,7 +48,9 @@ export function wardstoned(e: Entity, amount: number, from: Entity | null) {
     if (s.kind !== 'building' || s.dead) continue;
     const b = s as Building;
     if (b.key !== 'wardstone' || !b.built || !g.allied(b.team, e.team) || g.players[b.team as Team].oil <= 0) continue;
-    if (b.distTo(e.pos.x, e.pos.z) <= WARD.r * TILE) return amount * (1 - WARD.cut);
+    if (b.distTo(e.pos.x, e.pos.z) > WARD.r * TILE) continue;
+    if (g.isVisible(e)) g.fx.wardFlare(b, e.aimPoint(flare));
+    return amount * (1 - WARD.cut);
   }
   return amount;
 }

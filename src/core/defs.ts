@@ -362,15 +362,15 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
-    melee: { hp: 75, speed: 1.3 },
-    cavalry: { hp: 110, speed: 1.95 },
+    melee: { hp: 70, speed: 1.3 },
+    cavalry: { hp: 100, speed: 1.95 },
     siege: { range: 9, speed: 0.65 },
   },
   // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
   horn: {
-    melee: { armor: 1, time: 16 * T },
+    melee: { armor: 1, time: 18 * T },
     ranged: { hp: 45, range: 3 },
-    cavalry: { hp: 100, armor: 3 },
+    cavalry: { armor: 3 },
     siege: { range: 7, splash: 1.6 },
   },
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
