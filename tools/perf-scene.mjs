@@ -7,7 +7,7 @@
  * render call) plus the GPU's time for the render where the driver exposes a timer.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
- *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--uncapped] [--json] [--min-fps n]
+ *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--json] [--min-fps n]
  *
  * Give two urls (a production build of each side: `npm run build && npx vite preview --port …`) for an A/B:
  * runs alternate between them, so whatever else loads the machine falls on both. `--uncapped` lifts vsync and
@@ -27,6 +27,7 @@ const map = flag('--map', 'vale');
 const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
 const scale = Number(flag('--scale', 0));
 const uncapped = args.includes('--uncapped');
+const night = args.includes('--night');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
@@ -40,9 +41,14 @@ async function measure(base) {
   await page.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 50 });
   await page.waitForFunction(() => window.game.terrain.queue.length === 0, null, { timeout: 120000, polling: 100 });
   const r = await page.evaluate(
-    async ([n, scale, secs]) => {
+    async ([n, scale, secs, night]) => {
       const g = window.game;
       if (scale) g.rig.setZoom(scale);
+      // the middle of the night: the light map, torchlit rims and the night grade all at work
+      if (night) {
+        g.time = 360 + 45 + 60;
+        g.weather.tick(0);
+      }
       // the fight: every side's soldiers in a ring round the middle, each band marching on the far side of it
       const sides = g.players.length;
       const C = 256;
@@ -163,7 +169,7 @@ async function measure(base) {
         draws: g.renderer.renderer.info.render.calls,
       };
     },
-    [units, scale, secs],
+    [units, scale, secs, night],
   );
   await page.close();
   return r;
@@ -183,7 +189,7 @@ for (let i = 0; i < runs; i++)
         .map(([k, v]) => `${k} ${v.toFixed(2)}`)
         .join(', ');
       console.log(
-        `${u} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
+        `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
           `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ~${r.onScreen} on screen, ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
       );
     }
