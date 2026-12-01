@@ -14,6 +14,7 @@ import { twilight } from '../core/Wild';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
+import { rowanTick } from '../core/Rowan';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -133,6 +134,8 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
+  /** Under Old Rowan's walking glade until this time: as hidden as under the trees (Rowan.ts). */
+  gladeUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -204,7 +207,7 @@ export class Unit extends Entity {
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
-    return this.woods && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
+    return this.woods && (this.gladeUntil > this.game.time || this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z)));
   }
   /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Tuskborn in the dark. */
   get concealed() {
@@ -441,6 +444,8 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
 
   override damage(amount: number, from: Entity | null) {
+    // Old Rowan is a walking wood: fire takes him twice as fast
+    if (this.key === 'rowan' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
     if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
@@ -469,6 +474,8 @@ export class Unit extends Entity {
     this.anim.attack = -1;
     this.anim.work = -1;
     if (this.inside instanceof Building) this.inside.inside = Math.max(0, this.inside.inside - 1);
+    // a fallen Colossus's gallery climbs down out of the rubble; a sunk ship's passengers drown
+    if (this.domain === 'land') this.dropPassengers();
     for (const p of this.passengers) {
       p.inside = null;
       p.hp = 0;
@@ -532,6 +539,7 @@ export class Unit extends Entity {
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
     else if (this.key === 'friar') hymnTick(this);
+    else if (this.key === 'rowan') rowanTick(this, dt);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -1264,7 +1272,8 @@ export class Unit extends Entity {
   private updateBoard(dt: number) {
     const o = this.order as Extract<Order, { type: 'board' }>;
     const t = o.transport;
-    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0)) return this.idle();
+    // the Colossus's gallery takes Lionguard longbowmen only
+    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
     const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);
@@ -1284,7 +1293,7 @@ export class Unit extends Entity {
         ttz = toTile(t.pos.z);
       this.goTo(t.pos.x, t.pos.z, (x, z) => m.landFree(x, z) && Math.abs(x - ttx) <= 2 && Math.abs(z - ttz) <= 2);
       // bring an idle transport to the nearest shore by us
-      if (t.order.type === 'idle' && !t.moving) {
+      if (t.domain === 'sea' && t.order.type === 'idle' && !t.moving) {
       const ux = toTile(this.pos.x),
           uz = toTile(this.pos.z);
         t.goTo(this.pos.x, this.pos.z, (x, z) => {
@@ -1296,12 +1305,32 @@ export class Unit extends Entity {
     }
   }
 
+  /** Everyone carried climbs out onto the land around it (the Colossus's gallery). */
+  private dropPassengers() {
+    const g = this.game;
+    const out = this.passengers;
+    this.passengers = [];
+    for (const p of out) {
+      const spot = g.landNear(this.pos.x, this.pos.z, 4);
+      p.inside = null;
+      if (spot) p.pos.set(spot.x, g.map.heightAt(spot.x, spot.z), spot.z);
+      p.model.root.visible = true;
+      p.command({ type: 'idle' });
+    }
+  }
+
   /** Transport: move next to the shore near (x,z) and drop everyone. */
   private updateUnload(dt: number) {
     const o = this.order as Extract<Order, { type: 'unload' }>;
     const g = this.game;
     const m = g.map;
     if (!this.passengers.length) return this.idle();
+    // the Colossus lets its gallery down where it stands
+    if (this.domain === 'land') {
+      this.dropPassengers();
+      this.order = { type: 'idle' };
+      return;
+    }
     const coastal = (tx: number, tz: number) => {
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.landFree(tx + dx, tz + dz)) return true;
       return false;
@@ -1458,14 +1487,14 @@ export class Unit extends Entity {
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.18;
-          g.fx.dust(this.pos, 0.6);
+          g.fx.kick(this.pos, this.heading);
         }
       } else if (this.attackFor && this.def.domain === 'land') {
         // a charge kicks up the ground (presentation only: the timer is the view's own)
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.35 + Math.random() * 0.2;
-          g.fx.dust(this.pos, 0.4);
+          g.fx.kick(this.pos, this.heading, 0.7);
         }
       }
     }

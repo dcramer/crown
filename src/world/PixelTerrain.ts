@@ -423,10 +423,10 @@ export class PixelTerrain {
     }
     if (this.lift > 0 && !water) {
       // high ground catches more light: clearly brighter and warmer, so the two levels read apart
-      const k = 1 + this.lift * 0.24;
-      r = Math.min(255, r * k + this.lift * 4);
-      g = Math.min(255, g * k + this.lift * 3);
-      b = Math.min(255, b * (1 + this.lift * 0.16) + this.lift * 3);
+      // (sun-dried too: at the same hue, a lighter plateau still read as the same field as the lowland)
+      r = Math.min(255, r * (1 + this.lift * 0.3) + this.lift * 5);
+      g = Math.min(255, g * (1 + this.lift * 0.22) + this.lift * 3);
+      b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
     }
     this.data[o] = r;
     this.data[o + 1] = g;
@@ -779,7 +779,8 @@ export class PixelTerrain {
             continue;
           }
           if (t > 0.25) {
-            this.put(x, y, hb < 0.5 ? 0x8cbc66 : 0x9ab86a);
+            // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
+            this.put(x, y, hb < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
@@ -800,13 +801,14 @@ export class PixelTerrain {
           }
           if (!worn && dirt < 0.53) c = DIRT[0];
           else if (!worn && dirt < 0.58) c = DIRT[1];
-          else if (hb < 0.07) c = DIRT[1];
-          else if (hb > 0.93) c = DIRT[3];
+          // (sparse: at one pixel in seven the earth read as a sandpaper speckle)
+          else if (hb < 0.03) c = DIRT[1];
+          else if (hb > 0.975) c = DIRT[3];
           // wheel ruts: a contour of the road field just inside each edge, darker and broken
           if (!worn && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
           // small pebbles: a light pixel with a dark one beneath, thicker along a road's verges
           const pb = hash2(x >> 2, y >> 2, 78);
-          const pd = !worn && dirt < 0.66 ? 0.2 : 0.05;
+          const pd = !worn && dirt < 0.66 ? 0.14 : 0.025;
           if (pb < pd && (x & 3) === 1 && (y & 3) === 1) c = 0xb1a48c;
           else if (pb < pd && (x & 3) === 1 && (y & 3) === 2) c = DIRT[0];
           this.put(x, y, c);
@@ -858,9 +860,12 @@ export class PixelTerrain {
         // patches of tall grass: denser, longer blades lit at the tip, so the sward has places in it
         const tall = this.noise(this.noiseA, x * 0.16 + 410, y * 0.16 + 230);
         if (tall > 0.64) {
-          const lx = x & 1,
-            ly = (y + ((x >> 1) & 1) * 2) & 3;
-          if (lx === 0 && hash2(x >> 1, (y + ((x >> 1) & 1) * 2) >> 2, 98) < (tall - 0.64) * 6) c = ly === 0 ? GRASS[2][3] : ly === 3 ? GRASS[0][0] : GRASS[1][2];
+          // each column staggered by its own hash and thinned by a fine noise, so blades gather in
+          // tufts (on every other column at a fixed stagger they made a regular lattice, a checker)
+          const yo = y + Math.floor(hash2(x, 0, 97) * 5),
+            ly = yo % 5;
+          const tuft = this.noise(this.noiseB, x * 0.7 + 90, y * 0.7 + 40);
+          if (ly < 4 && hash2(x, Math.floor(yo / 5), 98) < (tall - 0.64) * 5 * (tuft - 0.3) * 2.2) c = ly === 0 ? GRASS[2][3] : ly === 3 ? GRASS[0][0] : GRASS[1][2];
         }
         // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
         // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)

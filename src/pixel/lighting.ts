@@ -289,29 +289,33 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (ht[i] < 0) continue;
-      // paler toward the tip, and a softer rim (the penumbra) wherever the shadow ends
-      let v = 0.5 - 0.2 * (ht[i] / top);
-      let rim = 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx,
-          ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H || ht[ny * W + nx] < 0) rim++;
-      }
-      if (rim) v *= 0.62;
+      // paler toward the tip, and a penumbra three pixels deep wherever the shadow ends, widening
+      // with height: a far edge cast from a roof is softer than one at the wall's foot
+      // (a one-pixel rim left every shadow a hard flat parallelogram)
+      const t = ht[i] / top;
+      let v = 0.52 - 0.3 * t;
+      let edge = 3;
+      for (let dy = -3; dy <= 3 && edge; dy++)
+        for (let dx = -3; dx <= 3; dx++) {
+          const nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || ht[ny * W + nx] < 0) edge = Math.min(edge, Math.max(Math.abs(dx), Math.abs(dy)) - 1);
+        }
+      v *= [0.4, 0.62, 0.82, 1][Math.min(3, edge + Math.round((1 - t) * 1))];
       a[i] = v;
     }
-  // contact shadow: the ground right at the foot of the walls is darkest, fading out over 3px,
+  // contact shadow: the ground right at the foot of the walls is darkest, fading out over 4px,
   // and a little way round the west corner
   for (let x = -2; x < fw + 2; x++) {
     let foot = -1;
     for (let y = base; y >= base - 3 && foot < 0; y--) if (solid(Math.max(0, Math.min(fw - 1, x)), y)) foot = y;
     if (foot < 0) continue;
     const side = x < 0 || x >= fw ? 0.55 : 1;
-    for (let k = 1; k <= 3; k++) {
+    for (let k = 1; k <= 4; k++) {
       const yy = foot + k;
       if (yy >= H) break;
       const i = yy * W + L + x;
-      a[i] = Math.max(a[i], [0, 0.62, 0.42, 0.22][k] * side);
+      a[i] = Math.max(a[i], [0, 0.74, 0.54, 0.32, 0.14][k] * side);
     }
   }
   // quantised to eighths with an ordered dither between them: soft, but still pixel art

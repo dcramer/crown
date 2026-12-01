@@ -116,8 +116,13 @@ export class Building extends Entity {
     // (an aether pool lies on open ground and blocks nothing)
     if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
     this.applyProgress();
-    // hashed plot variant: (tx*7 + tz*13) % 3 reduces to (tx + tz) % 3, so farms laid out on a 3-tile grid all matched
-    if (key === 'farm') this.setLinks(1 + ((Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663)) >>> 0) % 12);
+    // hashed plot variant, mixed before the modulo (unmixed, the low bits of tx and tz decided it, and
+    // farms laid out on a regular grid round a hall came out the same plot)
+    if (key === 'farm') {
+      let h = Math.imul(tx, 73856093) ^ Math.imul(tz, 19349663);
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      this.setLinks(1 + ((h ^ (h >>> 13)) >>> 0) % 12);
+    }
     // selection box around the whole drawn building: an upright frame on the south edge, as
     // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
     const body = this.model.root.children[0];
@@ -177,11 +182,13 @@ export class Building extends Entity {
   }
 
   setOccupancy(delta: 1 | -1) {
-    const occ = this.game.map.occupied;
+    const occ = this.game.map.occupied,
+      walls = this.game.map.walls;
     for (let z = this.tz; z < this.tz + this.size; z++)
       for (let x = this.tx; x < this.tx + this.size; x++) {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         occ[z * N + x] = Math.max(0, occ[z * N + x] + delta);
+        if (this.key === 'wall') walls[z * N + x] = Math.max(0, walls[z * N + x] + delta);
       }
     this.game.map.version++; // walkability changed: shared flow fields are stale
   }

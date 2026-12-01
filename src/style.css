@@ -3205,3 +3205,105 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   line-height: 18px;
   font-size: 14px;
 }
+
+/* ==== idle console: the seat portrait and the observer board ================= */
+/* nothing selected: the seat lives in its frame with the crest pinned to its foot */
+.info-empty > .portrait.seat {
+  flex: none;
+}
+.portrait.seat > .emblem {
+  position: absolute;
+  z-index: 4;
+  left: -10px;
+  bottom: -12px;
+  width: 32px;
+  height: 36px;
+  background-size: 32px 36px;
+}
+/* spectating with nothing selected: every side on one board, one row each, the watched side lit */
+.obs {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 180px repeat(5, 84px) 196px minmax(0, 1fr);
+  align-content: center;
+  font-size: 16px;
+  --row: 40px;
+  --crest: 28px;
+}
+.obs.n3,
+.obs.n4 {
+  font-size: 15px;
+  --row: 25px;
+  --crest: 18px;
+}
+.obs.n5 {
+  font-size: 13px;
+  --row: 13px;
+  --crest: 0px;
+}
+.obs-h,
+.obs-r {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.obs-h i {
+  font-style: normal;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dim);
+}
+.obs.n5 .obs-h {
+  display: none;
+}
+.obs-r {
+  height: var(--row);
+  padding-left: 4px;
+  border-left: 3px solid var(--team);
+}
+.obs-r.on {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 22%, transparent), transparent 70%);
+}
+.obs-r.out {
+  opacity: 0.45;
+}
+.obs-r b {
+  font-weight: normal;
+  color: var(--text);
+}
+.obs-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-style: normal;
+  color: var(--gold-hi);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.obs-who img {
+  width: var(--crest);
+  height: calc(var(--crest) * 1.125);
+  image-rendering: pixelated;
+}
+.obs-mk {
+  font-style: normal;
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.obs-mk small {
+  align-self: center;
+  margin: 0 6px 0 -2px;
+  font-size: 13px;
+  color: var(--text);
+}
+.obs.n5 .obs-mk small {
+  font-size: 11px;
+}
+.obs-mk img {
+  width: min(32px, var(--row));
+  height: min(32px, var(--row));
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12);
+}

@@ -143,7 +143,12 @@ export class Game {
   private heavy: Pathfinder | null = null;
   /** Land without bridges, for the Colossus (made the first time one walks). */
   get heavyPath() {
-    return (this.heavy ??= new Pathfinder((x, z) => this.map.landFree(x, z) && this.map.ground[z * N + x] !== Ground.Bridge));
+    // (and through walls: it breaks them as it comes)
+    return (this.heavy ??= new Pathfinder((x, z) => {
+      const m = this.map,
+        i = z * N + x;
+      return m.ground[i] !== Ground.Bridge && (m.landFree(x, z) || (m.walls[i] > 0 && m.occupied[i] === m.walls[i] && m.trees[i] === 0));
+    }));
   }
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();

@@ -104,16 +104,12 @@ export function fogOverlay(fog: FogTexture) {
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uFow; varying vec2 vXZ;
-      float bayer(vec2 p) {
-        p = mod(floor(p), 4.0);
-        int i = int(p.y) * 4 + int(p.x);
-        float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-        return (m[i] + 0.5) / 16.0;
-      }
+      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main() {
         vec2 px = floor(vXZ * 8.0);
         float f = texture2D(uFow, (px + 0.5) / 8.0 / ${WORLD.toFixed(1)}).r;
-        float b = bayer(px);
+        // the edge breaks up in clumps of 2 and 4 art pixels (an ordered dither drew a regular checker)
+        float b = hash(floor(px / 2.0)) * 0.55 + hash(floor(px / 4.0) + 71.0) * 0.3 + hash(px) * 0.15;
         // explored memory is per tile: a slow wobble plus wider dither bands turn its square
         // edges into ragged, dithered ones like the round sight edges
         // (only where something has been seen: the wobble on never-seen ground punched dotted holes in the shroud)

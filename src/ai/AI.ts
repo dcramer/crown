@@ -14,7 +14,7 @@ import { CompaniesPlan } from './CompaniesAI';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { useNeutrals } from './neutralsAI';
 import { DAY, dayPos } from '../core/Weather';
-import { ChampionPlan } from './ChampionAI';
+import { ChampionPlan, RowanPlan } from './ChampionAI';
 import { heraldHidden } from '../core/Lionguard';
 
 type Diff = 'easy' | 'normal' | 'hard';
@@ -67,9 +67,10 @@ export class AI {
     this.intel = new Intel(game, player.team);
     this.wild = player.faction === 'wild' ? new WildPlan(game, player, this.intel) : null;
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
-    this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
+    this.rime = player.faction === 'rime' ? new RimePlan(game, player, this.intel) : null;
     this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
     this.champion = player.faction === 'crown' || player.faction === 'horn' ? new ChampionPlan(game, player, this.intel) : null;
+    this.rowan = player.faction === 'wild' ? new RowanPlan(game, player, this.intel) : null;
   }
 
   onTrained(u: Unit) {
@@ -106,6 +107,8 @@ export class AI {
   private wardenFell = -1e9;
   /** asymmetry (docs/factions): the Lion Knight or the Old Tusk; null for the other peoples. */
   private champion: ChampionPlan | null;
+  /** asymmetry: the Thornwild's Old Rowan; null for the other peoples. */
+  private rowan: RowanPlan | null;
   private wardenDue() {
     return !this.units('warden').length && this.game.time - this.wardenFell > 240;
   }
@@ -664,7 +667,8 @@ export class AI {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('warden') && b.queue.length === 0);
       if (seat && !p.buildings.some((b) => b.queue.some((q) => q.key === 'warden'))) seat.enqueue('unit', 'warden');
     }
-    // asymmetry: the Lionguard's and the Tuskborn's champions
+    // asymmetry: the Lionguard's and the Tuskborn's champions, the Thornwild's Old Rowan
+    this.rowan?.act((u) => this.attackers.has(u));
     if (this.champion) {
       this.champion.raise();
       this.champion.herald();
@@ -895,7 +899,14 @@ export class AI {
     const soldiers = (pl: Player) => pl.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter').length;
     const mine = soldiers(p);
     const theirs = this.foesAll().reduce((n, f) => n + this.intel.armyOf(f.team).length, 0);
-    if (mine >= 6 || theirs < 20 || theirs < mine * 4 || p.canAfford(buildingDef(p.faction, 'hall').cost)) return false;
+    // a seat long gone with no army and no gold to rebuild is beaten even by a foe it can't see (the
+    // Thornwild hide in the woods and in Old Rowan's glade: their victims never saw them coming)
+    const blind = g.time - this.seatGoneAt >= 90;
+    // gold for a hall is hope only with a worker left to raise it, and, once a while has passed, only if a
+    // new seat is actually going up (a side banking gold it can't spend never yielded, and dragged on)
+    const rising = p.buildings.some((b) => !b.dead && !b.built && isSeat(b.key));
+    const canRebuild = (rising || !blind) && p.canAfford(buildingDef(p.faction, 'hall').cost) && p.units.some((u) => !u.dead && u.isWorker);
+    if (mine >= 6 || (!blind && (theirs < 20 || theirs < mine * 4)) || canRebuild) return false;
     g.surrender(p.team);
     for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');
     return true;

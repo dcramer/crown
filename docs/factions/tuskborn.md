@@ -1,6 +1,6 @@
 # The Tuskborn (`horn`)
 
-Owner: the asymmetry session. Status: playable; asymmetry stage 1 (stats, Nightsight, blood given back) and stage 2 (defences) are built; stages 3–4 are planned. Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: playable; every part of this design is built: stage 1 (stats, Nightsight, blood given back), stage 2 (defences), stage 3 (the Old Tusk, the Great Tusker), stage 4 (Kesk's Loan) and the homage (the Rout). Numbers live in `src/core/defs.ts`; this file holds the intent.
 
 > **A landslide with a drum in it, out of the dark.**
 
@@ -64,7 +64,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 - **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Mail, Blade.
 - **The Great Tusker** (built: `tusker`, Plate/Siege; ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply), one at a time.
-  - 1800 hp, armour 6, speed 1.0. A tusk sweep (about 40; every foe on the ground within a tile of its target takes the blow, `sweep`). The howdah spears (range 4, hits air) are not yet built.
+  - 1800 hp, armour 6, speed 1.0. A tusk sweep (about 40; every foe on the ground within a tile of its target takes the blow, `sweep`). **The howdah spears** throw every 1.5 s at whatever its side can see within 4 tiles, fliers included, as Pierce (`HOWDAH`).
   - **Tramples** foot soldiers: it ignores spacing with them and walks through; each one it passes takes 30, at most once a second (`tuskerTick`).
   - **Self-repairs** at 8 hp/s up to half health after 5 s unhit.
   - **Drum aura:** allies within 5 tiles strike 15% harder.

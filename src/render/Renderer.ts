@@ -139,7 +139,11 @@ export class GameRenderer {
         // weight of a hue inside a soft band [a,b]
         float band(float h, float a, float b){ return smoothstep(a - 0.03, a + 0.02, h) * (1.0 - smoothstep(b - 0.02, b + 0.03, h)); }
         void main(){
-          vec3 c = texture2D(map, vUv).rgb;
+          vec4 src = texture2D(map, vUv);
+          vec3 c = src.rgb;
+          // unit sprites write alpha 0 (pixel/sprites.ts): they take the night and dusk grades lighter
+          // than the land, or every army went the ground's grey-brown and only rings told them apart
+          float unit = 1.0 - src.a;
           vec3 hsv = rgb2hsv(c);
           float sat = step(0.12, hsv.y);
           // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
@@ -216,8 +220,12 @@ export class GameRenderer {
           float blueTeam = band(g2.x, 0.56, 0.7) * smoothstep(0.24, 0.46, g2.y);
           // ...and red team pixels more (oxblood is dark: it fell below the moonlit ground and read black)
           float redTeam = (step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.4, 0.6, g2.y);
-          nightC = mix(nightC, c * vec3(1.06, 1.0, 0.96) * (1.0 + 0.45 * blueTeam + 0.8 * redTeam), clamp(glow * 0.9 + team, 0.0, 1.0));
-          c = mix(c, nightC, uNight);
+          // (scaled down to fit rather than clipped: a clipped red kept its green and blue and went salmon;
+          // and less on units, which keep more of their own light through the grade below)
+          vec3 teamC = c * vec3(1.06, 1.0, 0.96) * (1.0 + 0.45 * blueTeam + mix(0.8, 0.15, unit) * redTeam);
+          teamC *= min(1.0, 0.94 / max(max(teamC.r, teamC.g), max(teamC.b, 0.01)));
+          nightC = mix(nightC, teamC, clamp(glow * 0.9 + team, 0.0, 1.0));
+          c = mix(c, nightC, uNight * (1.0 - 0.4 * unit));
           // firelight by day: a burning building warms the ground and walls round it, in steps
           float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
           c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
@@ -227,7 +235,7 @@ export class GameRenderer {
           // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
           float dl = dot(c, vec3(0.299, 0.587, 0.114));
           vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.94, 0.84, 1.08), vec3(1.16, 0.96, 0.76), smoothstep(0.08, 0.45, dl));
-          c = mix(c, duskC, dusk * 0.55 * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
+          c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
           vec3 stormC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.5) * vec3(0.7, 0.58, 0.96);

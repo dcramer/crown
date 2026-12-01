@@ -1,6 +1,6 @@
 # The Thornwild (`wild`)
 
-Owner: the asymmetry session until another session takes it (the balance session owns `src/ai/WildAI.ts` and Thornwild balance). Status: **built and playable**; the ultimate (Old Rowan Walks) and the homage (Eat a Tree) are planned. Numbers live in `src/core/defs.ts`; mechanics in `src/core/Wild.ts`.
+Owner: the asymmetry session until another session takes it (the balance session owns `src/ai/WildAI.ts` and Thornwild balance). Status: **built and playable**, with the ultimate (Old Rowan Walks) and the homage (Eat a Tree). Numbers live in `src/core/defs.ts`; mechanics in `src/core/Wild.ts` and, for Old Rowan and the Stoneroot's meal, `src/core/Rowan.ts`.
 
 > **The woods walk: they hide in the trees, grow their halls, and strike at dusk.**
 
@@ -88,19 +88,19 @@ What each mechanic does in the code:
 
 Note: the loser always shows tier 1 at the end of a run. That's because its keep or castle is razed by then, not because it never teched.
 
-## Ultimate (planned): Old Rowan Walks (StarCraft II Mothership)
+## Ultimate (built): Old Rowan Walks (StarCraft II Mothership)
 
-Old Rowan of the Low Brake, the heartwood druid who speaks once a season, uproots, and his glade walks with him. Called at the Mother Tree; 2000 gold + 500 aether. One at a time.
+Old Rowan of the Low Brake, the heartwood druid who speaks once a season, uproots, and his glade walks with him. Called at the Mother Tree; 2000 gold + 500 aether, 2 supply. One at a time (`rowan`, Plate/Blade).
 - 1600 hp, armour 5, speed 0.7. Root slams (30, splash 1.2).
-- **Cloak field:** every Thornwild unit within 4 tiles of him counts as standing in the woods, concealed anywhere under the forest's rules.
-- **Recall** (once per 120 s): every Thornwild unit within 6 tiles of a target point sinks into the ground and rises around Rowan 3 s later.
-- **Counter:** Rowan is never hidden and takes double damage from fire. One Ornithopter or Skull Balloon over the field shows everything under it.
+- **Cloak field:** twice a second, every Thornwild soldier within 4 tiles of him is marked as under his glade (`gladeUntil`), so `Unit.inWoods` holds and it is concealed anywhere, under the forest's rules. He walks the open ground himself (not a forest walker), so he is never hidden.
+- **Gather to the Glade** (`recall`, 120 aether, about once every two minutes): every Thornwild soldier within 6 tiles of the mark sinks into the ground and rises in rings around Rowan 3 s later, on open land; refunds if none of his are there.
+- **Counter:** Rowan is never hidden and takes double damage from fire (the shared fire tag, `src/core/fire.ts`). One Ornithopter or Skull Balloon over the field shows everything under it.
 
-Builder: the asymmetry session, after the Lionguard and Tuskborn stages.
+AI (`RowanPlan` in `src/ai/ChampionAI.ts`): calls him at the Mother Tree; facing foes it has seen, he gathers a far-off band of six or more. Art: art-audit's walking rowan (monsters.ts).
 
-## Homage (planned): Eat a Tree (Warcraft III ancients)
+## Homage (built): Eat a Tree (Warcraft III ancients)
 
-A Stoneroot eats an adjacent tree to heal 40%. The tree is gone for good, so feeding thins the woods they hide in.
+A Stoneroot casts **Feed on the Wood** (`eattree`, 60 of its 100 aether): it eats the nearest tree within 1.5 tiles (`Game.fellTree`) and mends 40% of its health. The tree is gone for good, so feeding thins the woods they hide in. The AI feeds a Stoneroot below half its health that stands by a tree.
 
 ## Counters and weaknesses
 

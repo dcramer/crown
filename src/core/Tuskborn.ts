@@ -3,7 +3,7 @@
  * as strength, and the Storm Totem calls lightning into packed ranks.
  */
 import * as THREE from 'three';
-import { NEUTRAL, type Team } from './defs';
+import { COUNTER, NEUTRAL, rollDamage, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
@@ -99,7 +99,11 @@ export function stormStrike(b: Building, t: Entity): boolean {
 
 /** Self-repair below half health once left alone; the drum's reach and lift; the trample. */
 export const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
+/** The howdah's spears: reach (tiles), rhythm (s), and the blow (thrown, so Pierce). */
+export const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
 const trampled = new WeakMap<Unit, number>();
+const throws = new WeakMap<Unit, number>();
+const howdah = new THREE.Vector3();
 
 /** Every tick a Great Tusker mends, drums and tramples. */
 export function tuskerTick(u: Unit, dt: number) {
@@ -112,6 +116,16 @@ export function tuskerTick(u: Unit, dt: number) {
     for (const e of g.spatial.near(u.pos.x, u.pos.z, TUSKER.drum * TILE)) {
       if (e.kind === 'unit' && !e.dead && g.allied(e.team, u.team) && e.distTo(u.pos.x, u.pos.z) <= TUSKER.drum * TILE) (e as Unit).drummedUntil = g.time + 0.6;
     }
+  // the howdah's spearmen throw at whatever their side can see in reach, fliers included
+  if (g.time >= (throws.get(u) ?? 0)) {
+    const t = g.findTarget(u, HOWDAH.reach * TILE + u.radius, true, true);
+    // (with nothing in reach the spearmen look again in a moment, not every tick)
+    throws.set(u, g.time + (t ? HOWDAH.every : 0.3));
+    if (t) {
+      howdah.set(u.pos.x, u.pos.y + u.model.height * 0.9, u.pos.z);
+      g.combat.launch(u, t, 'spear', howdah, (e) => rollDamage(HOWDAH.basic, HOWDAH.piercing, g.armorOf(e), COUNTER.pierce[e instanceof Unit ? e.def.armourClass : 'fortified']), 0);
+    }
+  }
   // it walks through foot soldiers, not round them; in a stampede it doesn't care whose
   const wild = g.time < u.stampedeUntil;
   if (!u.moving && !wild) return;

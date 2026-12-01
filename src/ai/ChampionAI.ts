@@ -149,3 +149,42 @@ export class ChampionPlan {
       u.command({ type: 'build', key: 'colossus', tx: at[0], tz: at[1] });
   }
 }
+
+/** The Thornwild's Old Rowan in the computer's hands: called at the Mother Tree, gathering his people to a fight; hurt Stoneroots feed. */
+export class RowanPlan {
+  constructor(
+    private game: Game,
+    private player: Player,
+    private intel: Intel,
+  ) {}
+
+  /** `busy`: units out on a wave (AI.ts's attackers), which a recall must never pull home. */
+  act(busy: (u: Unit) => boolean = () => false) {
+    const p = this.player,
+      g = this.game;
+    const rowan = p.units.find((u) => !u.dead && u.key === 'rowan');
+    if (!rowan) {
+      if (p.has('castle') && p.gold >= 2300 && p.oil >= 550 && !p.buildings.some((b) => b.queue.some((q) => q.key === 'rowan')))
+        p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('rowan') && b.queue.length === 0)?.enqueue('unit', 'rowan');
+    } else if (rowan.mana >= g.manaCost(SPELLS.recall.mana) && rowan.order.type !== 'cast') {
+      // facing foes it has seen, Rowan gathers a band that is far off
+      // (a real threat only, and never a band out on a wave: recalling the attack home mid-strike stalled games)
+      const foes = g.foes(rowan.team).reduce((n: number, t) => n + this.intel.armyOf(t).filter((e) => !e.dead && e.distTo(rowan.pos.x, rowan.pos.z) <= 10 * TILE).length, 0) >= 6;
+      const far = p.units.filter((u) => !u.dead && u.woods && !u.isWorker && !busy(u) && u.distTo(rowan.pos.x, rowan.pos.z) > 20 * TILE);
+      if (foes && far.length >= 6) {
+        const x = far.reduce((s, u) => s + u.pos.x, 0) / far.length,
+          z = far.reduce((s, u) => s + u.pos.z, 0) / far.length;
+        rowan.command({ type: 'cast', spell: 'recall', x, z });
+      }
+    }
+    // a Stoneroot below half its health eats the tree beside it
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'siege' || u.hp >= u.maxHp * 0.5 || u.mana < g.manaCost(SPELLS.eattree.mana) || u.order.type === 'cast') continue;
+      const tx = Math.floor(u.pos.x / TILE),
+        tz = Math.floor(u.pos.z / TILE);
+      let tree: [number, number] | null = null;
+      for (let dz = -1; dz <= 1 && !tree; dz++) for (let dx = -1; dx <= 1 && !tree; dx++) if (g.map.hasTree(tx + dx, tz + dz)) tree = [tx + dx, tz + dz];
+      if (tree) u.command({ type: 'cast', spell: 'eattree', x: (tree[0] + 0.5) * TILE, z: (tree[1] + 0.5) * TILE });
+    }
+  }
+}

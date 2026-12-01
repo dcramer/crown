@@ -573,7 +573,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
   if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
   // Old Rowan of the Low Brake: an uprooted rowan stump with his glade on his shoulders (monsters.ts)
-  if ((k as string) === 'rowan') return outlined(monsterFrames('rowan', team), team);
+  if (k === 'rowan') return outlined(monsterFrames('rowan', team), team);
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);

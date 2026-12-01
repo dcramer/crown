@@ -185,8 +185,19 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const [tx, tz] = best;
     for (let i = 0; i < 10; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 1, 'wild', tc(tx + (i % 5) - 2), tc(tz + Math.floor(i / 5) - 1));
     for (let i = 0; i < 12; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'crown', tc(tx - 10 + (i % 4)), tc(tz + Math.floor(i / 4) - 1));
+    // Old Rowan stands in the open behind the wood (his glade hides those around him), a band waits far off for
+    // his recall, and a hurt Stoneroot sits at the wood's edge to eat a tree
+    g.spawnUnit('rowan', 1, 'wild', tc(tx + 6), tc(tz)).mana = 200;
+    for (let i = 0; i < 4; i++) g.spawnUnit('ranged', 1, 'wild', tc(tx + 6 + i), tc(tz + 14));
+    const st = g.spawnUnit('siege', 1, 'wild', tc(tx + 3), tc(tz + 3));
+    st.mana = 100;
+    st.hp = st.maxHp * 0.4;
   };
   const charge = (g: Game) => {
+    const rowan = g.players[1].units.find((u) => !u.dead && u.key === 'rowan'),
+      stone = g.players[1].units.find((u) => !u.dead && u.key === 'siege');
+    if (g.frameNo === 120 && rowan) g.apply(1, orderCmd([rowan], { type: 'cast', spell: 'recall', x: rowan.pos.x + 3, z: rowan.pos.z + 28 }));
+    if (g.frameNo === 60 && stone) g.apply(1, orderCmd([stone], { type: 'cast', spell: 'eattree', x: stone.pos.x - 2, z: stone.pos.z - 2 }));
     if (g.frameNo !== 30) return;
     const mine = g.players[0].units.filter((u) => !u.dead && !u.isWorker && u.def.basic + u.def.piercing > 0);
     const foe = g.players[1].units.find((u) => !u.dead && u.faction === 'wild' && !u.isWorker);
@@ -333,6 +344,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     }
     const herald = g.players[0].units.find((u) => !u.dead && u.key === 'herald'),
       hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
+    // once the Colossus has risen, two longbowmen climb into its gallery; later it lets them down
+    const colossus = g.players[0].units.find((u) => !u.dead && u.key === 'colossus');
+    if (g.frameNo === 3300 && colossus) g.apply(0, orderCmd(g.players[0].units.filter((u) => !u.dead && u.key === 'ranged').slice(0, 2), { type: 'board', transport: colossus }));
+    if (g.frameNo === 6000 && colossus) g.apply(0, orderCmd([colossus], { type: 'unload', x: colossus.pos.x, z: colossus.pos.z }));
     const friar = g.players[0].units.find((u) => !u.dead && u.key === 'friar'),
       marauder = g.players[1].units.find((u) => !u.dead && u.key === 'melee');
     if (g.frameNo === 150 && friar && marauder) g.apply(0, orderCmd([friar], { type: 'cast', spell: 'convert', target: marauder }));
