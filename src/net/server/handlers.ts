@@ -12,6 +12,7 @@ import {
   isSignal,
   MAILBOX_TTL_S,
   MAX_MAILBOX,
+  MAX_BODY_BYTES,
   MAX_PEERS,
   PEER_RE,
   PEER_TTL_S,
@@ -143,32 +144,79 @@ export function iceFromEnv(raw: string | undefined): IceServer[] {
   }
 }
 
+const WINDOW_MS = 60_000;
+/** Far above what a NAT full of players needs (a guest polls twice a second while it links, then beats). */
+const MAX_PER_WINDOW = 600;
+const MAX_TRACKED = 5_000;
+
 /**
- * The HTTP edge, shared by the Vercel function and the dev middleware: method, size and origin checks,
- * then the op. `store` null means the deployment has no Redis connected.
+ * Fixed-window request limit per client, per function instance (slag's). Best effort: it blunts a loop or a
+ * script without spending Redis commands on counting. Real protection against a determined caller is the
+ * Vercel Firewall, and Upstash's free tier is a hard cap, so the worst case is online play stopping, not a bill.
  */
-export async function handleRequest(op: string, method: string, origin: string | null, host: string | null, text: string, store: Store | null, ice: IceServer[]): Promise<{ status: number; body: unknown }> {
+export class RateLimiter {
+  private hits = new Map<string, number>();
+  private start = 0;
+
+  constructor(
+    private now: () => number = Date.now,
+    private max = MAX_PER_WINDOW,
+  ) {}
+
+  allow(client: string): boolean {
+    const t = this.now();
+    if (t - this.start >= WINDOW_MS || this.hits.size >= MAX_TRACKED) {
+      this.start = t;
+      this.hits.clear();
+    }
+    const n = (this.hits.get(client) ?? 0) + 1;
+    this.hits.set(client, n);
+    return n <= this.max;
+  }
+}
+
+export interface EdgeRequest {
+  op: string;
+  method: string;
+  /** The browser's Origin header, the Host and X-Forwarded-Host headers. */
+  origin: string | null;
+  host: string | null;
+  forwardedHost?: string | null;
+  /** Who's calling, for the rate limit: the client IP as the platform reports it. */
+  client: string;
+  text: string;
+}
+
+/**
+ * The HTTP edge, shared by the Vercel function and the dev middleware: method, rate, origin and size checks,
+ * then the op. `store` null means the deployment has no Redis connected. Every gate runs before any Redis
+ * command, so junk traffic costs a function invocation at most.
+ */
+export async function handleRequest(req: EdgeRequest, store: Store | null, ice: IceServer[], limiter: RateLimiter): Promise<{ status: number; body: unknown }> {
   const fail = (error: SignalErrorCode, status: number) => ({ status, body: { error } });
-  if (method !== 'POST') return fail('bad-request', 405);
-  if (!['join', 'beat', 'leave', 'signal', 'poll'].includes(op)) return fail('bad-request', 404);
+  if (req.method !== 'POST') return fail('bad-request', 405);
+  if (!['join', 'beat', 'leave', 'signal', 'poll'].includes(req.op)) return fail('bad-request', 404);
   // browsers on other sites may not use this API (a missing Origin is a non-browser caller: allowed)
-  if (origin && host) {
+  if (req.origin) {
+    let host: string;
     try {
-      if (new URL(origin).host !== host) return fail('forbidden', 403);
+      host = new URL(req.origin).host;
     } catch {
       return fail('forbidden', 403);
     }
+    if (host !== req.host && host !== req.forwardedHost) return fail('forbidden', 403);
   }
+  if (!limiter.allow(req.client)) return fail('rate-limited', 429);
   if (!store) return fail('unconfigured', 503);
-  if (text.length > 20_000) return fail('too-large', 413);
+  if (req.text.length > MAX_BODY_BYTES) return fail('too-large', 413);
   let body: unknown;
   try {
-    body = JSON.parse(text);
+    body = JSON.parse(req.text);
   } catch {
     return fail('bad-request', 400);
   }
   try {
-    return { status: 200, body: await handleOp(op as SignalOp, body, { store, ice }) };
+    return { status: 200, body: await handleOp(req.op as SignalOp, body, { store, ice }) };
   } catch (e) {
     if (e instanceof ApiError) return fail(e.code, e.status);
     console.error('signal store failed:', e instanceof Error ? e.message : 'unknown');

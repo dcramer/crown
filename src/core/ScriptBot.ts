@@ -15,6 +15,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { tc } from '../world/GameMap';
 import { mulberry32 } from './util';
+import { dcos, dhypot, dsin } from './dmath';
 
 export class ScriptBot {
   private next = 0;
@@ -75,7 +76,7 @@ export class ScriptBot {
     // the first waves clear the nearest monsters; later ones go for the enemy's hall
     // the nearest rival still standing
     const rivals = g.players.filter((q) => q.team !== this.team && !q.defeated).map((q) => g.map.starts[q.team]);
-    const enemy = rivals.sort((x, y) => Math.hypot(x.tx - hall.tx, x.tz - hall.tz) - Math.hypot(y.tx - hall.tx, y.tz - hall.tz))[0] ?? g.map.starts[this.team];
+    const enemy = rivals.sort((x, y) => dhypot(x.tx - hall.tx, x.tz - hall.tz) - dhypot(y.tx - hall.tx, y.tz - hall.tz))[0] ?? g.map.starts[this.team];
     let ex = tc(enemy.tx) + 2,
       ez = tc(enemy.tz) + 2;
     if (this.wave < 2) {
@@ -100,8 +101,8 @@ export class ScriptBot {
     for (let r = 4; r < 22; r += 2)
       for (let i = 0; i < 16; i++) {
         const a = ((i + off) / 16) * Math.PI * 2;
-        const tx = Math.round(hall.tx + 2 + Math.cos(a) * r),
-          tz = Math.round(hall.tz + 2 + Math.sin(a) * r);
+        const tx = Math.round(hall.tx + 2 + dcos(a) * r),
+          tz = Math.round(hall.tz + 2 + dsin(a) * r);
         if (g.canPlace(this.team, key, tx, tz, builder)) return [tx, tz];
       }
     return null;

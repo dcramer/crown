@@ -1,4 +1,5 @@
 import { N, tc, toTile } from './GameMap';
+import { dhypot } from '../core/dmath';
 
 const SQRT2 = Math.SQRT2;
 const DIRS = [
@@ -50,7 +51,7 @@ export class Pathfinder {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
           if (this.blocked(tx + dx, tz + dz)) continue;
-          const d = from ? Math.hypot(tx + dx - from.tx, tz + dz - from.tz) * 0.01 + dx * dx + dz * dz : dx * dx + dz * dz;
+          const d = from ? dhypot(tx + dx - from.tx, tz + dz - from.tz) * 0.01 + dx * dx + dz * dz : dx * dx + dz * dz;
           if (d < bd) {
             bd = d;
             best = [tx + dx, tz + dz];
