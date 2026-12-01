@@ -108,6 +108,8 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 
 ### The Winterfold (`--map winter`)
 
+Recorded before the mirror fix (d2dee9a); the balance-tools matrix reruns the Winterfold on exact land.
+
 24 games per run, frozen builds. Wins for the first-named people first:
 
 | Pairing | Vale, same build | Winterfold, 7-tile gates | No freezing | 13-tile gates | 12-tile gates (shipped) | + spruce at the gates (shipped) |
@@ -130,20 +132,27 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
 - **Seats are fair:** 47 of 96 to the south-west.
 - **Games run long:** means of 33–39 minutes.
 
-### The Drowned March (`--map march`), at the first build
+### The Drowned March (`--map march`), on exact land (d035d24)
+
+48 games per pairing (seeds 100–123 and 200–223):
 
 | Pairing | Wins | Mean length | Timeouts |
 |---|---|---|---|
-| Lionguard–Tuskborn | 15–6 | 40.7 min | 3 |
-| **Tuskborn–Thornwild** | **5–19** | 36.5 min | 0 |
-| **Wellwrought–Free Companies** | **4–20** | 42.1 min | 0 |
-| Thornwild–Rimebound | 10–11 | 40.9 min | 3 |
+| Lionguard–Tuskborn | 25–22 | 40.0 min | 1 |
+| **Tuskborn–Thornwild** | **10–37** | 36.9 min | 1 |
+| Wellwrought–Free Companies | 25–21 | 37.5 min | 2 |
+| **Thornwild–Rimebound** | **35–11** | 39.2 min | 2 |
 
-- **Seats are fair:** 44 of 96 to the south-west.
-- **Flags:**
-  - Games run long: only 4–11 of each 24 end inside 20–35 minutes. Slow marsh and the tide's closings both stretch the walk.
-  - The Thornwild do best in the fens: their woods walking ignores the marsh.
-  - The Tuskborn and the Wellwrought do worst.
+- **Seats are fair:** the south-west won 96 of 186.
+- **The Wellwrought 4–20 was the map.** Their supply is their wells, and the March kept its ley stones and veins far apart across water: its second stone was 106 tiles away, and it held 171k gold within 140 tiles (the Vale holds 252k). Now:
+  - a nearer stone, and a drawn layout places a stone and a vein more;
+  - 4 ley stones and 201k gold within 140 tiles;
+  - a ford nearer the middle shortens the walk between halls from 329 to 311 tiles;
+  - the Wellwrought are even: 25–21.
+- **Games run long:** 37–40 minutes on average, and only 3–12 of each 24 end inside 20–35. It isn't the tide. A variant with a gentler tide (40 s in every 300) and half the marsh played as long (36.6–40.3 min) and moved no pairing. It's the islands: the halls are 311 tiles apart, against the Vale's 277. Accepted as the map's character: it's the long map of the suite.
+- **Flag: the Thornwild at 76%.** They walk through woods, and on islands everyone else goes round. Thinning the fen's woods didn't help (22–2 and 20–4 against the Tuskborn), so the woods stay.
+  - Against the Rimebound (35–11), it's the people's terrain: a lean, like the Cinderwaste's against them.
+  - Against the Tuskborn (10–37), traces show the Tuskborn AI sortieing little on every map; on the March it can't get at a Thornwild who isn't on its roads. Routed to the AI design session.
 
 ### The Cinderwaste (`--map waste`), after the mirror fix (d2dee9a)
 
@@ -162,18 +171,20 @@ The table above is the Sundered Vale. Other maps get their own runs here (`--map
   - The Lionguard over the Tuskborn: 70% on open ground, where the Tuskborn's raids have nowhere to hide.
   - The Thornwild at 23%: few woods on a waste. That's the people's terrain, and it compounds the Thornwild AI's general weakness (see the cross-map note below).
 
-### Hollowcrown (`--map crown`), at the first build
+### Hollowcrown (`--map crown`), on exact land
+
+48 games per pairing (seeds 100–123 and 200–223):
 
 | Pairing | Wins | Mean length | Timeouts |
 |---|---|---|---|
-| Lionguard–Tuskborn | 11–13 | 33.2 min | 0 |
-| Tuskborn–Thornwild | 11–13 | 35.6 min | 0 |
-| Wellwrought–Free Companies | 12–12 | 32.6 min | 0 |
-| Thornwild–Rimebound | 8–14 | 36.4 min | 2 |
+| Lionguard–Tuskborn | 29–16 | 37.7 min | 3 |
+| Tuskborn–Thornwild | 14–30 | 34.4 min | 4 |
+| Wellwrought–Free Companies | 23–23 | 36.5 min | 2 |
+| Thornwild–Rimebound | 19–25 | 39.1 min | 4 |
 
-- **The most even map so far.** Every pairing is inside the line.
-- **Seats:** the south-west won 39 of 96, under two standard deviations off even. A second seed set should look before anyone digs.
-- **What changed it.** The first build walled the drawn natural in with woods, and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
+- **Seats are fair:** the south-west won 84 of 179.
+- **Still the most even 1v1 after the Vale:** two pairings near even. The Lionguard (64%) and the Thornwild over the Tuskborn (68%) lean, but sit near the line.
+- **The first build walled its drawn natural in with woods,** and the Lionguard AI never expanded. The south road now passes the natural, and `tools/maphash.mjs` checks every map's hall-to-vein walks.
 
 ### The team maps (`--seats`), after the mirror fix
 

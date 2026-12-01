@@ -125,7 +125,11 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (view === 'side' && shield) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   if (mounted) {
     /* legs hidden by the mount */
-  } else if (s.robe) d.put(shorter(s.robe, [1, 2], 5), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
+  } else if (s.robe) {
+    // the robe exactly as tall as the legs it hides, so it meets the waist (two rows short, both outlines
+    // closed over the gap and every robed figure wore a band of solid ink at the knees)
+    d.put(robeFit(s.robe, leg.rows.length), cx + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), foot, m, 1); // the hem swings with the stride
+  }
   else d.put(leg, cx, legY, m, 1);
   // (later puts cover earlier ones: the pack goes behind the body, except seen from behind)
   // walking away on a diagonal, the weapon rides on the far shoulder behind the body: the outline then
@@ -211,6 +215,22 @@ export function heapFrame(s: FigureSpec, settled: boolean): Pix {
  * the rows cut above it). Used to take rows out of infantry heads, bodies, arms, robes and shields.
  */
 const shortCache = new WeakMap<Part, Map<string, Part>>();
+/** A robe cut or let out to `n` rows: middle rows dropped, or the row above the hem repeated. */
+const robeCache = new Map<Part, Map<number, Part>>();
+function robeFit(p: Part, n: number): Part {
+  const R = p.rows.length;
+  if (R === n || R < 2) return p;
+  let m = robeCache.get(p);
+  if (!m) robeCache.set(p, (m = new Map()));
+  let r = m.get(n);
+  if (!r) {
+    if (R > n) r = shorter(p, [1, 2, 3, 4, 5].slice(0, R - n), 0);
+    else r = part(p.ax, p.ay + n - R, ...p.rows.slice(0, R - 1), ...Array<string>(n - R).fill(p.rows[R - 2]), p.rows[R - 1]);
+    m.set(n, r);
+  }
+  return r;
+}
+
 function shorter(p: Part, drop: number[], min: number): Part {
   if (p.rows.length < min) return p;
   let m = shortCache.get(p);
