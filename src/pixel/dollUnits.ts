@@ -38,6 +38,8 @@ export interface FigureSpec {
   carry?: { gold: Part; lumber: Part };
   /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
   pack?: Record<View, Part>;
+  /** The summoned dead fall to bones: a collapsing heap, then the settled one, drawn on the foot line (no body, no blood). */
+  heap?: [Part, Part];
 }
 
 /** Infantry cell. */
@@ -165,6 +167,13 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
+  return d.render({ volume: true });
+}
+
+/** A heap frame (FigureSpec.heap) on the infantry cell. */
+export function heapFrame(s: FigureSpec, settled: boolean): Pix {
+  const d = new Doll(CELL, CELL);
+  d.put(s.heap![settled ? 1 : 0], CELL / 2, CELL - 2, s.mats, 0);
   return d.render({ volume: true });
 }
 
@@ -692,4 +701,69 @@ export const OLD_TUSK: FigureSpec = {
     front: P(2, -2, '.nnn.', 'nhhhn', 'nrrrn', 'nhhhn', '.nnn.'),
     side: P(1, -2, 'nn', 'hr', 'hr', 'nn'),
   },
+};
+
+// ---------------------------------------------------------------------------
+// Lionguard Herald: the spy nobody stops. A serf's build in a borrowed undyed smock and a flat cap
+// (no team hood: the serf's is his mark), a satchel on the hip and a clipboard held to the chest. Team
+// colour only in a small cloth patch, so he passes in a crowd of the other side's workers.
+
+/** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
+const clipboard: [Part, Part, Part] = [
+  P(1, 3, '.i.', 'nin', 'nnn', 'nkn', 'ddd'),
+  P(1, 5, '.i.', 'nin', 'nnn', 'nkn', 'ddd'),
+  P(0, 1, '..i.', 'dnnn', 'dddd'),
+];
+
+export const HERALD: FigureSpec = {
+  squat: true,
+  mats: { p: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.cloth, s: R.skin, n: R.bone, i: R.iron, d: R.wood },
+  head: {
+    down: P(4, 5, '..pppp..', '.pppppp.', 'pppppppp', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..pppp..', '.pppppp.', 'pppppppp', '.ssssss.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..pppp...', '.pppppp..', 'ppppppppp', '..ssssss.', '..ssssks.', '...ssss..'),
+  },
+  // the satchel strap across the smock, a team patch sewn on the breast
+  torso: {
+    down: P(5, 0, '..bccccc..', '.ccbcttcc.', 'cccbcttccc', 'ccccbccccc', 'cccccbcccc', 'sscccccbss'),
+    up: P(5, 0, '..ccccbc..', '.ccccbccc.', 'ccccbccccc', 'cccbcccccc', 'ccbccccccc', 'sscccccccs'),
+    side: P(3, 0, '.bccc..', 'cbcttc.', 'ccbttc.', '.ccbcc.', '.cccbc.', '.ccccc.'),
+  },
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  weapon: clipboard,
+  pack: {
+    down: P(-4, -3, 'bbb.', 'bbbb', 'bbbb'),
+    side: P(6, -3, '.bbb', 'bbbb', 'bbbb'),
+    up: P(5, -3, '.bbb', 'bbbb', 'bbbb'),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Tuskborn Borrowed Dead (Kesk's Loan): a skeleton in whatever it died in, anyone's gear, rusted and
+// ill-fitting: a kettle helm slipped over one eye, one rusted pauldron and half a breastplate, a notched
+// sword. Hunched, with the waist a bare spine. Team colour is a scrap of grave-cloth at the hips and a
+// rag tied on the arm. It is summoned, so it dies into a heap of bones, not a pool of blood.
+
+const RUST = [0x3a2418, 0x5a3e26, 0x7a5a36, 0x94703e];
+const PITTED = [0x3a3430, 0x5a4e44, 0x7a6a5a, 0x948270];
+
+export const BORROWED: FigureSpec = {
+  build: 'lean',
+  mats: { n: R.bone, r: RUST, t: R.team, l: R.bone, b: RUST, w: PITTED, g: RUST, d: R.wood },
+  head: {
+    down: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.kknnkkn', '.kknnkkn', '..nknk..'),
+    up: P(4, 5, '....rrr.', '..nrrrrr', '.nnnnnrr', '.nnnnnnn', '.nnnnnnn', '..nnnn..'),
+    side: P(2, 5, '.rr....', 'rrrrn..', 'nnnnnn.', 'nnnkkn.', 'nnnkkn.', '.nnknkn'),
+  },
+  torso: {
+    down: P(4, 0, '.rrnnnn.', 'rrrnnnnn', 'rrnknkkn', '.nnknnn.', '..nttn..', '.tttttt.'),
+    up: P(4, 0, '.nnnnrr.', 'nnnnnrrr', 'nknknnrr', '.nnnnnn.', '..nttn..', '.tttttt.'),
+    side: P(3, 0, '.rrnn..', 'rrrnnn.', '.rnknn.', '.nnnnn.', '..ntt..', '.tttt..'),
+  },
+  arm: P(1, 4, 'rr', 'tt', 'nn', 'nn', 'nn'),
+  weapon: sword,
+  heap: [
+    P(6, 5, '....rrr.....', '...rnnnr....', '...nknkn.n..', '.n..nnnnnn..', 'nnnttttnn.nn', '.nn.tt.nnnn.'),
+    P(6, 4, '.....rrr....', '....rnnnn...', '.nn.nknkn.n.', 'nnnnnttnnnnn', '.n.nnttttn.n'),
+  ],
 };
