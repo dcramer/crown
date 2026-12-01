@@ -187,6 +187,36 @@ await page.keyboard.press('Escape');
 await page.keyboard.press('Backquote');
 check('control: ` with no dialog opens the war table', await page.evaluate(() => table.open));
 
+console.log('Part 3: HUD layout');
+// a narrow screen and a full queue: the selection panel's columns must not slide over each other
+// (the queue column once covered the health bar and stats at 1280×720)
+await page.keyboard.press('Backquote');
+await page.setViewportSize({ width: 1280, height: 720 });
+await page.evaluate(() => {
+  const me = game.players[game.localTeam];
+  me.gold = me.oil = 50000;
+  Object.defineProperty(me, 'foodCap', { get: () => 200 });
+  const hall = me.buildings.find((b) => b.key === 'hall');
+  const b = game.spawnBuilding('barracks', game.localTeam, me.faction, hall.tx + 6, hall.tz + 1, true);
+  for (let i = 0; i < 5; i++) b.enqueue('unit', 'melee');
+  input.setSelection([b]);
+});
+await page.waitForTimeout(600);
+const clash = await page.evaluate(() => {
+  const r = (sel) => document.querySelector(`.single > ${sel}`)?.getBoundingClientRect();
+  const parts = ['.portrait', '.who', '.stats', '.sel-side'].map((s) => [s, r(s)]).filter(([, b]) => b);
+  const bad = [];
+  for (let i = 0; i < parts.length; i++)
+    for (let j = i + 1; j < parts.length; j++) {
+      const [a, A] = parts[i],
+        [b, B] = parts[j];
+      if (A.left < B.right - 1 && B.left < A.right - 1 && A.top < B.bottom - 1 && B.top < A.bottom - 1) bad.push(`${a}/${b}`);
+    }
+  const queued = document.querySelectorAll('.queue img').length;
+  return { bad, queued, parts: parts.length };
+});
+check('1280×720, a barracks with a full queue: no panel column overlaps another', clash.parts === 4 && !clash.bad.length && clash.queued >= 5, JSON.stringify(clash));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(failed ? 'SHELL TEST FAILED' : 'SHELL TEST PASSED');

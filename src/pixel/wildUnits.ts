@@ -62,7 +62,8 @@ export const SEEDTENDER: FigureSpec = {
 
 export const BRIARKIN: FigureSpec = {
   // the club head in pale ash, thorned in bone: in bark it vanished into the body, and the Briarkin read as an archer
-  mats: { h: LEAF, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
+  // a bark helm, not the leaf hood every Thornwild role shared: each role its own colour at the head
+  mats: { h: BARK, b: BARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: BARK, i: MOSSY },
   head: {
     down: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
     up: P(3, 5, 'n....n', 'nhhhhn', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
@@ -136,7 +137,8 @@ export const GREEN_WARDEN: FigureSpec = {
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: MOSSY, n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF },
+  // a fungal mauve hood to match its spore-pod
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),

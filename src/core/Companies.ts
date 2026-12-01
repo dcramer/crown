@@ -207,7 +207,7 @@ export class Companies {
     if (!this.fields.length || u.domain !== 'land') return 1;
     const tx = toTile(u.pos.x),
       tz = toTile(u.pos.z);
-    for (const f of this.fields) if (f.team !== u.team && Math.abs(tx - f.tx) <= 1 && Math.abs(tz - f.tz) <= 1) return SPELL.slow;
+    for (const f of this.fields) if (!this.g.allied(f.team, u.team) && Math.abs(tx - f.tx) <= 1 && Math.abs(tz - f.tz) <= 1) return SPELL.slow;
     return 1;
   }
 
@@ -312,7 +312,7 @@ export class Companies {
         return true;
       }
       case 'writ': {
-        if (!(target instanceof Building) || target.dead || target.team === NEUTRAL || target.team === team) return no('Only an enemy building can be seized');
+        if (!(target instanceof Building) || target.dead || target.team === NEUTRAL || g.allied(target.team, team)) return no('Only an enemy building can be seized');
         if (isSeat(target.key) || target.hp > target.maxHp * SPELL.writHp || !target.built || target.def.monster) return no('The writ needs a building under 30% health, and not a seat');
         this.seize(target, team);
         return true;

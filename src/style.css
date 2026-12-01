@@ -1,7 +1,7 @@
 /*
- * Crown UI. One sheet, by component. The game view is pixel art, so the in-game chrome is too:
- * flat fills, hard 2–3px bevels, a 2px ink outline, the 5×7 pixel font (src/ui/pixelFont.ts) for
- * every in-game word. The title screen keeps Cinzel and Alegreya Sans.
+ * Crown UI. One sheet, by component. The game view is 2× pixel art; the in-game chrome is the same
+ * palette and frame language a pixel scale finer (its art through Scale2x/3x, src/ui/fine.ts), with
+ * real type: Alegreya Sans for words, Cinzel for names and titles, as on the title screen.
  *
  * Layout at the bottom of the screen (1080p): a 156px bar with two raised wings, the minimap on
  * the left and the command card on the right; the info panel fills the bar between them.
@@ -60,25 +60,6 @@ button {
 }
 .hidden {
   display: none !important;
-}
-
-/* pixel-font text: one image per word, drawn at its own size, sitting on the baseline */
-/* the glyph image carries two descender rows below the caps, so its box sits 2px high of the
-   caps' centre: nudge it down so pixel text centres on icons and buttons like real text */
-.pxt {
-  display: inline;
-  white-space: normal;
-  position: relative;
-  top: 2px;
-}
-.pxt img {
-  display: inline-block;
-  vertical-align: -0.35em;
-  width: auto;
-  height: auto;
-  max-width: none;
-  image-rendering: pixelated;
-  pointer-events: none;
 }
 
 /* ==== cursors ============================================================== */
@@ -1770,7 +1751,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 3;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
 }
 /* the console's top edge: the plate's band alone, running the width of the screen */
 .console {
@@ -1786,7 +1767,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   border-color: transparent;
   border-width: 20px 0 0 0;
   border-image-source: var(--hf-plate);
-  border-image-slice: 10;
+  border-image-slice: 20;
   border-image-width: 20px 0 0 0;
   border-image-repeat: repeat;
 }
@@ -1830,7 +1811,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: 0;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side,
 .production {
@@ -1864,7 +1845,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .cmd kbd {
   z-index: 4;
@@ -1907,7 +1888,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -3px;
   z-index: 2;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .chip:hover {
   box-shadow: none;
@@ -1926,7 +1907,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   inset: -4px;
   z-index: 1;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
 }
 .sel-side .bar::after {
   inset: -5px;
@@ -1959,7 +1940,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   height: 34px;
   padding: 0 8px 0 2px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(10, 7, 4, 0.7);
   background-clip: padding-box;
@@ -2022,7 +2003,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .msg {
   padding: 2px 8px 1px;
   border: 6px solid transparent;
-  border-image: var(--hf-slot) 3 / 6px repeat;
+  border-image: var(--hf-slot) 6 / 6px repeat;
   image-rendering: pixelated;
   background: rgba(12, 10, 8, 0.88);
   background-clip: padding-box;
@@ -2044,7 +2025,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   pointer-events: none;
   box-sizing: border-box;
   border: 20px solid transparent;
-  border-image: var(--hf-plate) 10 / 20px repeat;
+  border-image: var(--hf-plate) 20 / 20px repeat;
   image-rendering: pixelated;
 }
 
@@ -2590,4 +2571,186 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   font-size: calc(4 * var(--u));
   color: rgba(216, 204, 176, 0.32);
   font-variant-numeric: tabular-nums;
+}
+
+/* ==== hud type and fine layout (fx-hud) ======================================= */
+/* real type, crisp at any scale: Alegreya Sans for reading, Cinzel for names and titles */
+.hud {
+  font: 500 17px / 1.25 'Alegreya Sans', sans-serif;
+  /* Alegreya's default old-style figures sank a 4 and read a 0 as an o */
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.hud .name,
+.hud .modal h2,
+.hud .tut-tip h2 {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hud .name {
+  font-size: 20px;
+}
+.hud .owner {
+  font: 500 15px 'Alegreya Sans', sans-serif;
+  letter-spacing: 0;
+}
+.hud .topbar,
+.hud .stats,
+.hud .army b,
+.hud .chip b {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hud .cmd kbd,
+.hud .status kbd {
+  font: 700 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+.hud .blurb,
+.hud .status .desc {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.bar.hp span {
+  font: 700 14px / 1 'Alegreya Sans', sans-serif;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.sel-side small,
+.prod small {
+  font-size: 15px;
+}
+
+/* one selection, every width: each column keeps its own track (the side column was a fixed 360px
+   that slid over the health bar and stats once the bar narrowed, e.g. at 1280×720) */
+.single {
+  grid-template-columns: 116px minmax(170px, 600px) max-content minmax(150px, 1fr);
+}
+.single > .sel-side {
+  width: min(380px, 100%);
+  min-width: 0;
+}
+.sel-side small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the order in hand large, the queue behind it small, on one baseline */
+.queue {
+  align-items: flex-end;
+  gap: 4px;
+}
+.queue > img.q-next {
+  width: 32px;
+  height: 32px;
+}
+
+/* ==== command shortcut states (fx-hud art for the controls session's classes) ==== */
+/* a spell that casts by itself: a gold frame and slow gilt corners, like an enchanted slot */
+.cmd.auto::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.cmd.auto {
+  box-shadow:
+    inset 0 0 0 2px rgba(224, 196, 122, 0.55),
+    inset 0 0 14px rgba(224, 196, 122, 0.28);
+  animation: cmd-auto 1.6s ease-in-out infinite alternate;
+}
+@keyframes cmd-auto {
+  to {
+    box-shadow:
+      inset 0 0 0 2px rgba(224, 196, 122, 0.85),
+      inset 0 0 18px rgba(224, 196, 122, 0.4);
+  }
+}
+/* the type the card follows in a mixed selection (Tab): its chips lit in gold */
+.chip.active::after {
+  border-image-source: var(--hf-slot-hot);
+}
+.chip.active {
+  background-color: color-mix(in srgb, var(--team-tint) 70%, #6a5424);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 0 0 12px rgba(224, 196, 122, 0.35);
+}
+/* the others step back while one type has the card */
+.multi:has(.chip.active) .chip:not(.active) > img {
+  opacity: 0.6;
+}
+
+/* ==== hud review fixes (fx-hud) ================================================ */
+/* the head line of a group in Alegreya: Cinzel's 1 reads as an I */
+.hud .multi-head {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the queue on one row at every width: the order in hand large while there's room, and on a narrow
+   bar every order small and overlapped like a fanned hand, so all of them can be seen and cancelled */
+.sel-side {
+  container-type: inline-size;
+}
+.queue {
+  flex-wrap: nowrap;
+}
+@container (max-width: 210px) {
+  .queue > img.q-now {
+    width: 32px;
+    height: 32px;
+  }
+  .queue > img + img {
+    margin-left: -10px;
+  }
+  .queue > img:hover {
+    position: relative;
+    z-index: 1;
+  }
+}
+/* hotkey tabs: small plates on the frame's corner, clear of the art */
+.hud .cmd kbd {
+  top: -3px;
+  right: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.hud .cmd kbd.punct {
+  font-size: 20px;
+  line-height: 8px;
+  align-items: flex-start;
+}
+/* the count: a plate the numeral sits in */
+.cmd .count {
+  height: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  font: 700 13px / 16px 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+}
+/* the tooltip clears the card wing's rivets */
+.status {
+  bottom: calc(var(--wing-h) + 10px);
+}
+/* ticks on the health bar: fine and faint */
+.who .bar.hp span {
+  background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), rgba(8, 6, 4, 0.25) calc(10% - 1px) 10%);
+}
+/* training held for supply: the bar goes amber and the label says why */
+.prog.stalled small {
+  color: #e0a050;
+}
+.prog.stalled .bar {
+  background: var(--gold-lo);
+}
+/* the production list's bars wear the slot frame like every other bar */
+.prod .bar {
+  height: 8px;
+  border: 3px solid transparent;
+  border-image: var(--hf-slot) 6 / 3px repeat;
+  background-clip: padding-box;
+  box-shadow: none;
 }

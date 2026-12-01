@@ -31,6 +31,36 @@ const BEAT = [-12, -5, 7, -4];
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
   const w = dark ? k.wing.map((c) => c) : k.wing;
+  // the moth: two pairs of rounded wings, fore and hind, not a pointed blade
+  if (k.style === 'moth') {
+    const fx = Math.round((root[0] + tip[0]) / 2),
+      fy = Math.round((root[1] + tip[1]) / 2);
+    const rx = Math.max(3, Math.abs(tip[0] - root[0]) / 2 + 1),
+      ry = Math.max(2.5, Math.abs(tip[1] - root[1]) / 2 + 1.5);
+    p.ellipse(fx, fy, rx, ry, dark ? w[0] : w[2]);
+    p.ellipse(Math.round((root[0] + back[0]) / 2), Math.round((root[1] + back[1]) / 2) + 2, rx * 0.6, ry * 0.7, dark ? w[0] : w[1]);
+    if (!dark) {
+      p.set(fx, fy, R.bone[2]);
+      p.set(fx + 1, fy, R.team[2]);
+    }
+    return;
+  }
+  // the drake: a bat's wing, membrane stretched between three finger spokes to a scalloped edge
+  if (k.style === 'leather') {
+    const f2: [number, number] = [Math.round(tip[0] * 0.6 + back[0] * 0.4), Math.round(tip[1] * 0.6 + back[1] * 0.4) + 3];
+    const f3: [number, number] = [Math.round(tip[0] * 0.25 + back[0] * 0.75), Math.round(tip[1] * 0.25 + back[1] * 0.75) + 3];
+    p.poly([root, tip, f2], dark ? w[0] : w[1]);
+    p.poly([root, f2, f3], dark ? w[0] : w[2]);
+    p.poly([root, f3, back], dark ? w[0] : w[1]);
+    for (const f of [tip, f2, f3]) p.line(root[0], root[1], f[0], f[1], dark ? w[1] : R.bone[0]);
+    p.line(root[0], root[1] + 1, tip[0], tip[1] + 1, dark ? w[0] : w[2]);
+    if (!dark) {
+      const bx = Math.round(root[0] + (tip[0] - root[0]) * 0.3),
+        by = Math.round(root[1] + (tip[1] - root[1]) * 0.3);
+      p.rect(bx - 1, by + 1, 2, 2, R.team[2]);
+    }
+    return;
+  }
   const mid: [number, number] = [Math.round((tip[0] + back[0]) / 2), Math.round((tip[1] + back[1]) / 2) + (tip[1] < root[1] ? 3 : -3)];
   p.poly([root, tip, mid, back], dark ? w[0] : w[1]);
   // a doubled leading edge, so a wing seen level is still 2px thick (at 1px it flickered to nothing)
@@ -115,7 +145,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   const cy = 18,
     cx = 16;
   const t = BEAT[beat];
-  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 15, cy - 1 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
+  // tips raised (a dihedral) and the span short of the cell, so a flight in line leaves gaps between wings
+  for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * 5, cy + 3], k);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   if (back) {
@@ -127,10 +158,12 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.set(cx + 1, cy - 3, INK);
     p.rect(cx - 1, cy - 1, 2, 1, f === 'crown' ? k.beak[1] : k.head[1]);
   }
-  // rider: cloth, helm, plume
+  // rider: a helm over a team chest block (a bare spike read as the mount's beak)
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
-  p.rect(cx - 1, cy - (back ? 6 : 7), 3, 3, R.steel[2]);
-  p.rect(cx, cy - (back ? 8 : 9), 1, 2, R.team[1]);
+  p.rect(cx - 1, cy - (back ? 5 : 6), 3, 2, R.team[2]);
+  p.rect(cx - 1, cy - (back ? 8 : 9), 3, 3, R.steel[2]);
+  p.set(cx - 1, cy - (back ? 8 : 9), R.steel[3]);
+  p.rect(cx, cy - (back ? 10 : 11), 1, 2, R.team[1]);
   p.outline(INK);
   return p;
 }

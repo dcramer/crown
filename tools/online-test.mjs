@@ -9,7 +9,7 @@
  *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--drop] [--shots dir]
  *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
  *
- * `--ai` adds computer seats after the players (one per difficulty listed); `--teams` puts slot i on team n
+ * `--ai` adds computer seats after the players (one per difficulty listed, `hard:coin` to set its people); `--teams` puts slot i on team n
  * (0: on its own). Every machine runs the computer seats in lockstep.
  *
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
@@ -68,7 +68,10 @@ await host.waitForFunction((n) => window.net?.slots.filter((s) => s.kind === 'hu
 // computer seats after the people, then teams
 await host.evaluate(
   ({ ais, teams, players }) => {
-    ais.forEach((d, k) => window.net.setSlot(players + k, { kind: 'ai', ai: d }));
+    ais.forEach((spec, k) => {
+      const [d, faction] = spec.split(':');
+      window.net.setSlot(players + k, { kind: 'ai', ai: d, ...(faction ? { faction } : {}) });
+    });
     teams.forEach((t, i) => window.net.setSlot(i, { alliance: t ? 100 + t : i }));
   },
   { ais, teams, players },
