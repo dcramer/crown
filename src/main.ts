@@ -169,7 +169,7 @@ if (params.has('sim')) {
   const f = (params.get('f') as Faction) ?? 'crown';
   const e = (params.get('e') as Faction) ?? (f === 'crown' ? 'horn' : 'crown');
   if (!ALL_FACTIONS.includes(f) || !ALL_FACTIONS.includes(e)) location.search = '';
-  ready.then(() => startGame({ faction: f, enemyFaction: e, difficulty: (params.get('d') as GameOptions['difficulty']) ?? 'normal', spectate: params.has('spectate') }));
+  ready.then(() => startGame({ faction: f, enemyFaction: e, difficulty: (params.get('d') as GameOptions['difficulty']) ?? 'normal', spectate: params.has('spectate'), tutorial: params.has('tutorial') }));
 } else {
   ready.then(menu);
 }

@@ -165,8 +165,7 @@ export class Tutorial {
     private input: Input,
     private table: WarTable,
   ) {
-    // a passive foe: the enemy keeps its hall and workers but never acts
-    game.ais.splice(0);
+    // the foe never acts: a tutorial game is started without its AI (GameOptions.tutorial)
     const me = this.me;
     this.homeWorks = me.buildings.find((b) => b.key === 'mineworks') ?? null;
     const hall = this.hall;
@@ -282,9 +281,9 @@ export class Tutorial {
         title: 'The War Table',
         text: () => `Veterans have ridden out to join you. Press <kbd>Tab</kbd> for the <b>war table</b>, the commander's map. <b>Drag a box</b> around your army's tokens, then <b>right-click beside the monster lair</b> to march them on it. Press <kbd>Tab</kbd> again to return.`,
         enter: () => {
-          this.reinforce();
-          // a first lair that falls in a minute, not five: it is old and crumbling
-          if (this.lair && !this.lair.dead) this.lair.hp = Math.min(this.lair.hp, Math.round(this.lair.maxHp * 0.3));
+          // veterans for the lair (a first army is rarely big enough), and a lair that falls in a minute
+          game.issue({ k: 'tutorial', a: 'veterans', b: this.lair?.id });
+          if (this.lair) game.issue({ k: 'tutorial', a: 'weaken', b: this.lair.id });
         },
         checks: () => [
           ['Open the war table', this.tableOpened],
@@ -312,7 +311,7 @@ export class Tutorial {
         title: 'Nightfall',
         text: () => 'Dusk is falling. At <b>night</b> your soldiers see less and the fog closes in, but buildings keep their torches lit. Raiders love the dark: guard your works.',
         enter: () => {
-          this.hastenDusk();
+          game.issue({ k: 'tutorial', a: 'dusk' });
           this.nightFrom = game.time;
         },
         // the card stays up a few seconds even if night had already fallen
@@ -368,33 +367,7 @@ export class Tutorial {
 
   /** The tutorial keeps the treasury topped up so no step waits on income. */
   private purse(gold: number) {
-    const p = this.me;
-    if (p.gold < gold) p.gold = gold;
-  }
-
-  /** A handful of veterans for the lair: a new player's first army is rarely big enough. */
-  private reinforce() {
-    const g = this.game;
-    const hall = this.hall;
-    const toward = this.lair ? this.lair.pos : new THREE.Vector3(hall.cx, 0, hall.cz - 20);
-    const keys = ['cavalry', 'cavalry', 'cavalry', 'melee', 'melee', 'melee'] as const;
-    for (const k of keys) {
-      const s = g.freeTileNear(hall, 'land', toward);
-      if (s) g.spawnUnit(k, g.localTeam, this.me.faction, s.x, s.z);
-    }
-    g.sound.play('ready');
-  }
-
-  /** Bring the clock on to the late dusk, so night falls within a few seconds. */
-  private hastenDusk() {
-    const g = this.game;
-    const D = (g.constructor as typeof Game).DAY;
-    const cycle = D.day + D.dusk + D.night + D.dawn;
-    const p = g.time % cycle;
-    const want = D.day + D.dusk * 0.6;
-    if (p < want) g.time += want - p;
-    // too near dawn for the card to be read by night: on to the next dusk
-    else if (p >= D.day + D.dusk + D.night - 20) g.time += cycle - p + want;
+    this.game.issue({ k: 'tutorial', a: 'purse', n: gold });
   }
 
   /** Called every frame. */

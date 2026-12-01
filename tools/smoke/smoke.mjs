@@ -4,7 +4,9 @@
  * static host does, then drives headless Chromium through every entry point:
  *
  *   menu `/` · a game · spectate · the gallery · the war table (Tab) · `game.simulate(600)` ·
- *   a two-game balance sim that must leave `window.simResults`.
+ *   a two-game balance sim that must leave `window.simResults` · the determinism check
+ *   (`/?determinism`, src/determinism.ts: a command-log replay and AI vs AI on one seed must hash
+ *   the same every second).
  *
  * A page error, an uncaught rejection or a failed same-origin request fails the run.
  *
@@ -16,7 +18,8 @@
  *
  * Env: CHROME=<path> picks the browser (default: the local playwright cache if present, else
  * playwright's own Chromium, which CI installs). SMOKE_SIM_MAX=<minutes> caps each sim game
- * (default 40). SMOKE_SIM_GAMES=<n> (default 2).
+ * (default 40). SMOKE_SIM_GAMES=<n> (default 2). SMOKE_DETERMINISM_MIN=<minutes> per run (default 6, long enough for fights).
+ * SMOKE_ONLY=<regex> runs only the checks whose names match.
  */
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
@@ -30,6 +33,8 @@ const args = process.argv.slice(2);
 const urlArg = args.includes('--url') ? args[args.indexOf('--url') + 1] : null;
 const simMax = Number(process.env.SMOKE_SIM_MAX ?? 40);
 const simGames = Number(process.env.SMOKE_SIM_GAMES ?? 2);
+const detMin = Number(process.env.SMOKE_DETERMINISM_MIN ?? 6);
+const only = process.env.SMOKE_ONLY ? new RegExp(process.env.SMOKE_ONLY, 'i') : null;
 
 // --- a minimal static host: files only, no SPA fallback, like Vercel serving dist/ ---------
 const TYPES = {
@@ -86,6 +91,7 @@ const t0 = Date.now();
 
 /** Open a page and collect everything that counts as breakage while `fn` drives it. */
 async function check(name, path, fn, timeout = 90_000) {
+  if (only && !only.test(name)) return;
   const start = Date.now();
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },
@@ -196,6 +202,14 @@ await check(`balance sim (${simGames} games, max ${simMax} min)`, `/?sim=${simGa
   for (const r of rs) if (!(r.minutes > 0) || r.sides?.length !== 2) throw new Error(`malformed sim result: ${JSON.stringify(r).slice(0, 200)}`);
   return rs.map((r) => `${r.winner ?? 'time limit'} @ ${r.minutes.toFixed(1)}m`).join(', ');
 }, 300_000);
+
+await check(`determinism (${detMin} min, seed 12345)`, `/?determinism=${detMin}&seed=12345`, async (page) => {
+  await page.waitForFunction(() => window.determinismResult, null, { polling: 1000, timeout: 300_000 });
+  const r = await page.evaluate(() => window.determinismResult);
+  const lines = r.checks.map((c) => `${c.name}: ${c.ok ? 'same' : `differs at frame ${c.firstMismatch}`} (${c.frames} frames, ${c.a.dead} deaths)`);
+  if (!r.ok) throw new Error(`not deterministic: ${lines.join('; ')}`);
+  return lines.join('; ');
+}, 330_000);
 
 await browser.close();
 server?.close();
