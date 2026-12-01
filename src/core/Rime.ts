@@ -15,7 +15,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { RimeOverlay } from '../render/RimeOverlay';
-import { announceToAll } from './announce';
+import { announce } from './announce';
 
 /** The numbers, in one place for the balance passes. */
 export const RIME = {
@@ -375,7 +375,8 @@ export class Rime {
     if (this.favour[team] < RIME.hand.favour) return 'The sky is not thin enough yet';
     this.favour[team] = 0;
     this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
-    announceToAll(g, "The sky splits: the Mouth's Hand is coming down", spire.cx, spire.cz);
+    // every side sees the split sky, and the ground under it, until the Hand is through
+    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Mouth's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
     return null;
   }
 

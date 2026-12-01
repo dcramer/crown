@@ -20,9 +20,9 @@ const INK = 0x171717;
 /** Barrow stone: pale, cool slabs. */
 const STONE = [0x302e36, 0x46444e, 0x62606a, 0x83818b, 0xa6a4ae];
 /** Rime crust and snow on top of things. */
-const RIME = [0x77838c, 0x9ca8b0, 0xc2ccd2, 0xdfe6ea];
+const RIME = [0x77838c, 0x98a4ac, 0xb2bcc4, 0xc8ced4];
 /** Ice: spikes, walls, blocks. */
-const ICE = [0x323c48, 0x4e5c6a, 0x76889a, 0xa4b6c2, 0xd4e2ea];
+const ICE = [0x323c48, 0x4e5c6a, 0x74869a, 0x9cacba, 0xc2ccd6];
 /** Frost-violet: dark timber, cloth and shadowed ice. */
 const VIO = [0x1e1a28, 0x302842, 0x4a3e66, 0x6a5c8e];
 /** Bone: posts, ribs, fences. */
@@ -267,8 +267,8 @@ function barrow(p: Pix, F: number, S: number, tier: number) {
   doorway(p, cx, base + 1, 10, 14 + tier * 2, 21);
   hanging(p, cx - 17, base - 20, 5, 12);
   hanging(p, cx + 13, base - 20, 5, 12);
+  // two hangings and one pennant: more cloth read busy on the bigger halls
   pennant(p, 3, base - 30 - tier * 6, 22 + tier * 4);
-  if (tier >= 1) pennant(p, S - 9, base - 32 - tier * 6, 22 + tier * 4);
 }
 
 /** Cairn (farm): a stacked cairn of pale stones under rime, a gap of violet light, a team rag on a bone stake. */
@@ -289,7 +289,7 @@ function cairn(p: Pix, F: number, S: number) {
       shade(q, STONE, 40 + i, 0.2);
       frost(q, 50 + i, 1);
     });
-  // the Mouth feeds them through it: a slot of light low in the stack
+  // the Mouth keeps them through it: a slot of light low in the stack
   p.rect(13, base - 5, 4, 3, HOLLOW[0]);
   p.set(14, base - 4, GLOW[2]);
   p.set(15, base - 4, GLOW[1]);

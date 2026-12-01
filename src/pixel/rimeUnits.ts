@@ -10,7 +10,7 @@
  * cyan-to-blue (165–245°, saturated) pixel as team colour (mw.ts toTeamHue).
  */
 import { Doll, R, part, type Part, type Mats, type View } from './doll';
-import { bow, carry, pick, staff, type FigureSpec } from './dollUnits';
+import { bow, carry, staff, type FigureSpec } from './dollUnits';
 import { Grid, monsterFrame } from './monsters';
 import { fallen, flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
@@ -39,11 +39,17 @@ const COLD = [0x6a5ab0, 0x9a8ae0, 0xd0c8f8, 0xf0ecff];
 // ---------------------------------------------------------------------------
 // Weapons
 
-/** A jagged blade of ice, raised, mid-swing, struck. */
-const iceBlade: [Part, Part, Part] = [
-  P(5, 6, 'w......', 'ww.....', '.ww....', '..ww...', '...ww..', '....wg.', '....gd.', '......g'),
-  P(1, 5, '......w', '.....ww', '....ww.', '.g.ww..', '..g....', '.d.g...', 'g......'),
-  P(0, 1, '.g.......', 'dgwwwwwww', '.g.w.w.w.'),
+/** The Frostbitten's greataxe: a crescent of ice on a long black bone haft, carried up over the shoulder. */
+const iceAxe: [Part, Part, Part] = [
+  P(5, 11, '..www..', '.wwwww.', 'wwww.d.', 'www..d.', '.ww..d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....g.'),
+  P(1, 6, '.....www', '....wwww', '...dwww.', '...d.ww.', '..d.....', '.d......', 'g.......'),
+  P(0, 2, '........ww.', '........www', 'gddddddd.ww', '.........w.'),
+];
+/** The Pale Hand's ice-cutter's pick, taller than they are, its head a long blade of ice. */
+const cutterPick: [Part, Part, Part] = [
+  P(3, 11, 'www....', '.wwwwww', '...h..w', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...'),
+  P(1, 5, '...www', '..hw.w', '..h..w', '.h....', '.h....', 'h.....'),
+  P(0, 1, '.......w', 'hhhhhhhw', '.......w', '.......w'),
 ];
 /** The Whitesinger's staff: a bone fork holding a violet light. */
 const singerStaff = staff(['n.n', 'nen', '.e.', '.n.']);
@@ -74,7 +80,7 @@ export const PALE_HAND: FigureSpec = {
     side: P(3, 0, '.hhhh..', 'hhtttc.', 'hhtttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: pick,
+  weapon: cutterPick,
   carry,
 };
 
@@ -92,7 +98,7 @@ export const FROSTBITTEN: FigureSpec = {
     side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
   },
   arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
-  weapon: iceBlade,
+  weapon: iceAxe,
 };
 
 /** Ranged: a lean, hooded archer in bone wool over frost-violet, a pale bow. */
@@ -199,7 +205,53 @@ function swap(src: Pix, map: [number[], number[]][], extra?: (p: Pix, i: number,
 }
 
 /** A Barrow Hound: the warg in a bone-white pelt with a rime-crusted ruff, starved ribs and violet eyes. */
-function houndFrom(src: Pix): Pix {
+function houndFrom(src: Pix, view: View): Pix {
+  const p = houndPelt(src);
+  if (view === 'side') return p;
+  // head-on and from behind the pale body read as a blob: give it a face, legs, a spine and a tail
+  let x0 = p.w,
+    x1 = -1,
+    y0 = p.h,
+    y1 = -1;
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++)
+      if (p.has(x, y)) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+  const cx = Math.floor((x0 + x1) / 2);
+  const dark = (x: number, y: number, c: number) => p.has(x, y) && p.set(x, y, c);
+  if (view === 'down') {
+    // eye sockets: a dark ring under each violet eye
+    let ey = -1;
+    for (let y = y0; y < y1 && ey < 0; y++) for (let x = x0; x <= x1; x++) if (p.has(x, y) && GLOW.includes(p.get(x, y) & 0xffffff)) ey = y;
+    if (ey < 0) ey = y0 + Math.round((y1 - y0) * 0.3);
+    for (const sx of [-3, 2]) for (const [dx, dy] of [[0, 1], [1, 1], [-1, 0], [2, 0]]) dark(cx + sx + dx, ey + dy, HOLLOW[1]);
+    // the muzzle: a dark snout and nose below the eyes
+    for (let y = ey + 3; y <= ey + 5; y++) for (let x = cx - 1; x <= cx + 1; x++) dark(x, y, y === ey + 5 ? HOLLOW[0] : HOLLOW[2]);
+    // two forelegs: a gap between them at the foot of the body
+    for (let y = y1 - 5; y <= y1; y++) {
+      for (const x of [cx, cx + 1]) p.clear(x, y);
+      dark(cx - 1, y, BONEW[0]);
+      dark(cx + 2, y, BONEW[0]);
+    }
+  } else {
+    // a dark ridge of spine down the back, and a lean tail hanging between the hind legs
+    for (let y = y0 + 3; y <= y1 - 6; y++) {
+      dark(cx, y, BONEW[0]);
+      dark(cx + 1, y, BONEW[1]);
+    }
+    for (let y = y1 - 6; y <= y1 - 1; y++) {
+      const x = cx + (y > y1 - 3 ? 1 : 0);
+      p.set(x, y, FROST[1]);
+      p.set(x + 1, y, FROST[0]);
+    }
+  }
+  return p;
+}
+function houndPelt(src: Pix): Pix {
   return swap(
     src,
     [
@@ -326,7 +378,7 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 }
 
 /** The Mouth's Hand palette: pale dead skin, ice-blue knuckles and nails, the dark seam of the palm, a violet eye in it. */
-const HAND_MATS: Mats = { f: BONEW, n: ICE, q: HOLLOW, e: GLOW, t: R.team };
+const HAND_MATS: Mats = { f: BONEW, b: DEAD, n: ICE, q: HOLLOW, e: GLOW, t: R.team };
 export const HAND_CELL = 40;
 
 /**
@@ -338,59 +390,70 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const d = new Doll(W, W);
   const g = new Grid(W, W);
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  // to take something it rears, then the fingers snap shut under it
   const rear = swing < 0 ? 0 : swing === 0 ? 3 : swing === 1 ? 5 : 1;
-  const curl = swing === 2 ? 4 : 0;
-  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
-  const py = 17 - rear + (act === 'walk' && frame % 2 ? 1 : 0);
+  const grab = swing === 2;
+  const bob = act === 'walk' && frame % 2 ? 1 : 0;
+  const py = 19 - rear + bob;
+  const foot = 37;
+  /** A finger in three joints: up from the knuckle above the hand, out, then steeply down to a nail on the ground. */
+  const finger = (bx: number, by: number, reach: number, lift: number, step: number, w: number, m = 'f') => {
+    const kx = bx + reach * 0.35,
+      ky = by - lift;
+    const mx = bx + reach * 0.85 + step * 0.5,
+      my = by - lift * 0.4;
+    const tx = bx + (grab ? reach * 0.45 : reach) + step,
+      ty = grab ? by + 5 : foot;
+    g.line(bx, by, kx, ky, m, w, w - 0.3);
+    g.line(kx, ky, mx, my, m, w - 0.3, w - 0.6);
+    g.line(mx, my, tx, ty, m, w - 0.6, 1.2);
+    g.set(Math.round(kx), Math.round(ky) - 1, 'n');
+    g.set(Math.round(tx), ty, 'q');
+    g.set(Math.round(tx), ty - 1, 'n');
+  };
   if (view === 'side') {
-    // four fingers and a thumb as legs: up from the palm to a knuckle, then down to the nail
-    for (let i = 0; i < 4; i++) {
-      const bx = 14 + i * 4,
-        s = (i & 1 ? 1 : -1) * step,
-        kx = bx + 5 + s - curl,
-        ky = py - 4 + (i % 2);
-      g.line(bx, py + 2, kx, ky, 'f', 2.6, 2.2);
-      g.line(kx, ky, kx + 2 - curl, 37 - (curl ? 4 : 0), 'f', 2.2, 1.6);
-      g.set(kx, ky, 'n');
-      g.set(kx + 2 - curl, 37 - (curl ? 4 : 0), 'n');
-    }
-    g.line(12, py + 3, 9 - step, 36, 'f', 2.6, 1.8);
-    // the back of the hand, and the wrist trailing off into a torn stump
-    g.ellipse(18, py + 2, 10, 5, 'f', 0.5, 7);
-    g.line(9, py + 1, 2, py - 3, 'f', 5, 3);
-    for (let y = py - 6; y <= py; y++) if (hash2(1, y, 9) < 0.6) g.set(1, y, 'q');
-    // the team strap of the Mouth's chosen, round the wrist
-    g.rect(7, py - 2, 2, 5, 't');
-    g.set(20, py, 'e');
+    // walking right: the far fingers first, darker, then the back of the hand, then the near fingers over it
+    const stepOf = (i: number) => (act === 'walk' ? [0, 2, 0, -2][(frame + i) % 4] : 0);
+    finger(17, py, 7, 5, stepOf(1), 2, 'b');
+    finger(21, py - 1, 11, 7, stepOf(3), 2, 'b');
+    // the wrist: a short thick stump torn off at the back, the Mouth's band round it
+    g.line(13, py + 1, 7, py - 2, 'f', 5, 4.4);
+    for (let y = py - 5; y <= py + 1; y++) if (hash2(5, y, 13) < 0.7) g.set(5, y, 'q');
+    g.rect(9, py - 3, 2, 4, 't');
+    // the back of the hand: long, flat, the knuckles a ridge at its front
+    g.ellipse(18, py + 1, 8, 3.5, 'f', 0.4, 5);
+    finger(19, py + 2, 9, 6, stepOf(0), 2.2);
+    finger(23, py + 1, 12, 8, stepOf(2), 2.2);
+    // the thumb, tucked back under the palm
+    const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
+    g.line(14, py + 3, 12 + ts, foot - (grab ? 6 : 0), 'b', 2, 1.2);
+    g.set(12 + ts, foot - (grab ? 6 : 0), 'q');
+    // the seam of the palm opens on a violet eye, just under the knuckles
+    g.set(22, py + 3, 'e');
   } else {
     const front = view === 'down';
-    // the domed back of the hand, high over its fingers
-    g.ellipse(20, py, 10, 6, 'f', 0.4, 7);
-    // four fingers fanned out, each arching up from the knuckle and down to a nail on the ground
+    // the back of the hand, domed, carried high over its fingers
+    g.ellipse(20, py, 8, 5, 'f', 0.4, 7);
+    // four fingers fanned left and right, arching up over the hand like the legs of something that waits
+    const spread = [-1.6, -0.55, 0.55, 1.6];
     for (let i = 0; i < 4; i++) {
-      const spread = (i - 1.5) * 3.2,
-        bx = 20 + (i - 1.5) * 4.2,
-        s = (i & 1 ? 1 : -1) * step,
-        kx = bx + spread * 0.4,
-        ky = py - 4 - (i === 1 || i === 2 ? 1 : 0),
-        tx = bx + spread + s,
-        ty = 37 - (curl ? 5 : 0);
-      g.line(bx, py + 2, kx, ky, 'f', 3, 2.6);
-      g.line(kx, ky, tx, ty, 'f', 2.6, 1.8);
-      g.set(Math.round(kx), ky, 'n');
-      if (front) g.set(Math.round(tx), ty, 'n');
+      const step = act === 'walk' ? [0, 1, 0, -1][(frame + i) % 4] : 0;
+      const bx = 20 + spread[i] * 3.5;
+      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 9 : 7, step, 2.3, i === 1 || i === 2 ? 'f' : 'b');
     }
-    // the thumb, low on one side
-    g.line(10, py + 3, 5 - step, 34 - (curl ? 4 : 0), 'f', 2.8, 2);
+    // the thumb, low on the left
+    const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
+    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 2.2, 1.2);
+    g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
     if (front) {
-      // the seam of the palm opens on a single violet eye
-      g.ellipse(20, py + 2, 3.5, 1.4, 'q');
-      g.set(20, py + 2, 'e');
+      // under the knuckles the palm's seam opens on a single violet eye
+      g.ellipse(20, py + 3, 3, 1.2, 'q');
+      g.set(20, py + 3, 'e');
     } else {
-      // the wrist, torn off into a stump of sky, with the Mouth's team band
+      // the wrist, torn off into a stump of sky, with the Mouth's band
       g.ellipse(20, py - 4, 4, 3, 'f');
       g.rect(17, py - 4, 6, 2, 't');
-      for (let x = 17; x <= 23; x++) if (hash2(x, 2, 11) < 0.5) g.set(x, py - 7, 'q');
+      for (let x = 17; x <= 23; x++) if (hash2(x, 2, 11) < 0.55) g.set(x, py - 7, 'q');
     }
   }
   d.put(g.part(), 0, 0, HAND_MATS, 1);
@@ -411,7 +474,7 @@ const SETS: FrameSet[] = [
  * the Barrow Hound (cavalry), the Cold Maw (siege), the Wearer and the Mouth's Hand. Null for anything else.
  */
 export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i)) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i)) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
+  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i)) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
   if (!draw) return null;
   const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
   const frames: Pix[][] = [];

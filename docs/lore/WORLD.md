@@ -459,6 +459,16 @@ The game is that war. The map's monsters, storms and ruined bridges are all symp
   witnessed, weighed and taxed. Most are Iron or Bronze rank. Most die. In the Swell they have
   come to the Vale in whole companies: see the **Free Companies** ([FREE-COMPANIES.md](FREE-COMPANIES.md)).
 - **Tallymen** of Orm follow both armies to count what's owed.
+- **Pedlars** roll between the villages in painted wagons with Orm's licence nailed to the
+  tailboard, selling scrolls (learned magic set into ink with ley-crystal dust, good for one
+  reading) and introductions to lairbreakers. Every army lets them pass. An army that robs one
+  finds no pedlar will come near it again, and pedlars talk.
+- **Wellwright ruins** still dot the Vale: a pumphouse that still draws, a watchfire the wrought
+  keep lit, a mending house where the old well-workers were nursed. Whoever holds the ground holds
+  them, as with villages.
+- **Something lives in the Sunder.** Vale folk believe it's an eel, quickened over six hundred
+  years on whatever falls off the crossings, and now as long as a bridge. It notices crowds in the
+  fords. Nobody has seen all of it.
 - **Sheep** (`critter`): nobody's side. Sheep have survived the Sundering, six hundred years of
   monsters, and two invasions by keeping their heads down. Magi use them as the default shape for
   Shepherding (the spell everyone else calls polymorph) because a sheep is the cheapest shape aether

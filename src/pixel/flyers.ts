@@ -15,12 +15,12 @@ import { FRAMES, type MWFrames } from './mwUnits';
 
 const C = 32;
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[] };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c] },
-  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040] },
-  wild: { body: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], wing: [0x24301e, 0x34442a, 0x4a5c38, 0x627448], head: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], beak: R.bone, belly: [0x6a7c50, 0x8a9a62] },
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x6e6650, 0x8e866c], style: 'feather' },
+  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2a2018, 0x443426, 0x5e4a36, 0x786048], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xc8902c, 0xe8b040], style: 'leather' },
+  wild: { style: 'moth', body: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], wing: [0x24301e, 0x34442a, 0x4a5c38, 0x627448], head: [0x2a3424, 0x3c4a30, 0x52623e, 0x6a7c50], beak: R.bone, belly: [0x6a7c50, 0x8a9a62] },
   // the Rimebound's frost drake: bone-grey hide, frost-violet wings (low saturation, past the team hues)
   rime: { body: [0x44444e, 0x62626e, 0x84848e, 0xa6a6ae], wing: [0x34304a, 0x4a4466, 0x645c82, 0x80789e], head: R.bone, beak: R.bone, belly: [0x84848e, 0xa6a6ae] },
 };
@@ -38,6 +38,20 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
   p.line(root[0], root[1] + 1, tip[0], tip[1] + 1, dark ? w[0] : w[2]);
   p.line(root[0], root[1], mid[0], mid[1], w[0]);
   p.line(tip[0], tip[1], mid[0], mid[1], dark ? w[1] : w[2]);
+  // each faction's wing by its edge: notched primaries (hawk), finger bones and a scalloped trailing
+  // edge (drake), a pale eye-spot (moth); the same plan for all three read as one creature
+  if (k.style === 'feather') {
+    const dx = Math.sign(tip[0] - root[0]) || -1;
+    for (let f = 1; f <= 3; f++) p.line(tip[0], tip[1] + f, tip[0] - dx * (2 + f), tip[1] + f + 1, w[2]);
+  } else if (k.style === 'leather') {
+    p.line(root[0], root[1], Math.round((tip[0] * 2 + back[0]) / 3), Math.round((tip[1] * 2 + back[1]) / 3) + 2, R.bone[0]);
+    for (let t = 0.3; t < 0.9; t += 0.3) p.clear(Math.round(mid[0] + (back[0] - mid[0]) * t), Math.round(mid[1] + (back[1] - mid[1]) * t));
+  } else if (k.style === 'moth' && !dark) {
+    const ex = Math.round((tip[0] + mid[0] + back[0]) / 3),
+      ey = Math.round((tip[1] + mid[1] + back[1]) / 3);
+    p.set(ex, ey, R.bone[2]);
+    p.set(ex + 1, ey, R.bone[1]);
+  }
   // a team band across the inner wing: the side reads from above, not just from the rider's plume
   if (!dark) {
     const bx = Math.round(root[0] + (tip[0] - root[0]) * 0.35),
