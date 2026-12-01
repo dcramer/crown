@@ -6,6 +6,7 @@
  * and runs when its seat is about to fall.
  */
 import type { Game } from '../core/Game';
+import type { Intel } from './Intel';
 import type { Player } from '../core/Player';
 import { isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
@@ -27,6 +28,8 @@ export class CompaniesPlan {
   constructor(
     private game: Game,
     private player: Player,
+    /** What the side has seen of its foes (AI.ts owns it): no map-hack. */
+    private intel: Intel,
   ) {}
 
   /** No chapel: the Companies have no paladin order. */
@@ -120,7 +123,7 @@ export class CompaniesPlan {
     if (p.researched.has('spell3') && u.mana >= g.manaCost(120)) {
       const b = g
         .foes(p.team)
-        .flatMap((t) => g.players[t].buildings)
+        .flatMap((t) => this.intel.buildingsOf(t))
         .find((x) => !x.dead && x.built && !isSeat(x.key) && x.hp < x.maxHp * 0.28 && x.distTo(u.pos.x, u.pos.z) < 9 * TILE);
       if (b) return u.command({ type: 'cast', spell: 'writ', target: b });
     }
@@ -191,7 +194,7 @@ export class CompaniesPlan {
   }
   /** Every standing foe's units (all sides not allied with ours). */
   private foeUnits() {
-    return this.game.foes(this.player.team).flatMap((t) => this.game.players[t].units.filter((u) => !u.dead));
+    return this.game.foes(this.player.team).flatMap((t) => this.intel.unitsOf(t).filter((u) => !u.dead));
   }
   /** Soldiers within `r` of a building: ours and our allies', or our foes'. */
   private count2(at: Building, friends: boolean, r: number) {

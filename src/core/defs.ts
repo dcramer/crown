@@ -488,7 +488,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast
   wild: {
     melee: { armor: 3, speed: 1.55, cost: C(400) },
-    ranged: { hp: 45, cost: C(325, 50) },
+    ranged: { hp: 45, cost: C(315, 50) },
     cavalry: { hp: 100, speed: 2.3, cost: C(550, 100, 40), armourClass: 'mail' },
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8, armourClass: 'plate' },
     caster: { piercing: 7, range: 3 },
@@ -624,7 +624,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
 
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
-export const GROVE = { gold: 3.8, oil: 0.28, reach: 5, perSite: 2 };
+export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },

@@ -66,7 +66,7 @@ export class AI {
     this.wild = player.faction === 'wild' ? new WildPlan(game, player, this.intel) : null;
     this.well = player.faction === 'well' ? new WellPlan(game, player) : null;
     this.rime = player.faction === 'rime' ? new RimePlan(game, player) : null;
-    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player) : null;
+    this.coin = player.faction === 'coin' ? new CompaniesPlan(game, player, this.intel) : null;
   }
 
   onTrained(u: Unit) {
@@ -877,7 +877,7 @@ export class AI {
     if (g.time - this.seatGoneAt < 45) return false;
     const soldiers = (pl: Player) => pl.units.filter((u) => !u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter').length;
     const mine = soldiers(p);
-    const theirs = this.foesAll().reduce((n, f) => n + soldiers(f), 0);
+    const theirs = this.foesAll().reduce((n, f) => n + this.intel.armyOf(f.team).length, 0);
     if (mine >= 6 || theirs < 20 || theirs < mine * 4 || p.canAfford(buildingDef(p.faction, 'hall').cost)) return false;
     g.surrender(p.team);
     for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');
