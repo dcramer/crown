@@ -513,7 +513,8 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
       const ud = D === 'down' || D === 'up' || diag;
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
-      if (diag) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
+      // (not sheared into the turn: a slanted pixel sprite broke its outline into jags, and a blind test read
+      // every flyer as a noisy, broken blob)
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);
