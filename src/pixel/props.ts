@@ -446,15 +446,19 @@ export interface Doodad {
  * patch of ash and the odd puff of steam.
  */
 export function ventStamp(): Doodad {
-  // (two tiles across: at one, the cone vanished into its patch of ash)
-  const p = new Pix(32, 24);
-  rockHeap(p, [[16, 17, 13, 6, 81], [8, 19, 6, 3, 82], [24, 19.5, 6, 3, 83], [16, 13, 8, 4, 84]], -0.25, PROP_EDGE);
-  // the throat: dull red rim, an ember core
-  p.ellipse(16, 11, 5, 2.2, (x, y, nx, ny) => (nx * nx + ny * ny < 0.25 ? 0xe08a2a : nx * nx + ny * ny < 0.55 ? 0xa8401a : ny < 0 ? 0x2a1410 : 0x5a2010));
-  p.set(15, 11, 0xf0b850);
-  // sulphur crusting the lip
-  for (const [x, y] of [[10, 12], [21, 12], [12, 10], [19, 13], [23, 11]] as const) if (p.has(x, y)) p.set(x, y, 0x8a8458);
-  return { pix: p, ax: 16, ay: 22 };
+  // (two tiles across and nearly as tall: a low mound read as a hat)
+  const p = new Pix(32, 28);
+  rockHeap(p, [[16, 20, 13, 6, 81], [16, 14, 9, 6, 84], [16, 9, 6, 4, 85], [7, 22, 6, 3, 82], [25, 22.5, 6, 3, 83]], -0.2, PROP_EDGE);
+  // gullies running down the flanks
+  for (const [x0, x1] of [[12, 8], [20, 24], [15, 13]] as const) for (let y = 9; y < 22; y++) {
+    const x = Math.round(x0 + ((x1 - x0) * (y - 9)) / 13);
+    if (p.has(x, y) && hash2(x, y, 86) < 0.8) p.set(x, y, 0x1f2124);
+  }
+  // the throat: an ember core in a dull red rim
+  p.ellipse(16, 6.5, 4, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? 0xd06a1c : ny < 0 ? 0x2a1410 : 0x6a2410));
+  p.set(16, 6, 0xf0b850);
+  for (const [x, y] of [[11, 7], [21, 7], [13, 5]] as const) if (p.has(x, y)) p.set(x, y, 0x8a8458);
+  return { pix: p, ax: 16, ay: 26 };
 }
 
 /**
@@ -467,37 +471,48 @@ export function wheelStamp(): Doodad {
   const LIMEW = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
   const BR = [0x4a340c, 0x7a5612, 0xa8761e, 0xd0943a];
   const TIMB = [0x2e2219, 0x4a3624, 0x6a4e36, 0x8a6a48];
-  // the pier's coping ring
+  // the pier's coping ring: dressed blocks, lit along its upper-left edge, a dark inner wall
   layer(p, (q) =>
     q.ellipse(48, 52, 44, 18, (x, y, nx, ny) => {
       const r = nx * nx + ny * ny;
-      if (r < 0.62) return null;
+      if (r < 0.6) return null;
+      if (r < 0.68) return LIMEW[0];
       const lit = -nx * 0.6 - ny * 0.8;
-      return LIMEW[(((x >> 3) + (y >> 2)) & 1) === 0 ? (lit > 0.2 ? 3 : 2) : lit > 0.2 ? 2 : 1];
+      const tone = hash2(x >> 3, y >> 2, 91) < 0.3 ? -1 : 0;
+      return LIMEW[Math.max(0, (lit > 0.3 ? 3 : lit > -0.2 ? 2 : 1) + tone)];
     }),
   );
-  // the race: a dark channel of water through the pier, east to west
-  p.rect(10, 48, 76, 8, (x, y) => (y === 48 ? 0x1e2a30 : (x + y) % 5 ? 0x2a3c44 : 0x3a5058));
-  // the wheel: rim, spokes, paddles, hub, lit on its upper left
+  // the race: water running east to west through the pier, current streaks flowing to the gates
+  p.rect(10, 48, 76, 8, (x, y) => (y === 48 ? 0x1e2a30 : hash2(x >> 2, y, 92) < 0.12 ? 0x5a7478 : 0x2a3c44));
+  // the axle's posts, behind the wheel
+  layer(p, (q) => {
+    for (const x of [22, 68]) {
+      q.rect(x, 24, 6, 26, LIMEW[2]);
+      q.rect(x, 24, 2, 26, LIMEW[3]);
+      q.rect(x, 22, 6, 3, BR[2]);
+    }
+  });
+  // the wheel, face on: rim, eight spokes to a bronze hub, paddles all round its rim, its foot
+  // sunk in the race
   layer(p, (q) =>
-    q.ellipse(48, 30, 22, 22, (x, y, nx, ny) => {
+    q.ellipse(48, 32, 22, 22, (x, y, nx, ny) => {
+      if (y > 51) return null;
       const r = Math.hypot(nx, ny);
       const a = Math.atan2(ny, nx);
-      if (r > 0.86) return (Math.round((a / Math.PI) * 8) & 1) === 0 ? TIMB[-nx - ny > 0.3 ? 3 : 2] : TIMB[1];
+      if (r > 0.84) {
+        // a paddle every 30 degrees stands proud of the rim
+        const pad = ((((a / (Math.PI / 6)) % 1) + 1) % 1) < 0.35;
+        if (r > 0.94 && !pad) return null;
+        return pad ? TIMB[-nx - ny > 0.3 ? 3 : 2] : TIMB[1];
+      }
       if (r < 0.2) return BR[-nx - ny > 0.2 ? 3 : 2];
-      const spoke = Math.abs(((a / (Math.PI / 4)) % 1 + 1) % 1 - 0.5) > 0.42;
+      const spoke = Math.abs(((((a / (Math.PI / 4)) % 1) + 1) % 1) - 0.5) > 0.42;
       return spoke ? TIMB[-nx - ny > 0 ? 2 : 1] : null;
     }),
   );
-  // the axle's bearings on two stone piers either side
-  layer(p, (q) => {
-    for (const x of [20, 70]) {
-      q.rect(x, 26, 6, 24, LIMEW[2]);
-      q.rect(x, 26, 2, 24, LIMEW[3]);
-      q.rect(x, 24, 6, 3, BR[2]);
-    }
-    q.rect(26, 29, 44, 2, BR[1]);
-  });
+  p.set(47, 31, BR[3]);
+  // foam where the paddles bite
+  for (const [x, y] of [[34, 50], [38, 49], [41, 51], [55, 50], [58, 49], [62, 51], [48, 51]] as const) p.set(x, y, 0xa8bcc0);
   // sluice gates at each end of the race
   layer(p, (q) => {
     for (const x of [8, 82]) {
@@ -506,8 +521,6 @@ export function wheelStamp(): Doodad {
       for (let y = 47; y < 56; y += 3) q.rect(x, y, 6, 1, BR[0]);
     }
   });
-  // spray where the paddles bite
-  for (const [x, y] of [[36, 47], [40, 46], [58, 47], [54, 46], [47, 45]] as const) p.set(x, y, 0x9ab0b4);
   return { pix: p, ax: 48, ay: 60 };
 }
 

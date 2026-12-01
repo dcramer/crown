@@ -90,7 +90,8 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
     q.rect(dx, base - 6, 4, 1, W4);
     q.set(dx + 3, base - 3, GLOW);
     const wx = dx + 6 < x + w - 4 ? dx + 6 : x + 3;
-    q.rect(wx, base - wallH + 3, 2, 2, GLOW);
+    q.rect(wx, base - wallH + 3, 2, 2, 0xe0a048);
+    q.set(wx, base - wallH + 3, 0xfff0b0);
     q.set(wx - 1, base - wallH + 3, W3);
     q.set(wx + 2, base - wallH + 3, W3);
     q.set(wx - 1, base - wallH + 4, W3);
@@ -140,50 +141,31 @@ function village(p: Pix, F: number) {
       }),
     false,
   );
-  // a short wattle fence along the back
-  layer(p, (q) => {
-    for (let x = 2; x < 46; x += 4) q.rect(x, F + 2, 1, 4, W3);
-    q.rect(2, F + 3, 43, 1, W2);
-  });
   // a chimney stub on the first cottage (its smoke had nowhere to rise from)
   layer(p, (q) => {
-    q.rect(11, F - 8, 3, 9, G2);
-    q.rect(11, F - 8, 1, 9, G1);
-    q.rect(10, F - 9, 5, 1, G3);
+    q.rect(11, F - 3, 4, 5, G3);
+    q.rect(11, F - 3, 1, 5, G2);
+    q.rect(10, F - 4, 6, 1, G2);
   });
   cottage(p, 3, F + 17, 17, 8, 9, 1);
   cottage(p, 26, F + 15, 19, 8, 10, 2);
-  cottage(p, 9, F + 39, 17, 8, 9, 3);
-  // the well: a stone ring under a little roof
+  // (a longer house in front: three of one silhouette read as a stamp)
+  cottage(p, 5, F + 39, 24, 8, 9, 3);
+  // the well: a round stone rim round dark water, two posts, a crossbar and a rope to the bucket
   layer(p, (q) => {
-    q.ellipse(36, F + 37, 5, 3, (x, y) => (y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
-    // dark water, not a navy band (blue on a neutral read as team colour)
-    q.ellipse(36, F + 37, 3, 1, 0x2a3430);
-    q.rect(32, F + 28, 1, 8, W3);
-    q.rect(40, F + 28, 1, 8, W3);
-    q.poly(
-      [
-        [30, F + 29],
-        [33, F + 25],
-        [39, F + 25],
-        [42, F + 29],
-      ],
-      (x, y) => (y === F + 25 ? W1 : x < 36 ? W2 : W3),
-    );
+    q.ellipse(37, F + 37, 5, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x2a3430 : y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
+    q.rect(32, F + 28, 1, 9, W3);
+    q.rect(42, F + 28, 1, 9, W3);
+    q.rect(32, F + 28, 11, 1, W2);
   });
-  // the rope and bucket
-  for (let y = F + 29; y < F + 34; y++) p.set(36, y, 0x8a7a5c);
-  layer(p, (q) => q.rect(35, F + 34, 3, 2, W2));
-  // a woodpile against the back cottage: logs with pale sawn ends
+  for (let y = F + 29; y < F + 34; y++) p.set(37, y, 0x8a7a5c);
+  layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  // a woodpile of sawn log ends and a barrel
   layer(p, (q) => {
-    for (const [x, y] of [[2, F + 20], [6, F + 20], [4, F + 18]] as const) {
-      q.rect(x, y, 4, 2, W3);
-      q.set(x, y, 0xb09a78);
+    for (const [x, y] of [[40, F + 20], [43, F + 20], [46, F + 20], [41, F + 17], [44, F + 17]] as const) {
+      q.ellipse(x, y, 1.6, 1.4, 0xb09a78);
+      q.set(x, y, 0x6a5a40);
     }
-  });
-  // haystack and a barrel
-  layer(p, (q) => {
-    q.ellipse(42, F + 22, 4, 3, (x, y) => (y < F + 21 ? TH[3] : TH[2]));
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
@@ -211,8 +193,7 @@ function menhir(p: Pix, x: number, base: number, h: number, w: number, lean: num
   });
   // a rune cut into the face, glowing with the ley: a short stroke with a tick
   const ry = base - Math.floor(h * 0.6);
-  for (let k = 0; k < 3; k++) p.set(Math.round(x), ry + k, rune);
-  p.set(Math.round(x) - 1, ry + 1, rune);
+  for (let k = 0; k < 3; k++) p.set(Math.round(x) + (k === 1 ? -1 : 0), ry + k, rune);
 }
 
 function stones(p: Pix, F: number, well: boolean) {
@@ -265,10 +246,11 @@ function stones(p: Pix, F: number, well: boolean) {
         },
       );
     });
-    // the lit edge and the tip
-    for (let y = F - 12; y < F + 18; y++) {
-      const x = Math.round(12 + ((y - (F + 4)) < 0 ? ((F + 4 - y) / 19) * 5 : (y - (F + 4)) / 16 * 2));
-      if (p.has(x + 1, y)) p.set(x + 1, y, LEY[3]);
+    // the lit edge: the leftmost pixel of each row (a computed line wandered into the face as specks)
+    for (let y = F - 13; y < F + 19; y++) {
+      let x = 8;
+      while (x < 24 && p.col(x, y) !== LEY[2]) x++;
+      if (x < 24) p.set(x, y, LEY[4]);
     }
     p.set(17, F - 14, LEY[4]);
     p.set(16, F - 12, LEY[4]);
@@ -559,7 +541,7 @@ export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   crate: hero(1, 4, crate),
   relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
-  village: hero(3, 24, village, [{ x: 12, y: 14, kind: 'smoke' }]),
+  village: hero(3, 24, village, [{ x: 13, y: 19, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),
   mineworks: hero(3, 30, mineWorks),
