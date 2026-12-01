@@ -801,6 +801,7 @@ export class Unit extends Entity {
     }
     // the Spout's jet scalds a whole line
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
@@ -1204,6 +1205,7 @@ export class Unit extends Entity {
     this.attackT = 0;
     this.attackFor = null;
     this.cooldown = 1;
+    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
     this.model.muzzle.getWorldPosition(tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);

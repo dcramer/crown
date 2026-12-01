@@ -116,7 +116,8 @@ export class Combat {
       end.x += dsin(a) * TILE * 0.8;
       end.z += dcos(a) * TILE * 0.8;
     }
-    const dist = from.distanceTo(end);
+    // flight time from where the shooter stands, never from its model (muzzle, height): rules don't read art
+    const dist = dhypot(end.x - attacker.pos.x, end.z - attacker.pos.z);
     const speed = kind === 'arrow' ? 26 : kind === 'spear' ? 20 : kind === 'bolt' ? 18 : kind === 'cannon' ? 30 : 13;
     const arc = kind === 'boulder' || kind === 'skull' ? dist * 0.35 + 2 : kind === 'arrow' || kind === 'spear' ? dist * 0.12 : kind === 'cannon' ? dist * 0.08 : 0;
     this.add({ kind, start: from.clone(), end, target: miss ? null : target, homing: !miss && kind !== 'boulder' && kind !== 'skull' && kind !== 'cannon', attacker, damage, splash, dur: Math.max(0.15, dist / speed), arc });
@@ -127,7 +128,7 @@ export class Combat {
   /** Siege attack-ground. */
   launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
     const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
-    const dist = from.distanceTo(end);
+    const dist = dhypot(x - attacker.pos.x, z - attacker.pos.z);
     this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
     this.game.sound.play('catapult', attacker.pos);
   }
@@ -155,7 +156,7 @@ export class Combat {
     switch (spell) {
       case 'fireball': {
         const end = new THREE.Vector3(x, g.map.heightAt(x, z) + 0.3, z);
-        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: from.distanceTo(end) / 16, arc: 1.5 };
+        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 16, arc: 1.5 };
         this.add(p);
         const last = this.list[this.list.length - 1];
         last.onImpact = (pt) => {
@@ -168,7 +169,7 @@ export class Combat {
       case 'hexbolt': {
         if (!target) return;
         const end = target.aimPoint(new THREE.Vector3(), srand);
-        this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: from.distanceTo(end) / 15, arc: 0.5 });
+        this.add({ kind: 'hex', start: from.clone(), end, target, homing: true, attacker: caster, damage: () => 50, splash: 0, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 15, arc: 0.5 });
         break;
       }
       case 'blizzard':
@@ -328,6 +329,8 @@ export class Combat {
         else if (p.kind === 'bolt' || p.kind === 'hex') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
+      // it lands exactly where the sim aimed it: the start (a model's muzzle, built with Math.sin) only draws the arc
+      p.pos.copy(p.end);
       this.list.splice(i, 1);
       if (p.mesh) g.scene.remove(p.mesh);
       this.impact(p, vis);
