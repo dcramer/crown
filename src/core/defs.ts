@@ -492,7 +492,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   horn: {
     melee: { armor: 1, time: 18 * T, armourClass: 'light' },
     ranged: { hp: 45, range: 3 },
-    cavalry: { armor: 3 },
+    cavalry: { hp: 100, armor: 3 },
     siege: { range: 7, splash: 1.6 },
   },
   // The Thornwild: bark-skinned and quick, a little cheaper; a hardier siege beast

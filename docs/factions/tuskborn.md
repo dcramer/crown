@@ -38,7 +38,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Core mechanics
 
 1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 4 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
-2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 8% of its health.
+2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 10% of its health.
 3. **Necromancy** (stage 4). Corpses lie for 40 s in a sim-side list with deterministic ids, despawned on game time. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
 **Economy:** the shared flow economy, cheap to spend. **Night:** theirs. **Magic:** hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Bloodsworn Riders (Rune Trap). **Map twists:** they raid wagons and villages in the dark.
@@ -50,7 +50,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | `worker` | Drudge | Builds, repairs, staffs works and wells. |
 | `melee` | Marauder | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster. |
 | `ranged` | Spearhurler → Trapper | 45 hp, range 3. |
-| `cavalry` | Tusk Rider → Bloodsworn Rider | Armour 3 (shared hp). |
+| `cavalry` | Tusk Rider → Bloodsworn Rider | 100 hp, armour 3. |
 | `siege` | Skullflinger | Range 7, splash 1.6. |
 | `caster` | Hexer | Kesk's Loan (stage 4), Bloodrage, Kesk's Flies. |
 | `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
@@ -62,7 +62,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 ## Champion and ultimate
 
-- **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Plate, Blade.
+- **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Mail, Blade.
 - **The Great Tusker** (ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply).
   - 1800 hp, armour 6, speed 1.0. A tusk sweep (40, splash 1), and howdah spears (range 4, hits air).
   - **Tramples** infantry: 30 damage and a shove to each foot soldier it walks through.

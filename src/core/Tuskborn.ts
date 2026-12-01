@@ -42,7 +42,7 @@ export function bloodDrum(caster: Unit, r: number) {
 export function bloodBack(victim: Entity, killer: Entity | null) {
   if (!(killer instanceof Unit) || killer.faction !== 'horn' || killer.dead || killer.team === NEUTRAL) return;
   if (!(victim instanceof Unit) || victim.team === killer.team || victim.key === 'critter' || victim.def.lifetime) return;
-  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.08);
+  killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.1);
 }
 
 // ---------------------------------------------------------------------------
