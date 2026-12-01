@@ -475,6 +475,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
   let heading = 0;
   let walkT = 0;
   let deadT = 0;
+  // parody, all view-side: a worker idle for a minute sits down (idle time counted here from the
+  // frames it is drawn, never from the sim), and a selected unit at rest stands a pixel straighter
+  let idleT = 0,
+    straight = false;
+  const bodyY = body.position.y;
   const height = Math.max(1.2, (spec.ay - 2) / PPU);
   return {
     root,
@@ -483,6 +488,9 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
     muzzle,
     emitters: [],
     flying: domain === 'air',
+    setSelected(on: boolean) {
+      straight = on;
+    },
     // presentation only: one frame of bone-white on a hit, at most every 150 ms so massed fire can't strobe
     flash() {
       const now = performance.now();
@@ -517,6 +525,9 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model {
         action = a.carry && lay.map['walk_' + a.carry] ? 'walk_' + a.carry : 'walk';
         f = Math.floor(walkT) % lay.map[action].n;
       } else if (a.carry && lay.map['idle_' + a.carry]) action = 'idle_' + a.carry;
+      idleT = action === 'idle' ? idleT + dt : 0;
+      if (idleT > 60 && lay.map.sit) action = 'sit';
+      body.position.y = bodyY + (straight && action === 'idle' ? 1 / PPU : 0);
       const L = lay.map[action] ?? lay.map.idle;
       setCell(body, sheet, L.start + f, row);
       if (shadow) shadow.position.y = -root.position.y + 0.01;

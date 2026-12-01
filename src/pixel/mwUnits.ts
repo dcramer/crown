@@ -19,7 +19,8 @@ import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_W
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, golemFrom, stonify } from './wellUnits';
 import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
-export type Action = 'idle' | 'walk' | 'attack' | 'die';
+/** `sit`: an idle worker's seat (parody), workers only. */
+export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
   action: Action;
@@ -268,9 +269,52 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
   return q;
 }
 
-function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
+/** What an idle worker sits on, in its people's make: [body ramp, band or top ramp]. */
+const SEATS: Partial<Record<Faction, [number[], number[]]>> = {
+  horn: [R.hide, R.bone], // a hide drum, bone-rimmed
+  wild: [[0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a]], // a mossy stump
+  rime: [[0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], R.bone], // a frosted stump
+};
+const BARREL: [number[], number[]] = [R.wood, R.iron];
+
+/**
+ * A worker sat down on a barrel or stump (parody: idle for a minute, he takes a seat): the head-on
+ * figure lowered three rows onto the seat, the shins hanging over its front. Drawn on the full doll,
+ * ink-bordered like the rest, before the shrink.
+ */
+function seated(src: Pix, seat: [number[], number[]]): Pix {
+  const out = new Pix(src.w, src.h);
+  const W = src.w,
+    cx = W / 2,
+    foot = src.h - 2,
+    cut = foot - 6;
+  const [body, band] = seat;
+  // the seat: an ink-bordered drum, its top lit, a band across it
+  // (wider than the man and a step light, so it shows either side of him after the shrink)
+  out.rect(cx - 8, foot - 6, 16, 7, INK_DOLL);
+  out.rect(cx - 7, foot - 5, 14, 5, body[2]);
+  out.rect(cx - 7, foot - 5, 14, 1, band[3]);
+  out.rect(cx - 7, foot - 3, 14, 1, band[2]);
+  out.rect(cx - 7, foot - 5, 1, 5, body[3]);
+  out.rect(cx + 6, foot - 5, 1, 5, body[1]);
+  // the figure from the hips up, lowered onto it
+  for (let y = 0; y <= cut; y++)
+    for (let x = 0; x < W; x++) {
+      const v = src.px[y * W + x];
+      if (v && y + 3 < foot - 2) out.set(x, y + 3, v);
+    }
+  // shins hanging over the seat's front, boots at the foot (no ink border: it blacked out the barrel)
+  for (const lx of [cx - 3, cx + 1]) {
+    out.rect(lx, foot - 2, 2, 2, R.leather[2]);
+    out.rect(lx, foot, 2, 1, R.leather[0]);
+  }
+  return out;
+}
+const INK_DOLL = 0x171717;
+
+function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
-  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
+  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' }, { action: 'sit', n: 1 });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -284,6 +328,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false): MWFrames {
     for (const s of sets)
       for (let i = 0; i < s.n; i++) {
         if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
+        // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
+        else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
         else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
         else if (s.action === 'attack') {
           const p = figure(spec, view, 'attack', [0, 1, 2, 2][i], undefined, o);
@@ -405,7 +451,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   if (k === 'air') return outlined(small(flyerFrames(f, team)), team);
   const doll = DOLLS[f]?.[k];
-  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry');
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry', SEATS[f]);
   if (k === 'scout') return handFrames(f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : BALLOON, team, true, f === 'crown' ? ORNITHOPTER_SIDE : f === 'wild' ? OWL_SIDE : undefined);
   const d = mwDesc(f, k);
   if (!d) return null;
