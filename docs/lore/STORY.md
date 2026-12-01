@@ -53,14 +53,11 @@ Tuskborn are broken." / "The Lionguard have fallen."), then one line for the pla
 
 ---
 
-## 3. Voice lines
+## 3. How each people speaks
 
-Applied to `VOICE` in `src/core/defs.ts`. Each set keeps the same number of lines as before.
-The game speaks only recorded clips (there is no speech synthesis). The Lionguard and Tuskborn
-clips in `public/voices/` still say the old words, and `manifest.json` keeps the old text on
-purpose because it describes what the clips contain. To ship these lines, record them into
-`public/voices/` with the same names, kinds and counts and update the manifest text; no code
-change is needed. The Thornwild have no pack and use wordless calls.
+Units in the game don't speak: they answer with wordless calls (`src/audio/calls.ts`), and the
+old `VOICE` table was removed from the code. These lines are kept as the reference for any text a
+character says: tutorial cards, campaign dialogue, future subtitles or barks.
 
 ### The Lionguard
 
