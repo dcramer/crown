@@ -219,7 +219,7 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   } else {
     // (the Moss Drake's neck rises three rows higher than the Ember Drake's: one skeleton read as one beast)
     const hx = 28 + lunge,
-      hy = cy - (k.style === 'leaf' ? 10 : 7) + Math.round(lunge / 2);
+      hy = cy - (k.style === 'leaf' ? 8 : 7) + Math.round(lunge / 2);
     p.line(20, cy - 1, 24, cy - 5, k.body[2]);
     p.line(20, cy, 25, cy - 4, k.body[1]);
     p.line(24, cy - 5, hx - 2, hy, k.body[2]);
@@ -235,9 +235,13 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     if (k.style === 'leaf') {
       // branched antlers, not horns, and a crest of leaves down the neck: the Moss Drake's own head line
       // (with the Ember Drake's horns and barb it was that drake in green)
-      p.line(hx - 1, hy - 2, hx - 3, hy - 6, R.bone[1]);
-      p.line(hx - 2, hy - 4, hx - 5, hy - 5, R.bone[1]);
-      p.line(hx, hy - 2, hx + 1, hy - 5, R.bone[0]);
+      // (swept back off the brow, two tines and a long pale bill: three upright prongs on a raised neck read
+      // as a hand on a stick)
+      p.line(hx - 1, hy - 2, hx - 5, hy - 4, R.bone[1]);
+      p.set(hx - 3, hy - 4, R.bone[1]);
+      p.set(hx - 4, hy - 5, R.bone[1]);
+      p.line(hx + 2, hy + 1, hx + 5, hy + 1, k.beak[1]);
+      p.set(hx + 4, hy, k.beak[2] ?? k.beak[1]);
       for (const [x, y] of [[21, cy - 4], [23, cy - 6], [25, cy - 8]]) p.rect(x, y - 1, 2, 1, k.wing[3]);
     } else p.line(hx - 1, hy - 2, hx - 4, hy - 4, R.bone[1]); // horns swept back from the brow
   }

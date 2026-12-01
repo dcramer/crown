@@ -482,10 +482,14 @@ function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan'
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
-    const view = D === 'left' || D === 'right' ? 'side' : D;
     const flip = D === 'left';
     // (the diagonals turned a quarter toward or away from the camera: they fight, and one profile served three facings)
-    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    let tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    // a tower seen three-quarter on shows its broad face: the Colossus's diagonals are its front or back (its
+    // turned profile was half as wide and lost the bell-tower)
+    const tower = kind === 'colossus' && tilt !== 0;
+    const view = tower ? (tilt > 0 ? 'down' : 'up') : D === 'left' || D === 'right' ? 'side' : D;
+    if (tower) tilt = 0;
     const fx = (p: Pix) => {
       const q = tilt ? turned(p, tilt) : p;
       return neutralRags(teamed(flip ? flipX(q) : q, team), team);

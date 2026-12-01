@@ -170,7 +170,7 @@ const quad = new THREE.PlaneGeometry(1, 1);
 // flame would otherwise always be dimmed by a 50% building shadow drawn after it.
 // a flyer's shadow: a soft darkening of the ground, no team ring (a ring with nothing over it read as the
 // marker of a unit that had vanished; a black disc read as a pit)
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.18, depthWrite: false, depthTest: false });
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x14180e, transparent: true, opacity: 0.26, depthWrite: false, depthTest: false });
 const shadowGeo = (() => {
   const g = new THREE.CircleGeometry(0.5, 16);
   g.rotateX(-Math.PI / 2);

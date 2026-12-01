@@ -486,7 +486,13 @@ function colossusFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   }
   // the tower body, coursed, with moss in the joints
   g.rect(cx - hw, 12 + bob, hw * 2, 19, 's');
-  for (let y = 14; y < 31; y += 3) g.rect(cx - hw, y + bob, hw * 2, 1, 'S');
+  // coursed in uneven blocks: broken bed joints and staggered head joints (full-width bands every three
+  // rows read as a fridge)
+  for (let y = 14; y < 31; y += 3)
+    for (let x = cx - hw; x < cx + hw; x++) {
+      if ((x * 7 + y * 3) % 6) g.set(x, y + bob, 'S');
+      if ((x + y * 2) % 5 === 0 && y + 1 < 31) g.set(x, y + 1 + bob, 'S');
+    }
   for (const [x, y] of [[cx - hw + 1, 17], [cx + hw - 2, 20], [cx - 2, 26], [cx + 3, 14], [cx - hw + 2, 29]]) g.set(x, y + bob, 'm');
   // the saint's window: a pointed lancet, faintly gold (from behind, shuttered dark stone)
   if (!back) {
@@ -623,8 +629,9 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.line(mid[0], mid[1], tip[0], tip[1], 'n', 2, 1.5);
     g.set(tip[0], tip[1], 'i');
     g.set(tip[0], tip[1] - 1, 'i');
-    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 's', 3, 2);
-    g.set(hx + 5 + sweep, hy + 11, 's');
+    // (the trunk in the hide's own dark, not the bare-skin grey: grey, it read as another beast's head)
+    g.line(hx + 3, hy + 2, hx + 4 + sweep, hy + 11, 'H', 3, 2);
+    g.set(hx + 5 + sweep, hy + 11, 'H');
     howdah(10 + sway, 7 + bob, 12);
   } else {
     const cx = W / 2 + sway;
@@ -650,7 +657,7 @@ function mammothFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       g.ellipse(cx, 13 + bob, 4, 2.5, 'h', 1, 10);
       g.set(cx - 2, 16 + bob, 'k');
       g.set(cx + 2, 16 + bob, 'k');
-      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 's', 3, 1.5);
+      g.line(cx, 19 + bob, cx + sweep * 2, 30 + bob, 'H', 3, 1.5);
       // the tusks curve out and up either side of the trunk, swept across by the attack
       for (const sd of [-1, 1]) {
         const tx = cx + sd * 3,
