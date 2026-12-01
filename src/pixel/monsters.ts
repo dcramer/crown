@@ -333,8 +333,113 @@ function shiftGait(g: Gait, dx: number): Gait {
 }
 
 /** A monster frame: `kind` troll or warg, view, walk (frames 0..3) or attack (0..2). */
-export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus', view: View, act: 'walk' | 'attack', frame: number): Pix {
-  return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : colossusFrame(view, act, frame);
+export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : kind === 'rowan' ? rowanFrame(view, act, frame) : colossusFrame(view, act, frame);
+}
+
+// ---------------------------------------------------------------------------
+// Old Rowan of the Low Brake (Thornwild): the heartwood druid uprooted, his glade walking with him
+
+/** Between the mammoth and the Colossus. */
+export const ROWAN_CELL = 40;
+const ROWAN_FOOT = 38;
+
+const ROWAN_MATS: Mats = {
+  r: [0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], // old bark
+  m: [0x283220, 0x3a4a2c, 0x50623a, 0x687a4a], // moss
+  l: [0x1e2a1a, 0x2c3c24, 0x3e5230, 0x566a40], // fern and sapling leaf
+  e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes deep in the knots
+  // rowan berries: a dark, old red, kept at r <= 90 so the team swap never takes them for team cloth
+  b: [0x3a0e0a, 0x4a1410, 0x5a1a12, 0x5a2216],
+  d: [0x2a2016, 0x3e3022, 0x54432f, 0x6a5840], // soil
+  t: R.team,
+};
+
+/**
+ * An ancient man-shaped rowan stump: a broad ridged trunk with a face in the bark (a heavy brow, ember
+ * eyes, a split mouth over a beard of moss), a crown of thin branches hung with dark berries and team
+ * ribbons, moss, ferns and saplings on his shoulders and back, and roots trailing for legs. The walk drags
+ * the roots in turn; the attack heaves both branch-arms overhead and slams them into the ground.
+ */
+function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = ROWAN_CELL;
+  const d = new Doll(W, W);
+  const F = ROWAN_FOOT;
+  const cx = W / 2;
+  const side = view === 'side',
+    back = view === 'up';
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const slam = act === 'attack' ? Math.min(2, frame) : -1;
+  const g = new Grid(W, W);
+  // the crown of thin branches first (behind the head), berries and ribbons at their ends
+  // (clear of the cell's top row by two: the berries and the overhead slam were cut flat)
+  const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
+  for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
+  for (const [i, [x, y]] of tips.entries()) {
+    g.rect(x - 1, y + bob - 1, 2, 2, 'b');
+    g.set(x + 1, y + bob, 'b');
+    if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
+  }
+  // roots for legs, trailing and dragged in turn
+  const roots = side ? [[-4, -6 - step * 2], [3, 6 + step * 2], [0, 1]] : [[-4, -9 + step], [-1, -3], [2, 3], [4, 9 - step]];
+  for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
+  // the trunk: broad, ridged, a little wider at the foot
+  const hw = side ? 4.5 : 6;
+  g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
+  for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
+  // moss and ferns over the shoulders (heavier down the back), saplings rising from them
+  g.ellipse(cx, 12 + bob, hw + 2, 2, 'm', 1.2, 3);
+  if (back) g.ellipse(cx, 19 + bob, hw, 6, 'm', 1.4, 5);
+  for (const [x, h] of side ? [[cx - 4, 5]] : [[cx - 6, 6], [cx + 6, 4]]) {
+    g.line(x, 11 + bob, x + (x < cx ? -1 : 1), 11 - h + bob, 'r', 1, 1);
+    g.ellipse(x + (x < cx ? -1 : 1), 10 - h + bob, 2, 1.6, 'l', 0.8, x);
+  }
+  g.rect(cx - hw - 2, 12 + bob, 2, 2, 'l');
+  if (!side) g.rect(cx + hw, 12 + bob, 2, 2, 'l');
+  // the face in the bark
+  if (!back) {
+    const fx = side ? cx + 1 : cx;
+    g.rect(fx - (side ? 1 : 3), 15 + bob, side ? 4 : 6, 1, 'R');
+    g.set(fx - (side ? -1 : 2), 16 + bob, 'e');
+    if (!side) g.set(fx + 2, 16 + bob, 'e');
+    g.rect(fx - (side ? -1 : 1), 19 + bob, side ? 2 : 3, 2, 'k');
+    g.ellipse(fx + (side ? 1 : 0), 22.5 + bob, side ? 1.6 : 2, 1.6, 'm', 0.8, 9);
+  }
+  // team ribbons tied round the trunk
+  g.rect(cx - hw, 26 + bob, hw * 2, 1, 't');
+  g.set(cx - hw + 1, 27 + bob, 't');
+  g.set(cx - hw + 1, 28 + bob, 't');
+  // branch-arms: hanging; heaved overhead; slammed into the ground in front, root-fists splayed
+  for (const sd of side ? [1] : [-1, 1]) {
+    const sx = cx + sd * (hw - 1);
+    const [ex, ey] = slam < 0 ? [cx + sd * (hw + 5), 27 + bob] : slam === 0 ? [cx + sd * (hw + 3), 5] : slam === 1 ? [cx + sd * 3, 4] : [cx + sd * (side ? 8 : 4), F - 1];
+    g.line(sx, 14 + bob, ex, ey, 'r', 3.2, 2.2);
+    g.ellipse(ex, ey, 2.2, 1.8, 'r', 0.8, sd + 2);
+    if (slam === 2) for (const k of [-2, 0, 2]) g.set(ex + k, F, 'd');
+  }
+  d.put(g.part(), 0, 0, ROWAN_MATS, 1);
+  return d.render({ volume: true });
+}
+
+/** Old Rowan fallen: a mound of turned soil and torn roots, a few berries, a sapling, embers in the heart. */
+export function rowanMound(settled: boolean): Pix {
+  const W = ROWAN_CELL;
+  const d = new Doll(W, W);
+  const g = new Grid(W, W);
+  const cx = W / 2,
+    F = ROWAN_FOOT;
+  const h = settled ? 5 : 8;
+  g.ellipse(cx, F - h / 2, 13, h / 2 + 1, 'd', 1.4, 4);
+  for (const [x0, y0, x1, y1] of [[-10, -2, -15, -5], [-4, -h, -6, -h - 4], [5, -h + 1, 9, -h - 3], [11, -2, 16, -4]]) g.line(cx + x0, F + y0, cx + x1, F + y1, 'r', 2.2, 1);
+  g.ellipse(cx - 3, F - h + 1, 4, 1.6, 'm', 0.8, 2);
+  g.line(cx + 2, F - h, cx + 3, F - h - 5, 'r', 1, 1);
+  g.ellipse(cx + 3, F - h - 6, 1.6, 1.2, 'l');
+  for (const [x, y] of [[-7, -3], [8, -2], [1, -h + 1]]) g.set(cx + x, F + y, 'b');
+  // smouldering: fire does him double, so the heartwood still glows
+  for (const [x, y] of [[-1, -2], [2, -3], [5, -1]]) g.set(cx + x, F + y, 'e');
+  d.put(g.part(), 0, 0, ROWAN_MATS, 1);
+  return d.render({ volume: true });
 }
 
 // ---------------------------------------------------------------------------

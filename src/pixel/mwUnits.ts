@@ -10,7 +10,7 @@ import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, shrink34, shrunkIndex, teamed, tint } from './mw';
 import { isTeam, sailcloth } from './weather';
-import { monsterFrame, woodFrame, COLOSSUS_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
+import { monsterFrame, rowanMound, woodFrame, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
@@ -455,8 +455,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
-  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : WARG_CELL;
+function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
+  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : kind === 'rowan' ? ROWAN_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -474,7 +474,9 @@ function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus', team: nu
     // a long beast is laid flat on its side, an upright one turned over (turned on end, a warg's corpse stood
     // nose-down like a dark post); the Colossus topples like a felled tower, and stone doesn't bleed
     const lie = (pool: boolean) => (kind === 'troll' || kind === 'colossus' ? fallen(body, undefined, pool && kind === 'troll') : downed(body, pool));
-    frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
+    // Old Rowan sinks into a mound of soil and roots (no body, no blood)
+    if (kind === 'rowan') frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), fx(rowanMound(false)), tint(fx(rowanMound(true)), 0.9)]);
+    else frames.push([body, ...walk, ...atk, tint(buckle(body), 0.92, 14), tint(lie(false), 0.95), tint(lie(true), 0.88)]);
   }
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...FRAMES] };
 }
@@ -556,6 +558,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
   if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
+  // Old Rowan of the Low Brake: an uprooted rowan stump with his glade on his shoulders (monsters.ts)
+  if ((k as string) === 'rowan') return outlined(monsterFrames('rowan', team), team);
   if (f === 'well' && k === 'siege') return outlined(small(lanceFrames(team)), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(small(powderCartFrames(team)), team);
