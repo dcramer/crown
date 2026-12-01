@@ -990,6 +990,9 @@ export class HUD {
       this.slowT = 0.12;
       this.renderInfo();
       this.renderCard();
+      // big roster icons only while they fit beside the ledger and the production list (checked after both lay out)
+      const roster = this.info.querySelector('.army');
+      if (roster && !roster.classList.contains('compact') && roster.scrollWidth > roster.clientWidth) roster.classList.add('compact');
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
       else if (!this.input.mode && !this.hoverCmd && this.status.classList.contains('show')) this.renderStatus();
     }
