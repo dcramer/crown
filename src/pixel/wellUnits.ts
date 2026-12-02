@@ -456,10 +456,11 @@ export function lanceFrames(team: number): MWFrames {
 /**
  * The Sounding Kite: a diamond kite on crossed spars, team-dyed above and pale canvas below, flown on a
  * sounding line knotted with ribbons and a brass plumb at its end (a box kite of two stacked cells read
- * as a red map pin) (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk.
+ * as a red map pin) (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk, its
+ * kinks joined edge to edge (corner to corner, it broke into dots drawn twice the size).
  */
 // a box kite, two cells on struts (a diamond like the Kite Engine's, the two kites were told apart only by name)
 export const SOUNDING_KITE = [
-  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
-  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '.......k........', '......rkr.......', '.......kk.......', '.......k........', '......kyk.......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '........k.......', '.......rkr......', '.......kk.......', '........k.......', '.......kyk......'],
 ];

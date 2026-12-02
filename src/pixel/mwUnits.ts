@@ -269,7 +269,8 @@ const ORNITHOPTER_SIDE_3 = midBeat(ORNITHOPTER_SIDE, [0, 1, 2]);
 // (barred: a plain brown back read as a bell or a sack)
 const bar = (r: string, i: number) => r.split('').map((c, x) => (c === 'b' && (x + i) % 3 === 0 ? 'B' : c)).join('');
 const OWL_BACK = OWL.map((g) => g.map((r, i) => (i >= 3 && i <= 5 ? bar(r.replace(/[yon]/g, 'b'), i) : i === 7 || i === 8 ? bar(r.replace(/w/g, 'b'), i) : i === 11 ? '.....kBBBBk.....' : i === 12 ? '......kkkk......' : r)));
-const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 14 ? '.......kTk......' : i === 15 ? '.......kkk......' : r)));
+// (its tail lamp hung under the hull's last row: a row lower, drawn twice the size, it was a loose red dot)
+const ORNITHOPTER_BACK = ORNITHOPTER_3.map((g) => g.map((r, i) => (i === 8 ? r.replace(/w/g, 'b') : i === 13 ? '.......kTk......' : i === 14 ? '.......kkk......' : r)));
 /** A hand-drawn 16px scout; `side` (facing right) gives it profile frames for the six side facings, `back` its view flying away. */
 function handFrames(rows: string[][], team: number, bob: boolean, side?: string[][], back?: string[][], round = false, diagFront = false): MWFrames {
   // (a pixel of margin all round: the grids run edge to edge, and the edge sealing then doubled their ink
@@ -629,6 +630,51 @@ function skylit(m: MWFrames, k = 0.55): MWFrames {
   return { ...m, frames: m.frames.map((r) => r.map((p, i) => (i >= die ? p : lit(p)))) };
 }
 
+/**
+ * The scouts' size step: twice over, by EPX (Scale2x: a corner takes its two neighbours' colour where they
+ * agree), so diagonals step a pixel at a time and not in 2px stairs; then the doubled outer ink thinned back to
+ * the one pixel every other unit wears. (Stretched by 1.8 by nearest neighbour, every few rows doubled and a
+ * blind review counted the stutter as pixel errors.)
+ */
+function epx2(m: MWFrames): MWFrames {
+  const INKC = 0x171717;
+  const up = (p: Pix) => {
+    const q = new Pix(p.w * 2, p.h * 2);
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= p.w || y >= p.h ? 0 : p.px[y * p.w + x]);
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) {
+        const P = at(x, y),
+          A = at(x, y - 1),
+          B = at(x + 1, y),
+          C = at(x - 1, y),
+          D = at(x, y + 1);
+        const o = (y * 2) * q.w + x * 2;
+        q.px[o] = C === A && C !== D && A !== B ? A : P;
+        q.px[o + 1] = A === B && A !== C && B !== D ? B : P;
+        q.px[o + q.w] = D === C && D !== B && C !== A ? C : P;
+        q.px[o + q.w + 1] = B === D && B !== A && D !== C ? D : P;
+      }
+    // the outer ink pixel goes wherever the one inside it is ink with the shape behind (a lone line, the kite's
+    // sounding line, keeps both: thinned, it vanished)
+    const ink = (x: number, y: number) => x >= 0 && y >= 0 && x < q.w && y < q.h && (q.px[y * q.w + x] & 0xffffff) === INKC && q.px[y * q.w + x] !== 0;
+    const empty = (x: number, y: number) => x < 0 || y < 0 || x >= q.w || y >= q.h || !q.px[y * q.w + x];
+    const drop: number[] = [];
+    for (let y = 0; y < q.h; y++)
+      for (let x = 0; x < q.w; x++) {
+        if (!ink(x, y)) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+          if (empty(x + dx, y + dy) && ink(x - dx, y - dy) && !empty(x - 2 * dx, y - 2 * dy)) {
+            drop.push(y * q.w + x);
+            break;
+          }
+      }
+    for (const i of drop) q.px[i] = 0;
+    return q;
+  };
+  const frames = m.frames.map((r) => r.map(up));
+  return { ...m, frames, w: m.w * 2, h: m.h * 2, ax: m.ax * 2, ay: m.ay * 2 };
+}
+
 /** A champion's size step: every frame grown by four thirds (each third row and column doubled). */
 function grow(m: MWFrames, k = 4 / 3): MWFrames {
   const up = (p: Pix) => {
@@ -695,7 +741,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   // (flyers a step larger than the ground's 1:1: at it, a drake's neck and head were two or three pixels and
   // every flyer read as a moth or a blob in blind tests; the user chose this, option B, over today's size)
-  if (k === 'air') return outlined(grow(skylit(massed(flyerFrames(f, team))), 1.4), team, false);
+  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team, 1.4))), team, false);
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller)
@@ -704,9 +750,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
-    // (scouts a step larger, the ornithopter larger still: at 4/3 their marks were two or three pixels; the
-    // user's choice of an A/B)
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW), grid === ORNITHOPTER ? 2 : 1.8);
+    // (scouts twice their drawn size: at 4/3 their marks were two or three pixels; the user chose larger
+    // in an A/B, and twice keeps every pixel even)
+    return epx2(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW));
   }
   const d = mwDesc(f, k);
   if (!d) return null;

@@ -19,11 +19,65 @@ import { FRAMES, type MWFrames } from './mwUnits';
 const C = 32;
 /** Padding round the 32px drawing (tails, jaws and wingtips ran off its edges and lost their outline). */
 const PAD = 2; // (36 px: the shrink to three-quarters wants a multiple of four)
-const canvas = () => {
-  const p = new Pix(C + PAD * 2, C + PAD * 2);
-  p.ox = p.oy = PAD;
-  return p;
-};
+/**
+ * The 36px cell drawn `k` times finer: every shape is rasterised at the larger size, so a flyer shown bigger
+ * than the infantry keeps one-pixel lines and even pixels (a nearest-neighbour stretch by 1.4 doubled every
+ * third row and column, and a blind review counted the stutter as pixel errors). Coordinates stay the 32px
+ * drawing's; a lone set() covers the cell's footprint, one or two pixels.
+ */
+class Fine extends Pix {
+  private raw = 0;
+  constructor(readonly k: number) {
+    super(Math.round((C + PAD * 2) * k), Math.round((C + PAD * 2) * k));
+  }
+  /** A drawing coordinate's canvas position. */
+  private at(v: number) {
+    return (v + PAD) * this.k;
+  }
+  private inRaw(f: () => void) {
+    this.raw++;
+    f();
+    this.raw--;
+  }
+  private back<T extends unknown[]>(c: number | ((x: number, y: number, ...r: T) => number | null)) {
+    const k = this.k;
+    return typeof c === 'number' ? c : (x: number, y: number, ...r: T) => c(Math.floor(x / k) - PAD, Math.floor(y / k) - PAD, ...r);
+  }
+  override set(x: number, y: number, c: number) {
+    if (this.raw) return super.set(x, y, c);
+    const X = (x | 0) + PAD,
+      Y = (y | 0) + PAD,
+      k = this.k;
+    this.inRaw(() => {
+      for (let j = Math.round(Y * k); j < Math.round((Y + 1) * k); j++) for (let i = Math.round(X * k); i < Math.round((X + 1) * k); i++) super.set(i, j, c);
+    });
+  }
+  override rect(x: number, y: number, w: number, h: number, c: number | ((x: number, y: number) => number | null)) {
+    if (this.raw) return super.rect(x, y, w, h, c);
+    const x0 = Math.round(this.at(x | 0)),
+      y0 = Math.round(this.at(y | 0));
+    this.inRaw(() => super.rect(x0, y0, Math.round(this.at((x + w) | 0)) - x0, Math.round(this.at((y + h) | 0)) - y0, this.back(c)));
+  }
+  override line(x0: number, y0: number, x1: number, y1: number, c: number) {
+    if (this.raw) return super.line(x0, y0, x1, y1, c);
+    const q = (v: number) => Math.floor(this.at(Math.round(v) + 0.5));
+    this.inRaw(() => super.line(q(x0), q(y0), q(x1), q(y1), c));
+  }
+  override ellipse(cx: number, cy: number, rx: number, ry: number, c: number | ((x: number, y: number, nx: number, ny: number) => number | null)) {
+    if (this.raw) return super.ellipse(cx, cy, rx, ry, c);
+    this.inRaw(() => super.ellipse(this.at(cx), this.at(cy), rx * this.k, ry * this.k, this.back(c)));
+  }
+  override poly(pts: [number, number][], c: number | ((x: number, y: number) => number | null)) {
+    if (this.raw) return super.poly(pts, c);
+    this.inRaw(() => super.poly(pts.map(([x, y]) => [this.at(x), this.at(y)]), this.back(c)));
+  }
+  override outline(c?: number, soft?: number) {
+    this.inRaw(() => super.outline(c, soft));
+  }
+}
+/** The fineness flyerFrames is drawing at (the painters below take it from here rather than each a parameter). */
+let FINE = 1;
+const canvas = (): Pix => new Fine(FINE);
 const INK = 0x171717;
 type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' | 'wraith' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
@@ -345,7 +399,8 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
     p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
   }
-  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [5, 8, 11]) p.line(cx + s * dx, cy + 1, cx + s * dx, cy + 6 + (dx & 1), 0x6e8a3e);
+  // (tapered tassels, not lines: drawn fine, six 1px strands each in its own ink read as a fence)
+  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [6, 10]) p.poly([[cx + s * dx - 1, cy + 1], [cx + s * dx + 1, cy + 1], [cx + s * dx + s, cy + 7 + (dx & 2) / 2]], 0x6e8a3e);
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
   if (f === 'coin') {
@@ -510,7 +565,10 @@ export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 
   return tint(out, pool ? 0.76 : 0.85);
 }
 
-export function flyerFrames(f: Faction, team: number): MWFrames {
+/** `fine`: drawn that many times finer (and larger), see Fine. */
+export function flyerFrames(f: Faction, team: number, fine = 1): MWFrames {
+  FINE = fine;
+  const cell = (v: number) => Math.round(v * fine);
   // (factions without their own flyer art take the hawk)
   const k = KIND[f] ?? KIND.crown!;
   const frames: Pix[][] = [];
@@ -542,10 +600,11 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
           // (the frame is already mirrored for the left facings, so the nose dips the other way)
           const b = buckle(hover, 0.8);
           const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
-          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true, C - 4 + PAD));
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true, cell(C - 4 + PAD)));
         }
       }
     frames.push(row);
   }
-  return { frames, w: C + PAD * 2, h: C + PAD * 2, ax: C / 2 + PAD, ay: C - 4 + PAD, sets: [...FRAMES] };
+  FINE = 1;
+  return { frames, w: cell(C + PAD * 2), h: cell(C + PAD * 2), ax: cell(C / 2 + PAD), ay: cell(C - 4 + PAD), sets: [...FRAMES] };
 }
