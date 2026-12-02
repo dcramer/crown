@@ -134,7 +134,8 @@ export class Weather {
   frame(dt: number) {
     const g = this.g;
     this.viewT += dt;
-    g.renderer.setNight(1 - this.light);
+    // (a Starfell darkens the sky for every side)
+    g.renderer.setNight(Math.max(1 - this.light, g.elms.dark()));
     // windows light up through dusk, ahead of the dark
     const n = 1 - this.light;
     GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);

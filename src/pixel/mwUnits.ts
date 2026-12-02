@@ -305,14 +305,14 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL, lionknight: LION_KNIGHT, herald: HERALD, friar: FRIAR },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
-  wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
+  wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: ELK_RIDER },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR, drawer: DRAWER },
   rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
 };
 
 /** The peoples' champions: drawn a size up (dollFrames `full`). */
-const CHAMPIONS = new Set<UnitKey>(['lionknight', 'oldtusk', 'warden', 'councillor', 'hild', 'captain']);
+const CHAMPIONS = new Set<UnitKey>(['lionknight', 'oldtusk', 'warden', 'councillor', 'hild', 'captain', 'priestess']);
 
 /** Siege engines drawn as objects with the doll kit (see siege.ts). */
 export const SIEGE: Partial<Record<Faction, SiegeKind>> = { crown: 'mangonel', horn: 'skullflinger' };
@@ -723,8 +723,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
   if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
-  // Old Rowan of the Low Brake: an uprooted rowan stump with his glade on his shoulders (monsters.ts)
-  if (k === 'rowan') return outlined(monsterFrames('rowan', team), team);
+  // a Night Elm ancient uprooted to walk: a rowan stump with its glade on its shoulders (monsters.ts)
+  if (k === 'ancient') return outlined(monsterFrames('rowan', team), team);
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);

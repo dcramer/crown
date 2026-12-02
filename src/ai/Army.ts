@@ -480,7 +480,7 @@ export class Army {
     const seat = known.find((b) => isSeat(b.key));
     const strong = this.strength(gr.units) > this.foeStrength() * 1.3;
     if (seat && !strong) {
-      const out = known.filter((b) => (b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove') && b.distTo(seat.cx, seat.cz) > 30 * TILE);
+      const out = known.filter((b) => (b.key === 'mineworks' || b.key === 'leywell') && b.distTo(seat.cx, seat.cz) > 30 * TILE);
       const o = nearest(out, c);
       if (o) return o;
     }
@@ -703,7 +703,7 @@ export class Army {
     let prey: Building | null = null,
       best = Infinity;
     for (const b of known) {
-      if (b.dead || !(b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove' || b.key === 'farm')) continue;
+      if (b.dead || !(b.key === 'mineworks' || b.key === 'leywell' || b.key === 'farm')) continue;
       if (known.some((t) => !t.dead && (!!t.def.weapon || isSeat(t.key)) && t.distTo(b.cx, b.cz) < 13 * TILE)) continue;
       const score = b.distTo(c.x, c.z) - (b.key === 'mineworks' ? Math.min(40 * TILE, b.gold / 300) : 0);
       if (score < best) {

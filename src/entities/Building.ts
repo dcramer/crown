@@ -409,8 +409,9 @@ export class Building extends Entity {
     }
     if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
-      // the Thornwild's buildings grow by themselves once planted (faster near trees)
-      if (this.faction === 'wild' && this.team !== NEUTRAL) {
+      // the Night Elms' buildings grow by themselves once planted (faster near trees); an ancient rooting from a walk
+      // takes its own time (Companies.ts)
+      if (this.faction === 'wild' && this.team !== NEUTRAL && !g.companies.settingUp(this)) {
         this.growT -= dt;
         if (this.growT <= 0) {
           this.growT = 3;

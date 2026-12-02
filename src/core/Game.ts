@@ -29,7 +29,8 @@ import { AI } from '../ai/AI';
 import { makeBot, type Bot, type BotKind } from './StyleBot';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
-import { canPlantGrove, groveYield } from './Wild';
+import { shademeld } from './Wild';
+import { Elms } from './Elms';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
@@ -183,6 +184,8 @@ export class Game {
   readonly combat: Combat;
   /** The Free Companies' bounty, shares and camps (Companies.ts). */
   readonly companies: Companies;
+  /** The Night Elms' Moonwells, Whisps at the trees and Starfell (Elms.ts). */
+  readonly elms: Elms;
   /** The match over time, for the end screen's graphs. */
   readonly timeline = new Timeline(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
@@ -252,6 +255,7 @@ export class Game {
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
+    this.elms = new Elms(this);
     this.items = new Items(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
     this.fx.camera = this.camera;
@@ -377,7 +381,7 @@ export class Game {
   spawnBuilding(key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
-    if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
+    if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
@@ -428,8 +432,7 @@ export class Game {
         // the side's seat of power levies a small tax: once, from its best seat (with veins running dry, a tax per
         // seat made halls a gold farm for a people whose supply comes from halls)
         tax = Math.max(tax, b.def.tax ?? 0);
-        // a Thornwild grove draws a little from the vein or stones beside it
-        const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
+        const y = b.def.yields;
         let bg = 0;
         if (y) {
           bg += y.gold ?? 0;
@@ -442,12 +445,14 @@ export class Game {
           bg += (cy.gold ?? 0) * n;
           a += (cy.oil ?? 0) * n * ley;
         }
-        // what a works or grove pays comes out of its vein, until the vein is spent
+        // what a works pays comes out of its vein, until the vein is spent
         g += drawGold(this, b, bg, step);
       }
       g += tax;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
+      // and the Night Elms' Whisps draw it from the trees they rest in
+      a += this.elms.whispAether(p.team);
       g *= p.harvestBonus;
       a *= p.harvestBonus;
       p.gold += g * step;
@@ -549,8 +554,8 @@ export class Game {
     if (this.allied(u.team, team)) return true;
     const hid = u.concealed;
     if (!u.def.stealth && !hid) return true;
-    // under the trees a foe must all but tread on you; in the dark, only come close
-    const near = (u.inWoods ? 1.6 : NIGHT_SPOTTED) * TILE;
+    // under the trees or in the Night Elms' Shademeld a foe must all but tread on you; in the dark, only come close
+    const near = (u.inWoods || shademeld(u) ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
       const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
@@ -581,7 +586,6 @@ export class Game {
         if (!m.buildable(x, z) || m.level[z * N + x] !== lv) return false;
       }
     if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
-    if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
     if (key === 'colossus' && !colossusAllowed(this, team)) return false;
     if (!canPower(this, team, key, tx, tz)) return false;
     if (!this.rime.canPlace(team, key, tx, tz, def.size)) return false;
@@ -1082,6 +1086,7 @@ export class Game {
     int(this.frameNo);
     int(simRngState());
     int(this.rime.hash());
+    int(this.elms.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1317,6 +1322,7 @@ export class Game {
     this.combat.update(dt);
     this.rime.tick(dt);
     this.companies.tick(dt);
+    this.elms.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
     this.economy(dt);

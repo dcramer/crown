@@ -11,8 +11,9 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
+import { ELMS } from '../core/Elms';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
 import { Unit } from '../entities/Unit';
@@ -464,6 +465,8 @@ export class HUD {
       }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
+      // and a Night Elm ancient pulls up its roots and walks
+      if (!out[7] && b.faction === 'wild' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Uproot', key: 'K', enabled: true, desc: 'Pulls up its roots in two seconds and walks as a slow ancient that fights and can eat a tree. Its work waits until it roots again.', run: () => g.issue({ k: 'pack', b: b.id }) };
       // a Rime Spire is where the Speaker calls the Mouth's Hand down
       if (!out[7] && b.faction === 'rime' && b.key === 'tower') {
         const fav = Math.floor(g.rime.favour[p.team]);
@@ -538,7 +541,13 @@ export class HUD {
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
-    if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+    if (camp) {
+      const wild = units[0].faction === 'wild';
+      out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: wild ? `Root the ${BUILDING_NAMES[f][camp]}` : `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: wild ? 'Pick a spot: the ancient walks there and roots again in five seconds.' : 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+    }
+    // a Whisp spends itself in a burst (one at a time: the build buttons keep the spell slots)
+    const whisp = workers.find((w) => w.spellList().includes('detonate'));
+    if (!out[5] && whisp) out[5] = { icon: glyph('bomb'), title: SPELL_NAMES.detonate, key: 'E', desc: SPELL_DESC.detonate, enabled: true, run: () => g.issue({ k: 'order', u: [whisp.id], o: { type: 'cast', spell: 'detonate', x: whisp.pos.x, z: whisp.pos.z } }) };
     // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
     if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, lumber: 0, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
     const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
@@ -1990,7 +1999,6 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
-    grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
     refinery: 'Coastal. Oil delivered here yields 25% more.',
     foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
@@ -1999,10 +2007,10 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     const w: Partial<Record<BuildingKey, string>> = {
       hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
-      farm: 'Feeds four.',
+      farm: `Feeds six. Its pool mends the health and aether of our own within ${ELMS.well.reach} tiles while it holds light, and fills twice as fast at night.`,
     };
-    if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
-    return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
+    const walks = ['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower'].includes(k) ? ' Can uproot and walk.' : '';
+    return (w[k] ?? d[k] ?? '') + ' Grows by itself once planted, faster near trees.' + walks;
   }
   if (f === 'rime') {
     const reach = RIME.reach[k] ?? RIME.reachOther;
