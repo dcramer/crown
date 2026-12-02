@@ -68,6 +68,12 @@ control, random races, observers (none, on defeat, allowed, referees).
 - **The host's settings**, at the right under the map and its preview: mode and players over the seats; then
   the map, its layout, **Speed** (every machine plays at the host's), **Teams together**, **Lock teams** (online:
   guests can't change team or Sit across teams; the host still can) and **Watch delay**.
+- **The map's facts under its preview** (AoE's and SC2's map panel): who plays it (the range, and its split:
+  4 v 4, three teams of two, each for themselves), its size and land, its veins (and how many a hall), villages,
+  lairs and ley stones, its twist (a mere that freezes, fords the tide drowns, a pit that spills monsters…), and its
+  ground (bridges, fords, high ground, marsh). All of it is read from the map as generated for the preview
+  (`mapFacts` in `council.ts`), so it can't drift from the map; only each twist's wording is written down. The map's
+  one-line description moved to the preview's tooltip, to keep the board on a 1600×900 screen.
 - **A clear watchers list** (BAR, SC2): its own box under the teams, "Watching · 3 of 16", with names. A phone
   or tablet joining a room still lands there (`touch.ts`: the title is watch-only on a touchscreen).
 - **A watch delay** (AoE, SC2 tournaments): none, 1, 2 or 5 minutes. The host holds the command stream back
