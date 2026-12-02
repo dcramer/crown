@@ -36,3 +36,4 @@ Each feature file has an H1, a paragraph on the player-visible behaviour, then f
 - [Replays](./replays.md): the archive of past battles, and watching one.
 - [Battle input](./input.md): clicking and box-selecting units as drawn, wall lines, the minimap's orders.
 - [The Wellwrought grid](./wellwrought-grid.md): conduits and the power field, placing at the edge of reach, a cut and its restoring.
+- [Mobile observer](./mobile-observer.md): watching on a phone or tablet: the watch-only title, touch pan, pinch, tap and follow, the compact observer HUD, replays and rooms by touch, and the frame rate.
