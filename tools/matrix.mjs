@@ -14,7 +14,7 @@
  *     against the last run), the run in the history, and with --write-docs the table in docs/BALANCE.md.
  *
  *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
- *                         [--seed0 100] [--max 60] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
+ *                         [--seed0 100] [--max 84] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
  *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
  *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
  *
@@ -70,7 +70,8 @@ const matching = (k, fs) => {
 const fixed = flag('--games', gate ? '8' : null);
 const S = {
   seed0: Number(flag('--seed0', 100)),
-  max: Number(flag('--max', gate ? 30 : 60)),
+  // game minutes: the gate's short games, or an hour of real time at Normal
+  max: Number(flag('--max', gate ? 30 : Math.round(60 * sim.TEMPO))),
   line: Number(flag('--line', 0.62)),
   batch: Number(flag('--batch', 8)),
   minGames: Number(fixed ?? flag('--min-games', 16)),
@@ -259,8 +260,9 @@ const lengthOf = (games) => {
     // what a player sits through at Normal (src/core/tempo.ts): the sim counts game minutes
     realMean: r2(mean(decided) / sim.TEMPO),
     realMedian: r2(median(decided) / sim.TEMPO),
-    in20to35: r2(games.length ? decided.filter((m) => m >= 20 && m <= 35).length / games.length : null),
-    over50: decided.filter((m) => m > 50).length,
+    // the pacing target is judged in real minutes at Normal (docs/BALANCE.md)
+    in20to35: r2(games.length ? decided.filter((m) => m / sim.TEMPO >= 20 && m / sim.TEMPO <= 35).length / games.length : null),
+    over50: decided.filter((m) => m / sim.TEMPO > 50).length,
     timeouts: games.length - decided.length,
   };
 };
@@ -319,7 +321,7 @@ const tty = process.stderr.isTTY;
 const paint = (v, s) => (!tty ? s : `\x1b[${{ fine: 32, ok: 32, lean: 33, broken: 31 }[v] ?? 0}m${s}\x1b[0m`);
 const mark = { fine: '✓', ok: ' ', lean: '!', broken: '✗' };
 for (const st of summary.setups) {
-  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} game min (${st.length.realMean ?? '-'} · ${st.length.realMedian ?? '-'} real) · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 · ${st.length.over50} past 50 · ${st.length.timeouts} timeouts`);
+  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} game min (${st.length.realMean ?? '-'} · ${st.length.realMedian ?? '-'} real) · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 real · ${st.length.over50} past 50 real · ${st.length.timeouts} timeouts`);
   if (st.cells) {
     const fs = [...new Set(st.cells.flatMap((c) => [c.a, c.b]))];
     const prev = trendFor(history, st.id, summary);

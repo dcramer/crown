@@ -5,7 +5,7 @@
  * headless Chromium pages instead. Seeds are fixed, so a before/after of a pacing change plays the very
  * same games. Prints one JSON line per game as it finishes, then a summary line.
  *
- *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 60]
+ *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 84]
  *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle [--trace]] [--quiet]
  *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
  *
@@ -29,7 +29,7 @@
  *
  * Per game: index, seed, minutes, winner (faction, or null at the time limit), the end-state hash and,
  * per side, when its last seat of power fell and when it was defeated (game minutes). The summary has mean and
- * median length (decided games), the share of all games decided within 20–35 minutes, wins per
+ * median length (decided games) in game and real minutes, the share of all games decided within 20–35 real minutes at Normal, wins per
  * faction, time-limit games and games per minute. Progress goes to stderr, so `> out.jsonl` keeps only the JSON.
  */
 import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed
@@ -46,7 +46,7 @@ const games = Math.max(1, Number(flag('--games', 20)));
 const fa = flag('--fa', 'crown,horn');
 const diff = flag('--d', 'normal');
 const vs = flag('--vs', null);
-const max = Number(flag('--max', 60));
+const maxFlag = flag('--max', null);
 const seed0 = Number(flag('--seed0', 100));
 const layout = flag('--layout', null);
 const map = flag('--map', null);
@@ -62,6 +62,8 @@ const trace = args.includes('--trace');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
+// the cap is in game minutes: an hour of real time at Normal (src/core/tempo.ts) unless --max says otherwise
+const max = maxFlag === null ? Math.round(60 * sim.TEMPO) : Number(maxFlag);
 const facs = fa.split(',');
 const seats = flag('--seats', null)?.split(',');
 const teamSpec = (i) => {
@@ -128,7 +130,9 @@ await pool.close();
 const decided = results.filter((r) => !r.timeout).map((r) => r.minutes).sort((a, b) => a - b);
 const mean = decided.length ? decided.reduce((a, b) => a + b, 0) / decided.length : null;
 const median = decided.length ? (decided.length % 2 ? decided[(decided.length - 1) / 2] : (decided[decided.length / 2 - 1] + decided[decided.length / 2]) / 2) : null;
-const inWindow = decided.filter((m) => m >= 20 && m <= 35).length;
+// the pacing target is what a player sits through: 20–35 real minutes at Normal
+const real = (m) => m / sim.TEMPO;
+const inWindow = decided.filter((m) => real(m) >= 20 && real(m) <= 35).length;
 const wins = {};
 for (const f of fa.split(',')) wins[f] = 0;
 for (const r of results) if (r.winner) wins[r.winner] = (wins[r.winner] ?? 0) + 1;
@@ -145,6 +149,8 @@ const summary = {
   map: map ?? 'by players',
   meanMinutes: r2(mean),
   medianMinutes: r2(median),
+  realMeanMinutes: mean === null ? null : r2(real(mean)),
+  realMedianMinutes: median === null ? null : r2(real(median)),
   in20to35: inWindow,
   in20to35Share: results.length ? r2(inWindow / results.length) : null,
   wins,
@@ -168,6 +174,6 @@ if (idle) {
 }
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(
-  `\n${results.length} games in ${summary.wallSeconds} s (${summary.gamesPerMinute}/min, ${engine}) · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} min (decided) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
+  `\n${results.length} games in ${summary.wallSeconds} s (${summary.gamesPerMinute}/min, ${engine}) · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} game min (decided; ${summary.realMeanMinutes ?? '-'} · ${summary.realMedianMinutes ?? '-'} real) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 real min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
 );
 process.exit(failed ? 1 : 0);
