@@ -335,6 +335,11 @@ function wearerFrom(src: Pix, loll = 0): Pix {
     const h = 2 + Math.floor(hash2(x, 5, 47) * 3);
     for (let j = 1; j <= h; j++) p.set(x, y0 - j, j === h ? 0x171717 : ICE[j === 1 ? 2 : 3]);
   }
+  // the hide split down the chest, and in the split the wearer: a black hollow with two violet eyes (a pale
+  // troll alone read as a brute with a club, and nothing said it was worn)
+  for (let y = top + 8; y < top + 13; y++)
+    for (let x = 14; x < 18; x++) if (p.px[y * p.w + x]) p.set(x, y, x === 14 || x === 17 ? CORPSE[0] : HOLLOW[1]);
+  for (const x of [15, 16]) if (p.px[(top + 9) * p.w + x]) p.set(x, top + 9, GLOW[3]);
   return p;
 }
 

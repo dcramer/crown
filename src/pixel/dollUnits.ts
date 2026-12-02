@@ -523,9 +523,9 @@ export const SAPPER: FigureSpec = {
   squat: true,
   // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
   // leather vanished, and he read as a serf
-  // (the keg now dark charcoal-black, its steel hoops bright: pale, with the team band, it read as a blue and
-  // white bundle in a blind test)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x2e2c2a, 0x484440, 0x625c56, 0x7c746c], f: FIRE, u: R.steel },
+  // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
+  // charcoal-grey a rock)
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x3e2c1e, 0x5a4230, 0x765a42, 0x927456], f: FIRE, u: R.steel },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),

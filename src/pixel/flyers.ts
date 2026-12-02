@@ -321,12 +321,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.line(cx - 1, cy + 6, cx - 4, cy + 9, k.wing[3]);
     p.line(cx + 1, cy + 6, cx + 4, cy + 9, k.wing[3]);
   } else {
-    // a neck reaching forward, a horned head with a bony snout
-    p.rect(cx - 1, cy + 4, 2, 3, k.body[2]);
-    p.ellipse(cx, cy + 8, 2.5, 1.8, k.head[2]);
-    p.set(cx - 1, cy + 7, INK);
-    p.set(cx + 1, cy + 7, INK);
-    p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
+    // a long neck reaching forward and a big horned head with a bony snout (a short neck and small head left
+    // the drakes a bat's or a moth's outline)
+    p.rect(cx - 1, cy + 4, 3, 4, k.body[2]);
+    p.ellipse(cx, cy + 9, 3.2, 2.4, k.head[2]);
+    p.set(cx - 1, cy + 8, INK);
+    p.set(cx + 1, cy + 8, INK);
+    p.rect(cx - 1, cy + 11, 3, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
     if (k.style === 'leaf') {

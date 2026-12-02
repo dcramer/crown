@@ -225,7 +225,8 @@ export const ROTBLOOM: FigureSpec = {
   ],
   // the swollen spore-pod carried on his back over his head, spotted, its vent plowinp (mapic may plow):
   // held low it read as a small shield or an orb, and he was found by elimination
-  pack: { down: P(-1, 10, ...POD), side: P(8, 10, ...POD), up: P(7, 10, ...POD) },
+  // (down on the back, below the hood: at head height the big pod ringed his head like a wreath)
+  pack: { down: P(-1, 7, ...POD), side: P(9, 7, ...POD), up: P(4, 7, ...POD) },
 };
 
 // ---------------------------------------------------------------------------

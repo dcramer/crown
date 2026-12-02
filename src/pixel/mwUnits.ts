@@ -187,10 +187,11 @@ const SCOUT_KEY: Record<string, number> = { W: 0xd2d4dc, V: 0xa6a9b6, U: 0x7c7f8
 // beat level and the stripe goes thin)
 // (a pale canvas hull, not dark timber: at 1:1 the dark one was a box)
 // (a pilot's capped head between the wing roots: a canvas tub with wings read as a beetle or a box)
+// (broad canvas sails with a rib, not thin V-lines: head-on it read as a saucer or a stool)
 // (no landing skids in flight: on the diagonals the shear tore them off the hull into a dark stub)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTkkkkTTTk..', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk...kk...kkkk', 'kTTTTkkTTkkTTTTk', 'kcccTTknnkTTccck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
+  ['................', 'kk............kk', 'kcck........kcck', 'kcCck......kcCck', 'kccCck....kcCcck', '.kcccTkkkkTccck.', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
+  ['................', '................', '................', '................', '................', 'kkkkk..kk..kkkkk', 'kccccTkTTkTcccck', 'kcCcTTknnkTTcCck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
