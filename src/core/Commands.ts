@@ -131,7 +131,8 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   board: (o) => int(o.transport),
-  gather: (o) => (o.res === 'gold' || o.res === 'lumber' || o.res === 'oil') && opt(int)(o.source) && opt(int)(o.tile),
+  // only a tanker's oil: workers staff works now, and lumber is retired
+  gather: (o) => o.res === 'oil' && opt(int)(o.source) && opt(int)(o.tile),
   return: () => true,
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot

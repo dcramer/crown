@@ -78,10 +78,6 @@ type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
-const nrm = new THREE.Vector3();
-const q1 = new THREE.Quaternion();
-const q2 = new THREE.Quaternion();
 const AIR_Y = 2.4;
 const SEA_Y = 0;
 
@@ -124,11 +120,9 @@ export class Unit extends Entity {
   private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
   private workT = 0;
-  private tick = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
   private guard = new THREE.Vector3();
-  private tilt = new THREE.Quaternion();
   private wakeT = 0;
   private dockTile = -1;
   /** Thornwild: walks through woods (slowed) and hides in them. */
@@ -446,6 +440,8 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
 
   override damage(amount: number, from: Entity | null) {
+    // the Pedlar's wagon is nobody's to hurt: no blow aims at it (Game.targetable), and no blast or lance takes it either
+    if (this.key === 'pedlar') return;
     // Old Rowan is a walking wood: fire takes him twice as fast
     if (this.key === 'rowan' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
@@ -526,7 +522,6 @@ export class Unit extends Entity {
     }
     // a woken tree goes back to sleep
     if (this.def.lifetime && this.game.time - this.bornAt > this.def.lifetime) return this.wither();
-    this.tick++;
     this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
@@ -1087,8 +1082,6 @@ export class Unit extends Entity {
     const def = buildingDef(this.faction, o.key);
     const cx = (o.tx + def.size / 2) * TILE,
       cz = (o.tz + def.size / 2) * TILE;
-    // resuming an existing site?
-    const site = g.siteAt(o.tx, o.tz, this.team as Team);
     const dist = dhypot(Math.max(o.tx * TILE - this.pos.x, 0, this.pos.x - (o.tx + def.size) * TILE), Math.max(o.tz * TILE - this.pos.z, 0, this.pos.z - (o.tz + def.size) * TILE));
     if (dist > TILE * 1.2) {
       if (!this.moving) {
@@ -1107,7 +1100,8 @@ export class Unit extends Entity {
       return;
     }
     this.path = [];
-    let b: Building | null = site;
+    // resuming an existing site? (asked once there, not every step of the walk)
+    let b: Building | null = g.siteAt(o.tx, o.tz, this.team as Team);
     if (!b) {
       const p = g.players[this.team as Team];
       // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
@@ -1538,13 +1532,8 @@ export class Unit extends Entity {
     }
   }
 
-  override dispose() {
-    super.dispose();
-  }
-
   private updateCorpse(dt: number) {
     const a = this.anim;
-    a.time += 0;
     if (this.corpseT <= 0) return;
     this.corpseT -= dt;
     a.dead = Math.min(1, a.dead + dt * (this.def.domain === 'sea' ? 0.25 : 1.2));

@@ -1,4 +1,5 @@
 import type { Entity } from '../entities/Entity';
+import type { Unit } from '../entities/Unit';
 import { WORLD } from '../world/GameMap';
 
 const CELL = 8;
@@ -20,11 +21,12 @@ export class Spatial {
   private queryId = 0;
   private result: Entity[] = [];
 
-  rebuild(entities: Iterable<Entity>) {
+  rebuild(entities: readonly Entity[]) {
     for (let i = 0; i < this.usedN; i++) this.count[this.used[i]] = 0;
     this.usedN = 0;
     for (const e of entities) {
-      if (e.removed) continue;
+      // a unit inside a building or a transport is nowhere on the map
+      if (e.removed || (e.kind === 'unit' && (e as Unit).hidden)) continue;
       const r = e.kind === 'building' ? e.radius : 0;
       const x0 = Math.max(0, Math.floor((e.pos.x - r) / CELL)),
         x1 = Math.min(N - 1, Math.floor((e.pos.x + r) / CELL));
