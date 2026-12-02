@@ -1026,21 +1026,32 @@ function cannontower(p: Pix, F: number) {
   stone(p, 3, F - 6, 26, 26);
   cylinder(p, 3, F - 6, 26, 26);
   p.rect(4, F + 4, 24, 2, C.stoneDeep);
-  // cannon on the deck, barrel run out over the parapet to the left
+  // the gun's carriage on the deck, behind the parapet
   layer(p, (q) => {
-    q.line(5, F - 17, 18, F - 10, K.d);
-    q.line(5, F - 16, 18, F - 9, K.d);
-    q.line(6, F - 15, 18, F - 8, K.d);
-    q.line(6, F - 14, 18, F - 7, K.d);
-    q.rect(15, F - 12, 8, 4, K.woodDeep);
+    q.rect(15, F - 15, 10, 5, K.woodDeep);
+    q.rect(15, F - 15, 10, 1, K.woodDk);
   });
-  p.line(6, F - 17, 17, F - 11, K.m);
-  layer(p, (q) => q.ellipse(5, F - 15.5, 2, 2.5, K.d));
-  p.set(4, F - 16, INK);
-  p.set(4, F - 15, INK);
   // heavy fighting top
   corbels(p, 1, F - 6, 30);
   crenel(p, 0, F - 9, 32);
+  // (a barrel run out low behind the merlons read as a black dot on the roof: it is raised over them)
+  // the cannon: a long iron barrel cocked up over the parapet, ringed, lit along its top, its mouth dark
+  const GUN = [0x2c2e32, 0x45484e, 0x62666c, 0x80848a];
+  const [bx, by, mx, my] = [20, F - 12, 4, F - 21];
+  const len = Math.hypot(mx - bx, my - by);
+  layer(p, (q) => {
+    for (let y = my - 4; y <= by + 4; y++)
+      for (let x = mx - 4; x <= bx + 4; x++) {
+        const t = ((x - bx) * (mx - bx) + (y - by) * (my - by)) / (len * len);
+        if (t < -0.08 || t > 1) continue;
+        const side = ((x - bx) * (my - by) - (y - by) * (mx - bx)) / len;
+        const r = (t > 0.92 ? 2.9 : 2.4 - t * 0.5) + (Math.abs(t - 0.35) < 0.04 || Math.abs(t - 0.65) < 0.04 ? 0.5 : 0);
+        if (Math.abs(side) > r) continue;
+        const ring = t > 0.92 || Math.abs(t - 0.35) < 0.04 || Math.abs(t - 0.65) < 0.04;
+        q.set(x, y, side > r - 1.2 ? GUN[ring ? 3 : 2] : side < -r + 1.2 ? GUN[0] : GUN[ring ? 2 : 1]);
+      }
+  });
+  layer(p, (q) => q.ellipse(mx - 0.5, my - 0.5, 1.6, 1.6, 0x141210), false);
   // gun ports with muzzles
   for (const x of [8, 23]) {
     box(p, x - 2, F + 7, 6, 5, C.stoneDeep);
@@ -1326,47 +1337,79 @@ function arcane(p: Pix, F: number) {
   banner(p, 14, F + 24, 5, 10);
 }
 
+/** Griffon feathers, under weathering's saturation band so they stay pale as drawn. */
+const FEATHER = [0x5e584c, 0x8a8270, 0xb0a68e, 0xd0c4a8];
+/** The lion's hide: the kit's timber, which weathering turns tawny. */
+const LION = [0x4a3a28, K.woodDeep, K.woodDk, K.wood];
+// (saturated past weathering's band, so it stays a beak; green enough to stay off the team swap)
+const BEAK = 0xd8a020;
+
+/** One flight feather from its root to its tip: pale along its length, its lower edge shaded, the tip dark. */
+function feather(q: Pix, x0: number, y0: number, x1: number, y1: number, shade: number) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = Math.round(x0 + (x1 - x0) * t),
+      y = Math.round(y0 + (y1 - y0) * t);
+    q.set(x, y + 1, FEATHER[0]);
+    q.set(x, y, FEATHER[Math.max(0, (t > 0.8 ? 1 : 2) - shade)]);
+  }
+}
+
+/**
+ * A raised wing from the shoulder (sx, sy) up to the wrist (wx, wy): secondaries off the arm swept
+ * back (`dir`), primaries fanned from the wrist to `tips`, a lit band of coverts along the arm.
+ */
+function wing(q: Pix, sx: number, sy: number, wx: number, wy: number, dir: number, tips: [number, number][], shade: number) {
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5,
+      rx = Math.round(sx + (wx - sx) * t),
+      ry = Math.round(sy + (wy - sy) * t);
+    feather(q, rx, ry, rx + dir * 7, ry - 1 - i, shade);
+  }
+  for (const [tx, ty] of tips) feather(q, wx, wy, tx, ty, shade);
+  for (let k = 0; k < 3; k++) q.line(sx + dir * k, sy, wx + dir * k, wy, FEATHER[Math.max(0, 3 - shade - (k ? 1 : 0))]);
+}
+
 /**
  * A griffon perched on a beam at row `bar`, facing left, its claws at `x`: a tawny lion's body and
- * tufted tail, both eagle's wings raised and spread in a V, a white eagle's head with a hooked gold beak.
+ * tufted tail, two feathered eagle's wings raised in a V in one pale tone, a white eagle's head with
+ * a hooked yellow beak.
  */
 function griffon(p: Pix, x: number, bar: number) {
-  // the far wing, darker, raised up and back
-  layer(p, (q) => {
-    q.poly([[x + 3, bar - 9], [x - 4, bar - 25], [x - 1, bar - 27], [x + 4, bar - 21], [x + 8, bar - 11]], K.woodDeep);
-    for (const t of [0.3, 0.6]) q.line(x + 4, bar - 11, Math.round(x - 4 + t * 4), Math.round(bar - 25 + t * 4), K.dirt);
-  });
+  // (a beige gull with one brown paddle for a wing: both wings feathered now, the body a lion's)
+  // the far wing, raised up and back behind the head, a step darker
+  layer(p, (q) => wing(q, x + 2, bar - 9, x - 3, bar - 22, -1, [[x - 2, bar - 30], [x - 5, bar - 30], [x - 8, bar - 28], [x - 10, bar - 25]], 1));
   // the tail, out behind and curling up to a dark tuft
   layer(p, (q) => {
-    q.line(x + 12, bar - 6, x + 16, bar - 8, K.woodDk);
-    q.line(x + 16, bar - 8, x + 17, bar - 12, K.woodDk);
-    q.rect(x + 16, bar - 15, 3, 3, K.bark);
+    q.line(x + 15, bar - 5, x + 18, bar - 8, LION[1]);
+    q.line(x + 18, bar - 8, x + 19, bar - 12, LION[1]);
+    q.rect(x + 18, bar - 15, 3, 3, LION[0]);
   });
   layer(p, (q) => {
-    // the lion's body, lit along the back, hind legs down to the beam
-    q.ellipse(x + 7, bar - 6, 7, 3.5, (_x, _y, nx, ny) => (ny < -0.4 && nx < 0.4 ? K.wood : nx > 0.6 || ny > 0.5 ? K.woodDeep : K.woodDk));
-    q.rect(x + 9, bar - 4, 3, 4, K.woodDk);
-    q.rect(x + 9, bar - 1, 3, 1, K.woodDeep);
+    // the lion's body, lit along the back, its hind leg down to the beam
+    q.ellipse(x + 8, bar - 6, 8, 3.5, (_x, _y, nx, ny) => LION[ny < -0.4 && nx < 0.4 ? 3 : nx > 0.6 || ny > 0.5 ? 1 : 2]);
+    q.rect(x + 11, bar - 4, 3, 4, LION[2]);
+    q.rect(x + 13, bar - 4, 1, 4, LION[1]);
     // the eagle's breast and neck, white, rising to the head
     q.poly([[x - 1, bar - 3], [x + 4, bar - 3], [x + 4, bar - 12], [x, bar - 13]], K.white);
-    q.rect(x - 2, bar - 16, 6, 5, K.white);
-    q.rect(x + 3, bar - 15, 1, 4, K.l);
+    q.rect(x - 2, bar - 17, 6, 5, K.white);
+    q.rect(x + 3, bar - 16, 1, 4, K.l);
+    // a crest of feathers at the back of the head
+    q.rect(x + 3, bar - 18, 2, 2, K.l);
+    q.set(x + 5, bar - 17, K.l);
     // the hooked beak
-    q.rect(x - 5, bar - 15, 3, 2, K.gold);
-    q.set(x - 5, bar - 13, K.gold);
-    // talons on the beam
-    q.rect(x, bar - 2, 2, 2, K.l);
+    q.rect(x - 6, bar - 16, 4, 2, BEAK);
+    q.set(x - 6, bar - 14, BEAK);
+    // the eagle's forelegs, scaled, the talons on the beam
+    q.rect(x, bar - 3, 1, 3, BEAK);
+    q.rect(x + 2, bar - 3, 1, 3, BEAK);
   });
-  p.set(x - 1, bar - 15, INK);
-  p.set(x - 4, bar - 15, K.bark);
-  for (const tx of [x - 1, x + 1]) p.set(tx, bar, K.gold);
-  // the near wing, raised in front of the far one, feathered in bands, its leading edge lit
-  layer(p, (q) => {
-    q.poly([[x + 4, bar - 9], [x + 8, bar - 28], [x + 14, bar - 30], [x + 19, bar - 24], [x + 15, bar - 20], [x + 14, bar - 14], [x + 10, bar - 8]], K.bark);
-    for (let i = 0; i < 3; i++) q.line(x + 9 + i * 2, bar - 9 - i, x + 12 + i * 3, bar - 27 + i * 3, K.woodDeep);
-    q.line(x + 5, bar - 10, x + 9, bar - 27, K.wood);
-    q.line(x + 9, bar - 28, x + 14, bar - 29, K.white);
-  });
+  p.set(x - 1, bar - 16, INK);
+  p.set(x - 6, bar - 13, INK);
+  p.set(x - 4, bar - 15, 0x8a6a18);
+  // the near wing, raised in front of the far one
+  layer(p, (q) => wing(q, x + 5, bar - 9, x + 11, bar - 22, 1, [[x + 10, bar - 30], [x + 13, bar - 30], [x + 16, bar - 29], [x + 19, bar - 27], [x + 21, bar - 24]], 0));
 }
 
 /** Weathered thatch: a beehive cap with straw courses, lit left, ragged at the eave. */
@@ -1574,35 +1617,46 @@ function workshop(p: Pix, F: number) {
   tiles(p, 0, F - 8, 36, 20);
   stone(p, 2, F + 10, 32, 24);
   timber(p, 2, F + 10, 32, 12, 8);
-  // great double doors: the left leaf shut, the right swung open on the dark bay
+  // great double doors swung open on the dark bay, so the engine in the yard stands out against it
   box(p, 9, F + 15, 20, 19, 0x2a2620);
   p.rect(8, F + 13, 22, 2, K.woodDeep);
-  box(p, 9, F + 15, 10, 19, K.woodDk);
-  for (const x of [11, 14, 17]) p.rect(x, F + 16, 1, 17, K.woodDeep);
-  p.line(10, F + 32, 17, F + 17, K.woodDeep);
-  p.rect(10, F + 18, 8, 1, K.d);
-  p.rect(10, F + 29, 8, 1, K.d);
   layer(p, (q) => {
+    q.poly([[10, F + 15], [6, F + 13], [6, F + 34], [10, F + 34]], K.woodDk);
     q.poly([[28, F + 15], [32, F + 13], [32, F + 34], [28, F + 34]], K.woodDk);
   });
-  p.rect(29, F + 18, 3, 1, K.d);
-  p.rect(29, F + 29, 3, 1, K.d);
-  // the half-built catapult: a wheeled frame, the throwing arm raised between its uprights, no sling yet
+  for (const x of [6, 29]) {
+    p.rect(x, F + 18, 3, 1, K.d);
+    p.rect(x, F + 29, 3, 1, K.d);
+  }
+  // the catapult in the yard, stood before the dark bay so it reads: a wheeled bed, an A-frame and its
+  // crossbar, the throwing arm up against it with a stone in the cup
+  // (a low frame and a slanting arm against the barn's own timber said nothing of siege)
   layer(p, (q) => {
-    for (let i = 0; i < 2; i++) q.line(21 + i, F + 39, 5 + i, F + 24, i ? K.woodDk : K.wood);
-    q.rect(2, F + 22, 7, 2, K.woodDk);
-    q.rect(2, F + 19, 2, 4, K.woodDk);
-    q.rect(7, F + 20, 2, 3, K.woodDk);
+    // the far upright
+    q.line(22, F + 39, 19, F + 26, K.woodDeep);
+    q.line(23, F + 39, 20, F + 26, K.woodDeep);
   });
   layer(p, (q) => {
-    q.rect(1, F + 39, 23, 3, K.woodDk);
-    q.rect(1, F + 39, 23, 1, K.wood);
-    q.line(10, F + 39, 13, F + 30, K.woodDk);
-    q.line(17, F + 39, 14, F + 30, K.woodDk);
-    q.rect(9, F + 29, 10, 2, K.woodDk);
-    q.rect(9, F + 29, 10, 1, K.wood);
+    // the arm, up from its axle to the cup
+    for (let i = 0; i < 2; i++) q.line(17 + i, F + 38, 13 + i, F + 18, i ? K.woodDk : K.wood);
+    q.rect(10, F + 15, 7, 3, K.woodDk);
+    q.rect(10, F + 15, 7, 1, K.wood);
+    q.ellipse(13.5, F + 14, 2.5, 2, (_x, _y, nx, ny) => (nx + ny < -0.4 ? C.stoneLit : nx + ny > 0.5 ? K.m : K.l));
   });
-  for (const x of [5, 19]) {
+  layer(p, (q) => {
+    // the bed, the near upright, the crossbar the arm strikes
+    q.rect(3, F + 38, 24, 3, K.woodDk);
+    q.rect(3, F + 38, 24, 1, K.wood);
+    q.line(10, F + 38, 13, F + 26, K.woodDk);
+    q.line(11, F + 38, 14, F + 26, K.wood);
+    q.rect(11, F + 24, 12, 2, K.woodDk);
+    q.rect(11, F + 24, 12, 1, K.wood);
+    // the windlass at the back
+    q.rect(22, F + 34, 5, 2, K.woodDeep);
+    q.set(24, F + 33, K.d);
+  });
+  for (let y = F + 26; y < F + 34; y += 2) p.set(16 + ((y >> 1) & 1), y, K.d);
+  for (const x of [7, 23]) {
     layer(p, (q) =>
       q.ellipse(x, F + 42.5, 3.5, 3.5, (_x, _y, nx, ny) => {
         const d = Math.hypot(nx, ny);
