@@ -1,0 +1,119 @@
+# Engine health
+
+An audit of the core game systems against the AGENTS.md quality bar ("Quality bar", "Hot paths", "Rules the
+simulation depends on"), December 2026. It covers `src/core/` (Game, Commands, the per-people modules), `src/entities/`,
+combat, `src/world/` (FlowField, Pathfinder, FogOfWar, GameMap), the economy, production, research and supply, and the
+replay and lockstep paths. Findings are ranked by risk within each section. **Status** says what became of each:
+*fixed* (with a rules test where one can catch it), *handed off* (to the session that owns the code), or *open*.
+
+The rules tests (`npm test`, `tests/`) are the other half of this: see "Testing" at the end.
+
+## 1. Correctness bugs
+
+| # | Risk | Where | What | Status |
+|---|---|---|---|---|
+| 1 | High | `Commands.ts` `validCommand` | A peer could freeze an online match. `u` was optional (`{k:'stop'}` passed and threw in `applyCommand`), `move.m` was unchecked (`m:'attack'` made an attack order with no target, which threw inside `tick` on every machine), and order fields were only checked when present (`{type:'move'}` with no x/z passed). On the host a throw leaves `pending` uncleared, so every later frame threw too. | Fixed: a validator per command kind and per order type, every field `applyCommand` reads. `tests/commands.test.ts` lists the refusals and fuzzes 4000 random commands through `applyCommand`. |
+| 2 | Medium | `Building.queueCheck`, `Unit.updateBuild`, `Unit.updateBoard` | The sim enforced almost none of the production rules; only the HUD did. A forged command could queue a destroyer at a hall, upgrade a farm into a gold vein (changing its footprint), have a soldier lay a castle or a shipyard, or board an enemy Colossus. Deterministic, so a cheat rather than a desync. | Fixed: a building queues only what its def `trains`, `researches` or `upgradesTo`; a new site needs a worker (or Ashlar laying a conduit), a building in its people's `BUILD_MENU`, and its `requires`; boarding needs the same side. `tests/production.test.ts`, `tests/build.test.ts`. |
+| 3 | Medium | `Building.onDeath` | A cancelled (or razed) construction site was laid again by its builder at full price: Cancel refunded 75%, the builder's `build` order survived, and on the next step it found no site, passed `canPlace` and paid again. | Fixed: a site that dies sends its builders idle. `tests/build.test.ts`. |
+| 4 | Medium | `Unit.stats` | Every neutral unit fought with `{basic: 0, piercing: 0, armor: 0, range: 0, sight: 2}`, a literal written for critters before monsters existed. Lair trolls and wargs hit for the floor of 1, had no armour, and noticed nobody beyond 2 tiles. | Fixed: the neutral world fights with its def's numbers. **A gameplay change**: lair packs and guards now fight as their defs say. The AI gate (8 games per scenario) was 5/8 duel, 8/8 turtle on main and 4/8, 7/8 with this pass, the failures split across idle soldiers and supply cap; main's own quick gate already fails duel #1. `tests/combat.test.ts`. |
+| 5 | Medium | `Player.food`, `Building.updateQueue` | Supply for a unit in training read the shared `UNITS[key].food`, not the people's own: a Wellwrought Tender (food 0) waited at the cap, and the Free Companies' hired trolls and wargs (food 2 and 1, base 0) trained past it. | Fixed: `unitDef(faction, key).food`. `tests/production.test.ts`. `Pedlar.refusal` has the same slip for hired units (handed off below). |
+| 6 | Low | `Game.tick` | Scripted players' (StyleBot) commands were applied mid-tick, after the AIs but before the economy, fog and the end check, while a replay applies logged commands between ticks: the `?watch=` scenario games kept as replays could drift. | Fixed: bots command at the top of the tick, logged at the frame playback applies them. `tests/replay.test.ts` replays bot and AI games to the same hash. |
+| 7 | Low | `Combat.ts` runes | An ally's unit set off a side's runes (only the rune's own side was skipped), and the splash then spared the allies, so the rune was wasted. | Fixed: `g.allied`. `tests/combat.test.ts`. |
+| 8 | Low | `Pedlar.ts` | Only `targetable` protected the Pedlar's wagon. Area damage that skips it (Ashlar's Sluice Lance at 400 against the wagon's 400, vent bursts, Entangle) could kill it, and the Pedlar then traded from a corpse for the rest of the match. | Fixed: the wagon takes no damage and can't be turned into a sheep. `tests/combat.test.ts`. |
+| 9 | Low | `items.ts` | The Troll's Collar's troll came back the moment it died if it had lived a minute (the wait was measured from its birth, not its fall). | Fixed: measured from its fall. |
+| 10 | Low | `Game.visionSources` | The drawn fog of any side took the *local* side's site sights (`allied(s.team, localTeam)` instead of the side asked about); a replay viewing another side showed the wrong watchfires. View only. | Fixed. |
+| 11 | Medium | per-people modules | Area spells that ignore alliances: Spout's splash, Siphon and Undertow (`Well.ts`) and Long Winter (`Rime.ts`) hit allies; Open Sky (`Rime.ts`) heals every Rimebound entity, a foe's included; `Rime.moveMul` slows allies on an allied side's rime. Rime tile ownership goes stale where two sides' rime overlaps (`Rime.ts` `inc`/`dec`). The Writ of Seizure (`Companies.ts` `seize`) re-creates a works with no gold, so a seized works pays nothing and its vein is lost, and never calls `powerChanged`. The Great Tusker's trample (`Tuskborn.ts`) iterates the shared `spatial.near()` array while `damage` → `routCheck` refills it. The Chapel Friar's hymn kills without `onDeath`, orphaning side tables (a converted camp wagon loses its packed camp). | Handed off to faction-homages, which is redesigning these peoples. |
+| 12 | Low | `replay/viewer.ts` | Overlapping forward seeks: a second seek during a catch-up captures the already-silenced `fx` and sound, and restores that when the first finishes, leaving the replay silent. | Open (UI; the replay viewer's owner). |
+| 13 | Low | `Sites.ts`, `Shifts.ts` | Breaking or mending a bridge, and the mere, tide and thin-ice shifts, change what is land without `map.relink()`, so `landReachable` (Drawers, `nearestMine`, the AI) can answer from stale components. | Open: needs a decision on whether a burnt bridge should cut reachability for the AI. |
+
+## 2. Determinism hazards
+
+No live hazard found. Every `Math.random`, `isVisible`, `localTeam` and fog read in the sim gates only effects, sound,
+notices or alerts; `findTarget` uses per-side `vision` online and the local `sight` single-player; Set and Map iteration
+follows sim events. `npm run determinism:ban` passes. Two traps worth knowing:
+
+- **Two games in one page share the sim's random stream and entity ids** (`rng.ts`, `resetEntityIds`): module state,
+  "one game at a time". The title's backdrop is disposed before a match is built, so it holds today; the rules tests
+  build their games one at a time for the same reason.
+- **Aim points read the art** (`Entity.aimPoint`, `Building.aimPoint` use `model.height`), and a disguised Herald has a
+  different model on each machine. Only x/z feed rules and `pos.y` isn't hashed, so it is harmless today; don't let a
+  projectile's `y` decide anything. `Tuskborn.ts` and `Lionguard.ts` also read `u.model.height` in rule code.
+
+## 3. Hot-path allocations
+
+Measured after this pass's fixes. In Node, 400 units fighting (tests' scenario, a bench not kept): a sim step went
+from 1.10 to 1.02 ms mean (p50 0.96 to 0.87) over five interleaved pairs, with the same state hash at the end, on a
+machine at load 26 to 42. `tools/perf-scene.mjs --uncapped`, three alternating runs each against main's build: 363 to
+482 fps and 2.5 to 1.8 ms of main-thread work a frame, at load 26 to 32. Runs varied by half on each side, so read
+that as "no worse", not as a gain this size. Draw calls didn't change (137 to 175 a frame on both).
+
+| Where | What | Status |
+|---|---|---|
+| `Unit.stats` → `Player.unitStats` | A fresh object per call: two per unit per step from `acquire(this.seeing, this.sight)` alone, more from `reach()`, standGround and `armor` per hit; ~50–70k objects a second at 400 units. | Fixed: cached per side per unit def, invalidated when research is learnt. |
+| `Game.tick` | `spatial.rebuild(this.entities.filter(...))` copied the entity list every step; `alerts.filter` every step. | Fixed: the grid skips hidden units itself; stale alerts are dropped from the front. |
+| `Game.tick` | Every step set every foreign model's `visible` from `isVisible` (a fog read, `detected` scans for veiled units, a `buildings.some` per unit): view work in the sim step, done even headless and several times per drawn frame at speed. | Fixed: once per drawn frame, in `frame()`. |
+| `Game.teamSees` (online) | `alliesOf(team).map(...)` and a closure per candidate in every `findTarget`. | Fixed: a loop over the allies' sight. |
+| `Unit` | `this.path = []` each step while engaged (`updateFollow`, `updateRepair`, `updateCast`, `engageGround`); a `free` closure per land unit per step in `move()`; `onDamaged` filters and sorts the buildings on every hit to a worker. | Open, small. |
+| `Combat` | Each projectile builds a Mesh, material and texture (`objectSprite`), even headless, and isn't disposed; each is a draw call. | Open: belongs with the instanced-batch work (docs/PERF.md). |
+| `Lionguard.wardstoned`, `Rime.seenBy`, `Rime.walk` | A closure and a query copy per ranged hit when a Lionguard side plays; a query copy per entity in a whiteout. | Handed off (per-people modules). |
+| `FlowField`, `Pathfinder` | A fresh 1 MB heap per flow field; four Pathfinders a game at 2 MB each, one of them `seaPath` for the parked navy. | `seaPath` fixed (built on first use); the heaps open. |
+
+## 4. O(n²) and repeated scans
+
+No entity-against-entity loop in the per-unit step; everything goes through `spatial`. Repeated full scans:
+
+- `Unit.updateBuild` called `g.siteAt` (a scan of the side's buildings) every step for every builder, walking or not. Fixed: asked once at the site.
+- `Well.powered` → `golemNear` scans the side's units for every off-grid Wellwrought building every step. Handed off.
+- `Sites.tick` makes four full entity scans a second (pickups, villages, mending, bridges). Open: cheap at today's counts.
+- `Game.siteFor`, `nearestMine`, `canPlace` for a hall scan every entity; called on orders and by the AI, not per step.
+
+## 5. Dead and half-wired code
+
+- **The navy is unreachable but wired through live code.** No people's `BUILD_MENU` has a shipyard and `GameMap.oil` is
+  never filled, so no sea unit, oil rig or tanker can appear in a game. `src/pixel/ships.ts` (1377 lines) was reachable
+  only from the sprite gallery. *Deleted*, with its hook in `mwUnits.ts` and the gallery's ship keys; `seaPath` is now
+  built only if something sails. Still wired and *open*: the sea unit and building defs, the ship research, sea
+  branches in `Unit.ts` (transport, tanker, docks), the tanker card in `HUD.ts` and `Input.ts`, navy building art in
+  `hero/crown.ts` and `hero/horn.ts` (~500 lines). Removing those touches defs, HUD and Input, which other sessions own;
+  it wants one deliberate pass.
+- **The gather pipeline.** Workers staff works; nobody gathers gold or lumber, and only tankers gather oil.
+  `updateGather`, `deliver`, `depotFor`, `updateReturn`, `adjacentTree` and the lumber carry (`Unit.ts`), `Building.accepts`
+  and `Player.lumber` are dead in a real game. `validCommand` no longer accepts a gold or lumber gather. The code is *open*
+  (it shares the tanker's path).
+- **Building.ts:** `makeScaffold`, `makeScaffold3d`, the code after `applyProgress`'s and `updateDamageLook`'s early
+  returns, and the rubble meshes and materials only they used. *Deleted.*
+- **GameMap:** `heightAt` returns 0 before its body, so `heights`, `minH`/`maxH`, `shore`, `computeHeights`,
+  `computeShore` and `deepness` were computed for every map (previews included) and never read. *Deleted.*
+- **Small:** `thinRing`/`ringTex` (Entity), `Player.game_`, unused `Unit` fields (`UP`, `nrm`, `q1`, `q2`, `tilt`, `tick`).
+  *Deleted.* Unused exports (`Veins.veinGold`, `Veins.spent`, `Items.has`, `Rowan.inGlade`, `defs.bestAgainst`,
+  `textures.makeTerrainDetail`/`makeGrimeTexture` and others): *open*, a sweep for a quiet day.
+
+## 6. Duplicated rules
+
+- Which pathfinder a unit walks by is written three times (`Unit.goTo`, `Unit.clearLine`, `Game.flowField`). Open.
+- The walkable ground list is written three times in `GameMap` (`isLandTile`, `landFree`, `woodFree`). Open.
+- "Remove without a death" (`hp = 0; dead = true; setSelected(false); deselect; dispose`) is hand-copied in six
+  per-people places; the hymn bug above is one copy drifting. Handed off.
+- Supply per unit read two tables that disagreed. Fixed (bug 5).
+
+## 7. Modules too big to change safely
+
+`HUD.ts` (1969 lines), `Unit.ts` (1574), `Game.ts` (1418), `PixelTerrain.ts` (1855). None was split in this pass:
+three sessions are editing `Game.ts` and `HUD.ts` and a reshuffle would cost them more than it saves. When they settle,
+the natural seams are `Unit.ts`'s orders (gather, build and repair, transport, cast: each a self-contained
+`updateX`), `Game.ts`'s sight (`updateVision`, `seeAround`, `teamSees`, `visionSources`, `seenIn`: one module beside
+`FogOfWar`), and `Game.ts`'s placement (`canPlace`, `placementTiles`, `freeTileNear`, `landNear`).
+
+## Testing
+
+`npm test` runs `tests/*.test.ts` in Node from source (tools/test/run.mjs: Vite bundles them as tools/fastsim/ bundles
+the sim, then `node --test` runs a process per file). `tests/scenario.ts` is the helper: a headless game with no AI,
+each side seeing as an online seat does, and `spawn`, `building`, `issue`, `order`, `step`, `until`, `units`,
+`buildings`, `clearing`, `site`. It runs in CI (`rules-tests` in `.github/workflows/ci.yml`) and in `npm run ci`.
+
+What it covers: commands and their validation (with a fuzz), movement and pathing (arrival, a wall to go round, a group
+in formation, an unreachable goal), combat (the counter web, the armour roll, attack orders, acquiring, allies, the
+neutral world), production (cost, time, the queue cap, refunds, what a building offers, supply, each people's supply),
+research and upgrades, build placement and the build rules, fog and per-side sight (allies share it, a third side's
+doesn't count), veins draining, collapsing and coming back, victory and defeat (alliances, surrender, three sides),
+`stateHash` stability, and replays re-playing to the same hash.

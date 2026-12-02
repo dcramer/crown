@@ -6,7 +6,6 @@ import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
-import { patchFog } from '../render/FogView';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
@@ -26,27 +25,6 @@ export interface QueueItem {
 }
 
 const tmp = new THREE.Vector3();
-const scaffoldMat = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 });
-const rubbleGeo = new THREE.DodecahedronGeometry(1, 0);
-const charCache = new Map<string, THREE.Material>();
-function charred(m: THREE.Material, stage: number): THREE.Material {
-  const key = m.uuid + stage;
-  let c = charCache.get(key);
-  if (!c) {
-    const sm = m as THREE.MeshStandardMaterial;
-    if (!sm.isMeshStandardMaterial) return m;
-    const clone = sm.clone();
-    clone.color.multiplyScalar(stage === 2 ? 0.32 : 0.55).lerp(new THREE.Color(0.08, 0.06, 0.05), stage === 2 ? 0.35 : 0.15);
-    clone.roughness = 1;
-    patchFog(clone, undefined, 'char' + (clone.map ? 't' : ''));
-    charCache.set(key, clone);
-    c = clone;
-  }
-  return c;
-}
-const rubbleStone = patchFog(new THREE.MeshStandardMaterial({ color: 0x5a554e, roughness: 0.95, flatShading: true }), undefined, 'p');
-const rubbleWood = patchFog(new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.95, flatShading: true }), undefined, 'p');
-const rubbleChar = patchFog(new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 1, flatShading: true }), undefined, 'p');
 
 export class Building extends Entity {
   readonly kind = 'building' as const;
@@ -73,10 +51,8 @@ export class Building extends Entity {
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
   private anim = newAnim();
-  private scaffold: THREE.Group | null = null;
   private firePts: THREE.Vector3[] = [];
   private damageStage = 0;
-  private rubble: THREE.Group | null = null;
   private emitT = 0;
   private dying = 0;
   private boomT = 0;
@@ -100,7 +76,6 @@ export class Building extends Entity {
     this.size = def.size;
     this.cx = (tx + def.size / 2) * TILE;
     this.cz = (tz + def.size / 2) * TILE;
-    const m = game.map;
     this.baseY = def.placement === 'land' || def.placement === 'coast' ? this.footprintHeight() : -0.12;
     this.pos.set(this.cx, this.baseY, this.cz);
     this.maxHp = def.hp;
@@ -131,7 +106,6 @@ export class Building extends Entity {
     // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
     const body = this.model.root.children[0];
     this.ring.scale.set(this.size * TILE, (body ? Math.abs(body.scale.y) : this.size * TILE) + 0.2, 1);
-    void m;
   }
 
   get name() {
@@ -266,67 +240,9 @@ export class Building extends Entity {
     return this.model as SpriteBuildingModel;
   }
 
-  private makeScaffold() {
-    this.applyProgress();
-  }
-
-  private makeScaffold3d() {
-    const g = new THREE.Group();
-    const S = this.size * TILE;
-    const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
-    const n = this.size + 1;
-    for (let i = 0; i < n; i++)
-      for (const [x, z] of [
-        [-S / 2 + (i / (n - 1)) * S, -S / 2 + 0.1],
-        [-S / 2 + (i / (n - 1)) * S, S / 2 - 0.1],
-        [-S / 2 + 0.1, -S / 2 + (i / (n - 1)) * S],
-        [S / 2 - 0.1, -S / 2 + (i / (n - 1)) * S],
-      ]) {
-        const p = new THREE.Mesh(poleGeo, scaffoldMat);
-        p.position.set(x, 0, z);
-        p.castShadow = true;
-        g.add(p);
-      }
-    const planks = new THREE.Mesh(new THREE.BoxGeometry(S, 0.06, 0.25), scaffoldMat);
-    g.add(planks);
-    const planks2 = planks.clone();
-    planks2.rotation.y = Math.PI / 2;
-    g.add(planks2);
-    // dirt patch
-    const dirt = new THREE.Mesh(new THREE.BoxGeometry(S - 0.2, 0.1, S - 0.2), new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 1 }));
-    dirt.position.y = 0.02;
-    dirt.receiveShadow = true;
-    g.add(dirt);
-    g.position.copy(this.pos);
-    this.scaffold = g;
-    this.game.scene.add(g);
-    this.applyProgress();
-  }
-
   private applyProgress() {
     const p = this.progress;
     this.sprite.setStage(this.built ? 'built' : p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built');
-    if (p >= 0) return;
-    const body = this.model.body;
-    if (this.built) {
-      body.scale.y = 1;
-      body.position.y = 0;
-      body.visible = true;
-      return;
-    }
-    body.visible = p > 0.12;
-    const k = Math.max(0.05, (p - 0.12) / 0.88);
-    body.scale.y = 0.25 + 0.75 * k;
-    body.position.y = 0;
-    if (this.scaffold) {
-      const h = Math.max(0.6, this.model.height * (0.35 + 0.65 * Math.min(1, p * 1.4)));
-      this.scaffold.children.forEach((c, i) => {
-        if (i < this.scaffold!.children.length - 3) {
-          c.scale.y = h;
-          c.position.y = h / 2;
-        } else if (i < this.scaffold!.children.length - 1) c.position.y = h * 0.6;
-      });
-    }
   }
 
   /** Called by the builder each frame. */
@@ -353,10 +269,6 @@ export class Building extends Entity {
   finish() {
     this.built = true;
     this.progress = 1;
-    if (this.scaffold) {
-      this.game.scene.remove(this.scaffold);
-      this.scaffold = null;
-    }
     this.applyProgress();
     this.game.onBuildingComplete(this);
     // the Colossus's scaffold falls away and it walks
@@ -567,38 +479,6 @@ export class Building extends Entity {
     this.damageStage = stage;
     this.sprite.setTint(stage === 2 ? 0.78 : stage === 1 ? 0.9 : 1);
     if (stage === 2) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
-    if (stage >= 0) return;
-    const g = new THREE.Group();
-    const mats = [rubbleStone, rubbleWood, rubbleChar];
-    const S = this.size * TILE;
-    const n = stage === 2 ? 16 : 7;
-    for (let i = 0; i < n; i++) {
-      const mesh = new THREE.Mesh(rubbleGeo, mats[i % 3]);
-      const sc = 0.15 + Math.random() * 0.3;
-      mesh.scale.set(sc * (1 + Math.random()), sc, sc * (1 + Math.random() * 2));
-      const side = Math.floor(Math.random() * 4);
-      const t = (Math.random() - 0.5) * S * 0.9;
-      const e = S / 2 - 0.2 - Math.random() * 0.5;
-      mesh.position.set(side === 0 ? t : side === 1 ? e : side === 2 ? -t : -e, 0.1, side === 0 ? -e : side === 1 ? t : side === 2 ? e : -t);
-      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-      mesh.castShadow = true;
-      g.add(mesh);
-    }
-    this.charBody(stage);
-    this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.3 : 0.9));
-    this.rubble = g;
-    this.model.root.add(g);
-  }
-
-  /** Blacken the building's surfaces as it burns (restored on repair). */
-  private charBody(stage: number) {
-    this.model.body.traverse((o) => {
-      const mm = o as THREE.Mesh;
-      if (!mm.isMesh || Array.isArray(mm.material)) return;
-      const orig = (mm.userData.origMat as THREE.Material | undefined) ?? mm.material;
-      mm.userData.origMat = orig;
-      mm.material = stage ? charred(orig, stage) : orig;
-    });
   }
 
   private updateTower(dt: number) {
@@ -652,10 +532,6 @@ export class Building extends Entity {
   protected onDeath() {
     this.dying = 1.4;
     this.setOccupancy(-1);
-    if (this.scaffold) {
-      this.game.scene.remove(this.scaffold);
-      this.scaffold = null;
-    }
     if (this.builder && !this.builder.dead) this.builder.ejectFrom(this);
     // a site cancelled or razed is given up: its builders don't lay it again (and pay again) where it stood
     if (!this.built && this.team !== NEUTRAL)

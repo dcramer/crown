@@ -178,8 +178,4 @@ export class Player {
       this.units = this.units.filter((u) => !u.dead);
     }
   }
-
-  get game_() {
-    return this.game;
-  }
 }

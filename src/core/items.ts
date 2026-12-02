@@ -43,6 +43,8 @@ export class Items {
   private ground: Ground[] = [];
   /** The troll each collar keeps at heel. */
   private trolls = new Map<Unit, Unit>();
+  /** When each collar troll fell: it comes back a minute after. */
+  private fell = new Map<Unit, number>();
   private tickT = 0;
 
   constructor(private g: Game) {}
@@ -128,7 +130,8 @@ export class Items {
     for (const [u, list] of this.held) {
       if (u.dead || u.hidden || !list.includes('collar')) continue;
       let t = this.trolls.get(u);
-      if (!t || (t.dead && g.time - t.bornAt > 60)) {
+      if (t?.dead && !this.fell.has(t)) this.fell.set(t, g.time);
+      if (!t || (t.dead && g.time - this.fell.get(t)! > 60)) {
         t = g.spawnUnit('troll', u.team, g.players[u.team as Team].faction, u.pos.x + 1.5, u.pos.z + 1);
         this.trolls.set(u, t);
       }

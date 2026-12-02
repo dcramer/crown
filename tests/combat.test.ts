@@ -126,3 +126,35 @@ test('a dead unit stays dead and leaves the game', () => {
   void tc;
   s.dispose();
 });
+
+test('the Pedlar’s wagon is nobody’s to hurt, by blow, blast or spell', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const wagon = s.spawn('pedlar', NEUTRAL, h.x + 30, h.z);
+  wagon.damage(10000, null);
+  s.game.polymorph(wagon);
+  assert.equal(wagon.dead, false);
+  assert.equal(wagon.hp, wagon.maxHp);
+  s.dispose();
+});
+
+test('runes wait for a foe: an ally walking over them sets nothing off', () => {
+  const s = scenario({ sides: ['horn', 'crown', 'wild'], alliances: [0, 0, 1] });
+  const h = s.home(0);
+  const at = s.land(h.x + 30, h.z);
+  const ally = s.spawn('melee', 1, at.x - 6, at.z);
+  const caster = s.spawn('cavalry', 0, at.x - 8, at.z + 6);
+  // side 0's runes, right where its ally walks
+  s.game.combat.cast(caster, 'runes', caster.pos.clone(), null, at.x, at.z);
+  s.order(1, [ally], { type: 'move', x: at.x + 6, z: at.z });
+  s.step(6);
+  assert.equal(ally.hp, ally.maxHp);
+  // the runes are still there for the foe who comes next (nobody else about to hurt it)
+  ally.dispose();
+  caster.dispose();
+  s.step(0.1);
+  const foe = s.spawn('worker', 2, at.x - 6, at.z);
+  foe.command({ type: 'move', x: at.x + 6, z: at.z });
+  s.until(() => foe.hp < foe.maxHp, 8, 'the rune going off under the foe (an ally set it off first?)');
+  s.dispose();
+});
