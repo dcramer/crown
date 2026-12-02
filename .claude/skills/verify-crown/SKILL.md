@@ -62,6 +62,10 @@ Journeys walk real player paths by clicking real controls:
 | `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
 | `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
 | `room` | Title → seat 2 to Open seat → Open the Room → browser Back → title |
+| `click-units` | Battle (staged) → click every kind of unit on its head, sides and middle |
+| `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
+| `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
+| `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
 
 Stable handles they use:
 - `.go.start` (Start Battle);

@@ -19,6 +19,8 @@ import { QuadBatch as Batch } from '../render/QuadBatch';
 /** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
 export interface BatchSheet {
   tex: THREE.Texture;
+  /** The sheet's pixels (ui/hitbox.ts reads a cell's alpha to know where a unit was clicked). */
+  canvas: HTMLCanvasElement;
   fw: number;
   fh: number;
   cols: number;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEMPO } from './tempo';
 import { Sites } from './Sites';
 import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
@@ -73,7 +74,7 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
-  /** Game speed to start at (the scenario watch route fast-forwards; a view choice, the sim steps the same). */
+  /** Game seconds per real second to start at, `TEMPO` when absent (the scenario watch route fast-forwards; a view choice, the sim steps the same). */
   speed?: number;
   /** Scripted players (src/core/StyleBot.ts), a kind per side or null, for the AI's scenario sims: they play through commands. */
   bots?: (BotKind | null)[];
@@ -121,7 +122,8 @@ export class Game {
   /** Every command applied, with its frame and side, when recording (the determinism check). */
   commandLog: { f: number; t: Team; c: Command }[] | null = null;
   state: 'playing' | 'won' | 'lost' | 'paused' = 'playing';
-  speed = 1;
+  /** Game seconds per real second (src/core/tempo.ts): how many fixed steps a real second runs, and how fast effects play. */
+  speed = TEMPO;
   readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
@@ -216,7 +218,7 @@ export class Game {
     this.viewTeam = this.localTeam;
     // the whole sim is a function of this seed and the players' commands
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
-    this.speed = opts.speed ?? 1;
+    this.speed = opts.speed ?? TEMPO;
     resetEntityIds();
     seedSim(this.seed);
     this.weather = new Weather(this);

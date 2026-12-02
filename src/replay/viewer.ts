@@ -5,6 +5,7 @@
  * they give is dropped.
  */
 import { Game, type Lockstep } from '../core/Game';
+import { TEMPO } from '../core/tempo';
 import type { Team } from '../core/defs';
 import { FACTIONS } from '../core/defs';
 import { TEAM_CSS } from '../pixel/palette';
@@ -32,7 +33,8 @@ class Driver implements Lockstep {
   update(dt: number) {
     const g = this.g;
     if (this.paused || this.busy || layersOpen() || g.frameNo >= this.end) return;
-    this.owed += dt * this.speed;
+    // 1× is Normal, the tempo online matches are played at
+    this.owed += dt * this.speed * TEMPO;
     const t0 = performance.now();
     while (this.owed >= Game.STEP && g.frameNo < this.end) {
       this.owed -= Game.STEP;
