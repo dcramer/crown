@@ -466,10 +466,11 @@ export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   if (!shotTex) {
     const p = new Pix(16, 8);
     p.ellipse(3.5, 3.5, 3.5, 3.3, 0x14120f);
-    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x6e655a);
-    p.ellipse(3, 3, 1.8, 1.6, 0x8e8576);
-    p.set(2, 2, 0xb4ab9a);
-    p.set(3, 2, 0xa49b8a);
+    // (the stone a step paler: in mid-grey the night grade took it to a black disc, a hole in the picture)
+    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x8a8172);
+    p.ellipse(3, 3, 1.8, 1.6, 0xa69d8c);
+    p.set(2, 2, 0xcec5b2);
+    p.set(3, 2, 0xbcb3a0);
     p.set(5, 4, 0x4a433a);
     p.set(4, 5, 0x4a433a);
     p.set(4, 3, 0x5a5248); // a crack
