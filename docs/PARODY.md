@@ -174,6 +174,6 @@ Text gags, built from the backlog (`src/ui/notices.ts`, `src/ui/quips.ts`, and t
 | **Nobody moved out** | Upgrading the hall in place | A seat's tier-up completes | "Upgrade complete: Castle. Nobody moved out." |
 | **Floating gold** | Banking resources instead of spending them | Once a match, 4,000 unspent gold for a minute | "The treasury is full, my lord. Gold buys nothing in a vault." / "Boss, money in a chest earns nothing." |
 | **The confirms** | Quitting, restarting and conceding | The game menu's dialogs | "Your soldiers will stand where you left them." / "Everyone back to their places. Nobody will mention it." / "…and the Vale is set up again for the next war." |
-| **Kiting, the mana bar** | Archers who walk backwards; casters always short | Ranged and caster tooltips' second line | "Will walk backwards all day if asked." / "Always just short of the aether for the good one." |
+| **Kiting, the mana bar, the flier** | Archers who walk backwards; casters always short; air over walls | Ranged, caster and flier tooltips' second line | "Will walk backwards all day if asked." / "Always just short of the aether for the good one." / "Ignores walls, which the masons take personally." |
 | **The reset** | The board set up again between matches | The loading card | "Teaching the archers to walk backwards", "Telling the towers they will be paid this time" |
 

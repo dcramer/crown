@@ -889,7 +889,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
   siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
   caster: 'Spends aether on battle-spells. Fragile. Always just short of the aether for the good one.',
-  air: 'Flies over everything. Breathes fire.',
+  air: 'Flies over everything. Breathes fire. Ignores walls, which the masons take personally.',
   tanker: 'Builds oil platforms and hauls oil.',
   destroyer: 'Fast warship. Can hit flying units.',
   transport: 'Carries up to six land units across water.',
