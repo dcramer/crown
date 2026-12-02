@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEMPO } from './tempo';
 import { Sites } from './Sites';
 import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
@@ -16,7 +17,7 @@ import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
 import { Effects } from '../fx/Effects';
-import { RUSH, attackNotice, lowSupply, workDone } from '../ui/notices';
+import { RUSH, attackNotice, destroyed, lowSupply, researched, upgraded, workDone } from '../ui/notices';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
@@ -25,10 +26,12 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { AI } from '../ai/AI';
+import { makeBot, type Bot, type BotKind } from './StyleBot';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
-import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
+import { drawGold, veinGolds } from './Veins';
+import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -72,6 +75,10 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
+  /** Game seconds per real second to start at, `TEMPO` when absent (the scenario watch route fast-forwards; a view choice, the sim steps the same). */
+  speed?: number;
+  /** Scripted players (src/core/StyleBot.ts), a kind per side or null, for the AI's scenario sims: they play through commands. */
+  bots?: (BotKind | null)[];
   /**
    * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
    * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
@@ -116,7 +123,8 @@ export class Game {
   /** Every command applied, with its frame and side, when recording (the determinism check). */
   commandLog: { f: number; t: Team; c: Command }[] | null = null;
   state: 'playing' | 'won' | 'lost' | 'paused' = 'playing';
-  speed = 1;
+  /** Game seconds per real second (src/core/tempo.ts): how many fixed steps a real second runs, and how fast effects play. */
+  speed = TEMPO;
   readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
@@ -185,6 +193,8 @@ export class Game {
   readonly rig: CameraRig;
   readonly players: Player[];
   readonly ais: AI[] = [];
+  /** Scripted players (GameOptions.bots), stepped beside the AIs. */
+  readonly bots: Bot[] = [];
   readonly localTeam: Team;
   entities: Entity[] = [];
   selection: Entity[] = [];
@@ -209,6 +219,7 @@ export class Game {
     this.viewTeam = this.localTeam;
     // the whole sim is a function of this seed and the players' commands
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
+    this.speed = opts.speed ?? TEMPO;
     resetEntityIds();
     seedSim(this.seed);
     this.weather = new Weather(this);
@@ -273,6 +284,7 @@ export class Game {
     }
     // someone watching an online match sees all of it (the sim's own sight is per side, so this is view only)
     if (opts.spectate && opts.online) this.fog.revealAll = true;
+    opts.bots?.forEach((k, i) => k && this.players[i] && this.bots.push(makeBot(k, i as Team, this.seed)));
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
     const s = this.map.starts[this.localTeam];
     this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
@@ -282,10 +294,8 @@ export class Game {
 
   private setup() {
     const m = this.map;
-    for (const mine of m.mines) {
-      const b = this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true);
-      b.gold = mine.gold;
-    }
+    const golds = veinGolds(m);
+    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true).gold = golds[i]));
     for (const o of m.oil) this.spawnBuilding('oilpatch', NEUTRAL, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
     for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
@@ -402,29 +412,35 @@ export class Game {
     this.econT = 0;
     for (const p of this.players) {
       let g = 0,
-        a = 0;
+        a = 0,
+        tax = 0;
       // a raging ley storm floods the wells (and the Wellwrought draw more from them)
       const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // a ley well under the Rimebound's rime is iced
         if (b.key === 'leywell' && this.rime.iced(b)) continue;
-        // every seat of power levies a small tax
-        g += b.def.tax ?? 0;
+        // the side's seat of power levies a small tax: once, from its best seat (with veins running dry, a tax per
+        // seat made halls a gold farm for a people whose supply comes from halls)
+        tax = Math.max(tax, b.def.tax ?? 0);
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
+        let bg = 0;
         if (y) {
-          g += y.gold ?? 0;
+          bg += y.gold ?? 0;
           a += (y.oil ?? 0) * ley;
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
-          g += (cy.gold ?? 0) * n;
+          bg += (cy.gold ?? 0) * n;
           a += (cy.oil ?? 0) * n * ley;
         }
+        // what a works or grove pays comes out of its vein, until the vein is spent
+        g += drawGold(this, b, bg, step);
       }
+      g += tax;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
@@ -435,6 +451,7 @@ export class Game {
       p.stats.oil += a * step;
       p.income = { gold: g, oil: a };
     }
+    refine(this, step);
     this.sites.tick(step);
   }
 
@@ -447,14 +464,17 @@ export class Game {
   siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
     const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;
     if (!want) return null;
-    return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz) ?? null;
+    // a spent vein takes no works
+    return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz && (want !== 'goldmine' || e.gold > 0)) ?? null;
   }
 
   startConstruction(key: BuildingKey, team: Team, tx: number, tz: number): Building {
+    let gold = 0;
     if (key === 'mineworks' || key === 'leywell') {
       // the works stands on the vein (or the well on its stones); they come back if it is razed
       const site = this.siteFor(key, tx, tz);
       if (site) {
+        gold = site.gold;
         site.setOccupancy(-1);
         site.dead = true;
         site.dispose();
@@ -470,6 +490,7 @@ export class Game {
     }
     const b = this.spawnBuilding(key, team, this.players[team].faction, tx, tz, false);
     if (key === 'oilrig') b.gold = 25000; // oil held by the seep
+    if (key === 'mineworks') b.gold = gold; // the vein's gold now sits on its works
     this.players[team].stats.buildingsBuilt++;
     if (team === this.localTeam) this.sound.play('place', b.pos);
     return b;
@@ -781,7 +802,7 @@ export class Game {
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
-      this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
+      this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6, gold: b.gold });
     }
     // summoned things (woken trees) and thickets come and go: they are no one's losses or kills
     const fleeting = (e instanceof Unit && !!e.def.lifetime) || (e instanceof Building && e.key === 'thicket');
@@ -794,7 +815,7 @@ export class Game {
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
       }
-      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
+      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, destroyed(e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0), 'bad');
     }
     bloodBack(e, killer);
     fallen(e);
@@ -821,14 +842,14 @@ export class Game {
 
   onUpgraded(b: Building) {
     if (b.team === this.localTeam) {
-      this.notify(this.localTeam, `Upgrade complete: ${b.name}`, 'good');
+      this.notify(this.localTeam, upgraded(b.name, isSeat(b.key)), 'good');
       this.sound.play('ready');
     }
   }
 
   onResearched(team: Team, key: ResearchKey) {
     if (team === this.localTeam) {
-      this.notify(team, `Research complete: ${RESEARCH_NAMES[this.players[team].faction][key]}`, 'good');
+      this.notify(team, researched(key, RESEARCH_NAMES[this.players[team].faction][key]), 'good');
       this.sound.play('ready');
     }
   }
@@ -1076,6 +1097,7 @@ export class Game {
       } else if (e instanceof Building) {
         int(e.queue.length);
         num(e.queue[0]?.progress ?? 0);
+        num(e.gold); // what a vein (or its works) holds
       }
     }
     return h >>> 0;
@@ -1278,6 +1300,7 @@ export class Game {
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
+    for (const b of this.bots) b.update(this, (c) => this.apply(b.team, c));
     this.economy(dt);
     this.weather.tick(dt);
     this.fogT -= dt;

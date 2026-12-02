@@ -56,7 +56,7 @@ export const HIGH = {
   cliffCrack: 0x2a2724,
   /** Rock facets on a cliff face, shade → sunlit: cold in the dark, warm where the light falls. */
   face: [0x2c2a27, 0x3c3934, 0x4e4a43, 0x625d54, 0x787166, 0x8e8676],
-  cliffLip: [0x9a9282, 0xb8ae98],
+  cliffLip: [0x8a8474, 0xa49a86],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
@@ -197,12 +197,15 @@ const winter: Tone = (r, g, b, kind) => {
   const mx = Math.max(r, g, b),
     mn = Math.min(r, g, b);
   const sat = mx ? (mx - mn) / mx : 0;
-  if (kind === 1) return [clamp8(r * 0.9), clamp8(g * 0.97), clamp8(b * 1.06)];
+  // cold slate water, half way to grey (bluer, the mere read as a flat navy disc)
+  if (kind === 1) return [clamp8(r * 0.45 + lum * 0.5), clamp8(g * 0.45 + lum * 0.52), clamp8(b * 0.5 + lum * 0.5)];
   const green = g >= r && g >= b && sat > 0.1;
   if (green && kind === 2) {
     // a crown: deep blue-green spruce, snow lying on its lit side
-    const spruce: [number, number, number] = [clamp8(lum * 0.6), clamp8(lum * 0.86), clamp8(lum * 0.84)];
-    const t = Math.max(0, Math.min(1, (lum - 94) / 30));
+    // (greener, and snow on every crown's lit cap, not only the wood's sunward rim: inside a wood the
+    // blue-grey crowns read as heaped boulders)
+    const spruce: [number, number, number] = [clamp8(lum * 0.56), clamp8(lum * 0.84), clamp8(lum * 0.74)];
+    const t = Math.max(0, Math.min(1, (lum - 72) / 22));
     if (!t) return spruce;
     const s = along(SNOW, lum + 18);
     return [Math.round(spruce[0] + (s[0] - spruce[0]) * t), Math.round(spruce[1] + (s[1] - spruce[1]) * t), Math.round(spruce[2] + (s[2] - spruce[2]) * t)];

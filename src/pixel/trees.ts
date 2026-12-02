@@ -153,8 +153,11 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
       const u = (x + 0.5 - cx) / Math.max(1, w);
       // ragged tips along the hem and flanks
       if (Math.abs(u) > 1 || (Math.abs(u) > 0.78 && hash2(x, y, seed) < 0.45) || (tt > 0.88 && hash2(x, tier, seed + 2) < 0.3)) continue;
-      let k = u < -0.2 ? 3 : u < 0.3 ? 2 : 1;
-      if (tt < 0.3 && u < 0.1) k++;
+      // (wider spread than before: under the screen grade a pinewood went blue-grey and soft)
+      // (a wider lit flank, its top step catching the light: inside a wood the pines read as one dark
+      // wall of streaks)
+      let k = u < -0.05 ? 3 : u < 0.35 ? 2 : 0;
+      if (tt < 0.4 && u < 0.2) k++;
       if (hash2(x, y >> 1, seed + 1) < 0.12) k--;
       // the sunlit left edge of each tier, its dark hem, the shaded right rim
       if (u < -0.55 && tt < 0.75) k = n;

@@ -39,6 +39,8 @@ export interface MapInfo {
    * second on a two-sided map). A seat with no team plays for its side; absent, such a seat stands alone.
    */
   sides?: number;
+  /** Made for every side on its own: offered for free for all only, never for teams (src/world/modes.ts). */
+  ffa?: boolean;
   generate(map: GameMap, seed: number, sides: number, layout: number): void;
 }
 
@@ -154,6 +156,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 8,
     max: 8,
     theme: 'volcanic',
+    ffa: true,
     generate: (map, seed, sides, layout) => generateHearthmouth(map, seed, sides, layout),
   },
   {

@@ -13,6 +13,7 @@
 import { Game } from './core/Game';
 import { NEUTRAL, type Faction } from './core/defs';
 import { Unit } from './entities/Unit';
+import { veinGolds } from './core/Veins';
 import { N, type GameMap } from './world/GameMap';
 import type { MapId } from './world/maps';
 
@@ -233,7 +234,9 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     return out;
   };
   const hallRing = (t: number, free = land) => ring(m, halls[t].tx, halls[t].tz, halls[t].size, free);
-  const mines = m.mines.map((v) => ({ tx: v.tx, tz: v.tz, size: 3, gold: v.gold }));
+  // the gold each vein really holds (veins run dry: Veins.ts)
+  const golds = veinGolds(m);
+  const mines = m.mines.map((v, i) => ({ tx: v.tx, tz: v.tz, size: 3, gold: golds[i] }));
   const leys = m.leys.map((v) => ({ ...v, size: 2 }));
   const villages = m.villages.map((v) => ({ ...v, size: 3 }));
   const lairs = m.lairs.map((v) => ({ ...v, size: 3 }));

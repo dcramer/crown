@@ -251,7 +251,300 @@ sheet's last.
 5. **The heart oak's low lobes** sat on straight boughs like lollipops. They now overlap the crown.
 6. **The Rimebound's pale ring** is the frost overlay, a game mechanic, not building art. Left.
 
-## Ranked: what's left
+## Batch 4: the coordinator's list
+
+### 10. Tuskborn hut trim
+
+The door's stripe went in batch 2 and the dashed eave in batch 3: the huts show a solid team hem
+and a hide flap. Checked on all six farm variants.
+
+### 11. The floor under woods (`PixelTerrain.ts`; `woodfloor-*`)
+
+1. **A black slab:** the leaf-litter floor ended in a hard edge on its darkest step, below and
+   beside the outer crowns, and read as a raised black block.
+
+**Fixed:** the floor's rim dithers into the sward over a band and steps lighter toward it, so it
+reads as shade. Vale brightness 58.0 to 58.4.
+
+### 12. Frames (`hero/construction.ts`; `frames-b4-*`)
+
+1. **Bright plaster:** the Lionguard frame's cream fill was brighter than finished buildings.
+2. **Loose team colour:** fragments of the cut roof's trim were left at the cut.
+3. **No Tuskborn identity:** the Tuskborn and Free Companies frames had the Lionguard's
+   scaffolding.
+
+**Fixed:**
+
+- Raw walls are a step dimmer.
+- Team colour within the top courses is stripped to bare timber.
+- Camp peoples' scaffolds are lashed with hide at every joint, under a horned skull.
+
+The mine works' headframe stays on the crag over its shaft. It reads as a headframe now, and the
+heap fills the footprint, so there is no flat ground left to stand it on.
+
+### 13. Village cottages (`hero/sites.ts`; `village-ley-*`)
+
+1. **Loaves:** flat tan thatch with no light.
+2. **Bright boxes:** plaster walls in one value, with no eave shadow.
+
+**Fixed:**
+
+- Roofs are hipped: the left hip is lit, the right hip is in shade, the straw is combed and the
+  eave is heavy.
+- Walls carry the eave's shadow across the top, and their right bay is in shade.
+
+### 14. Ley stones and the ley well (`hero/sites.ts`; `village-ley-*`)
+
+1. **A selection circle:** a full ring of violet dots read as a unit selection.
+2. **Flat posts:** the stones were three-column grey bars.
+3. **A white pixel:** the well's shard had a pure white glint.
+
+**Fixed:**
+
+- Menhirs taper to a broken top, lit down the left, shaded down the right and mossy at the foot,
+  with a glowing rune cut into each.
+- Faint broken ley veins run from an altar slab to each stone.
+- The turf's rim dithers into the grass.
+- The glint is the ley ramp's brightest step.
+
+**Still open:** the building cast shadow (`lighting.ts`) treats the flat turf as a solid shape, so
+a dark disc lies under the circle.
+
+## Batch 5: the batch 4 review (`b5-wood-*`, `b5-sites-*`)
+
+### 15. Ground noise (`PixelTerrain.ts`, `hero/sites.ts`)
+
+1. **Wildflowers** were single pixels of ochre, heather and a blood red. At 3× they read as
+   random pixel errors. **Fixed:** about 60% fewer, each a two-pixel bloom lit on its left, in
+   ochre or faded heather, with no red.
+2. **Yards** were speckled per pixel with grit and scuffs, as was the village's yard. **Fixed:**
+   grit and scuffs lie in rarer 2px clumps.
+
+### 16. Cast shadows (`lighting.ts`)
+
+**A blurred gradient:** building shadows were quantised to eighths and dithered, which read as a
+soft blur, not pixel art. **Fixed:** two hard steps, a penumbra and a core, dithered only where
+they meet.
+
+### 17. Pines and the wood's rim (`trees.ts`, `PixelTerrain.ts`)
+
+1. **Blue-grey mush:** pinewoods lost contrast under the screen grade. **Fixed:** each pine's
+   shaded flank drops to the darkest step.
+2. **A checkerboard rim:** the wood floor's ordered-dither rim read as a diagonal checkerboard.
+   **Fixed:** it breaks up in 2px clumps.
+
+Frame brightness 58.4 to 57.8 (the pines are darker; the ground is unchanged).
+
+### 18. The ley well's shard and the gold seams (`hero/sites.ts`, `hero/neutral.ts`)
+
+1. **The shard was one pastel fill** and read as a feather. **Fixed:** it is cut in facets, a
+   bright upper-left face over a mid face, a deep right face and a dark core line.
+2. **Gold seams read as beads on a string.** **Fixed:** each seam is a crack that wanders a pixel
+   either way and swells now and then, with gold and the odd glint along it and the ore bunched
+   toward its lower end.
+
+**Left, needs a decision:** the Wellwrought hall and barracks are recoloured Lionguard silhouettes.
+A layout of their own is a design call for the coordinator.
+
+## Batch 6: damage, cliffs, the lair, the chest
+
+### 19. The damaged stage (`sprites.ts` `sootTexture`; `damage-*`)
+
+**A clean building on fire:** at a fifth of its health a building kept its whole silhouette, under
+scorch and round burnt holes.
+
+**Fixed.** Heavy damage now breaks it:
+
+- a jagged bite out of the roofline, a quarter of its width and 6–11px deep, with a charred edge
+  and the odd ember;
+- a charred beam across each burnt hole;
+- fallen stone and timber along the foot.
+
+### 20. Cliffs (`PixelTerrain.ts`; `cliff-*`)
+
+1. **A busy face:** a per-pixel dither over the slabs read as crackle, and the black seams were
+   too many.
+2. **An outline:** the plateau's lip was a continuous pale line round the high ground.
+
+**Fixed:**
+
+- The face's slabs have no per-pixel dither and fewer seams.
+- The lip is a step darker and broken by grass hanging over it in 2px clumps. It still marks the
+  high ground.
+
+### 21. The lair, the chest and the relic (`hero/sites.ts`; `lair-crate-*`)
+
+1. **The lair** was a hash-faceted grey cone round a flat black blot, with skulls as 2px blobs.
+   **Fixed:**
+   - a dark heap in the mines' rock;
+   - a mouth that deepens to a dull red glow behind the eyes;
+   - 5×4 skulls, with sockets and teeth, on the stakes;
+   - bones lit on top.
+2. **The chest** was a plain box: weathered timber and a tan square where the gold should be.
+   **Fixed:** iron bands and a lock plate, a domed lid lifted on a line of saturated gold with
+   glints.
+3. **The relic** reads. Left.
+
+## Batch 7: walls and the map twists
+
+### 22. Walls (`walls-*`; scene `--only walls` in `tools/audit/world.mjs`)
+
+1. **Lionguard, Tuskborn palisade, Wellwrought coping:** they read and join cleanly (3.5).
+2. **Thornwild bramble hedge:** near-black under the screen grade, a row of dark balls (2).
+   **Fixed:** a step lighter, with a lit crown on each knot.
+3. **Rimebound ice wall:** not caught by this capture. Left.
+
+### 23. Map twists (`twists-overview.png`, map centres at 3×)
+
+Left to right: Hearthmouth, Drowned March, Mirefields, Sherds; then Tithefields, Cinderwaste,
+Wheelfen, Winterfold.
+
+1. **The Hearthmouth's pit** was the worst object on any map (1.5). The volcanic theme pushed
+   water through its melt ramp, so the water painter's depth gradient and white ripple dashes
+   came out as a flat orange lake with white specks and a dithered rim. **Fixed**
+   (`PixelTerrain.ts` `lavaAt`; `hearth-pit-*`):
+   - large plates of dark basalt crust, each lit along its upper-left edge;
+   - melt glowing only in the cracks, in the odd plate melted through, and at the shore.
+
+   Its owner, the maps-large session, is archived.
+2. **The Winterfold's mere:** a flat blue disc in the water painter's look. Next.
+3. **The Wheelfen's island:** a flat grey disc. Next.
+4. **The Tithe Wall:** reads as a long rock wall (3).
+5. **The Cinderwaste, the Mirefields, the Drowned March, the Sherds:** read at their centres (3).
+   Their twists (vents bursting, bog lights, tide fords, sliding canyon walls) are transient and
+   not captured yet.
+
+## Batch 8: winter woods and water glints
+
+### 24. Winter broadleaf (`terrainPalette.ts` `winter`; `winter-wood-*`)
+
+**Boulders, not trees:** the winter tone turned broadleaf crowns blue-grey, with snow only where a
+crown was lit as brightly as the wood's sunward rim. Inside a wood they read as heaped boulders.
+
+**Fixed:**
+
+- the crowns are a deeper spruce green;
+- snow settles on every crown's lit cap.
+
+Frame brightness 107.3 to 114.0.
+
+### 25. Glints on the melt (`PixelTerrain.ts`)
+
+**Water specks on lava:** the water shader's drifting glints (pale streaks, animated) also played
+over the Hearthmouth's lava, as white specks on the crust.
+
+**Fixed:** melt is not flagged as water, so it gets no surf, sway or glints.
+
+On water the glints stay. They are animated streaks that read as glitter in motion; still captures
+catch them mid-step as specks.
+
+## Batch 9: the Wellwrought's own architecture (`wellwrought-*`)
+
+**The asymmetry audit.** Every people's buildings were traced to the art each one draws.
+
+- **The Wellwrought** were the only people wearing another people's silhouettes:
+  - ten buildings recoloured Lionguard (hall, keep, castle, barracks, mill, smith, stables, arcane,
+    aviary, workshop);
+  - the Coping Wall, the Lionguard wall in limestone;
+  - their guard and cannon towers, which fell through to the Lionguard's.
+- **Rimebound, Free Companies and Thornwild** all draw their own. The only shared pieces are
+  neutral sites: the generic mine works and ley well, used by several peoples.
+
+**Fixed.** Every Wellwrought building is now its own drawing, from their faction and lore docs:
+square, arched and symmetrical; limestone ashlar, verdigris domes and copings, bronze ducts, aether
+in seams, channels and lenses.
+
+- **The halls:**
+  - Wellhouse: a domed cistern-house between square wings, spilling aether into a basin;
+  - Undercroft: adds vent stacks and arches;
+  - Council Seat: adds lens pylons and a second drum.
+- **The rest:**
+  - Wrighting Floor: a plated wrought half-built under a gantry;
+  - Mason's Lodge: dressed blocks and a hoist;
+  - Bronze Kiln: a bottle kiln in bronze hoops;
+  - Strider Gantry: a walker on jointed legs;
+  - Undrunk Cloister: built round its sleeper's stone;
+  - Kite Loft: a kite on a bronze boom;
+  - Golem Pit: a plated golem rising from the pit.
+- **The Spillgate:** a domed sluice tower with a forward-facing lens.
+- **The Sluice Works:** a dressed-stone portal and a pump-house.
+- **The Coping Wall:** flat-coped, with no merlons.
+- **Construction:** their sites and frames use green bronze, not timber.
+- **Ownership:** each building flies the owner's pennant.
+
+The recast code is gone.
+
+**Review:** first pass 3/5 (the Spillgate still a crenellated keep); second pass 3/5 overall, with
+no Lionguard shapes left. The third pass answered its top fixes:
+
+- bronze that weathering kept as metal, not timber brown;
+- team pennants;
+- plated constructs;
+- wider pylons with lenses;
+- fewer, larger arches;
+- the cloister's glow at the stone's foot;
+- the lens facing out.
+
+## Closing pass: the finish line
+
+The coordinator set the finish line: every inventory item fixed, or accepted with a reason, and an
+independent reviewer scoring 4 or better.
+
+### Last independent scores
+
+| Item | Score |
+|---|---|
+| Wellwrought | 4 |
+| Woods | 4 (no chunk seams after the 4×4 terrain chunks; plateau trees not too dark) |
+| Village | 4 |
+| Ley stones | 4 |
+| Ley well | 4 |
+| Battle effects | 4 |
+| Lionguard | 4 (batch 2) |
+| Cinderwaste vent | 3 |
+| Wellwrights' Wheel | 3 |
+
+### Closing-pass changes
+
+- **Village:**
+  - warm straw thatch lit on the left hip;
+  - framed windows with a warm core and darker doors;
+  - a chimney on the roof's slope;
+  - a round well with a low frame, rope and bucket.
+- **Ley well:** a faceted crystal in deep violet, a chipped leaning tip, deep violet runes, and no
+  ley veins crossing it.
+- **Map twists:**
+  - the Wellwrights' Wheel on the Wheelfen's pier (the island was bare);
+  - a cinder cone at every Cinderwaste vent, with a lit throat and a ring of fire when it erupts;
+  - winter water in cold slate, not navy;
+  - bog lights in eight motes.
+- **Effects:** shots and caster motes cast a dithered ground shadow; blood spray is a step darker.
+- **New tools:** `tools/audit/twists.mjs` captures every twist in both states;
+  `tools/audit/battle.mjs` captures a mixed battle at 3×.
+
+### §26. Accepted below 4, with reasons
+
+1. **The Cinderwaste vent (3).** It reads as a vent: a dark cone with a fire-lit throat, a ring of
+   fire when it bursts, and the burst warned by its smoke. The reviewer's last points:
+   - the cone is small beside a tree;
+   - the burst flames are identical sprites.
+
+   A taller cone would stand over the units fighting round it: a vent is ground, 1×1 in the rules,
+   and its blast reaches two tiles. The flames are the shared fire effect, owned by the effects
+   code. Varying them is a change to every fire in the game, out of this pass's scope.
+2. **The Wellwrights' Wheel (3).** It now reads as a water-wheel on its pier, where there was only a
+   bare disc of earth. Two points are left:
+   - **"A front-on wheel in an oval basin reads as a fountain":** the projection the whole game
+     uses (top-down oblique, south faces shown) forces this. A wheel edge-on to the camera would be
+     a thin line.
+   - **"The pier is a featureless brown island":** the island is map ground from the Wheelfen's
+     generator, not art. Dressing it in stone is a change to the map's ground for all its pathing
+     and building rules.
+
+   Both need a design call: whether the Wheel should be a building-scale object with its own
+   footprint. They are not a paint fix.
+
+## Ranked: what's left (historical: every item above is now closed in INVENTORY.md)
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
 when its batch is fixed.

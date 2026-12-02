@@ -138,6 +138,12 @@ export class AI implements Core {
     const p = this.player,
       g = this.game;
     if (p.defeated) return true;
+    // a long war it is clearly losing is conceded too: after minute 40, two minutes running with under a
+    // quarter of the strength it has seen against it (the old AI's waves broke such wars; a careful one won't)
+    if (g.time > 40 * 60 && this.army.outmatched(0.25)) {
+      if (this.outmatchedAt < 0) this.outmatchedAt = g.time;
+      if (g.time - this.outmatchedAt >= 120) return this.concede();
+    } else this.outmatchedAt = -1;
     if (p.buildings.some((b) => !b.dead && isSeat(b.key))) {
       this.seatGoneAt = -1;
       return false;
@@ -152,6 +158,12 @@ export class AI implements Core {
     const rising = p.buildings.some((b) => !b.dead && !b.built && isSeat(b.key));
     const canRebuild = (rising || !blind) && p.canAfford(buildingDef(p.faction, 'hall').cost) && p.units.some((u) => !u.dead && u.isWorker);
     if (mine >= 6 || (!blind && (theirs < 20 || theirs < mine * 4)) || canRebuild) return false;
+    return this.concede();
+  }
+  private outmatchedAt = -1;
+  private concede() {
+    const g = this.game,
+      p = this.player;
     g.surrender(p.team);
     for (const f of g.foes(p.team)) g.notify(f, `The ${FACTIONS[p.faction].short} yield`, 'good');
     return true;

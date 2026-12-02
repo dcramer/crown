@@ -6,16 +6,75 @@ The AI is single-player only, but it runs in the sim. It uses `srand()`, `dmath`
 
 ## Measuring it
 
-`node tools/balance.mjs --idle` (or `/?sim=…&idle=1`) samples each side every 10 s (`src/simIdle.ts`) and reports:
+Every behaviour below is measured in the sim, headless and in Node, so a change to the AI can be checked in minutes.
 
+**Minutes here are game minutes**, the sim's and the HUD clock's: the AI's timings (first soldier, minute 8, the scouting minutes) stay in them. A player at Normal sees a game minute pass in about 43 real seconds (docs/TEMPO.md). The game-length target is **20–35 real minutes** (28–49 game minutes), and the sims' default cap is an hour of real time (84 game minutes): the lengths below written before 2026-12-01 were judged in game minutes, so "games run long" there was judged in the wrong unit.
+
+| What | Command |
+|---|---|
+| The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
+| The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle and rush, two 12-minute games each) |
+| Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
+| Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
+
+**The idle report** (`src/simIdle.ts`) samples each side every 10 s:
 - idle workers;
-- idle soldiers, not counting a deliberate hold;
-- the share of soldiers idle for more than 20 s;
+- soldiers truly idle, and soldiers holding on purpose (the guard at its post, a squad standing on a village or ruin to take it, recruits gathering to go out together, a people's own hold), as means and as shares of all soldiers;
+- the share of soldiers idle for more than 20 s outside a hold;
 - gold banked after minute 8;
-- the share of time at the supply cap;
+- the share of time at the supply cap, from minute 2 on (every side starts capped: four workers on a hall's four supply);
 - when the first soldier appears;
 - production buildings with nothing queued;
-- army and worker counts at minutes 6, 12, 18 and 24.
+- army and worker counts at minutes 6, 12, 18 and 24;
+- when the first contact, the champion and the ultimate came;
+- the AI's own cost in wall-clock time.
+
+`--trace` adds a line every 30 s per side on what it holds and what each AI group is doing. `--timeline` (in `ai-report.mjs`) adds a row per minute per side:
+- workers, busy and idle;
+- soldiers by state (idle, holding, moving, fighting, busy);
+- each group's mission;
+- gold banked and spent;
+- supply against the cap;
+- production uptime;
+- works and wells.
+
+**The scenarios** (`src/scenarios.ts`; game i cycles the AI through all six peoples):
+
+| Scenario | The opponent | The AI must |
+|---|---|---|
+| `duel` | another AI, on the Vale | not idle |
+| `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
+| `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
+| `rush` | two barracks and every soldier at the AI from minute 2.5, again and again | not idle, and not lose |
+| `expand` | a fast expander with a token army | not idle, and not lose |
+| `2v2` | two AIs, against an AI with a human-like (scripted) ally | not idle |
+| `ffa` | four AIs each for itself on the Crowned Ring | not idle |
+
+The scripted players (`src/core/StyleBot.ts`; the turtle and the wall began as the Thornwild session's idle check) play through commands, as a person does. A seat with a bot has no AI (`GameOptions.bots`).
+
+Each AI side passes when, over the whole game:
+- idle workers average at most 1.5;
+- at most 5% of soldier-samples have stood idle over 20 s outside a hold;
+- the first soldier comes by minute 3.5;
+- at most 1,200 gold is banked after minute 8 (the Wellwrought exempt);
+- at most 10% of the time is spent at the supply cap.
+
+These are the targets below with a little room for a single game's noise. `ai-report.mjs` prints one line per game and a verdict per scenario, and exits 1 on a failure.
+
+**Scenario baseline** (`node tools/ai-report.mjs`, 6 games each, 30 minutes, at 6461711 plus the harness):
+
+| Scenario | Games within the targets | What failed |
+|---|---|---|
+| turtle | 6 of 6 | |
+| wall | 6 of 6 | |
+| expand | 6 of 6 | |
+| duel | 5 of 6 | the Free Companies' first soldier at 3.7 min |
+| rush | 5 of 6 | the Wellwrought at their supply cap (wells are their supply) |
+| 2v2 | 3 of 6 | the Free Companies' first soldier; the Wellwrought's supply; soldiers idle over 20 s at 6–9% |
+| ffa | 1 of 6 | on the Ring: first soldiers at 3.5–3.9 min, idle workers 1.6–2.2, soldiers idle over 20 s at 6–7% |
+
+A beaten side (no seat of power) stops counting from the moment its seat falls.
 
 **Targets** (Normal, every people):
 - under 1 idle worker;
@@ -41,7 +100,7 @@ These live in the shared core.
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
-| **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding (unchanged). |
+| **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.
 
@@ -76,7 +135,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 ### Tuskborn: the night raiders
 
 - **Opening:** Barracks first, Marauders out by minute 2, then the home vein and a Mill. The first push goes before the first night, as an early harass.
-- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength. A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
+- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength, and only as a real warband (about 4,000 gold of fighters at least): small pushes into a defended line bled them, and the Rimebound took them 3–16 until the floor went up (10–11 after). A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
 - **Mechanic:** cheap bodies that heal on kills, so they keep fighting, and the raid group never stops. Hexers raise the fallen in big fights.
 - **Champion and ultimate:** the Old Tusk drums in the thick of every push. The Great Tusker comes at the Citadel and walks with the army.
 - **Fears:** daylight, Wardstones and walls, and fire on the Tusker.
@@ -106,18 +165,19 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 ### Wellwrought: the storm hammer
 
 - **Opening:** a Cistern on every ley stone it can hold (supply and aether), before any vein, with conduits ahead of the buildings, then the Wrighting Floor and a Mason's Lodge.
-- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.75 in calm weather, or at 0.49 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
+- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.7 in calm weather, or at 0.46 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
 - **Mechanic:**
   - hurt wrought around the hall are mended by Tenders, since they never heal alone;
   - gold buys Drawers, which carry aether in from free stones: one for every two Cisterns, plus one for every 2,000 gold banked, up to eight.
+  - every Cistern **refines** gold into aether (4 to 1) while more than 1,500 gold is banked beyond what's saved for.
 - **Champion and ultimate:** Ashlar is the Commander. She clears the pack off the next ley stone within 70 tiles (her lance takes two wargs at once), comes home below half health, and otherwise stays home laying conduits. The Golem Pit raises a Cistern Golem, and another every three pushes.
-- **What the map allows:** their gold has nothing aether-free to buy. On a layout with one home ley stone and the rest guarded 115+ tiles out, they bank gold however they play, and their supply is capped by the wells they can hold.
+- **What the map allows:** their supply is the wells they hold and the Wellhouses they raise once the stones run out. Their aether is wells, Drawers and Refine.
 - **Fears:** swarms, cut conduits, and raids on wells.
 
 ### Free Companies: the mercenaries
 
 - **Opening:** a Muster Post, a Bolt Yard and a Watch Wagon. Lairs come first among the army's objectives, with a band of six (others wait for twelve), for the bounty and the brood.
-- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post leans to Outriders, then Lairbreakers, then the hired brood.
+- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post weights Arbalests 4 and Outriders 3, then Lairbreakers and the hired brood.
 - **Mechanic:** bounty is income, so a stalled company starves. Fights are picked, not waited for. The camp packs up and runs when its seat is about to fall.
 - **Champion and ultimate:** Nell with the army, picking skills in a fixed order. The Second Bridge Company is called against a push on the camp, or else at the foe's seat.
 - **Fears:** even fights with nothing to kill, and hunts on its wagons.
@@ -165,7 +225,7 @@ What it shows:
 - **The Wellwrought bank.** They hold over 8,000 gold, because their units cost aether and gold had nothing to buy.
 - **Armies are small.** About 20 soldiers at minute 12–18 on a 200-supply cap.
 
-**The rebuild** (the full 15-pair table, 24 games a pair, seeds 100–123, so each people is averaged over 120 games):
+**The rebuild**, v3 (the full 15-pair table, 24 games a pair, seeds 100–123, so each people is averaged over 120 games):
 
 | | Idle workers | Idle soldiers | Idle > 20 s | Gold | Capped | First soldier (min) | Idle producers | Army at 6/12/18/24 min | Workers at 6/12/18/24 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -175,6 +235,14 @@ What it shows:
 | Rimebound | 0.9 | 0.7 | 1% | 659 | 5% | 1.7 | 0.8 | 10/28/37/48 | 10/12/14/16 |
 | Wellwrought | 0.7 | 0.3 | 0% | 54,114 | 4% | 1.2 | 4.0 | 8/25/32/37 | 13/18/21/23 |
 | Free Companies | 0.9 | 0.7 | 1% | 581 | 4% | 3.0 | 1.0 | 7/17/23/32 | 10/15/17/18 |
+
+On v5 (on main), the same report reads:
+- idle workers 0.6–1.2;
+- idle soldiers 0.6–1.6;
+- soldiers idle over 20 s 0–2%;
+- gold after minute 8: 534–641 (Wellwrought 48,582);
+- capped 4–5%;
+- first soldier at minutes 1.3–3.2.
 
 Against the targets:
 - **Idle workers:** about 0.7–1.1 (was 4.3–5.4). The Thornwild sit at 1.1, because their Seedtenders plant a grove and walk away.
@@ -190,26 +258,55 @@ Against the targets:
   - Objectives are listed every 15 s, and reachability is remembered between refreshes.
   - Single updates still spike to tens of milliseconds when several group moves land in one think. Spreading those over frames is the next perf step.
 
-**The 15-pair table** on the rebuild (wins for the row's people first, then timeouts):
+**The 15-pair table.** Wins for the row's people first, then timeouts. Two builds were measured:
+- **v3** (the first push, 44549b9).
+- **v5** (on main, 6461711), which adds four changes on top of v3:
+  - the Free Companies weight their Arbalests 5;
+  - the Wellwrought push at 0.6;
+  - siege grows with the length of the war;
+  - a push stuck on one target for four minutes picks another.
 
-| | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
+| v3 / v5 | Tuskborn | Thornwild | Rimebound | Wellwrought | Free Companies |
 |---|---|---|---|---|---|
-| **Lionguard** | 13–11 | 9–14, 1 | 12–10, 2 | 17–7 | 17–7 |
-| **Tuskborn** | | 8–15, 1 | 8–12, 4 | 8–14, 2 | 12–11, 1 |
-| **Thornwild** | | | 9–11, 4 | 15–5, 4 | 10–13, 1 |
-| **Rimebound** | | | | 10–13, 1 | 16–7, 1 |
-| **Wellwrought** | | | | | 10–7, 7 |
+| **Lionguard** | 13–11 / 12–8, 4 | 9–14, 1 / 16–8 | 12–10, 2 / 10–11, 3 | 17–7 / 11–12, 1 | 17–7 / 11–11, 2 |
+| **Tuskborn** | | 8–15, 1 / 6–14, 4 | 8–12, 4 / 7–14, 3 | 8–14, 2 / 11–11, 2 | 12–11, 1 / 8–14, 2 |
+| **Thornwild** | | | 9–11, 4 / 10–9, 5 | 15–5, 4 / 11–7, 6 | 10–13, 1 / 5–19 |
+| **Rimebound** | | | | 10–13, 1 / 18–4, 2 | 16–7, 1 / 14–8, 2 |
+| **Wellwrought** | | | | | 10–7, 7 / 9–12, 3 |
 
-Totals over 120 games: Lionguard 68–49, Thornwild 63–46, Rimebound 59–49, Wellwrought 49–57, Tuskborn 47–65, Free Companies 45–65. Decided games average 35.5 minutes (33.6 on the old AI), and 29 of 384 games reached the 60-minute cap (none of 72 on the old AI).
+Totals over 120 games each:
 
-Still open:
-- Five pairings sit past 15–9:
-  - Lionguard over the Wellwrought (17–7);
-  - Lionguard over the Free Companies (17–7);
-  - Thornwild over the Wellwrought (15–5);
-  - Rimebound over the Free Companies (16–7);
-  - Thornwild over the Tuskborn (15–8).
-- Timeouts, mostly in Wellwrought and Thornwild pairs: a Wellwrought base with Spillgates and fast rebuilding isn't broken by a push, and the Wellwrought can't break out either.
+| | v3 | v5 |
+|---|---|---|
+| Lionguard | 68–49 | 60–50 |
+| Thornwild | 63–46 | 48–57 |
+| Rimebound | 59–49 | 66–39 |
+| Wellwrought | 49–57 | 43–63 |
+| Tuskborn | 47–65 | 40–65 |
+| Free Companies | 45–65 | 64–47 |
+
+Game length:
+- decided games average 35.5 minutes on v3 and 36.6 on v5 (33.6 on the old AI);
+- games that reached the 60-minute cap: 29 of 384 on v3, 41 of 384 on v5 (none of 72 on the old AI).
+
+A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by three or four between builds mean little. The totals and the timeouts mean more.
+
+**Still open:**
+- **Pairings past 15–9 on v5:**
+  - Thornwild–Free Companies 5–19;
+  - Rimebound–Wellwrought 18–4;
+  - Lionguard–Thornwild 16–8;
+  - the Tuskborn against the Thornwild, the Rimebound and the Free Companies (6–14, 7–14, 8–14).
+- **The Tuskborn are the weakest people under the new core.** On mix alone they went from 4–19 to about even against two peoples. Push timing, push share, the dawn recall and a still heavier spear mix moved nothing further.
+- **Timeouts and long games.** Games rarely end before minute 35 when both sides defend well: the Wellwrought's Spillgates and fast rebuilding, and gates on the Winterfold. Pushes trade evenly at a defended line while production refills both sides.
+  - The late all-in (after minute 40 nobody falls back) did not end them.
+  - Siege-by-time and push retargeting cut the Winterfold's timeouts (4 → 3 of 12) but not the Vale's.
+  - **Since v5:**
+    - siege now leads a push into a defended line, going for towers within 12 tiles of the army's centre;
+    - the AI concedes a war it is clearly losing after minute 40;
+    - the Wellwrought refine their gold.
+
+    Timeouts are down in Wellwrought pairs (Wellwrought–Free Companies 1 of 24). Even Thornwild stalemates still reach the cap now and then (4–5 of 24). Mines running dry (another session's rule, coming) is the lever that ends an even war.
 
 **Spectated** (Lionguard against Tuskborn, seed 104, Normal):
 - [Minute 11](ai/march-minute-11.png): the Lionguard field army (16 strong, on its third push) marches out in column.

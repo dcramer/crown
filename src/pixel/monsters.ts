@@ -351,7 +351,8 @@ const ROWAN_MATS: Mats = {
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // fern and sapling leaf
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes deep in the knots
   // rowan berries: a dark, old red, kept at r <= 90 so the team swap never takes them for team cloth
-  b: [0x3a0e0a, 0x4a1410, 0x5a1a12, 0x5a2216],
+  // (amber-orange and a step brighter, kept under the team swap's red: dark red, the berries were lost)
+  b: [0x5a3e1a, 0x7a5822, 0x9a6c26, 0xb88430],
   d: [0x2a2016, 0x3e3022, 0x54432f, 0x6a5840], // soil
   t: R.team,
 };
@@ -375,11 +376,13 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   // the crown of thin branches first (behind the head), berries and ribbons at their ends
   // (clear of the cell's top row by two: the berries and the overhead slam were cut flat)
-  const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
+  // (spread wide and half as tall as it was: a tall ring of berries read as a gold crown on a pillar, and
+  // flattened onto the trunk he was a boulder)
+  const tips: [number, number][] = side ? [[cx - 10, 7], [cx - 4, 4], [cx + 3, 5], [cx + 9, 8]] : [[cx - 13, 8], [cx - 7, 4], [cx, 3], [cx + 7, 4], [cx + 13, 8]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
-    g.rect(x - 1, y + bob - 1, 2, 2, 'b');
-    g.set(x + 1, y + bob, 'b');
+    g.rect(x - 2, y + bob - 1, 4, 4, 'b');
+    g.set(x + 2, y + bob + 2, 'b');
     if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
   }
   // roots for legs, trailing and dragged in turn
@@ -387,8 +390,12 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const roots = side ? [[-4, -9 - step * 2], [3, 9 + step * 2], [0, 1]] : [[-4, -12 + step], [-1, -5], [2, 5], [4, 12 - step]];
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
-  const hw = side ? 4.5 : 6;
-  g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
+  // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
+  // (broader still and his shoulders lower: at 7.5 he was a tall brown trunk, a dead tree or a tower, in
+  // three more blind tests)
+  // (as broad side on: a round trunk is, and the diagonals units stand on show the profile, a pillar at 7.5)
+  const hw = side ? 9 : 9.5;
+  g.line(cx, 13 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
   g.ellipse(cx, 12 + bob, hw + 2, 2, 'm', 1.2, 3);
@@ -407,6 +414,12 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     if (!side) g.set(fx + 2, 16 + bob, 'e');
     g.rect(fx - (side ? -1 : 1), 19 + bob, side ? 2 : 3, 2, 'k');
     g.ellipse(fx + (side ? 1 : 0), 22.5 + bob, side ? 1.6 : 2, 1.6, 'm', 0.8, 9);
+  }
+  // berry clusters heavy on both shoulders (at the crown's tips alone they were a gold rim on a stump)
+  for (const sd of side ? [-1] : [-1, 1]) {
+    const bx = cx + sd * (hw - 1);
+    g.rect(bx - 2, 11 + bob, 5, 4, 'b');
+    g.rect(bx - 1 + sd, 15 + bob, 3, 2, 'b');
   }
   // team ribbons tied round the trunk
   g.rect(cx - hw, 26 + bob, hw * 2, 1, 't');
@@ -708,7 +721,8 @@ const WOOD_MATS: Mats = {
   // (a step lighter, near the map's own broadleaf crowns: darker, the Woken Oak's canopy was a black hole)
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
-  g: [0x4e4e4a, 0x6a6a64, 0x86867e, 0xa4a49a], // stone
+  // (a lighter stone: mid-grey on bark, the boulder that names the Stoneroot was lost and it read as a crate)
+  g: [0x6a6a64, 0x86867e, 0xa4a49a, 0xbebeb4], // stone
   t: R.team,
 };
 
@@ -732,9 +746,22 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     g.line(cx + side * 2, 22 + bob, cx + side * 4 - s, 28, 'r', 3, 2);
   }
   // the stump: a wide, ridged trunk, cut flat and mossy on top
+  // (bark furrowed unevenly, a ragged snapped crown sprouting twigs, the foot flared into the roots: ridges
+  // every third pixel under a flat moss lid read as planks, and the Stoneroot as a crate on legs)
   g.ellipse(cx, 16 + bob, 8, 7, 'r', 0.8, 4);
-  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 0.8, 6);
-  for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
+  g.ellipse(cx, 20 + bob, 9.5, 2.6, 'r', 0.6, 9);
+  for (const sd of [-1, 1]) {
+    g.line(cx + sd * 6, 11 + bob, cx + sd * 10, 5 + bob, 'r', 1.6, 1);
+    g.line(cx + sd * 9, 7 + bob, cx + sd * 12, 6 + bob, 'r', 1, 1);
+    g.set(cx + sd * 10, 4 + bob, 'l');
+    g.set(cx + sd * 12, 5 + bob, 'l');
+  }
+  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 1.8, 6);
+  for (const [x, y0, y1, b] of [[cx - 5, 13, 19, -1], [cx - 2, 12, 17, 1], [cx + 2, 14, 21, -1], [cx + 5, 12, 18, 1]]) {
+    const ym = Math.round((y0 + y1) / 2);
+    g.line(x, y0 + bob, x + b, ym + bob, 'R', 1, 1);
+    g.line(x + b, ym + bob, x, y1 + bob, 'R', 1, 1);
+  }
   // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
   // creeping down the bark instead
   // (`away`: a profile turned from the camera shows bark and moss, no face)
@@ -744,12 +771,22 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
+  // a boulder: lumpy, dark underneath, cracked (a smooth pale ellipse read as a flat cream box, a placeholder,
+  // in battle reviews)
+  const rock = (x: number, y: number, rx: number, ry: number) => {
+    g.ellipse(x, y, rx, ry, 'g', 0.9, 7);
+    g.ellipse(x + 0.5, y + ry * 0.55, rx * 0.8, ry * 0.45, 'G');
+    g.line(x - 1, y - ry + 1, x + 1, y, 'G', 1, 1);
+    g.set(Math.round(x + 1), Math.round(y + 1), 'G');
+  };
+  // stones gripped in the roots at its feet
+  for (const x of [cx - 6, cx + 5]) g.ellipse(x, 25 + bob, 1.8, 1.4, 'g');
   if (view === 'side') {
     // in profile, the branch arm and its boulder: resting at the side, raised high, then flung forward
     const arm =
       swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
     g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
-    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+    if (swing < 2) rock(arm[2], arm[3] - 2 + bob, 4, 3.4);
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
@@ -760,7 +797,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     // the back was the front with its eyes taken out)
     const bx = view === 'up' ? 2 : 0;
     for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach + bx, hand + bob, 'r', 2.6, 2);
-    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 4, 3, 'g');
+    if (swing < 1) rock(cx + bx, hand - 3 + bob, 5, 3.6);
     if (view === 'up') g.line(cx - 7, 11 + bob, cx + 7, 11 + bob, 'm', 2, 1);
   }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);

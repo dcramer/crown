@@ -4,7 +4,7 @@
  *
  *   node .claude/skills/verify-crown/crown-verify.mjs launch [run-id]   # start a dev server for this run
  *   node .claude/skills/verify-crown/crown-verify.mjs doctor  <run-dir>  # is it worth driving?
- *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu]
+ *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]
  *   node .claude/skills/verify-crown/crown-verify.mjs stop    <run-dir>  # kill only what launch started
  *
  * A run dir holds url, vite.pid, vite.log and artifacts/<journey>/ (screenshots + journey.json).
@@ -74,13 +74,14 @@ async function launch(id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${
   die(`server not serving the page after 90 s; see ${join(dir, 'vite.log')}`);
 }
 
-async function browserPage(gpu) {
-  const { chromium } = await import('playwright-core');
+async function browserPage(gpu, device) {
+  const { chromium, devices } = await import('playwright-core');
   const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
   if (!existsSync(exe)) die(`no Chromium at ${exe} (set CHROME)`);
   const flags = gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
   const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...flags, '--autoplay-policy=no-user-gesture-required'] });
-  const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+  // a phone or tablet (--device): its viewport, touch and pixel ratio, from Playwright's descriptors
+  const page = await (await browser.newContext(device ? { ...devices[DEVICES[device]] } : { viewport: { width: 1600, height: 900 } })).newPage();
   const errors = [];
   let loads = 0;
   page.on('pageerror', (e) => errors.push(e.message));
@@ -118,8 +119,520 @@ async function doctor(d) {
   console.log('ok doctor');
 }
 
+// ---------------------------------------------------------------------------
+// Input journeys (features/input.md). They stage a quiet field beside our hall (gold, units, a barracks)
+// through window.game, logged as scaffolding, then click and drag with the real mouse.
+
+const frames = (page, n = 4) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+/** From the title: seat 1's people set to `short`, then Start Battle. */
+async function battleAs(j, short) {
+  await titleReady(j.page);
+  const cyc = '.fe-seat[data-i="0"] .fe-cycle[data-k=f]';
+  for (let i = 0; i < 10 && (await j.page.textContent(`${cyc} .val`))?.trim() !== short; i++) await j.page.click(`${cyc} .next`);
+  j.expect((await j.page.textContent(`${cyc} .val`))?.trim() === short, `seat 1 plays the ${short}`);
+  await j.page.click('.go.start');
+  await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.state === 'playing', null, { timeout: 90_000 });
+}
+
+/** Scaffolding: a deep purse, a finished barracks, and `units` ([key, dx, dz, neutral?]) spawned east of the hall, the camera on them. */
+// (dz 20: south of the barracks this spawns, so no staged unit stands behind its tower and loses the pick to it)
+const stage = (page, units, dx = 16, dz = 20) =>
+  page.evaluate(([units, dx, dz]) => {
+    const g = window.game;
+    const p = g.players[g.localTeam];
+    p.gold = p.oil = 20000;
+    const hall = p.buildings.find((b) => b.key === 'hall');
+    const x = hall.cx + dx,
+      z = hall.cz + dz;
+    if (!p.buildings.some((b) => b.key === 'barracks')) g.spawnBuilding('barracks', g.localTeam, p.faction, Math.floor(hall.cx / 2) - 3, Math.floor(hall.cz / 2) + 4, true);
+    const ids = units.map(([k, ux, uz, neutral]) => g.spawnUnit(k, neutral ? 8 : g.localTeam, neutral ? 'horn' : p.faction, x + ux, z + uz).id);
+    g.rig.jumpTo(x, z);
+    return { x, z, ids, faction: p.faction, scale: g.renderer.scale };
+  }, [units, dx, dz]);
+
+/**
+ * Where a unit is drawn, worked out apart from the game's picking: its root through the camera, its
+ * frame's anchor, and the opaque pixels of its current cell read from the sheet. Points to click (the
+ * topmost opaque pixel: a head, a spear tip, a wing; the outermost left and right: a weapon, an arm),
+ * its opaque box, and whether the old pick (a circle round 45% of the height) held each point.
+ */
+const drawn = (page, id) =>
+  page.evaluate((id) => {
+    const g = window.game,
+      u = g.entityById(id),
+      s = u.model.sprite,
+      sh = s.sheet,
+      k = g.renderer.scale;
+    const P = u.model.root.position;
+    const V = P.constructor;
+    const rs = window.input.toScreen(new V(P.x, P.y + s.dy, P.z));
+    const fx = rs.x - sh.ax * k,
+      fy = rs.y - sh.ay * k;
+    const a = sh.canvas.getContext('2d').getImageData(s.col * sh.fw, s.row * sh.fh, sh.fw, sh.fh).data;
+    let top = null, left = null, right = null, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < sh.fh; y++)
+      for (let x = 0; x < sh.fw; x++) {
+        if (a[(y * sh.fw + x) * 4 + 3] < 128) continue;
+        if (!top) top = { x, y };
+        if (!left || x < left.x) left = { x, y };
+        if (!right || x > right.x) right = { x, y };
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1);
+      }
+    const at = (q) => ({ x: Math.round(fx + (q.x + 0.5) * k), y: Math.round(fy + (q.y + 0.5) * k) });
+    const c = window.input.toScreen(new V(u.pos.x, u.pos.y + u.model.height * 0.45, u.pos.z));
+    const r = Math.max(12, u.radius * 1.2 * 8 * k);
+    const pts = { head: at(top), left: at(left), right: at(right), middle: at({ x: (x0 + x1) / 2 - 0.5, y: (y0 + y1) / 2 - 0.5 }) };
+    const old = Object.fromEntries(Object.entries(pts).map(([n, q]) => [n, Math.hypot(q.x - c.x, q.y - c.y) < r]));
+    const oldBox = window.input.toScreen(new V(u.pos.x, u.pos.y + u.model.height * 0.3, u.pos.z));
+    return { key: u.key, air: u.domain === 'air', pts, old, box: { x0: fx + x0 * k, y0: fy + y0 * k, x1: fx + x1 * k, y1: fy + y1 * k }, oldPoint: { x: oldBox.x, y: oldBox.y } };
+  }, id);
+
+const selected = (page) => page.evaluate(() => window.game.selection.map((e) => e.id));
+
+/** Wall names and which build menu holds them, for each people that raises walls (defs.ts BUILD_MENU). */
+const WALLS = [
+  ['Lionguard', 'Stone Wall', 'Advanced'],
+  ['Tuskborn', 'Palisade', 'Basic'],
+  ['Thornwild', 'Bramble Hedge', 'Advanced'],
+  ['Wellwrought', 'Coping Wall', 'Basic'],
+  ['Rimebound', 'Ice Wall', 'Basic'],
+];
+const WALL_RUN = 8;
+
+/** One people: select two workers with a box, open the wall card, Shift-drag a line of WALL_RUN, check it stands. */
+async function wallLine(j, [short, name, menu]) {
+  const page = j.page;
+  await battleAs(j, short);
+  const st = await stage(page, [['worker', -1, 0], ['worker', 1, 0]], 12, 10);
+  await frames(page, 6);
+  // a run of tiles near the workers where every segment can stand (scaffolding: the test picks a fair spot)
+  const run = await page.evaluate(([x, z, n]) => {
+    const g = window.game, t = g.localTeam;
+    const ok = (tx, tz) => g.canPlace(t, 'wall', tx, tz) && g.fog.isExplored(tx * 2 + 1, tz * 2 + 1);
+    for (let r = 2; r < 14; r++)
+      for (let dz = -r; dz <= r; dz++) {
+        const tz = Math.floor(z / 2) + dz, tx0 = Math.floor(x / 2) - Math.floor(n / 2) + (dz & 1 ? r : -r) % 3;
+        let all = true;
+        for (let i = 0; i < n && all; i++) all = ok(tx0 + i, tz);
+        if (all) return { tx0, tz };
+      }
+    return null;
+  }, [st.x, st.z, WALL_RUN]);
+  j.expect(!!run, `${short}: found ${WALL_RUN} free tiles in a row to wall`);
+  if (!run) return;
+  await page.evaluate(([tx, tz]) => window.game.rig.jumpTo(tx * 2 + 8, tz * 2), [run.tx0, run.tz]);
+  await frames(page, 4);
+  const ws = await Promise.all(st.ids.map((id) => drawn(page, id)));
+  const bx0 = Math.min(...ws.map((w) => w.box.x0)) - 6, by0 = Math.min(...ws.map((w) => w.box.y0)) - 6;
+  const bx1 = Math.max(...ws.map((w) => w.box.x1)) + 6, by1 = Math.max(...ws.map((w) => w.box.y1)) + 6;
+  await page.mouse.move(bx0, by0);
+  await page.mouse.down();
+  await page.mouse.move(bx1, by1, { steps: 4 });
+  await page.mouse.up();
+  const sel = await selected(page);
+  j.expect(st.ids.every((id) => sel.includes(id)), `${short}: a box round the two workers selects them`);
+  await page.click(`.card .cmd[data-cmd="Build ${menu} Structure"]`);
+  await page.click(`.card .cmd[data-cmd="Build ${name}"]`);
+  const scr = (tx, tz) => page.evaluate(([tx, tz]) => { const g = window.game; const v = window.input.toScreen(new g.camera.position.constructor(tx * 2 + 1, 0, tz * 2 + 1)); return { x: Math.round(v.x), y: Math.round(v.y) }; }, [tx, tz]);
+  const a = await scr(run.tx0, run.tz),
+    b = await scr(run.tx0 + WALL_RUN - 1, run.tz);
+  await page.mouse.move(a.x, a.y);
+  await frames(page, 2);
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 10 });
+  await frames(page, 3);
+  const preview = await page.evaluate(() => ({ tiles: window.input.line.length, ok: window.input.lineOk.filter(Boolean).length }));
+  await j.step(`${short}: Shift-drag previews a line of ${name}s`, { preview, from: a, to: b });
+  j.expect(preview.tiles === WALL_RUN && preview.ok === WALL_RUN, `${short}: the preview shows ${WALL_RUN} buildable segments (${preview.ok}/${preview.tiles})`);
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  const orders = await page.evaluate((ids) => ids.flatMap((id) => { const u = window.game.entityById(id); return [u.order, ...u.orderQueue].filter((o) => o.type === 'build' && o.key === 'wall').map((o) => `${o.tx},${o.tz}`); }), st.ids);
+  const want = Array.from({ length: WALL_RUN }, (_, i) => `${run.tx0 + i},${run.tz}`);
+  j.expect(want.every((t) => orders.includes(t)), `${short}: the workers hold a build order for every segment (${orders.length})`);
+  // scaffolding: fast-forward with the real fixed step until the line stands (or a minute and a half)
+  const walls = await page.evaluate(([tx0, tz, n]) => {
+    const g = window.game;
+    const count = () => g.players[g.localTeam].buildings.filter((b) => b.key === 'wall' && !b.dead && b.tz === tz && b.tx >= tx0 && b.tx < tx0 + n).length;
+    for (let i = 0, m = Math.round(90 / g.constructor.STEP); i < m && count() < n; i++) g.step();
+    return count();
+  }, [run.tx0, run.tz, WALL_RUN]);
+  await frames(page, 3);
+  await j.step(`${short}: the line stands (fast-forwarded, scaffolding)`, { walls, orders });
+  j.expect(walls === WALL_RUN, `${short}: ${WALL_RUN} ${name} segments stand on the line (${walls})`);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('F10');
+  await page.click('[data-a=quit]');
+  await page.click('.modal.confirm .yes');
+}
+
 /** A journey is a list of named steps; each records what was done and what state followed. */
+// ---------------------------------------------------------------------------
+// Mobile observer journeys (features/mobile-observer.md). A phone or tablet watches; these drive it with real
+// touches (Chrome's touch input over CDP: one finger to drag, two to pinch) on Playwright's device descriptors.
+
+/** `--device` names: the descriptor each emulates (viewport, touch, mobile, device pixel ratio). */
+const DEVICES = { iphone: 'iPhone 13', 'iphone-landscape': 'iPhone 13 landscape', pixel: 'Pixel 7', ipad: 'iPad Pro 11' };
+
+/** Real touches: tap, a one-finger drag and a two-finger pinch, each sent as the browser's own touch input. */
+async function touchscreen(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    tap: (x, y) => page.touchscreen.tap(x, y),
+    async drag(x0, y0, x1, y1, steps = 10) {
+      await send('touchStart', [{ x: x0, y: y0, id: 1 }]);
+      const at = (i) => [{ x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, id: 1 }];
+      for (let i = 1; i < steps; i++) {
+        await send('touchMove', at(i));
+        await frames(page, 1);
+      }
+      // a flick lets go at once after its last move: both sent together, so no frame falls between them
+      await Promise.all([send('touchMove', at(steps)), send('touchEnd', [])]);
+    },
+    /** Two fingers either side of (cx, cy), from `d0` apart to `d1`. */
+    async pinch(cx, cy, d0, d1, steps = 10) {
+      const at = (d) => [{ x: cx - d / 2, y: cy, id: 1 }, { x: cx + d / 2, y: cy, id: 2 }];
+      await send('touchStart', at(d0));
+      for (let i = 1; i <= steps; i++) {
+        await send('touchMove', at(d0 + ((d1 - d0) * i) / steps));
+        await frames(page, 1);
+      }
+      await send('touchEnd', []);
+    },
+  };
+}
+
+/** The camera (where it is headed and where it is) and the zoom. */
+const cam = (page) => page.evaluate(() => { const r = window.game.rig; return { x: +r.focus.x.toFixed(2), z: +r.focus.z.toFixed(2), tx: +r.target.x.toFixed(2), tz: +r.target.z.toFixed(2), scale: window.game.renderer.scale }; });
+
+/** Elements under `sel` that are on screen but smaller than a fingertip (about 44 px) either way. */
+const smallTargets = (page, sel) =>
+  page.$$eval(sel, (els) => els.filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width < 43 || r.height < 39).map(({ e, r }) => `${e.className || e.tagName}:${e.textContent.trim().slice(0, 16)} ${Math.round(r.width)}x${Math.round(r.height)}`));
+
+/** Nothing sticks out of the screen sideways (a phone would scroll the page). */
+const fitsWidth = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+
+/** Title (a phone or tablet) → Watch a Battle → spectating, by taps. */
+async function mobileWatch(j) {
+  await JOURNEYS['mobile-title'](j);
+  await j.page.tap('.fe-more [data-m=watch]');
+  await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 90_000 });
+  await frames(j.page, 6);
+  const s = await j.page.evaluate(() => ({ url: location.search, compact: document.querySelector('.hud')?.classList.contains('compact'), card: !!document.querySelector('.hud .card')?.offsetParent, board: !!document.querySelector('.info .obs') }));
+  await j.step('watching a battle', s);
+  j.expect(s.url.includes('spectate=1'), 'the URL marks a watched battle');
+  j.expect(s.compact && !s.card, 'the observer console is compact, with no command card');
+  j.expect(s.board, 'the observer board shows every side');
+  const small = await smallTargets(j.page, '.hud .menu-btn, .hud .obs-side, .hud .obs-fold');
+  j.expect(!small.length, `the HUD's buttons are a fingertip wide (${small.join(', ')})`);
+  j.expect(await fitsWidth(j.page), 'the HUD fits the screen sideways');
+}
+
 const JOURNEYS = {
+  async 'mobile-title'(j) {
+    await j.page.goto(`${j.url}/`, { waitUntil: 'commit' });
+    await titleReady(j.page);
+    await frames(j.page, 4);
+    const s = await j.page.evaluate(() => ({
+      touch: document.documentElement.classList.contains('touch'),
+      watchOnly: !!document.querySelector('.fe.watch-only'),
+      note: document.querySelector('.fe-watchnote')?.textContent ?? '',
+      start: !!document.querySelector('.go.start')?.offsetParent,
+      seats: !!document.querySelector('.fe-seat')?.offsetParent,
+      entries: [...document.querySelectorAll('.fe-more [data-m]')].filter((b) => b.offsetParent).map((b) => b.dataset.m),
+      join: !!document.querySelector('.mp-code')?.offsetParent && document.querySelector('.mp-join')?.textContent,
+      viewport: document.querySelector('meta[name=viewport]')?.content,
+    }));
+    await j.step(`title on ${j.device}`, s);
+    j.expect(s.touch && s.watchOnly, 'a touchscreen gets the watch-only title');
+    j.expect(/mouse and keyboard/.test(s.note), 'a note says why a seat cannot be taken');
+    j.expect(!s.start && !s.seats, 'no seats and no Start Battle on a touchscreen');
+    j.expect(['watch', 'replays'].every((m) => s.entries.includes(m)), 'Watch a Battle and Replays are offered');
+    j.expect(s.join === 'Watch', "a room's code can be entered, to watch it");
+    j.expect(/viewport-fit=cover/.test(s.viewport ?? '') && /user-scalable=no/.test(s.viewport ?? ''), 'the viewport covers the notch and the page does not zoom');
+    const small = await smallTargets(j.page, '.fe-more button, .mp-join, .mp-code');
+    j.expect(!small.length, `every control is a fingertip wide (${small.join(', ')})`);
+    j.expect(await fitsWidth(j.page), 'the title fits the screen sideways');
+  },
+  async 'mobile-watch'(j) {
+    const { page } = j;
+    await mobileWatch(j);
+    const t = await touchscreen(page);
+    const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    // pan: a finger dragged left and up moves the view right and down, by as much ground as it crossed
+    const c0 = await cam(page);
+    await t.drag(w * 0.7, h * 0.45, w * 0.3, h * 0.3);
+    await frames(page, 4);
+    const c1 = await cam(page);
+    await j.step('one finger dragged the view', { before: c0, after: c1 });
+    j.expect(c1.x > c0.x + 3 && c1.z > c0.z + 1, `a drag pans the camera (${c0.x},${c0.z} → ${c1.x},${c1.z})`);
+    // the glide: let go mid-flick and the view runs on a little
+    await page.waitForTimeout(400);
+    const c2 = await cam(page);
+    j.expect(c2.tx > c1.tx, `the view glides on after the flick (${c1.tx} → ${c2.tx})`);
+    // pinch: fingers apart zoom in, together zoom out, within the zoom's range
+    await t.pinch(w / 2, h * 0.4, 80, Math.min(w - 20, 260));
+    await frames(page, 3);
+    const z1 = await cam(page);
+    await j.step('pinched apart', { scale: [c2.scale, z1.scale] });
+    j.expect(z1.scale > c2.scale && z1.scale <= 5, `pinching apart zooms in (${c2.scale} → ${z1.scale})`);
+    await t.pinch(w / 2, h * 0.4, Math.min(w - 20, 260), 60);
+    await frames(page, 3);
+    const z2 = await cam(page);
+    await j.step('pinched together', { scale: [z1.scale, z2.scale] });
+    j.expect(z2.scale < z1.scale && z2.scale >= 1, `pinching together zooms out (${z1.scale} → ${z2.scale})`);
+    // the minimap: a tap jumps there, a drag scrubs along
+    const mm = await page.$eval('.minimap', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    j.expect(mm.w >= 88, `the minimap is big enough to aim at (${Math.round(mm.w)} px)`);
+    await t.tap(mm.x + mm.w * 0.8, mm.y + mm.h * 0.25);
+    await frames(page, 30);
+    const m1 = await cam(page);
+    await j.step('tapped the minimap', { cam: m1 });
+    j.expect(Math.abs(m1.tx / 512 - 0.8) < 0.08, `a minimap tap jumps the view there (x ${m1.tx} of 512)`);
+    await t.drag(mm.x + mm.w * 0.8, mm.y + mm.h * 0.25, mm.x + mm.w * 0.3, mm.y + mm.h * 0.6);
+    await frames(page, 30);
+    const m2 = await cam(page);
+    await j.step('dragged along the minimap', { cam: m2 });
+    j.expect(Math.abs(m2.tx / 512 - 0.3) < 0.08, `a drag on the minimap scrubs the view along (x ${m2.tx} of 512)`);
+    // a unit: the minimap to a side's people, then a tap on one shows it (read-only), a double tap follows it
+    // (workers duck into mines and sites, so the one aimed at is chosen afresh on each try)
+    const onScreen = () => page.evaluate(() => {
+      const g = window.game, i = window.input;
+      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !u.model.root.visible) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
+      return u?.id;
+    });
+    let id, sel = [];
+    for (let i = 0; i < 5 && !(sel.length === 1 && sel[0] === id); i++) {
+      id = await onScreen();
+      if (!id) {
+        const at = await page.evaluate(() => { const u = window.game.players[0].units.find((u) => !u.dead && !u.hidden); return { x: u.pos.x / 512, z: u.pos.z / 512 }; });
+        await t.tap(mm.x + mm.w * at.x, mm.y + mm.h * at.z);
+        await frames(page, 40);
+        id = await onScreen();
+      }
+      if (!id) continue;
+      const d = await drawn(page, id);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      await frames(page, 2);
+      sel = await selected(page);
+    }
+    await frames(page, 6);
+    const info = await page.evaluate(() => ({ name: document.querySelector('.hud .info .name')?.textContent ?? '', cmds: [...document.querySelectorAll('.hud .card .cmd[data-cmd]')].filter((b) => b.offsetParent).length }));
+    await j.step('tapped a unit: its info', { selected: sel, ...info });
+    j.expect(sel.length === 1 && sel[0] === id, `a tap on a unit shows it (selected ${sel.join(',') || 'nothing'})`);
+    j.expect(!!info.name && info.cmds === 0, `its info shows, with nothing to command (${info.name})`);
+    // (a busy software-GL frame can hold a tap back past the double tap's 400 ms: up to three tries)
+    let first;
+    for (let i = 0; i < 3 && first !== id; i++) {
+      const d = await drawn(page, id);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      first = await page.evaluate(() => window.input.observer.following?.id);
+    }
+    await page.waitForTimeout(1500);
+    // (a worker that ducks into a mine or a site meanwhile ends the follow: then only the start is checked)
+    const f = await page.evaluate((id) => { const u = window.game.entityById(id), r = window.game.rig; return { first: null, following: window.input.observer.following?.id, hidden: u.hidden, dist: Math.hypot(u.pos.x - r.target.x, u.pos.z - r.target.z) }; }, id);
+    f.first = first;
+    await j.step('double-tapped: following the unit', f);
+    j.expect(first === id, `a double tap follows the unit (following ${first})`);
+    j.expect(f.following === id ? f.dist < 1 : f.hidden, `the camera stays on it while it is out (${f.dist.toFixed(2)} away, following ${f.following})`);
+    await t.drag(w * 0.5, h * 0.4, w * 0.4, h * 0.35);
+    j.expect(!(await page.evaluate(() => window.input.observer.following)), 'a drag stops following');
+    // the side: the watched side cycles, and the camera goes to its seat
+    const side0 = await page.textContent('.obs-side');
+    await page.tap('.obs-side');
+    await frames(page, 10);
+    const side1 = await page.textContent('.obs-side');
+    await j.step('next side', { sides: [side0, side1] });
+    j.expect(side0 !== side1, `the side button moves to the next side (${side0} → ${side1})`);
+    // the board folds away and back
+    await page.tap('.obs-fold');
+    await frames(page, 2);
+    const folded = await page.evaluate(() => !document.querySelector('.hud .info')?.offsetParent);
+    await j.step('board folded', { folded });
+    await page.tap('.obs-fold');
+    await frames(page, 2);
+    j.expect(folded && (await page.evaluate(() => !!document.querySelector('.hud .info')?.offsetParent)), 'the board folds away and comes back');
+  },
+  async 'mobile-replay'(j) {
+    const { page } = j;
+    await mobileWatch(j);
+    // scaffolding: a battle is kept as a replay once it has run a minute (game.step: the real fixed step)
+    await page.evaluate(() => { const g = window.game; for (let i = 0, n = Math.round(65 / g.constructor.STEP); i < n; i++) g.step(); });
+    await j.step('watched battle fast-forwarded past one minute (scaffolding)');
+    await page.tap('.hud .menu-btn');
+    await page.tap('[data-a=quit]');
+    await page.tap('.modal.confirm .yes');
+    await titleReady(page);
+    await page.tap('.fe-more [data-m=replays]');
+    await page.waitForSelector('.ar-row', { timeout: 15_000 });
+    await j.step('replay list');
+    await page.tap('.ar-row [data-a=watch]');
+    await page.waitForFunction(() => location.search.includes('replay=') && window.game && window.game.time > 0.5 && document.querySelector('.replay-bar'), null, { timeout: 60_000 });
+    await frames(page, 6);
+    const bar = await page.$eval('.replay-bar', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await j.step('replay playing', { bar });
+    const small = await smallTargets(page, '.replay-bar button, .replay-bar select, .replay-bar .rp-tl');
+    j.expect(!small.length, `the replay's controls are a fingertip wide (${small.join(', ')})`);
+    j.expect(bar.x >= 0 && bar.x + bar.w <= (await page.evaluate(() => innerWidth)) + 1 && (await fitsWidth(page)), 'the replay bar fits the screen');
+    await page.tap('.rp-play');
+    const paused = await page.evaluate(() => window.game.lockstep.paused);
+    await page.tap('.rp-play');
+    const resumed = !(await page.evaluate(() => window.game.lockstep.paused));
+    await page.tap('.rp-speeds [data-s="4"]');
+    const speed = await page.evaluate(() => window.game.lockstep.speed);
+    await j.step('play, pause and speed by taps', { paused, resumed, speed });
+    j.expect(paused && resumed, 'a tap pauses and another plays on');
+    j.expect(speed === 4, 'a tap sets the speed (4×)');
+    // scrub: a finger along the timeline seeks forward, then back
+    const tl = await page.$eval('.rp-tl', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+    const end = await page.evaluate(() => Number(document.querySelector('.rp-seek').max));
+    const t = await touchscreen(page);
+    await t.drag(tl.x + tl.w * 0.1, tl.y, tl.x + tl.w * 0.75, tl.y);
+    await page.waitForFunction((f) => window.game.frameNo >= f && !document.querySelector('.replay-bar.seeking'), end * 0.7, { timeout: 60_000 });
+    const fwd = await page.evaluate(() => window.game.frameNo);
+    await j.step('scrubbed forward by touch', { frame: fwd, end });
+    j.expect(fwd >= end * 0.7, `a drag along the timeline seeks forward (${fwd} of ${end})`);
+    await t.drag(tl.x + tl.w * 0.75, tl.y, tl.x + tl.w * 0.25, tl.y);
+    await page.waitForFunction((f) => window.game && window.game.frameNo < f && document.querySelector('.replay-bar'), end * 0.5, { timeout: 60_000 });
+    // (going back rebuilds the replay at that frame, under the curtain: let it lift)
+    await page.waitForTimeout(1500);
+    const back = await page.evaluate(() => ({ frame: window.game.frameNo, url: location.search }));
+    await j.step('scrubbed back by touch', back);
+    j.expect(Math.abs(back.frame - end * 0.25) < end * 0.1, `a drag back seeks back (${back.frame} of ${end})`);
+  },
+  async 'mobile-room'(j) {
+    // A friend hosts a room on a desktop; the phone opens the room's link, takes a watcher's place, and watches the battle.
+    const { page } = j;
+    const code = 'M' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const host = await (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    try {
+      await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-i="1"]'), null, { timeout: 60_000 });
+      await page.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers .names')?.textContent ?? ''), null, { timeout: 60_000 });
+      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers .names')?.textContent }));
+      await j.step('the room, watching', s);
+      j.expect(!!s.note && !s.seatButton, 'the phone watches, with a note and no way to take a seat');
+      j.expect(await fitsWidth(page), 'the room fits the screen sideways');
+      // the host seats the computer in seat 2 and starts
+      const who = '.fe-seat[data-i="1"] .fe-cycle[data-k=who]';
+      for (let i = 0; i < 6 && (await host.textContent(`${who} .val`))?.trim() !== 'Normal AI'; i++) await host.click(`${who} .next`);
+      await host.waitForSelector('.start:not([disabled])', { timeout: 15_000 });
+      await host.click('.start');
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.opts.spectate && window.game.opts.online && window.game.hud, null, { timeout: 90_000 });
+      await frames(page, 6);
+      const t = await touchscreen(page);
+      const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+      const c0 = await cam(page);
+      await t.drag(w * 0.7, h * 0.4, w * 0.3, h * 0.3);
+      await frames(page, 4);
+      const c1 = await cam(page);
+      const hud = await page.evaluate(() => ({ url: location.search, compact: document.querySelector('.hud')?.classList.contains('compact'), board: !!document.querySelector('.info .obs') }));
+      await j.step('watching the online battle', { ...hud, before: c0, after: c1 });
+      j.expect(hud.compact && hud.board, 'the online observer gets the compact console and the board');
+      j.expect(c1.x > c0.x + 3, `a drag pans the online observer's view (${c0.x} → ${c1.x})`);
+    } finally {
+      await host.context().close();
+    }
+  },
+  async 'mobile-many'(j) {
+    // Eight sides watched on the device (the Hearthmouth): every side's row on the board, none cut off, and the side button
+    // visits each. (One map per journey: a second would be a second page load.)
+    const { page } = j;
+    for (const [q, n] of [['map=hearth&n=8', 8]]) {
+      await page.goto(`${j.url}/?play=1&spectate=1&d=normal&seed=77&${q}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 120_000 });
+      await page.evaluate(() => window.game.simulate(120)); // scaffolding: two minutes in, so every row has numbers
+      await frames(page, 20);
+      const s = await page.evaluate(() => {
+        const info = document.querySelector('.hud .info').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.obs-r')].map((e) => e.getBoundingClientRect());
+        return {
+          sides: window.game.players.length,
+          rows: rows.length,
+          rowH: Math.min(...rows.map((r) => Math.round(r.height))),
+          cut: rows.filter((r) => r.bottom > info.bottom + 1 || r.top < info.top - 1 || r.right > info.right + 1).length,
+        };
+      });
+      const seen = new Set();
+      for (let i = 0; i <= n; i++) {
+        seen.add(await page.evaluate(() => window.game.hud.watchedTeam));
+        await page.tap('.obs-side');
+        await page.waitForTimeout(120);
+      }
+      await j.step(`${n} sides watched (${q})`, { ...s, sidesVisited: seen.size });
+      j.expect(s.sides === n && s.rows === n, `the board has a row for each of the ${n} sides (${s.rows})`);
+      j.expect(!s.cut, `no row is cut off the board (${s.cut})`);
+      j.expect(s.rowH >= 18, `rows stay readable (${s.rowH} px)`);
+      j.expect(seen.size === n, `the side button visits every side (${seen.size} of ${n})`);
+      j.expect(await fitsWidth(page), 'the HUD fits the screen sideways');
+    }
+  },
+  async 'mobile-perf'(j) {
+    // A mid-game battle watched on the device, with the CPU slowed 4× (a phone's CPU next to the dev box).
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=crown&e=horn&d=hard&spectate=1&seed=4242`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 90_000 });
+    // scaffolding: eight minutes of the match run without drawing, the terrain painted, then the camera to the biggest fight
+    const st = await page.evaluate(() => {
+      const g = window.game;
+      for (let i = 0, n = Math.round(480 / g.constructor.STEP); i < n; i++) g.step();
+      // (the background painter has long finished eight minutes into a match; fast-forwarding drew no frames for it)
+      g.terrain.paintAll();
+      const army = g.players.flatMap((p) => p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker));
+      let best = null, most = -1;
+      for (const u of army) {
+        const n = army.filter((v) => Math.hypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) < 20).length;
+        if (n > most) [best, most] = [u, n];
+      }
+      if (best) g.rig.jumpTo(best.pos.x, best.pos.z);
+      return { time: Math.round(g.time), units: g.players.reduce((s, p) => s + p.units.filter((u) => !u.dead).length, 0), nearCamera: most };
+    });
+    await frames(page, 30);
+    await j.step('mid-game, camera on the biggest army (scaffolding)', st);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const r = await page.evaluate(
+      () =>
+        new Promise((res) => {
+          // where a frame's time goes (as tools/perf-scene.mjs splits it), averaged over the frames drawn
+          const g = window.game, acc = {};
+          const wrap = (o, k, name) => {
+            if (!o || typeof o[k] !== 'function') return;
+            const f = o[k];
+            acc[name] = 0;
+            o[k] = function (...a) { const s = performance.now(); const v = f.apply(this, a); acc[name] += performance.now() - s; return v; };
+          };
+          wrap(g, 'tick', 'sim');
+          for (const ai of g.ais) wrap(ai, 'update', 'ai');
+          wrap(g.fog, 'update', 'fog');
+          wrap(g.fx, 'update', 'effects');
+          wrap(g.terrain, 'update', 'terrain');
+          wrap(g.hud, 'update', 'hud');
+          wrap(g.sprites, 'build', 'sprites');
+          wrap(g.renderer, 'render', 'render');
+          const ts = [];
+          const t0 = performance.now();
+          const f = (t) => {
+            ts.push(t);
+            if (t - t0 < 8000) requestAnimationFrame(f);
+            else {
+              const d = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
+              const ms = Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, +(v / (ts.length - 1)).toFixed(2)]));
+              res({ ms, fps: +((ts.length - 1) / ((ts[ts.length - 1] - ts[0]) / 1000)).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), scale: window.game.renderer.scale, time: Math.round(window.game.time) });
+            }
+          };
+          requestAnimationFrame(f);
+        }),
+    );
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await j.step('frame rate at 4× CPU throttle', { ...r, gpu: j.gpu });
+    // software GL rasterises on the CPU too, and the throttle slows it: the 30 fps bar is for the real GPU (--gpu)
+    if (j.gpu) j.expect(r.fps >= 30, `30 fps or more watching mid-game at 4× CPU throttle (${r.fps})`);
+  },
   async title(j) {
     await j.page.goto(`${j.url}/`, { waitUntil: 'commit' });
     await j.shot('boot');
@@ -160,6 +673,302 @@ const JOURNEYS = {
     await j.step('back on the title', { path: await j.page.evaluate(() => location.pathname + location.search) });
     j.expect(!(await j.page.evaluate(() => location.search.includes('play='))), 'URL no longer names the match');
   },
+  async 'setup-cyclers'(j) {
+    await JOURNEYS.title(j);
+    const val = (sel) => j.page.textContent(`${sel} .val`).then((t) => t?.trim());
+    const map0 = await val('.fe-cycle[data-k=map]');
+    await j.page.click('.fe-cycle[data-k=map] .next');
+    const map1 = await val('.fe-cycle[data-k=map]');
+    const who0 = await val('.fe-seat[data-i="1"] .fe-cycle[data-k=who]');
+    await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=who] .next');
+    const who1 = await val('.fe-seat[data-i="1"] .fe-cycle[data-k=who]');
+    await j.step('cyclers changed', { map: [map0, map1], seat2: [who0, who1] });
+    j.expect(map0 !== map1, 'the map cycler changes the map');
+    j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
+  },
+  async 'pick-mode'(j) {
+    // Title → walk the Mode cycler through every mode: each offers only its maps, shows its seats in team boxes,
+    // and a preset's seat count is fixed; then Custom teams moves a seat to another team's box.
+    await JOURNEYS.title(j);
+    const read = () =>
+      j.page.evaluate(() => ({
+        mode: document.querySelector('.fe-cycle[data-k=mode] .val')?.textContent?.trim(),
+        map: document.querySelector('.fe-cycle[data-k=map] .val')?.textContent?.trim(),
+        players: document.querySelector('.fe-cycle[data-k=n] .val')?.textContent?.trim(),
+        countFixed: document.querySelector('.fe-cycle[data-k=n]')?.classList.contains('fixed'),
+        boxes: [...document.querySelectorAll('.fe-well .fe-box')].map((b) => ({ head: b.querySelector('.fe-box-head')?.textContent?.trim(), seats: b.querySelectorAll('.fe-seat').length })),
+        teamColumn: !!document.querySelector('.fe-seat .fe-cycle[data-k=team]'),
+        start: document.querySelector('.go.start')?.textContent?.trim(),
+        disabled: document.querySelector('.go.start')?.disabled,
+      }));
+    const want = {
+      '1 v 1': { n: 2, boxes: [1, 1] },
+      '2 v 2': { n: 4, boxes: [2, 2] },
+      '3 v 3': { n: 6, boxes: [3, 3] },
+      '4 v 4': { n: 8, boxes: [4, 4] },
+      'Custom teams': {},
+      'Free for all': {},
+    };
+    const seen = [];
+    for (let k = 0; k < 6; k++) {
+      const r = await read();
+      // the maps this mode offers: walk the map cycler round
+      const maps = [r.map];
+      for (let m = 0; m < 8; m++) {
+        await j.page.click('.fe-cycle[data-k=map] .next').catch(() => {});
+        const name = (await read()).map;
+        if (name === maps[0]) break;
+        maps.push(name);
+      }
+      const w = want[r.mode];
+      await j.step(`mode ${r.mode}`, { ...r, maps });
+      j.expect(!!w, `a known mode (${r.mode})`);
+      if (w?.n) {
+        j.expect(Number(r.players) === w.n && r.countFixed, `${r.mode} seats exactly ${w.n} (${r.players})`);
+        j.expect(JSON.stringify(r.boxes.map((b) => b.seats)) === JSON.stringify(w.boxes), `${r.mode} shows two team boxes of ${w.n / 2} (${JSON.stringify(r.boxes)})`);
+      }
+      if (r.mode === 'Free for all') {
+        j.expect(r.boxes.length === 1 && !r.teamColumn, 'free for all is one box with no team column');
+        j.expect(maps.every((m) => /Ring|Hearthmouth/.test(m)), `free for all offers only the free-for-all maps (${maps.join(', ')})`);
+      }
+      if (r.mode === '1 v 1') j.expect(!maps.some((m) => /Ring|Moot|Tithe/.test(m)), `1 v 1 offers only duel maps (${maps.join(', ')})`);
+      if (r.mode === '4 v 4') j.expect(maps.every((m) => /Tithefields|Wheelfen|Ring/.test(m)), `4 v 4 offers the eight-seat team maps (${maps.join(', ')})`);
+      j.expect(!r.disabled, `${r.mode} can start (${r.start})`);
+      seen.push(r.mode);
+      if (r.mode === 'Custom teams') {
+        // seat 2 to the next team: it leaves Team 1's box for another
+        const before = r.boxes;
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .next');
+        const after = (await read()).boxes;
+        await j.step('custom teams: seat 2 moved to another team', { before, after });
+        j.expect(JSON.stringify(before) !== JSON.stringify(after) && r.teamColumn, 'a seat changes box when its team changes');
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .prev');
+      }
+      await j.page.click('.fe-cycle[data-k=mode] .next');
+    }
+    j.expect(Object.keys(want).every((m) => seen.includes(m)), `the cycler walks every mode (${seen.join(', ')})`);
+  },
+  async 'start-4v4'(j) {
+    // Title → 4 v 4 → Start Battle: eight sides, you and three computer allies against four, every computer building.
+    await JOURNEYS.title(j);
+    const mode = () => j.page.textContent('.fe-cycle[data-k=mode] .val').then((t) => t?.trim());
+    for (let i = 0; i < 8 && (await mode()) !== '4 v 4'; i++) await j.page.click('.fe-cycle[data-k=mode] .next');
+    const map = await j.page.textContent('.fe-cycle[data-k=map] .val');
+    await j.step('4 v 4 set', { mode: await mode(), map: map?.trim() });
+    j.expect((await mode()) === '4 v 4', 'the mode cycler reaches 4 v 4');
+    await j.page.click('.go.start');
+    await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.state === 'playing', null, { timeout: 120_000 });
+    const s0 = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length, alliance: window.game.alliance, ai: window.game.opts.ai, local: window.game.localTeam, map: window.game.opts.map }));
+    await j.step('the 4 v 4 battle', s0);
+    j.expect(s0.sides === 8, `eight sides (${s0.sides})`);
+    j.expect(s0.alliance.slice(0, 4).every((a) => a === s0.alliance[0]) && s0.alliance.slice(4).every((a) => a === s0.alliance[4]) && s0.alliance[0] !== s0.alliance[4], `four against four (${s0.alliance})`);
+    j.expect(s0.ai[s0.local] === null && s0.ai.filter(Boolean).length === 7, 'you, and seven computer seats');
+    // scaffolding: three minutes of the match without drawing, to see every computer, ally and foe, at work
+    const s1 = await j.page.evaluate(() => {
+      const g = window.game;
+      for (let i = 0, n = Math.round(180 / g.constructor.STEP); i < n; i++) g.step();
+      return g.players.map((p) => ({ team: p.team, alliance: g.alliance[p.team], units: p.units.filter((u) => !u.dead).length, buildings: p.buildings.filter((b) => !b.dead).length }));
+    });
+    await j.step('three minutes in (fast-forwarded, scaffolding)', { sides: s1 });
+    j.expect(s1.filter((p) => p.team !== s0.local).every((p) => p.units > 5 && p.buildings > 1), `every computer side has grown (${s1.map((p) => `${p.units}u/${p.buildings}b`).join(' ')})`);
+  },
+  async restart(j) {
+    await JOURNEYS['start-battle'](j);
+    await j.page.evaluate(() => { const g = window.game; for (let i = 0; i < 300; i++) g.step(); });
+    const before = await j.page.evaluate(() => window.game.time);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=restart]');
+    await j.page.click('.modal.confirm .yes');
+    await j.page.waitForFunction((t) => window.game && window.game.time < t && window.game.time > 0.5, before, { timeout: 90_000 });
+    await j.step('battle restarted', { before, after: await j.page.evaluate(() => window.game.time) });
+  },
+  async surrender(j) {
+    await JOURNEYS['start-battle'](j);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=surrender]');
+    await j.page.click('.modal.confirm .yes');
+    await j.page.waitForSelector('[data-a=again]', { state: 'visible', timeout: 30_000 });
+    await j.step('end screen after surrender', { state: await j.page.evaluate(() => window.game?.state) });
+    await j.page.click('[data-a=menu]');
+    await titleReady(j.page);
+    await j.step('back on the title from the end screen');
+  },
+  async room(j) {
+    await JOURNEYS.title(j);
+    const who = '.fe-seat[data-i="1"] .fe-cycle[data-k=who]';
+    for (let i = 0; i < 8 && (await j.page.textContent(`${who} .val`))?.trim() !== 'Open seat'; i++) await j.page.click(`${who} .next`);
+    const label = (await j.page.textContent('.go.start'))?.trim();
+    j.expect(label === 'Open the Room', `an open seat makes the button "Open the Room" (was "${label}")`);
+    await j.step('seat 2 open');
+    const mode = (await j.page.textContent('.fe-cycle[data-k=mode] .val'))?.trim();
+    const map = (await j.page.textContent('.fe-cycle[data-k=map] .val'))?.trim();
+    await j.page.click('.go.start');
+    await j.page.waitForFunction(() => location.search.includes('room='), null, { timeout: 30_000 });
+    // the room is the council the title showed: its mode and map, and seat 2 open
+    await j.page.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe.room .fe-seat[data-i="1"]'), null, { timeout: 30_000 });
+    const room = await j.page.evaluate(() => ({ url: location.search, mode: document.querySelector('.fe.room .fe-cycle[data-k=mode] .val')?.textContent?.trim(), map: document.querySelector('.fe.room .fe-cycle[data-k=map] .val')?.textContent?.trim(), seat2: document.querySelector('.fe.room .fe-seat[data-i="1"] .fe-cycle[data-k=who] .val')?.textContent?.trim(), watchers: document.querySelector('.fe.room .fe-watchers .fe-box-head')?.textContent?.trim() }));
+    await j.step('room opened', room);
+    j.expect(room.mode === mode && room.map === map && room.seat2 === 'Open seat', `the room keeps the title's ${mode} on ${map}, seat 2 open (${JSON.stringify(room)})`);
+    await j.page.goBack();
+    await titleReady(j.page);
+    await j.step('Back leaves the room for the title', { url: await j.page.evaluate(() => location.pathname + location.search) });
+  },
+  async 'click-units'(j) {
+    await j.page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
+    await battleAs(j, 'Lionguard');
+    // foot, ranged, mounted, the champion, a caster, siege; a flyer and the scout (air) a row south; a hare
+    const kinds = [['melee', -21, 0], ['ranged', -15, 0], ['cavalry', -9, 0], ['lionknight', -2, 0], ['caster', 5, 0], ['siege', 11, 0], ['air', -12, 12], ['scout', 0, 12], ['critter', 12, 12, true]];
+    const st = await stage(j.page, kinds);
+    await frames(j.page, 8);
+    await j.step('staged: one of each kind at the default zoom (scaffolding)', { scale: st.scale });
+    j.expect(st.scale === 3, `the default zoom at 900 px is scale 3 (${st.scale})`);
+    const results = [];
+    for (const id of st.ids) {
+      for (const part of ['head', 'left', 'right', 'middle']) {
+        await j.page.mouse.click(40, 120); // empty ground: nothing selected
+        const d = await drawn(j.page, id);
+        await j.page.mouse.click(d.pts[part].x, d.pts[part].y);
+        const sel = await selected(j.page);
+        const ok = sel.length === 1 && sel[0] === id;
+        results.push({ key: d.key, part, at: d.pts[part], ok, oldPickHeld: d.old[part] });
+        j.expect(ok, `clicking the ${d.key}'s ${part} selects it (got ${sel.join(',') || 'nothing'})`);
+      }
+    }
+    const missedBefore = results.filter((r) => !r.oldPickHeld).map((r) => `${r.key}:${r.part}`);
+    await j.page.mouse.move(results[12].at.x, results[12].at.y);
+    await frames(j.page, 3);
+    await j.step('every kind selected by head, both sides and middle', { results, missedBefore });
+  },
+  async 'box-select'(j) {
+    await j.page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
+    await battleAs(j, 'Lionguard');
+    const st = await stage(j.page, [['lionknight', -6, 0], ['air', 2, 1], ['melee', 10, 0]]);
+    await frames(j.page, 8);
+    const [tall, fly, foot] = await Promise.all(st.ids.map((id) => drawn(j.page, id)));
+    // a box over the champion's head and the flyer's wings only: above both their old centre points, clear of the footman
+    const x0 = tall.box.x0 + 4,
+      x1 = Math.min(fly.box.x1 - 4, foot.box.x0 - 4),
+      y0 = Math.min(tall.box.y0, fly.box.y0) - 8,
+      y1 = Math.max(tall.box.y0 + (tall.box.y1 - tall.box.y0) * 0.3, fly.box.y0 + (fly.box.y1 - fly.box.y0) * 0.2);
+    const held = (q) => q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+    await j.page.mouse.move(x0, y0);
+    await j.page.mouse.down();
+    await j.page.mouse.move(x1, y1, { steps: 6 });
+    await j.step('dragging a box over the heads', { box: { x0, y0, x1, y1 }, oldPointsInBox: { tall: held(tall.oldPoint), fly: held(fly.oldPoint) } });
+    j.expect(!held(tall.oldPoint) && !held(fly.oldPoint), 'the box misses both old centre points (the old box-select took neither)');
+    await j.page.mouse.up();
+    const sel = await selected(j.page);
+    await j.step('box released', { selected: sel });
+    j.expect(sel.includes(st.ids[0]) && sel.includes(st.ids[1]), 'a box over the champion\'s head and the flyer takes both');
+    j.expect(!sel.includes(st.ids[2]), 'the footman outside the box is left out');
+    // a box over open ground takes nothing
+    await j.page.mouse.move(60, 140);
+    await j.page.mouse.down();
+    await j.page.mouse.move(160, 220, { steps: 4 });
+    await j.page.mouse.up();
+    j.expect((await selected(j.page)).length === 0, 'a box over open ground selects nothing');
+  },
+  async 'input-audit'(j) {
+    const page = j.page;
+    await page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
+    await battleAs(j, 'Lionguard');
+    // scaffolding: a halberdier in front of the hall (over its art), a serf inside its footprint (under it), a finished barracks
+    const st = await page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam];
+      p.gold = p.oil = 20000;
+      const hall = p.buildings.find((b) => b.key === 'hall');
+      const front = g.spawnUnit('melee', g.localTeam, p.faction, hall.cx + 1, (hall.tz + hall.size) * 2 + 0.6);
+      const under = g.spawnUnit('worker', g.localTeam, p.faction, hall.cx - 2, hall.cz - 1);
+      const bar = g.spawnBuilding('barracks', g.localTeam, p.faction, hall.tx + 8, hall.tz + 1, true);
+      g.rig.jumpTo(hall.cx + 4, hall.cz + 2);
+      return { hall: hall.id, front: front.id, under: under.id, bar: bar.id, bx: bar.cx, bz: bar.cz };
+    });
+    await frames(page, 6);
+    const f = await drawn(page, st.front),
+      u = await drawn(page, st.under);
+    await page.mouse.click(f.pts.head.x, f.pts.head.y);
+    j.expect((await selected(page)).join() === String(st.front), 'clicking the halberdier where he stands over the hall selects him');
+    await page.mouse.click(u.pts.middle.x, u.pts.middle.y);
+    j.expect((await selected(page)).join() === String(st.hall), 'clicking the hall where a serf is hidden under its art selects the hall');
+    await j.step('a unit over a building, and one under it', { front: f.pts.head, under: u.pts.middle, selected: await selected(page) });
+
+    // the minimap: right-click moves, Shift queues, an aimed attack-move lands, a barracks rallies
+    const mini = await page.$eval('canvas.minimap', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const onMini = (x, z) => ({ x: mini.x + (x / 512) * mini.w, y: mini.y + (z / 512) * mini.h });
+    const fp = await page.evaluate((id) => { const e = window.game.entityById(id); return { x: e.pos.x, z: e.pos.z }; }, st.front);
+    const f2 = await drawn(page, st.front);
+    await page.mouse.click(f2.pts.middle.x, f2.pts.middle.y);
+    let m = onMini(fp.x + 40, fp.z);
+    await page.mouse.click(m.x, m.y, { button: 'right' });
+    await page.keyboard.down('Shift');
+    m = onMini(fp.x + 40, fp.z - 40);
+    await page.mouse.click(m.x, m.y, { button: 'right' });
+    await page.keyboard.up('Shift');
+    const order = () => page.evaluate((id) => { const e = window.game.entityById(id); return [e.order.type, ...e.orderQueue.map((o) => o.type)].join(','); }, st.front);
+    const q = await order();
+    j.expect(q === 'move,move', `minimap right-click moves and Shift + right-click queues a second leg (${q})`);
+    await page.click('.card .cmd[data-cmd="Attack"]');
+    m = onMini(fp.x + 20, fp.z + 20);
+    await page.mouse.click(m.x, m.y);
+    const am = await page.evaluate((id) => window.game.entityById(id).order, st.front);
+    j.expect(am.type === 'attackMove', `an attack-move aimed from the card lands on the minimap (${am.type})`);
+    const bs = await page.evaluate(([x, z]) => { const v = window.input.toScreen(new window.game.camera.position.constructor(x, 0, z)); return { x: Math.round(v.x), y: Math.round(v.y) }; }, [st.bx, st.bz]);
+    await page.mouse.click(bs.x, bs.y);
+    j.expect((await selected(page)).join() === String(st.bar), 'clicking the barracks selects it');
+    m = onMini(fp.x - 30, fp.z + 30);
+    await page.mouse.click(m.x, m.y, { button: 'right' });
+    const rally = await page.evaluate((id) => window.game.entityById(id).rally, st.bar);
+    j.expect(!!rally && Math.abs(rally.x - (fp.x - 30)) < 3 && Math.abs(rally.z - (fp.z + 30)) < 3, `minimap right-click with a barracks selected sets its rally point (${rally ? `${rally.x.toFixed(0)},${rally.z.toFixed(0)}` : 'none'})`);
+    await j.step('minimap orders and rally', { queue: q, attack: am.type, rally });
+
+    // Shift-placing farms: one overlapping the last is refused, one beside it is queued
+    const w = await page.evaluate(() => { const g = window.game, p = g.players[g.localTeam]; const hall = p.buildings.find((b) => b.key === 'hall'); const u = g.spawnUnit('worker', g.localTeam, p.faction, hall.cx + 10, hall.cz + 10); return u.id; });
+    await frames(page, 3);
+    const wd = await drawn(page, w);
+    await page.mouse.click(wd.pts.middle.x, wd.pts.middle.y);
+    const spot = await page.evaluate(([id]) => {
+      const g = window.game, t = g.localTeam, u = g.entityById(id);
+      const ok = (tx, tz) => g.canPlace(t, 'farm', tx, tz) && g.fog.isExplored(tx * 2 + 1, tz * 2 + 1);
+      for (let r = 2; r < 12; r++) for (let dz = -r; dz <= r; dz++) { const tx = Math.floor(u.pos.x / 2) + r, tz = Math.floor(u.pos.z / 2) + dz; if (ok(tx, tz) && ok(tx + 1, tz) && ok(tx + 2, tz)) return { tx, tz }; }
+      return null;
+    }, [w]);
+    j.expect(!!spot, 'found room for two farms side by side');
+    if (spot) {
+      await page.click('.card .cmd[data-cmd="Build Basic Structure"]');
+      await page.click('.card .cmd[data-cmd="Build Farm"]');
+      const at = (tx) => page.evaluate(([x, z]) => { const v = window.input.toScreen(new window.game.camera.position.constructor(x, 0, z)); return { x: Math.round(v.x), y: Math.round(v.y) }; }, [(tx + 1) * 2, (spot.tz + 1) * 2]);
+      await page.keyboard.down('Shift');
+      for (const tx of [spot.tx, spot.tx + 1, spot.tx + 2]) {
+        const c = await at(tx);
+        await page.mouse.move(c.x, c.y);
+        await frames(page, 2);
+        await page.mouse.click(c.x, c.y);
+      }
+      await page.keyboard.up('Shift');
+      await page.keyboard.press('Escape');
+      const builds = await page.evaluate((id) => { const u = window.game.entityById(id); return [u.order, ...u.orderQueue].filter((o) => o.type === 'build').map((o) => `${o.key}@${o.tx},${o.tz}`); }, w);
+      j.expect(builds.join() === `farm@${spot.tx},${spot.tz},farm@${spot.tx + 2},${spot.tz}`, `Shift-placed farms: the overlapping one refused, the one beside queued (${builds.join(' ')})`);
+      await j.step('Shift-placed farms', { builds });
+    }
+  },
+  async 'wall-line'(j) {
+    await j.page.goto(`${j.url}/`, { waitUntil: 'commit' });
+    for (const w of WALLS) await wallLine(j, w);
+    await titleReady(j.page);
+  },
+  async 'replay-export'(j) {
+    await JOURNEYS.replays(j);
+    await j.page.keyboard.press('F10');
+    await j.page.click('[data-a=quit]');
+    await j.page.click('.modal.confirm .yes').catch(() => {});
+    await titleReady(j.page);
+    await j.page.click('.fe-more [data-m=replays]');
+    await j.page.waitForSelector('.ar-row', { timeout: 15_000 });
+    const [dl] = await Promise.all([j.page.waitForEvent('download', { timeout: 15_000 }), j.page.click('.ar-row [data-a=export]')]);
+    const name = dl.suggestedFilename();
+    await j.step('replay exported', { file: name });
+    j.expect(name.endsWith('.crownreplay'), 'the export is a .crownreplay file');
+  },
   async watch(j) {
     await JOURNEYS.title(j);
     await j.page.click('.fe-more [data-m=watch]');
@@ -167,6 +976,174 @@ const JOURNEYS = {
     const s = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length }));
     await j.step('spectating two computers', s);
     j.expect(s.url.includes('spectate=1'), 'URL marks a watched battle');
+    // a watcher has nothing to box-select: a left drag pans the field instead
+    const c0 = await cam(j.page);
+    await j.page.mouse.move(900, 400);
+    await j.page.mouse.down();
+    await j.page.mouse.move(600, 300, { steps: 8 });
+    await j.page.mouse.up();
+    await frames(j.page, 4);
+    const c1 = await cam(j.page);
+    await j.step('click-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
+    j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a left drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
+  },
+  async grid(j) {
+    // The Wellwrought's grid (docs/factions/wellwrought.md): lay a conduit chain, build at the edge of
+    // its reach, cut the chain, watch the building go dark, raise the conduit again, watch it come back.
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=well&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    const TILE = 2;
+    const ff = (s) => page.evaluate((s) => { const g = window.game; for (let i = 0, n = Math.round(s / g.constructor.STEP); i < n; i++) g.step(); }, s);
+    // scaffolding: the camera jumps where a player would scroll (the minimap is dark in software GL)
+    const look = async (x, z) => (await page.evaluate(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]), page.waitForTimeout(350));
+    const screen = (x, z, h = 0) => page.evaluate(([x, z, h]) => { const g = window.game; return g.hud.input.toScreen(g.camera.position.clone().set(x, g.map.heightAt(x, z) + h, z)); }, [x, z, h]);
+    const notices = () => page.$$eval('.msg', (m) => m.map((x) => x.textContent));
+    const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
+    const tender = async () => {
+      const id = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.model.root.visible); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
+      await page.waitForTimeout(350);
+      // where a click picks the unit: its body, not its feet
+      const p = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.model.height * 0.45)); }, id);
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(200);
+      j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Tender selects it');
+    };
+    // pick the tile, then click it: a building's ghost centres on the cursor
+    const place = async (name, tx, tz, size) => {
+      await tender();
+      await look((tx + size / 2) * TILE, (tz + size / 2) * TILE + 4);
+      await cmd('Build Basic Structure');
+      await cmd(`Build ${name}`);
+      const p = await screen((tx + size / 2) * TILE, (tz + size / 2) * TILE);
+      await page.mouse.move(p.x - 4, p.y);
+      await page.mouse.move(p.x, p.y);
+      await page.waitForTimeout(150);
+      const at = await page.evaluate(() => { const i = window.game.hud.input; return { tx: i.placeTx, tz: i.placeTz, ok: i.placeOk }; });
+      return { at, click: () => page.mouse.click(p.x, p.y).then(() => page.waitForTimeout(200)) };
+    };
+    const until = async (what, test, s = 40) => {
+      for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
+      j.expect(await page.evaluate(test), what);
+    };
+    // the spots: read-only queries of the map (canPlace is what the ghost itself asks)
+    const spot = (kind, near, lo, hi, avoid) => page.evaluate(([kind, near, lo, hi, avoid]) => {
+      const g = window.game;
+      const size = kind === 'barracks' ? 3 : 1;
+      const gap = (a, x, z) => Math.max(x - (a.tx + a.size), a.tx - (x + size), 0) ** 2 + Math.max(z - (a.tz + a.size), a.tz - (z + size), 0) ** 2;
+      const n = g.byId.get(near);
+      const others = avoid.map((id) => g.byId.get(id));
+      let best = null;
+      for (let z = n.tz - 12; z <= n.tz + 12; z++)
+        for (let x = n.tx - 12; x <= n.tx + 12; x++) {
+          const d = gap(n, x, z);
+          if (d <= lo * lo || d > hi * hi || others.some((o) => gap(o, x, z) <= hi * hi)) continue;
+          if (!g.canPlace(0, kind, x, z) || !g.fog.isExplored(x * 2 + 1, z * 2 + 1)) continue;
+          const score = d * 100 - Math.hypot(x - 128, z - 128);
+          if (!best || score > best.score) best = { tx: x, tz: z, score };
+        }
+      return best;
+    }, [kind, near, lo, hi, avoid]);
+    const hallId = await page.evaluate(() => window.game.players[0].buildings.find((b) => b.key === 'hall').id);
+    const built = (tx, tz, key) => `() => window.game.players[0].buildings.some((b) => b.key === '${key}' && b.tx === ${tx} && b.tz === ${tz} && b.built && !b.dead)`;
+    const idAt = (tx, tz, key) => page.evaluate(([tx, tz, key]) => window.game.players[0].buildings.find((b) => b.key === key && b.tx === tx && b.tz === tz && !b.dead)?.id, [tx, tz, key]);
+
+    // 1. a conduit 7-8 tiles out from the hall: the ghost shows where it links and what it would power
+    const s1 = await spot('conduit', hallId, 6, 8, []);
+    j.expect(!!s1, 'there is open ground for a conduit within 8 tiles of the hall');
+    let c = await place('Conduit', s1.tx, s1.tz, 1);
+    await j.step('placing a conduit: the grid field and the new conduit\'s reach on the ground', c.at);
+    j.expect(c.at.ok, 'a conduit within reach of the hall may be laid');
+    await c.click();
+    await ff(1);
+    await until('the first conduit stands', new Function(`return (${built(s1.tx, s1.tz, 'conduit')})()`));
+    const c1 = await idAt(s1.tx, s1.tz, 'conduit');
+
+    // 2. a second conduit linked only through the first
+    const s2 = await spot('conduit', c1, 6, 8, [hallId]);
+    j.expect(!!s2, 'there is open ground for a conduit linked only through the first');
+    c = await place('Conduit', s2.tx, s2.tz, 1);
+    j.expect(c.at.ok, 'a conduit 8 tiles from the first may be laid');
+    await c.click();
+    await ff(1);
+    await until('the second conduit stands', new Function(`return (${built(s2.tx, s2.tz, 'conduit')})()`));
+    const c2 = await idAt(s2.tx, s2.tz, 'conduit');
+    await page.evaluate(() => window.game.players[0].gold = Math.max(window.game.players[0].gold, 2000));
+
+    // 3. a Wrighting Floor at the edge of the second conduit's reach (scaffolding: gold topped up above)
+    const s3 = await spot('barracks', c2, 4, 6, [hallId, c1]);
+    j.expect(!!s3, 'there is open ground for a Wrighting Floor only the second conduit reaches');
+    c = await place('Wrighting Floor', s3.tx, s3.tz, 3);
+    await j.step('placing a Wrighting Floor at the edge of the reach', c.at);
+    j.expect(c.at.ok, 'a building at the edge of the reach may be placed');
+    await c.click();
+    await ff(1);
+    await until('the Wrighting Floor stands', new Function(`return (${built(s3.tx, s3.tz, 'barracks')})()`), 90);
+    const br = await idAt(s3.tx, s3.tz, 'barracks');
+    const brAt = await page.evaluate((id) => { const b = window.game.byId.get(id); return [b.cx, b.cz]; }, br);
+    // a building past the reach is refused, and the notice says why
+    const past = await page.evaluate(([c2, br]) => { const g = window.game, n = g.byId.get(c2), b = g.byId.get(br); return [b.tx + Math.sign(b.tx - n.tx) * 2, b.tz + Math.sign(b.tz - n.tz) * 2]; }, [c2, br]);
+    c = await place('Wrighting Floor', past[0], past[1], 3);
+    await c.click();
+    const refused = (await notices()).filter((t) => t.startsWith('Off the grid') || t.includes('unexplored') || t === 'Cannot build there');
+    await j.step('a Wrighting Floor past the reach is refused', { at: c.at, notices: refused });
+    j.expect(!c.at.ok, 'a building past the reach is refused');
+    await page.keyboard.press('Escape');
+
+    // 4. it trains while powered
+    await look(brAt[0], brAt[1] + 4);
+    let p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(200);
+    const train = await (await page.waitForSelector('button.cmd[data-cmd^="Train"]:not(.disabled)', { timeout: 10_000 })).getAttribute('data-cmd');
+    await cmd(train);
+    const prog = () => page.evaluate((id) => window.game.byId.get(id).queue[0]?.progress ?? -1, br);
+    const p0 = await prog();
+    await ff(2);
+    const p1 = await prog();
+    j.expect(p1 > p0, `the Wrighting Floor trains while on the grid (${p0.toFixed(3)} → ${p1.toFixed(3)})`);
+    await j.step('the Wrighting Floor training on the grid', { train, progress: [p0, p1] });
+
+    // 5. the first conduit falls: power is cut downstream, through the second conduit to the building
+    // (scaffolding: a raid's blow stands in for the foe; the cut itself is what's under test)
+    await page.evaluate((id) => window.game.byId.get(id).damage(1e6, null), c1);
+    await ff(0.5);
+    await page.waitForTimeout(600);
+    const cutNotes = await notices();
+    p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(300);
+    const line = await page.$$eval('.off-grid', (e) => e.map((x) => x.textContent));
+    const q0 = await prog();
+    await ff(3);
+    const q1 = await prog();
+    await j.step('the first conduit cut: the Wrighting Floor dark, marked and paused', { notices: cutNotes, hud: line, progress: [q0, q1] });
+    j.expect(cutNotes.some((t) => t.endsWith('is off the grid') || t.endsWith('are off the grid')), 'a notice says the cut took the building off the grid');
+    j.expect(line.length === 1 && line[0].startsWith('Off the grid'), 'the selected building says "Off the grid" in the HUD');
+    j.expect(q1 === q0, 'training pauses off the grid');
+    j.expect(await page.evaluate((id) => !!window.game.byId.get(id), c2), 'the second conduit still stands, unlinked');
+
+    // 6. a Tender raises the first conduit again: the grid is whole and training resumes
+    c = await place('Conduit', s1.tx, s1.tz, 1);
+    j.expect(c.at.ok, 'the fallen conduit\'s tile can be built on again');
+    await c.click();
+    await ff(1);
+    await until('the conduit is raised again', new Function(`return (${built(s1.tx, s1.tz, 'conduit')})()`));
+    await ff(0.5);
+    await page.waitForTimeout(600);
+    const backNotes = await notices();
+    await look(brAt[0], brAt[1] + 4);
+    p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(300);
+    const r0 = await prog();
+    await ff(2);
+    const r1 = await prog();
+    const after = await page.$$eval('.off-grid', (e) => e.map((x) => x.textContent));
+    await j.step('the conduit raised again: the Wrighting Floor lit and training', { notices: backNotes, hud: after, progress: [r0, r1] });
+    j.expect(backNotes.includes('The grid is whole again'), 'a notice says the grid is whole again');
+    j.expect(after.length === 0, 'the HUD no longer says "Off the grid"');
+    j.expect(r1 > r0 || r0 === -1, 'training resumes on the grid');
   },
   async replays(j) {
     await JOURNEYS['start-battle'](j);
@@ -196,9 +1173,13 @@ async function drive(d, name, flags) {
   const { dir, url } = runDir(d);
   const journey = JOURNEYS[name];
   if (!journey) die(`unknown journey "${name}"; one of: ${Object.keys(JOURNEYS).join(', ')}`);
-  const out = join(dir, 'artifacts', name);
+  // the mobile journeys run on a device (--device, default the iPhone upright); each device keeps its own proof
+  const device = name.startsWith('mobile-') ? (flags.includes('--device') ? flags[flags.indexOf('--device') + 1] : 'iphone') : null;
+  if (device && !DEVICES[device]) die(`unknown device "${device}"; one of: ${Object.keys(DEVICES).join(', ')}`);
+  const out = join(dir, 'artifacts', device ? `${name}@${device}` : name);
   mkdirSync(out, { recursive: true });
-  const { browser, page, errors, loads } = await browserPage(flags.includes('--gpu'));
+  const gpu = flags.includes('--gpu');
+  const { browser, page, errors, loads } = await browserPage(gpu, device);
   const log = { journey: name, url, started: new Date().toISOString(), steps: [], failures: [] };
   let n = 0;
   const shot = async (label) => {
@@ -209,6 +1190,8 @@ async function drive(d, name, flags) {
   const j = {
     page,
     url,
+    device,
+    gpu,
     shot,
     async step(label, state = {}) {
       log.steps.push({ label, state, pageLoads: loads(), at: page.url(), screenshot: await shot(label) });

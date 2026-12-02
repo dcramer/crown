@@ -348,7 +348,7 @@ export interface BuildingDef {
   yields?: { gold?: number; oil?: number };
   /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
   seat?: boolean;
-  /** Gold per second it levies while standing. */
+  /** Gold per second it levies while standing: once per side, from its best seat (Game.economy). */
   tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;
@@ -473,7 +473,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   puddle: { key: 'puddle', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 0, requires: [], placement: 'land', buildable: false },
-  conduit: { key: 'conduit', size: 1, hp: 170, armor: 10, cost: C(150), time: 10 * T, sight: 3, requires: [], placement: 'land', buildable: true },
+  conduit: { key: 'conduit', size: 1, hp: 170, armor: 10, cost: C(150), time: 10 * T, sight: 9, requires: [], placement: 'land', buildable: true },
   wardstone: { key: 'wardstone', size: 2, hp: 300, armor: 20, cost: C(600, 0, 50), time: 30 * T, sight: 5, requires: ['barracks'], placement: 'land', buildable: true },
   // (hp 4286 is 3000 after the pacing pass; the site stays at a quarter of it until it rises)
   colossus: { key: 'colossus', size: 3, hp: 4286, armor: 20, cost: C(3000, 0, 600), time: 180, sight: 6, requires: ['castle', 'chapel'], placement: 'land', buildable: true },
@@ -600,7 +600,9 @@ export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingK
     hall: { food: 6, trains: ['worker', 'drawer'] },
     keep: { food: 6, trains: ['worker', 'drawer'] },
     castle: { food: 6, trains: ['worker', 'drawer', 'councillor'] },
-    leywell: { food: 8 },
+    // a Cistern sees its whole field (GRID.cover), or the field's far half can't be built on (a conduit,
+    // sight 9, sees as far as it links)
+    leywell: { food: 8, sight: 7 },
     workshop: { trains: ['golem', 'scout', 'sapper'] },
     // the Spillgate: a beam that spends a drop of aether a shot
     tower: { hp: 320, armor: 15, cost: C(450, 0, 50), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(16, 6, 8, 1.6, 'bolt', true, undefined, 'ley') },
@@ -666,7 +668,8 @@ export function walksWoods(f: Faction, k: UnitKey) {
 
 /** Structures a worker of this faction can raise (basic, then advanced). */
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
-  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wardstone', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'colossus'] },
+  // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
+  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wardstone'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'colossus', 'wall'] },
   horn: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
@@ -675,9 +678,23 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   coin: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
 };
 
+/**
+ * The Wellwrought's Refine (docs/factions/wellwrought.md): a Cistern set to refine turns gold into aether at a
+ * deliberately poor rate, so gold is never dead and aether stays the scarce thing. Per Cistern, per second.
+ */
+export const REFINE = { gold: 4, aether: 1 };
+
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
 export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
+
+/**
+ * Veins run dry (Veins.ts, DESIGN-v2 "Veins run dry"). A hall's own vein holds `home` gold: a full works (23 a
+ * game second) empties it in about 22 game minutes, 15 real ones at Normal (tempo.ts). Every other vein holds its
+ * map richness times `scale`, so a natural (35-45k) holds 27-35k and a rich, guarded one (55-70k) 42-54k: the
+ * prizes are out there. `warn` is the gold left when the owner hears the works is running thin (two minutes).
+ */
+export const VEIN = { home: 30000, scale: 0.77, warn: 2800 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
@@ -876,11 +893,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 export const UNIT_DESC: Record<UnitKey, string> = {
   worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield. Answers every order. Every one.',
   melee: 'Sturdy front-line infantry. Comes in dozens; leaves in dozens.',
-  ranged: 'Strikes from afar, and can hit fliers.',
+  ranged: 'Strikes from afar, and can hit fliers. Will walk backwards all day if asked.',
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
   siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
-  caster: 'Spends aether on battle-spells. Fragile.',
-  air: 'Flies over everything. Breathes fire.',
+  caster: 'Spends aether on battle-spells. Fragile. Always just short of the aether for the good one.',
+  air: 'Flies over everything. Breathes fire. Ignores walls, which the masons take personally.',
   tanker: 'Builds oil platforms and hauls oil.',
   destroyer: 'Fast warship. Can hit flying units.',
   transport: 'Carries up to six land units across water.',

@@ -17,6 +17,7 @@
  *    the pools the storm leaves and carries the aether home. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
+ *    And veins running dry (src/determinismVeins.ts), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
  *    and everything it reaches draw from the seeded stream too.
@@ -43,6 +44,7 @@ import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 import { fireStage, shiftStage, thinStage, ventStage, wargStage, wispStage } from './determinismMaps';
 import { largeCases } from './determinismLarge';
+import { veinStage } from './determinismVeins';
 
 interface Run {
   hashes: number[];
@@ -411,6 +413,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const gridLen = Math.min(frames, 3 * 3600);
   const grid0 = await play(host, wellOpts, gridLen, grid.drive, false, say('grid: as side 0'), grid.setup);
   const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, gridLen, grid.drive, false, say('grid: as side 1'), grid.setup);
+  // 1d: veins running dry under a works (and a grove), a crew walking on, a works razed mid-draw
+  const veinOpts: GameOptions = { ...online, faction: 'crown', enemyFaction: 'wild' };
+  const vein0 = await play(host, veinOpts, fight, veinStage.drive, false, say('veins: as side 0'), veinStage.setup);
+  const vein1 = await play(host, { ...veinOpts, localTeam: 1 }, fight, veinStage.drive, false, say('veins: as side 1'), veinStage.setup);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -430,7 +436,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,
@@ -448,17 +454,19 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
 
 /**
  * The staged grid fight (check 1d): a conduit out from the Wellhouse powers a barracks the hall can't
- * reach; it trains while Lionguard knights cut the conduit (production pauses), then a Tender raises
- * the conduit again (it resumes). Ashlar calls the storm early, and a hurt Pier Guard is mended.
+ * reach, and a second conduit beyond it another; both train while Lionguard knights cut the first
+ * conduit (both pause: the cut floods downstream), then a Tender raises it again (both resume). Ashlar calls the storm early, and a hurt Pier Guard is mended.
  */
 function gridStage() {
   let conduit: Building | null = null;
   let spot: [number, number] = [0, 0];
   let barracks: Building | null = null;
+  /** A barracks further out, powered only through a second conduit that links through the first. */
+  let downstream: Building | null = null;
   let knights: Unit[] = [];
   const free = (g: Game, key: 'conduit' | 'barracks', tx: number, tz: number) => g.canPlace(0, key, tx, tz);
   const setup = (g: Game) => {
-    conduit = barracks = null;
+    conduit = barracks = downstream = null;
     knights = [];
     const p = g.players[0];
     p.gold = p.oil = 20000;
@@ -489,22 +497,46 @@ function gridStage() {
       }
     }
     if (!conduit || !barracks) return;
+    // the cut must flood past a node: a second conduit live only through the first, and a barracks only it reaches
+    const c1 = conduit as Building;
+    for (let r = 6; r <= 8 && !downstream; r++) {
+      const tx = c1.tx + dx * r,
+        tz = c1.tz + dz * r;
+      if (!free(g, 'conduit', tx, tz) || !chained(g, 0, tx, tz) || gap2(hall, tx, tz, 1) <= 64) continue;
+      const c2 = g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      for (let j = -7; j <= 7 && !downstream; j++)
+        for (let i = -7; i <= 7 && !downstream; i++) {
+          const bx = tx + i,
+            bz = tz + j;
+          if (gap2(hall, bx, bz, 3) > 49 && gap2(c1, bx, bz, 3) > 36 && g.canPlace(0, 'barracks', bx, bz)) downstream = g.spawnBuilding('barracks', 0, 'well', bx, bz, true);
+        }
+      if (!downstream) c2.damage(c2.hp + 1, null);
+    }
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
     // a Drawer on its round: free stones first, then the pools the called storm leaves
     g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
+    // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
+    for (let r = 6; r < 14; r++)
+      if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {
+        g.spawnBuilding('leywell', 0, 'well', hall.tx - r, hall.tz, true);
+        break;
+      }
   };
   const drive = (g: Game) => {
     if (!conduit || !barracks) return;
     const p = g.players[0];
     const f = g.frameNo;
-    if (f === 10) for (let i = 0; i < 4; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    if (f === 10) for (const b of [barracks, downstream]) for (let i = 0; i < 4 && b; i++) g.apply(0, { k: 'queue', b: b.id, kind: 'unit', key: 'melee' });
     const ashlar = p.units.find((u) => u.key === 'councillor');
     if (f === 20 && ashlar) g.apply(0, orderCmd([ashlar], { type: 'cast', spell: 'callstorm', x: ashlar.pos.x, z: ashlar.pos.z }));
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // a Cistern refines gold into aether for a while, then stops
+    const cistern = p.buildings.find((b) => b.key === 'leywell' && b.built && !b.dead);
+    if (cistern && (f === 60 || f === 1800)) g.apply(0, { k: 'refine', b: cistern.id, on: f === 60 ? 1 : 0 });
     // the knights ride in and cut the conduit while the barracks is training
     if (f === 600) g.apply(1, orderCmd(knights.filter((k) => !k.dead), { type: 'attack', target: conduit }));
     // and once they have moved on, a Tender raises it again

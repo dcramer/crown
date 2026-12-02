@@ -110,9 +110,11 @@ function scorchTexture() {
       const u = Math.hypot(dx, dy) / r;
       if (u < 0.45) p.set(x, y, h(x * 31 + y) < 0.15 ? 0x3a2f24 : 0x2e261e);
       else if (u < 0.75) p.set(x, y, h(x + y * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      // the rim ragged in 2x2 clumps, not a one-pixel checker: at 3x a checkerboard read as screen-door noise, a
+      // random pixel error under every fight
       else if (u < 1) {
-        if ((x + y) & 1) p.set(x, y, 0x4c3e2e);
-      } else if (u < 1.35 && (x + y) % 3 === 0 && h(x * 7 + y * 3) < 0.5) p.set(x, y, 0x4c3e2e);
+        if (h((x >> 1) * 7 + (y >> 1) * 13) < 0.7) p.set(x, y, 0x4c3e2e);
+      } else if (u < 1.3 && h((x >> 1) * 11 + (y >> 1) * 5) < 0.22) p.set(x, y, 0x4c3e2e);
     }
   // blast rays thrown out past the rim
   for (let i = 0; i < 7; i++) {
@@ -460,8 +462,9 @@ export class Effects {
       // the feet scuffle: a low kick of dust under the blow
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
+      // (a step darker: through the grade it read coral)
       for (let i = 0; i < 6; i++)
-        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.38, 0.48), g: 0.12, b: 0.08, a: 1, gravity: 16 });
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.3, 0.38), g: 0.08, b: 0.06, a: 1, gravity: 16 });
       // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
       if (Math.random() < 0.5) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
     }

@@ -6,6 +6,43 @@ Owner: the asymmetry session. Status: playable; every part of this design is bui
 
 **Play style:** swarm and brawl. Cheap bodies thrown forward in quantity, healing on the kill, and hitting hardest after dark.
 
+## The redesign: the Brotherhood of the Gnash, a Command & Conquer homage (approved 2026-12-01)
+
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Tuskborn become **the Brotherhood of the Gnash**. The clans found the gold in their veins gone bitter: a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it. Until this is built, everything after this section describes the game as it plays today.
+
+**Core rules**
+1. **Bitterium.** No mine works. A Drudge seeds a **Bitter Blossom** on a gold vein, and the vein's gold pours out as crystal on the tiles around it, out to about 4 tiles. A field holds the vein's gold ×1.25. Once the vein is dry, the blossom still regrows a slow trickle for good. The field creeps outward and grows over roads. Any infantry standing in it takes 3 hp/s; their own take 1, and none after **Bitter Blood**.
+2. **Hogvesters and the Refinery.** A boar-drawn iron sledge fills at a field and hauls the load to a Refinery; each Refinery comes with one free.
+3. **The Construction Yurt and its sidebar** (the user's decision, 2026-12-01: the Gnash alone build this way). Buildings are queued at the Yurt and build there; a finished one is placed within 6 tiles of another Gnash building. Drudges don't raise buildings: they repair, seed blossoms and capture. The Yurt packs into the **Mobile Construction Yak** and deploys anywhere legal.
+4. **Power.** Power Drums give supply and power. Tusla Coils, the Obelisk of Night and the Raven Tower draw it. When demand beats supply, the defences fall silent and production runs at half speed. A power bar sits on the HUD.
+5. **Engineers and the Prophet.** A Drudge sent into a foe building below half health captures it, and is spent. The Prophet Ruk comes back at the Temple 90 s after she falls ("She has died eleven times. She disputes all of them.").
+
+**Keeps:** the Mammoth Tusker (the Great Tusker), the Tusla Coil (the Storm Totem), Kesk's Loan, the Rout, blood given back.
+**Drops:** Nightsight and night cover (the night goes to the Night Elms); Gold Pits; Drudges as builders.
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Tuskborn | **The Brotherhood of the Gnash** | the brotherhood |
+| Resource | (gold) | **Bitterium** | the green crystal |
+| Harvester | — | **Hogvester** | the harvester |
+| Seat and tiers | Drum Hall → Tusk Hold → Citadel | **Construction Yurt → Raven Tower → Temple of Gnash** | construction yard, radar, temple |
+| Mobile seat | — | **Mobile Construction Yak** | the MCV |
+| Supply | Goat Pen | **Power Drum** | the power plant |
+| Barracks | War Camp | **Hand of Gnash** | the hand |
+| Refinery | — | **Bitterium Refinery** | |
+| Melee | Marauder | **Conscript** | cheap masses |
+| Cavalry | Tusk Rider → Bloodsworn Rider | **Tusk Rider → Stealth Boar** (hidden until it strikes) | the cloaked tank |
+| Defences | Storm Totem · Spear Tower | **Tusla Coil · Obelisk of Night** | the coil · the obelisk |
+| Champion | The Old Tusk | **The Prophet Ruk** | the prophet who never stays dead |
+| Ultimate | Great Tusker | **Mammoth Tusker** | the mammoth tank |
+
+**Economy:** Bitterium instead of mine works; ley wells as before; supply and power from Power Drums.
+**Counters:** hunt Hogvesters; burn blossoms; raid fields with cavalry, not foot; snipe Power Drums to darken defences; fire panics the Mammoth.
+**AI plan:** blossoms on the two nearest veins in the first minute and two Hogvesters a Refinery; keep power ahead of demand; send the Yak to a far vein when home runs low; capture wounded foe buildings; the Mammoth by about 20:00.
+**Art:** sickly-green jagged crystal (magic is allowed saturation); the Hogvester; the Yurt, its Yak and a deploy unfold; the Refinery; the Obelisk of Night (black stone, a violet bolt); the Raven Tower; the Temple of Gnash; the Stealth Boar shimmer.
+
 ## Inspiration
 
 ### Lore

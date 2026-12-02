@@ -6,7 +6,8 @@ Every battle a player leaves after its first minute, or finishes, is kept in the
 
 - `replays-keep`: a battle left after one minute appears in the list.
 - `replays-watch`: Watch opens the viewer, and the URL holds `replay=<id>`.
-- `replays-export`, `replays-import`, `replays-delete`: file and list management (not covered by a journey yet).
+- `replays-export`: Export downloads a `.crownreplay` file.
+- `replays-import`, `replays-delete`: file and list management (not covered by a journey yet).
 
 ## How to get to it (user POV)
 
@@ -24,9 +25,10 @@ Preconditions:
   - `replay list` with at least one row;
   - `replay playing` with a `url` containing `replay=`;
   - one page load.
+- **Export.** Run `node $V drive "$RUN" replay-export`. `replay exported` records a file name ending `.crownreplay`.
 
 ## Gotchas
 
 - A battle shorter than a minute isn't kept. The journey fast-forwards 65 s with `game.step()` (the real fixed step) as logged scaffolding. `game.simulate()` doesn't advance the frame counter the recorder reads, so a battle fast-forwarded with it is never kept.
 - Replays live in the browser context's IndexedDB. A new context starts empty, so `/?replay=<id>` from another run won't resolve.
-- Export, Import and Delete aren't covered. Report them as unverified.
+- Import and Delete aren't covered. Report them as unverified.

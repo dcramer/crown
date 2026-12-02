@@ -5,6 +5,7 @@
  * they give is dropped.
  */
 import { Game, type Lockstep } from '../core/Game';
+import { TEMPO } from '../core/tempo';
 import type { Team } from '../core/defs';
 import { FACTIONS } from '../core/defs';
 import { TEAM_CSS } from '../pixel/palette';
@@ -32,7 +33,8 @@ class Driver implements Lockstep {
   update(dt: number) {
     const g = this.g;
     if (this.paused || this.busy || layersOpen() || g.frameNo >= this.end) return;
-    this.owed += dt * this.speed;
+    // 1× is Normal, the tempo online matches are played at
+    this.owed += dt * this.speed * TEMPO;
     const t0 = performance.now();
     while (this.owed >= Game.STEP && g.frameNo < this.end) {
       this.owed -= Game.STEP;
@@ -130,6 +132,27 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
     el.classList.remove('seeking');
     if (g.frameNo >= end) finish();
   };
+
+  // a finger scrubs the timeline itself: the hidden range's thumb is too small to find (style.css lets touches through it)
+  const tl = $('.rp-tl');
+  tl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    e.preventDefault();
+    const at = (ev: PointerEvent) => {
+      const r = tl.getBoundingClientRect();
+      seek.value = String(Math.round(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * end));
+      seek.dispatchEvent(new Event('input'));
+    };
+    at(e);
+    const life = new AbortController();
+    tl.addEventListener('pointermove', at, { signal: life.signal });
+    const done = () => {
+      life.abort();
+      seek.dispatchEvent(new Event('change'));
+    };
+    tl.addEventListener('pointerup', done, { signal: life.signal });
+    tl.addEventListener('pointercancel', done, { signal: life.signal });
+  });
 
   const tick = setInterval(() => {
     obs.update();

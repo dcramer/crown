@@ -1,0 +1,88 @@
+/**
+ * The AI's scenario sims (docs/AI.md, "Measuring it"): AI against AI, and the AI against scripted players
+ * (src/core/StyleBot.ts) it must handle without standing idle. One table, read by the Node harness
+ * (`tools/ai-report.mjs`), the CI gate (`--quick`) and the watch route (`/?watch=<scenario>`), so what a
+ * person watches is the very game the numbers came from.
+ *
+ * Game i of a scenario cycles the AI through all six peoples; bots play peoples that build plain farms.
+ */
+import { ALL_FACTIONS, type Faction } from './core/defs';
+import type { BotKind } from './core/StyleBot';
+import type { GameSpec, GameResult } from './simCore';
+import type { MapId } from './world/maps';
+
+export interface Thresholds {
+  /** Most idle workers, mean per sample. */
+  workers: number;
+  /** Largest share of soldier-samples idle over 20 s outside a hold. */
+  idleLong: number;
+  /** Latest first soldier (minutes). */
+  firstSoldier: number;
+  /** Most gold banked after minute 8 (the Wellwrought exempt: their gold has little to buy). */
+  goldLate: number;
+  /** Largest share of time at the supply cap. */
+  capped: number;
+}
+
+/** The targets from the brief, with a little room for a single game's noise. */
+export const TARGETS: Thresholds = { workers: 1.5, idleLong: 0.05, firstSoldier: 3.5, goldLate: 1200, capped: 0.1 };
+
+export interface Scenario {
+  name: string;
+  about: string;
+  /** Seats: an AI (null) or a bot, and the alliance of each. */
+  seats: (BotKind | null)[];
+  alliances?: number[];
+  map?: MapId;
+  /** What the AI must do beyond not idling, judged on the result (null: idling only). */
+  outcome: ((r: GameResult, ai: number[]) => string | null) | null;
+}
+
+const BOT_PEOPLES: Faction[] = ['crown', 'horn', 'coin'];
+const notBeaten = (r: GameResult, ai: number[]) => (ai.some((t) => r.sides[t].defeated !== null) ? 'an AI was beaten' : null);
+
+export const SCENARIOS: Scenario[] = [
+  { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
+  { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
+  { name: 'wall', about: 'a turtle that walls in its base, home vein included', seats: ['wall', null], outcome: notBeaten },
+  { name: 'rush', about: 'two barracks and every soldier at the AI from minute 2.5, again and again: the AI must hold', seats: ['rush', null], outcome: notBeaten },
+  { name: 'expand', about: 'a fast expander with a token army: the AI should punish it', seats: ['expand', null], outcome: notBeaten },
+  { name: '2v2', about: 'two against two, the AI with a human-like (scripted) ally', seats: [null, 'script', null, null], alliances: [0, 0, 1, 1], outcome: null },
+  { name: 'ffa', about: 'four AIs, each for itself, on the Crowned Ring', seats: [null, null, null, null], map: 'ring', outcome: null },
+];
+
+export const scenario = (name: string) => SCENARIOS.find((s) => s.name === name) ?? null;
+
+/** The seats the AI plays in a scenario. */
+export const aiSeats = (s: Scenario) => s.seats.flatMap((b, i) => (b ? [] : [i]));
+
+/** Game i of a scenario. */
+export function scenarioSpec(s: Scenario, i: number, seed0: number, maxMin: number, difficulty: GameSpec['difficulties'][number] = 'normal', extra: Partial<GameSpec> = {}): GameSpec {
+  let k = 0;
+  const sides = s.seats.map((b, seat) => (b ? BOT_PEOPLES[(i + seat) % BOT_PEOPLES.length] : ALL_FACTIONS[(i + 2 * k++) % ALL_FACTIONS.length]));
+  return {
+    index: i,
+    seed: (seed0 + i) >>> 0,
+    sides,
+    difficulties: s.seats.map(() => difficulty),
+    ...(s.alliances ? { alliances: s.alliances } : {}),
+    ...(s.seats.some(Boolean) ? { bots: s.seats } : {}),
+    ...(s.map ? { map: s.map } : {}),
+    maxMin,
+    idle: true,
+    ...extra,
+  };
+}
+
+/** What failed for one AI side of a finished game against the thresholds (empty: it passed). */
+export function judge(r: GameResult, seat: number, t: Thresholds = TARGETS): string[] {
+  const x = r.sides[seat].idle;
+  if (!x) return ['no idle report'];
+  const out: string[] = [];
+  if (x.workers > t.workers) out.push(`idle workers ${x.workers} > ${t.workers}`);
+  if (x.idleLong > t.idleLong) out.push(`soldiers idle over 20 s ${Math.round(x.idleLong * 100)}% > ${Math.round(t.idleLong * 100)}%`);
+  if (x.firstSoldier === null || x.firstSoldier > t.firstSoldier) out.push(`first soldier ${x.firstSoldier ?? 'never'} > ${t.firstSoldier} min`);
+  if (r.sides[seat].faction !== 'well' && r.minutes > 9 && x.goldLate > t.goldLate) out.push(`gold banked ${x.goldLate} > ${t.goldLate}`);
+  if (x.capped > t.capped) out.push(`supply-capped ${Math.round(x.capped * 100)}% > ${Math.round(t.capped * 100)}%`);
+  return out;
+}

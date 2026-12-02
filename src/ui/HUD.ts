@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
-import { DRAWER, GRID, drawerLoad, powered } from '../core/Well';
+import { DRAWER, drawerLoad, isRefining, powered } from '../core/Well';
+import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
+import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, ARMOUR_NAMES, unitCounterLine, counterLine } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -23,14 +25,15 @@ import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
-import { moveCmd, orderCmd } from '../core/Commands';
+import { orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
 import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
-import { hadHelp, lastWord, shrug } from './notices';
+import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
+import { touchOnly } from './touch';
 
 export interface Cmd {
   icon: string;
@@ -220,10 +223,48 @@ export class HUD {
       this.infoKey = '';
     };
     game.fx.textLayer = this.textLayer;
-    if (game.opts.spectate) this.root.classList.add('spectate');
+    if (game.opts.spectate) this.observerChrome(top, con);
+  }
+
+  /** The side whose console is shown, by crest and name (spectating): a tap moves on to the next side's home. */
+  private sideBtn: HTMLButtonElement | null = null;
+
+  /** Watching: a button that cycles the watched side, and one that folds the board away on a small screen. */
+  private observerChrome(top: HTMLElement, con: HTMLElement) {
+    this.root.classList.add('spectate');
+    // five sides or more: a phone's board needs a taller bar (portrait) or two halves (landscape)
+    this.root.classList.toggle('many', this.game.players.length > 4);
+    const side = (this.sideBtn = h('button', 'obs-side'));
+    side.title = 'Watch the next side';
+    side.onclick = () => this.nextSide();
+    top.insertBefore(side, top.querySelector('.menu-btn'));
+    const fold = h('button', 'obs-fold');
+    fold.setAttribute('aria-label', 'Fold the board away');
+    fold.onclick = () => this.root.classList.toggle('folded');
+    con.appendChild(fold);
+    this.sideKey = -1;
+  }
+  private sideKey = -1;
+
+  /** The camera to the next side still standing, at its seat (or wherever its people are). */
+  private nextSide() {
+    const g = this.game;
+    const sides = g.players.filter((p) => !p.defeated);
+    if (!sides.length) return;
+    const i = sides.findIndex((p) => p.team === this.watchedTeam);
+    const next = sides[(i + 1) % sides.length];
+    const at = next.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall')) ?? next.buildings.find((b) => !b.dead) ?? next.units.find((u) => !u.dead && !u.hidden);
+    this.input.observer?.stop();
+    this.input.setSelection([]);
+    if (at) g.rig.jumpTo(at.pos.x, at.pos.z);
+    this.watchedTeam = next.team;
+    this.watch();
+    g.sound.play('click');
   }
 
   private resize() {
+    // small screens and touchscreens get the compact observer console (style.css, mobile observer)
+    this.root.classList.toggle('compact', touchOnly() || innerWidth <= 900 || innerHeight <= 520);
     const dpr = Math.min(window.devicePixelRatio, 2);
     this.overlay.width = window.innerWidth * dpr;
     this.overlay.height = window.innerHeight * dpr;
@@ -290,6 +331,11 @@ export class HUD {
     }
     this.watchedTeam = team;
     this.applyTheme(this.me.faction);
+    if (this.sideBtn && this.sideKey !== team) {
+      this.sideKey = team;
+      this.sideBtn.innerHTML = `<img src="${crest(this.me.faction)}" alt=""/><span>${FACTIONS[this.me.faction].short}</span>`;
+      this.sideBtn.style.setProperty('--team', TEAM_CSS[team]);
+    }
   }
 
   private buildCmds(): (Cmd | null)[] {
@@ -369,6 +415,11 @@ export class HUD {
       if (!out[7] && b.faction === 'rime' && b.key === 'tower') {
         const fav = Math.floor(g.rime.favour[p.team]);
         out[7] = { icon: glyph('hand'), title: "Call the Mouth's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
+      }
+      // a Wellwrought Cistern refines gold into aether, at a poor rate
+      if (!out[7] && b.faction === 'well' && b.key === 'leywell' && b.built) {
+        const on = isRefining(b);
+        out[7] = { icon: glyph('harvest'), title: on ? 'Stop refining' : 'Refine', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Refining now.' : 'Gold is never dead to the Wellwrought; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
       }
       const last = bs.reduce((a, x) => (x.queue.length > a.queue.length ? x : a), b);
       if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');
@@ -506,7 +557,7 @@ export class HUD {
     if (c.cost) {
       const lack = this.me.lacking(c.cost);
       if (lack) {
-        this.message(`Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+        this.message(notEnough(this.me.faction, lack), 'warn');
         this.game.sound.play('error');
         return;
       }
@@ -887,8 +938,8 @@ export class HUD {
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
-      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff">Unpowered: raise a ${BUILDING_NAMES[b.faction].conduit} within ${GRID.cover} tiles</div>`;
-      if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
+      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
+      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: raise ${BUILDING_NAMES[this.me.faction].mineworks} here <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
@@ -899,6 +950,8 @@ export class HUD {
         const gold = (y.gold ?? 0) + (cy.gold ?? 0) * b.inside,
           ae = (y.oil ?? 0) + (cy.oil ?? 0) * b.inside;
         side += `<div class="carry">Crew <b>${b.inside} / ${b.def.crew}</b> · yields <b>${gold ? `${gold} gold` : `${ae.toFixed(1)} aether`}</b>/s</div>`;
+        // a works draws its vein down: what's left, and roughly how long that lasts at this crew
+        if (b.key === 'mineworks') side += `<div class="carry${b.gold <= VEIN.warn ? ' thin' : ''}">Gold left <b>${Math.ceil(b.gold)}</b>${gold ? ` · about ${Math.ceil(b.gold / gold / 60)} min` : ''} <i>${RES_ICON.gold}</i></div>`;
       }
       else if (own && b.queue.length) {
         const q = b.queue[0];
@@ -916,7 +969,7 @@ export class HUD {
       }
     }
     const w = e instanceof Building ? e.def.weapon : undefined;
-    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${UNIT_DESC[e.key]} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
+    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${UNIT_DESC[e.key]} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
     if (blurb) extra += `<div class="blurb">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
@@ -974,16 +1027,13 @@ export class HUD {
       if (e.button === 0 && (e.altKey || this.input.mode?.kind === 'ping')) {
         if (this.input.mode?.kind === 'ping') this.input.setMode(null);
         this.input.ping(w.x, w.z);
+      } else if (e.button === 0 && this.input.minimapTarget(w.x, w.z, e.shiftKey)) {
+        // (an order aimed from the card, given on the minimap)
       } else if (e.button === 0) {
+        this.input.observer?.stop();
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
-      } else if (e.button === 2) {
-        const units = this.input.ownUnits();
-        if (units.length) {
-          this.game.issue(moveCmd(units, w.x, w.z, 'move'));
-          this.game.sound.play('ack');
-        }
-      }
+      } else if (e.button === 2) this.input.minimapOrder(w.x, w.z, e.shiftKey);
     });
     const life = { signal: this.game.life.signal };
     window.addEventListener(
@@ -1232,6 +1282,7 @@ export class HUD {
     }
     this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
+    this.input.drawOverlay(ctx);
     const b = this.input.ownBuilding();
     if (b?.rally) {
       const a = this.input.toScreen(new THREE.Vector3(b.cx, b.baseY + 1, b.cz));
@@ -1326,8 +1377,8 @@ export class HUD {
         this.input.jumpToAlert();
         return;
       }
-      if (pressed(e, 'faster')) return this.setSpeed(Math.min(2, g.speed + 0.5));
-      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0.5, g.speed - 0.5));
+      if (pressed(e, 'faster')) return this.setSpeed(Math.min(SPEEDS.length - 1, speedIndex(g.speed) + 1));
+      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0, speedIndex(g.speed) - 1));
       const up = k.toUpperCase();
       this.cmds = applyGrid(this.buildCmds());
       const slot = slotPressed(e);
@@ -1339,10 +1390,11 @@ export class HUD {
     }, { signal: this.game.life.signal });
   }
 
-  private setSpeed(s: number) {
+  /** Set the menu speed `i` (`SPEEDS`). */
+  private setSpeed(i: number) {
     if (this.game.opts.online) return; // a networked match runs at one speed for everyone
-    this.game.speed = s;
-    this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
+    this.game.speed = SPEEDS[i].x * TEMPO;
+    this.message(`Game speed ${SPEEDS[i].name.toLowerCase()}`, 'info');
   }
 
   /** The war table, when the game has one: Esc folds it before it clears the selection. */
@@ -1407,7 +1459,7 @@ export class HUD {
     el.innerHTML = `<div class="panel game-menu"><h2>Game Menu</h2>
       <button data-a="resume" class="primary">Return to Game</button>
       <div class="menu-group">
-      ${online ? '' : '<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>'}
+      ${online ? '' : `<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">${SPEEDS[speedIndex(this.game.speed)].name}</span></button>`}
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
@@ -1428,9 +1480,10 @@ export class HUD {
             this.closeMenu();
             break;
           case 'speed': {
-            const sp = g.speed === 1 ? 1.5 : g.speed === 1.5 ? 2 : g.speed === 2 ? 0.5 : 1;
-            g.speed = sp;
-            el.querySelector('.sp')!.textContent = sp === 1 ? 'Normal' : sp < 1 ? 'Slow' : sp === 1.5 ? 'Fast' : 'Fastest';
+            // Normal, Fast, Fastest, then round to Slow
+            const sp = SPEEDS[(speedIndex(g.speed) + 1) % SPEEDS.length];
+            g.speed = sp.x * TEMPO;
+            el.querySelector('.sp')!.textContent = sp.name;
             break;
           }
           case 'music':
@@ -1453,10 +1506,10 @@ export class HUD {
             void chunks.about().then((m) => m.openAbout(), chunkFailed('About'));
             break;
           case 'restart':
-            confirmDialog('Restart the battle?', 'Restart', () => shell.again());
+            confirmDialog('Restart the battle? Everyone back to their places. Nobody will mention it.', 'Restart', () => shell.again());
             break;
           case 'surrender':
-            confirmDialog('Yield the field? Your side is beaten at once.', 'Surrender', () => {
+            confirmDialog('Yield the field? Your side is beaten at once, and the Vale is set up again for the next war.', 'Surrender', () => {
               g.issue({ k: 'surrender' });
               this.closeMenu();
             });
@@ -1474,7 +1527,7 @@ export class HUD {
   askQuit() {
     const g = this.game;
     const online = g.opts.online;
-    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
+    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu? Your soldiers will stand where you left them.', 'Quit', () => {
       if (!online) return shell.toTitle();
       // give the surrender a moment to reach the host before the link closes
       g.issue({ k: 'surrender' });
@@ -1488,7 +1541,7 @@ export class HUD {
       <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
       <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div>
-      <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and every hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides. Right-click a works or a well with workers to staff it: each one inside raises the yield.</p>
+      <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and your hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides (once, however many halls you raise). Right-click a works or a well with workers to staff it: each one inside raises the yield. A vein runs dry: your hall's own lasts a quarter of an hour of full working, the far ones hold more, and you hear when a works is running thin.</p>
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
@@ -1554,6 +1607,7 @@ export class HUD {
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
       [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}${this.game.storm === 'raging' ? ' Storm' : ''}`],
     ];
+    watchHoard(this.game, p.faction, p.gold, this.game.time, (t) => this.message(t, 'info'));
     if (this.thin) {
       const g = this.game;
       vals.push([this.thin, g.players.filter((q) => q.faction === 'rime').map((q) => `${Math.floor(g.rime.favour[q.team])}/100`).join(' · ')]);
@@ -1835,7 +1889,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     farm: 'Feeds four soldiers (+4 supply).',
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside.`,
+    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside, until its vein runs dry: then it falls in.`,
     leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
@@ -1843,7 +1897,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
-    hall: `Seat of power: levies ${tax} gold a second in tolls. Trains workers.`,
+    hall: `Seat of power: levies ${tax} gold a second in tolls (one levy a side, however many seats). Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
     lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
@@ -1853,7 +1907,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
-    wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
+    wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
@@ -1865,7 +1919,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
-      hall: `Seat of the wood: levies ${tax} gold a second. Trains ${unitName(f, 'worker')}s and the Green Warden.`,
+      hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
       farm: 'Feeds four.',
     };

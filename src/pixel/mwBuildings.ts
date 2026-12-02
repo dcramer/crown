@@ -12,7 +12,7 @@ import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
-import { limestone } from './hero/well';
+import { copingWall, sluiceWorksVein } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
@@ -132,7 +132,7 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
   // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
   if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
-    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(mineWorksVein(stage), team);
+    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
@@ -165,7 +165,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   if (hero) {
     if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
     const pix = teamed(hero.draw(), team);
-    return { pix: stage === 'frame' ? framed(pix, size, hero.top) : pix, top: hero.top };
+    return { pix: stage === 'frame' ? framed(pix, size, hero.top, f) : pix, top: hero.top };
   }
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: 0, pieces: [] });
   if (stage === 'site') return { pix: siteSprite(f, size, r.top), top: r.top };
@@ -183,7 +183,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     pix.blit(flag, 0, Math.max(0, r.top - 6));
     if (size >= 4 || hash2(size, k.length, 5) > 0.5) pix.blit(flipX(flag), S - flag.w, Math.max(0, r.top - 4));
   }
-  if (stage === 'frame') return { pix: framed(pix, size, r.top), top: r.top };
+  if (stage === 'frame') return { pix: framed(pix, size, r.top, f), top: r.top };
   return { pix, top: r.top };
 }
 
@@ -234,8 +234,7 @@ function bannerPix(f: Faction, team: number): Pix {
 }
 
 function wallPiece(f: Faction, links: number, team: number, stage: string): Pix {
-  // the Wellwrought's Coping Wall is the Lionguard's stone run recut in limestone
-  const out = teamed(f === 'well' ? limestone(wallSprite('crown', links)) : wallSprite(f, links), team);
+  const out = teamed(f === 'well' ? copingWall(links) : wallSprite(f, links), team);
   return stage === 'built' ? out : tint(out, 0.75);
 }
 

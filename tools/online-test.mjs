@@ -7,11 +7,16 @@
  * and this script compares every hash the two pages have in common at the end. At the start the host
  * pings the map, and only the host, its allies and observers may show it.
  *
- *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--observers 1] [--drop] [--shots dir]
- *                              [--engines chromium,firefox] [--url http://localhost:5206] [--net bc]
+ *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--mode 4v4] [--map tithe]
+ *                              [--observers 1] [--delay 60] [--drop] [--shots dir] [--engines chromium,firefox]
+ *                              [--url http://localhost:5206] [--net bc]
  *
  * `--ai` adds computer seats after the players (one per difficulty listed, `hard:coin` to set its people); `--teams` puts slot i on team n
- * (0: on its own). Every machine runs the computer seats in lockstep.
+ * (a custom split). Every machine runs the computer seats in lockstep. The room's mode (src/world/modes.ts) is `--mode`, else custom
+ * teams with `--teams`, 1 v 1 for two seats and free for all for more; `--map` picks one the mode plays. Every guest says it's ready.
+ *
+ * `--observers N` joins N watchers once the seats are set; `--delay S` sets the room's watch delay (seconds), and checks the watchers
+ * run that far behind the players.
  *
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
  * Firefox player share a match over real WebRTC.
@@ -35,6 +40,10 @@ const ais = flag('--ai', '').split(',').filter(Boolean);
 const teams = flag('--teams', '').split(',').filter(Boolean).map(Number);
 // people who join to watch after the seats are set (the host closes the open seats first)
 const observers = Number(flag('--observers', 0));
+const delay = Number(flag('--delay', 0));
+const seats = players + ais.length;
+const mode = flag('--mode', teams.length ? 'teams' : seats === 2 ? '1v1' : 'ffa');
+const mapId = flag('--map', '');
 const shots = flag('--shots', '');
 const net = flag('--net', '') === 'bc' ? '&net=bc' : '';
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
@@ -65,12 +74,19 @@ for (let i = 0; i < players; i++) {
   await p.goto(`${base}/?room=${room}${net}&bot=1`);
   // the first page must be hosting before the next arrives
   await p.waitForFunction(() => document.querySelector('.fe.room .fe-seat.me'), null, { timeout: 30000 });
-  // a fresh room opens one seat (the Vale's two): the host opens one for each player to come
-  if (!i) await p.evaluate((n) => { for (let k = 1; k < n; k++) window.net.setSlot(k, { kind: 'open' }); }, players);
+  // a fresh room is a 1 v 1: the host sets the mode and seats, and opens one for each player to come
+  if (!i) {
+    await p.evaluate(({ mode, n, map, delay }) => window.net.setSettings({ mode, n, delay, ...(map ? { map } : {}) }), { mode, n: seats, map: mapId, delay });
+    const set = await p.evaluate(() => window.net.settings);
+    if (set.mode !== mode || set.n !== seats || (mapId && set.map !== mapId)) throw new Error(`the room would not take ${mode} with ${seats} seats${mapId ? ` on ${mapId}` : ''}: ${JSON.stringify(set)}`);
+    await p.evaluate((n) => { for (let k = 1; k < n; k++) window.net.setSlot(k, { kind: 'open' }); }, players);
+  }
   pages.push(p);
 }
 const host = pages[0];
 await host.waitForFunction((n) => window.net?.slots.filter((s) => s.kind === 'human').length === n, players, { timeout: 30000 });
+// every guest says it's ready (the host starts only then)
+for (const p of pages.slice(1)) await p.evaluate(() => window.net.ready(true));
 // computer seats after the people, then teams
 await host.evaluate(
   ({ ais, teams, players }) => {
@@ -87,16 +103,17 @@ if (observers) {
   // a room the map fills: close the open seats, so whoever joins now watches
   await host.evaluate(() => window.net.slots.forEach((sl, i) => sl.kind === 'open' && window.net.setSlot(i, { kind: 'closed' })));
   for (let k = 0; k < observers; k++) {
-    const ctx = await (await browserFor(engines[(players + k) % engines.length])).newContext({ viewport: { width: 640, height: 400 } });
+    // (a watcher draws every side: a small window keeps sixteen of them from starving the players on one test machine)
+    const ctx = await (await browserFor(engines[(players + k) % engines.length])).newContext({ viewport: { width: 400, height: 250 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => log(`observer${k}`, 'pageerror', e.message));
     p.on('console', (m) => {
       if (m.type() === 'error' || m.text().startsWith('[net]')) log(`observer${k}`, m.text());
     });
-    await p.goto(`${base}/?room=${room}${net}`);
+    await p.goto(`${base}/?room=${room}${net}`, { waitUntil: 'commit', timeout: 120000 });
     pages.push(p);
   }
-  await host.waitForFunction((n) => window.net.observers.length === n, observers, { timeout: 30000 });
+  await host.waitForFunction((n) => window.net.observers.length === n, observers, { timeout: 180000 });
   log(`${observers} observer(s) watching`);
 }
 log(`room ${room}: ${players} players${ais.length ? ` and ${ais.length} AI` : ''} seated${teams.length ? `, teams ${teams.join(',')}` : ''}, starting`);
@@ -104,6 +121,30 @@ const t0 = Date.now();
 await host.locator('.fe.room .start').click();
 for (const p of pages) await p.waitForFunction(() => window.game?.lockstep, null, { timeout: 60000 });
 for (const p of pages) await p.evaluate(() => (window.game.rig.edgeScroll = false));
+// the host's load: what it sends (bytes and messages over every link), how long its update takes, and how much
+// waits unsent in its busiest data channel (a link that can't keep up shows here first)
+await host.evaluate(() => {
+  const n = window.net, t = n.t, send = t.send.bind(t), upd = n.update.bind(n);
+  const m = (window.__meter = { bytes: 0, msgs: 0, ms: 0, max: 0, updates: 0, send: 0, buffered: 0, t0: performance.now() });
+  const open = () => [...(t.links?.values() ?? [])].filter((l) => l.ch?.readyState === 'open');
+  t.send = (d, to) => {
+    const k = to ? 1 : open().length;
+    m.bytes += JSON.stringify(d).length * k;
+    m.msgs += k;
+    const a = performance.now();
+    send(d, to);
+    m.send += performance.now() - a;
+  };
+  n.update = (dt) => {
+    const a = performance.now();
+    upd(dt);
+    const e = performance.now() - a;
+    m.ms += e;
+    m.max = Math.max(m.max, e);
+    m.updates++;
+    for (const l of open()) m.buffered = Math.max(m.buffered, l.ch.bufferedAmount);
+  };
+});
 
 const state = (p) =>
   p.evaluate(() => ({
@@ -120,14 +161,33 @@ let dropped = false;
 let failed = '';
 
 // a ping from the host travels the lockstep stream: the host, its allies and the observers show it, its foes never do
+// every machine counts the pings it shows (a ping fades in a few seconds, so count rather than look)
+for (const p of pages)
+  await p.evaluate(() => {
+    const ps = input.pings, add = ps.add.bind(ps);
+    window.__pinged = 0;
+    ps.add = (t, x, z) => {
+      const n = ps.shown;
+      add(t, x, z);
+      if (ps.shown > n) window.__pinged++;
+    };
+  });
 const pinger = await host.evaluate(() => {
   input.ping(128, 128);
   return game.localTeam;
 });
-await new Promise((r) => setTimeout(r, 1500));
-const pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, shown: input.pings.shown, want: game.opts.spectate || game.allied(game.localTeam, t) ? 1 : 0 }), pinger)));
-if (pinged.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
-else log(`ping from side ${pinger}: shown on ${pinged.filter((x) => x.shown).length} of ${pinged.length} machines, as it should be`);
+// (a slow machine, a watcher still building its world, takes a moment to reach the ping's frame)
+let pinged = [];
+const pingF = (await host.evaluate(() => game.frameNo)) + 120;
+for (let k = 0; k < 90; k++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, shown: window.__pinged, want: game.opts.spectate || game.allied(game.localTeam, t) ? 1 : 0 }), pinger)));
+  if (pinged.every((x) => x.f > pingF)) break;
+}
+// judged where the ping's frame has been played: a watcher that slow is behind, not wrong (its hashes are still compared)
+const reached = pinged.filter((x) => x.f > pingF);
+if (reached.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
+else log(`ping from side ${pinger}: shown on ${reached.filter((x) => x.shown).length} of ${reached.length} machines that reached it, as it should be${reached.length < pinged.length ? ` (${pinged.length - reached.length} still behind)` : ''}`);
 while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
   const live = dropped ? pages.slice(0, -1) : pages;
@@ -136,6 +196,16 @@ while (!failed) {
   if (s.some((x) => x.desync)) {
     failed = `desync ${JSON.stringify(s.find((x) => x.desync).desync)}`;
     break;
+  }
+  if (delay && observers && !dropped) {
+    // the watchers run the delay behind (and no further than a few seconds past it, unless their machine is slow)
+    const want = await host.evaluate(() => net.delayFrames);
+    const lag = s[0].f - s[players].f;
+    log(`watcher ${lag} frames behind (delay ${want})`);
+    if (s[0].f > want + 600 && lag < want * 0.95) {
+      failed = `a watcher is only ${lag} frames behind, the delay is ${want}`;
+      break;
+    }
   }
   if (drop && !dropped && s[0].f > 3600 && observers) {
     // an observer leaving must never hold the players up
@@ -191,6 +261,12 @@ if (shots) {
     await p.screenshot({ path: `${shots}/side${i}.png` });
   }
 }
+const meter = await host.evaluate(() => {
+  const m = window.__meter, s = (performance.now() - m.t0) / 1000;
+  return { kbps: +(m.bytes / 1024 / s).toFixed(1), msgs: Math.round(m.msgs / s), mean: +(m.ms / m.updates).toFixed(2), max: +m.max.toFixed(1), send: +((m.send / s) * 100 / 1000).toFixed(2), buffered: m.buffered, links: [...net.t.links?.values() ?? []].length };
+});
+// (the update holds the host's own sim steps; sending is the part each link adds)
+log(`host: ${meter.links} links, sends ${meter.kbps} KB/s in ${meter.msgs} messages/s, ${meter.send}% of its time sending; update ${meter.mean} ms mean, ${meter.max} ms max; at most ${meter.buffered} bytes waiting in a channel`);
 for (const b of Object.values(browsers)) await b.close();
 log(failed ? `FAIL ${failed}` : `PASS ${players} players${engines.length > 1 ? ` (${engines.join(', ')})` : ''}, ${(end / 3600).toFixed(1)} min of game time in ${Math.round((Date.now() - t0) / 1000)} s, ${compared} hashes compared, no desync`);
 process.exit(failed ? 1 : 0);

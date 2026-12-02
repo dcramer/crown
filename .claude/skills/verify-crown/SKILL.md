@@ -44,7 +44,7 @@ Run it first, and again whenever a journey fails strangely.
 ## Drive
 
 ```bash
-node $V drive "$RUN" <journey> [--gpu]   # exit 0 = proved, 1 = failed (reasons printed)
+node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]   # exit 0 = proved, 1 = failed
 ```
 
 Journeys walk real player paths by clicking real controls:
@@ -55,8 +55,26 @@ Journeys walk real player paths by clicking real controls:
 | `start-battle` | Title → Start Battle → a running battle |
 | `menu-codex` | Battle → F10 → Codex → Esc |
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
-| `watch` | Title → Watch a Battle → spectating two computers |
+| `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
+| `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
+| `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
+| `pick-mode` | Title → walk the Mode cycler through 1 v 1, 2 v 2, 3 v 3, 4 v 4, Custom teams and Free for all: each offers only its maps, its seats in team boxes; a custom seat changes box with its team |
+| `start-4v4` | Title → Mode 4 v 4 → Start Battle → eight sides, four against four, every computer side building three minutes in |
+| `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
+| `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
+| `room` | Title → seat 2 to Open seat → Open the Room (the room keeps the title's mode and map) → browser Back → title |
+| `click-units` | Battle (staged) → click every kind of unit on its head, sides and middle |
+| `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
+| `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
+| `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
+| `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
+| `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |
+| `mobile-watch` | Phone: Watch a Battle → touch pan, pinch, minimap tap and drag, tap a unit, double-tap to follow, next side, fold the board |
+| `mobile-replay` | Phone: watch a battle a minute → Menu → quit → Replays → Watch → play, pause, speed and scrub by touch |
+| `mobile-room` | A desktop host's room → the phone opens its link and watches → the host starts → the phone pans the online battle |
+| `mobile-many` | Phone: an eight-side battle's observer board fits, every row readable, the side button visits all eight |
+| `mobile-perf` | Phone: a mid-game battle watched at 4× CPU throttle: fps and where a frame goes (gates 30 fps with `--gpu`) |
 
 Stable handles they use:
 - `.go.start` (Start Battle);
@@ -73,7 +91,7 @@ Default rendering is software GL (`--use-angle=swiftshader`), like CI. Pass `--g
 
 ## Evidence
 
-Each journey writes to `$RUN/artifacts/<journey>/`:
+Each journey writes to `$RUN/artifacts/<journey>/` (a mobile journey to `<journey>@<device>/`):
 - numbered screenshots, one per step plus a `failure` shot on error;
 - `journey.json`, holding every step's label, the game state read at that moment, the page-load count and the URL, plus the list of failures.
 

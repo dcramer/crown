@@ -8,7 +8,7 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
-import { goldMine, orePile, TIMBER, type Vein } from './neutral';
+import { goldMine, orePile, ORE, rockHeap, TIMBER, type Vein } from './neutral';
 
 const IRON = [0x26282c, 0x44474c, 0x6c7076];
 
@@ -23,7 +23,9 @@ const G1 = 0xd8d8d8;
 const G2 = 0xb1b1b1;
 const G3 = 0x818181;
 const G4 = 0x515151;
-const TH = [0x6e5228, 0x9a7838, 0xc49c4c, 0xe0c070]; // thatch, dark → light
+// thatch, dark → light: straw kept under weathering's saturation band (warmer straw weathered to
+// the walls' tan), its lit left hip brighter than the walls, its body darker
+const TH = [0x50462e, 0x6a6048, 0x948a6c, 0xc4b68e];
 const PLASTER = 0xe8dcc0;
 const PLASTER_DK = 0xc4b494;
 const WIN = 0x3a3a52;
@@ -33,6 +35,8 @@ const MOSS = 0x5d9c56;
 const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
 // ley light
 const LEY = [0x45285e, 0x7c529b, 0x9c70b8, 0xc8a8ff, 0xeee0ff];
+/** The ley well's crystal: deep violet to a hot lilac edge. */
+const SHARD = [0x26143a, 0x42205e, 0x683a96, 0x9a62d0, 0xdcc0ff];
 
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
   return {
@@ -69,40 +73,59 @@ function banner(p: Pix, x: number, y: number, h: number) {
 }
 
 /** A thatched cottage: plaster walls in a timber frame under a hipped straw roof. */
+/**
+ * A thatched cottage: timbered plaster walls under a hipped straw roof. The roof's left hip takes
+ * the light and its right hip falls into shade, its heavy eave throws a shadow down the wall, and
+ * the straw is combed in rows (a flat tan roof read as a loaf).
+ */
 function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roofH: number, seed: number) {
   layer(p, (q) => {
-    // walls
-    q.rect(x, base - wallH, w, wallH, (xx) => (xx === x ? PLASTER_DK : PLASTER));
-    q.rect(x, base - wallH, w, 1, W3);
+    // walls: plaster in a timber frame, the right bay in shade, the eave's shadow along the top
+    q.rect(x, base - wallH, w, wallH, (xx) => (xx > x + w * 0.6 ? PLASTER_DK : PLASTER));
     q.rect(x, base - 1, w, 1, W4);
     for (const fx of [x, x + w - 1, x + Math.floor(w / 2)]) q.rect(fx, base - wallH, 1, wallH, W3);
-    // door and a lit window
-    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 7));
-    q.rect(dx, base - 5, 3, 5, W4);
-    q.set(dx + 2, base - 3, GLOW);
-    const wx = dx + 4 < x + w - 3 ? dx + 4 : x + 2;
-    q.rect(wx, base - wallH + 2, 2, 2, hash2(seed, 2, 5) < 0.6 ? GLOW : WIN);
+    q.rect(x, base - wallH, w, 2, W4);
+    // a plank door and a shuttered, lamplit window
+    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 8));
+    q.rect(dx, base - 6, 4, 6, 0x2e2219);
+    q.rect(dx + 2, base - 6, 1, 6, W4);
+    q.rect(dx, base - 6, 4, 1, W4);
+    q.set(dx + 3, base - 3, GLOW);
+    const wx = dx + 6 < x + w - 4 ? dx + 6 : x + 3;
+    // a dark frame round a warm core
+    q.rect(wx - 1, base - wallH + 2, 4, 4, W4);
+    q.rect(wx, base - wallH + 3, 2, 2, 0xe0a048);
+    q.set(wx, base - wallH + 3, 0xfff0b0);
   });
   layer(p, (q) => {
-    // hipped roof: eaves overhang the walls, ridge set back; straw rows dither dark to light
     const eave = base - wallH,
       peak = eave - roofH;
+    const l0 = x - 2,
+      r0 = x + w + 1,
+      l1 = x + 3,
+      r1 = x + w - 4;
     q.poly(
       [
-        [x - 2, eave + 1],
-        [x + 3, peak],
-        [x + w - 4, peak],
-        [x + w + 1, eave + 1],
+        [l0, eave + 1],
+        [l1, peak],
+        [r1, peak],
+        [r0, eave + 1],
       ],
       (xx, yy) => {
         const t = (yy - peak) / Math.max(1, eave + 1 - peak);
-        let k = t < 0.2 ? 3 : t < 0.55 ? 2 : 1;
-        if ((yy - peak) % 3 === 2 && hash2(xx, yy, seed) < 0.7) k = Math.max(0, k - 1);
-        if (xx < x + 2 + (yy - peak) * -0.2) k = Math.max(0, k - 1);
+        // which face: the left hip, the front slope or the right hip
+        const left = xx < l1 + (l0 - l1) * t + 2.5,
+          right = xx > r1 + (r0 - r1) * t - 2.5;
+        let k = left ? 3 : right ? 0 : t < 0.35 ? 2 : 1;
+        // straw laid in vertical strokes (rows read as slate courses), the eave's lower edge in shade
+        if (!right && hash2(xx, (yy - peak) >> 2, seed) < 0.3) k = Math.max(0, k - 1);
+        if (yy >= eave) k = Math.max(0, Math.min(k, 1) - 1);
         return TH[k];
       },
     );
-    q.rect(x + 3, peak, w - 7, 1, TH[3]);
+    // the ridge, bound dark, and a ragged fringe hanging from the eave
+    q.rect(l1, peak, r1 - l1, 1, TH[0]);
+    for (let xx = l0 + 1; xx < r0; xx++) if (hash2(xx, seed, 9) < 0.45) q.set(xx, eave + 2, TH[0]);
   });
 }
 
@@ -112,38 +135,33 @@ function village(p: Pix, F: number) {
     p,
     (q) =>
       q.ellipse(24, F + 30, 23, 15, (x, y) => {
-        const v = hash2(x, y, 9);
+        const v = hash2(x >> 1, y >> 1, 9);
+        // (in 2px clumps: per-pixel speckle read as noise)
         return v < 0.08 ? MUD : v < 0.4 ? 0x8a6a3c : DIRT;
       }),
     false,
   );
-  // a short wattle fence along the back
-  layer(p, (q) => {
-    for (let x = 2; x < 46; x += 4) q.rect(x, F + 2, 1, 4, W3);
-    q.rect(2, F + 3, 43, 1, W2);
-  });
   cottage(p, 3, F + 17, 17, 8, 9, 1);
-  cottage(p, 26, F + 15, 19, 8, 10, 2);
-  cottage(p, 9, F + 39, 17, 8, 9, 3);
-  // the well: a stone ring under a little roof
+  // a chimney stub on the first cottage (its smoke had nowhere to rise from)
   layer(p, (q) => {
-    q.ellipse(36, F + 37, 5, 3, (x, y) => (y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
-    q.ellipse(36, F + 37, 3, 1, 0x2a3a52);
-    q.rect(32, F + 28, 1, 8, W3);
-    q.rect(40, F + 28, 1, 8, W3);
-    q.poly(
-      [
-        [30, F + 29],
-        [33, F + 25],
-        [39, F + 25],
-        [42, F + 29],
-      ],
-      (x) => (x < 36 ? TH[2] : TH[1]),
-    );
+    q.rect(14, F + 1, 3, 4, G3);
+    q.rect(14, F + 1, 1, 4, G2);
+    q.rect(13, F, 5, 1, G2);
   });
-  // haystack and a barrel
+  cottage(p, 26, F + 15, 19, 8, 10, 2);
+  // (a longer house in front: three of one silhouette read as a stamp)
+  cottage(p, 5, F + 39, 24, 8, 9, 3);
+  // the well: a round stone rim round dark water, two posts, a crossbar and a rope to the bucket
   layer(p, (q) => {
-    q.ellipse(42, F + 22, 4, 3, (x, y) => (y < F + 21 ? TH[3] : TH[2]));
+    q.ellipse(37, F + 37, 6, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x2a3430 : y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
+    q.rect(33, F + 31, 1, 6, W3);
+    q.rect(41, F + 31, 1, 6, W3);
+    q.rect(33, F + 31, 9, 1, W2);
+  });
+  for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
+  layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  // a barrel by the front house
+  layer(p, (q) => {
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
@@ -151,56 +169,92 @@ function village(p: Pix, F: number) {
 }
 
 /** Standing stones in a ring; the well variant raises a glowing ley shard in the middle. */
+/** A standing stone: tapered to a broken top, lit down its left, shaded down its right, mossy at the foot. */
+function menhir(p: Pix, x: number, base: number, h: number, w: number, lean: number, rune: number) {
+  layer(p, (q) => {
+    for (let j = 0; j < h; j++) {
+      const t = j / h;
+      // narrows toward a ragged top
+      const hw = (w / 2) * (t < 0.2 ? 0.6 + t * 2 : 1);
+      const cx = x + lean * (1 - t) * 1.5;
+      const y = base - h + j;
+      for (let xx = Math.round(cx - hw); xx <= Math.round(cx + hw - 0.5); xx++) {
+        const u = (xx + 0.5 - (cx - hw)) / (hw * 2);
+        let c = u < 0.3 ? G1 : u < 0.7 ? G2 : G3;
+        if (j === 0) c = G1;
+        if (j > h - 3 && hash2(xx, j, 4) < 0.5) c = MOSS;
+        q.set(xx, y, c);
+      }
+    }
+  });
+  // a rune cut into the face, glowing with the ley: a short stroke with a tick
+  const ry = base - Math.floor(h * 0.6);
+  for (let k = 0; k < 3; k++) p.set(Math.round(x) + (k === 1 ? -1 : 0), ry + k, rune);
+}
+
 function stones(p: Pix, F: number, well: boolean) {
   layer(
     p,
     (q) =>
-      q.ellipse(16, F + 18, 15, 11, (x, y) => {
+      q.ellipse(16, F + 18, 15, 11, (x, y, nx, ny) => {
+        // turf a touch richer than the sward, its rim dithered away into it (a hard dark disc read as a hole)
+        if (nx * nx + ny * ny > 0.7 && hash2(x >> 1, y >> 1, 22) < 0.5) return null;
         const v = hash2(x, y, 21);
         return v < 0.15 ? 0x3c5a34 : v < 0.6 ? 0x4a6e3e : 0x56803e;
       }),
     false,
   );
-  // faint ley lines in the turf
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    p.set(Math.round(16 + Math.cos(a) * 9), Math.round(F + 18 + Math.sin(a) * 6), well ? LEY[2] : LEY[1]);
-  }
-  const ring: [number, number, number][] = [
-    [5, F + 13, 9],
-    [16, F + 9, 11],
-    [27, F + 13, 9],
-    [7, F + 25, 8],
-    [25, F + 25, 8],
+  const ring: [number, number, number, number, number][] = [
+    [5, F + 13, 10, 4, -1],
+    [16, F + 9, 12, 5, 0],
+    [27, F + 13, 9, 4, 1],
+    [7, F + 25, 8, 4, 0],
+    [25, F + 25, 9, 5, -1],
   ];
+  // ley veins in the turf: faint broken threads from the altar to each stone (a full ring of dots
+  // read as a selection circle)
+  // (round the well's crystal they crossed it as stray lines: veins only for the bare stones)
+  for (const [x, base] of well ? [] : ring)
+    for (let k = 2; k < 9; k++) {
+      const t = k / 10;
+      const vx = Math.round(16 + (x - 16) * t),
+        vy = Math.round(F + 18 + (base - 1 - (F + 18)) * t);
+      if (hash2(vx, vy, 23) < 0.7) p.set(vx, vy, well ? LEY[2] : LEY[0]);
+    }
   // back stones first so the front ones overlap them
-  for (const [x, base, h] of ring.sort((a, b) => a[1] - b[1]))
-    layer(p, (q) => {
-      q.rect(x - 1, base - h, 3, h, (xx, yy) => (yy === base - h ? (hash2(xx, 1, 4) < 0.5 ? MOSS : G1) : xx === x - 1 ? G1 : xx === x ? G2 : G3));
-      q.set(x, base - Math.floor(h / 2), well ? LEY[3] : LEY[1]);
-    });
+  for (const [x, base, h, w, lean] of ring.sort((a, b) => a[1] - b[1])) menhir(p, x, base, h, w, lean, LEY[2]);
   if (well) {
-    // the shard: a tall crystal, lit violet-white, with team pennants on the side stones
+    // the shard: a crystal of deep violet in three facets (a lit left face, a mid face, a dark right
+    // face, split by a facet line), its tip chipped and leaning, glowing faintly on the turf
+    p.ellipse(16, F + 20, 6, 2, (x, y) => (hash2(x >> 1, y, 24) < 0.6 ? LEY[1] : null));
     layer(p, (q) => {
       q.poly(
         [
-          [16, F - 14],
-          [20, F + 2],
-          [17, F + 20],
-          [15, F + 20],
-          [12, F + 2],
+          [18, F - 15],
+          [20, F - 11],
+          [21, F - 1],
+          [19, F + 20],
+          [13, F + 20],
+          [11, F + 4],
         ],
-        (x, y) => (y < F - 6 ? LEY[4] : x < 16 ? LEY[3] : x < 18 ? LEY[2] : LEY[1]),
+        (x, y) => {
+          // the facet line runs from the tip down to the base, a little left of centre
+          const line = 18 - ((y - (F - 15)) / 35) * 3;
+          // (deep violet, not the stones' pale lilac: the shard read as candy)
+          return x < line - 2 ? SHARD[3] : x < line ? SHARD[2] : x < line + 1 ? SHARD[4] : x < line + 3 ? SHARD[1] : SHARD[0];
+        },
       );
     });
-    p.set(15, F - 8, 0xffffff);
-    p.set(15, F - 7, 0xffffff);
+    p.set(18, F - 14, SHARD[4]);
     banner(p, 6, F + 6, 10);
   } else {
+    // the altar: a low slab, lit on top, a rune burning on it
     layer(p, (q) => {
-      q.ellipse(16, F + 18, 4, 2, G2);
-      q.rect(14, F + 17, 4, 1, LEY[2]);
+      q.rect(12, F + 16, 8, 4, G2);
+      q.rect(12, F + 16, 8, 1, G1);
+      q.rect(18, F + 17, 2, 3, G3);
     });
+    p.rect(15, F + 17, 2, 1, LEY[3]);
   }
 }
 
@@ -313,24 +367,68 @@ function mineWorks(p: Pix, F: number, S: number, vein: Vein = 'rich') {
     q.set(45, F + 34, 0x8a7656);
   });
 
+  queueRope(p, F + 46);
+
   banner(p, 10, F + 20, 20);
   banner(p, 46, F + 24, 18);
 }
 
-/** A treasure chest: iron-bound oak, a glint of gold under the lid. */
-function crate(p: Pix, F: number) {
+/** A queue rope on three turned posts beside the mine's door, the kind kept outside a counting house. Feet on row `by`. */
+function queueRope(p: Pix, by: number) {
+  const xs = [2, 8, 14];
   layer(p, (q) => {
-    q.rect(3, F + 4, 10, 7, (x, y) => (y === F + 4 ? W1 : x === 3 ? W3 : W2));
-    q.rect(3, F + 2, 10, 2, (x) => (x < 8 ? W1 : W2));
-    for (const x of [5, 10]) q.rect(x, F + 2, 1, 9, G3);
-    q.rect(7, F + 6, 2, 2, 0xe8c560);
+    for (const x of xs) {
+      q.rect(x, by - 7, 1, 8, TIMBER[2]);
+      q.rect(x - 1, by - 9, 3, 2, 0x8a6e3a);
+      q.set(x - 1, by - 9, 0xb89858);
+      q.rect(x - 1, by, 3, 1, TIMBER[1]);
+    }
   });
-  p.set(6, F + 3, 0xffe8a0);
-  p.set(11, F + 3, 0xe8c560);
+  // a pale hemp rope sagging between each pair of posts (red would read as team colour)
+  for (let i = 0; i + 1 < xs.length; i++)
+    for (let x = xs[i] + 1; x < xs[i + 1]; x++) {
+      const d = Math.min(x - xs[i], xs[i + 1] - x);
+      const y = by - 8 + (d > 2 ? 2 : d > 1 ? 1 : 0);
+      p.set(x, y, 0xb0a080);
+      p.set(x, y + 1, 0x6a5e48);
+    }
 }
 
-/** A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille. */
+/** A treasure chest: iron-bound oak, a glint of gold under the lid. */
+function crate(p: Pix, F: number) {
+  // an iron-bound chest, its domed lid ajar on a glint of gold (in weathered timber with a tan
+  // "gold" square it read as a plain box)
+  const T = TIMBER;
+  layer(p, (q) => {
+    q.rect(3, F + 5, 10, 6, (x, y) => (x === 3 ? T[3] : y === F + 10 ? T[1] : T[2]));
+    // the lid, domed and lit along its crown, lifted a little
+    q.rect(3, F + 1, 10, 3, (x, y) => (y === F + 1 ? T[3] : x > 9 ? T[1] : T[2]));
+    q.rect(4, F, 8, 1, T[3]);
+  });
+  // iron bands and a lock plate
+  for (const x of [5, 10]) {
+    p.rect(x, F, 1, 4, IRON[1]);
+    p.rect(x, F + 5, 1, 6, IRON[1]);
+  }
+  p.rect(7, F + 6, 2, 2, IRON[2]);
+  // the gap under the lid, full of gold
+  p.rect(4, F + 4, 8, 1, ORE[1]);
+  p.set(6, F + 4, ORE[3]);
+  p.set(9, F + 4, ORE[4]);
+  p.set(11, F + 4, ORE[2]);
+}
+
+/**
+ * A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille,
+ * and a thin shaft of pale aether standing straight up out of it, thinning as it rises.
+ */
 function relic(p: Pix, F: number) {
+  // a lit core with a softer edge, solid low down and breaking up only near its top
+  for (let y = 0; y < F - 7; y++) {
+    const t = y / (F - 7);
+    if (t > 0.3 || hash2(8, y, 7) < t * 3) p.set(8, y, t > 0.4 ? LEY[4] : LEY[3]);
+    if (t > 0.55 || hash2(7, y, 9) < t) p.set(7, y, LEY[3]);
+  }
   layer(p, (q) => {
     // plinth: two stepped blocks, lit top edge, a crack
     q.rect(2, F + 8, 12, 4, (x, y) => (y === F + 8 ? G2 : x === 2 ? G3 : G4));
@@ -373,77 +471,63 @@ function lair(p: Pix, F: number) {
       }),
     false,
   );
-  // the crag: a jagged outline, faceted, lit from the upper left
-  const pts: [number, number][] = [
-    [3, F + 30],
-    [6, F + 14],
-    [10, F + 10],
-    [12, F + 2],
-    [17, F - 2],
-    [20, F - 8],
-    [24, F - 4],
-    [28, F - 9],
-    [32, F - 2],
-    [36, F + 1],
-    [39, F + 8],
-    [43, F + 12],
-    [46, F + 30],
-  ];
+  // the crag: a dark heap of broken stone in the mines' rock, lit from the upper left
+  rockHeap(
+    p,
+    [
+      [24, F - 2, 12, 9, 61],
+      [14, F + 6, 9, 9, 62],
+      [34, F + 5, 9, 10, 63],
+      [8, F + 20, 7, 10, 64],
+      [40, F + 20, 7, 10, 65],
+    ],
+    -0.22,
+  );
+  // the mouth: a ragged hollow, black at its rim, with a dull red glow deep inside where something
+  // waits (a flat black blot had no depth)
   layer(p, (q) => {
-    q.poly(pts, (x, y) => {
-      // facets: bands by a slanted hash, lighter toward the upper left
-      const f = hash2((x + y) >> 2, (y - x) >> 3, 34);
-      const lit = x < 20 && y < F + 14;
-      if (lit) return f < 0.5 ? G2 : G3;
-      return f < 0.35 ? G3 : f < 0.85 ? G4 : 0x3a3a3e;
+    q.ellipse(24, F + 22, 10, 9, (x, y) => {
+      const t = (y - (F + 13)) / 18,
+        dx = Math.abs(x - 24) / 10;
+      const g = t - dx * 0.5 + (hash2(x, y, 37) - 0.5) * 0.1;
+      return g > 0.7 ? 0x3a1410 : g > 0.55 ? 0x24100c : 0x0e0a08;
     });
-  });
-  // fissures down the rock
-  for (const [x0, y0, x1, y1] of [
-    [20, F - 6, 18, F + 8],
-    [30, F - 6, 33, F + 10],
-    [12, F + 4, 9, F + 16],
-  ])
-    layer(p, (q) => q.line(x0, y0, x1, y1, 0x26262a), false);
-  // the mouth: two overlapping hollows, ragged, black within
-  layer(p, (q) => {
-    q.ellipse(24, F + 22, 9, 8, 0x0a0806);
-    q.ellipse(20, F + 25, 6, 5, 0x0a0806);
-    q.ellipse(29, F + 25, 5, 5, 0x0a0806);
-    q.rect(15, F + 25, 19, 5, 0x0a0806);
+    q.rect(14, F + 26, 21, 5, 0x0e0a08);
   });
   // eyes in the dark
-  p.set(22, F + 20, 0xd03020);
-  p.set(25, F + 20, 0xd03020);
-  // stakes with skulls, and bones before the mouth
-  layer(p, (q) => {
-    for (const [x, y, h] of [
-      [6, F + 34, 12],
-      [41, F + 33, 14],
-      [45, F + 36, 9],
-    ]) {
+  for (const [x, y] of [[21, F + 21], [24, F + 21]] as const) {
+    p.set(x, y, 0xd03020);
+    p.set(x + 1, y, 0x8a2018);
+  }
+  // stakes topped with skulls (a 5×4 skull with sockets and teeth reads at 3×; a 2px blob didn't),
+  // and bones before the mouth
+  const BONE = [0x6e665a, 0x9a9280, 0xc4bca4];
+  for (const [x, y, h] of [
+    [6, F + 34, 13],
+    [41, F + 33, 15],
+    [45, F + 37, 10],
+  ] as const) {
+    layer(p, (q) => {
       q.rect(x, y - h, 1, h, W4);
-      q.set(x, y - h - 1, W3);
-      q.ellipse(x, y - h - 2, 2, 2, 0xb8ae96);
-    }
-    // a ribcage and scattered bones
-    for (let i = 0; i < 4; i++) q.rect(14 + i * 2, F + 35, 1, 3, 0xb8ae96);
-    q.rect(13, F + 34, 9, 1, 0xb8ae96);
+      q.rect(x - 2, y - h - 4, 5, 3, BONE[2]);
+      q.rect(x - 1, y - h - 1, 3, 1, BONE[1]);
+      q.set(x + 2, y - h - 3, BONE[1]);
+    });
+    p.set(x - 1, y - h - 3, INK);
+    p.set(x + 1, y - h - 3, INK);
+    p.set(x, y - h - 1, INK);
+  }
+  layer(p, (q) => {
+    // a ribcage and scattered bones, lit on top
+    q.rect(13, F + 34, 9, 1, BONE[2]);
+    for (let i = 0; i < 4; i++) q.rect(14 + i * 2, F + 35, 1, 3, BONE[1]);
     for (const [x, y] of [
       [30, F + 37],
       [36, F + 35],
       [9, F + 38],
     ])
-      q.rect(x, y, 4, 1, 0xb8ae96);
+      q.rect(x, y, 4, 1, BONE[2]);
   });
-  for (const [x, y] of [
-    [6, F + 20],
-    [41, F + 17],
-    [45, F + 25],
-  ]) {
-    p.set(x - 1, y, INK);
-    p.set(x + 1, y, INK);
-  }
 }
 
 /**
@@ -479,9 +563,9 @@ export function mineWorksVein(vein: Vein): Pix {
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   bridge: hero(1, 14, bridgePost),
   crate: hero(1, 4, crate),
-  relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
+  relic: hero(1, 30, relic, [{ x: 8, y: 22, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
-  village: hero(3, 24, village, [{ x: 12, y: 14, kind: 'smoke' }]),
+  village: hero(3, 24, village, [{ x: 15, y: 23, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),
   mineworks: hero(3, 30, mineWorks),

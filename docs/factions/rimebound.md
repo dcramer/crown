@@ -6,6 +6,46 @@ Owner: the Rimebound builder session. Status: **built** (first pass, balance in 
 
 **Play style:** attrition and area denial. A creeping frost that slows foes and feeds them, chilling blows, and an economy fed by everyone else's spells.
 
+## The redesign: the Rimeswarm, a StarCraft homage (approved 2026-12-01; first to build)
+
+The user approved one classic RTS per people (the design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Rimebound become **the Rimeswarm**, and their core is StarCraft's swarm: a player of it should feel at home inside a minute. Until this is built, everything after this section describes the game as it plays today; once built, this section replaces it.
+
+**Core rules (as Crown rules)**
+1. **Larvae.** Each Maw (the seat, at any tier) holds up to 3 larvae and grows one every 11 s. Every unit is chosen at a Maw: a larva becomes an icy cocoon for the unit's training time, then the unit. Rimelings hatch two to a larva. Tech buildings unlock units but train nothing. More production means more Maws, buildable anywhere on rime.
+2. **Drains become buildings.** A Drain morphs into the building it's told to build and is spent. Buildings stand on rime (as today).
+3. **Rime is creep** (built). It spreads from Maws, Shrunken Colonies and **Rime Tumours** (laid by Hild, cheap, hidden, each can lay one more). Foes on it move ×0.75.
+4. **Overlorns.** No Cairns. Supply comes from each Maw (6) and from Overlorns (8): slow, unarmed floating sacs that scout. An Overlorn morphs into an **Oversneer**, a detector. Kill one and they lose its supply.
+5. **Burrow, regeneration, morphs.** Burrow is researched: a burrowed unit is hidden until detected and can't act; only Lurchers fight burrowed. Every unit regenerates (0.5 hp/s anywhere, 2 on rime). Upgrades are morphs: Rimeling → Brineling (bursts on contact), Hydrolisk → Lurcher (burrowed lines of ice spines), Overlorn → Oversneer.
+
+**Keeps:** rime, chill and Frozen, the Thinning economy and its rime trickle, Steal Warmth, Whiteout (now the Defroster's swarm cloud), Open the Sky, the Hand, Long Winter, the Slap.
+**Drops:** Cairns, the Long Hall and its kin as producers, hounds in pairs (Rimelings take the pairs), the White Crow.
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Rimebound | **The Rimeswarm** | the swarm |
+| Worker | Pale Hand | **Drain** | morphs into buildings |
+| Melee | Frostbitten | **Rimeling** | two per larva |
+| Ranged | Rime Archer | **Hydrolisk** | the spine-spitter |
+| Cavalry | Barrow Hounds | **Lurcher** | burrowed spines (a lurcher is a hound) |
+| Siege | Cold Maw | Cold Maw | |
+| Caster | Whitesinger | **Defroster** | the defiler: swarm cloud, plague, consume |
+| Big | Wearer | **Glacialisk** | the ultralisk |
+| Air · scout | Rime Wraith · White Crow | **Mutelisk · Overlorn** | the glaive flier · the supply sac |
+| Sapper | Cold Seed | **Brineling** | the baneling, morphed from a Rimeling |
+| Seat and tiers | Barrow → Deep Barrow → Throne of Rime | **Hatchmaw → Lairmaw → Hivemaw** | hatchery, lair, hive |
+| Barracks · archery · forge | Long Hall · Shard Cutter · Cold Forge | **Spawning Floe · Hydrolisk Den · Devolution Chamber** | |
+| Stables · arcane · aviary | Hound Barrow · Choir Stair · Wraith Roost | **Lurcher Den · Defroster Mound · Mute Spire** | |
+| Tower | Rime Spire | **Shrunken Colony** (it uproots and crawls) | the sunken colony |
+| Champion | Hild Who Gave the Sun | **Hild, Queen of Shards**: lays tumours, Spawn Larvae (+3 at a Maw), Long Winter | the queen |
+| Ultimate | The Mouth's Hand | **The Overmaw's Hand** (the Mouth is the Overmaw) | the overmind reaches through |
+
+**Economy:** Frost Pits on veins (dry); aether from the Thinning (kept); supply from Maws and Overlorns.
+**Counters:** hit before the second Maw; kill Overlorns; ley storms melt rime; detection beats burrow; fight off the rime.
+**AI plan:** a second Maw by about 3:00 and a third by 8:00, never sit on full larvae; an Overlorn ahead of every 8 supply; Hild lays tumours toward the foe; Lurchers against infantry, Brinelings against clumps; burrow when losing on rime.
+**Art:** larvae and an icy cocoon at the Maw; the Overlorn (a bone-white floating sac); a frost-hooded serpent Hydrolisk; low clawed Rimelings; the Mutelisk; the Glacialisk (the Wearer recut); a Drain-to-building cocoon; a burrow mound.
+
 ## Inspiration
 
 ### Lore
@@ -74,7 +114,7 @@ Gold rank, a walking rime source (radius 3). **Long Winter:** every foe within 3
 Paid in **favour**, and their favour is the **Thinning**: a meter of 0–100, **shown to every player**.
 - It fills by 1 for every 10 aether anyone spends on spells, and by 1 for every unit that dies on rime.
 - At 100 the Speaker can call the Hand down over any Rime Spire. The meter empties, and the sky splits for 5 s first so everyone sees where.
-- A great pale hand that walks on its fingers. 1400 hp, armour 4, speed 0.9.
+- A great pale hand risen upright on its torn wrist, fingers spread, that closes into a fist to take. 1400 hp, armour 4, speed 0.9.
 - Every 5 s it **takes** one foe within 1.5 tiles. Anything with 150 hp or less is gone and the Hand heals by it; bigger prey takes 80.
 - **Counter:** it can only stand on rime; off rime it loses 25 hp/s. Ley storms burn it for 15 hp/s anywhere. And every spell you throw at it feeds the next one.
 

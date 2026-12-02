@@ -465,11 +465,13 @@ let shotTex: THREE.Texture | null = null;
 export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   if (!shotTex) {
     const p = new Pix(16, 8);
-    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x14120f);
-    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x6e655a);
-    p.ellipse(3, 3, 1.8, 1.6, 0x8e8576);
-    p.set(2, 2, 0xb4ab9a);
-    p.set(3, 2, 0xa49b8a);
+    // (rimmed in dark stone, not ink: at night a black-ringed grey disc read as a UI glyph over the melee)
+    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x3a342c);
+    // (the stone a step paler: in mid-grey the night grade took it to a black disc, a hole in the picture)
+    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x8a8172);
+    p.ellipse(3, 3, 1.8, 1.6, 0xa69d8c);
+    p.set(2, 2, 0xcec5b2);
+    p.set(3, 2, 0xbcb3a0);
     p.set(5, 4, 0x4a433a);
     p.set(4, 5, 0x4a433a);
     p.set(4, 3, 0x5a5248); // a crack
@@ -490,9 +492,27 @@ export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
   m.scale.set(8 / PPU, 8 / PPU, 1);
   m.renderOrder = 25;
-  m.userData.frames = 1;
-  return m;
+  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
+  // not as a stone lying in the grass
+  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
+  sh.scale.set(8 / PPU, 4 / PPU, 1);
+  sh.renderOrder = -3;
+  const g = new THREE.Group();
+  g.add(m, sh);
+  g.userData.frames = 1;
+  g.userData.shadow = sh;
+  return g as unknown as THREE.Mesh;
 }
+// a dithered oval, not the bare quad (a dark rectangle on the grass read as a pixel error)
+const shotShadowMat = (() => {
+  const p = new Pix(8, 4);
+  p.ellipse(3.5, 1.5, 3.5, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.55 || (x + y) % 2 ? 0x0a0c0a : null));
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.5, alphaTest: 0.5, depthTest: false, depthWrite: false });
+})();
 const shotGeo = new THREE.PlaneGeometry(1, 1);
 
 /**
@@ -534,6 +554,14 @@ export function boltSprite(faction: Faction): THREE.Mesh {
   const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
   m.scale.set(8 / PPU, 8 / PPU, 1);
   m.renderOrder = 25;
-  m.userData.frames = 1;
-  return m;
+  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
+  // not as a stone lying in the grass
+  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
+  sh.scale.set(8 / PPU, 4 / PPU, 1);
+  sh.renderOrder = -3;
+  const g = new THREE.Group();
+  g.add(m, sh);
+  g.userData.frames = 1;
+  g.userData.shadow = sh;
+  return g as unknown as THREE.Mesh;
 }

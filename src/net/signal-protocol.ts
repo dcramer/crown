@@ -12,8 +12,13 @@ export type SignalOp = (typeof SIGNAL_OPS)[number];
 
 /** Players in one match. The host uploads every bundle to each, so this stays small. */
 export const MAX_PLAYERS = 8;
-/** Peers in a room: the players, plus room for stale entries while someone reconnects. */
-export const MAX_PEERS = MAX_PLAYERS + 2;
+/**
+ * People watching one match. Each is one more link from the host carrying only the command stream (tens of
+ * bytes a frame); docs/MULTIPLAYER.md "Observers" has what one host was measured to carry.
+ */
+export const MAX_OBSERVERS = 16;
+/** Peers in a room: the players and the watchers, plus room for stale entries while someone reconnects. */
+export const MAX_PEERS = MAX_PLAYERS + MAX_OBSERVERS + 2;
 export const MAX_SDP_CHARS = 16_000;
 export const MAX_BODY_BYTES = 20_000;
 /** Messages queued for one peer; older ones are dropped. */

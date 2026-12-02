@@ -5,7 +5,7 @@
  * team's wins measure its seats rather than its peoples. Prints wins by team, how often each seat was the first of
  * its team to fall, and game lengths; `--json` writes every result.
  *
- *   node tools/teamsim.mjs --map tithe [--games 12] [--seed0 400] [--max 60] [--d normal] [--same] [--json out.json]
+ *   node tools/teamsim.mjs --map tithe [--games 12] [--seed0 400] [--max 84] [--d normal] [--same] [--json out.json]
  *
  * `--same` seats one people everywhere (a mirror match, the people rotating by seed): seat fairness alone.
  *
@@ -20,11 +20,13 @@ const flag = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const mapId = flag('--map', 'tithe');
 const games = Number(flag('--games', 12));
 const seed0 = Number(flag('--seed0', 400));
-const maxMin = Number(flag('--max', 60));
+const maxFlag = flag('--max', null);
 const diff = flag('--d', 'normal');
 const json = flag('--json', null);
 
-const { MAPS, ALL_FACTIONS } = await loadSim();
+const { MAPS, ALL_FACTIONS, TEMPO } = await loadSim();
+// game minutes: an hour of real time at Normal (src/core/tempo.ts)
+const maxMin = maxFlag === null ? Math.round(60 * TEMPO) : Number(maxFlag);
 const info = MAPS.find((m) => m.id === mapId);
 if (!info) throw new Error(`no map ${mapId}`);
 const n = info.max;

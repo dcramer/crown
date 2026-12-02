@@ -4,15 +4,21 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { canMend } from '../core/Well';
-import { PowerOverlay } from './PowerOverlay';
+import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
-import { BUILDINGS, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { notEnough } from './notices';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE, toTile } from '../world/GameMap';
 import { pesterClick } from './pester';
 import { Pings } from './Pings';
 import { annoyClick, orderQuip } from './quips';
+import { UnitHit } from './hitbox';
+import { ObserverControls } from './ObserverControls';
+
+/** `a` is drawn over `b`: flyers over the ground, then painter's order (the southmost last). */
+const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.model.root.position.z > b.model.root.position.z;
 
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'ping' }
@@ -23,6 +29,38 @@ export type Mode =
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
+/** What a drag in placement lays as a line, and the longest line one drag lays. */
+const LINE: BuildingKey = 'wall';
+const MAX_LINE = 48;
+
+/**
+ * The tiles from one to another, edge to edge (each a step east-west or north-south from the last), so
+ * every segment of a wall line joins its neighbours. Into `out`, as tz * N + tx.
+ */
+function tileLine(x0: number, z0: number, x1: number, z1: number, out: number[]): number[] {
+  const dx = Math.abs(x1 - x0),
+    dz = Math.abs(z1 - z0),
+    sx = Math.sign(x1 - x0),
+    sz = Math.sign(z1 - z0);
+  out.length = 0;
+  let x = x0,
+    z = z0,
+    ix = 0,
+    iz = 0;
+  out.push(z * N + x);
+  // step along whichever axis lags the straight line more
+  while ((ix < dx || iz < dz) && out.length < MAX_LINE) {
+    if ((0.5 + ix) / dx < (0.5 + iz) / dz) {
+      x += sx;
+      ix++;
+    } else {
+      z += sz;
+      iz++;
+    }
+    out.push(z * N + x);
+  }
+  return out;
+}
 
 export class Input {
   hovered: Entity | null = null;
@@ -37,7 +75,7 @@ export class Input {
   private ghost: THREE.Group | null = null;
   private ghostModel: SpriteBuildingModel | null = null;
   private marks: THREE.InstancedMesh;
-  /** The Wellwrought's grid, drawn while placing a building. */
+  /** The Wellwrought's grid: its field while placing or with a node selected, and what is off it. */
   private power: PowerOverlay;
   private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
   private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -68,14 +106,18 @@ export class Input {
     this.pings = new Pings(game);
     this.canvas = game.renderer.renderer.domElement;
     const g = new THREE.PlaneGeometry(TILE * 0.92, TILE * 0.92).rotateX(-Math.PI / 2);
-    this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, depthTest: false }), 16);
+    this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, depthTest: false }), MAX_LINE);
     this.marks.visible = false;
     this.marks.frustumCulled = false;
     this.marks.renderOrder = 40;
     game.scene.add(this.marks);
     this.power = new PowerOverlay(game);
+    this.hit = new UnitHit(game);
     this.bind();
+    this.observer = game.opts.spectate ? new ObserverControls(game, this) : null;
   }
+  /** Watching: drags pan, taps show, pinches zoom (./ObserverControls.ts), in place of selecting and ordering. */
+  readonly observer: ObserverControls | null;
 
   get local(): Team {
     return this.game.localTeam;
@@ -131,31 +173,33 @@ export class Input {
     return { x: (v.x * 0.5 + 0.5) * r.rtW * r.scale, y: (-v.y * 0.5 + 0.5) * r.rtH * r.scale, behind: false };
   }
 
+  /**
+   * What is drawn under the pointer: a unit whose pixels are under it, the front-most as drawn (flyers
+   * over the ground, then the southmost); else a building; else a unit whose box is, nearest its middle.
+   */
   pick(x: number, y: number): Entity | null {
     const g = this.game;
-    let best: Entity | null = null,
-      bd = 1e9;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(g.camera.quaternion);
-    for (const e of g.entities) {
-      if (e.dead || e.kind !== 'unit' || !e.model.root.visible || (e as Unit).hidden) continue;
-      const c = e.pos.clone();
-      c.y += e.model.height * 0.45;
-      const s = this.toScreen(c);
-      if (s.behind) continue;
-      const edge = this.toScreen(c.addScaledVector(right, e.radius * 1.2));
-      const r = Math.max(12, Math.hypot(edge.x - s.x, edge.y - s.y));
-      const d = Math.hypot(s.x - x, s.y - y);
-      if (d < r && d < bd) {
-        bd = d;
-        best = e;
+    const p = this.screenToGround(x, y, this.pickAt)!;
+    let exact: Unit | null = null,
+      loose: Unit | null = null,
+      ld = 1e9,
+      bb: Building | null = null;
+    // what is drawn here stands at most a sprite's or a roof's height (and a flyer's lift) south of the ground point
+    for (const e of g.spatial.near(p.x, p.z + 6, 13)) {
+      if (e instanceof Unit) {
+        if (!this.hit.place(e)) continue;
+        if (this.hit.exact(x, y)) {
+          if (!exact || drawnOver(e, exact)) exact = e;
+        } else if (!exact) {
+          const d = this.hit.loose(x, y);
+          if (d >= 0 && d < ld) {
+            ld = d;
+            loose = e;
+          }
+        }
+        continue;
       }
-    }
-    if (best) return best;
-    // buildings: the footprint, plus the roof/tower art rising above it
-    const p = this.screenToGround(x, y);
-    if (!p) return null;
-    let bb: Building | null = null;
-    for (const e of g.entities) {
+      // buildings: the footprint, plus the roof/tower art rising above it
       if (!(e instanceof Building) || e.dead || !e.model.root.visible) continue;
       const x0 = e.tx * TILE,
         x1 = (e.tx + e.size) * TILE,
@@ -163,8 +207,18 @@ export class Input {
         z0 = e.tz * TILE - Math.max(0, e.model.height - e.size * TILE) * 0.8;
       if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
     }
-    void toTile;
-    return bb;
+    // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art
+    if (exact && !(bb && exact.domain !== 'air' && exact.model.root.position.z < (bb.tz + bb.size) * TILE)) return exact;
+    return bb ?? loose;
+  }
+  private pickAt = new THREE.Vector3();
+  private hit: UnitHit;
+  /** `?hitboxes`: draw every unit's hit box over the battle (a debug overlay). */
+  private readonly showHits = new URLSearchParams(location.search).has('hitboxes');
+  /** Input's marks on the HUD's overlay: a wall line's cost, and the hit boxes when asked for. */
+  drawOverlay(ctx: CanvasRenderingContext2D) {
+    this.drawLineCost(ctx);
+    if (this.showHits) for (const p of this.game.players) if (p) this.hit.draw(ctx, p.units, this.hovered);
   }
 
   ownUnits(): Unit[] {
@@ -230,7 +284,7 @@ export class Input {
       this.panDrag = { x: e.clientX, y: e.clientY, tx: this.game.rig.target.x, tz: this.game.rig.target.z };
       return;
     }
-    if (this.game.state === 'paused') return;
+    if (this.game.state === 'paused' || (this.observer && e.button === 0)) return;
     if (e.button === 2) {
       if (this.mode) this.setMode(null);
       else if (this.active) this.smartOrder(e.clientX, e.clientY, e.shiftKey);
@@ -244,6 +298,11 @@ export class Input {
       return;
     }
     if (this.mode && this.active) {
+      // a wall goes down on release, so a drag first lays a line of them (a camp wagon unpacks on the click)
+      if (this.mode.kind === 'build' && this.mode.key === LINE && !this.ownUnits().some((u) => u.key === 'camp')) {
+        this.lineFrom = { tx: this.placeTx, tz: this.placeTz };
+        return;
+      }
       this.executeMode(e.clientX, e.clientY, e.shiftKey);
       return;
     }
@@ -266,6 +325,10 @@ export class Input {
   private onUp(e: PointerEvent) {
     if (e.button === 1) {
       this.panDrag = null;
+      return;
+    }
+    if (e.button === 0 && this.lineFrom) {
+      this.layLine(e.shiftKey);
       return;
     }
     if (e.button !== 0 || !this.dragStart) return;
@@ -316,13 +379,8 @@ export class Input {
     const g = this.game;
     const [ax, bx] = [Math.min(x0, x1), Math.max(x0, x1)],
       [ay, by] = [Math.min(y0, y1), Math.max(y0, y1)];
-    let picked = g.entities.filter((e): e is Unit => {
-      if (!(e instanceof Unit) || e.team !== this.local || e.dead || e.hidden) return false;
-      const c = e.pos.clone();
-      c.y += e.model.height * 0.3;
-      const s = this.toScreen(c);
-      return !s.behind && s.x >= ax && s.x <= bx && s.y >= ay && s.y <= by;
-    });
+    // a unit whose drawn figure the box touches (a centre point missed tall and flying units at the box's edge)
+    let picked = (g.players[this.local]?.units ?? []).filter((u) => this.hit.place(u) && this.hit.overlaps(ax, ay, bx, by));
     // a box over an army and its workers takes just the army (SC2)
     if (picked.some((u) => !u.isWorker)) picked = picked.filter((u) => !u.isWorker);
     if (shift) this.setSelection([...new Set([...g.selection.filter((s) => s.team === this.local), ...picked])]);
@@ -339,6 +397,7 @@ export class Input {
 
   setMode(m: Mode | null) {
     this.mode = m;
+    this.lineFrom = null;
     if (!m) this.reserved.clear();
     this.cancelGhost();
     if (m?.kind === 'build') this.beginGhost(m.key);
@@ -450,6 +509,32 @@ export class Input {
     orderQuip(g, units.length, p);
   }
 
+  /** A right-click on the minimap: the selection moves there (Shift queues it), or our buildings rally there. */
+  minimapOrder(x: number, z: number, queue: boolean) {
+    if (!this.active) return;
+    const g = this.game;
+    const units = this.ownUnits();
+    if (units.length) g.issue(moveCmd(units, x, z, 'move', queue));
+    else {
+      const bs = this.ownBuildings().filter((b) => b.def.trains);
+      if (!bs.length) return;
+      for (const b of bs) g.issue({ k: 'rally', b: b.id, x, z });
+    }
+    g.sound.play('ack');
+  }
+
+  /** A left-click on the minimap while aiming a move, attack-move, patrol or rally point: given there. */
+  minimapTarget(x: number, z: number, queue: boolean): boolean {
+    const m = this.mode;
+    if (!this.active || !m || (m.kind !== 'move' && m.kind !== 'attack' && m.kind !== 'patrol' && m.kind !== 'rally')) return false;
+    const g = this.game;
+    if (m.kind === 'rally') for (const b of this.ownBuildings()) g.issue({ k: 'rally', b: b.id, x, z });
+    else g.issue(moveCmd(this.ownUnits(), x, z, m.kind === 'attack' ? 'attackMove' : m.kind, queue));
+    g.sound.play('ack');
+    if (!queue || m.kind === 'rally') this.setMode(null);
+    return true;
+  }
+
   private executeMode(x: number, y: number, shift: boolean) {
     const g = this.game;
     const m = this.mode!;
@@ -546,18 +631,25 @@ export class Input {
   // ---------------------------------------------------------------------------
   // Placement
 
-  private beginGhost(key: BuildingKey) {
-    const p = this.game.players[this.local];
-    const m = buildingModel(key, p.faction, this.local);
+  private makeGhost(key: BuildingKey, links = 0): SpriteBuildingModel {
+    const m = buildingModel(key, this.game.players[this.local].faction, this.local, links);
     m.setStage('built');
     const mm = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     mm.transparent = true;
     mm.opacity = 0.7;
     mm.depthTest = false;
     m.body.renderOrder = 41;
-    this.ghostModel = m;
-    this.ghost = m.root;
-    this.game.scene.add(this.ghost);
+    this.game.scene.add(m.root);
+    return m;
+  }
+
+  private tintGhost(m: SpriteBuildingModel, ok: boolean) {
+    ((m.body as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(ok ? 0.8 : 1.3, ok ? 1.25 : 0.55, ok ? 0.8 : 0.5);
+  }
+
+  private beginGhost(key: BuildingKey) {
+    this.ghostModel = this.makeGhost(key);
+    this.ghost = this.ghostModel.root;
     this.marks.visible = true;
     this.power.show(key);
   }
@@ -565,13 +657,136 @@ export class Input {
   private cancelGhost() {
     if (this.ghost) this.game.scene.remove(this.ghost);
     this.ghost = null;
+    for (const pool of this.lineGhosts.values()) for (const m of pool) this.game.scene.remove(m.root);
+    this.lineGhosts.clear();
+    this.line.length = 0;
     this.marks.visible = false;
     this.power.hide();
   }
 
+  /** Where a wall line was started (the pointer went down in wall placement), until it comes up. */
+  private lineFrom: { tx: number; tz: number } | null = null;
+  /** The previewed line's tiles (tz * N + tx), whether each can be built, and its ghosts by wall joint. */
+  private line: number[] = [];
+  private lineOk: boolean[] = [];
+  private lineSet = new Set<number>();
+  private lineGhosts = new Map<number, SpriteBuildingModel[]>();
+  private lineUsed = new Map<number, number>();
+
+  /** A wall's preview: one ghost per segment from where the drag began, red where it can't be built. */
+  private updateLine(key: BuildingKey, tx: number, tz: number, builder: Unit | undefined) {
+    const g = this.game;
+    const from = this.lineFrom ?? { tx, tz };
+    const line = tileLine(from.tx, from.tz, tx, tz, this.line);
+    const set = this.lineSet;
+    set.clear();
+    for (const t of line) set.add(t);
+    this.ghost!.visible = false;
+    this.lineUsed.clear();
+    const m4 = new THREE.Matrix4();
+    const col = new THREE.Color();
+    for (let i = 0; i < line.length; i++) {
+      const t = line[i],
+        x = t % N,
+        z = (t - x) / N;
+      const ok = g.canPlace(this.local, key, x, z, builder) && g.fog.isExplored(x * TILE + 1, z * TILE + 1) && !this.reserved.has(t);
+      this.lineOk[i] = ok;
+      // joined to its neighbours in the line, as it will stand (N=1 E=2 S=4 W=8, Game.refreshWalls)
+      const links = (set.has(t - N) ? 1 : 0) | (set.has(t + 1) ? 2 : 0) | (set.has(t + N) ? 4 : 0) | (set.has(t - 1) ? 8 : 0);
+      const n = this.lineUsed.get(links) ?? 0;
+      this.lineUsed.set(links, n + 1);
+      let pool = this.lineGhosts.get(links);
+      if (!pool) this.lineGhosts.set(links, (pool = []));
+      const m = pool[n] ?? (pool[n] = this.makeGhost(key, links));
+      m.root.visible = true;
+      m.root.position.set((x + 0.5) * TILE, 0, (z + 0.5) * TILE);
+      this.tintGhost(m, ok);
+      const wx = (x + 0.5) * TILE,
+        wz = (z + 0.5) * TILE;
+      m4.makeTranslation(wx, Math.max(-0.05, g.map.heightAt(wx, wz)) + 0.1, wz);
+      this.marks.setMatrixAt(i, m4);
+      this.marks.setColorAt(i, col.set(ok ? 0x33ff77 : 0xff2a2a).multiplyScalar(1.4));
+    }
+    for (const [links, pool] of this.lineGhosts) for (let i = this.lineUsed.get(links) ?? 0; i < pool.length; i++) pool[i].root.visible = false;
+    this.lineOk.length = line.length;
+    this.placeOk = this.lineOk.some((ok) => ok);
+    this.marks.count = line.length;
+    this.marks.instanceMatrix.needsUpdate = true;
+    if (this.marks.instanceColor) this.marks.instanceColor.needsUpdate = true;
+  }
+
+  /**
+   * The pointer came up in wall placement: lay the previewed line (one segment if it never moved). The
+   * selected workers split it into runs, each taking the run nearest it and queueing its segments in order.
+   */
+  private layLine(shift: boolean) {
+    const g = this.game;
+    this.lineFrom = null;
+    const m = this.mode;
+    if (m?.kind !== 'build' || !this.active) return;
+    const p = g.players[this.local];
+    const def = buildingDef(p.faction, m.key);
+    const tiles = this.line.filter((_, i) => this.lineOk[i]);
+    if (!tiles.length) {
+      g.sound.play('error');
+      g.notify(this.local, 'Cannot build there', 'warn');
+      return;
+    }
+    // as many as the purse holds now (each is paid for when its building starts)
+    let n = 0;
+    while (n < tiles.length && p.gold >= def.cost.gold * (n + 1) && p.oil >= def.cost.oil * (n + 1)) n++;
+    if (!n) {
+      const lack = p.lacking(def.cost);
+      g.sound.play('error');
+      g.notify(this.local, notEnough(p.faction, lack ?? 'gold'), 'warn');
+      return;
+    }
+    if (n < tiles.length) g.notify(this.local, `Enough for ${n} of ${tiles.length} walls`, 'warn');
+    tiles.length = n;
+    const free = this.ownUnits().filter((u) => u.isWorker);
+    if (!free.length) return;
+    const runs = Math.min(free.length, tiles.length);
+    const at = (t: number) => ({ x: ((t % N) + 0.5) * TILE, z: (Math.floor(t / N) + 0.5) * TILE });
+    for (let r = 0; r < runs; r++) {
+      const run = tiles.slice(Math.floor((r * tiles.length) / runs), Math.floor(((r + 1) * tiles.length) / runs));
+      const s = at(run[0]);
+      free.sort((a, b) => Math.hypot(a.pos.x - s.x, a.pos.z - s.z) - Math.hypot(b.pos.x - s.x, b.pos.z - s.z));
+      const b = free.shift()!;
+      run.forEach((t, i) => g.issue(orderCmd([b], { type: 'build', key: m.key, tx: t % N, tz: Math.floor(t / N) }, shift || i > 0)));
+      if (r === 0) g.say(b, 'ack');
+    }
+    for (const t of tiles) {
+      if (shift) this.reserved.add(t);
+      const c = at(t);
+      g.fx.ping(new THREE.Vector3(c.x, 0, c.z), 0xffcc44);
+    }
+    if (!shift) this.setMode(null);
+  }
+
+  /** The line's count and cost by the pointer, red when the purse can't cover it. */
+  private drawLineCost(ctx: CanvasRenderingContext2D) {
+    if (this.mode?.kind !== 'build' || this.mode.key !== LINE || this.line.length < 2) return;
+    const p = this.game.players[this.local];
+    const def = buildingDef(p.faction, LINE);
+    const n = this.lineOk.filter((ok) => ok).length;
+    const gold = def.cost.gold * n,
+      oil = def.cost.oil * n;
+    const text = `${n} × ${BUILDING_NAMES[p.faction].wall} · ${gold} gold${oil ? ` · ${oil} aether` : ''}`;
+    ctx.font = "600 14px 'Alegreya Sans', sans-serif";
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(8,6,4,0.9)';
+    const x = Math.round(this.mouse.x + 18),
+      y = Math.round(this.mouse.y + 14);
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = p.gold >= gold && p.oil >= oil ? '#f0dc9a' : '#ff8a70';
+    ctx.fillText(text, x, y);
+  }
+
   private updateGhost(key: BuildingKey) {
     if (!this.ghost || !this.hasGround) return;
-    this.power.update(1 / 60);
     const g = this.game;
     const def = buildingDef(g.players[this.local].faction, key);
     let tx = Math.round(this.ground.x / TILE - def.size / 2),
@@ -583,11 +798,13 @@ export class Input {
     this.placeTx = tx;
     this.placeTz = tz;
     const builder = this.ownUnits().find((u) => u.isWorker || u.def.tanker);
-    this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.reserved.has(tz * N + tx);
+    if (key === LINE) return this.updateLine(key, tx, tz, builder);
+    this.ghost.visible = true;
+    this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.overlapsReserved(tx, tz, def.size);
     const tiles = g.placementTiles(key, tx, tz);
     this.ghost.position.set((tx + def.size / 2) * TILE, 0, (tz + def.size / 2) * TILE);
-    const gm = (this.ghostModel!.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
-    gm.color.setRGB(this.placeOk ? 0.8 : 1.3, this.placeOk ? 1.25 : 0.55, this.placeOk ? 0.8 : 0.5);
+    this.power.ghostAt(tx, tz, g.map.heightAt((tx + 0.5) * TILE, (tz + 0.5) * TILE));
+    this.tintGhost(this.ghostModel!, this.placeOk);
     const m4 = new THREE.Matrix4();
     const col = new THREE.Color();
     let i = 0;
@@ -606,6 +823,11 @@ export class Input {
     if (this.marks.instanceColor) this.marks.instanceColor.needsUpdate = true;
   }
 
+  private overlapsReserved(tx: number, tz: number, size: number) {
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) if (this.reserved.has((tz + z) * N + tx + x)) return true;
+    return false;
+  }
+
   private tryPlace(shift: boolean) {
     const g = this.game;
     const m = this.mode;
@@ -620,15 +842,16 @@ export class Input {
       this.setMode(null);
       return;
     }
+    const why = gridWhy(g, this.local, m.key, this.placeTx, this.placeTz);
     if (!this.placeOk) {
       g.sound.play('error');
-      g.notify(this.local, 'Cannot build there', 'warn');
+      g.notify(this.local, why?.refuse || (!g.fog.isExplored(this.placeTx * TILE + 1, this.placeTz * TILE + 1) ? 'Cannot build on unexplored ground' : 'Cannot build there'), 'warn');
       return;
     }
     const lack = p.lacking(def.cost);
     if (lack) {
       g.sound.play('error');
-      g.notify(this.local, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+      g.notify(this.local, notEnough(p.faction, lack), 'warn');
       return;
     }
     const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));
@@ -640,9 +863,11 @@ export class Input {
     if (shift) {
       this.shiftBuilder = b;
       g.issue(orderCmd([b], order, true));
-      this.reserved.add(this.placeTz * N + this.placeTx);
+      // every tile of it, so the next one queued can't overlap it (only its corner was kept)
+      for (let z = 0; z < def.size; z++) for (let x = 0; x < def.size; x++) this.reserved.add((this.placeTz + z) * N + this.placeTx + x);
     } else g.issue(orderCmd([b], order));
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
+    if (why?.warn) g.notify(this.local, why.warn, 'warn');
     g.say(b, 'ack');
     if (!shift) this.setMode(null);
   }
@@ -727,11 +952,13 @@ export class Input {
   }
 
   update() {
+    this.observer?.update();
     this.logAlerts();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
     this.hoverTree = this.hasGround && this.game.map.trees[toTile(this.ground.z) * N + toTile(this.ground.x)] ? toTile(this.ground.z) * N + toTile(this.ground.x) : -1;
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
+    this.power.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
