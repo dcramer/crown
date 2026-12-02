@@ -41,6 +41,11 @@ const G0 = 0xa4b46a;
 const G1 = 0x8ea25a;
 const G2 = 0x5e7040;
 /**
+ * Green barley, lit → shade: pale and yellow, well above the grass's value (a green crop on green
+ * grass hid the plot), its hue just past weather.ts's timber band so it keeps its colour.
+ */
+const BARLEY = [0xbcb878, 0xa09e5c, 0x76743e];
+/**
  * Ripe wheat, lit → shade: muted gold, saturated just past weather.ts's timber band so it stays gold
  * (paler, under the band, it read as bare straw).
  */
@@ -98,12 +103,11 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 // ---------------------------------------------------------------------------
 // crown farm
 
-/** Fieldstone footing under the cottage walls. */
+/** Fieldstone footing under the cottage walls, dark (a pale band under the door read as a mouth). */
 function sill(p: Pix, x: number, y: number, w: number) {
-  box(p, x, y, w, 4, S2);
-  p.rect(x + 1, y + 1, w - 2, 1, S3);
-  p.rect(x + 1, y + 2, w - 2, 1, S1);
-  for (let xx = x + 3; xx < x + w - 1; xx += 4) p.set(xx, y + 1, S1);
+  box(p, x, y, w, 4, S1);
+  p.rect(x + 1, y + 2, w - 2, 1, S0);
+  for (let xx = x + 1; xx < x + w - 1; xx++) if (mod(xx - x, 4) !== 3) p.set(xx, y + 1, S2);
 }
 
 function chimney(p: Pix, x: number, y: number, h: number) {
@@ -114,11 +118,12 @@ function chimney(p: Pix, x: number, y: number, h: number) {
   p.rect(x, y + 1, 4, 1, S0);
 }
 
-/** A lit window: lamplight behind a cross bar. */
+/** A small lit window in a timber frame (inked, it was a dark eye). */
 function window(p: Pix, x: number, y: number) {
-  box(p, x, y, 4, 5, GL);
+  p.rect(x, y, 4, 4, T5);
+  p.rect(x + 1, y + 1, 2, 2, GL);
   p.set(x + 1, y + 1, W);
-  p.rect(x + 1, y + 3, 2, 1, T1);
+  p.set(x + 2, y + 2, T1);
 }
 
 function plankDoor(p: Pix, x: number, y: number, w: number, h: number) {
@@ -134,13 +139,14 @@ function plankDoor(p: Pix, x: number, y: number, w: number, h: number) {
  * (drills running away from the eye, pale and leaning, read as a scribbled fence)
  */
 function field(p: Pix, x: number, y: number, w: number, h: number, crop: 'wheat' | 'green', seed = 1) {
-  const [lit, mid, dk] = crop === 'wheat' ? WHEAT : [G0, G1, G2];
+  const [lit, mid, dk] = crop === 'wheat' ? WHEAT : BARLEY;
   for (let yy = y; yy < y + h; yy++) {
     const r = (yy - y) % 4;
     for (let xx = x; xx < x + w; xx++) {
       const n = hash2(xx, yy, seed);
-      // the crest: ears catching the light, a gap here and there; the body, shading down; the furrow, a stalk in it
-      let c = r === 0 ? (n < 0.1 ? T5 : n < 0.35 ? mid : lit) : r === 1 ? (n < 0.2 ? lit : mid) : r === 2 ? (n < 0.3 ? mid : dk) : n < 0.15 ? dk : T5;
+      // the crest: ears catching the light, a gap here and there; the body, shading down; then a brown
+      // furrow, lit soil over its shadow, a stalk in it (a one-row dark furrow sank, and the plot with it)
+      let c = r === 0 ? (n < 0.08 ? T4 : n < 0.3 ? mid : lit) : r === 1 ? (n < 0.25 ? mid : dk) : r === 2 ? (n < 0.12 ? dk : T4) : n < 0.1 ? T4 : T5;
       // the plot's ends ragged, not ruled
       if ((xx === x || xx === x + w - 1) && n < 0.5) c = T5;
       p.set(xx, yy, c);
@@ -193,12 +199,20 @@ function cottage(p: Pix, x: number, right: boolean) {
   p.rect(x + 1, F + 2, 1, 6, T3);
   p.rect(x + 12, F + 2, 1, 6, T5);
   p.rect(x + 2, F + 7, 10, 1, S3);
+  // a timber brace between window and door
+  const bx = right ? x + 5 : x + 6;
+  for (let i = 0; i < 3; i++) {
+    p.set(bx + i, F + 6 - i * 2, T3);
+    p.set(bx + i, F + 5 - i * 2, T3);
+  }
   sill(p, x, F + 8, 14);
-  plankDoor(p, right ? x + 2 : x + 8, F + 3, 4, 8);
-  window(p, right ? x + 8 : x + 2, F + 3);
+  // the door tall and down at the sill, the one window small and high under the beam, at the far end
+  // (a window and a door side by side at one height, over a pale sill, read as a face)
+  plankDoor(p, right ? x + 1 : x + 9, F + 3, 4, 8);
+  window(p, right ? x + 9 : x + 2, F + 2);
 }
 
-/** A tiled roof in team colour seen from the front: a dark back slope, a team ridge, then team courses parted by dark joints. */
+/** A tiled roof in team colour seen from the front: a dark back slope, a team ridge, then shaded team courses parted by dark joints. */
 function teamRoof(p: Pix, x: number, y: number, w: number, h: number) {
   layer(p, (q) => {
     const ridge = y + 2;
@@ -210,13 +224,15 @@ function teamRoof(p: Pix, x: number, y: number, w: number, h: number) {
           course = Math.floor(k / 3);
         let c: number;
         if (yy < ridge) c = SLATE_JOINT;
-        else if (yy === ridge) c = RL;
+        else if (yy === ridge) c = xx < x + w * 0.6 ? RL : R;
         else if (k < 0 || r === 2 || xx === x || xx === x + w - 1) c = SLATE_JOINT;
         else {
           const u = mod(xx - x + (course & 1) * 2, 4);
-          // the lit left run of each tile, its shaded foot, the slope darkening to the right
-          c = r === 0 ? (u === 0 ? RD : xx < x + w * 0.6 ? RL : R) : u === 0 ? RX : RD;
-          if (xx >= x + w - 3) c = r === 0 ? RD : RX;
+          // each tile a lit top over a shaded foot; the light reaches less of each course down the slope,
+          // falling from the upper left, so the roof darkens to its eave and to its right-hand end
+          const lit = u === 1 && xx < x + w * (0.6 - course * 0.25);
+          c = r === 0 ? (lit ? R : u === 0 ? RX : RD) : RX;
+          if (xx >= x + w - 3) c = RX;
         }
         q.set(xx, yy, c);
       }
@@ -227,50 +243,15 @@ function teamRoof(p: Pix, x: number, y: number, w: number, h: number) {
 // ---------------------------------------------------------------------------
 // horn goat pen
 
-/** A bulging hide dome: stitched seams, mottled skins, lit crown and a dark hem. */
-function hideDome(p: Pix, cx: number, y: number, hw: number, h: number, seed = 1) {
-  layer(p, (l) => {
-    for (let j = 0; j < h; j++) {
-      const t = Math.min(1, ((j + 0.5) / h) * 1.8);
-      const half = Math.max(0.5, hw * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))));
-      for (let i = Math.round(cx - half); i < Math.round(cx + half); i++) l.set(i, y + j, R);
-    }
-    for (let yy = y; yy < y + h; yy++)
-      for (let x = 0; x < l.w; x++) if (l.col(x, yy) === R && x < cx - 1 && yy < y + h * 0.7 && hash2(x >> 1, yy >> 1, seed) < 0.22) l.set(x, yy, RL);
-    // one stitched seam, curved like a latitude
-    const s = y + Math.round(h * 0.5);
-    for (let x = Math.round(cx - hw) + 1; x < cx + hw - 1; x++) {
-      const nx = (x - cx) / hw;
-      const yy = s + Math.round(2 * (1 - nx * nx));
-      if (l.has(x, yy) && l.has(x, yy - 1)) {
-        l.set(x, yy, RD);
-        if (x % 3 === 0) l.set(x, yy - 1, RL);
-      }
-    }
-    edges(l, R, RL, RD);
-    edges(l, RL, null, RD);
-    for (let x = 0; x < l.w; x++) if (l.has(x, y + h - 1)) l.set(x, y + h - 1, RX);
-  });
-}
-
 /**
- * Pale hide and dark wood for the goat pen, under weather.ts's timber band so they stay as drawn: the pen was
- * all one weathered brown, its floor, fence, hut and goat lost in each other.
+ * The goat pen's tones, under weather.ts's timber band so they stay as drawn: pale hide, grey weathered
+ * stakes and a floor of dark trodden mud, so the pale goat and the stakes stand off it (on a pale straw
+ * floor the cream goat dissolved into a beige lump).
  */
 const PEN_HIDE = [0x5e5446, 0x7e725e, 0xa89a7e, 0xc4b494];
-const PEN_WOOD = [0x2e2418, 0x4a3a2a, 0x64503a, 0xa89a80];
-const PEN_FLOOR = [0x6c6250, 0x8a7e66, 0xaea486];
-
-/** The hut's wall of stretched hides, lit from the left, sewn in panels, a shaded foot. */
-function hideWall(l: Pix, x: number, y: number, w: number, h: number) {
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      let c = i < 2 ? PEN_HIDE[3] : i >= w - 2 ? PEN_HIDE[1] : PEN_HIDE[2];
-      if ((i + 1) % 4 === 0 && i < w - 2) c = PEN_HIDE[1];
-      if (j >= h - 2) c = PEN_HIDE[0];
-      l.set(x + i, y + j, c);
-    }
-}
+const PEN_WOOD = [0x342c22, 0x6a604e, 0x8e8470, 0xb4aa94];
+const PEN_FLOOR = [0x3a3024, 0x504232, 0x665640];
+const PEN_CHURN = 0x46392b;
 
 /** Dark round-topped doorway with a hide flap pulled aside. */
 function doorway(p: Pix, x: number, y: number, w: number, h: number) {
@@ -284,24 +265,46 @@ function doorway(p: Pix, x: number, y: number, w: number, h: number) {
   });
 }
 
-/** The herder's hut: a pale hide wall under a team hide dome, crossed poles through the smoke hole. */
-function hut(p: Pix, x: number, w: number, seed: number) {
+/**
+ * The herder's tent: a squat cone of pale hides sewn in panels on a ring of poles, their tips crossed
+ * through the smoke hole, lit down its left flank, a band of team paint round its shoulders, a door
+ * flap pulled aside at its foot. (A team hide dome on a hide wall weathered to a dark lump, a pot.)
+ */
+function hut(p: Pix, x: number, w: number) {
   const F = FARM_TOP;
-  const cx = x + w / 2;
-  layer(p, (l) => hideWall(l, x + 1, F + 2, w - 2, 11));
-  // crossed poles through the smoke hole
+  const cx = x + w / 2,
+    apex = 7,
+    foot = F + 13;
+  // the poles' tips, crossed above the smoke hole (bare dark lines: inked, three poles read as a brush)
+  p.line(cx - 4, 2, cx - 1, apex + 1, PEN_WOOD[0]);
+  p.line(cx + 3, 2, cx, apex + 1, PEN_WOOD[0]);
+  p.set(cx - 4, 2, PEN_WOOD[2]);
+  p.set(cx + 3, 2, PEN_WOOD[2]);
   layer(p, (l) => {
-    l.line(cx - 3, 2, cx - 1, 5, PEN_WOOD[2]);
-    l.line(cx + 2, 2, cx, 5, PEN_WOOD[1]);
+    for (let y = apex; y <= foot; y++) {
+      const t = (y - apex) / (foot - apex);
+      // a straight cone, flaring a little at its foot where the hides are pegged down
+      const half = 1.5 + t * (w / 2 - 1.5) + (y >= foot - 1 ? 1 : 0);
+      for (let xx = Math.round(cx - half); xx < Math.round(cx + half); xx++) {
+        const u = (xx + 0.5 - (cx - half)) / (2 * half);
+        let c = u < 0.3 ? PEN_HIDE[3] : u < 0.68 ? PEN_HIDE[2] : PEN_HIDE[1];
+        // the panels' seams run up to the apex, stitched
+        const seam = Math.abs(u - 0.5) < 0.04 || Math.abs(u - 0.22) < 0.035 || Math.abs(u - 0.78) < 0.035;
+        if (seam && (y & 1)) c = PEN_HIDE[c === PEN_HIDE[3] ? 2 : 1];
+        // a band of team paint round the shoulders (small, so it keeps its colour), a shaded foot
+        if (y === apex + 4 || y === apex + 5) c = u < 0.3 ? RL : u < 0.68 ? R : RD;
+        if (y >= foot - 1) c = PEN_HIDE[0];
+        l.set(xx, y, c);
+      }
+    }
   });
-  // (a squat dome: a tall one on a narrow hut read as a dark tower)
-  hideDome(p, cx, 4, w / 2 + 1, 10, seed);
-  layer(p, (l) => l.rect(Math.round(cx) - 2, 4, 4, 2, T5));
-  // (a narrow door, so the pale hide shows either side: a door the hut's width left a dark box under the dome)
-  doorway(p, Math.round(cx) - 2, F + 5, 5, 9);
+  // the smoke hole
+  p.rect(Math.round(cx) - 1, apex + 1, 2, 1, T5);
+  // (a narrow door, so the pale hide shows either side)
+  doorway(p, Math.round(cx) - 2, foot - 7, 5, 8);
 }
 
-/** Pen floor: pale trampled dust strewn with straw, a few hoof-churned patches, no ink so it sits on the grass. */
+/** Pen floor: dark trodden mud, hoof-churned and puddled, a few lit clods; no ink, so it sits on the grass. */
 function penFloor(p: Pix, x: number, y: number, w: number, h: number, seed = 1) {
   for (let yy = y; yy < y + h; yy++)
     for (let xx = x; xx < x + w; xx++) {
@@ -310,8 +313,10 @@ function penFloor(p: Pix, x: number, y: number, w: number, h: number, seed = 1) 
       if (cx + cy < 2) continue;
       let c = PEN_FLOOR[1];
       const n = hash2(xx, yy, seed);
-      if (n < 0.07) c = PEN_FLOOR[2];
-      else if (n > 0.93 || hash2(xx >> 2, yy >> 1, seed + 1) < 0.16) c = PEN_FLOOR[0];
+      // (churned patches only a step darker: in the darkest tone they clotted into shapes, a pot)
+      if (n < 0.08) c = PEN_FLOOR[2];
+      else if (n > 0.92) c = PEN_FLOOR[0];
+      else if (hash2(xx >> 2, yy >> 1, seed + 1) < 0.18) c = PEN_CHURN;
       p.set(xx, yy, c);
     }
 }
@@ -395,11 +400,16 @@ function skullStake(p: Pix, x: number, y: number) {
 }
 
 /**
- * A big goat, 19×16 facing right (mirrored with `flip`): a shaggy white or cream coat, head up, horns swept back, a beard.
- * (Always pale: a black goat sank into the dark hut and stakes, and the goat is the pen's one sign.)
+ * A big goat, 19×18 facing right (mirrored with `flip`): a shaggy white or cream coat, head up, dark horns
+ * swept back, a dark beard, dark shanks. (Always pale: a black goat sank into the dark hut and stakes, and
+ * the goat is the pen's one sign.)
  */
 // (each tone just warm enough that weather.ts leaves it: plain white and greys weathered to a dull grey goat)
 const GOAT_COAT = { white: [0xf2e6c6, 0xdad0b2, 0xb0a68e], cream: [0xecdcb6, 0xd4c4a0, 0xaa9c7c] };
+/** Beard and shanks: dark against the pale coat. */
+const GOAT_DARK = [0x3a322a, 0x5e5444];
+/** Horn: a grey-tan between the coat and the mud, so its inked arc reads against both. */
+const GOAT_HORN = [0x6a5e4c, 0x968a70, 0xbab092];
 function bigGoat(p: Pix, x: number, y: number, flip = false, coat: keyof typeof GOAT_COAT = 'white') {
   const [lit, fill, dk] = GOAT_COAT[coat];
   sprite(
@@ -407,33 +417,40 @@ function bigGoat(p: Pix, x: number, y: number, flip = false, coat: keyof typeof 
     x,
     y,
     19,
-    16,
+    18,
     (l) => {
+      // (drawn a row down, so the horns' tips get their outline)
+      l.oy = 1;
       // the body, the neck rising, the long head dipping to the muzzle
-      l.ellipse(8, 10, 6.6, 3.6, fill);
-      l.poly([[11, 10], [12, 6], [14, 3], [16, 4], [15, 10]], fill);
+      l.ellipse(8, 9, 6.6, 3.4, fill);
+      l.poly([[11, 9], [12, 6], [14, 3], [16, 4], [15, 9]], fill);
       l.poly([[13, 2], [16, 2], [18, 5], [18, 7], [16, 7], [14, 5]], fill);
-      // legs, the far pair in shade
-      for (const lx of [3, 5, 11, 13]) l.rect(lx, 12, 1, 3, lx === 5 || lx === 13 ? dk : fill);
+      // legs, the far pair in shade, each with a dark shank
+      for (const lx of [3, 5, 11, 13]) l.rect(lx, 11, 1, 4, lx === 5 || lx === 13 ? dk : fill);
       // a stub of tail cocked up
       l.set(1, 7, fill);
       l.set(0, 6, fill);
       edges(l, fill, lit, dk, false);
       // a shaggy fringe under the belly and a shaded shoulder
-      for (let i = 3; i < 14; i += 2) l.set(i, 13, dk);
-      for (const [i, j] of [[12, 9], [12, 10], [11, 11]]) l.set(i, j, dk);
-      // pale horns swept back over the neck
-      for (const [i, j] of [[15, 1], [14, 0], [13, 0], [12, 1], [11, 2]]) l.set(i, j, j === 0 ? S3 : S2);
-      // ear, a pale beard and muzzle, hooves
+      for (let i = 4; i < 13; i += 2) l.set(i, 12, dk);
+      for (const [i, j] of [[12, 8], [12, 9], [11, 10]]) l.set(i, j, dk);
+      // dark horns rising from the crown and curving back over the neck, lit along their tops
+      for (const [i, j, t] of [[15, 2, 0], [14, 2, 1], [14, 1, 2], [13, 1, 1], [13, 0, 2], [12, 0, 1], [12, -1, 2], [11, -1, 2], [11, 0, 0], [10, 0, 1], [10, 1, 0], [9, 1, 1], [9, 2, 0]])
+        l.set(i, j, GOAT_HORN[t]);
+      // a drooping ear, a dark beard under the chin, the nose, the shanks and hooves
       l.set(13, 4, dk);
-      l.set(12, 5, dk);
-      for (const [i, j] of [[16, 8], [16, 9], [17, 8]]) l.set(i, j, S2);
-      l.set(18, 6, S1);
-      for (const lx of [3, 5, 11, 13]) l.set(lx, 14, K);
+      l.set(12, 5, GOAT_DARK[1]);
+      for (const [i, j] of [[16, 8], [16, 9], [17, 8], [16, 10]]) l.set(i, j, GOAT_DARK[j === 8 ? 1 : 0]);
+      l.set(18, 6, GOAT_DARK[0]);
+      for (const lx of [3, 5, 11, 13]) {
+        l.set(lx, 14, GOAT_DARK[1]);
+        l.set(lx, 15, K);
+      }
+      l.oy = 0;
     },
     flip,
   );
-  p.set(flip ? x + 2 : x + 16, y + 4, K);
+  p.set(flip ? x + 2 : x + 16, y + 5, K);
 }
 
 /**
@@ -446,13 +463,13 @@ function hornFarm(v: number): Pix {
   penFloor(p, 0, F + 2, 32, 30, v * 3 + 1);
   // the hut in the left or the right back corner, the yard's back rail running on from it
   const right = v % 2 === 1;
-  const hx = right ? 18 : 0,
+  const hx = right ? 16 : 0,
     yx = right ? 3 : 10;
   stakeFence(p, right ? 0 : 14, F + 1, 18, v + 7);
   if (v === 1) skullStake(p, 4, F - 3);
   if (v === 2) skullStake(p, 27, F - 2);
   if (v === 5) skullStake(p, 5, F - 2);
-  hut(p, hx, 14, 3 + v * 4);
+  hut(p, hx, 16);
   if (v === 2 || v === 4) trough(p, right ? 2 : 21, F + 5, 9);
   // one big goat standing clear of the hut (two small ones side by side muddled into the hut and each other)
   const coat = v === 2 || v === 4 ? 'cream' : 'white';
@@ -597,29 +614,39 @@ function hornRunH(p: Pix, x0: number, x1: number) {
   });
 }
 
+/** A palisade log's staves left to right, as the post's: lit flank, face, shaded flank. */
+const LOG_FACE = [T2, GL, T1, T1, T2, T3];
+
 /**
- * Horn palisade N–S, looking down the line of sharpened logs: each point stands in front of the one
- * behind, so the run is one column of chevrons, their outlines in shadow, lit down the left flank and
- * shaded down the right (logs every 4 rows, world-aligned); the bank either side.
- * (Each log drawn whole with its rounded head read as a stack of bullets.)
+ * Horn palisade N–S, looking down the line: the same sharpened logs as the E–W run, one behind the
+ * other, each south log's point standing in front of the one behind it, so every log shows its inked
+ * point and a band of its face (logs every 8 rows, world-aligned), every other one bound in team hide.
+ * (Chevrons with no outline, banked either side, read as a rope laid along the ground.)
  */
 function hornRunV(p: Pix, y0: number, y1: number) {
-  const LOG = [
-    [T2, T2, T5, GL, T1, T5, T3, T3], // the point, its shoulders in the shadow of the point in front
-    [T2, T5, GL, T1, T1, T2, T5, T3],
-    [T5, GL, T1, T1, T2, T2, T3, T5],
-    [GL, T1, T1, T5, T5, T3, T3, T3], // the next point's tip shadowed on this log
-  ];
-  layer(p, (l) => {
-    for (let y = y0; y < y1; y++) {
-      const v = mod(y - WALL_TOP, 8);
-      l.set(2, y, v === 0 ? S1 : T4);
-      l.set(3, y, T2);
-      LOG[mod(y - WALL_TOP, 4)].forEach((c, i) => l.set(4 + i, y, c));
-      l.set(12, y, T4);
-      l.set(13, y, v === 4 ? S1 : T5);
+  const P = 8;
+  const SHADE = new Map([[GL, T1], [T1, T2], [T2, T3], [T3, T5]]);
+  for (let at = y0 - 12 - mod(y0 - 12 - WALL_TOP, P); at < y1; at += P) {
+    const fy = at - WALL_TOP,
+      banded = mod(fy, 16) === 0;
+    // (the logs stand a pixel uneven, as the E-W run's do)
+    const top = at - (banded ? 1 : 0);
+    for (let j = 0; j < 12; j++) {
+      const y = top + j;
+      if (y < y0 || y >= y1) continue;
+      // the point: an inked cap, then 2, 4 and 6 staves wide; then the log's face, inked down both sides
+      const half = Math.min(4, j + 1);
+      for (let i = -half; i < half; i++) {
+        const edge = i === -half || i === half - 1 || j === 0;
+        let c = edge ? K : j === 1 && i === -1 ? GL : LOG_FACE[i + 3];
+        // a rawhide lashing; on every other log a strip of team hide instead
+        if (!edge && j === 4) c = banded ? (i < 0 ? RL : i === 2 ? RX : R) : i === -2 ? T4 : T5;
+        // the face darkens into the shadow of the next log's point
+        else if (!edge && j >= P - 2 + (banded ? 1 : 0)) c = SHADE.get(c) ?? c;
+        p.set(8 + i, y, c);
+      }
     }
-  });
+  }
 }
 
 /** A stout lashed post, taller than the palisade and sharpened to a point, a narrow strip of team hide bound round it. */
