@@ -440,7 +440,10 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model &
       } else if (a.carry && lay.map['idle_' + a.carry]) action = 'idle_' + a.carry;
       idleT = action === 'idle' ? idleT + dt : 0;
       if (idleT > 60 && lay.map.sit) action = 'sit';
-      sprite.dy = straight && action === 'idle' ? 1 / PPU : 0;
+      // a living flyer drawn higher than the sim's flying height, its shadow and ring left on the ground: at
+      // the sim's height it sat on the melee under it and the two read as one pile (a view-only lift; the
+      // hit box follows `dy`, and the fallen lie where they fell)
+      sprite.dy = (straight && action === 'idle' ? 1 / PPU : 0) + (domain === 'air' && !(a.dead > 0) ? FLY_LIFT : 0);
       const L = lay.map[action] ?? lay.map.idle;
       sprite.col = L.start + f;
       sprite.row = row;
@@ -524,6 +527,9 @@ export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Factio
 export const INK = P.ink;
 
 const objTex = new Map<string, THREE.Texture>();
+/** World units a living flyer's sprite is drawn over its sim height (view only). */
+const FLY_LIFT = 1.6;
+
 /** A flat sprite quad cut from a MiniWorld sheet (projectiles, small props). */
 export function objectSprite(name: string, x: number, y: number, w = 16, h = 16, frames = 1): THREE.Mesh {
   const key = `${name}:${x}:${y}:${w}:${h}:${frames}`;
