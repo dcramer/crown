@@ -415,3 +415,69 @@ All closed (the owning sessions were archived and the work came to this one):
 
 Measured by repeated blind identification (shuffled lineups, the key withheld, two reviewers averaged once a
 single reviewer's confidence proved to swing by about ±6 on the same art).
+
+## 19. Air units drawn at their size, and the measure that settled identification (2026-12-01)
+
+**Flyers and scouts at their own size, with no stretched pixels.** The user chose larger flyers (the
+flyers 1.4×, the scouts about 1.8×, the ornithopter 2×), and a nearest-neighbour stretch to 1.4 doubled every
+third row, which a battle review counted as pixel errors. The flyers are now drawn finer: `flyers.ts`'s `Fine`
+canvas rasterises every shape at 1.4× in the 32px drawing's own coordinates, so lines stay 1px. The scouts grow
+an exact 2× by EPX, with the doubled outer ink thinned back to one pixel (`epx2` in `mwUnits.ts`). The same pass
+found a real pixel bug: `Pix.outline` wrote through `set()`, so on the flyers' padded canvas every ink ring sat
+2px down and right of its shape, leaving an ink line inside the body and a gap outside it.
+
+**Unit fixes from the blind rounds.**
+- **Flyers:** wings rise over the back in profile (side on, the drakes read as wingless lizards). The Ember
+  Drake's near leading spar is amber. The Moss Drake is pale lichen with a glowing midrib. The Hired Drake lost
+  its pennant pole.
+- **The Mouth's Hand:** stands as an open hand on its torn wrist and closes to a fist to take. Palm-down on its
+  fingers, it was a table, spider, llama or camel in twenty-odd rounds.
+- **Rimebound:** the Whitesinger's halo is a ring painted after the outline (`FigureSpec.halo`); inked, it was a
+  striped hat. The White Crow has a beak, the Wearer's rime crust is off its face, the Cold Maw has fangs inside
+  bone lips, and the Rime Wraith has robe folds, a team sash and tapered tatters.
+- **Thornwild:** the Night Owl faces the camera on the diagonals and has ear tufts. The Rotbloom's pod rises over
+  its hood. The Druid has leaf tufts. The Briarkin's club is dark knotted bark. The Stoneroot is a stump, not a
+  crate. Old Rowan is broad from every side.
+- **Lionguard and Wellwrought:** the Sapper's keg is a barrel held out at his side. The Burst Cistern's jar is
+  cracked with aether. The Pier Guard's slab shows its face side on.
+- **Free Companies:** the Arbalest's pavise is a planked board with a team stripe.
+
+**Night.** Living units keep their own hue against the grade, and team cloth leans a third of the way to the
+team colour. Flyers are moonlit a step more. Large sprites (frames 34px and up) have the pixel under their top
+outline moonlit, so a drake over a siege engine keeps its silhouette. The thrown stone is a step paler, because
+the grade took it to a black disc. The 600-unit night fight runs at 58 fps, with the GPU at 0.7 ms and 169 draws.
+
+**The measure.** Counting "sure at a glance" swung ±7 between reviewers and shuffles on the same art: 46 and 60
+on one round, and 47–55 across rounds 25–29, with or without a 4× zoom. That swing is larger than a pass of
+fixes moves it, so the coordinator replaced it. Each lineup unit now carries a number drawn under it, the
+reviewer maps names to numbers in JSON, and a grader checks every answer against the shuffle's key.
+- **The bar:** all 73 named correctly in three independent rounds, with no pair confused twice.
+- **Result:** 73/73, 73/73 and 73/73 (55, 64 and 65 marked sure). No pair was confused in any round.
+
+**Battle review (thematic, pixel errors, fidelity, scale, contrast, style).** Two independent reviewers scored
+the same six captures after the night-separation fix. Both gave a minimum of 4 / 3 / 2 / 3 / 3 / 4.
+- **Better than before:** well-coin by day scores 4 on every criterion in every review, and wild-rime and
+  crown-horn by day reach 4 in most. Pixel errors went 3, 3, then 4 in reviews 7 to 9, then 3 in the last
+  three.
+- **Still open, and the one real item:** large units over a melee at night. In crown-horn at night, the Skyhawk
+  and the Ember Drake hover straight over the middle of the fight and, with the siege engines under them, make
+  one tan-and-orange pile. Both reviewers' top fix is to separate flyers from the ground fight (more visible
+  lift and a detached shadow). Flyer height lives in the sim (`AIR_Y` in `Unit.ts`), so that change belongs
+  with whoever owns the sim, not in art.
+- **Pixel errors at 3:** one reviewer named a charging knight caught mid-flash under dust (a capture moment),
+  and one named a boulder's 50% ground shadow, a deliberate in-the-air cue.
+
+**Then a view-only lift for flyers** (`FLY_LIFT` in `sprites.ts`): living flyers are drawn 1.6 world units over
+the sim's flying height, with their shadow and ring left on the ground. The sim's `AIR_Y` is untouched, and
+the hit box follows the sprite's `dy`. verify-crown `click-units` selects the Skyhawk and the Ornithopter by
+head, both sides and the middle. `box-select` passes.
+- **A failure that is not from the lift:** `click-units` fails on the Halberdier's left and middle with or
+  without it (checked with the lift set to 0). The staged Halberdier stands behind the barracks tower, and the
+  picker correctly takes the building drawn in front, so the journey's staging needs to move him clear.
+- **Re-scored by two reviewers:** a minimum of 4 / 3 / 3 / 4 / 3 / 4 and 4 / 3 / 2 / 3 / 3 / 4. Day battles
+  scored 4 on every criterion in both reviews. Night with flyers over the melee is still the open item.
+- **Two further night notes:** the Moss Drake's faint concealment veil (a real cue for its own player, a forest
+  walker over woods) now shows over open ground, because the sprite is drawn above its root. The thrown stone
+  still reads to one reviewer as a dark ring.
+
+Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).

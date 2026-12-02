@@ -178,7 +178,8 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       for (const t of [0.35, 0.6]) {
         const a = at(t, 0),
           b = at(t + 0.15, wd - 1);
-        p.line(a[0], a[1], b[0], b[1], w[3]);
+        // (veins a shade over the leaf, only the midrib glowing: every vein in the glow read as dither)
+        p.line(a[0], a[1], b[0], b[1], w[2]);
       }
       const tb = at(0.2, 1);
       p.rect(tb[0], tb[1], 3, 2, R.team[2]);
@@ -543,7 +544,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     for (let i = 0; i < 3; i++) p.set(27 + (i & 1), 18 + arm + i, k.head[3]);
     p.poly([[14, 11], [22, 11], [20, 19], [12, 23], [10, 21]], k.body[2]);
     p.poly([[14, 11], [17, 11], [13, 21], [10, 21]], k.body[3]);
-    for (let i = 0; i < 3; i++) p.line(12 - i * 2, 21 + i, 3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0), k.body[1]);
+    // (tapered tatters: three 1px lines trailing at a slant broke into rows of dashes, a torn sprite)
+    for (let i = 0; i < 3; i++) p.poly([[12 - i * 2, 19 + i], [13 - i * 2, 22 + i], [3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0)]], k.body[i === 1 ? 2 : 1]);
     for (const [x0, x1] of [[16, 13], [19, 16]]) p.line(x0, 14, x1, 20, k.body[1]);
     p.line(14, 13, 20, 14, R.team[2]);
     p.ellipse(19, 8, 4, 4, k.wing[1]);

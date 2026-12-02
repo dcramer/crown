@@ -178,6 +178,8 @@ const enum Mode {
   /** A ship's hull silhouette as a dark patch on the water, and its foam at the waterline. */
   Wet,
   Foam,
+  /** A living flyer's dark halo, two pixels round its silhouette, drawn under it over the ground fight. */
+  Halo,
 }
 
 const VERT = /* glsl */ `
@@ -214,6 +216,7 @@ uniform sampler2D uLight;
 uniform float uXray;
 uniform float uNightW;
 uniform float uAir;
+uniform float uLarge;
 uniform vec3 uTeam;
 uniform float uTeamOn;
 uniform float uMode; // 0 a body, 1 a ship's wet patch, 2 its foam
@@ -225,6 +228,19 @@ varying float vFlash;
 varying float vDead;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
+  // a flyer's halo: a dark band just outside its silhouette, so over a melee its outline holds against what is
+  // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night
+  if (uMode > 2.5) {
+    if (texel.a > 0.5) discard;
+    vec2 t = 1.0 / vec2(textureSize(map, 0));
+    float a = 0.0;
+    for (int i = -2; i <= 2; i++)
+      for (int j = -2; j <= 2; j++)
+        if (abs(i) + abs(j) <= 2) a = max(a, texture2D(map, vMapUv + vec2(float(i), float(j)) * t).a);
+    if (a < 0.5) discard;
+    gl_FragColor = vec4(0.03, 0.035, 0.05, 0.22 + 0.4 * uNightW);
+    return;
+  }
   if (uMode > 0.5) {
     // the hull's own silhouette, dark on the water or a band of white surf
     vec4 c = uMode < 1.5 ? vec4(vec3(0.0078, 0.0627, 0.1098) * texel.rgb, 0.45 * texel.a) : vec4(0.92, 0.97, 0.98, 0.55 * texel.a);
@@ -291,6 +307,16 @@ void main() {
     // were all a night battle showed)
     if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
   }
+  // night separation for the big ones (flyers, beasts, engines, champions): the first pixel under the outline's
+  // top, moonlit, so where a large unit stands over another its silhouette holds (a drake over a
+  // siege engine or a kite over a drake merged into one grey mass in every night battle review)
+  if (uLarge > 0.5 && uNightW > 0.0 && vDead == 0.0) {
+    // (the top silhouette only, with sky two and three texels up: round every edge it lit the gaps in wings and
+    // spars too, a pale speckle across the sprite)
+    float a2 = texture2D(map, vMapUv + vec2(0.0, 2.0 * ts.y * st.y)).a + texture2D(map, vMapUv + vec2(0.0, 3.0 * ts.y * st.y)).a;
+    bool ink = dot(diffuseColor.rgb, vec3(0.333)) < 0.1;
+    if (a2 < 0.5 && !ink) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.68, 0.86), 0.5 * uNightW);
+  }
   // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
   // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
   vec2 lg = texture2D(uLight, uvF).rg;
@@ -356,13 +382,13 @@ export class UnitSprites {
 
   private body(s: UnitSprite, mode: Mode): Batch {
     let modes = this.bodies.get(s.sheet.tex);
-    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null]));
+    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null, null]));
     let b = modes[mode];
     if (!b) {
       const tc = teamNight(s.team);
       const living = mode === Mode.Living || mode === Mode.Air;
       const air = mode === Mode.Air || mode === Mode.AirDead;
-      const extra = mode === Mode.Wet || mode === Mode.Foam;
+      const extra = mode === Mode.Wet || mode === Mode.Foam || mode === Mode.Halo;
       const sh = s.sheet;
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -377,8 +403,9 @@ export class UnitSprites {
           uXray: { value: s.domain === 'land' ? 1 : 0 },
           uTeam: { value: tc ?? new THREE.Color(0) },
           uTeamOn: { value: tc ? 1 : 0 },
-          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
+          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : mode === Mode.Halo ? 3 : 0 },
           uAir: { value: mode === Mode.Air ? 1 : 0 },
+          uLarge: { value: sh.fw >= 34 ? 1 : 0 },
         },
         transparent: true,
         depthTest: !air && !extra,
@@ -394,7 +421,7 @@ export class UnitSprites {
         ['aCell', 4],
         ['aDead', 1],
       ]);
-      b.mesh.renderOrder = air ? 30 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
+      b.mesh.renderOrder = air ? 30 : mode === Mode.Halo ? 29 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
       modes[mode] = b;
       this.used.push(b);
     }
@@ -467,6 +494,7 @@ export class UnitSprites {
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
       this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
+      if (s.air && !dead) this.put(this.body(s, Mode.Halo), s, s.x, s.y, s.z);
       if (s.sea) {
         this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
         this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);
