@@ -751,73 +751,89 @@ function mill(p: Pix, F: number, S: number) {
   crate(p, 25, F + 33);
 }
 
-/** Armourer's Wagon: a covered wagon hung with shields, a harness of plate on a stand before it, a forge brazier glowing at its tail, an anvil on a stump. */
+/**
+ * Armourer's Wagon: a covered wagon hung with shields, a canvas awning pitched off its front over a
+ * rack of armour (a helm on the post, a mail shirt hung from the bar), a brazier glowing at its tail,
+ * an anvil on a stump and a quench tub before it.
+ */
 function smith(p: Pix, F: number, S: number) {
-  // (a forge with a live flame on it out-sized the wagon: the fire is a brazier's coals now)
+  // (props scattered round a small wagon read as a yard sale, and a bright plate harness on a stand
+  // as a statue: all of it grouped under the wagon's awning now, the armour a step darker on a rack)
   ground(p, F, S, 23);
-  wagon(p, 3, F + 32, 30, 23);
+  // the shade under the awning, behind everything it covers
+  layer(p, (q) => q.poly([[2, F + 18], [17, F + 11], [17, F + 34], [2, F + 34]], 0x221e1a));
+  wagon(p, 16, F + 32, 30, 23);
   // two round shields hung on the cover, an iron boss in each
-  for (const cx of [15, 25]) {
-    p.set(cx, F + 11, IRON[3]);
-    layer(p, (q) => q.ellipse(cx, F + 16, 3.5, 3.5, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.55 ? IRON[nx + ny < 0 ? 3 : 1] : nx + ny < -0.3 ? OCHRE[3] : OCHRE[2])));
-    p.set(cx, F + 16, IRON[3]);
-    p.set(cx - 1, F + 15, IRON[2]);
+  for (const cx of [25, 36]) {
+    p.set(cx, F + 13, IRON[3]);
+    layer(p, (q) => q.ellipse(cx, F + 18, 3.5, 3.5, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.55 ? IRON[nx + ny < 0 ? 3 : 1] : nx + ny < -0.3 ? OCHRE[3] : OCHRE[2])));
+    p.set(cx, F + 18, IRON[3]);
+    p.set(cx - 1, F + 17, IRON[2]);
   }
-  // the stand before the wagon wearing a breastplate under a great helm
-  // (helm, plate and mail hung small on the cover read as pots and cans)
-  const PLATE = [IRON[1], IRON[2], IRON[3], 0xa0a4aa];
+  // the awning: a canvas sheet off the cover's front, sloping out to a pole, seams and a patch on it
+  const eave = (x: number) => F + 18 - ((x - 1) * 8) / 18;
   layer(p, (q) => {
-    q.rect(8, F + 34, 1, 11, WOOD[1]);
-    q.rect(5, F + 44, 7, 1, WOOD[2]);
-    // the breastplate: a narrow waist, a ridge down the middle, lames of the skirt under it
-    q.poly([[4, F + 26], [13, F + 26], [12, F + 30], [11, F + 34], [6, F + 34], [5, F + 30]], (x) => PLATE[x < 6 ? 3 : x < 8 ? 2 : x < 11 ? 1 : 0]);
-    q.rect(4, F + 34, 9, 4, PLATE[1]);
-    q.rect(4, F + 34, 2, 4, PLATE[2]);
-    // pauldrons domed over the shoulders, wider than the helm
-    for (const [cx, lit] of [[4, true], [13, false]] as const)
-      q.ellipse(cx, F + 27, 2.5, 2.5, (_x, _y, nx, ny) => (ny > 0.5 ? null : PLATE[lit ? (nx + ny < -0.3 ? 3 : 2) : nx + ny < -0.3 ? 1 : 0]));
-    // the great helm: flat-topped, a dark eye-slit across, a breathing cross under it
-    q.rect(5, F + 17, 7, 8, PLATE[2]);
-    q.rect(6, F + 16, 5, 1, PLATE[2]);
-    q.rect(5, F + 17, 2, 8, PLATE[3]);
-    q.rect(10, F + 17, 2, 8, PLATE[1]);
+    q.poly([[1, F + 14], [19, F + 6], [19, F + 10], [1, F + 18]], (x, y) => {
+      const d = y - (eave(x) - 4);
+      return d < 1 ? CANVAS[4] : d > 3 ? CANVAS[1] : (x + 1) % 6 === 0 ? CANVAS[2] : CANVAS[3];
+    });
+    // the hem along its outer edge, in the owner's colour
+    for (let x = 1; x < 18; x++) q.set(x, Math.round(eave(x)), x % 3 ? TK[2] : TK[1]);
+    q.rect(9, F + 12, 3, 2, OCHRE[2]);
   });
-  p.rect(5, F + 20, 7, 1, INK);
-  p.rect(8, F + 22, 1, 3, INK);
-  p.rect(8, F + 27, 1, 7, PLATE[3]);
-  p.rect(4, F + 36, 9, 1, PLATE[0]);
-  // the brazier at the tail: an iron bowl of coals on three legs, bellows beside it
+  p.rect(2, F + 18, 1, 17, WOOD[2]);
+  p.line(1, F + 15, 0, F + 22, WOOD[1]);
+  // the rack under it: a post and a cross-bar, a helm set on the post, a mail shirt hung from the bar
   layer(p, (q) => {
-    q.line(37, F + 30, 39, F + 25, IRON[1]);
-    q.line(43, F + 30, 41, F + 25, IRON[1]);
-    q.rect(40, F + 25, 1, 5, IRON[0]);
-    q.rect(36, F + 22, 9, 3, IRON[2]);
-    q.rect(36, F + 22, 9, 1, IRON[3]);
+    q.rect(8, F + 21, 1, 14, WOOD[2]);
+    q.rect(5, F + 34, 7, 1, WOOD[2]);
+    q.rect(3, F + 23, 11, 1, WOOD[3]);
+    // the mail shirt: shoulders and short sleeves off the bar, the body to a ragged hem, in ring courses
+    q.rect(4, F + 24, 9, 3, IRON[2]);
+    q.rect(3, F + 25, 1, 2, IRON[2]);
+    q.rect(13, F + 25, 1, 2, IRON[1]);
+    q.rect(5, F + 27, 7, 5, IRON[2]);
+    for (let y = F + 24; y < F + 32; y++)
+      for (let x = 3; x < 14; x++) if (q.has(x, y)) q.set(x, y, (y - F) % 2 ? IRON[x < 9 ? 2 : 1] : IRON[x < 9 ? 3 : 2]);
+    for (const x of [6, 8, 10]) q.set(x, F + 32, IRON[1]);
+    // the helm: a rounded skull with a brim, lit at the left
+    q.rect(6, F + 17, 5, 1, IRON[3]);
+    q.rect(5, F + 18, 7, 4, IRON[2]);
+    q.rect(5, F + 18, 3, 4, IRON[3]);
+    q.rect(11, F + 18, 1, 4, IRON[1]);
+    q.rect(4, F + 21, 9, 1, IRON[1]);
   });
-  for (let x = 37; x < 44; x++) p.set(x, F + 21, x % 2 ? FIRE[1] : FIRE[2]);
-  p.set(40, F + 20, FIRE[2]);
+  // its eye-slit and breathing cross
+  p.rect(6, F + 19, 5, 1, INK);
+  p.set(8, F + 20, INK);
+  // the brazier before the wagon's tail: an iron bowl of coals on three legs
   layer(p, (q) => {
-    q.poly([[33, F + 28], [37, F + 26], [37, F + 30]], WOOD[3]);
-    q.rect(33, F + 28, 2, 1, IRON[2]);
+    q.line(38, F + 41, 40, F + 36, IRON[1]);
+    q.line(44, F + 41, 42, F + 36, IRON[1]);
+    q.rect(41, F + 36, 1, 5, IRON[0]);
+    q.rect(37, F + 33, 8, 3, IRON[2]);
+    q.rect(37, F + 33, 8, 1, IRON[3]);
   });
+  for (let x = 38; x < 44; x++) p.set(x, F + 32, x % 2 ? FIRE[1] : FIRE[2]);
+  p.set(41, F + 31, FIRE[2]);
   // the anvil on its stump, a hammer by it, a quench tub
   layer(p, (q) => {
-    q.rect(21, F + 40, 5, 4, WOOD[2]);
-    q.rect(21, F + 40, 1, 4, WOOD[3]);
-    q.rect(19, F + 37, 9, 3, IRON[2]);
-    q.rect(19, F + 37, 9, 1, IRON[3]);
-    q.rect(16, F + 37, 3, 2, IRON[2]);
-    q.rect(22, F + 40, 3, 1, IRON[1]);
+    q.rect(22, F + 39, 5, 4, WOOD[2]);
+    q.rect(22, F + 39, 1, 4, WOOD[3]);
+    q.rect(20, F + 36, 9, 3, IRON[2]);
+    q.rect(20, F + 36, 9, 1, IRON[3]);
+    q.rect(17, F + 36, 3, 2, IRON[2]);
+    q.rect(23, F + 39, 3, 1, IRON[1]);
   });
   layer(p, (q) => {
-    q.rect(29, F + 42, 5, 1, WOOD[3]);
-    q.rect(33, F + 41, 2, 3, IRON[2]);
+    q.rect(13, F + 41, 5, 1, WOOD[3]);
+    q.rect(12, F + 40, 2, 3, IRON[2]);
   });
   layer(p, (q) => {
-    q.rect(38, F + 36, 7, 6, WOOD[2]);
-    q.rect(38, F + 36, 1, 6, WOOD[3]);
-    q.rect(38, F + 38, 7, 1, IRON[1]);
-    q.rect(39, F + 36, 5, 1, 0x3a4a52);
+    q.rect(30, F + 36, 6, 5, WOOD[2]);
+    q.rect(30, F + 36, 1, 5, WOOD[3]);
+    q.rect(30, F + 38, 6, 1, IRON[1]);
+    q.rect(31, F + 36, 4, 1, 0x3a4a52);
   });
 }
 
@@ -1251,7 +1267,7 @@ export const COIN_HERO: Partial<Record<BuildingKey, Hero>> = {
   barracks: hero(3, 18, barracks),
   mill: hero(3, 16, mill),
   // (no flame emitter: a live flame on the brazier out-sized the wagon)
-  smith: hero(3, 14, smith, [{ x: 40, y: 18, kind: 'smoke' }]),
+  smith: hero(3, 14, smith, [{ x: 41, y: 29, kind: 'smoke' }]),
   stables: hero(3, 14, stables),
   arcane: hero(3, 14, arcane),
   aviary: hero(3, 28, aviary),
