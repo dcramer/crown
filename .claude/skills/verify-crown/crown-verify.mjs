@@ -493,15 +493,52 @@ const JOURNEYS = {
     await j.step('scrubbed back by touch', back);
     j.expect(Math.abs(back.frame - end * 0.25) < end * 0.1, `a drag back seeks back (${back.frame} of ${end})`);
   },
+  async 'mobile-room'(j) {
+    // A friend hosts a room on a desktop; the phone opens the room's link, takes a watcher's place, and watches the battle.
+    const { page } = j;
+    const code = 'M' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const host = await (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    try {
+      await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-slot="1"]:not([hidden])'), null, { timeout: 60_000 });
+      await page.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers span')?.textContent ?? ''), null, { timeout: 60_000 });
+      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers span')?.textContent }));
+      await j.step('the room, watching', s);
+      j.expect(!!s.note && !s.seatButton, 'the phone watches, with a note and no way to take a seat');
+      j.expect(await fitsWidth(page), 'the room fits the screen sideways');
+      // the host seats the computer in seat 2 and starts
+      const who = '.fe-seat[data-slot="1"] .fe-cycle[data-k=who]';
+      for (let i = 0; i < 6 && (await host.textContent(`${who} .val`))?.trim() !== 'Normal AI'; i++) await host.click(`${who} .next`);
+      await host.waitForSelector('.start:not([disabled])', { timeout: 15_000 });
+      await host.click('.start');
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.opts.spectate && window.game.opts.online && window.game.hud, null, { timeout: 90_000 });
+      await frames(page, 6);
+      const t = await touchscreen(page);
+      const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+      const c0 = await cam(page);
+      await t.drag(w * 0.7, h * 0.4, w * 0.3, h * 0.3);
+      await frames(page, 4);
+      const c1 = await cam(page);
+      const hud = await page.evaluate(() => ({ url: location.search, compact: document.querySelector('.hud')?.classList.contains('compact'), board: !!document.querySelector('.info .obs') }));
+      await j.step('watching the online battle', { ...hud, before: c0, after: c1 });
+      j.expect(hud.compact && hud.board, 'the online observer gets the compact console and the board');
+      j.expect(c1.x > c0.x + 3, `a drag pans the online observer's view (${c0.x} → ${c1.x})`);
+    } finally {
+      await host.context().close();
+    }
+  },
   async 'mobile-perf'(j) {
     // A mid-game battle watched on the device, with the CPU slowed 4× (a phone's CPU next to the dev box).
     const { page } = j;
     await page.goto(`${j.url}/?play=1&f=crown&e=horn&d=hard&spectate=1&seed=4242`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 90_000 });
-    // scaffolding: eight minutes of the match run without drawing, then the camera to the biggest fight
+    // scaffolding: eight minutes of the match run without drawing, the terrain painted, then the camera to the biggest fight
     const st = await page.evaluate(() => {
       const g = window.game;
       for (let i = 0, n = Math.round(480 / g.constructor.STEP); i < n; i++) g.step();
+      // (the background painter has long finished eight minutes into a match; fast-forwarding drew no frames for it)
+      g.terrain.paintAll();
       const army = g.players.flatMap((p) => p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker));
       let best = null, most = -1;
       for (const u of army) {
@@ -518,6 +555,22 @@ const JOURNEYS = {
     const r = await page.evaluate(
       () =>
         new Promise((res) => {
+          // where a frame's time goes (as tools/perf-scene.mjs splits it), averaged over the frames drawn
+          const g = window.game, acc = {};
+          const wrap = (o, k, name) => {
+            if (!o || typeof o[k] !== 'function') return;
+            const f = o[k];
+            acc[name] = 0;
+            o[k] = function (...a) { const s = performance.now(); const v = f.apply(this, a); acc[name] += performance.now() - s; return v; };
+          };
+          wrap(g, 'tick', 'sim');
+          for (const ai of g.ais) wrap(ai, 'update', 'ai');
+          wrap(g.fog, 'update', 'fog');
+          wrap(g.fx, 'update', 'effects');
+          wrap(g.terrain, 'update', 'terrain');
+          wrap(g.hud, 'update', 'hud');
+          wrap(g.sprites, 'build', 'sprites');
+          wrap(g.renderer, 'render', 'render');
           const ts = [];
           const t0 = performance.now();
           const f = (t) => {
@@ -525,7 +578,8 @@ const JOURNEYS = {
             if (t - t0 < 8000) requestAnimationFrame(f);
             else {
               const d = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
-              res({ fps: +((ts.length - 1) / ((ts[ts.length - 1] - ts[0]) / 1000)).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), scale: window.game.renderer.scale, time: Math.round(window.game.time) });
+              const ms = Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, +(v / (ts.length - 1)).toFixed(2)]));
+              res({ ms, fps: +((ts.length - 1) / ((ts[ts.length - 1] - ts[0]) / 1000)).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), scale: window.game.renderer.scale, time: Math.round(window.game.time) });
             }
           };
           requestAnimationFrame(f);
@@ -787,6 +841,16 @@ const JOURNEYS = {
     const s = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length }));
     await j.step('spectating two computers', s);
     j.expect(s.url.includes('spectate=1'), 'URL marks a watched battle');
+    // a watcher has nothing to box-select: a left drag pans the field instead
+    const c0 = await cam(j.page);
+    await j.page.mouse.move(900, 400);
+    await j.page.mouse.down();
+    await j.page.mouse.move(600, 300, { steps: 8 });
+    await j.page.mouse.up();
+    await frames(j.page, 4);
+    const c1 = await cam(j.page);
+    await j.step('click-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
+    j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a left drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
   },
   async grid(j) {
     // The Wellwrought's grid (docs/factions/wellwrought.md): lay a conduit chain, build at the edge of

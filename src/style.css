@@ -3770,7 +3770,7 @@ html.touch .replay-bar .rp-seek {
 }
 
 /* ---- the title on a phone or tablet: the crown, what can be watched, and a room's code to watch it */
-.fe.watch-only {
+.fe.title.watch-only {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3780,34 +3780,34 @@ html.touch .replay-bar .rp-seek {
   touch-action: pan-y;
   font-size: 16px;
 }
-.fe.watch-only .fe-shade {
+.fe.title.watch-only .fe-shade {
   position: fixed;
   background: rgba(5, 4, 3, 0.72);
 }
-.fe.watch-only .fe-side,
-.fe.watch-only .fe-board {
+.fe.title.watch-only .fe-side,
+.fe.title.watch-only .fe-board {
   position: relative;
   inset: auto;
   width: min(100%, 420px);
   flex: none;
 }
-.fe.watch-only .fe-side {
+.fe.title.watch-only .fe-side {
   align-items: center;
 }
-.fe.watch-only .fe-people,
-.fe.watch-only .fe-head,
-.fe.watch-only .fe-body,
-.fe.watch-only .fe-foot .start,
-.fe.watch-only .fe-keys {
+.fe.title.watch-only .fe-people,
+.fe.title.watch-only .fe-head,
+.fe.title.watch-only .fe-body,
+.fe.title.watch-only .fe-foot .start,
+.fe.title.watch-only .fe-keys {
   display: none;
 }
-.fe.watch-only .fe-more {
+.fe.title.watch-only .fe-more {
   align-self: stretch;
   align-items: stretch;
   gap: 8px;
   margin-top: 18px;
 }
-.fe.watch-only .fe-more button {
+.fe.title.watch-only .fe-more button {
   min-height: 48px;
   padding: 0 16px;
   font-size: 17px;
@@ -3819,7 +3819,7 @@ html.touch .replay-bar .rp-seek {
     inset -2px -2px 0 var(--board-hi),
     0 0 0 1px var(--gold-lo);
 }
-.fe.watch-only .fe-more button[data-m='watch'] {
+.fe.title.watch-only .fe-more button[data-m='watch'] {
   color: var(--gold-hi);
   font-size: 20px;
   min-height: 56px;
@@ -3828,10 +3828,10 @@ html.touch .replay-bar .rp-seek {
     inset -2px -2px 0 var(--board-hi),
     0 0 0 2px var(--gold);
 }
-.fe.watch-only .fe-more button::before {
+.fe.title.watch-only .fe-more button::before {
   display: none;
 }
-.fe.watch-only .fe-board {
+.fe.title.watch-only .fe-board {
   padding: 14px;
 }
 .fe-watchnote {
@@ -3839,7 +3839,7 @@ html.touch .replay-bar .rp-seek {
   font: italic 15px/1.35 'Alegreya Sans', sans-serif;
   color: var(--dim);
 }
-.fe.watch-only .fe-foot {
+.fe.title.watch-only .fe-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3848,39 +3848,39 @@ html.touch .replay-bar .rp-seek {
   padding: 0;
   border: 0;
 }
-.fe.watch-only .fe-foot .lbl {
+.fe.title.watch-only .fe-foot .lbl {
   flex: 1 0 100%;
   font-size: 13px;
 }
-.fe.watch-only .fe-foot input,
-.fe.watch-only .fe-foot .sec {
+.fe.title.watch-only .fe-foot input,
+.fe.title.watch-only .fe-foot .sec {
   height: 48px;
   font-size: 18px;
 }
-.fe.watch-only .fe-foot input {
+.fe.title.watch-only .fe-foot input {
   flex: 1;
   min-width: 0;
 }
-.fe.watch-only .fe-foot .sec {
+.fe.title.watch-only .fe-foot .sec {
   min-width: 96px;
 }
-.fe.watch-only > .build-tag {
+.fe.title.watch-only > .build-tag {
   position: static;
   margin-top: auto;
 }
 /* a phone on its side: the crown and the entries at the left, the room at the right */
 @media (orientation: landscape) and (max-height: 560px) {
-  .fe.watch-only {
+  .fe.title.watch-only {
     flex-direction: row;
     align-items: flex-start;
     justify-content: center;
     flex-wrap: wrap;
   }
-  .fe.watch-only .fe-side,
-  .fe.watch-only .fe-board {
+  .fe.title.watch-only .fe-side,
+  .fe.title.watch-only .fe-board {
     width: min(48%, 400px);
   }
-  .fe.watch-only > .build-tag {
+  .fe.title.watch-only > .build-tag {
     flex: 1 0 100%;
     text-align: center;
   }
@@ -3894,12 +3894,30 @@ html.touch .fe.room {
 html.touch .fe.room .fe-board {
   position: relative;
   inset: auto;
+  transform: none;
+  animation: none;
   margin: calc(12px + env(safe-area-inset-top, 0px)) auto 12px;
   width: min(calc(100% - 24px), 560px);
   font-size: 15px;
 }
 html.touch .fe.room .fe-body {
+  display: flex;
   flex-direction: column;
+  align-items: stretch;
+}
+/* the seats as a watcher reads them: who and their people wide, the team narrow */
+html.touch .fe.room .fe-seat,
+html.touch .fe.room .fe-cols {
+  grid-template-columns: 12px 1.3fr 1fr 0.8fr;
+}
+html.touch .fe.room .fe-mapcol {
+  width: auto;
+}
+html.touch .fe.room .fe-map canvas {
+  width: min(100%, 240px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
 }
 html.touch .fe.room .fe-room-foot {
   flex-wrap: wrap;

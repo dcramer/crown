@@ -110,8 +110,12 @@ export function getArt(): Art {
   return art;
 }
 
-/** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
+/**
+ * Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. A phone or tablet
+ * stacks its screens rather than filling a 640×360 frame, at a fixed, finger-sized scale.
+ */
 export function scales() {
+  if (touchOnly()) return { u: 2, px: innerHeight < 560 ? 1 : 2 };
   const u = Math.min(innerWidth / 640, innerHeight / 360);
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
@@ -203,8 +207,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
 
   // ---- scale
   const rescale = () => {
-    // (watching on a phone the screen stacks rather than filling a 640×360 frame: a fixed, finger-sized scale)
-    const { u, px } = watchOnly ? { u: 2, px: innerHeight < 560 ? 1 : 2 } : scales();
+    const { u, px } = scales();
     el.style.setProperty('--u', `${u}px`);
     el.style.setProperty('--px', `${px}px`);
     // the wordmark is drawn at the size it shows, in whole art pixels
