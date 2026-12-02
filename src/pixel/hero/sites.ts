@@ -35,6 +35,8 @@ const MOSS = 0x5d9c56;
 const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
 // ley light
 const LEY = [0x45285e, 0x7c529b, 0x9c70b8, 0xc8a8ff, 0xeee0ff];
+/** The ley well's crystal: deep violet to a hot lilac edge. */
+const SHARD = [0x26143a, 0x42205e, 0x683a96, 0x9a62d0, 0xdcc0ff];
 
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
   return {
@@ -85,8 +87,8 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
     q.rect(x, base - wallH, w, 2, W4);
     // a plank door and a shuttered, lamplit window
     const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 8));
-    q.rect(dx, base - 6, 4, 6, W3);
-    q.rect(dx + 1, base - 6, 1, 6, W4);
+    q.rect(dx, base - 6, 4, 6, 0x2e2219);
+    q.rect(dx + 2, base - 6, 1, 6, W4);
     q.rect(dx, base - 6, 4, 1, W4);
     q.set(dx + 3, base - 3, GLOW);
     const wx = dx + 6 < x + w - 4 ? dx + 6 : x + 3;
@@ -158,13 +160,8 @@ function village(p: Pix, F: number) {
   });
   for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
   layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
-  // a woodpile of sawn log ends and a barrel
+  // a barrel by the front house
   layer(p, (q) => {
-    for (const [x, y] of [[40, F + 20], [43, F + 20], [46, F + 20], [41, F + 17], [44, F + 17]] as const) {
-      q.ellipse(x, y, 1.6, 1.4, 0x6a4e36);
-      q.set(x - 1, y, 0x9a8462);
-      q.set(x, y - 1, 0x9a8462);
-    }
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
@@ -243,11 +240,12 @@ function stones(p: Pix, F: number, well: boolean) {
         (x, y) => {
           // the facet line runs from the tip down to the base, a little left of centre
           const line = 18 - ((y - (F - 15)) / 35) * 3;
-          return x < line - 2 ? LEY[3] : x < line ? LEY[2] : x < line + 1 ? LEY[4] : x < line + 3 ? LEY[1] : LEY[0];
+          // (deep violet, not the stones' pale lilac: the shard read as candy)
+          return x < line - 2 ? SHARD[3] : x < line ? SHARD[2] : x < line + 1 ? SHARD[4] : x < line + 3 ? SHARD[1] : SHARD[0];
         },
       );
     });
-    p.set(18, F - 14, LEY[4]);
+    p.set(18, F - 14, SHARD[4]);
     banner(p, 6, F + 6, 10);
   } else {
     // the altar: a low slab, lit on top, a rune burning on it

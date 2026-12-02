@@ -28,6 +28,10 @@ export const VENT = {
 
 const at = new THREE.Vector3();
 
+/** Where the eruption's flames stand round a vent, as fractions of its reach. */
+const FLAMES: [number, number][] = [[0.8, 0], [-0.8, 0], [0, 0.7], [0, -0.7], [0.55, 0.5], [-0.55, -0.5]];
+const at2 = new THREE.Vector3();
+
 export class Vents {
   private next = 0;
   /** The pair smoking now (-1: none), and when it bursts. */
@@ -36,8 +40,7 @@ export class Vents {
 
   constructor(private g: Game) {
     this.next = g.time + VENT.every + srand() * VENT.spread;
-    // ash round each vent, so the ground shows where they are (presentation: a no-op headless)
-    for (const v of g.map.vents) g.terrain.paintDirt(v.tx - 1, v.tz - 1, 3);
+    // (no square of ash round each vent: its cinder cone, PixelTerrain decor, shows where it is)
   }
 
   /** Once a second (Sites.tick). */
@@ -74,6 +77,9 @@ export class Vents {
     at.set(x, 0.2, z);
     g.fx.explosion(at, 1.4);
     g.fx.scorch(at, reach * 0.8);
+    // the eruption: a ring of fire round the cone and a burst of embers (presentation only)
+    for (const [dx, dz] of FLAMES) g.fx.flame(at2.set(x + dx * reach * 0.5, 0.4, z + dz * reach * 0.5), 0.6);
+    g.fx.flame(at2.set(x, 1, z), 1.2);
     g.sound.play('crash', at);
     for (const e of g.spatial.query(x, z, reach + 2)) {
       if (e.dead || dhypot(e.pos.x - x, e.pos.z - z) > reach) continue;
