@@ -27,8 +27,10 @@ import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
 import { mapById } from './world/maps';
+import { installTouch } from './ui/touch';
 
 const app = document.getElementById('app')!;
+installTouch();
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------------------

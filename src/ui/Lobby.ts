@@ -14,6 +14,7 @@ import { mapLayout } from '../world/GameMap';
 import { MAP, cycler, drawSeats, getArt, scales, setCycler, valeBase, type CycleKey } from './title';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
+import { touchOnly, WATCH_ONLY } from './touch';
 
 
 /** A fresh room code: five characters players can read out to each other. */
@@ -66,6 +67,7 @@ export class Lobby {
               ${Array.from({ length: 8 }, (_, i) => `<div class="fe-grid fe-seat" data-slot="${i}" hidden><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
             </div>
             <p class="fe-watchers"><span></span><button class="sec" data-a="watch">Watch instead</button></p>
+            <p class="fe-watchnote" hidden></p>
           </div>
           <div class="fe-mapcol">
             <h4 class="fe-maptitle"></h4>
@@ -137,8 +139,23 @@ export class Lobby {
     }
   }
 
+  /** A phone or tablet watches (./touch.ts): it gives up the seat the room hands it, once. */
+  private readonly watchOnly = touchOnly();
+  private askedToWatch = false;
+
   private render(s: LobbyState) {
     this.state = s;
+    if (this.watchOnly) {
+      if (s.status === 'open' && !s.watching && !this.askedToWatch && s.slots.length) {
+        this.askedToWatch = true;
+        this.session.watch(true);
+      }
+      const note = this.$('.fe-watchnote');
+      note.hidden = false;
+      note.textContent = s.watching || s.observers.length < MAX_OBSERVERS ? WATCH_ONLY : `${WATCH_ONLY} This room has no place left to watch from.`;
+      this.$('[data-a=watch]').hidden = true;
+      this.el.classList.add('watch-only');
+    }
     const why = s.refused ?? (s.status === 'unavailable' ? `${STATUS.unavailable}${s.detail === 'unconfigured' ? ': this server has no signaling store set up' : s.detail ? ` (${s.detail})` : ''}` : '');
     const link = `${location.origin}${location.pathname}?room=${s.room}${new URLSearchParams(location.search).get('net') === 'bc' ? '&net=bc' : ''}`;
     this.$<HTMLInputElement>('[data-a=link]').value = link;
