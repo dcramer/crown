@@ -94,10 +94,10 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/core/Well.ts` | Wellwrought-only mechanics (the power grid, mending wrought, Overcharge, Ashlar) |
 | `src/ai/AI.ts` | The computer opponent (Easy, Normal, Hard) |
 | `src/entities/` | `Unit` (orders, movement, combat), `Building` (production, crew, damage), `Entity` |
-| `src/world/` | `maps.ts` (the maps, the players each holds and its terrain theme), `duel.ts` (the two-sided generator: a 1v1 map is a `DuelSpec`), `mapgen.ts` (the Sundered Vale's spec), `winterfold.ts` (the Winterfold's), `realm.ts` (the Crowned Ring, three to eight sides), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
+| `src/world/` | `maps.ts` (the maps, the players each holds and its terrain theme), `duel.ts` (the two-sided generator: a 1v1 map is a `DuelSpec`), `mapgen.ts` (the Sundered Vale's spec), `winterfold.ts` (the Winterfold's), `realm.ts` (the Crowned Ring, three to eight sides), `modes.ts` (game modes: the maps, seats and teams each allows; docs/LOBBY.md), `GameMap`, `PixelTerrain` (terrain painter), `FlowField`/`Pathfinder`, `FogOfWar` |
 | `src/pixel/` | Procedural sprite art: dolls (`doll.ts`, `dollUnits.ts`, `mounts.ts`, `monsters.ts`), buildings (`hero/*`), `trees.ts`, `terrainPalette.ts`, `sprites.ts` |
 | `src/render/Renderer.ts` | Pixel renderer and the screen-wide grade (night, storm) |
-| `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup) |
+| `src/ui/` | `HUD`, `Input`, `WarTable` (strategic map), `dialogs` (settings, confirm, loading), `Tips` (one-time tips, the onboarding), `title` (the home screen: match setup), `council` (the War Council board the title and the room share) |
 | `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
 | `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
 | `src/replay/` | Replays: every match's seed, options and command log (`log.ts`), kept in IndexedDB (`store.ts`), watched in `viewer.ts`, listed from the title in `archive.ts` |

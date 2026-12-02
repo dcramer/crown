@@ -29,4 +29,5 @@ Preconditions:
 
 - The confirm dialog's button is `.modal.confirm .yes`. Its focus starts on Cancel, so pressing Enter cancels.
 - A player once saw Codex do nothing after a redeploy (a stale chunk). The game now warms its chunks after boot and, if a load fails, shows "Crown has been updated". If that note appears in a journey, report the server as stale; don't count it as a pass.
-- Settings, Field Manual, About, Game Speed, Music and Voices from the menu aren't covered by a journey yet. Report them as unverified.
+- `menu-dialogs` covers Field Manual, About, Settings and Quit's confirmation from the menu (at 1280×720). Game Speed, Music and Voices aren't covered by a journey yet: report them as unverified.
+- A confirmation splits its text at the first `?`: the question is the `h2`, the rest `.confirm-body`.

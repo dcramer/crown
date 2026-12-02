@@ -510,15 +510,15 @@ const JOURNEYS = {
     const host = await (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     try {
       await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
-      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-slot="1"]:not([hidden])'), null, { timeout: 60_000 });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-i="1"]'), null, { timeout: 60_000 });
       await page.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
-      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers span')?.textContent ?? ''), null, { timeout: 60_000 });
-      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers span')?.textContent }));
+      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers .names')?.textContent ?? ''), null, { timeout: 60_000 });
+      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers .names')?.textContent }));
       await j.step('the room, watching', s);
       j.expect(!!s.note && !s.seatButton, 'the phone watches, with a note and no way to take a seat');
       j.expect(await fitsWidth(page), 'the room fits the screen sideways');
       // the host seats the computer in seat 2 and starts
-      const who = '.fe-seat[data-slot="1"] .fe-cycle[data-k=who]';
+      const who = '.fe-seat[data-i="1"] .fe-cycle[data-k=who]';
       for (let i = 0; i < 6 && (await host.textContent(`${who} .val`))?.trim() !== 'Normal AI'; i++) await host.click(`${who} .next`);
       await host.waitForSelector('.start:not([disabled])', { timeout: 15_000 });
       await host.click('.start');
@@ -686,6 +686,92 @@ const JOURNEYS = {
     j.expect(map0 !== map1, 'the map cycler changes the map');
     j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
   },
+  async 'pick-mode'(j) {
+    // Title → walk the Mode cycler through every mode: each offers only its maps, shows its seats in team boxes,
+    // and a preset's seat count is fixed; then Custom teams moves a seat to another team's box.
+    await JOURNEYS.title(j);
+    const read = () =>
+      j.page.evaluate(() => ({
+        mode: document.querySelector('.fe-cycle[data-k=mode] .val')?.textContent?.trim(),
+        map: document.querySelector('.fe-cycle[data-k=map] .val')?.textContent?.trim(),
+        players: document.querySelector('.fe-cycle[data-k=n] .val')?.textContent?.trim(),
+        countFixed: document.querySelector('.fe-cycle[data-k=n]')?.classList.contains('fixed'),
+        boxes: [...document.querySelectorAll('.fe-well .fe-box')].map((b) => ({ head: b.querySelector('.fe-box-head')?.textContent?.trim(), seats: b.querySelectorAll('.fe-seat').length })),
+        teamColumn: !!document.querySelector('.fe-seat .fe-cycle[data-k=team]'),
+        start: document.querySelector('.go.start')?.textContent?.trim(),
+        disabled: document.querySelector('.go.start')?.disabled,
+      }));
+    const want = {
+      '1 v 1': { n: 2, boxes: [1, 1] },
+      '2 v 2': { n: 4, boxes: [2, 2] },
+      '3 v 3': { n: 6, boxes: [3, 3] },
+      '4 v 4': { n: 8, boxes: [4, 4] },
+      'Custom teams': {},
+      'Free for all': {},
+    };
+    const seen = [];
+    for (let k = 0; k < 6; k++) {
+      const r = await read();
+      // the maps this mode offers: walk the map cycler round
+      const maps = [r.map];
+      for (let m = 0; m < 8; m++) {
+        await j.page.click('.fe-cycle[data-k=map] .next').catch(() => {});
+        const name = (await read()).map;
+        if (name === maps[0]) break;
+        maps.push(name);
+      }
+      const w = want[r.mode];
+      await j.step(`mode ${r.mode}`, { ...r, maps });
+      j.expect(!!w, `a known mode (${r.mode})`);
+      if (w?.n) {
+        j.expect(Number(r.players) === w.n && r.countFixed, `${r.mode} seats exactly ${w.n} (${r.players})`);
+        j.expect(JSON.stringify(r.boxes.map((b) => b.seats)) === JSON.stringify(w.boxes), `${r.mode} shows two team boxes of ${w.n / 2} (${JSON.stringify(r.boxes)})`);
+      }
+      if (r.mode === 'Free for all') {
+        j.expect(r.boxes.length === 1 && !r.teamColumn, 'free for all is one box with no team column');
+        j.expect(maps.every((m) => /Ring|Hearthmouth/.test(m)), `free for all offers only the free-for-all maps (${maps.join(', ')})`);
+      }
+      if (r.mode === '1 v 1') j.expect(!maps.some((m) => /Ring|Moot|Tithe/.test(m)), `1 v 1 offers only duel maps (${maps.join(', ')})`);
+      if (r.mode === '4 v 4') j.expect(maps.every((m) => /Tithefields|Wheelfen|Ring/.test(m)), `4 v 4 offers the eight-seat team maps (${maps.join(', ')})`);
+      j.expect(!r.disabled, `${r.mode} can start (${r.start})`);
+      seen.push(r.mode);
+      if (r.mode === 'Custom teams') {
+        // seat 2 to the next team: it leaves Team 1's box for another
+        const before = r.boxes;
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .next');
+        const after = (await read()).boxes;
+        await j.step('custom teams: seat 2 moved to another team', { before, after });
+        j.expect(JSON.stringify(before) !== JSON.stringify(after) && r.teamColumn, 'a seat changes box when its team changes');
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .prev');
+      }
+      await j.page.click('.fe-cycle[data-k=mode] .next');
+    }
+    j.expect(Object.keys(want).every((m) => seen.includes(m)), `the cycler walks every mode (${seen.join(', ')})`);
+  },
+  async 'start-4v4'(j) {
+    // Title → 4 v 4 → Start Battle: eight sides, you and three computer allies against four, every computer building.
+    await JOURNEYS.title(j);
+    const mode = () => j.page.textContent('.fe-cycle[data-k=mode] .val').then((t) => t?.trim());
+    for (let i = 0; i < 8 && (await mode()) !== '4 v 4'; i++) await j.page.click('.fe-cycle[data-k=mode] .next');
+    const map = await j.page.textContent('.fe-cycle[data-k=map] .val');
+    await j.step('4 v 4 set', { mode: await mode(), map: map?.trim() });
+    j.expect((await mode()) === '4 v 4', 'the mode cycler reaches 4 v 4');
+    await j.page.click('.go.start');
+    await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.state === 'playing', null, { timeout: 120_000 });
+    const s0 = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length, alliance: window.game.alliance, ai: window.game.opts.ai, local: window.game.localTeam, map: window.game.opts.map }));
+    await j.step('the 4 v 4 battle', s0);
+    j.expect(s0.sides === 8, `eight sides (${s0.sides})`);
+    j.expect(s0.alliance.slice(0, 4).every((a) => a === s0.alliance[0]) && s0.alliance.slice(4).every((a) => a === s0.alliance[4]) && s0.alliance[0] !== s0.alliance[4], `four against four (${s0.alliance})`);
+    j.expect(s0.ai[s0.local] === null && s0.ai.filter(Boolean).length === 7, 'you, and seven computer seats');
+    // scaffolding: three minutes of the match without drawing, to see every computer, ally and foe, at work
+    const s1 = await j.page.evaluate(() => {
+      const g = window.game;
+      for (let i = 0, n = Math.round(180 / g.constructor.STEP); i < n; i++) g.step();
+      return g.players.map((p) => ({ team: p.team, alliance: g.alliance[p.team], units: p.units.filter((u) => !u.dead).length, buildings: p.buildings.filter((b) => !b.dead).length }));
+    });
+    await j.step('three minutes in (fast-forwarded, scaffolding)', { sides: s1 });
+    j.expect(s1.filter((p) => p.team !== s0.local).every((p) => p.units > 5 && p.buildings > 1), `every computer side has grown (${s1.map((p) => `${p.units}u/${p.buildings}b`).join(' ')})`);
+  },
   async restart(j) {
     await JOURNEYS['start-battle'](j);
     await j.page.evaluate(() => { const g = window.game; for (let i = 0; i < 300; i++) g.step(); });
@@ -714,9 +800,15 @@ const JOURNEYS = {
     const label = (await j.page.textContent('.go.start'))?.trim();
     j.expect(label === 'Open the Room', `an open seat makes the button "Open the Room" (was "${label}")`);
     await j.step('seat 2 open');
+    const mode = (await j.page.textContent('.fe-cycle[data-k=mode] .val'))?.trim();
+    const map = (await j.page.textContent('.fe-cycle[data-k=map] .val'))?.trim();
     await j.page.click('.go.start');
     await j.page.waitForFunction(() => location.search.includes('room='), null, { timeout: 30_000 });
-    await j.step('room opened', { url: await j.page.evaluate(() => location.search) });
+    // the room is the council the title showed: its mode and map, and seat 2 open
+    await j.page.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe.room .fe-seat[data-i="1"]'), null, { timeout: 30_000 });
+    const room = await j.page.evaluate(() => ({ url: location.search, mode: document.querySelector('.fe.room .fe-cycle[data-k=mode] .val')?.textContent?.trim(), map: document.querySelector('.fe.room .fe-cycle[data-k=map] .val')?.textContent?.trim(), seat2: document.querySelector('.fe.room .fe-seat[data-i="1"] .fe-cycle[data-k=who] .val')?.textContent?.trim(), watchers: document.querySelector('.fe.room .fe-watchers .fe-box-head')?.textContent?.trim() }));
+    await j.step('room opened', room);
+    j.expect(room.mode === mode && room.map === map && room.seat2 === 'Open seat', `the room keeps the title's ${mode} on ${map}, seat 2 open (${JSON.stringify(room)})`);
     await j.page.goBack();
     await titleReady(j.page);
     await j.step('Back leaves the room for the title', { url: await j.page.evaluate(() => location.pathname + location.search) });
@@ -1052,6 +1144,155 @@ const JOURNEYS = {
     j.expect(backNotes.includes('The grid is whole again'), 'a notice says the grid is whole again');
     j.expect(after.length === 0, 'the HUD no longer says "Off the grid"');
     j.expect(r1 > r0 || r0 === -1, 'training resumes on the grid');
+  },
+  async 'hud-feedback'(j) {
+    // tooltips, can't-afford and supply feedback, notices that count up, and the tray (idle workers, groups)
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.mouse.move(800, 400);
+    await frames(page, 10);
+    await page.keyboard.press('h');
+    await frames(page, 10);
+    const hall = await page.evaluate(() => window.game.selection[0]?.key);
+    j.expect(hall === 'hall', `H with nothing selected selects the hall (${hall})`);
+    const train = page.locator('.card .cmd[data-cmd^="Train"]').first();
+    await train.hover();
+    await frames(page, 6);
+    const tip = await page.evaluate(() => ({ show: document.querySelector('.status')?.classList.contains('show'), text: document.querySelector('.status')?.textContent?.trim(), costs: document.querySelectorAll('.status .cost .c').length, short: document.querySelectorAll('.status .cost .c.short').length }));
+    await j.step('tooltip over Train', tip);
+    j.expect(tip.show && /^Train/.test(tip.text ?? ''), 'hovering a command shows its tooltip');
+    j.expect(tip.costs >= 2, 'the tooltip lists the gold cost and the supply it takes');
+    j.expect(tip.short >= 1, 'supply already at the cap shows the supply cost in red');
+    // a worker queued at 4/4 waits for supply: the queue says so and the top bar's supply pulses
+    await train.click();
+    await frames(page, 20);
+    const blocked = await page.evaluate(() => ({ cell: document.querySelector('.res-food')?.classList.contains('blocked'), label: document.querySelector('.sel-side small')?.textContent }));
+    await j.step('queued at the supply cap', blocked);
+    j.expect(blocked.cell, 'the supply cell pulses while training waits on supply');
+    j.expect(/supply/i.test(blocked.label ?? ''), `the queue says it needs supply (${blocked.label})`);
+    // scaffolding: an empty purse, so the next order can't be afforded
+    await page.evaluate(() => { const p = window.game.players[window.game.localTeam]; p.gold = 0; p.oil = 0; });
+    await frames(page, 12);
+    const poor = await page.evaluate(() => document.querySelector('.card .cmd[data-cmd^="Train"]')?.classList.contains('poor'));
+    await j.step('purse emptied (scaffolding)', { poor });
+    j.expect(poor, 'a command you cannot afford is marked poor (muted art, red hotkey)');
+    await train.click();
+    await train.click();
+    await frames(page, 4);
+    const msgs = await page.evaluate(() => [...document.querySelectorAll('.messages .msg')].map((m) => ({ text: m.textContent, n: m.dataset.n ?? '' })));
+    await j.step("can't afford, twice", { msgs });
+    const gold = msgs.filter((m) => /gold/i.test(m.text ?? ''));
+    j.expect(gold.length === 1 && gold[0].n === '×2', `the same notice twice is one line counting ×2 (${JSON.stringify(gold)})`);
+    // control group 1 from the hall, then a tab for it in the tray; Esc, then the tab selects it again
+    await page.keyboard.press('Control+1');
+    await frames(page, 12);
+    await page.keyboard.press('Escape');
+    await frames(page, 12);
+    const tab = page.locator('.tray .tray-group[data-g="1"]');
+    j.expect((await tab.count()) === 1, 'a control group gets a tab in the tray');
+    await tab.click();
+    await frames(page, 4);
+    const back = await page.evaluate(() => window.game.selection.map((e) => e.key));
+    await j.step('group tab clicked', { back });
+    j.expect(back.length === 1 && back[0] === 'hall', `the group's tab selects the group (${back})`);
+  },
+  async 'menu-dialogs'(j) {
+    // the menu's Field Manual, About and Settings on a 1280×720 screen: each fits and closes; Quit asks first
+    const { page } = j;
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await JOURNEYS['start-battle'](j);
+    const fits = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1; });
+    await page.keyboard.press('F10');
+    await page.click('[data-a=help]');
+    await page.waitForSelector('.modal.help:not(.hidden) .close', { state: 'visible' });
+    await j.step('field manual at 1280×720');
+    j.expect(await fits('.modal.help .panel'), 'the field manual fits the screen');
+    j.expect(await fits('.modal.help .close'), 'its Close button is on screen');
+    const scrolls = await page.$eval('.modal.help .cols', (e) => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY === 'auto');
+    j.expect(scrolls, 'what does not fit scrolls inside the columns');
+    await page.click('.modal.help .close');
+    j.expect(await page.$eval('.modal.help', (e) => e.classList.contains('hidden')), 'Close closes it');
+    await page.click('[data-a=about]');
+    await page.waitForTimeout(1500);
+    await j.step('about from the menu');
+    j.expect(await fits('.about .close'), "About's Done button is on screen");
+    await page.keyboard.press('Escape');
+    await frames(page, 4);
+    await page.click('[data-a=settings]');
+    await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
+    await j.step('settings from the menu');
+    j.expect(await fits('.shell-modal.settings .panel'), 'settings fits the screen');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.shell-modal.settings', { state: 'detached', timeout: 5_000 });
+    await page.click('[data-a=quit]');
+    await page.waitForSelector('.modal.confirm', { state: 'visible' });
+    const c = await page.evaluate(() => ({ title: document.querySelector('.modal.confirm h2')?.textContent, body: document.querySelector('.modal.confirm .confirm-body')?.textContent, focus: document.activeElement?.textContent }));
+    await j.step('quit asks first', c);
+    j.expect(/\?$/.test(c.title ?? '') && !!c.body, 'the confirmation asks a short question, with the cost below it');
+    j.expect(c.focus === 'Cancel', 'focus starts on Cancel');
+    j.expect(await fits('.modal.confirm .panel'), 'the confirmation fits the screen');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.modal.confirm', { state: 'detached', timeout: 5_000 });
+  },
+  async 'settings-panel'(j) {
+    // title → Settings: interface size (Auto by default) resizes the chrome, a key rebinds and resets, a checkbox ticks
+    const { page } = j;
+    await JOURNEYS.title(j);
+    await page.click('.fe-more [data-m=settings]');
+    await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
+    const auto = await page.getAttribute('[data-seg=uiScale] button[data-v="0"]', 'aria-pressed');
+    j.expect(auto === 'true', 'interface size starts on Auto');
+    await page.click('[data-seg=uiScale] button[data-v="1.25"]');
+    const scale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-scale').trim());
+    await j.step('interface size 125%', { scale });
+    j.expect(scale === '1.25', `125% sets the chrome's scale (${scale})`);
+    await page.click('[data-seg=uiScale] button[data-v="0"]');
+    const key = '.key-list button.key[data-id=army]';
+    const before = (await page.textContent(key))?.trim();
+    await page.click(key);
+    await page.waitForSelector('.key-capture', { state: 'visible' });
+    await page.keyboard.press('KeyJ');
+    await page.waitForSelector('.key-capture', { state: 'detached' });
+    const after = (await page.textContent(key))?.trim();
+    await j.step('select army rebound', { before, after, note: await page.textContent('.key-note') });
+    j.expect(after === 'J' && after !== before, `a key rebinds (${before} → ${after})`);
+    await page.click('.key-reset');
+    j.expect((await page.textContent(key))?.trim() === before, 'Reset keys puts it back');
+    const cb = 'input[data-k=colourBlind]';
+    await page.click(cb);
+    const on = await page.isChecked(cb);
+    await j.step('colour-blind ticked', { on, note: await page.isVisible('.cb-note') });
+    j.expect(on && (await page.isVisible('.cb-note')), 'the checkbox ticks and says when it applies');
+    await page.click(cb);
+    await page.click('.shell-modal.settings .close');
+    await page.waitForSelector('.shell-modal.settings', { state: 'detached' });
+  },
+  async 'end-screen'(j) {
+    // surrender after a minute: the end screen, every graph tab by click and by arrow key, then Play Again
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.evaluate(() => { const g = window.game; for (let i = 0, n = Math.round(65 / g.constructor.STEP); i < n; i++) g.step(); });
+    await j.step('battle fast-forwarded past one minute (scaffolding)');
+    await page.keyboard.press('F10');
+    await page.click('[data-a=surrender]');
+    await page.click('.modal.confirm .yes');
+    await page.waitForSelector('.modal.end [data-a=again]', { state: 'visible', timeout: 30_000 });
+    const tabs = await page.$$eval('.end-tabs [role=tab]', (t) => t.map((x) => x.dataset.tab));
+    await j.step('end screen', { tabs, title: await page.textContent('.modal.end h1') });
+    j.expect(tabs.length >= 2 && tabs[0] === 'tally', 'the end screen opens on the tally with graph tabs beside it');
+    for (const t of tabs.slice(1)) {
+      await page.click(`.end-tabs [data-tab=${t}]`);
+      const s = await page.evaluate((t) => ({ sel: document.querySelector(`.end-tabs [data-tab=${t}]`)?.getAttribute('aria-selected'), canvas: !!document.querySelector('.modal.end canvas')?.offsetParent }), t);
+      j.expect(s.sel === 'true' && s.canvas, `the ${t} tab shows its graph`);
+    }
+    await j.step('last tab');
+    await page.keyboard.press('ArrowLeft');
+    const stepped = await page.$eval('.end-tabs [aria-selected=true]', (e) => e.dataset.tab);
+    await j.step('an arrow key steps the tabs', { stepped });
+    j.expect(stepped === tabs.at(-2), `Left steps back a tab (${stepped})`);
+    await page.click('.modal.end [data-a=again]');
+    await page.waitForFunction(() => window.game && window.game.state === 'playing' && window.game.time > 0.5 && !document.querySelector('.modal.end'), null, { timeout: 90_000 });
+    await j.step('play again: a fresh battle');
   },
   async replays(j) {
     await JOURNEYS['start-battle'](j);

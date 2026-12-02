@@ -39,6 +39,17 @@ It drives the game with playwright-core and headless Chromium (path from `$CHROM
 In the page, `window.audit` has helpers: `openArea(w, h)` (most open tile rectangle near the
 local hall), `lineup()`, `clear()`.
 
+## ui-states.mjs: every screen and HUD state at one size (docs/UI-AUDIT.md)
+
+```bash
+GPU=1 node tools/audit/ui-states.mjs http://127.0.0.1:5242 1920 1080 out/1080          # all phases
+GPU=1 node tools/audit/ui-states.mjs http://127.0.0.1:5242 1280 720 out/720 battle     # one phase: title, battle, watch or mobile
+```
+
+Names match the audit's citations: `title-*` (boot, title, its dialogs, the stale note), `battle-NN-*`
+(selection, tooltips, can't afford, placement, groups, queue, menu, dialogs, end screen, replays),
+`watch-*` and `mobile-*`.
+
 ## shoot.mjs: one URL
 
 ```bash
