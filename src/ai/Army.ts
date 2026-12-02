@@ -450,7 +450,7 @@ export class Army {
     for (const u of gr.units) {
       const siege = u.def.explodes || (u.def.range >= 6 && u.def.basic >= 20);
       if (!siege || u.order.type === 'attack') continue;
-      towers ??= this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon && b.distTo(c.x, c.z) < 22 * TILE);
+      towers ??= this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon && b.distTo(c.x, c.z) < 12 * TILE);
       const t = nearest(towers, u.pos as Pt);
       if (t) u.command({ type: 'attack', target: t });
     }
