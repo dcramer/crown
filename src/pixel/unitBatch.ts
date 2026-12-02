@@ -321,7 +321,8 @@ void main() {
   vec2 lg = texture2D(uLight, uvF).rg;
   float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
   if (L > 0.0 && vDead == 0.0) {
-    bool rim = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    // (the outer silhouette only, two texels of sky: a spoked wheel's gaps lit up as a bright hoop round it)
+    bool rim = (texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 && texture2D(map, vMapUv - vec2(2.0 * ts.x * st.x, 0.0)).a < 0.5) || (texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5 && texture2D(map, vMapUv + vec2(0.0, 2.0 * ts.y * st.y)).a < 0.5);
     float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
     diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
