@@ -380,56 +380,99 @@ function wrightingFloor(p: Pix, F: number, S: number) {
 
 function masonsLodge(p: Pix, F: number, S: number) {
   // (a lodge and three blocks read as a plain box: the yard's work is the building now)
+  // (two lit windows over the arched door read as a surprised face, a flat roof slab as a lid, the
+  // hoist's sheer legs over a block stack as a gallows or a squat creature: the lodge has a hipped
+  // copper roof and one door, the hoist is a derrick with a jib and a hanging block)
+  // (timber and hemp go grey-black under weathering and the grade: the trestle is bronze, the rope pale)
+  const WOOD = [0x4a3a28, 0x7a6040, 0x9a7c52];
+  const ROPE = 0xb0a890;
   layer(p, (q) => {
-    ashlar(q, 3, F + 8, 22, 28, 3);
-    // a copper shed roof falling to the front
-    for (let j = 0; j < 7; j++) band(q, 2 - (j > 4 ? 1 : 0), F + 1 + j, 24 + (j > 4 ? 2 : 0), 1);
-    q.rect(2, F + 8, 24, 1, VERD[0]);
-    teamBand(q, 7, F + 11, 12);
+    ashlar(q, 3, F + 9, 22, 27, 3);
+    // a hipped roof: the ridge, the front slope seamed in copper, a lit hip on the left
+    for (let j = 0; j < 10; j++) {
+      const y = F - 1 + j;
+      const [x0, x1] = [9 - Math.round(j * 0.75), 19 + Math.round(j * 0.75)];
+      for (let x = x0; x <= x1; x++) {
+        const hipL = x < 9 - j * 0.3,
+          hipR = x > 19 + j * 0.3;
+        const c = j === 0 ? VERD[3] : j === 9 ? VERD[0] : hipL ? VERD[3] : hipR ? VERD[0] : (x - 1) % 3 === 0 ? VERD[1] : VERD[2];
+        q.set(x, y, c);
+      }
+    }
+    // the owner's colour on the ridge cap and a band over the door
+    q.rect(10, F - 1, 9, 1, TEAM[3]);
+    teamBand(q, 8, F + 12, 12);
   });
-  layer(p, (q) => arch(q, 14, F + 36, 10, 15, true));
-  for (const x of [4, 20]) layer(p, (q) => lamp(q, x, F + 16));
-  // a bronze hoist over the yard: sheer legs, a beam, a block rising on its chain
+  layer(p, (q) => arch(q, 14, F + 36, 10, 16, true));
+  // the derrick: a bronze mast on a stone footing, its jib raking up and out, a cut block slung
+  // from the jib's tip
+  const [mx, tx, ty] = [30, 43, F - 4];
   layer(p, (q) => {
-    q.line(29, F + 36, 36, F - 4, BRONZE[2]);
-    q.line(46, F + 36, 39, F - 4, BRONZE[1]);
-    q.rect(34, F - 6, 8, 2, BRONZE[3]);
-    q.rect(34, F - 5, 8, 1, BRONZE[1]);
+    ashlar(q, 27, F + 37, 8, 5, 2);
+    q.rect(mx - 1, F - 9, 3, 46, BRONZE[1]);
+    q.rect(mx - 1, F - 9, 1, 46, BRONZE[2]);
+    q.rect(mx + 1, F - 9, 1, 46, BRONZE[0]);
+    for (let y = F - 6; y < F + 36; y += 7) q.rect(mx - 1, y, 3, 1, BRONZE[0]);
+    q.rect(mx - 2, F - 11, 5, 2, BRONZE[3]);
+    q.line(mx + 1, F + 24, tx, ty, BRONZE[2]);
+    q.line(mx + 2, F + 24, tx + 1, ty, BRONZE[1]);
+    // the sheave at the jib's tip
+    q.rect(tx, ty - 1, 2, 2, BRONZE[3]);
+    q.rect(mx + 5, F + 31, 1, 4, BRONZE[1]);
   });
-  for (let y = F - 3; y < F + 8; y++) p.set(38, y, (y & 1) ? BRONZE[1] : BRONZE[3]);
+  // the guy from mast head to jib tip, the fall from the tip, the sling round the block
+  for (let k = 0; k <= 12; k++) p.set(Math.round(mx + 1 + ((tx - mx - 1) * k) / 12), Math.round(F - 9 + (5 * k) / 12), ROPE);
+  for (let y = ty + 1; y < F + 9; y++) p.set(tx, y, (y & 1) ? ROPE : LIME[2]);
   layer(p, (q) => {
-    q.rect(37, F + 8, 3, 1, BRONZE[2]);
-    ashlar(q, 34, F + 9, 9, 6, 3);
+    q.rect(tx - 1, F + 8, 3, 2, BRONZE[2]);
+    q.line(tx - 1, F + 10, tx - 4, F + 12, ROPE);
+    q.line(tx + 1, F + 10, tx + 4, F + 12, ROPE);
+    ashlar(q, tx - 5, F + 13, 11, 7, 3);
+    q.rect(tx - 5, F + 13, 11, 2, LIME[4]);
   });
-  // the stack of cut blocks, fresh faces pale: three, two, one
-  for (const [x, y] of [[26, F + 37], [33, F + 37], [40, F + 37], [29, F + 31], [36, F + 31], [33, F + 25]] as const)
+  // the work in hand: a squared block on a timber sawhorse, its top lit, mallet and chisel on it
+  const [bx, by] = [32, F + 30];
+  layer(p, (q) => {
+    // the trestle: a bronze beam on two stout legs, splayed a little
+    for (const [lx, d] of [[bx + 1, -1], [bx + 11, 1]] as const)
+      for (let j = 0; j < 7; j++) {
+        const x = lx + (j > 3 ? d : 0);
+        q.rect(x, by + 8 + j, 3, 1, BRONZE[1]);
+        q.set(x, by + 8 + j, BRONZE[2]);
+      }
+    q.rect(bx, by + 7, 15, 2, BRONZE[1]);
+    q.rect(bx, by + 7, 15, 1, BRONZE[3]);
+  });
+  layer(p, (q) => {
+    // top face, then the front face (dressed smooth on the left, rough on the right)
+    q.rect(bx + 1, by, 13, 3, LIME[4]);
+    q.rect(bx + 12, by, 2, 3, LIME[3]);
+    q.rect(bx + 1, by + 3, 13, 5, LIME[3]);
+    q.rect(bx + 1, by + 3, 1, 5, LIME[4]);
+    q.rect(bx + 12, by + 3, 2, 5, LIME[1]);
+    q.rect(bx + 1, by + 3, 13, 1, LIME[2]);
+    for (const [x, y] of [[8, 5], [10, 4], [9, 6], [11, 6]]) q.set(bx + x, by + y, LIME[2]);
+  });
+  layer(p, (q) => {
+    // a bronze-headed mallet lying on the block
+    q.line(bx + 6, by + 1, bx + 10, by, WOOD[2]);
+    q.rect(bx + 2, by - 2, 4, 3, BRONZE[2]);
+    q.rect(bx + 2, by - 2, 4, 1, BRONZE[3]);
+    q.rect(bx + 5, by - 2, 1, 3, BRONZE[1]);
+  });
+  // a chisel stood in the block's top
+  p.rect(bx + 11, by - 3, 1, 3, BRONZE[3]);
+  p.set(bx + 11, by - 4, INK);
+  // finished blocks stacked before the lodge, two and one set off to the left (centred, the stack
+  // read as a head on shoulders)
+  for (const [x, y] of [[2, F + 41], [9, F + 41], [3, F + 36]] as const)
     layer(p, (q) => {
-      ashlar(q, x, y, 7, 6, 3);
+      ashlar(q, x, y, 7, 5, 3);
       q.rect(x, y, 7, 1, LIME[4]);
     });
-  // the banker before the lodge: a stone bench, a block on it half dressed, mallet and chisel
-  const DARK_WOOD = 0x4a3a28;
-  layer(p, (q) => {
-    q.rect(3, F + 42, 3, 4, LIME[2]);
-    q.rect(15, F + 42, 3, 4, LIME[2]);
-    q.rect(2, F + 40, 17, 2, LIME[3]);
-    q.rect(2, F + 40, 17, 1, LIME[4]);
-    // the block: rough on the right, dressed smooth on the left
-    q.rect(6, F + 34, 9, 6, LIME[3]);
-    q.rect(6, F + 34, 4, 6, LIME[4]);
-    for (const [x, y] of [[11, F + 35], [13, F + 37], [12, F + 38], [14, F + 35]]) q.set(x, y, LIME[1]);
-  });
-  // a bronze-headed mallet on the bench, the chisel at the block's shoulder
-  layer(p, (q) => {
-    q.rect(15, F + 36, 3, 4, BRONZE[2]);
-    q.rect(15, F + 36, 1, 4, BRONZE[3]);
-    q.line(18, F + 37, 21, F + 34, DARK_WOOD);
-    q.rect(9, F + 30, 1, 4, BRONZE[3]);
-  });
   // chips of stone in the yard
-  for (const [x, y] of [[21, F + 44], [24, F + 41], [19, F + 46], [26, F + 45], [8, F + 47]]) p.set(x, y, LIME[4]);
-  seam(p, 4, F + 33, 6);
-  seam(p, 18, F + 33, 6);
+  for (const [x, y] of [[21, F + 44], [24, F + 41], [19, F + 46], [27, F + 45], [30, F + 47]]) p.set(x, y, LIME[4]);
+  seam(p, 19, F + 33, 5);
 }
 
 // ---------------------------------------------------------------------------
@@ -789,10 +832,11 @@ function golemPit(p: Pix, F: number, S: number) {
         if (!inside(x, y, ix, iy)) continue;
         // depth below the rim on the far side
         const top = py - iy * Math.sqrt(Math.max(0, 1 - ((x + 0.5 - px) / ix) ** 2));
-        const d = (y - top) / 15;
-        if (d < 1 && hash2(x, y, 33) > d * d * 1.3) {
+        // (a pale far wall kept the pit shallow: it falls to the dark within a few courses)
+        const d = (y - top) / 10;
+        if (d < 1 && hash2(x, y, 33) > d * d * 1.6) {
           const course = Math.round(y - top) % 4 === 3 || (x + (((y - top) / 4) | 0) * 3) % 7 === 0;
-          q.set(x, y, course ? LIME[0] : d < 0.3 ? LIME[2] : LIME[1]);
+          q.set(x, y, course ? VOID : d < 0.25 ? LIME[1] : LIME[0]);
         } else q.set(x, y, VOID);
       }
   });
@@ -837,13 +881,6 @@ function golemPit(p: Pix, F: number, S: number) {
       block(q, x, g + 7, 10, 9, b);
       strap(q, x, g + 11, 10);
     });
-  // the near arm, flung out over the rim: a thick stone arm, a bronze cuff, the fist on the coping
-  layer(p, (q) => {
-    limb(q, cx + 14, g + 9, cx + 21, g + 16, 6, [LIME[1], LIME[2], LIME[3], LIME[4]]);
-    for (let k = 0; k < 6; k++) q.set(cx + 15 + k, g + 11 + k, BRONZE[2]), q.set(cx + 14 + k, g + 11 + k, BRONZE[3]);
-    block(q, cx + 18, g + 15, 8, 6, 2);
-    for (const x of [cx + 20, cx + 22, cx + 24]) q.set(x, g + 20, LIME[0]);
-  });
   // the head: a squared block sunk between the shoulders, a heavy brow over two lit eyes, a
   // bronze jaw
   layer(p, (q) => {
@@ -868,6 +905,32 @@ function golemPit(p: Pix, F: number, S: number) {
       if (hash2(x, y, 37) < d * 1.4) p.set(x, y, d > 0.5 ? VOID : LIME[0]);
     }
   rim(true);
+  // the near arm thrown over the rim: the upper arm down from the shoulder, a bronze cuff at the
+  // elbow, the forearm across the dark to a fist with its knuckles on the coping's front edge
+  // (a limb and a block on the shoulder read as a jumble, a sofa's armrest)
+  const A = [LIME[1], LIME[2], LIME[3], LIME[4]];
+  layer(p, (q) => {
+    limb(q, cx + 14, g + 13, cx + 17, g + 22, 7, A);
+    limb(q, cx + 17, g + 22, cx + 17, g + 30, 6, A);
+    q.rect(cx + 13, g + 21, 8, 3, BRONZE[2]);
+    q.rect(cx + 13, g + 21, 8, 1, BRONZE[3]);
+    q.rect(cx + 20, g + 21, 1, 3, BRONZE[1]);
+  });
+  // the fist: the back of the hand lit on top, four knuckles, the fingers curled down over the edge
+  layer(p, (q) => {
+    const [fx, fy] = [cx + 12, g + 29];
+    q.rect(fx - 2, fy + 1, 3, 4, LIME[3]);
+    q.rect(fx - 2, fy + 1, 3, 1, LIME[4]);
+    for (let j = 0; j < 7; j++)
+      for (let i = 0; i < 11; i++) {
+        const groove = i % 3 === 2;
+        let c: number;
+        if (j < 3) c = j === 0 || i === 0 ? LIME[4] : i === 10 ? LIME[1] : LIME[3];
+        else if (j === 3) c = groove ? LIME[0] : i % 3 === 0 ? LIME[4] : LIME[3];
+        else c = groove ? VOID : j === 6 ? LIME[1] : i % 3 === 0 ? LIME[3] : LIME[2];
+        q.set(fx + i, fy + j, c);
+      }
+  });
   // the owner's band on the rim's lip, a pennant on the rim
   teamBand(p, 14, py + ry + 1, 20);
   pennant(p, 6, py + 10, 10);
@@ -1042,19 +1105,40 @@ function cistern(p: Pix, F: number, S: number) {
 // aether down into a basin at its foot
 
 function spillgate(p: Pix, F: number, S: number) {
-  // a sluice tower: a tapering shaft of dressed stone under a copper cap (no merlons: that is a
-  // Lionguard keep), a raised sluice-gate in its face over a bronze spout, the spill falling to a
-  // basin (a round lens on the face read as a washing machine or a clock)
+  // a sluice tower: a tapering shaft of dressed stone, a raised sluice-gate in its face over a
+  // bronze spout, the spill falling to a basin (a round lens on the face read as a washing machine
+  // or a clock). It is a defence: a fighting gallery of copper-capped merlons on corbels crowns it,
+  // the dome set back behind, and arrow loops flank the spill
+  // (under a bare dome over a pouring spout it read as a fountain or a tap)
   const cx = S / 2;
   layer(p, (q) => {
     // battered base, then the shaft
     ashlar(q, 3, F + S - 12, S - 6, 10, 2);
     ashlar(q, 7, F - 12, S - 14, S + 2, 3);
-    band(q, 5, F - 14, S - 10, 3);
-    dome(q, cx, F - 14, 8, 7);
-    q.rect(cx - 1, F - 24, 2, 3, BRONZE[3]);
-    teamBand(q, 8, F - 11, S - 16);
+    dome(q, cx, F - 17, 7, 9);
+    q.rect(cx - 1, F - 29, 2, 3, BRONZE[3]);
   });
+  // the gallery: a parapet wider than the shaft on a row of corbels, the drops between them dark
+  layer(p, (q) => {
+    for (let x = 5; x < S - 5; x++) {
+      const gap = (x - 5) % 3 === 2;
+      q.set(x, F - 12, gap ? VOID : LIME[3]);
+      q.set(x, F - 11, gap ? VOID : LIME[1]);
+    }
+    ashlar(q, 4, F - 17, S - 8, 5, 3);
+    // merlons, each capped in copper
+    for (let x = 4; x < S - 5; x += 5) {
+      ashlar(q, x, F - 20, 3, 3, 3);
+      band(q, x, F - 21, 3, 1);
+    }
+    teamBand(q, 6, F - 15, S - 12);
+  });
+  // arrow loops either side of the spill
+  for (const x of [cx - 6, cx + 5]) {
+    p.rect(x, F + 8, 1, 6, VOID);
+    p.rect(x - 1, F + 10, 3, 1, VOID);
+    p.set(x - 1, F + 8, LIME[4]);
+  }
   // the sluice: a dark mouth in the face, its gate drawn up between two tall bronze rails
   layer(p, (q) => {
     for (const x of [cx - 5, cx + 4]) {
@@ -1085,9 +1169,7 @@ function spillgate(p: Pix, F: number, S: number) {
     p.set(cx, y, (y - F) % 5 === 1 ? AETH[3] : AETH[1]);
   }
   for (const [x, y] of [[cx - 3, F + 26], [cx + 2, F + 26], [cx - 4, F + 27], [cx + 3, F + 27], [cx - 2, F + 25], [cx + 1, F + 25]] as const) p.set(x, y, AETH[3]);
-  pennant(p, 6, F - 14, 8);
-  seam(p, 9, F + 10, 4);
-  seam(p, S - 13, F + 10, 4);
+  pennant(p, 5, F - 21, 7);
 }
 
 // ---------------------------------------------------------------------------
@@ -1118,8 +1200,8 @@ export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   conduit: hero(1, 14, (p, F) => conduit(p, F), [{ x: 8, y: 5, kind: 'magic' }]),
   puddle: hero(1, 0, (p, F) => pool(p, F), [{ x: 8, y: 9, kind: 'magic' }]),
   leywell: hero(2, 14, cistern, [{ x: 16, y: 8, kind: 'magic' }]),
-  tower: hero(2, 26, spillgate, [{ x: 16, y: 28, kind: 'magic' }]),
+  tower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),
   // (their tower upgrades are Spillgates too: without these they fell through to the Lionguard's)
-  guardtower: hero(2, 26, spillgate, [{ x: 16, y: 28, kind: 'magic' }]),
-  cannontower: hero(2, 26, spillgate, [{ x: 16, y: 28, kind: 'magic' }]),
+  guardtower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),
+  cannontower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),
 };
