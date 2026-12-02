@@ -133,6 +133,27 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
     if (g.frameNo >= end) finish();
   };
 
+  // a finger scrubs the timeline itself: the hidden range's thumb is too small to find (style.css lets touches through it)
+  const tl = $('.rp-tl');
+  tl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    e.preventDefault();
+    const at = (ev: PointerEvent) => {
+      const r = tl.getBoundingClientRect();
+      seek.value = String(Math.round(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * end));
+      seek.dispatchEvent(new Event('input'));
+    };
+    at(e);
+    const life = new AbortController();
+    tl.addEventListener('pointermove', at, { signal: life.signal });
+    const done = () => {
+      life.abort();
+      seek.dispatchEvent(new Event('change'));
+    };
+    tl.addEventListener('pointerup', done, { signal: life.signal });
+    tl.addEventListener('pointercancel', done, { signal: life.signal });
+  });
+
   const tick = setInterval(() => {
     obs.update();
     if (dragging) return;

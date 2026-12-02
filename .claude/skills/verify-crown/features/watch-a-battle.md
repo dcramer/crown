@@ -7,6 +7,7 @@ From the title, Watch a Battle starts a spectated match between two computer pla
 - `watch-start`: the title dissolves into a battle where both sides are computer players.
 - `watch-console`: the spectator console shows each side's stats.
 - `watch-leave`: F10 then Quit to Main Menu returns to the title.
+- `watch-drag`: a left drag on the field pans the view (a watcher has nothing to box-select); a click shows a unit, a double click follows it. Touch and the compact HUD: [mobile-observer.md](./mobile-observer.md).
 
 ## How to get to it (user POV)
 
@@ -19,7 +20,7 @@ Preconditions:
 
 - A server launched by this run, and `doctor` OK.
 
-- **Watch.** Run `node $V drive "$RUN" watch`. The step `spectating two computers` records a `url` containing `spectate=1`, there is one page load, and its screenshot shows the spectator console.
+- **Watch.** Run `node $V drive "$RUN" watch`. The step `spectating two computers` records a `url` containing `spectate=1`, there is one page load, and its screenshot shows the spectator console. The step `click-dragged the view` records the camera before and after a left drag, and an empty selection.
 
 ## Gotchas
 

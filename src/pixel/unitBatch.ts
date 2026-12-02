@@ -40,6 +40,8 @@ export class UnitSprite {
   row = 0;
   /** A lift above the body's rest (a selected soldier standing a pixel straighter). */
   dy = 0;
+  /** A sideways nudge, view only: flyers overlapping on screen ease apart (see UnitBatch.spread). */
+  dx = 0;
   opacity = 1;
   /** Hit flash 0..1 and the fallen's settle 0 (alive) .. 1. */
   flash = 0;
@@ -178,8 +180,6 @@ const enum Mode {
   /** A ship's hull silhouette as a dark patch on the water, and its foam at the waterline. */
   Wet,
   Foam,
-  /** A living flyer's dark halo, two pixels round its silhouette, drawn under it over the ground fight. */
-  Halo,
 }
 
 const VERT = /* glsl */ `
@@ -229,16 +229,20 @@ varying float vDead;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
   // a flyer's halo: a dark band just outside its silhouette, so over a melee its outline holds against what is
-  // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night
-  if (uMode > 2.5) {
-    if (texel.a > 0.5) discard;
+  // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night.
+  // Drawn by the flyer's own quad, so a flyer in front rings itself off the one behind it too (in a pass under
+  // every flyer, two overlapping flyers fused under one outline)
+  if (uAir > 0.5 && vDead == 0.0 && texel.a < 0.5) {
     vec2 t = 1.0 / vec2(textureSize(map, 0));
     float a = 0.0;
     for (int i = -2; i <= 2; i++)
       for (int j = -2; j <= 2; j++)
         if (abs(i) + abs(j) <= 2) a = max(a, texture2D(map, vMapUv + vec2(float(i), float(j)) * t).a);
     if (a < 0.5) discard;
-    gl_FragColor = vec4(0.03, 0.035, 0.05, 0.22 + 0.4 * uNightW);
+    // (in its side's colour, dark: two flyers of opposite sides over one fight, ringed alike in black, were one
+    // winged blob with two heads)
+    vec3 hc = uTeamOn > 0.5 ? mix(vec3(0.03, 0.035, 0.05), uTeam * 0.55, 0.7) : vec3(0.03, 0.035, 0.05);
+    gl_FragColor = vec4(hc, 0.3 + 0.4 * uNightW);
     return;
   }
   if (uMode > 0.5) {
@@ -322,7 +326,8 @@ void main() {
   vec2 lg = texture2D(uLight, uvF).rg;
   float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
   if (L > 0.0 && vDead == 0.0) {
-    bool rim = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    // (the outer silhouette only, two texels of sky: a spoked wheel's gaps lit up as a bright hoop round it)
+    bool rim = (texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 && texture2D(map, vMapUv - vec2(2.0 * ts.x * st.x, 0.0)).a < 0.5) || (texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5 && texture2D(map, vMapUv + vec2(0.0, 2.0 * ts.y * st.y)).a < 0.5);
     float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
     diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
@@ -382,13 +387,13 @@ export class UnitSprites {
 
   private body(s: UnitSprite, mode: Mode): Batch {
     let modes = this.bodies.get(s.sheet.tex);
-    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null, null]));
+    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null]));
     let b = modes[mode];
     if (!b) {
       const tc = teamNight(s.team);
       const living = mode === Mode.Living || mode === Mode.Air;
       const air = mode === Mode.Air || mode === Mode.AirDead;
-      const extra = mode === Mode.Wet || mode === Mode.Foam || mode === Mode.Halo;
+      const extra = mode === Mode.Wet || mode === Mode.Foam;
       const sh = s.sheet;
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -403,7 +408,7 @@ export class UnitSprites {
           uXray: { value: s.domain === 'land' ? 1 : 0 },
           uTeam: { value: tc ?? new THREE.Color(0) },
           uTeamOn: { value: tc ? 1 : 0 },
-          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : mode === Mode.Halo ? 3 : 0 },
+          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
           uAir: { value: mode === Mode.Air ? 1 : 0 },
           uLarge: { value: sh.fw >= 34 ? 1 : 0 },
         },
@@ -421,7 +426,7 @@ export class UnitSprites {
         ['aCell', 4],
         ['aDead', 1],
       ]);
-      b.mesh.renderOrder = air ? 30 : mode === Mode.Halo ? 29 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
+      b.mesh.renderOrder = air ? 30 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
       modes[mode] = b;
       this.used.push(b);
     }
@@ -462,6 +467,37 @@ export class UnitSprites {
     d[o + 8] = s.dead;
   }
 
+  private airs: UnitSprite[] = [];
+  /**
+   * Living flyers that overlap on screen ease apart sideways, half the overlap each (view only: the sim, the
+   * ring and the shadow stay put; the hit box reads `dx`). Two flyers of opposite sides fighting over one spot
+   * were drawn on top of each other, one winged blob with two heads, in every night battle review.
+   */
+  private spread(list: UnitSprite[]) {
+    const a = this.airs;
+    a.length = 0;
+    for (const s of list) {
+      if (s.air && !(s.dead > 0) && !(s.root && !s.root.visible)) a.push(s);
+      else s.dx = 0;
+    }
+    for (let i = 0; i < a.length; i++) {
+      const si = a[i];
+      let target = 0;
+      for (let j = 0; j < a.length; j++) {
+        if (i === j) continue;
+        const sj = a[j];
+        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / PPU) * 0.7,
+          h = ((si.sheet.fh + sj.sheet.fh) / 2 / PPU) * 0.5;
+        const ddx = si.x - sj.x,
+          ddy = si.z - si.y - si.dy - (sj.z - sj.y - sj.dy);
+        if (Math.abs(ddy) >= h || Math.abs(ddx) >= w) continue;
+        target += ((w - Math.abs(ddx)) / 2) * (ddx > 0 || (ddx === 0 && i > j) ? 1 : -1);
+      }
+      const cap = si.sheet.fw / PPU;
+      si.dx += (Math.max(-cap, Math.min(cap, target)) - si.dx) * 0.15;
+    }
+  }
+
   /** Write every visible sprite into its batch (once a frame, after the roots are snapped). */
   build(cam: PixelCamera) {
     for (const b of this.used) b.begin();
@@ -486,6 +522,7 @@ export class UnitSprites {
       list[j] = s;
     }
     list.length = w;
+    this.spread(list);
     const hw = cam.viewW / 2 + 4,
       hh = cam.viewH / 2 + 6;
     for (const s of list) {
@@ -493,8 +530,7 @@ export class UnitSprites {
       // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
-      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
-      if (s.air && !dead) this.put(this.body(s, Mode.Halo), s, s.x, s.y, s.z);
+      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
       if (s.sea) {
         this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
         this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);

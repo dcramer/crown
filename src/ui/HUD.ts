@@ -33,6 +33,7 @@ import { settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 import { hadHelp, lastWord, shrug } from './notices';
+import { touchOnly } from './touch';
 
 export interface Cmd {
   icon: string;
@@ -222,10 +223,48 @@ export class HUD {
       this.infoKey = '';
     };
     game.fx.textLayer = this.textLayer;
-    if (game.opts.spectate) this.root.classList.add('spectate');
+    if (game.opts.spectate) this.observerChrome(top, con);
+  }
+
+  /** The side whose console is shown, by crest and name (spectating): a tap moves on to the next side's home. */
+  private sideBtn: HTMLButtonElement | null = null;
+
+  /** Watching: a button that cycles the watched side, and one that folds the board away on a small screen. */
+  private observerChrome(top: HTMLElement, con: HTMLElement) {
+    this.root.classList.add('spectate');
+    // five sides or more: a phone's board needs a taller bar (portrait) or two halves (landscape)
+    this.root.classList.toggle('many', this.game.players.length > 4);
+    const side = (this.sideBtn = h('button', 'obs-side'));
+    side.title = 'Watch the next side';
+    side.onclick = () => this.nextSide();
+    top.insertBefore(side, top.querySelector('.menu-btn'));
+    const fold = h('button', 'obs-fold');
+    fold.setAttribute('aria-label', 'Fold the board away');
+    fold.onclick = () => this.root.classList.toggle('folded');
+    con.appendChild(fold);
+    this.sideKey = -1;
+  }
+  private sideKey = -1;
+
+  /** The camera to the next side still standing, at its seat (or wherever its people are). */
+  private nextSide() {
+    const g = this.game;
+    const sides = g.players.filter((p) => !p.defeated);
+    if (!sides.length) return;
+    const i = sides.findIndex((p) => p.team === this.watchedTeam);
+    const next = sides[(i + 1) % sides.length];
+    const at = next.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall')) ?? next.buildings.find((b) => !b.dead) ?? next.units.find((u) => !u.dead && !u.hidden);
+    this.input.observer?.stop();
+    this.input.setSelection([]);
+    if (at) g.rig.jumpTo(at.pos.x, at.pos.z);
+    this.watchedTeam = next.team;
+    this.watch();
+    g.sound.play('click');
   }
 
   private resize() {
+    // small screens and touchscreens get the compact observer console (style.css, mobile observer)
+    this.root.classList.toggle('compact', touchOnly() || innerWidth <= 900 || innerHeight <= 520);
     const dpr = Math.min(window.devicePixelRatio, 2);
     this.overlay.width = window.innerWidth * dpr;
     this.overlay.height = window.innerHeight * dpr;
@@ -292,6 +331,11 @@ export class HUD {
     }
     this.watchedTeam = team;
     this.applyTheme(this.me.faction);
+    if (this.sideBtn && this.sideKey !== team) {
+      this.sideKey = team;
+      this.sideBtn.innerHTML = `<img src="${crest(this.me.faction)}" alt=""/><span>${FACTIONS[this.me.faction].short}</span>`;
+      this.sideBtn.style.setProperty('--team', TEAM_CSS[team]);
+    }
   }
 
   private buildCmds(): (Cmd | null)[] {
@@ -984,6 +1028,7 @@ export class HUD {
       } else if (e.button === 0 && this.input.minimapTarget(w.x, w.z, e.shiftKey)) {
         // (an order aimed from the card, given on the minimap)
       } else if (e.button === 0) {
+        this.input.observer?.stop();
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
       } else if (e.button === 2) this.input.minimapOrder(w.x, w.z, e.shiftKey);
