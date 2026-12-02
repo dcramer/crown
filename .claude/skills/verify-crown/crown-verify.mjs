@@ -653,6 +653,92 @@ const JOURNEYS = {
     j.expect(map0 !== map1, 'the map cycler changes the map');
     j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
   },
+  async 'pick-mode'(j) {
+    // Title → walk the Mode cycler through every mode: each offers only its maps, shows its seats in team boxes,
+    // and a preset's seat count is fixed; then Custom teams moves a seat to another team's box.
+    await JOURNEYS.title(j);
+    const read = () =>
+      j.page.evaluate(() => ({
+        mode: document.querySelector('.fe-cycle[data-k=mode] .val')?.textContent?.trim(),
+        map: document.querySelector('.fe-cycle[data-k=map] .val')?.textContent?.trim(),
+        players: document.querySelector('.fe-cycle[data-k=n] .val')?.textContent?.trim(),
+        countFixed: document.querySelector('.fe-cycle[data-k=n]')?.classList.contains('fixed'),
+        boxes: [...document.querySelectorAll('.fe-well .fe-box')].map((b) => ({ head: b.querySelector('.fe-box-head')?.textContent?.trim(), seats: b.querySelectorAll('.fe-seat').length })),
+        teamColumn: !!document.querySelector('.fe-seat .fe-cycle[data-k=team]'),
+        start: document.querySelector('.go.start')?.textContent?.trim(),
+        disabled: document.querySelector('.go.start')?.disabled,
+      }));
+    const want = {
+      '1 v 1': { n: 2, boxes: [1, 1] },
+      '2 v 2': { n: 4, boxes: [2, 2] },
+      '3 v 3': { n: 6, boxes: [3, 3] },
+      '4 v 4': { n: 8, boxes: [4, 4] },
+      'Custom teams': {},
+      'Free for all': {},
+    };
+    const seen = [];
+    for (let k = 0; k < 6; k++) {
+      const r = await read();
+      // the maps this mode offers: walk the map cycler round
+      const maps = [r.map];
+      for (let m = 0; m < 8; m++) {
+        await j.page.click('.fe-cycle[data-k=map] .next').catch(() => {});
+        const name = (await read()).map;
+        if (name === maps[0]) break;
+        maps.push(name);
+      }
+      const w = want[r.mode];
+      await j.step(`mode ${r.mode}`, { ...r, maps });
+      j.expect(!!w, `a known mode (${r.mode})`);
+      if (w?.n) {
+        j.expect(Number(r.players) === w.n && r.countFixed, `${r.mode} seats exactly ${w.n} (${r.players})`);
+        j.expect(JSON.stringify(r.boxes.map((b) => b.seats)) === JSON.stringify(w.boxes), `${r.mode} shows two team boxes of ${w.n / 2} (${JSON.stringify(r.boxes)})`);
+      }
+      if (r.mode === 'Free for all') {
+        j.expect(r.boxes.length === 1 && !r.teamColumn, 'free for all is one box with no team column');
+        j.expect(maps.every((m) => /Ring|Hearthmouth/.test(m)), `free for all offers only the free-for-all maps (${maps.join(', ')})`);
+      }
+      if (r.mode === '1 v 1') j.expect(!maps.some((m) => /Ring|Moot|Tithe/.test(m)), `1 v 1 offers only duel maps (${maps.join(', ')})`);
+      if (r.mode === '4 v 4') j.expect(maps.every((m) => /Tithefields|Wheelfen|Ring/.test(m)), `4 v 4 offers the eight-seat team maps (${maps.join(', ')})`);
+      j.expect(!r.disabled, `${r.mode} can start (${r.start})`);
+      seen.push(r.mode);
+      if (r.mode === 'Custom teams') {
+        // seat 2 to the next team: it leaves Team 1's box for another
+        const before = r.boxes;
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .next');
+        const after = (await read()).boxes;
+        await j.step('custom teams: seat 2 moved to another team', { before, after });
+        j.expect(JSON.stringify(before) !== JSON.stringify(after) && r.teamColumn, 'a seat changes box when its team changes');
+        await j.page.click('.fe-seat[data-i="1"] .fe-cycle[data-k=team] .prev');
+      }
+      await j.page.click('.fe-cycle[data-k=mode] .next');
+    }
+    j.expect(Object.keys(want).every((m) => seen.includes(m)), `the cycler walks every mode (${seen.join(', ')})`);
+  },
+  async 'start-4v4'(j) {
+    // Title → 4 v 4 → Start Battle: eight sides, you and three computer allies against four, every computer building.
+    await JOURNEYS.title(j);
+    const mode = () => j.page.textContent('.fe-cycle[data-k=mode] .val').then((t) => t?.trim());
+    for (let i = 0; i < 8 && (await mode()) !== '4 v 4'; i++) await j.page.click('.fe-cycle[data-k=mode] .next');
+    const map = await j.page.textContent('.fe-cycle[data-k=map] .val');
+    await j.step('4 v 4 set', { mode: await mode(), map: map?.trim() });
+    j.expect((await mode()) === '4 v 4', 'the mode cycler reaches 4 v 4');
+    await j.page.click('.go.start');
+    await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.state === 'playing', null, { timeout: 120_000 });
+    const s0 = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length, alliance: window.game.alliance, ai: window.game.opts.ai, local: window.game.localTeam, map: window.game.opts.map }));
+    await j.step('the 4 v 4 battle', s0);
+    j.expect(s0.sides === 8, `eight sides (${s0.sides})`);
+    j.expect(s0.alliance.slice(0, 4).every((a) => a === s0.alliance[0]) && s0.alliance.slice(4).every((a) => a === s0.alliance[4]) && s0.alliance[0] !== s0.alliance[4], `four against four (${s0.alliance})`);
+    j.expect(s0.ai[s0.local] === null && s0.ai.filter(Boolean).length === 7, 'you, and seven computer seats');
+    // scaffolding: three minutes of the match without drawing, to see every computer, ally and foe, at work
+    const s1 = await j.page.evaluate(() => {
+      const g = window.game;
+      for (let i = 0, n = Math.round(180 / g.constructor.STEP); i < n; i++) g.step();
+      return g.players.map((p) => ({ team: p.team, alliance: g.alliance[p.team], units: p.units.filter((u) => !u.dead).length, buildings: p.buildings.filter((b) => !b.dead).length }));
+    });
+    await j.step('three minutes in (fast-forwarded, scaffolding)', { sides: s1 });
+    j.expect(s1.filter((p) => p.team !== s0.local).every((p) => p.units > 5 && p.buildings > 1), `every computer side has grown (${s1.map((p) => `${p.units}u/${p.buildings}b`).join(' ')})`);
+  },
   async restart(j) {
     await JOURNEYS['start-battle'](j);
     await j.page.evaluate(() => { const g = window.game; for (let i = 0; i < 300; i++) g.step(); });
@@ -681,9 +767,15 @@ const JOURNEYS = {
     const label = (await j.page.textContent('.go.start'))?.trim();
     j.expect(label === 'Open the Room', `an open seat makes the button "Open the Room" (was "${label}")`);
     await j.step('seat 2 open');
+    const mode = (await j.page.textContent('.fe-cycle[data-k=mode] .val'))?.trim();
+    const map = (await j.page.textContent('.fe-cycle[data-k=map] .val'))?.trim();
     await j.page.click('.go.start');
     await j.page.waitForFunction(() => location.search.includes('room='), null, { timeout: 30_000 });
-    await j.step('room opened', { url: await j.page.evaluate(() => location.search) });
+    // the room is the council the title showed: its mode and map, and seat 2 open
+    await j.page.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe.room .fe-seat[data-i="1"]'), null, { timeout: 30_000 });
+    const room = await j.page.evaluate(() => ({ url: location.search, mode: document.querySelector('.fe.room .fe-cycle[data-k=mode] .val')?.textContent?.trim(), map: document.querySelector('.fe.room .fe-cycle[data-k=map] .val')?.textContent?.trim(), seat2: document.querySelector('.fe.room .fe-seat[data-i="1"] .fe-cycle[data-k=who] .val')?.textContent?.trim(), watchers: document.querySelector('.fe.room .fe-watchers .fe-box-head')?.textContent?.trim() }));
+    await j.step('room opened', room);
+    j.expect(room.mode === mode && room.map === map && room.seat2 === 'Open seat', `the room keeps the title's ${mode} on ${map}, seat 2 open (${JSON.stringify(room)})`);
     await j.page.goBack();
     await titleReady(j.page);
     await j.step('Back leaves the room for the title', { url: await j.page.evaluate(() => location.pathname + location.search) });

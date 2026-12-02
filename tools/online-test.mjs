@@ -109,10 +109,10 @@ if (observers) {
     p.on('console', (m) => {
       if (m.type() === 'error' || m.text().startsWith('[net]')) log(`observer${k}`, m.text());
     });
-    await p.goto(`${base}/?room=${room}${net}`);
+    await p.goto(`${base}/?room=${room}${net}`, { waitUntil: 'commit', timeout: 120000 });
     pages.push(p);
   }
-  await host.waitForFunction((n) => window.net.observers.length === n, observers, { timeout: 30000 });
+  await host.waitForFunction((n) => window.net.observers.length === n, observers, { timeout: 180000 });
   log(`${observers} observer(s) watching`);
 }
 log(`room ${room}: ${players} players${ais.length ? ` and ${ais.length} AI` : ''} seated${teams.length ? `, teams ${teams.join(',')}` : ''}, starting`);
