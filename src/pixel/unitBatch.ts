@@ -261,7 +261,7 @@ void main() {
     // flyers moonlit a step more, saturated hide too: lifted like the ground, a drake over a siege engine at
     // night merged with it into one tan post-and-disc, and the Ember Drake lost its orange
     float lift = 0.5 + 0.35 * uAir;
-    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.6);
+    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.3);
     diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
     // each people's own hue pushed against the grade's drain (orc green, Thornwild tan and Lionguard blue went to
     // one grey at night, and a battle review told the sides apart only by their rings)
