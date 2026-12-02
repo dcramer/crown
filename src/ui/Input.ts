@@ -14,6 +14,7 @@ import { pesterClick } from './pester';
 import { Pings } from './Pings';
 import { annoyClick, orderQuip } from './quips';
 import { UnitHit } from './hitbox';
+import { ObserverControls } from './ObserverControls';
 
 /** `a` is drawn over `b`: flyers over the ground, then painter's order (the southmost last). */
 const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.model.root.position.z > b.model.root.position.z;
@@ -112,7 +113,10 @@ export class Input {
     this.power = new PowerOverlay(game);
     this.hit = new UnitHit(game);
     this.bind();
+    this.observer = game.opts.spectate ? new ObserverControls(game, this) : null;
   }
+  /** Watching: drags pan, taps show, pinches zoom (./ObserverControls.ts), in place of selecting and ordering. */
+  readonly observer: ObserverControls | null;
 
   get local(): Team {
     return this.game.localTeam;
@@ -279,7 +283,7 @@ export class Input {
       this.panDrag = { x: e.clientX, y: e.clientY, tx: this.game.rig.target.x, tz: this.game.rig.target.z };
       return;
     }
-    if (this.game.state === 'paused') return;
+    if (this.game.state === 'paused' || (this.observer && e.button === 0)) return;
     if (e.button === 2) {
       if (this.mode) this.setMode(null);
       else if (this.active) this.smartOrder(e.clientX, e.clientY, e.shiftKey);
@@ -947,6 +951,7 @@ export class Input {
   }
 
   update() {
+    this.observer?.update();
     this.logAlerts();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);

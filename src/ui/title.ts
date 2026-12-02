@@ -31,6 +31,7 @@ import { chunkFailed, chunks, noteStale } from './chunks';
 import { paintVellum } from './WarTable';
 import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
+import { touchOnly, WATCH_ONLY } from './touch';
 
 type Diff = GameOptions['difficulty'];
 /** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
@@ -189,10 +190,21 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
   const life = new AbortController();
   const on = { signal: life.signal };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
+  // a phone or tablet watches: the council's seats give way to a note, and joining a room means watching it
+  const watchOnly = touchOnly();
+  if (watchOnly) {
+    el.classList.add('watch-only');
+    const note = document.createElement('p');
+    note.className = 'fe-watchnote';
+    note.textContent = WATCH_ONLY;
+    $('.fe-board').prepend(note);
+    $('.mp-join').textContent = 'Watch';
+  }
 
   // ---- scale
   const rescale = () => {
-    const { u, px } = scales();
+    // (watching on a phone the screen stacks rather than filling a 640×360 frame: a fixed, finger-sized scale)
+    const { u, px } = watchOnly ? { u: 2, px: innerHeight < 560 ? 1 : 2 } : scales();
     el.style.setProperty('--u', `${u}px`);
     el.style.setProperty('--px', `${px}px`);
     // the wordmark is drawn at the size it shows, in whole art pixels
@@ -306,7 +318,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
 
   // ---- start
   const begin = () => {
-    if (why()) return;
+    if (why() || watchOnly) return;
     const f = (p: Pick): Faction => (p === 'any' ? randomOf(ALL_FACTIONS) : p);
     const used = playing();
     if (anyOpen()) {
