@@ -406,7 +406,10 @@ export class Economy {
     const wellsFirst = p.faction === 'well';
     this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins);
     if (wellsFirst && well()) return true;
-    const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    // the first production building comes first: a works that wins the race for its builder and gold puts the
+    // first soldier back a minute (how long a walk takes decides which wins)
+    const producing = p.buildings.some((b) => !b.dead && !isSeat(b.key) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
+    const vein = veinBusy || !producing ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)

@@ -101,6 +101,8 @@ export class WildPlan extends Plan {
     const p = this.p,
       g = this.g;
     if (p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'grove')) return;
+    // the first Hunting Lodge comes first: a grove that wins the race for its builder and gold puts the first soldier back a minute
+    if (!p.buildings.some((b) => !b.dead && b.key === 'barracks')) return;
     const def = buildingDef(p.faction, 'grove');
     if (!this.core.canSpend(def.cost)) return;
     const have = p.buildings.filter((b) => !b.dead && b.key === 'grove').length;
