@@ -1,0 +1,217 @@
+<title>Crown: Map Homages</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Crown's war-council board, the six-homages page's companion: the rules, the maps by the game each
+   leans toward (colour = the people who plays that game), the palette of map features by game, new maps, questions. */
+:root {
+  color-scheme: dark;
+  --board: #17161a;
+  --board-hi: #222026;
+  --board-lo: #0f0e11;
+  --line: #34302c;
+  --text: #d8ccb0;
+  --dim: #9a8e76;
+  --gold: #a8874a;
+  --gold-hi: #e0c890;
+  --keep: #8fb07a;
+  /* the game each colour stands for is the game its people now plays (six-homages) */
+  --wc2: #c9a86a; --sc: #b3aeea; --cnc: #d86a5a; --wc3: #86b46e; --supcom: #4fc2b4; --aoe: #6f95e8; --coh: #dc9a4c; --mix: #b8a7c8;
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --body: 'Alegreya Sans', 'Gill Sans', 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+body { background: var(--board-lo); color: var(--text); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2.5rem 4rem; display: grid; gap: 3.25rem; }
+h1, h2, h3, h4 { font-family: var(--display); color: var(--gold-hi); font-weight: 700; text-wrap: balance; margin: 0; letter-spacing: 0.02em; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; }
+h2 { font-size: 1.55rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
+h3 { font-size: 1.2rem; }
+p { margin: 0; max-width: 72ch; }
+code { font-family: var(--mono); font-size: 0.82em; color: var(--gold-hi); background: var(--board-hi); padding: 0.05em 0.35em; border-radius: 3px; }
+section { display: grid; gap: 1.25rem; min-width: 0; }
+.lede { display: grid; gap: 1rem; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8rem; color: var(--gold); }
+.lede p { font-size: 1.12rem; }
+.status { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pill { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line); padding: 0.2rem 0.6rem; border-radius: 99px; color: var(--dim); }
+.pill.gold { color: var(--gold-hi); border-color: var(--gold); }
+.note { color: var(--dim); font-size: 0.95rem; }
+
+.wc2 { --c: var(--wc2); } .sc { --c: var(--sc); } .cnc { --c: var(--cnc); } .wc3 { --c: var(--wc3); } .supcom { --c: var(--supcom); } .aoe { --c: var(--aoe); } .coh { --c: var(--coh); } .mix { --c: var(--mix); }
+
+/* rules */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.rule { background: var(--board); border: 1px solid var(--line); padding: 1rem 1.1rem; display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.rule h3 { font-size: 1rem; }
+.rule ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.95rem; }
+.rule b { color: var(--gold-hi); font-weight: 500; }
+
+/* maps */
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+.map { background: var(--board); border: 1px solid var(--line); border-top: 3px solid var(--c); padding: 1rem 1.1rem 1.1rem; display: grid; gap: 0.55rem; align-content: start; min-width: 0; }
+.map .game { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--c); font-weight: 700; }
+.map .size { font-size: 0.85rem; color: var(--dim); }
+.map ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.95rem; }
+.map b { color: var(--gold-hi); font-weight: 500; }
+.map.large { border-style: dashed; border-top-style: solid; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.85rem; color: var(--dim); }
+.legend span::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; background: var(--c); margin-right: 0.4em; vertical-align: -0.05em; }
+
+/* palette */
+.group { display: grid; gap: 0.6rem; min-width: 0; }
+.group h3 { color: var(--c); font-size: 1.05rem; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-left: 3px solid var(--c); background: var(--board); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--body); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); background: var(--board-hi); font-weight: 700; }
+td:first-child { color: var(--gold-hi); font-weight: 500; min-width: 140px; }
+td.mocks { color: var(--dim); font-style: italic; min-width: 150px; }
+td.rule-text { min-width: 280px; }
+td.eff { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; color: var(--dim); }
+.first { background: var(--board); border: 1px solid var(--gold); padding: 1rem 1.2rem; display: grid; gap: 0.5rem; }
+.first ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
+.first b { color: var(--gold-hi); font-weight: 500; }
+
+/* new maps */
+.new { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem; }
+.qs { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+.qs b { color: var(--gold-hi); font-weight: 500; }
+.rec { color: var(--keep); font-size: 0.85rem; }
+@media (max-width: 520px) { body { font-size: 16px; } .maps, .new { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+
+<header class="lede">
+  <div class="eyebrow">Crown · design proposal · 1 December 2026</div>
+  <h1>The board plays homage too</h1>
+  <p>The peoples each play as one classic RTS. Now the maps join in. Each map leans toward one game, or mixes several, through features a fan of that game recognises on sight: a watchtower you hold by standing next to it, rocks across a backdoor, a shrine with a relic on it, wrecks to reclaim, a goblin-ish shop on a hill. Most of it re-dresses what Crown already has (lairs, villages, ruins, the Pedlar, the worm in the ford) with sound-alike names. A few features are new.</p>
+  <div class="status"><span class="pill gold">Design only: nothing is built until you approve</span><span class="pill">13 maps · 25 features · 4 new maps</span><span class="pill">Source: docs/MAP-HOMAGES.md</span></div>
+</header>
+
+<section>
+  <h2>The rules every feature keeps</h2>
+  <div class="rules">
+    <div class="rule"><h3>Ours only</h3><ul><li>Sound-alike names, never another game's names, art, quotes or maps.</li><li>Never explain the joke; the shape and the mechanic carry it.</li><li>Buildings and props have no faces.</li></ul></div>
+    <div class="rule"><h3>Fair by seat</h3><ul><li>Every feature has its twin on the far half, or one per seat on maps for many.</li><li>Timers and draws treat every seat alike: twins fire together, as the vents do.</li><li><code>mapcheck</code> scores every new feature, and every seat must score equal.</li></ul></div>
+    <div class="rule"><h3>No people depends on a map extra</h3><ul><li><b>Night Elms</b> draw aether from trees: every map keeps woods by every hall.</li><li><b>Empire of Ages</b> fetch relics: lairs drop them on every map, plus two mirrored shrines.</li><li><b>Company of Zeroes</b> chain stakes 24 tiles apart: every hall gets a chain out to three sites.</li><li><b>Brotherhood of the Gnash</b> grow Bitterium from veins: every map has veins. Wild Bitterium is a bonus anyone can gather.</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>The maps, and the game each leans toward</h2>
+  <div class="legend"><span class="wc2">Warcraft II</span><span class="wc3">Warcraft III</span><span class="sc">StarCraft</span><span class="cnc">Command &amp; Conquer</span><span class="aoe">Age of Empires</span><span class="supcom">Supreme Commander</span><span class="coh">Company of Heroes</span><span class="mix">Medley</span></div>
+  <div class="maps">
+    <article class="map wc2"><div class="game">Warcraft II · the home map</div><h3>The Sundered Vale</h3><div class="size">1v1 · forest</div><ul><li>The sheep that had enough stays.</li><li>A <b>Mending Spring</b> on each half's Watching Hills.</li><li>The Old Piers become the <b>Fold Doors</b>: twin arches, each half's leading to its twin.</li></ul></article>
+    <article class="map sc"><div class="game">StarCraft</div><h3>The Winterfold</h3><div class="size">1v1 · winter</div><ul><li>A <b>Watching Stone</b> at each gate, held by standing beside it.</li><li><b>Rockfall</b> across a narrow backdoor behind each natural; anyone can break it.</li><li>The rich veins become <b>Bright Seams</b>.</li></ul></article>
+    <article class="map mix"><div class="game">Medley · Warcraft II islands, Dune's worm</div><h3>The Drowned March</h3><div class="size">1v1 · swamp</div><ul><li><b>Something in the Sunder</b> already lives in every ford.</li><li><b>Black Seeps</b> in the shallows: tar pools a worker taps for aether.</li><li>The isle's rich veins stay the islands' prize.</li></ul></article>
+    <article class="map cnc"><div class="game">Command &amp; Conquer</div><h3>The Cinderwaste</h3><div class="size">1v1 · wasteland</div><ul><li><b>Wild Bitterium</b> in the Scar regrows and stings infantry.</li><li>Ruins re-dressed as tech buildings: a <b>Tar Derrick</b> and a <b>Field Infirmary</b>.</li><li>Strongboxes come twice as often; the vents stay.</li></ul></article>
+    <article class="map wc3"><div class="game">Warcraft III</div><h3>Hollowcrown</h3><div class="size">1v1 · forest</div><ul><li>The warg pack is already the roaming creep.</li><li>Lairs graded <b>Quiet, Restless, Hungry</b>, shown by the bones at the mouth.</li><li>The Pedlar camps on the hill; a <b>Hireling Post</b> at each ramp's foot.</li></ul></article>
+    <article class="map aoe"><div class="game">Age of Empires</div><h3>The Moot</h3><div class="size">2v2 · forest</div><ul><li><b>Relic Shrines</b> on the hill.</li><li><b>Stray Flocks</b> to lead home across the open field.</li><li>The <b>Market Road</b> between the two pockets' villages. The fire stays.</li></ul></article>
+    <article class="map supcom"><div class="game">Supreme Commander</div><h3>The Long Ice</h3><div class="size">2v2 · winter</div><ul><li>The <b>Old Battlefield</b>: wrecks of the last war frozen along the banks, reclaimed for gold.</li><li><b>Shallow Seams</b> in rows, like mass points.</li><li>The thin ice already punishes the doom-blob.</li></ul></article>
+    <article class="map mix"><div class="game">Medley · a bit of everything in a bog</div><h3>The Mirefields</h3><div class="size">3v3 · swamp</div><ul><li>The bog lights stay.</li><li>A <b>Mending Spring</b> and a <b>Still Pool</b> on the Rush Bridge isle.</li><li>Stray Flocks in the reeds; the Pedlar.</li></ul></article>
+    <article class="map large mix"><div class="game">Age of Mythology</div><h3>The Crowned Ring</h3><div class="size">3–8 · forest · large-maps session</div><ul><li><b>Wayside Altars</b> between neighbours: a once-a-game Favour.</li><li>Relic Shrines by the lake.</li></ul></article>
+    <article class="map large coh"><div class="game">Company of Heroes</div><h3>The Tithefields</h3><div class="size">4v4 · autumn · large-maps session</div><ul><li>The hedgerows become <b>Bocage</b>: cover that blocks walking, not shooting.</li><li><b>Muster Stones</b> on the barn hill and field ends, as an optional win.</li></ul></article>
+    <article class="map large cnc"><div class="game">Medley · tech buildings and a wheel</div><h3>The Wheelfen</h3><div class="size">4v4 · swamp · large-maps session</div><ul><li><b>Tar Derricks</b> on the causeways.</li><li>The Wellwrights' Wheel stays.</li></ul></article>
+    <article class="map large mix"><div class="game">Tower defence · wave survival</div><h3>The Hearthmouth</h3><div class="size">8 free for all · volcanic · large-maps session</div><ul><li>The Spill already walks the valleys.</li><li>The Hearth floor's veins become Bright Seams.</li></ul></article>
+    <article class="map large sc"><div class="game">StarCraft II</div><h3>The Sherds</h3><div class="size">6 · wasteland · large-maps session</div><ul><li>The Slides already are the rocks.</li><li>A <b>Watching Stone</b> on each mesa's rim.</li></ul></article>
+  </div>
+  <p class="note">Dashed cards are maps the large-maps session owns; their leans are proposals for that session.</p>
+</section>
+
+<section>
+  <h2>The palette: neutral map features</h2>
+  <p>Each feature: what it does in Crown's rules, who it helps or hurts, how it reads at play size, what it reuses, and what <code>mapcheck</code> measures so every seat scores equal. Effort: <b>S</b> is data or a re-skin, <b>M</b> is new behaviour in an existing system, <b>L</b> is a new module.</p>
+
+  <div class="group wc3"><h3>From Warcraft</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Quiet, Restless and Hungry Dens</td><td class="mocks">Creep camps by level, with item drops</td><td class="rule-text">A lair's pack and relic scale with its grade. A Hungry Den drops an item for a champion.</td><td>Company (bounty); champions</td><td>Den sizes; more bones the worse</td><td class="eff">S–M</td></tr>
+      <tr><td>The Pedlar</td><td class="mocks">The goblin merchant</td><td class="rule-text">Built. Some maps park it in one place instead of touring.</td><td>Anyone with gold</td><td>The painted wagon</td><td class="eff">S</td></tr>
+      <tr><td>The Hireling Post</td><td class="mocks">The mercenary camp</td><td class="rule-text">Hire two or three brood for gold, once every few minutes per side, with a soldier beside it.</td><td>Gold-rich sides</td><td>A palisade, a hanging shield, a bench</td><td class="eff">M</td></tr>
+      <tr><td>Mending Spring · Still Pool</td><td class="mocks">Fountains of health and of mana</td><td class="rule-text">Anyone within 4 tiles mends 3 hp a second; at the Pool, casters regain aether. No capture, so foes heal there too.</td><td>Whoever fights near it; casters at the Pool</td><td>A stone basin, pale or violet water</td><td class="eff">S–M</td></tr>
+      <tr><td>The Fold Doors</td><td class="mocks">The Way Gate</td><td class="rule-text">Twin arches. Stand in one for 3 s and come out of the other; any side may use either.</td><td>Raiders; hurts turtles</td><td>Two stone arches, a dark blur inside</td><td class="eff">M</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group sc"><h3>From StarCraft</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Bright Seams</td><td class="mocks">High-yield gold</td><td class="rule-text">Rich veins that pay at 1.5 times the rate and run dry sooner.</td><td>Fast economies (Rimeswarm, Gnash)</td><td>A vein streaked bright yellow</td><td class="eff">S</td></tr>
+      <tr><td>The Watching Stone</td><td class="mocks">The watchtower held by standing beside it</td><td class="rule-text">Any side with a unit within 2 tiles sees 14 tiles round it, shared when contested.</td><td>Scouts; hurts hiding inside its ring</td><td>A tall menhir, a ring of worn grass</td><td class="eff">S</td></tr>
+      <tr><td>Rockfall</td><td class="mocks">Destructible rocks blocking a path</td><td class="rule-text">Boulders across a narrow pass: 2,000 hp, armour 10. Broken once, open for good, by anyone.</td><td>Rushers once open; turtles while shut</td><td>A pile of boulders across a gap</td><td class="eff">M</td></tr>
+      <tr><td>Island halls</td><td class="mocks">Island bases</td><td class="rule-text">A layout: veins on islands reached by fords or bridges.</td><td>Hurts harvesters and stake chains</td><td>Land ringed by water</td><td class="eff">S</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group aoe"><h3>From Age of Empires</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Relic Shrines</td><td class="mocks">Relics</td><td class="rule-text">Two mirrored plinths hold a relic each from the start. For the Empire, a Monk carries one home for a trickle. For anyone else, holding one gives nearby units 10% more sight.</td><td>The Empire most</td><td>A reliquary on a plinth, the pale beam</td><td class="eff">S</td></tr>
+      <tr><td>Stray Flocks</td><td class="mocks">Herdables found and claimed</td><td class="rule-text">Sheep belong to whoever comes within 3 tiles first. Walked to a hall, each pays 100 gold, once.</td><td>Early scouts</td><td>Sheep with a ribbon in the claimer's colour</td><td class="eff">M</td></tr>
+      <tr><td>Boar Wallows</td><td class="mocks">Huntables</td><td class="rule-text">A boar that fights back; slain, it pays its killer 150 gold.</td><td>Bounty hunters (Company)</td><td>A mud pit with a boar</td><td class="eff">S</td></tr>
+      <tr><td>The Market Road</td><td class="mocks">The trade route between two markets</td><td class="rule-text">Hold both market villages and send a cart between them for gold that grows with the distance walked.</td><td>Long maps; hurts if raided</td><td>Two villages with stalls and a beaten road</td><td class="eff">M</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group cnc"><h3>From Command &amp; Conquer and Red Alert</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Wild Bitterium</td><td class="mocks">Crystal fields that spread and hurt infantry</td><td class="rule-text">Green crystal patches that slowly grow. Anyone's workers gather it as gold by hand; the Gnash's Hogvesters gather it three times as fast. Infantry standing in it lose 2 hp a second.</td><td>The Gnash, as a bonus; hurts infantry armies</td><td>Sickly green crystal on the ground</td><td class="eff">M</td></tr>
+      <tr><td>Tar Derrick · Field Infirmary</td><td class="mocks">Capturable tech buildings</td><td class="rule-text">The Wellwright ruins re-dressed by map: the Pumphouse as a gold-trickle Derrick, the Mending House as an Infirmary.</td><td>Whoever holds the middle</td><td>A tar rig; a tent with a red-and-white banner</td><td class="eff">S</td></tr>
+      <tr><td>Strongboxes</td><td class="mocks">Crates</td><td class="rule-text">Built. A map may double their rate.</td><td>Scouts</td><td>The iron-banded chest</td><td class="eff">S</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group supcom"><h3>From Supreme Commander and Total Annihilation</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Shallow Seams</td><td class="mocks">Mass points, metal spots</td><td class="rule-text">Many small veins (8,000 gold, no crew, quick to dry) laid in rows.</td><td>The Council's Exactors; the Company's stakes</td><td>A small grey-gold scar</td><td class="eff">S</td></tr>
+      <tr><td>The Old Battlefield</td><td class="mocks">Reclaimable wrecks</td><td class="rule-text">Wrecks of the last war, missed by the reset. A worker reclaims one for 100–400 gold, once; the Council's Ingeneers do it twice as fast.</td><td>Everyone with workers</td><td>Broken trebuchets, a toppled golem</td><td class="eff">M</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group coh"><h3>From Company of Heroes and Dawn of War</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Muster Stones</td><td class="mocks">Victory points and the ticket bleed</td><td class="rule-text">An optional win: each team starts with 500 Resolve, and holding more stones than the foe drains theirs. At 0 they lose; the usual win still stands.</td><td>Mobile armies; hurts turtles</td><td>Three standing stones, a banner when held</td><td class="eff">L</td></tr>
+      <tr><td>Bocage · Craters</td><td class="mocks">Hedgerows and shell craters as cover</td><td class="rule-text">A bank that blocks walking but not shooting and counts as cover; scorched rings (old fights, burnt woods) that count as cover.</td><td>The Company; hurts big blobs</td><td>A green bank with a thorn line; a scorched ring</td><td class="eff">M</td></tr>
+    </tbody></table></div></div>
+
+  <div class="group mix"><h3>From elsewhere</h3><div class="scroll"><table>
+    <thead><tr><th>Our name</th><th>Mocks</th><th>In Crown's rules</th><th>Favours / hurts</th><th>Reads as</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>Something under the dunes</td><td class="mocks">Dune's sandworm</td><td class="rule-text">The eel's rule on open sand or ash: more than 12 standing still in the flats for 5 s, and it takes four.</td><td>Hurts sieges and parked blobs</td><td>Ripples in the sand</td><td class="eff">S–M</td></tr>
+      <tr><td>Black Seeps</td><td class="mocks">Warcraft II's oil patches</td><td class="rule-text">A tar pool in the shallows where any side may raise a Tar Rig, a ley well that stands in water.</td><td>Aether peoples</td><td>A black, glossy pool</td><td class="eff">M</td></tr>
+      <tr><td>Wayside Altars</td><td class="mocks">Age of Mythology's god powers</td><td class="rule-text">Hold one 60 s to earn a single Favour for the game: a 20 s reveal, a mending of the army, or lightning on a spot.</td><td>Comebacks</td><td>A low stone table, a guttering flame</td><td class="eff">L</td></tr>
+      <tr><td>The Hungry Road</td><td class="mocks">Tower defence</td><td class="rule-text">On a map event, lairs spill a wave down the road to the nearest hall, and towers pay bounty while it lasts.</td><td>Tower builders (Empire, Council)</td><td>The brood in single file on the road</td><td class="eff">M</td></tr>
+    </tbody></table></div></div>
+
+  <div class="first">
+    <h3>What to build first</h3>
+    <ol>
+      <li><b>The cheap re-skins and data (S):</b> Bright Seams, the Watching Stone, Relic Shrines, Tar Derrick and Field Infirmary, Shallow Seams, strongbox rates, Boar Wallows.</li>
+      <li><b>The M features that make each lean land:</b> Rockfall on the Winterfold, Stray Flocks and the Market Road on the Moot, the Old Battlefield on the Long Ice, Wild Bitterium on the Cinderwaste, the Fold Doors on the Vale.</li>
+      <li><b>The L features</b> (Muster Stones, Wayside Altars) wait until the people redesign settles.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>New maps</h2>
+  <div class="new">
+    <article class="map mix"><div class="game">Dune</div><h3>The Ashsea</h3><div class="size">1v1 · wasteland</div><ul><li>Open ash dunes where something under the dunes takes whoever parks.</li><li>Building only on rock shelves; the riches out in the open.</li><li>Wild Bitterium <b>blooms</b> burst open in the flats every few minutes.</li></ul></article>
+    <article class="map supcom"><div class="game">Total Annihilation · Supreme Commander</div><h3>The Ironfield</h3><div class="size">2v2 · wasteland or autumn</div><ul><li>Flat and wide, strewn with Shallow Seams and the Old Battlefield's wrecks; few full veins.</li><li>Economy by expansion and reclaim.</li><li>Twist: the <b>Salvage Storm</b>, a ley storm that also uncovers a new wreck field in the middle.</li></ul></article>
+    <article class="map mix"><div class="game">Medley · the greatest hits</div><h3>The Many-Fingered's Board</h3><div class="size">2v2 or 4-player free for all</div><ul><li>Each quarter is one game's corner: a Warcraft den and Spring, a StarCraft Bright Seam behind Rockfall, an Age of Empires shrine and flock, a C&amp;C Derrick in Bitterium.</li><li>Every seat reaches all four corners by the same walk.</li><li>Twist: Muster Stones in the middle, as an optional win.</li></ul></article>
+    <article class="map mix"><div class="game">Medley · the sampler</div><h3>The Tourney</h3><div class="size">1v1</div><ul><li>A short ranked map built from the suite's best pieces in a row from hall to hall: the Vale's river, the Winterfold's gates, the Moot's open field.</li></ul></article>
+  </div>
+</section>
+
+<section>
+  <h2>Questions for you</h2>
+  <ol class="qs">
+    <li><b>Muster Stones:</b> a new optional win on a few maps (the Tithefields, the Board), or a lobby mode on any map?</li>
+    <li><b>Wild Bitterium:</b> may every people gather it by hand, so the Gnash's harvesters only make them faster? <span class="rec">Recommended: yes, which keeps "no people depends on a map feature".</span></li>
+    <li><b>Market Road and Stray Flocks</b> pay gold, and gold now runs dry. Welcome on every map, or only on the maps that lean toward Age of Empires?</li>
+    <li><b>The order:</b> the cheap re-skins across all maps first, or one lean at a time, starting with the Winterfold as StarCraft?</li>
+  </ol>
+</section>
+
+</div>
