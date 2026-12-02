@@ -1,4 +1,4 @@
-import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
@@ -13,6 +13,15 @@ export interface Stats {
   gold: number;
   lumber: number;
   oil: number;
+}
+
+/** A unit's fighting numbers once its side's research is counted (Player.unitStats). */
+export interface UnitStats {
+  readonly basic: number;
+  readonly piercing: number;
+  readonly armor: number;
+  readonly range: number;
+  readonly sight: number;
 }
 
 export class Player {
@@ -54,7 +63,7 @@ export class Player {
       for (const b of this.buildings) {
         if (b.dead) continue;
         if (b.built && b.def.food) cap += b.def.food;
-        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += UNITS[q.key as UnitKey].food;
+        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += unitDef(this.faction, q.key as UnitKey).food;
       }
       for (const u of this.units) if (!u.dead && !u.removed) used += u.def.food;
       this.foodCache = { cap: Math.min(200, cap), used };
@@ -117,8 +126,23 @@ export class Player {
     this.stats[kind] += a;
   }
 
-  /** Effective stats with upgrades applied. */
-  unitStats(def: UnitDef) {
+  /** Each unit def's stats under this side's research, worked out once per research learnt (read per blow and per scan). */
+  private statCache = new Map<UnitDef, UnitStats>();
+  private statsFor = 0;
+
+  /** Effective stats with upgrades applied. Shared: read, never change. */
+  unitStats(def: UnitDef): UnitStats {
+    // research is only ever learnt, never lost, so its count says when the cache is stale
+    if (this.statsFor !== this.researched.size) {
+      this.statCache.clear();
+      this.statsFor = this.researched.size;
+    }
+    let s = this.statCache.get(def);
+    if (!s) this.statCache.set(def, (s = this.upgraded(def)));
+    return s;
+  }
+
+  private upgraded(def: UnitDef): UnitStats {
     let basic = def.basic,
       piercing = def.piercing,
       armor = def.armor,
@@ -153,9 +177,5 @@ export class Player {
       this.buildings = this.buildings.filter((b) => !b.dead);
       this.units = this.units.filter((u) => !u.dead);
     }
-  }
-
-  get game_() {
-    return this.game;
   }
 }

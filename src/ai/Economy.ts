@@ -3,7 +3,7 @@
  * veins taken on a schedule, the people's opening and tech, tiers, research, and gold that piles up
  * turned into production. It holds back gold only for something planned.
  */
-import { isSeat, BUILD_MENU, RESEARCH, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
+import { isSeat, BUILD_MENU, RESEARCH, VEIN, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -26,12 +26,18 @@ const ZERO: Cost = { gold: 0, lumber: 0, oil: 0 };
 export class Economy {
   /** Held back this think for something planned: a tier, a champion, the next opening building. */
   reserve: Cost = { ...ZERO };
+  /** Saving for supply this think: production gets no share of the savings. */
+  supplyShort = false;
   /** Income has dried up and the treasury is empty: the army fights with what it has. */
   starved = false;
   private buildOrders = new Map<Unit, { t: number; key: string; limit: number }>();
   /** Sites whose builder never got going (blocked, unreachable), and when: tried again after five minutes. */
   private badSpots = new Map<string, number>();
   private nextExpand = 0;
+  /** Two or more workers stand idle with nothing to crew: claims may reach further, and the army clears for them at once. */
+  spareHands = false;
+  /** A vein or stone worth claiming (or clearing) was found this think. */
+  private claimable = false;
   /** The nearest vein (or ley stone) a monster pack sits on, when that's the next one to take: the army clears it. */
   guarded: Building | null = null;
   /** Neutral veins and ley stones, and every seat of power (refreshed every few seconds). */
@@ -55,7 +61,8 @@ export class Economy {
     const vs = this.veins.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
     const ss = this.stones.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
     const drawers = this.p.units.filter((u) => !u.dead && u.key === 'drawer').length;
-    return `veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} drawers${drawers} hallq${hall.queue.map((q) => q.key).join('+')}`;
+    const hs = this.supplyWanted();
+    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} drawers${drawers} hallq${hall.queue.map((q) => q.key).join('+')}`;
   }
 
   think() {
@@ -65,11 +72,14 @@ export class Economy {
     if (!hall) return this.rebuildHall();
     this.starved = this.p.income.gold <= 3 && this.p.gold < 400;
     this.planReserve(hall);
-    this.trainWorkers(hall);
+    // the first production building comes before anything greedy: a worker past the sixth, a second works
+    const first = this.firstProducer(hall);
+    this.trainWorkers(hall, first);
     this.placeWorkers(hall);
-    this.build(hall);
+    if (!first) this.build(hall);
     this.research();
-    this.ai.plan.economy();
+    // (the people's own economy, groves and conduits, waits for the first production building too)
+    if (!first || this.p.faction === 'well') this.ai.plan.economy();
   }
 
   /** Can we afford this and keep what's held back? `half`: only half of it (one producer keeps training while we save). */
@@ -90,16 +100,57 @@ export class Economy {
   /** Every crew place in our works and wells, those still rising included. */
   private crewSlots() {
     let n = 0;
-    for (const b of this.p.buildings) if (!b.dead && b.def.crew) n += b.def.crew;
+    // (a works about to run dry needs no new hands)
+    for (const b of this.p.buildings) if (!b.dead && b.def.crew && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150)) n += b.def.crew;
     return n;
   }
 
-  private trainWorkers(hall: Building) {
+  /** Seconds of gold a works has left at its present draw (Infinity for anything else). */
+  private secondsLeft(b: Building) {
+    if (b.key !== 'mineworks') return Infinity;
+    const draw = (b.def.yields?.gold ?? 0) + (b.def.crewYield?.gold ?? 0) * Math.min(b.inside, b.def.crew ?? 0);
+    return draw > 0 ? b.gold / draw : Infinity;
+  }
+
+  /** Is there work for a spare worker: a crew place free, or a site worth claiming (or clearing)? */
+  workFor() {
+    if (this.claimable) return true;
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.inside < b.def.crew && this.secondsLeft(b) > 30) return true;
+    return false;
+  }
+
+  /**
+   * Until the first production building stands or rises, it is what gold is for (after a farm when supply is
+   * out). Returns true while it is still owed, so the rest of the build waits.
+   */
+  private firstProducer(hall: Building) {
+    const p = this.p;
+    const plan = this.ai.plan;
+    const k = plan.opening[0]?.[0];
+    if (!k || this.count(k) > 0 || this.producers().length) return false;
+    const supply = this.supplyWanted();
+    if (supply && p.foodCap <= p.foodUsed) {
+      if (p.canAfford(this.bdef(supply).cost)) {
+        const spot = this.spotFor(supply, hall);
+        if (spot) this.assignBuilder(supply, spot);
+      }
+      return true;
+    }
+    const c = this.bdef(k).cost;
+    if (p.canAfford(c)) {
+      const spot = this.spotFor(k, hall);
+      if (spot) this.assignBuilder(k, spot);
+    } else this.reserve.gold += c.gold;
+    return true;
+  }
+
+  private trainWorkers(hall: Building, holding = false) {
     const p = this.p;
     if (!hall.built || hall.queue.length) return;
     let have = 0;
     for (const u of p.units) if (!u.dead && u.isWorker) have++;
-    const want = Math.min(40, Math.round((this.crewSlots() + (this.ai.diff === 'easy' ? 1 : 2)) * this.ai.level.workers));
+    if (holding && have >= 6) return;
+    const want = Math.min(40, Math.round((this.crewSlots() + 1) * this.ai.level.workers));
     const cost = unitDef(p.faction, 'worker').cost;
     if (have < want && p.foodUsed < p.foodCap && this.canSpend(cost)) hall.enqueue('unit', 'worker');
   }
@@ -233,6 +284,7 @@ export class Economy {
 
   /** Gold held back for a tier (once an army stands) and for the plan's champion. */
   private planReserve(hall: Building) {
+    this.supplyShort = false;
     this.reserve = { ...ZERO };
     const tier = this.tierWanted(hall);
     if (tier && hall.queue.length === 0 && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
@@ -240,6 +292,20 @@ export class Economy {
       this.reserve = { gold: c.gold, lumber: 0, oil: c.oil };
     }
     this.reserve.gold += this.ai.plan.reserve();
+    // a building is paid for when its site is laid: whatever a builder is walking to lay, the gold stays for it
+    // (once a site, however many builders; nothing once it's laid)
+    const p = this.p;
+    let seen: Set<string> | null = null;
+    for (const u of p.units) {
+      if (u.dead || u.hidden || u.order.type !== 'build') continue;
+      const o = u.order;
+      const id = `${o.key}:${o.tx},${o.tz}`;
+      if (seen?.has(id) || p.buildings.some((b) => !b.dead && b.tx === o.tx && b.tz === o.tz)) continue;
+      (seen ??= new Set()).add(id);
+      const c = this.bdef(o.key).cost;
+      this.reserve.gold += c.gold;
+      this.reserve.oil += c.oil;
+    }
   }
 
   private tierAt(k: BuildingKey) {
@@ -271,14 +337,17 @@ export class Economy {
     // supply first: free supply never runs below what the production buildings will use while a farm rises
     const supply = this.supplyWanted();
     if (supply && p.canAfford(this.bdef(supply).cost)) go(supply, this.spotFor(supply, hall));
-    // (and a farm we can't pay for yet is what the next gold is for)
-    else if (supply) this.reserve.gold += this.bdef(supply).cost.gold;
+    // (and a farm we can't pay for yet is what the next gold is for: all of it, a capped army can't train)
+    else if (supply) {
+      this.reserve.gold += this.bdef(supply).cost.gold;
+      this.supplyShort = true;
+    }
     // then income: a works pays for itself in half a minute, so a free vein comes before anything else
     this.expand(hall);
     if (sites >= maxSites) return;
     // production to match income: a barracks keeps busy on about 30 gold a second
     const prods = this.count('barracks');
-    if (p.has('barracks') && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, Math.floor(p.income.gold / 30)) && p.gold - this.reserve.gold >= this.bdef('barracks').cost.gold) {
+    if (p.has('barracks') && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, this.productionIncome()) && p.gold - this.reserve.gold >= this.bdef('barracks').cost.gold) {
       go('barracks', this.spotFor('barracks', hall));
       if (sites >= maxSites) return;
     }
@@ -292,8 +361,18 @@ export class Economy {
     }
     // nothing on the list: gold piling up anyway becomes another barracks, then towers' upgrades
     const busy = this.producers().every((b) => b.queue.length > 0 || b.key !== 'barracks');
-    if (busy && this.count('barracks') < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go('barracks', this.spotFor('barracks', hall));
+    // (not the Wellwrought: their gold always piles up, and their wrought wait on aether, not on barracks)
+    if (busy && p.faction !== 'well' && this.count('barracks') < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go('barracks', this.spotFor('barracks', hall));
     this.upgradeTowers();
+  }
+
+  /**
+   * How many barracks the income keeps busy: one for about 30 gold a second; for the Wellwrought, whose wrought
+   * are bought with aether, one for about 3 aether a second (gold piles up there with nothing to buy).
+   */
+  private productionIncome() {
+    const p = this.p;
+    return p.faction === 'well' ? Math.max(1, Math.floor(p.income.oil / 3)) : Math.floor(p.income.gold / 30);
   }
 
   /** The supply building we need now, or null. */
@@ -304,7 +383,8 @@ export class Economy {
     let rising = 0;
     for (const b of p.buildings) if (!b.dead && !b.built && b.key === k) rising++;
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === k) rising++;
-    if (k === 'hall' && (rising || p.gold < 1600)) return null;
+    // (at most sixteen seats: a Wellhouse is 1,200 gold for six supply and nothing else)
+    if (k === 'hall' && this.count('hall') >= 16) return null;
     const food = this.bdef(k).food ?? 4;
     if (p.foodCap + rising * food >= 200 || rising >= 2) return null;
     const head = 4 + this.producers().length * 4;
@@ -335,7 +415,8 @@ export class Economy {
       const r = k === 'wardstone' ? 12 : 18;
       return this.findSpot(k, hall.cx + (dx / d) * r, hall.cz + (dz / d) * r, 0, 8);
     }
-    return this.findSpot(k, hall.cx, hall.cz, 5, 16);
+    // (a seat wants room: search further out)
+    return isSeat(k) ? this.findSpot(k, hall.cx, hall.cz, 10, 30) : this.findSpot(k, hall.cx, hall.cz, 5, 16);
   }
 
   /** Lionguard and Tuskborn watchtowers grow into bow or bombard towers once gold allows. */
@@ -378,7 +459,8 @@ export class Economy {
     if (!this.menu('leywell')) return 0;
     if (this.p.faction === 'well') return 8;
     if (this.ai.diff === 'easy') return 1;
-    return this.p.tier() >= 2 ? 2 : 1;
+    // (a well's crew is two more hands at work when the veins have run dry)
+    return (this.p.tier() >= 2 ? 2 : 1) + (this.spareHands ? 2 : 0);
   }
 
   /** Claim the next vein or ley stone: home ones at once, far ones on the schedule (with an escort). */
@@ -393,25 +475,31 @@ export class Economy {
         if (u.order.key === 'mineworks') veinBusy = true;
         if (u.order.key === 'leywell') wellBusy = true;
       }
-    const due = g.time >= this.nextExpand || this.idleWorkers() >= 2;
+    // the next claim is due on the schedule, as soon as hands stand idle, or when a works is running dry
+    this.spareHands = this.idleWorkers() >= 2;
+    const due = g.time >= this.nextExpand || this.idleWorkers() >= 1 || this.runningDry();
     const home = (b: Building) => b.distTo(hall.cx, hall.cz) < 45 * TILE;
     const wantWell = this.count('leywell') < this.wellsWanted();
     const ley = wantWell && !wellBusy ? this.safeSite(this.stones, hall, (b) => home(b) || due || p.faction === 'well') : null;
     const well = () => {
-      if (!ley || p.gold < this.bdef('leywell').cost.gold || !this.go('leywell', ley)) return false;
+      if (!ley || p.gold - this.reserve.gold < this.bdef('leywell').cost.gold || !this.go('leywell', ley)) return false;
       if (!home(ley)) this.ai.escort(ley);
       return true;
     };
     // the Wellwrought take wells before veins: they are supply and aether both
     const wellsFirst = p.faction === 'well';
-    this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins);
+    // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
+    this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;
     const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    this.claimable = !!vein || !!ley || !!this.guarded;
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
-    if (vein && p.gold - this.ai.plan.reserve() < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
-    if (vein && p.gold - this.ai.plan.reserve() >= cost && this.go('mineworks', vein)) {
+    // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
+    const free = p.gold - this.reserve.gold;
+    if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
+    if (vein && free >= cost && this.go('mineworks', vein)) {
       if (!home(vein)) {
         this.nextExpand = g.time + this.ai.level.expandEvery;
         this.ai.escort(vein);
@@ -419,6 +507,12 @@ export class Economy {
       return true;
     }
     return !wellsFirst && well();
+  }
+
+  /** A works of ours that will be spent within about two and a half minutes at its present draw (veins run dry). */
+  private runningDry() {
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.key === 'mineworks' && this.secondsLeft(b) < 150) return true;
+    return false;
   }
 
   /** The nearest reachable free site with monsters on it and no foe near: what the army clears for us next. */
@@ -449,6 +543,8 @@ export class Economy {
   /** Is this nearer our hall than any foe's start (our side of the map)? The Wellwrought take every ley stone they can hold. */
   private ours(b: Building, hall: Building) {
     if (b.key === 'leystone' && this.p.faction === 'well') return true;
+    // spare hands with nothing to crew (the home veins spent) reach past the middle, if it's safe there
+    if (this.spareHands) return true;
     const d = b.distTo(hall.cx, hall.cz);
     for (const t of this.g.foes(this.p.team)) {
       const s = this.g.map.starts[t];
@@ -466,7 +562,8 @@ export class Economy {
       bd = Infinity;
     for (const b of list) {
       if (b.dead || b.team !== NEUTRAL) continue;
-      const d = b.distTo(hall.cx, hall.cz);
+      // (a thin vein counts as further off: one that's nearly spent isn't worth a works)
+      const d = b.distTo(hall.cx, hall.cz) + (b.key === 'goldmine' && b.gold < VEIN.warn * 2 ? 40 * TILE : 0);
       if (d >= bd || !ok(b) || !this.ours(b, hall)) continue;
       if (this.bad(`mineworks:${b.tx},${b.tz}`) || this.bad(`leywell:${b.tx},${b.tz}`)) continue;
       let unsafe = false;

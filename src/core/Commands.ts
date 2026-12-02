@@ -79,46 +79,82 @@ export interface Stamped {
   c: Command;
 }
 
-/** What a peer may send. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast', 'ping']);
-const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend', 'draw']);
+type Fields = Record<string, unknown>;
+const ints = (a: unknown) => Array.isArray(a) && a.length <= 1000 && a.every((x) => Number.isSafeInteger(x));
+const int = (x: unknown) => Number.isSafeInteger(x);
+const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+const opt = (test: (x: unknown) => boolean) => (x: unknown) => x === undefined || test(x);
+const flag = (x: unknown) => x === 0 || x === 1;
+const key = (table: object) => (x: unknown) => typeof x === 'string' && Object.hasOwn(table, x);
+const at = (c: Fields) => num(c.x) && num(c.z);
 
 /**
- * The trust boundary for commands off the wire: the shape `applyCommand` relies on, or false. What a
- * command may do is `applyCommand`'s business (it only moves the sender's own side); this only makes
- * sure nothing a peer sends can throw.
+ * What a peer may send, by kind: every field `applyCommand` reads, checked. A kind missing here is refused.
+ * (A command names units in `u` and a building in `b`; `q` shift-queues.)
+ */
+const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
+  order: (c) => ints(c.u) && opt(flag)(c.q) && validOrder(c.o),
+  move: (c) => ints(c.u) && at(c) && (c.m === 'move' || c.m === 'attackMove' || c.m === 'patrol') && opt(flag)(c.q),
+  stop: (c) => ints(c.u),
+  explode: (c) => ints(c.u),
+  rally: (c) => int(c.b) && at(c),
+  queue: (c) => int(c.b) && opt(ints)(c.alt) && key(c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : {})(c.key),
+  autocast: (c) => ints(c.u) && key(SPELLS)(c.s) && flag(c.on),
+  unqueue: (c) => int(c.b) && int(c.i),
+  cancelBuild: (c) => int(c.b),
+  release: (c) => int(c.b),
+  refine: (c) => int(c.b) && flag(c.on),
+  pack: (c) => int(c.b),
+  skill: (c) => key(SKILLS)(c.s),
+  callin: at,
+  unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
+  callHand: (c) => int(c.b),
+  slap: (c) => ints(c.u),
+  surrender: () => true,
+  buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
+  pester: (c) => int(c.s),
+  ping: at,
+};
+
+/** Each order's own fields (WireOrder), checked the same way. */
+const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
+  idle: () => true,
+  move: at,
+  attackMove: at,
+  attackGround: at,
+  unload: at,
+  patrol: (o) => num(o.ax) && num(o.az) && num(o.bx) && num(o.bz) && flag(o.leg),
+  standGround: () => true,
+  attack: (o) => int(o.target),
+  repair: (o) => int(o.target),
+  staff: (o) => int(o.target),
+  mend: (o) => int(o.target),
+  follow: (o) => int(o.target),
+  board: (o) => int(o.transport),
+  // only a tanker's oil: workers staff works now, and lumber is retired
+  gather: (o) => o.res === 'oil' && opt(int)(o.source) && opt(int)(o.tile),
+  return: () => true,
+  build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
+  // a spell goes at someone, or at a spot
+  cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
+  draw: () => true,
+};
+
+function validOrder(v: unknown): boolean {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Fields;
+  return typeof o.type === 'string' && Object.hasOwn(ORDERS, o.type) && ORDERS[o.type as WireOrder['type']](o);
+}
+
+/**
+ * The trust boundary for commands off the wire (a peer's, a replay file's): the shape `applyCommand` relies on,
+ * or false. What a command may do is `applyCommand`'s business (it only moves the sender's own side, and the
+ * rules refuse what the side may not do); this makes sure nothing a peer sends can throw.
  */
 export function validCommand(v: unknown): v is Command {
   if (typeof v !== 'object' || v === null) return false;
-  const c = v as Record<string, unknown>;
-  if (!KINDS.has(c.k as string)) return false;
-  const ints = (a: unknown) => Array.isArray(a) && a.length <= 1000 && a.every((x) => Number.isSafeInteger(x));
-  const nums = (...xs: unknown[]) => xs.every((x) => typeof x === 'number' && Number.isFinite(x));
-  if ('u' in c && !ints(c.u)) return false;
-  if ('b' in c && !Number.isSafeInteger(c.b)) return false;
-  if ('alt' in c && !ints(c.alt)) return false;
-  if (c.k === 'autocast' && (typeof c.s !== 'string' || !Object.hasOwn(SPELLS, c.s) || (c.on !== 0 && c.on !== 1))) return false;
-  if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
-  if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
-  if (c.k === 'refine' && c.on !== 0 && c.on !== 1) return false;
-  if (c.k === 'pester' && !Number.isSafeInteger(c.s)) return false;
-  if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
-  if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
-  if (c.k === 'skill' && !(typeof c.s === 'string' && Object.hasOwn(SKILLS, c.s))) return false;
-  if ((c.k === 'callin' || c.k === 'ping') && !nums(c.x, c.z)) return false;
-  if (c.k === 'queue') {
-    const table = c.kind === 'unit' ? UNITS : c.kind === 'research' ? RESEARCH : c.kind === 'upgrade' ? BUILDINGS : null;
-    if (!table || typeof c.key !== 'string' || !Object.hasOwn(table, c.key)) return false;
-  }
-  if (c.k === 'order') {
-    const o = c.o as Record<string, unknown> | null;
-    if (typeof o !== 'object' || o === null || !ORDERS.has(o.type as string)) return false;
-    if (o.type === 'build' && (typeof o.key !== 'string' || !Object.hasOwn(BUILDINGS, o.key))) return false;
-    if (o.type === 'cast' && (typeof o.spell !== 'string' || !Object.hasOwn(SPELLS, o.spell))) return false;
-    if (o.type === 'gather' && !['gold', 'lumber', 'oil'].includes(o.res as string)) return false;
-    for (const f of ['x', 'z', 'ax', 'az', 'bx', 'bz', 'tx', 'tz', 'target', 'source', 'tile', 'transport']) if (f in o && o[f] !== undefined && !nums(o[f])) return false;
-  }
-  return true;
+  const c = v as Fields;
+  return typeof c.k === 'string' && Object.hasOwn(KINDS, c.k) && KINDS[c.k as Command['k']](c);
 }
 
 export function toWire(o: Order): WireOrder {

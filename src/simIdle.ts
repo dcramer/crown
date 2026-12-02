@@ -9,8 +9,10 @@ import { isSeat } from './core/defs';
 import type { Unit } from './entities/Unit';
 
 export interface IdleReport {
-  /** Mean idle workers per sample. */
+  /** Mean idle workers per sample, while there was work for them (a crew place free, a site to claim). */
   workers: number;
+  /** Mean idle workers per sample with nothing left to work (the map's veins and stones spent or taken). */
+  workersSpent: number;
   /** Mean idle soldiers per sample (not in a deliberate hold). */
   soldiers: number;
   /** Mean soldiers standing in a deliberate hold per sample (the guard at its post, a squad on a village, the people's own hold). */
@@ -20,7 +22,7 @@ export interface IdleReport {
   heldShare: number;
   /** Share of soldier-samples that had stood idle more than 20 s. */
   idleLong: number;
-  /** Mean banked gold after minute 8. */
+  /** Mean banked gold after minute 8, beyond what the AI is saving for something planned (a tier, a champion). */
   goldLate: number;
   /** Share of samples from minute 2 on spent at the supply cap (below the 200 ceiling). */
   capped: number;
@@ -126,7 +128,7 @@ export class IdleSampler {
   }
 
   private acc() {
-    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, capped: 0, cappedN: 0, producers: 0 };
+    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, capped: 0, cappedN: 0, producers: 0, workersSpent: 0 };
   }
 
   /** Call after every step. */
@@ -164,6 +166,7 @@ export class IdleSampler {
     this.nextSample += 10;
     const minute = Math.round(g.time / 60);
     for (const p of g.players) {
+      const ai = g.ais.find((a) => a.player === p);
       // a side without a seat of power is beaten (or packing up to run): what it does then isn't its play
       if (p.defeated || !p.buildings.some((b) => !b.dead && isSeat(b.key))) continue;
       const s = this.sum[p.team];
@@ -172,7 +175,11 @@ export class IdleSampler {
       for (const u of p.units) {
         if (u.dead) continue;
         if (u.isWorker) {
-          if (!u.hidden && u.order.type === 'idle') s.workers++;
+          // (idle with nothing left to work, the veins and stones all spent or taken, is counted apart)
+          if (!u.hidden && u.order.type === 'idle') {
+            if (ai?.econ.workFor() ?? true) s.workers++;
+            else s.workersSpent++;
+          }
           continue;
         }
         if (!soldier(u)) continue;
@@ -184,8 +191,10 @@ export class IdleSampler {
         } else if (u.order.type === 'idle' && !u.hidden) s.held++;
       }
       s.soldierN += soldiers;
+      // (gold the AI holds back for something planned, a tier or a champion, isn't idle: the target excepts it)
       if (g.time >= 8 * 60) {
-        s.gold += p.gold;
+        const saved = g.ais.find((a) => a.player === p)?.econ.reserve.gold ?? 0;
+        s.gold += Math.max(0, p.gold - saved);
         s.goldN++;
       }
       // (every side starts capped: four workers on a hall's four supply, until the first farm stands)
@@ -262,6 +271,7 @@ export class IdleSampler {
     const e2 = (x: number | null) => (x === null ? null : r2(x));
     return {
       workers: r2(s.workers / n),
+      workersSpent: r2(s.workersSpent / n),
       soldiers: r2(s.soldiers / n),
       held: r2(s.held / n),
       idleShare: r2(s.soldiers / Math.max(1, s.soldierN)),

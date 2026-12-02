@@ -707,6 +707,7 @@ const JOURNEYS = {
         countFixed: document.querySelector('.fe-cycle[data-k=n]')?.classList.contains('fixed'),
         boxes: [...document.querySelectorAll('.fe-well .fe-box')].map((b) => ({ head: b.querySelector('.fe-box-head')?.textContent?.trim(), seats: b.querySelectorAll('.fe-seat').length })),
         teamColumn: !!document.querySelector('.fe-seat .fe-cycle[data-k=team]'),
+        facts: Object.fromEntries([...document.querySelectorAll('.fe-facts > div')].map((d) => [d.querySelector('dt')?.textContent, d.querySelector('dd')?.textContent])),
         start: document.querySelector('.go.start')?.textContent?.trim(),
         disabled: document.querySelector('.go.start')?.disabled,
       }));
@@ -732,6 +733,7 @@ const JOURNEYS = {
       const w = want[r.mode];
       await j.step(`mode ${r.mode}`, { ...r, maps });
       j.expect(!!w, `a known mode (${r.mode})`);
+      j.expect(/players/.test(r.facts.Players ?? '') && /veins/.test(r.facts.Sites ?? '') && /256/.test(r.facts.Land ?? ''), `${r.map}'s facts show under its preview (${JSON.stringify(r.facts)})`);
       if (w?.n) {
         j.expect(Number(r.players) === w.n && r.countFixed, `${r.mode} seats exactly ${w.n} (${r.players})`);
         j.expect(JSON.stringify(r.boxes.map((b) => b.seats)) === JSON.stringify(w.boxes), `${r.mode} shows two team boxes of ${w.n / 2} (${JSON.stringify(r.boxes)})`);

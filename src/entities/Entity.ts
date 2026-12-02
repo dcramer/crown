@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Faction, type Team, NEUTRAL, type Side } from '../core/defs';
+import { type Faction, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './model';
 import { dhypot } from '../core/dmath';
@@ -10,7 +10,6 @@ let nextId = 1;
 export function resetEntityIds() {
   nextId = 1;
 }
-let ringTex: THREE.Texture | null = null;
 /** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
 // selection marker: four corner brackets around the sprite (a full box cut through neighbours)
 const B = 0.24;
@@ -39,26 +38,6 @@ export function unitRingGeometry() {
 }
 const ringMats = new Map<string, THREE.LineBasicMaterial>();
 
-function thinRing() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(64, 64, 58, 0, Math.PI * 2);
-  ctx.stroke();
-  // classic corner ticks
-  ctx.lineWidth = 5;
-  for (let i = 0; i < 4; i++) {
-    const a = i * (Math.PI / 2) + Math.PI / 4;
-    ctx.beginPath();
-    ctx.arc(64, 64, 58, a - 0.18, a + 0.18);
-    ctx.stroke();
-  }
-  return new THREE.CanvasTexture(c);
-}
-
 export function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
@@ -70,8 +49,6 @@ export function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
   }
   return m;
 }
-void thinRing;
-void ringTex;
 
 export abstract class Entity {
   readonly id = nextId++;

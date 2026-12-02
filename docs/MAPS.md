@@ -136,6 +136,10 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
     - **Sim step.** With eight AIs thinking, the Ring and the new maps all run 6.5–8 ms a step at 500–620 units. That's over the 4 ms-at-400 budget, and the Ring is too. It's the cost of eight AIs, not of any one map, and an open item for whoever owns the AI and the hot paths.
     - **The twists.** They add no per-frame work: they tick once a second, and land connectivity is recomputed only when a wall, a stair or a causeway changes.
 
+## Map homages (proposed)
+
+Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`. It's a design for the user to approve; nothing is built.
+
 ## Later
 
 - **Themes for the Ring:** the Ring could take any theme by seed, so a free-for-all isn't always green.

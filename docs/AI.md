@@ -14,15 +14,15 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 |---|---|
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
-| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle and rush, two 12-minute games each) |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each) |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
 
 **The idle report** (`src/simIdle.ts`) samples each side every 10 s:
-- idle workers;
+- idle workers while there was work for them (a crew place free, a site to claim or clear), and apart from them, idle workers with nothing left to work once the map's veins are spent;
 - soldiers truly idle, and soldiers holding on purpose (the guard at its post, a squad standing on a village or ruin to take it, recruits gathering to go out together, a people's own hold), as means and as shares of all soldiers;
 - the share of soldiers idle for more than 20 s outside a hold;
-- gold banked after minute 8;
+- gold banked after minute 8, beyond what the AI is saving for something planned (a tier, a champion, the next works);
 - the share of time at the supply cap, from minute 2 on (every side starts capped: four workers on a hall's four supply);
 - when the first soldier appears;
 - production buildings with nothing queued;
@@ -90,11 +90,13 @@ These live in the shared core.
 | Habit | How |
 |---|---|
 | **Workers are never idle.** | A spare worker crews the nearest works or well. If every crew is full, it raises a mine works on the next safe vein, which is expansion. A builder is pulled out of a crew when a job needs one, and goes back when the job is done. No worker is kept in reserve. |
-| **Workers are trained to need.** | The hall trains workers until the crew slots of every works, well and site going up are filled, plus two builders. |
+| **Workers are trained to need.** | The hall trains workers until the crew slots of every works, well and site going up are filled, plus one builder. Other builders are pulled out of crews. |
 | **Income comes first.** | A free vein on our side of the map (nearer our hall than any foe's start) is the first thing gold is saved for once a Barracks stands, because a works pays for itself in half a minute. One claim of each kind (vein, well) is under way at a time. A site whose builder never got going is skipped for five minutes. |
-| **Production never stops while there is gold.** | Every production building keeps one unit queued (two when gold is plentiful). There is a Barracks for about every 30 gold a second of income, and gold that piles up anyway becomes another. While gold is saved for a tier, one building keeps training on half the savings until the army has ten soldiers. |
-| **Supply runs ahead of the cap.** | A farm goes up when free supply falls below 4 plus 3 for each production building, and two can rise at once. A farm we can't pay for yet is what the next gold is for. The Wellwrought's supply is their wells. |
+| **The first production building comes first.** | Until it stands or rises, it's what gold is for (after a farm when supply is out): no worker past the sixth, no second works, no groves. |
+| **Production never stops while there is gold.** | Every production building keeps one unit queued (two when gold is plentiful). There is a Barracks for about every 30 gold a second of income (for the Wellwrought, every 3 aether a second), and gold that piles up anyway becomes another. While gold is saved for a tier or a champion, one building keeps training on half the savings until the army has ten soldiers (and not while supply is short: a capped army can't train). |
+| **Supply runs ahead of the cap.** | A farm goes up when free supply falls below 4 plus 4 for each production building, and two can rise at once. A farm we can't pay for yet is what the next gold is for. The Wellwrought's supply is their wells. |
 | **Expansion is on a schedule.** | Home veins (within 45 tiles) at once, then the next safe vein on a schedule (five minutes at Normal), sooner when workers stand idle. A far vein gets an escort squad. A vein with a monster pack on it is the army's first job: it clears the pack (a squad of two plus one and a half per monster, the guard included) before it thinks of pushing. |
+| **Veins run dry, so it expands ahead of them.** | A claim falls due as soon as any works has less than about two and a half minutes of gold left at its draw. A thin vein counts as further off, and no new workers are trained for a works about to collapse. When two or more hands stand idle with nothing to crew, claims reach past the middle, the AI wants two more ley wells, and the army clears the next guarded site at once, push or no push. Raids prefer works with plenty of gold left. |
 | **It scouts.** | One quick soldier looks at the foe's start by about minute 2, then makes a round of the veins, villages and stones. An air scout takes over once there is one. What it sees feeds `Intel`, which feeds counter-picks and the choice of target. |
 | **Soldiers are in groups with missions.** | Every soldier belongs to one group. The **guard** (15% of the army, two to six) holds a post in front of the hall and answers raids first. The **army** is the field force. The **raid** group is quick units. The **scout** is one unit. **Tasks** are squads split off for a village, a lair, a ruin, a guarded vein or an escort, each given the time it takes to walk there plus a minute and a half. The army always has a mission: defend, clear the next vein, push, take an objective, or regroup. A new soldier joins the guard while it is short, else the army. While the army is out, new soldiers gather at the rally and go out five at a time, so none walks to the front alone. |
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
@@ -106,7 +108,18 @@ These live in the shared core.
 
 The army pushes when its strength is above the people's **push share** of the foe's, plus a floor that grows with each push, or when it nears full supply. A long wait at the rally lowers the bar by up to a third over ten minutes. A push goes for an exposed outlying works when the foe is strong, and for the heart of the base (its economy and seat) when the push is clearly stronger. It comes home when it is losing where it stands, or has bled to a third of what set out.
 
-**Holds** are not counted as idle: the guard at its post, a squad standing on a village or ruin to take it, recruits gathering to go out together, and a people's own hold (the Thornwild in their wood, the Wellwrought waiting for a storm, the Lionguard home at night, the Rimebound sheltering from a storm).
+**Holds.** A field army that isn't pushing, clearing a vein or out on a task holds the front: a post forward of home on the line to the nearest foe (a third of the way, at most 40 tiles out), taken in formation across the approach. That's map control, the first line a push meets, and close to any objective that comes up. Objectives are still taken during a hold.
+- The Thornwild hold their wood, and the Rimebound their rime's edge.
+- The Lionguard hold home at night.
+- Soldiers that come back (from a task, a fight, a reinforcement) take their places in the line.
+
+These are deliberate holds and aren't counted as idle:
+- the guard at its post;
+- the army holding the front, or regrouping after a fight;
+- a squad standing on a village or ruin to take it;
+- recruits gathering to go out together.
+
+The idle report counts truly idle soldiers apart from holding ones.
 
 ## The peoples
 

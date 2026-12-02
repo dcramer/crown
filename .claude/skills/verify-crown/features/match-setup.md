@@ -7,6 +7,7 @@ The home screen is the War Council: a player chooses a mode (1 v 1, 2 v 2, 3 v 3
 - `setup-title`: the page boots (pixel crown loader), then shows the War Council, the build tag and the small entries.
 - `setup-cyclers`: the Map, Players, Who, People and Team cyclers change their values in place.
 - `setup-mode`: the Mode cycler; each mode's maps, seat count and team boxes; a custom seat's team moves it between boxes.
+- `setup-facts`: under the map preview, its facts (players and split, land, veins and sites, twist, ground), read from the generated map; `pick-mode` steps record them per mode.
 - `setup-4v4`: a 4 v 4 starts with eight sides, allied four and four, and the computer plays on both teams.
 - `setup-start`: Start Battle opens a battle with your hall and workers; the URL names the match.
 - `setup-room`: with an Open seat, the primary button becomes Open the Room, and opening it moves to the room screen; browser Back returns to the title.

@@ -4,6 +4,8 @@
  * (its preview, layout and the match options), and the ‹ › cycler every choice is made with (docs/LOBBY.md).
  */
 import { TEAM_CSS } from '../pixel/palette';
+import { Ground, N, type GameMap } from '../world/GameMap';
+import type { MapInfo, Theme } from '../world/maps';
 
 export type CycleKey = 'mode' | 'map' | 'n' | 'speed' | 'together' | 'lock' | 'delay' | 'who' | 'f' | 'team';
 
@@ -44,7 +46,7 @@ export const councilBody = (left = '') => `
     <div class="fe-mapcol">
       ${cycler('map', 'The map')}
       <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
-      <p class="fe-cap"></p>
+      <dl class="fe-facts"></dl>
       <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
       <div class="fe-grid fe-opts">${OPTS.map(([k, name, tip]) => `<div class="fe-opt" data-o="${k}" title="${tip}"><span class="lbl">${name}</span>${cycler(k, name)}</div>`).join('')}</div>
     </div>
@@ -137,4 +139,57 @@ export function boxesOf(per: number | undefined, ffa: boolean, n: number, team: 
   if (ffa) return [{ key: 'ffa', title: 'Every side for itself', seats: all }];
   const teams = [...new Set(all.map(team))].sort((a, b) => a - b);
   return teams.map((t) => ({ key: String(t), title: `Team <span class="num">${t}</span>`, seats: all.filter((i) => team(i) === t) }));
+}
+
+// ---------------------------------------------------------------------------
+// the map's facts, under its preview: read from the map as generated, so they can't drift from it
+
+const THEME: Record<Theme, string> = { forest: 'forest', winter: 'snow', swamp: 'fen', wasteland: 'ash waste', autumn: 'harvest fields', volcanic: 'volcanic' };
+/** Each kind of ground that comes and goes (src/core/Shifts.ts), as a player would name it. */
+const SHIFT: Record<GameMap['shifts'][number]['kind'], string> = {
+  mere: 'a mere that freezes at night',
+  tide: 'fords the tide drowns',
+  truce: 'a wall that falls at harvest',
+  sluice: 'causeways that drain and flood',
+  slide: 'canyon stairs that shut in turn',
+  thin: 'ice that breaks under an army',
+};
+
+/** Who plays it: the range, and how its halls split. */
+function split(m: MapInfo) {
+  const n = m.min === m.max ? `${m.min}` : `${m.min}–${m.max}`;
+  const how = m.ffa
+    ? 'each for themselves'
+    : m.sides
+      ? m.sides === 2
+        ? `${m.max / 2} v ${m.max / 2}`
+        : `${m.sides} teams of ${m.max / m.sides}`
+      : m.max === 2
+        ? 'one against one'
+        : 'free for all or teams';
+  return `<b>${n}</b> players · ${how}`;
+}
+
+/** The facts for map `info` as generated in `m` for `sides` halls (html for `.fe-facts`). */
+export function mapFacts(info: MapInfo, m: GameMap, sides: number): string {
+  const count = (g: Ground) => m.ground.reduce((k, v) => k + (v === g ? 1 : 0), 0);
+  const plural = (k: number, one: string, many = `${one}s`) => `<b>${k}</b> ${k === 1 ? one : many}`;
+  const each = Math.round(m.mines.length / Math.max(1, sides));
+  const gold = [`${plural(m.mines.length, 'vein')} (${each} a hall)`, m.villages.length && plural(m.villages.length, 'village'), m.lairs.length && plural(m.lairs.length, 'lair'), m.leys.length && plural(m.leys.length, 'ley stone')];
+  const twist = [
+    ...new Set(m.shifts.map((s) => SHIFT[s.kind])),
+    m.spill && 'a pit that spills monsters',
+    m.vents.length && 'vents that burst',
+    m.run.length && 'a warg pack on the road',
+    m.wildfire && 'woods that catch fire',
+    m.wisps && 'bog lights',
+  ];
+  const bridges = m.crossings.filter((c) => c.kind === 'bridge').length;
+  const fords = m.crossings.filter((c) => c.kind === 'ford').length;
+  const ground = [bridges && plural(bridges, 'bridge'), fords && plural(fords, 'ford'), m.level.includes(1) && 'high ground', count(Ground.Marsh) > 200 && 'marsh'];
+  const row = (k: string, parts: (string | number | false | null | undefined)[]) => {
+    const v = parts.filter(Boolean).join(' · ');
+    return v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  };
+  return row('Players', [split(info)]) + row('Land', [`${N} × ${N}`, THEME[info.theme]]) + row('Sites', gold) + row('Twist', twist) + row('Ground', ground);
 }

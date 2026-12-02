@@ -1,8 +1,5 @@
-import { createNoise2D } from 'simplex-noise';
-import { mulberry32, smoothstep, clamp } from '../core/util';
 import { mapFor, type MapId, type Theme } from './maps';
 import type { ShiftKind } from '../core/Shifts';
-import { dhypot } from '../core/dmath';
 
 export const N = 256;
 export const TILE = 2;
@@ -61,7 +58,6 @@ export class GameMap {
   readonly occupied = new Uint8Array(N * N);
   /** Tiles under a wall section (the Colossus walks through them; see Game.heavyPath). */
   readonly walls = new Uint8Array(N * N);
-  readonly heights = new Float32Array(VS * VS);
   /** Terrain level per tile: 0 lowland, 1 high ground (cliffs ring it, ramps climb it). */
   readonly level = new Uint8Array(N * N);
   /** The level sight reads per tile: what stands on high ground is hidden from below, but the cliff faces show. */
@@ -99,14 +95,10 @@ export class GameMap {
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */
   name = '';
-  minH = -3;
   /** Bumped whenever trees change (minimap redraws). */
   version = 0;
-  maxH = 4;
   /** Land connectivity component per tile (ignoring trees/buildings), -1 for non-land. */
   readonly landComp = new Int16Array(N * N).fill(-1);
-  /** Distance-to-water field (tiles) used for shading. */
-  readonly shore = new Float32Array(N * N);
 
   /**
    * `seed` shapes the terrain; `id` picks the map, or else `sides` does (maps.ts `mapFor`); `layout` places the
@@ -180,12 +172,6 @@ export class GameMap {
     this.theme = info.theme;
     this.name = info.name;
     info.generate(this, seed, sides, layout);
-    const rng = mulberry32(seed + 1);
-    const nA = createNoise2D(rng),
-      nB = createNoise2D(rng),
-      nC = createNoise2D(rng);
-    this.computeShore();
-    this.computeHeights(nA, nB, nC);
     this.computeComponents();
   }
 
@@ -205,14 +191,10 @@ export class GameMap {
         const j = q.pop()!;
         const x = j % N,
           z = (j / N) | 0;
-        for (const [dx, dz] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          const nx = x + dx,
-            nz = z + dz;
+        // the four neighbours, without an array per tile (relink runs mid-game when the ground shifts)
+        for (let d = 0; d < 4; d++) {
+          const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0),
+            nz = z + (d === 2 ? 1 : d === 3 ? -1 : 0);
           if (!this.isLandTile(nx, nz)) continue;
           const k = nz * N + nx;
           if (this.landComp[k] >= 0) continue;
@@ -235,110 +217,9 @@ export class GameMap {
     return false;
   }
 
-  private computeShore() {
-    // BFS distance (in tiles) from any water/shallow tile
-    const q: number[] = [];
-    this.shore.fill(99);
-    for (let i = 0; i < N * N; i++) {
-      const g = this.ground[i];
-      if (g === Ground.Water || g === Ground.Shallow) {
-        this.shore[i] = 0;
-        q.push(i);
-      }
-    }
-    let h = 0;
-    while (h < q.length) {
-      const i = q[h++];
-      const x = i % N,
-        z = (i / N) | 0;
-      for (const [dx, dz] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        const nx = x + dx,
-          nz = z + dz;
-        if (!this.inBounds(nx, nz)) continue;
-        const j = nz * N + nx;
-        if (this.shore[j] > this.shore[i] + 1) {
-          this.shore[j] = this.shore[i] + 1;
-          q.push(j);
-        }
-      }
-    }
-  }
-
-  private computeHeights(nA: (x: number, y: number) => number, nB: (x: number, y: number) => number, nC: (x: number, y: number) => number) {
-    // per-tile target height, then smooth onto the vertex grid
-    const th = new Float32Array(N * N);
-    for (let z = 0; z < N; z++)
-      for (let x = 0; x < N; x++) {
-        const i = z * N + x;
-        const g = this.ground[i];
-        let h = 0.55 + nA(x * 0.07, z * 0.07) * 0.25 + nB(x * 0.2, z * 0.2) * 0.08;
-        if (g === Ground.Shallow) h = -0.55;
-        else if (g === Ground.Water) h = -1.6 - smoothstep(1, 5, this.deepness(x, z)) * 1.4;
-        else if (g === Ground.Rock) h = 1.9 + nC(x * 0.6, z * 0.6) * 0.7;
-        else h -= smoothstep(3, 1, this.shore[i]) * 0.3;
-        th[i] = h;
-      }
-    let mn = 1e9,
-      mx = -1e9;
-    for (let vz = 0; vz < VS; vz++)
-      for (let vx = 0; vx < VS; vx++) {
-        // sample tiles around this vertex with a small gaussian-ish kernel
-        const fx = vx / TILE - 0.5,
-          fz = vz / TILE - 0.5;
-        let s = 0,
-          w = 0;
-        for (let dz = -1; dz <= 2; dz++)
-          for (let dx = -1; dx <= 2; dx++) {
-            const tx = clamp(Math.floor(fx) + dx, 0, N - 1),
-              tz = clamp(Math.floor(fz) + dz, 0, N - 1);
-            const d = dhypot(tx - fx, tz - fz);
-            const k = Math.max(0, 1.6 - d);
-            s += th[tz * N + tx] * k;
-            w += k;
-          }
-        let h = s / w;
-        h += nC(vx * 0.35, vz * 0.35) * 0.04;
-        this.heights[vz * VS + vx] = h;
-        mn = Math.min(mn, h);
-        mx = Math.max(mx, h);
-      }
-    this.minH = mn;
-    this.maxH = mx;
-  }
-
-  private deepness(x: number, z: number) {
-    // distance to nearest non-water tile (approx, small radius)
-    for (let r = 1; r < 6; r++)
-      for (let dz = -r; dz <= r; dz++)
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          if (this.groundAt(x + dx, z + dz) !== Ground.Water) return r;
-        }
-    return 6;
-  }
-
-  heightAt(x: number, z: number): number {
-    // the pixel map is flat: height only lifts fliers
-    return 0 * (x + z);
-    x = clamp(x, 0, WORLD - 0.001);
-    z = clamp(z, 0, WORLD - 0.001);
-    const x0 = Math.floor(x),
-      z0 = Math.floor(z);
-    const fx = x - x0,
-      fz = z - z0;
-    const H = this.heights;
-    const i = z0 * VS + x0;
-    const a = H[i],
-      b = H[i + 1],
-      c = H[i + VS],
-      d = H[i + VS + 1];
-    if (fx + fz <= 1) return a + (b - a) * fx + (c - a) * fz;
-    return d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+  /** The ground's height under a world point: the pixel map is flat (fliers ride above it, Unit.groundY). */
+  heightAt(_x: number, _z: number): number {
+    return 0;
   }
 
   /** Is this footprint adjacent to deep water (for shipyards)? */
