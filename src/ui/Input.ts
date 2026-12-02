@@ -6,6 +6,7 @@ import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { canMend } from '../core/Well';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
+import { notEnough } from './notices';
 import { BUILDINGS, BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
@@ -737,7 +738,7 @@ export class Input {
     if (!n) {
       const lack = p.lacking(def.cost);
       g.sound.play('error');
-      g.notify(this.local, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+      g.notify(this.local, notEnough(p.faction, lack ?? 'gold'), 'warn');
       return;
     }
     if (n < tiles.length) g.notify(this.local, `Enough for ${n} of ${tiles.length} walls`, 'warn');
@@ -850,7 +851,7 @@ export class Input {
     const lack = p.lacking(def.cost);
     if (lack) {
       g.sound.play('error');
-      g.notify(this.local, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+      g.notify(this.local, notEnough(p.faction, lack), 'warn');
       return;
     }
     const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));

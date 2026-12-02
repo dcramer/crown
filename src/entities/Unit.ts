@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
+import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
@@ -1115,7 +1116,7 @@ export class Unit extends Entity {
       }
       const lack = p.lacking(def.cost);
       if (lack) {
-        g.notify(this.team as Team, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+        g.notify(this.team as Team, notEnough(p.faction, lack), 'warn');
         return this.idle();
       }
       p.spend(def.cost);

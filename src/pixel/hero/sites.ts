@@ -367,8 +367,31 @@ function mineWorks(p: Pix, F: number, S: number, vein: Vein = 'rich') {
     q.set(45, F + 34, 0x8a7656);
   });
 
+  queueRope(p, F + 46);
+
   banner(p, 10, F + 20, 20);
   banner(p, 46, F + 24, 18);
+}
+
+/** A queue rope on three turned posts beside the mine's door, the kind kept outside a counting house. Feet on row `by`. */
+function queueRope(p: Pix, by: number) {
+  const xs = [2, 8, 14];
+  layer(p, (q) => {
+    for (const x of xs) {
+      q.rect(x, by - 7, 1, 8, TIMBER[2]);
+      q.rect(x - 1, by - 9, 3, 2, 0x8a6e3a);
+      q.set(x - 1, by - 9, 0xb89858);
+      q.rect(x - 1, by, 3, 1, TIMBER[1]);
+    }
+  });
+  // a pale hemp rope sagging between each pair of posts (red would read as team colour)
+  for (let i = 0; i + 1 < xs.length; i++)
+    for (let x = xs[i] + 1; x < xs[i + 1]; x++) {
+      const d = Math.min(x - xs[i], xs[i + 1] - x);
+      const y = by - 8 + (d > 2 ? 2 : d > 1 ? 1 : 0);
+      p.set(x, y, 0xb0a080);
+      p.set(x, y + 1, 0x6a5e48);
+    }
 }
 
 /** A treasure chest: iron-bound oak, a glint of gold under the lid. */
@@ -395,8 +418,17 @@ function crate(p: Pix, F: number) {
   p.set(11, F + 4, ORE[2]);
 }
 
-/** A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille. */
+/**
+ * A relic: a black-iron reliquary on a cracked stone plinth, a violet gem glowing through its grille,
+ * and a thin shaft of pale aether standing straight up out of it, thinning as it rises.
+ */
 function relic(p: Pix, F: number) {
+  // a lit core with a softer edge, solid low down and breaking up only near its top
+  for (let y = 0; y < F - 7; y++) {
+    const t = y / (F - 7);
+    if (t > 0.3 || hash2(8, y, 7) < t * 3) p.set(8, y, t > 0.4 ? LEY[4] : LEY[3]);
+    if (t > 0.55 || hash2(7, y, 9) < t) p.set(7, y, LEY[3]);
+  }
   layer(p, (q) => {
     // plinth: two stepped blocks, lit top edge, a crack
     q.rect(2, F + 8, 12, 4, (x, y) => (y === F + 8 ? G2 : x === 2 ? G3 : G4));
@@ -531,7 +563,7 @@ export function mineWorksVein(vein: Vein): Pix {
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   bridge: hero(1, 14, bridgePost),
   crate: hero(1, 4, crate),
-  relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
+  relic: hero(1, 30, relic, [{ x: 8, y: 22, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
   village: hero(3, 24, village, [{ x: 15, y: 23, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
