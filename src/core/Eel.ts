@@ -3,7 +3,7 @@
  * at once, the water ripples for `WARN` seconds, then it takes up to `TAKES` of whoever is still in it.
  * Ford in small groups, or quickly.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import type { Team } from './defs';
 import type { Unit } from '../entities/Unit';
@@ -126,7 +126,7 @@ export class Eel {
       const x = tc(toTile(u.pos.x)) + (Math.random() - 0.5) * TILE * 2,
         z = tc(toTile(u.pos.z)) + (Math.random() - 0.5) * TILE * 2;
       g.fx.play(eelRipple(), x, 0.05, z, 1.2);
-      if (k === 0) g.fx.splash(new THREE.Vector3(x, 0, z), 0.4);
+      if (k === 0) g.fx.splash(new Vec3(x, 0, z), 0.4);
     }
   }
 }

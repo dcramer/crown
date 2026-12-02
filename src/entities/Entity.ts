@@ -1,3 +1,4 @@
+import { Vec3 } from '../core/vec';
 import * as THREE from 'three';
 import { type Faction, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
@@ -52,7 +53,7 @@ function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
 
 export abstract class Entity {
   readonly id = nextId++;
-  readonly pos = new THREE.Vector3();
+  readonly pos = new Vec3();
   hp = 1;
   maxHp = 1;
   dead = false;
@@ -95,7 +96,7 @@ export abstract class Entity {
   }
 
   /** Where shots land. `r` is the randomness: the sim passes `srand`, effects leave the default. */
-  aimPoint(out: THREE.Vector3, _r: () => number = Math.random) {
+  aimPoint(out: Vec3, _r: () => number = Math.random) {
     return out.copy(this.pos).setY(this.pos.y + this.model.height * 0.45);
   }
 

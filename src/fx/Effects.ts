@@ -1,3 +1,4 @@
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
@@ -207,7 +208,7 @@ export class Effects {
   private wi = 0;
   /** Birds, leaves and critters; made on the first update, once the camera is known. */
   private ambience: Ambience | null = null;
-  onShake: (pos: THREE.Vector3, amount: number) => void = () => {};
+  onShake: (pos: XYZ, amount: number) => void = () => {};
   /** Light cast on the ground (Weather.addLight): blasts, fires, deaths and spells light a night fight. */
   onLight: (x: number, z: number, r: number, k: number, seconds: number) => void = () => {};
   /** Lights left to cast this second: a big fight would otherwise flood the light map. */
@@ -289,7 +290,7 @@ export class Effects {
     }
   }
 
-  private flash(pos: THREE.Vector3, color: number, peak: number, dur: number) {
+  private flash(pos: XYZ, color: number, peak: number, dur: number) {
     const f = this.flashes[this.fi++ % this.flashes.length];
     f.light.color.set(color);
     f.light.position.copy(pos).add(tmpV.set(0, 1.5, 0));
@@ -350,14 +351,14 @@ export class Effects {
     d.mat.userData.base = opacity;
   }
 
-  scorch(pos: THREE.Vector3, size: number) {
+  scorch(pos: XYZ, size: number) {
     // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
     // 32 px of char shown 1:1 (4 world units), or doubled under a fallen building
     this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
   }
 
   /** Expanding shockwave ring on the ground. */
-  shock(pos: THREE.Vector3, color: THREE.ColorRepresentation, size = 3) {
+  shock(pos: XYZ, color: THREE.ColorRepresentation, size = 3) {
     const p = this.pings[this.pi++ % this.pings.length];
     p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.2, pos.z);
     p.mat.color.set(color).multiplyScalar(2.5);
@@ -366,7 +367,7 @@ export class Effects {
     p.mesh.userData.grow = size;
   }
 
-  healSwirl(pos: THREE.Vector3) {
+  healSwirl(pos: XYZ) {
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 4;
       const r = 0.7 - i * 0.015;
@@ -375,20 +376,20 @@ export class Effects {
     this.shock(pos, 0xffe08a, 2.2);
   }
 
-  runeFlare(pos: THREE.Vector3) {
+  runeFlare(pos: XYZ) {
     for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: Math.cos(i) * 2, vy: 3, vz: Math.sin(i) * 2, life: 0.5, size: 0.35, r: 6, g: 1, b: 0.5 });
   }
-  bones(pos: THREE.Vector3) {
+  bones(pos: XYZ) {
     // the body's blood soaks the ground under the bones
     this.blood(pos, 2.2, 50);
     this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
   }
 
   /** A blood stain on the ground: from a fall (big, lasting) or a wound (small, brief). */
-  blood(pos: THREE.Vector3, size: number, life: number) {
+  blood(pos: XYZ, size: number, life: number) {
     this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
-  rubble(pos: THREE.Vector3, size: number) {
+  rubble(pos: XYZ, size: number) {
     // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges
     const px = Math.round(size * 8);
     const p = new Pix(px, px);
@@ -430,7 +431,7 @@ export class Effects {
     return;
   }
 
-  ping(pos: THREE.Vector3, color: THREE.ColorRepresentation) {
+  ping(pos: XYZ, color: THREE.ColorRepresentation) {
     const p = this.pings[this.pi++ % this.pings.length];
     p.mesh.userData.grow = undefined;
     p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.15, pos.z);
@@ -445,7 +446,7 @@ export class Effects {
    * A blow lands. The flare is the striker's (`faction`): a holy-gold cross, a ragged blood-fire
    * burst or a spore puff with thorns, sized to a man (about half a unit's height at 2×).
    */
-  hit(pos: THREE.Vector3, building: boolean, faction?: Faction) {
+  hit(pos: XYZ, building: boolean, faction?: Faction) {
     const f = faction ?? 'horn';
     const [heart, ember] = SPARK[f];
     // long enough that a melee always has some on screen: a 0.3 s flare was gone between captures
@@ -470,7 +471,7 @@ export class Effects {
   }
 
   /** A siege engine's wreck burns on for a while: tongues of flame, embers and a column of smoke. */
-  wreck(pos: THREE.Vector3) {
+  wreck(pos: XYZ) {
     const o = (this.wi++ % 8) * 5;
     this.wrecks[o] = pos.x;
     this.wrecks[o + 1] = Math.max(0, pos.y - 0.4);
@@ -516,7 +517,7 @@ export class Effects {
    * A blow softened by a Wardstone's dome (Lionguard.ts `wardstoned`): a patch of hex light flares on the
    * dome's surface over the spot, and the ring on the ground brightens.
    */
-  wardFlare(stone: Building, at: THREE.Vector3) {
+  wardFlare(stone: Building, at: XYZ) {
     const R = wardRadius(stone.size);
     const d = Math.hypot(at.x - stone.cx, at.z - stone.cz);
     const h = Math.sqrt(Math.max(0, R * R - d * d)) * 0.5;
@@ -528,7 +529,7 @@ export class Effects {
    * Chain lightning from `from` to `to` (the Storm Totem): a jagged white bolt in a violet aura for
    * 0.2 s, re-jagged every 0.05 s while it lives, and a flash where it lands.
    */
-  chainBolt(from: THREE.Vector3, to: THREE.Vector3) {
+  chainBolt(from: XYZ, to: XYZ) {
     const i = this.bi;
     this.bi = (i + 1) % BOLTS;
     const e = this.boltEnds;
@@ -582,12 +583,12 @@ export class Effects {
   }
 
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
-  salute(pos: THREE.Vector3, height: number) {
+  salute(pos: XYZ, height: number) {
     this.fsprites.spawn(SALUTE_ROW, SALUTE_FRAMES, pos.x, pos.y + height, pos.z + 0.05, 1.3, 0, false);
   }
 
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */
-  boltHit(pos: THREE.Vector3, faction: Faction) {
+  boltHit(pos: XYZ, faction: Faction) {
     // the flare sprite is the hot heart; the burst only its people's colour, cooler (heart-hot motes
     // all on one point summed to a flat cream disc for a frame)
     this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
@@ -598,7 +599,7 @@ export class Effects {
    * A soldier falls: the Lionguard's soul goes up in a shaft of light, the Tuskborn's in embers and
    * ash, the Thornwild's back to seed. Brief and narrow, so a pile of dead never hides the fight.
    */
-  death(pos: THREE.Vector3, faction: Faction) {
+  death(pos: XYZ, faction: Faction) {
     const [heart, ember] = SPARK[faction];
     const holy = faction === 'crown';
     this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
@@ -613,15 +614,15 @@ export class Effects {
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
   }
 
-  sparks(pos: THREE.Vector3, n = 4) {
+  sparks(pos: XYZ, n = 4) {
     for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-3, 3), vy: rand(2, 5), vz: rand(-3, 3), life: rand(0.2, 0.45), size: rand(0.1, 0.2), r: 6, g: 3.5, b: 1, gravity: 14 });
   }
 
-  chips(pos: THREE.Vector3) {
+  chips(pos: XYZ) {
     for (let i = 0; i < 4; i++) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2, 2), vy: rand(1.5, 3.5), vz: rand(-2, 2), life: rand(0.4, 0.7), size: 0.18, r: 0.7, g: 0.5, b: 0.28, a: 0.95, gravity: 9 });
   }
 
-  explosion(pos: THREE.Vector3, scale: number, faction?: Faction) {
+  explosion(pos: XYZ, scale: number, faction?: Faction) {
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
     for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.6, 0.6) * scale : 0), pos.y + 0.5 + (i ? rand(-0.2, 0.4) * scale : 0), pos.z + 0.05, 0.4 + i * 0.05);
@@ -647,18 +648,18 @@ export class Effects {
     this.onShake(pos, 0.15 * scale);
   }
 
-  collapse(pos: THREE.Vector3, scale: number) {
+  collapse(pos: XYZ, scale: number) {
     this.explosion(pos, scale * 0.8);
     for (let i = 0; i < 3; i++) this.spawnDebris(pos, scale);
     for (let i = 0; i < 6; i++) this.dust(pos, 2 * scale);
   }
 
-  splash(pos: THREE.Vector3, scale: number) {
+  splash(pos: XYZ, scale: number) {
     for (let i = 0; i < 14 * scale; i++) this.smoke.spawn({ x: pos.x, y: -0.1, z: pos.z, vx: rand(-2, 2) * scale, vy: rand(3, 7) * scale, vz: rand(-2, 2) * scale, life: rand(0.5, 0.9), size: rand(0.3, 0.6) * scale, sizeEnd: 1.2 * scale, r: 0.85, g: 0.92, b: 0.95, a: 0.8, gravity: 14 });
   }
 
   /** Churned white water behind a moving ship: pixel foam patches that fade where they fell. */
-  private spawnDebris(pos: THREE.Vector3, scale: number) {
+  private spawnDebris(pos: XYZ, scale: number) {
     return void pos, void scale;
     const d = this.debris[this.di++ % this.debris.length];
     d.mesh.visible = true;
@@ -672,31 +673,31 @@ export class Effects {
 
   // --- ambient ------------------------------------------------------------
 
-  dust(pos: THREE.Vector3, amount = 1) {
+  dust(pos: XYZ, amount = 1) {
     // dry earth that rolls out low and wide. At a third of full strength the smoke dither kept one
     // pixel in four, so hooves and charges kicked up nothing a still could see
     this.smoke.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
   }
 
   /** Hooves, wheels or a charge's feet throwing dirt back from a runner: two low puffs behind it. */
-  kick(pos: THREE.Vector3, heading: number, amount = 1) {
+  kick(pos: XYZ, heading: number, amount = 1) {
     const bx = -Math.sin(heading),
       bz = -Math.cos(heading);
     for (let i = 0; i < 2; i++)
       this.smoke.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.5 });
   }
 
-  steam(pos: THREE.Vector3) {
+  steam(pos: XYZ) {
     this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(0.2, 0.6), vy: rand(1.4, 2.2), vz: rand(-0.3, 0.3), life: rand(2, 3), size: 0.7, sizeEnd: 2.6, r: 0.92, g: 0.92, b: 0.92, a: 0.3, drag: 0.5 });
   }
 
-  chimney(pos: THREE.Vector3) {
+  chimney(pos: XYZ) {
     // thin and short-lived: two or three fuller wisps drifting at roof height stacked into a
     // see-through "figure" over the workers standing behind the hall
     if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(0.8, 1.1), 1, 0.75);
   }
 
-  flame(pos: THREE.Vector3, s = 1) {
+  flame(pos: XYZ, s = 1) {
     if (Math.random() < 0.5) this.spriteFx('flame', pos.x, pos.y - 0.2 * s, pos.z, 0.3);
   }
 
@@ -713,7 +714,7 @@ export class Effects {
     this.sfx.push({ m, t: 0, life: rand(0.5, 0.8), fps: 0, vy: 0, loop: false, glow: true } as never);
   }
 
-  burn(pos: THREE.Vector3, intensity: number) {
+  burn(pos: XYZ, intensity: number) {
     if (Math.random() < 0.05) this.glowFx(pos.x + rand(-0.2, 0.2), pos.z, Math.min(0.9, 0.5 + intensity * 0.2));
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
@@ -731,12 +732,12 @@ export class Effects {
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
   }
 
-  magicMote(pos: THREE.Vector3, faction: Faction) {
+  magicMote(pos: XYZ, faction: Faction) {
     const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 
-  rageMote(pos: THREE.Vector3) {
+  rageMote(pos: XYZ) {
     this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.4, 0.4), vy: rand(0.6, 1.4), life: 0.5, size: 0.25, r: 6, g: 0.6, b: 0.3 });
   }
 
@@ -744,7 +745,7 @@ export class Effects {
 
   /** A short smoke streak behind cannonballs and boulders. */
   /** A 1px streak behind an arrow or spear, with now and then a fleck of the archer's colour. */
-  streak(pos: THREE.Vector3, faction?: Faction) {
+  streak(pos: XYZ, faction?: Faction) {
     // a pale scratch two pixels wide that hangs most of a flight, so a volley shows as arcs in the air:
     // an arrow is up for a fifth of a second, and a still of a battle caught almost none
     this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.4, size: 0.25, sizeEnd: 0.12, r: 0.9, g: 0.86, b: 0.76, a: 1.8 });
@@ -754,12 +755,12 @@ export class Effects {
     }
   }
 
-  shotTrail(pos: THREE.Vector3) {
+  shotTrail(pos: XYZ) {
     // small, half see-through wisps (full-size opaque puffs laid a dark band across the ground)
     if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
-  trail(pos: THREE.Vector3, kind: 'fire' | 'bolt' | 'skull', faction?: Faction) {
+  trail(pos: XYZ, kind: 'fire' | 'bolt' | 'skull', faction?: Faction) {
     if (kind === 'fire' || kind === 'skull') {
       // the Lionguard's fireball burns holy gold; everyone else's (and the Tuskborn's flaming axe) burns red
       const c = faction === 'crown' ? SPARK.crown[0] : [5, 2, 0.4];
@@ -777,7 +778,7 @@ export class Effects {
     if (f === 'horn' && Math.random() < 0.3) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vy: 0.6, life: 0.6, size: 0.18, sizeEnd: 0.5, r: 0.16, g: 0.12, b: 0.1, a: 0.5 });
   }
 
-  breath(from: THREE.Vector3, to: THREE.Vector3) {
+  breath(from: XYZ, to: XYZ) {
     for (let i = 0; i < 18; i++) {
       const t = Math.random();
       this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: from.z + (to.z - from.z) * t, vx: rand(-1, 1), vy: rand(0, 1.5), vz: rand(-1, 1), life: rand(0.25, 0.5), size: 0.5 + t * 0.9, sizeEnd: 0.2, r: 5, g: 2, b: 0.5, r2: 2, g2: 0.3, b2: 0.05 });
@@ -785,7 +786,7 @@ export class Effects {
     this.flash(to, 0xff6a20, 20, 0.25);
   }
 
-  magicBurst(pos: THREE.Vector3, color: [number, number, number], n = 16) {
+  magicBurst(pos: XYZ, color: [number, number, number], n = 16) {
     const k = 0.4;
     // started a little apart: n additive motes on one point blow out to a flat disc on their first frame
     for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x + rand(-0.2, 0.2), y: pos.y + rand(-0.15, 0.15), z: pos.z, vx: rand(-4, 4), vy: rand(0, 5), vz: rand(-4, 4), life: rand(0.25, 0.5), size: rand(0.12, 0.28), r: color[0] * k, g: color[1] * k, b: color[2] * k, gravity: 4, drag: 1.5 });
@@ -807,19 +808,19 @@ export class Effects {
     }
   }
 
-  poof(pos: THREE.Vector3) {
+  poof(pos: XYZ) {
     for (let i = 0; i < 18; i++) this.smoke.spawn({ x: pos.x, y: pos.y + 0.6, z: pos.z, vx: rand(-2, 2), vy: rand(0.5, 2.5), vz: rand(-2, 2), life: rand(0.6, 1.1), size: 0.6, sizeEnd: 1.8, r: 0.85, g: 0.6, b: 1, a: 0.6, drag: 2 });
-    this.magicBurst(pos.clone().setY(pos.y + 0.6), [4, 2, 6], 12);
+    this.magicBurst(new THREE.Vector3(pos.x, pos.y + 0.6, pos.z), [4, 2, 6], 12);
   }
 
-  floatText(pos: THREE.Vector3, text: string, color: string) {
+  floatText(pos: XYZ, text: string, color: string) {
     if (!this.textLayer) return;
     const el = document.createElement('div');
     el.className = 'float-text';
     el.textContent = text;
     el.style.color = color;
     this.textLayer.appendChild(el);
-    this.texts.push({ el, pos: pos.clone(), life: 1.2 });
+    this.texts.push({ el, pos: new THREE.Vector3().copy(pos), life: 1.2 });
   }
 
   // ---- pixel sprite effects (flames, blasts) -------------------------------

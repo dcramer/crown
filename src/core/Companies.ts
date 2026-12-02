@@ -3,6 +3,7 @@
  * every kill, shares (rank by kills), hiring the brood once a lair falls, camps that pack into wagons
  * and move, caltrops, and the tallymen's and the captain's spells.
  */
+import { Vec3 } from './vec';
 import * as THREE from 'three';
 import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type Team } from './defs';
 import type { Game } from './Game';
@@ -18,7 +19,7 @@ import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
 import { N } from '../world/GameMap';
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 
 /** Gold for a kill: a share of the victim's price, flat sums for the wilds and a foe's tribute. */
 const BOUNTY = { share: 0.12, monster: 60, lair: 600, wagon: TRIBUTE };
@@ -48,7 +49,7 @@ interface Packed {
   key: BuildingKey;
   hp: number;
   queue: QueueItem[];
-  rally: THREE.Vector3 | null;
+  rally: Vec3 | null;
   /** Where the wagon is headed to set up, if anywhere. */
   at: { tx: number; tz: number } | null;
 }

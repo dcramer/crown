@@ -7,13 +7,13 @@
  * sends it to the host, which stamps it with a frame; both machines apply it at the start of that frame,
  * so both run the same simulation. Entities cross the wire by id.
  */
+import { Vec3 } from './vec';
 import { BUILDINGS, RESEARCH, SPELLS, UNITS, WARES, type WareKey, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { setRefining } from './Well';
-import * as THREE from 'three';
 import { SKILLS, type Skill } from './Nell';
 import { pester } from './Sheep';
 
@@ -250,7 +250,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'rally': {
       const b = own(c.b, Building);
-      if (b) b.rally = new THREE.Vector3(c.x, g.map.heightAt(c.x, c.z), c.z);
+      if (b) b.rally = new Vec3(c.x, g.map.heightAt(c.x, c.z), c.z);
       return null;
     }
     case 'queue': {

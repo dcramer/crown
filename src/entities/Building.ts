@@ -1,11 +1,11 @@
-import * as THREE from 'three';
+import { Vec3 } from '../core/vec';
 import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
-import { newAnim } from './model';
+import { newAnim, worldPos } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
@@ -24,7 +24,7 @@ export interface QueueItem {
   started: boolean;
 }
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 
 export class Building extends Entity {
   readonly kind = 'building' as const;
@@ -42,7 +42,7 @@ export class Building extends Entity {
   /** A Herald blinded this tower until this time (Lionguard.ts). */
   blindUntil = -1;
   queue: QueueItem[] = [];
-  rally: THREE.Vector3 | null = null;
+  rally: Vec3 | null = null;
   gold = 0;
   /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
   private shownVein: Stage = 'built';
@@ -51,7 +51,7 @@ export class Building extends Entity {
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
   private anim = newAnim();
-  private firePts: THREE.Vector3[] = [];
+  private firePts: Vec3[] = [];
   private damageStage = 0;
   private emitT = 0;
   private dying = 0;
@@ -89,7 +89,7 @@ export class Building extends Entity {
     // between 15% and 80% of the sprite's height
     const spriteH = Math.abs(this.model.root.children[0]?.scale.y ?? this.size * TILE);
     for (let i = 0; i < 6; i++)
-      this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
+      this.firePts.push(new Vec3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
     // (an aether pool lies on open ground and blocks nothing)
     if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
@@ -211,7 +211,7 @@ export class Building extends Entity {
     return dhypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
   }
 
-  override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
+  override aimPoint(out: Vec3, r: () => number = Math.random) {
     const S = this.size * TILE;
     return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
   }
@@ -415,7 +415,7 @@ export class Building extends Entity {
       if (this.emitT <= 0) {
         this.emitT = 0.15;
         for (const e of live ? this.model.emitters : []) {
-          e.obj.getWorldPosition(tmp);
+          worldPos(e.obj, tmp);
           if (e.kind === 'smoke') g.fx.chimney(tmp);
           else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
           else if (e.kind === 'magic') g.fx.magicMote(tmp, this.faction);
@@ -457,7 +457,7 @@ export class Building extends Entity {
     if (stage === this.damageStage) return;
     this.damageStage = stage;
     this.sprite.setTint(stage === 2 ? 0.78 : stage === 1 ? 0.9 : 1);
-    if (stage === 2) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
+    if (stage === 2) this.game.fx.scorch(new Vec3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
   }
 
   private updateTower(dt: number) {
@@ -531,7 +531,7 @@ export class Building extends Entity {
     // the sprite crumbles: flicker out during the blasts
     if (this.dying < 0.9) this.model.body.visible = Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
     if (this.dying <= 0) {
-      if (this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
+      if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE);
       g.sound.play('collapse', this.pos);
       this.dispose();
     }

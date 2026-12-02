@@ -4,7 +4,7 @@
  * wrought that mend only under a Tender's hands or near Councillor Ashlar, Overcharge in a ley
  * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { BUILDINGS, NEUTRAL, REFINE, isSeat, type BuildingKey, type Faction, type Team } from './defs';
 import type { Game } from './Game';
 import type { Player } from './Player';
@@ -15,7 +15,7 @@ import { TILE, toTile } from '../world/GameMap';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import { srand } from './rng';
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 /** Aether cyan, for bursts and sparks. */
 export const AETHER: [number, number, number] = [1.1, 4.2, 4.6];
 
@@ -302,7 +302,7 @@ export const ASHLAR = { reach: 5, mend: 3, build: 4, burst: 600, burstReach: 5, 
 
 /** The last councillor starts the game on the field beside the Wellhouse. */
 export function wakeAshlar(g: Game, hall: Building) {
-  const spot = g.freeTileNear(hall, 'land', new THREE.Vector3(hall.cx, 0, hall.cz + 40));
+  const spot = g.freeTileNear(hall, 'land', new Vec3(hall.cx, 0, hall.cz + 40));
   if (spot) g.spawnUnit('councillor', hall.team, 'well', spot.x, spot.z);
 }
 

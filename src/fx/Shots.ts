@@ -5,6 +5,7 @@
  * material an arrow. Their art is cut once into one atlas (the MiniWorld sheets' arrow, spear, fireball and axe;
  * factionFx.ts's stones and motes).
  */
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
 import { crop, sheet } from '../pixel/mw';
@@ -17,7 +18,7 @@ import type { FogOfWar } from '../world/FogOfWar';
 /** What the batch needs of a shot (Combat's `Projectile`). */
 export interface ShotView {
   kind: ProjectileKind | 'fireball';
-  pos: THREE.Vector3;
+  pos: XYZ;
   /** How far along its flight, 0..1 (an animated shot's frame). */
   t: number;
   /** Its heading on screen, for the shots that point along their path. */

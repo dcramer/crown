@@ -1,3 +1,4 @@
+import { Vec3 } from './vec';
 import * as THREE from 'three';
 import { TEMPO } from './tempo';
 import { Sites } from './Sites';
@@ -332,7 +333,7 @@ export class Game {
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
       const ws: Unit[] = [];
       for (let k = 0; k < 4; k++) {
-        const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
+        const spot = this.freeTileNear(hall, 'land', new Vec3(N, 0, N));
         if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + srange(-0.3, 0.3), spot.z + srange(-0.3, 0.3)));
       }
       // a running start (Red Alert pace): works already raised on the home vein, two workers heading in
@@ -492,7 +493,7 @@ export class Game {
 
   spawnTrained(b: Building, key: UnitKey, twin = true) {
     const p = this.players[b.team as Team];
-    const spot = this.freeTileNear(b, unitDef(p.faction, key).domain, b.rally ?? new THREE.Vector3(N, 0, N));
+    const spot = this.freeTileNear(b, unitDef(p.faction, key).domain, b.rally ?? new Vec3(N, 0, N));
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
@@ -605,7 +606,7 @@ export class Game {
     return null;
   }
 
-  freeTileNear(b: Building, domain: 'land' | 'air', toward: THREE.Vector3): { x: number; z: number } | null {
+  freeTileNear(b: Building, domain: 'land' | 'air', toward: Vec3): { x: number; z: number } | null {
     const m = this.map;
     for (let r = 1; r <= 6; r++) {
       let best: { x: number; z: number } | null = null,

@@ -5,7 +5,7 @@
  *
  * The vents are `map.vents` (duel.ts), each pair's two tiles side by side in the list.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
 import { NEUTRAL } from './defs';
@@ -26,11 +26,11 @@ const VENT = {
   struct: 120,
 };
 
-const at = new THREE.Vector3();
+const at = new Vec3();
 
 /** Where the eruption's flames stand round a vent, as fractions of its reach. */
 const FLAMES: [number, number][] = [[1, 0], [-1, 0], [0, 0.8], [0, -0.8], [0.7, 0.6], [-0.7, -0.6], [0.7, -0.6], [-0.7, 0.6]];
-const at2 = new THREE.Vector3();
+const at2 = new Vec3();
 
 export class Vents {
   private next = 0;

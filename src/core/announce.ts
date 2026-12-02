@@ -7,6 +7,7 @@
  * The sight is sim state (Sites.sights, read by per-side vision in a lockstep match), so what a side
  * may target there is the same on every machine. The line, the ping and the flash are this machine's view.
  */
+import { Vec3 } from './vec';
 import * as THREE from 'three';
 import type { Team } from './defs';
 import type { Game } from './Game';
@@ -31,5 +32,5 @@ export function announce(g: Game, a: Announcement) {
     if (a.reveal) g.sites.sights.push({ team: t, x: a.x, z: a.z, r: a.r ?? 8, until: g.time + a.reveal });
   }
   g.alerts.push({ x: a.x, z: a.z, t: g.time });
-  g.fx.ping(new THREE.Vector3(a.x, g.map.heightAt(a.x, a.z) + 0.2, a.z), a.color ?? 0xe0e8ff);
+  g.fx.ping(new Vec3(a.x, g.map.heightAt(a.x, a.z) + 0.2, a.z), a.color ?? 0xe0e8ff);
 }

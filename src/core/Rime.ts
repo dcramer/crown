@@ -6,7 +6,7 @@
  * The grid is sim state: a per-tile cover count and owner, changed only at the spreading or melting front
  * (one ring of tiles per source per step), never by a full scan.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { NEUTRAL, type Side, type SpellDef, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
@@ -60,7 +60,7 @@ type Source = { b: Building | null; u: Unit | null; team: Team; r: number; cx: n
 type Cloud = { x: number; z: number; r: number; until: number };
 type Sky = { x: number; z: number; r: number; waves: number; t: number; team: Side; source: Unit };
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const ICE: [number, number, number] = [2.4, 3.2, 6];
 
 export class Rime {

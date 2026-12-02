@@ -8,6 +8,7 @@
  * side gets three pings in five seconds (the sender is held to it, and a flood off the wire is
  * dropped on arrival).
  */
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { Unit } from '../entities/Unit';
 import type { Game } from '../core/Game';
@@ -77,7 +78,7 @@ export class Pings {
   }
 
   /** The flags and rings over the field (the HUD's overlay canvas). */
-  draw(ctx: CanvasRenderingContext2D, toScreen: (p: THREE.Vector3) => { x: number; y: number; behind: boolean }) {
+  draw(ctx: CanvasRenderingContext2D, toScreen: (p: XYZ) => { x: number; y: number; behind: boolean }) {
     if (!this.list.length) return;
     const now = performance.now();
     this.list = this.list.filter((p) => now - p.born < LIFE);

@@ -2,7 +2,7 @@
  * The Tuskborn's own rules (docs/factions/tuskborn.md): the night is theirs, blood spilled comes back
  * as strength, and the Storm Totem calls lightning into packed ranks.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { COUNTER, NEUTRAL, rollDamage, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
@@ -54,8 +54,8 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
 
 /** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
 export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
-const from = new THREE.Vector3(),
-  to = new THREE.Vector3();
+const from = new Vec3(),
+  to = new Vec3();
 
 /**
  * The Storm Totem calls lightning down on its target, and it leaps to the nearest foe within a couple of tiles,
@@ -103,7 +103,7 @@ const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15,
 const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
 const trampled = new WeakMap<Unit, number>();
 const throws = new WeakMap<Unit, number>();
-const howdah = new THREE.Vector3();
+const howdah = new Vec3();
 
 /** Every tick a Great Tusker mends, drums and tramples. */
 export function tuskerTick(u: Unit, dt: number) {

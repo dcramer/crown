@@ -1,3 +1,4 @@
+import { Vec3 } from './vec';
 import * as THREE from 'three';
 import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
@@ -20,9 +21,9 @@ type PKind = ProjectileKind | 'fireball';
 /** A shot in flight. Drawn by src/fx/Shots.ts (one instanced batch), never a mesh of its own. */
 export interface Projectile {
   kind: PKind;
-  start: THREE.Vector3;
-  end: THREE.Vector3;
-  pos: THREE.Vector3;
+  start: Vec3;
+  end: Vec3;
+  pos: Vec3;
   t: number;
   dur: number;
   arc: number;
@@ -33,7 +34,7 @@ export interface Projectile {
   /** What it does to whoever it lands on (splash asks again for each foe caught). */
   damage: (e: Entity) => number;
   splash: number;
-  onImpact?: (p: THREE.Vector3) => void;
+  onImpact?: (p: Vec3) => void;
   /** Its heading on screen, for the shots drawn pointing along their path (view only: nothing reads it back). */
   rot: number;
 }
@@ -62,8 +63,8 @@ interface Rune {
   mesh: THREE.Mesh;
 }
 
-const tmp = new THREE.Vector3();
-const prev = new THREE.Vector3();
+const tmp = new Vec3();
+const prev = new Vec3();
 const runeGeo = new THREE.RingGeometry(0.35, 0.55, 6).rotateX(-Math.PI / 2);
 
 export class Combat {
@@ -89,7 +90,7 @@ export class Combat {
   }
 
   /** Fire a weapon at a target entity. */
-  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: THREE.Vector3, damage: (e: Entity) => number, splash: number) {
+  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: Vec3, damage: (e: Entity) => number, splash: number) {
     const g = this.game;
     const vis = g.isVisible(attacker) || g.isVisible(target);
     if (kind === 'fire') {
@@ -101,7 +102,7 @@ export class Combat {
       burning(() => target.damage(damage(target), attacker));
       return;
     }
-    const end = target.aimPoint(new THREE.Vector3(), srand);
+    const end = target.aimPoint(new Vec3(), srand);
     // shooting up onto higher ground, a share of shots fall short and wide
     const miss = g.uphill(attacker, target) && srand() < UPHILL_MISS;
     if (miss) {
@@ -119,8 +120,8 @@ export class Combat {
   }
 
   /** Siege attack-ground. */
-  launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
-    const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
+  launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: Vec3, basic: number, splash: number) {
+    const end = new Vec3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
     const dist = dhypot(x - attacker.pos.x, z - attacker.pos.z);
     this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
     this.game.sound.play('catapult', attacker.pos);
@@ -135,7 +136,7 @@ export class Combat {
     this.list.push(p);
   }
 
-  cast(caster: Unit, spell: SpellKey, from: THREE.Vector3, target: Entity | null, x: number, z: number) {
+  cast(caster: Unit, spell: SpellKey, from: Vec3, target: Entity | null, x: number, z: number) {
     const g = this.game;
     const sp = SPELLS[spell];
     // the Rimebound feed on every spell anyone casts
@@ -143,7 +144,7 @@ export class Combat {
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {
-        const end = new THREE.Vector3(x, g.map.heightAt(x, z) + 0.3, z);
+        const end = new Vec3(x, g.map.heightAt(x, z) + 0.3, z);
         const p: Omit<Projectile, 'pos' | 't' | 'team' | 'rot'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 16, arc: 1.5 };
         this.add(p);
         const last = this.list[this.list.length - 1];
@@ -289,7 +290,7 @@ export class Combat {
     }
   }
 
-  private splashDamage(pt: THREE.Vector3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
+  private splashDamage(pt: Vec3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
     for (const e of this.game.spatial.query(pt.x, pt.z, r + 4)) {
       if (e === skip || e.dead || this.game.allied(e.team, team)) continue;
       if (e instanceof Unit && e.domain === 'air') continue;

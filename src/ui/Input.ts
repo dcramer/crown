@@ -1,3 +1,4 @@
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -162,9 +163,9 @@ export class Input {
     return out;
   }
 
-  toScreen(p: THREE.Vector3) {
+  toScreen(p: XYZ) {
     const r = this.game.renderer;
-    const v = p.clone().project(this.game.camera);
+    const v = new THREE.Vector3().copy(p).project(this.game.camera);
     return { x: (v.x * 0.5 + 0.5) * r.rtW * r.scale, y: (-v.y * 0.5 + 0.5) * r.rtH * r.scale, behind: false };
   }
 
@@ -365,7 +366,7 @@ export class Input {
     g.sound.play('click');
   }
 
-  private onScreen(p: THREE.Vector3) {
+  private onScreen(p: XYZ) {
     const s = this.toScreen(p);
     return !s.behind && s.x >= 0 && s.y >= 0 && s.x <= window.innerWidth && s.y <= window.innerHeight;
   }
@@ -398,7 +399,7 @@ export class Input {
     if (m?.kind === 'build') this.beginGhost(m.key);
   }
 
-  private ack(units: Unit[], p: THREE.Vector3 | null, color: number) {
+  private ack(units: Unit[], p: XYZ | null, color: number) {
     if (p) this.game.fx.ping(p, color);
     if (units.length) this.game.say(units[0], 'ack');
     this.game.sound.play('ack');

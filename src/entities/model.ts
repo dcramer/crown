@@ -1,4 +1,5 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import type { XYZ } from '../core/vec';
 import type { UnitSprite } from '../pixel/unitBatch';
 
 /** Animation state an entity hands to its sprite each frame. */
@@ -36,3 +37,13 @@ export interface Model {
 }
 
 export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0, cargo: 0 });
+
+const at = new THREE.Vector3();
+/** Where a part of a model stands in the world (a muzzle, a chimney): drawing only, never a rule's input. */
+export function worldPos(o: THREE.Object3D, out: XYZ) {
+  o.getWorldPosition(at);
+  out.x = at.x;
+  out.y = at.y;
+  out.z = at.z;
+  return out;
+}

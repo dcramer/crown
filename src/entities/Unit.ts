@@ -1,9 +1,9 @@
-import * as THREE from 'three';
+import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
-import { newAnim, type Anim } from './model';
+import { newAnim, worldPos, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
@@ -70,10 +70,10 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
   }
 }
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 /** The one empty path every unit at rest shares (a fresh [] each step while engaged was garbage). Never written to. */
 const NO_PATH: readonly PathPoint[] = Object.freeze([]);
-const tmp2 = new THREE.Vector3();
+const tmp2 = new Vec3();
 const AIR_Y = 2.4;
 
 export class Unit extends Entity {
@@ -109,12 +109,12 @@ export class Unit extends Entity {
   /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
   pace = 0;
   private stuckT = 0;
-  private lastPos = new THREE.Vector3();
-  private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
+  private lastPos = new Vec3();
+  private chaseGoal = new Vec3(1e9, 0, 1e9);
   private workT = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
-  private guard = new THREE.Vector3();
+  private guard = new Vec3();
   private wakeT = 0;
   /** Thornwild: walks through woods (slowed) and hides in them. */
   readonly woods: boolean;
@@ -791,7 +791,7 @@ export class Unit extends Entity {
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    this.model.muzzle.getWorldPosition(tmp);
+    worldPos(this.model.muzzle, tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
@@ -979,7 +979,7 @@ export class Unit extends Entity {
     this.cooldown = 1;
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    this.model.muzzle.getWorldPosition(tmp);
+    worldPos(this.model.muzzle, tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);
