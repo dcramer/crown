@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
+import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
@@ -191,7 +191,8 @@ export class Unit extends Entity {
     return this.def.radius;
   }
   get stats() {
-    return this.team === NEUTRAL ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
+    // the neutral world (lair packs, critters) fights with its def's own numbers: nobody researches for it
+    return this.team === NEUTRAL ? this.def : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
     return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0) + sunsWatch(this);
@@ -1109,6 +1110,10 @@ export class Unit extends Entity {
     let b: Building | null = site;
     if (!b) {
       const p = g.players[this.team as Team];
+      // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
+      const menu = BUILD_MENU[this.faction];
+      const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
+      if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
@@ -1274,7 +1279,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'board' }>;
     const t = o.transport;
     // the Colossus's gallery takes Lionguard longbowmen only
-    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
+    if (t.dead || t.team !== this.team || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
     const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);

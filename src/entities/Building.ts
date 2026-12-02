@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -383,6 +383,9 @@ export class Building extends Entity {
     const p = this.game.players[this.team as Team];
     if (!p || !this.canQueue()) return 'Queue full';
     let cost: Cost, time: number;
+    // only what this building offers (a forged command could name anything)
+    const offers = kind === 'unit' ? this.def.trains : kind === 'research' ? this.def.researches : this.def.upgradesTo;
+    if (!offers?.includes(key as never)) return 'Not here';
     if (kind === 'unit') {
       const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
@@ -434,7 +437,7 @@ export class Building extends Entity {
     if (!it) return;
     const p = this.game.players[this.team as Team];
     if (it.kind === 'unit' && !it.started) {
-      const food = UNITS[it.key as UnitKey].food;
+      const food = unitDef(p.faction, it.key as UnitKey).food;
       if (p.foodUsed + food > p.foodCap) {
         this.game.warnFood(p.team);
         return;
@@ -654,6 +657,9 @@ export class Building extends Entity {
       this.scaffold = null;
     }
     if (this.builder && !this.builder.dead) this.builder.ejectFrom(this);
+    // a site cancelled or razed is given up: its builders don't lay it again (and pay again) where it stood
+    if (!this.built && this.team !== NEUTRAL)
+      for (const u of this.game.players[this.team].units) if (u.order.type === 'build' && u.order.key === this.key && u.order.tx === this.tx && u.order.tz === this.tz) u.idle();
     this.queue.length = 0;
   }
 

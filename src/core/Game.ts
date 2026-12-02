@@ -1290,6 +1290,8 @@ export class Game {
   }
 
   private tick(dt: number) {
+    // scripted players command between frames, as a person's commands land: logged at the frame a replay applies them
+    for (const b of this.bots) b.update(this, (c) => this.apply(b.team, c));
     this.frameNo++;
     this.time += dt;
     this.spatial.rebuild(this.entities.filter((e) => !(e instanceof Unit && e.hidden)));
@@ -1300,7 +1302,6 @@ export class Game {
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
-    for (const b of this.bots) b.update(this, (c) => this.apply(b.team, c));
     this.economy(dt);
     this.weather.tick(dt);
     this.fogT -= dt;
