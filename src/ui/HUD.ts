@@ -32,7 +32,7 @@ import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
-import { hadHelp, lastWord, shrug } from './notices';
+import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
 import { touchOnly } from './touch';
 
 export interface Cmd {
@@ -557,7 +557,7 @@ export class HUD {
     if (c.cost) {
       const lack = this.me.lacking(c.cost);
       if (lack) {
-        this.message(`Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+        this.message(notEnough(this.me.faction, lack), 'warn');
         this.game.sound.play('error');
         return;
       }
@@ -1504,10 +1504,10 @@ export class HUD {
             void chunks.about().then((m) => m.openAbout(), chunkFailed('About'));
             break;
           case 'restart':
-            confirmDialog('Restart the battle?', 'Restart', () => shell.again());
+            confirmDialog('Restart the battle? Everyone back to their places. Nobody will mention it.', 'Restart', () => shell.again());
             break;
           case 'surrender':
-            confirmDialog('Yield the field? Your side is beaten at once.', 'Surrender', () => {
+            confirmDialog('Yield the field? Your side is beaten at once, and the Vale is set up again for the next war.', 'Surrender', () => {
               g.issue({ k: 'surrender' });
               this.closeMenu();
             });
@@ -1525,7 +1525,7 @@ export class HUD {
   askQuit() {
     const g = this.game;
     const online = g.opts.online;
-    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu?', 'Quit', () => {
+    confirmDialog(online ? 'Leave the battle? Your side surrenders.' : 'Leave the battle for the main menu? Your soldiers will stand where you left them.', 'Quit', () => {
       if (!online) return shell.toTitle();
       // give the surrender a moment to reach the host before the link closes
       g.issue({ k: 'surrender' });
@@ -1605,6 +1605,7 @@ export class HUD {
       [this.res.food, `${p.foodUsed} / ${p.foodCap}`],
       [this.tbClock, `${m}:${String(sec).padStart(2, '0')}${{ day: '', dusk: ' Dusk', night: ' Night', dawn: ' Dawn' }[this.game.phase]}${this.game.storm === 'raging' ? ' Storm' : ''}`],
     ];
+    watchHoard(this.game, p.faction, p.gold, this.game.time, (t) => this.message(t, 'info'));
     if (this.thin) {
       const g = this.game;
       vals.push([this.thin, g.players.filter((q) => q.faction === 'rime').map((q) => `${Math.floor(g.rime.favour[q.team])}/100`).join(' · ')]);

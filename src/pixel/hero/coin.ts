@@ -1050,7 +1050,8 @@ function arcane(p: Pix, F: number, S: number) {
 
 /** The Hired Drake's hide (flyers.ts): slate-blue over darker wings, a pale belly. */
 const DRAKE = [0x343c44, 0x4e5862, 0x6c7884, 0x8c98a4];
-const DRAKE_WING = [0x22262c, 0x343a42, 0x4a525c, 0x646e78];
+// (lifted a step: a perched drake's wings stand against the dark grass)
+const DRAKE_WING = [0x22262c, 0x4a525c, 0x5e6872, 0x7a848e];
 const DRAKE_BELLY = [0x9ca4ac, 0xbcc2c8];
 const EMBER = [0x8a6a30, 0xd8a650];
 const MEAT = [0x3e1c16, 0x5a2a20, 0x6e4c38];
@@ -1138,62 +1139,120 @@ function drake(p: Pix, cx: number, bar: number) {
   });
 }
 
-/** Drake Pens: a roofed timber cage with a second drake's eyes in the dark, a chained drake on its perch out front, a feed trough. */
+/** Drake Pens: a low stockade of heavy posts on the ground, open to the sky, its gate swung out; the chained drake perches on the back rail, a second drake's eyes under the canvas lean-to. */
 function aviary(p: Pix, F: number, S: number) {
-  // (a slate drake perched in front of the dark bars was lost in them: the cage sits back and up, and
-  // the perch stands out on the yard, the drake against the dirt and a bed of pale straw)
+  // (a roofed cage set back and up read as a crate of windows floating over the yard: the pen is now a
+  // squat stockade planted in the dirt, its floor lit straw, and the drake sits on the back rail against the sky)
   ground(p, F, S, 26);
-  // the pen: a dark barred cage under a plank roof
+  const L = 3,
+    R = 45,
+    back = F + 12, // the back wall's foot
+    front = F + 34, // the front wall's foot
+    H = 9; // post height
+  const gate0 = 22,
+    gate1 = 33; // the gate's gap in the front wall
+  // the cast shadow, down and right of the pen (one light from the upper left)
+  p.poly([[L + 2, front + 1], [R + 3, front + 1], [S, front - 3], [S, front + 4], [L + 5, front + 4]], 0x241e16);
+  p.rect(R + 2, back - 2, 3, front - back + 4, 0x241e16);
+  // the floor inside: trampled straw, the back wall's and the left wall's shadows across it
   layer(p, (q) => {
-    q.rect(2, F - 11, S - 4, 21, 0x1e1a16);
-    for (let x = 2; x < S - 2; x += 5) {
-      q.rect(x, F - 11, 2, 21, WOOD[2]);
-      q.rect(x, F - 11, 1, 21, WOOD[3]);
-    }
-    for (const y of [F - 5, F + 2]) {
-      q.rect(2, y, S - 4, 2, WOOD[2]);
-      q.rect(2, y, S - 4, 1, WOOD[3]);
-    }
-    q.rect(2, F + 8, S - 4, 2, WOOD[1]);
-  });
-  // a second drake's eyes in the dark between the bars
-  p.set(39, F - 2, EMBER[1]);
-  p.set(42, F - 2, EMBER[1]);
-  p.set(42, F - 1, EMBER[0]);
-  // the plank roof, pitched down to the front over the bars, an ochre canvas thrown over half
-  layer(p, (q) => {
-    q.poly([[4, F - 21], [S - 4, F - 21], [S, F - 11], [0, F - 11]], (x, y) => {
-      const t = x / S;
-      if (y === F - 21) return WOOD[4];
-      if (x % 5 === 0) return WOOD[1];
-      return t < 0.3 ? WOOD[3] : t < 0.7 ? WOOD[2] : WOOD[1];
+    q.rect(L, back - 1, R - L + 1, front - back + 2, (x, y) => {
+      if (y < back + 3 || x < L + 5) return (x + y) % 3 ? STRAW[0] : EARTH[1];
+      const h = hash2(x, y, 26);
+      return h < 0.18 ? STRAW[0] : h > 0.8 ? STRAW[2] : STRAW[1];
     });
-    q.poly([[8, F - 21], [22, F - 21], [23, F - 11], [6, F - 11]], (x, y) => (y === F - 21 ? OCHRE[3] : (x + y) % 7 === 0 ? OCHRE[0] : x < 13 ? OCHRE[2] : OCHRE[1]));
-    for (let x = 0; x < S; x++) q.set(x, F - 11, WOOD[1]);
-    for (let x = 6; x < 23; x++) q.set(x, F - 10, x % 3 ? TK[2] : TK[1]);
-  });
-  pennant(p, S - 4, F - 21, 6, true);
-  // straw spread under the perch, a feed trough of meat and bones
-  layer(p, (q) => q.ellipse(16, F + 43, 13, 3.5, (x, y, nx, ny) => (ny < -0.2 && nx < 0.2 ? STRAW[2] : (x + y) % 5 === 0 ? STRAW[0] : STRAW[1])));
+    // a gnawed bone on the straw
+    q.line(26, front - 5, 30, front - 7, BONE);
+    q.set(25, front - 5, BONE);
+    q.set(31, front - 7, BONE);
+  }, false);
+  /** A run of posts standing on `foot` from x0 to x1: each lit on the left, a pointed top over a lashed rail. */
+  const posts = (q: Pix, x0: number, x1: number, foot: number, skip?: (x: number) => boolean) => {
+    for (let x = x0; x <= x1 - 2; x += 3) {
+      if (skip?.(x)) continue;
+      q.rect(x, foot - H, 3, H + 1, WOOD[2]);
+      q.rect(x, foot - H, 1, H + 1, WOOD[3]);
+      q.rect(x + 2, foot - H, 1, H + 1, WOOD[1]);
+      q.set(x + 1, foot - H - 1, WOOD[4]);
+      q.set(x, foot - H, WOOD[4]);
+      // the bark's rings, a darker foot where the post goes into the ground
+      if (hash2(x, foot, 7) < 0.5) q.set(x + 1, foot - 4 - ((x * 3) % 5), WOOD[1]);
+      q.rect(x, foot, 3, 1, WOOD[0]);
+    }
+    for (const ry of [foot - H + 2, foot - 4]) {
+      for (let x = x0; x <= x1; x++) {
+        if (skip?.(x - ((x - x0) % 3))) continue;
+        q.set(x, ry, IRON[1]);
+        q.set(x, ry + 1, IRON[0]);
+      }
+    }
+  };
+  // the back wall
+  layer(p, (q) => posts(q, L, R, back));
+  // a second drake under the canvas lean-to in the back corner: only its eyes in the dark
   layer(p, (q) => {
-    q.rect(34, F + 39, 12, 6, WOOD[2]);
-    q.rect(34, F + 39, 12, 1, WOOD[3]);
-    q.rect(35, F + 40, 10, 1, 0x1e1812);
-    q.rect(36, F + 37, 4, 3, MEAT[1]);
-    q.rect(36, F + 37, 4, 1, MEAT[2]);
-    q.rect(41, F + 38, 3, 2, MEAT[0]);
-    q.line(39, F + 35, 44, F + 38, BONE);
+    q.rect(32, back, R - 31, 8, 0x1c1814);
+    q.line(33, back + 8, 33, back - 4, WOOD[1]);
+    const ct = back - H - 3;
+    q.poly([[30, ct], [R + 1, ct], [R + 1, back + 1], [31, back + 1]], (x, y) => {
+      if (y === ct) return CANVAS[4];
+      if (y >= back - 1) return TK[x % 3 ? 2 : 1];
+      if ((x * 5 + y * 3) % 11 === 0) return CANVAS[1];
+      return x < 36 ? CANVAS[3] : x < 40 ? CANVAS[2] : CANVAS[1];
+    });
+    // an ochre patch sewn on
+    q.rect(37, ct + 3, 4, 3, OCHRE[2]);
+    q.rect(37, ct + 5, 4, 1, OCHRE[1]);
   });
-  // the perch: a stout post and a crossbar, a chain from the drake's leg to an iron ring at the foot
+  p.set(37, back + 4, EMBER[1]);
+  p.set(40, back + 4, EMBER[1]);
+  p.set(40, back + 5, EMBER[0]);
+  // the side walls, seen end-on: a column of post tops from the back to the front
   layer(p, (q) => {
-    q.rect(15, F + 36, 3, 9, WOOD[2]);
-    q.rect(15, F + 36, 1, 9, WOOD[3]);
-    q.rect(6, F + 36, 22, 2, WOOD[3]);
-    q.rect(6, F + 36, 22, 1, WOOD[4]);
+    for (const [x, lit] of [[L - 1, true], [R - 1, false]] as const) {
+      q.rect(x, back - H, 3, front - back + H + 1, (xx, y) => {
+        const k = (y - (back - H)) % 3;
+        if (k === 0) return WOOD[lit ? 4 : 2];
+        return xx === x ? WOOD[lit ? 3 : 2] : xx === x + 2 ? WOOD[lit ? 2 : 0] : WOOD[lit ? 3 : 1];
+      });
+    }
   });
-  drake(p, 15, F + 36);
-  for (let y = F + 38; y < F + 43; y += 2) p.set(13 - ((y >> 1) & 1), y, IRON[3]);
-  p.rect(10, F + 43, 4, 2, IRON[2]);
+  // the front wall, the gate's gap open in it, and the gate swung out on its hinge
+  layer(p, (q) => posts(q, L, R, front, (x) => x >= gate0 && x < gate1));
+  layer(p, (q) => {
+    // the jambs: two heavier posts, taller than the rest
+    for (const x of [gate0 - 2, gate1]) {
+      q.rect(x, front - H - 3, 3, H + 4, WOOD[2]);
+      q.rect(x, front - H - 3, 1, H + 4, WOOD[4]);
+      q.rect(x + 2, front - H - 3, 1, H + 4, WOOD[1]);
+    }
+    // the gate leaf, swung out toward the yard: planks and a Z brace
+    const hx = gate1 + 3,
+      ex = hx + 7,
+      drop = 7;
+    q.poly([[hx, front - H + 1], [ex, front - H + 1 + drop], [ex, front + drop], [hx, front]], (x, y) => ((x - hx) % 3 === 0 ? WOOD[1] : x < hx + 3 ? WOOD[3] : WOOD[2]));
+    q.line(hx, front - H + 4, ex - 1, front - H + 4 + drop, WOOD[4]);
+    q.line(hx, front - 2, ex - 1, front - 2 + drop, WOOD[4]);
+    q.line(hx + 1, front - 3, ex - 1, front - H + 5 + drop, WOOD[0]);
+  });
+  // the leaf's shadow on the yard
+  p.poly([[gate1 + 4, front + 1], [gate1 + 11, front + 8], [S, front + 7], [S, front + 4]], 0x241e16);
+  // the team pennant on the right jamb, under the canvas
+  pennant(p, gate1 + 1, front - H - 3, 4);
+  // a feed trough of meat and bones in the yard
+  layer(p, (q) => {
+    q.rect(5, F + 37, 12, 5, WOOD[2]);
+    q.rect(5, F + 37, 12, 1, WOOD[3]);
+    q.rect(6, F + 38, 10, 1, 0x1e1812);
+    q.rect(7, F + 35, 4, 3, MEAT[1]);
+    q.rect(7, F + 35, 4, 1, MEAT[2]);
+    q.rect(12, F + 36, 3, 2, MEAT[0]);
+    q.line(10, F + 33, 15, F + 36, BONE);
+  });
+  // the drake on the back rail, a chain from its leg down the wall to a ring at the foot
+  drake(p, 14, back - H);
+  for (let y = back - H + 2; y < back - 1; y += 2) p.set(14 - ((y >> 1) & 1), y, IRON[3]);
+  p.rect(12, back - 1, 3, 2, IRON[2]);
 }
 
 /** Keg staves: warm oak, kept under the team swap's red test (r < 1.45 g) so it stays wood on side 0. */
