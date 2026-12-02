@@ -467,4 +467,17 @@ the same six captures after the night-separation fix. Both gave a minimum of 4 /
 - **Pixel errors at 3:** one reviewer named a charging knight caught mid-flash under dust (a capture moment),
   and one named a boulder's 50% ground shadow, a deliberate in-the-air cue.
 
+**Then a view-only lift for flyers** (`FLY_LIFT` in `sprites.ts`): living flyers are drawn 1.6 world units over
+the sim's flying height, with their shadow and ring left on the ground. The sim's `AIR_Y` is untouched, and
+the hit box follows the sprite's `dy`. verify-crown `click-units` selects the Skyhawk and the Ornithopter by
+head, both sides and the middle. `box-select` passes.
+- **A failure that is not from the lift:** `click-units` fails on the Halberdier's left and middle with or
+  without it (checked with the lift set to 0). The staged Halberdier stands behind the barracks tower, and the
+  picker correctly takes the building drawn in front, so the journey's staging needs to move him clear.
+- **Re-scored by two reviewers:** a minimum of 4 / 3 / 3 / 4 / 3 / 4 and 4 / 3 / 2 / 3 / 3 / 4. Day battles
+  scored 4 on every criterion in both reviews. Night with flyers over the melee is still the open item.
+- **Two further night notes:** the Moss Drake's faint concealment veil (a real cue for its own player, a forest
+  walker over woods) now shows over open ground, because the sprite is drawn above its root. The thrown stone
+  still reads to one reviewer as a dark ring.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).
