@@ -69,7 +69,9 @@ export class UnitSprite {
     this.ox = (sheet.fw / 2 - sheet.ax) / PPU;
     this.oy = (sheet.ay - sheet.fh / 2) / PPU;
     // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
-    this.baseW = sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75));
+    // (a flyer's shadow and ring grow with its frame: capped at the infantry's 28, the larger flyers sat over a
+    // shadow too small to belong to them)
+    this.baseW = domain === 'air' ? Math.max(16, Math.round(sheet.fw * 0.66)) : sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75));
   }
   /** Lie where it is now, with no root to follow (pixel/corpses.ts). */
   leave() {

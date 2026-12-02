@@ -693,7 +693,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
   }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
-  if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team))), team, false);
+  // (flyers a step larger than the ground's 1:1: at it, a drake's neck and head were two or three pixels and
+  // every flyer read as a moth or a blob in blind tests; the user chose this, option B, over today's size)
+  if (k === 'air') return outlined(grow(skylit(massed(flyerFrames(f, team))), 1.4), team, false);
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller)
@@ -702,8 +704,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
-    // (the ornithopter a step larger: at the scouts' 4/3 a flying machine was a wedge smaller than a footman)
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW), grid === ORNITHOPTER ? 1.6 : 4 / 3);
+    // (scouts a step larger, the ornithopter larger still: at 4/3 their marks were two or three pixels; the
+    // user's choice of an A/B)
+    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW), grid === ORNITHOPTER ? 2 : 1.8);
   }
   const d = mwDesc(f, k);
   if (!d) return null;
