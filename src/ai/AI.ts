@@ -57,7 +57,7 @@ export class AI implements Core {
   }
 
   update(dt: number) {
-    if (this.foeT === null || this.game.players[this.foeT].defeated) this.foeT = this.chooseFoe();
+    this.foeT = this.game.pickFoe(this.player.team);
     this.intelT -= dt;
     if (this.intelT <= 0) {
       this.intelT = 2;
@@ -66,42 +66,11 @@ export class AI implements Core {
     this.thinkT -= dt;
     if (this.thinkT > 0) return;
     this.thinkT = this.level.think;
-    this.foeT = this.chooseFoe();
     if (this.yields()) return;
     this.econ.think();
     this.army.think();
     this.plan.think(this.diff !== 'easy' || this.game.time % 10 < 6);
     useNeutrals(this.game, this.player); // map homages: the pedlar and the eel (src/ai/neutralsAI.ts)
-  }
-
-  /**
-   * The foe to fight: the nearest, as the game picks it, unless another foe's army has been seen broken (under half
-   * of ours) with its seat known, which is finished off first. Many-sided wars dragged on while every side fought
-   * its neighbour and nobody finished anyone.
-   */
-  private chooseFoe(): Team | null {
-    const g = this.game,
-      team = this.player.team;
-    const near = g.pickFoe(team);
-    const foes = g.foes(team);
-    if (foes.length < 2) return near;
-    const hall = this.hall();
-    const mine = this.army.fieldStrength();
-    let best: Team | null = null,
-      bd = Infinity;
-    for (const t of foes) {
-      const seat = this.intel.buildingsOf(t).find((b) => !b.dead && isSeat(b.key));
-      if (!seat || !hall) continue;
-      let seen = 0;
-      for (const u of this.intel.armyOf(t, 300)) if (!u.dead) seen += Army.worth(u);
-      if (seen >= mine * 0.5) continue;
-      const d = seat.distTo(hall.cx, hall.cz);
-      if (d < bd) {
-        bd = d;
-        best = t;
-      }
-    }
-    return best ?? near;
   }
 
   /** One line on what it's doing, for the sim's trace. */

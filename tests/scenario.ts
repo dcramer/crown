@@ -37,6 +37,8 @@ export interface ScenarioOptions {
   alliances?: number[];
   /** AI seats by side (null for none). Default: no AI anywhere. */
   ai?: GameOptions['ai'];
+  /** Map features to switch off by id (`MapInfo.features`). */
+  featuresOff?: string[];
   /** Keep the lair packs, guards and critters (default: they're cleared, so nothing wanders into a test). */
   neutrals?: boolean;
 }
@@ -57,6 +59,7 @@ export class Scenario {
       seed: o.seed ?? 1,
       layout: o.layout ?? 0,
       map: o.map,
+      featuresOff: o.featuresOff,
       alliances: o.alliances,
       ai: o.ai ?? sides.map(() => null),
     });

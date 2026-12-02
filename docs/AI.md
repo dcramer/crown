@@ -102,8 +102,6 @@ These live in the shared core.
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
-| **It plays with its allies.** | It answers foes at an ally's buildings within 60 tiles of its own hall, as it would at its own. It goes with an ally already pushing the same foe, counting both armies and half its own floor. |
-| **In a free-for-all it finishes what it starts.** | It fights the nearest foe, unless another foe's army has been seen broken (under half of its own) with its seat known; that one is finished off first. |
 | **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.
@@ -305,19 +303,6 @@ Game length:
 - games that reached the 60-minute cap: 29 of 384 on v3, 41 of 384 on v5 (none of 72 on the old AI).
 
 A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by three or four between builds mean little. The totals and the timeouts mean more.
-
-**Team play and free-for-all** (measured just before balancing was paused for the faction redesign):
-- Thornwild plus Rimebound against Wellwrought plus Free Companies on the Moot went from 0–8 to 8–8 (16 games), once allies defend each other and push together.
-- The Hearthmouth's eight-sided free-for-all median went from 58.7 to 49.8 game minutes (about 36 real), once a side finishes off a broken foe before turning on the next.
-
-**Paused for the faction redesign** (the user's call: no balancing until the six homages land):
-- The Vale matrix on b3d11ae, with veins running dry, shows the gold-limited peoples moved:
-  - Thornwild 2–14 against both the Free Companies and the Wellwrought;
-  - Wellwrought–Free Companies 21–2;
-  - Lionguard–Tuskborn 19–4.
-- These and the pairings above are left for after the redesign. Every per-people plan will be rewritten with its people.
-- Movement +12% and +25% are parked on `claude/tempo-movement-12` and `claude/tempo-movement`.
-- The strategy and personality layer (rush, timing push, fast expansion, tech and harass strategies drawn per match; tactics that scale with difficulty) is designed into the brief but not started. It sits above the per-people plans, so it survives their rewrite.
 
 **Still open:**
 - **Pairings past 15–9 on v5:**
