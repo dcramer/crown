@@ -383,8 +383,8 @@ function longHall(p: Pix, F: number, S: number) {
 
 /**
  * Shard Cutter (mill): a low stone hall beside a work yard where ice is quarried for arrows. A raw
- * crystal stands in the yard, a block cut square from it has a saw left standing in its kerf, and cut
- * blocks and a sheaf of finished shard-arrows wait in front of the hall.
+ * crystal stands in the yard, a block cut square from it has a frame saw standing in its kerf, and a
+ * sheaf of finished shard-arrows waits in front of the hall.
  */
 function shardCutter(p: Pix, F: number, S: number) {
   const base = F + S - 4;
@@ -427,7 +427,7 @@ function shardCutter(p: Pix, F: number, S: number) {
   hanging(p, 16, hb - 10, 3, 6);
   // a stone bed under the yard
   layer(p, (q) => {
-    q.rect(25, base - 4, 22, 4, STONE[2]);
+    q.rect(23, base - 4, 24, 4, STONE[2]);
     shade(q, STONE, 78, 0.2);
     q.rect(25, base - 4, 22, 1, RIME[1]);
   });
@@ -454,59 +454,52 @@ function shardCutter(p: Pix, F: number, S: number) {
       q.line(x + 1, base - 6, x + 1, top + 3, ICE[3]);
       q.line(mid, top + 1, mid, base - 6, ICE[0]);
     });
-  // a block already cut square from it, a saw's kerf half down its face
-  const bx = 25,
-    bt = base - 12;
+  // one block already cut square from it on the yard's bed, a frame saw standing in its kerf
+  // (a small block, a hatched saw and a stack of little blocks read as cluttered noise)
+  const bx = 24,
+    bt = base - 15;
   layer(p, (q) => {
-    q.rect(bx, bt, 10, 8, ICE[2]);
+    q.rect(bx, bt, 12, 11, ICE[2]);
+    q.rect(bx, bt, 2, 11, ICE[3]);
     q.poly(
       [
         [bx, bt],
-        [bx + 3, bt - 3],
-        [bx + 13, bt - 3],
-        [bx + 10, bt],
+        [bx + 4, bt - 4],
+        [bx + 16, bt - 4],
+        [bx + 12, bt],
       ],
-      ICE[3],
+      ICE[4],
     );
     q.poly(
       [
-        [bx + 10, bt],
-        [bx + 13, bt - 3],
-        [bx + 13, bt + 5],
-        [bx + 10, bt + 8],
+        [bx + 12, bt],
+        [bx + 16, bt - 4],
+        [bx + 16, bt + 7],
+        [bx + 12, bt + 11],
       ],
       ICE[1],
     );
-    q.rect(bx + 5, bt, 1, 5, ICE[0]);
-    q.line(bx + 1, bt + 2, bx + 3, bt + 4, ICE[3]);
+    // the kerf down the top and the front face
+    q.line(bx + 6, bt, bx + 10, bt - 4, ICE[0]);
+    q.rect(bx + 6, bt, 1, 6, ICE[0]);
   });
-  // a handsaw left standing in the kerf: a tapered toothed blade, a bone grip
+  // the saw: a dark timber frame over the block, its blade down in the kerf, a bone grip at each end
   layer(p, (q) => {
-    for (let j = 0; j < 9; j++) {
-      const w = 1 + Math.floor(j / 3);
-      q.rect(bx + 5, bt - 1 - j, w, 1, STONE[4]);
-      if (j % 2 === 0) q.set(bx + 5 + w, bt - 1 - j, STONE[3]);
-    }
-    q.rect(bx + 4, bt - 14, 6, 4, BONE[0]);
-    q.rect(bx + 6, bt - 13, 2, 2, HOLLOW[1]);
+    q.rect(bx + 3, bt - 12, 12, 2, VIO[2]);
+    q.rect(bx + 3, bt - 12, 12, 1, VIO[3]);
+    q.rect(bx + 3, bt - 10, 2, 7, VIO[2]);
+    q.rect(bx + 13, bt - 10, 2, 5, VIO[1]);
+    q.rect(bx + 1, bt - 13, 3, 3, BONE[1]);
+    q.rect(bx + 14, bt - 13, 3, 3, BONE[0]);
   });
-  // cut blocks stacked like a woodpile, and a sheaf of finished shard-arrows bound at the waist
-  for (const [x, y] of [
-    [1, base],
-    [8, base],
-    [4, base - 5],
-  ] as const)
-    layer(p, (q) => {
-      q.rect(x, y - 4, 6, 4, ICE[2]);
-      q.rect(x, y - 5, 6, 1, ICE[3]);
-      q.rect(x + 5, y - 4, 1, 4, ICE[1]);
-    });
+  for (let y = bt - 10; y < bt + 2; y++) p.set(bx + 7 + Math.round((bt - y) * 0.15), y, y & 1 ? STONE[4] : STONE[3]);
+  // a sheaf of finished shard-arrows bound at the waist
   layer(p, (q) => {
     for (let i = -2; i <= 2; i++) {
-      q.line(18 + i, base, 18 + Math.round(i * 0.4), base - 6, ICE[i < 0 ? 3 : 2]);
-      q.line(18 + Math.round(i * 0.4), base - 6, 18 + i * 2, base - 14, ICE[i < 0 ? 3 : 2]);
+      q.line(17 + i, base, 17 + Math.round(i * 0.4), base - 6, ICE[i < 0 ? 3 : 2]);
+      q.line(17 + Math.round(i * 0.4), base - 6, 17 + i * 2, base - 14, ICE[i < 0 ? 3 : 2]);
     }
-    q.rect(16, base - 7, 5, 2, VIO[2]);
+    q.rect(15, base - 7, 5, 2, VIO[2]);
   });
   pennant(p, 4, hb - 36, 14, 5);
 }
@@ -541,27 +534,90 @@ function coldForge(p: Pix, F: number, S: number) {
   pennant(p, 41, base - 22, 18, 4);
 }
 
-/** Hound Barrow (stables): a low mound riddled with dark burrows, a fence of rib bones. */
+/**
+ * A frost steed standing in profile facing left, hooves on `gy`, its muzzle at `x`: a hide of
+ * pale frost worn through to the ribs, a bare bone skull with the Mouth's light in its socket, a
+ * mane and tail of cold violet fire.
+ */
+function steed(p: Pix, x: number, gy: number) {
+  // the far legs, a step darker
+  layer(p, (q) => {
+    for (const lx of [x + 9, x + 20]) {
+      q.rect(lx, gy - 8, 2, 7, BONE[0]);
+      q.rect(lx, gy - 1, 3, 1, ICE[1]);
+    }
+  });
+  // the tail: strands of frost falling off the rump
+  layer(p, (q) => {
+    q.line(x + 24, gy - 13, x + 27, gy - 6, GLOW[1]);
+    q.line(x + 25, gy - 13, x + 28, gy - 7, GLOW[0]);
+    q.line(x + 24, gy - 12, x + 26, gy - 4, GLOW[0]);
+  });
+  layer(p, (q) => {
+    // the barrel of the body, lit along the back
+    q.ellipse(x + 16, gy - 12, 9, 4.5, (_x, _y, nx, ny) => ICE[ny < -0.45 && nx < 0.5 ? 4 : nx > 0.6 || ny > 0.55 ? 2 : 3]);
+    // the neck rising forward to the head
+    q.poly([[x + 6, gy - 14], [x + 11, gy - 13], [x + 7, gy - 22], [x + 3, gy - 21]], (xx) => (xx < x + 5 ? ICE[3] : VIO[2]));
+    // the skull: a long bone head, the muzzle dropping forward
+    q.rect(x + 2, gy - 24, 6, 4, BONE[2]);
+    q.rect(x - 1, gy - 22, 4, 3, BONE[1]);
+    q.rect(x + 2, gy - 24, 6, 1, BONE[2]);
+    q.rect(x + 6, gy - 22, 2, 2, BONE[1]);
+    q.set(x + 6, gy - 25, BONE[1]);
+    q.set(x + 7, gy - 26, BONE[1]);
+    // the near legs: bare bone, a hoof of ice
+    for (const lx of [x + 7, x + 18]) {
+      q.rect(lx, gy - 9, 2, 8, BONE[1]);
+      q.set(lx, gy - 5, BONE[2]);
+      q.rect(lx, gy - 1, 3, 1, ICE[2]);
+    }
+  });
+  // the flank worn through to the ribs, the socket's light, the jaw line, the mane of icicles
+  for (let i = 0; i < 4; i++) p.rect(x + 13 + i * 2, gy - 14, 1, 4, HOLLOW[2]);
+  p.rect(x + 13, gy - 15, 7, 1, ICE[1]);
+  p.rect(x + 4, gy - 23, 2, 2, HOLLOW[0]);
+  p.set(x + 4, gy - 23, GLOW[3]);
+  p.set(x + 5, gy - 23, GLOW[2]);
+  p.set(x, gy - 21, HOLLOW[1]);
+  p.rect(x - 1, gy - 20, 5, 1, BONE[0]);
+  for (let i = 0; i < 4; i++) {
+    const mx = x + 8 + Math.round(i * 0.8),
+      my = gy - 23 + i * 2;
+    p.set(mx, my, GLOW[1]);
+    p.set(mx + 1, my - 1, GLOW[2]);
+    p.set(mx + 1, my, INK);
+  }
+}
+
+/** Hound Barrow (stables): a low mound riddled with dark burrows, a frost steed tethered before it. */
 function houndBarrow(p: Pix, F: number, S: number) {
+  // (with nothing standing before it the barrow read as a dome behind a fence: no mount at all)
   const base = F + S - 5;
   rimeMat(p, S / 2, base - 4, S / 2 - 2, S / 4, 91);
-  mound(p, S / 2, base - 2, S / 2 - 4, 22, 92);
+  // (low, so the steed's head stands clear of its pale crest)
+  mound(p, S / 2 + 3, base - 7, S / 2 - 6, 14, 92);
   // burrow mouths, each with a violet pinprick deep inside
   for (const [x, y] of [
-    [13, base - 5],
-    [25, base - 7],
-    [36, base - 4],
+    [11, base - 7],
+    [36, base - 6],
   ] as const) {
     p.ellipse(x, y, 3, 2.5, HOLLOW[0]);
     p.set(x, y + 1, GLOW[1]);
   }
-  // rib-bone fence along the front
-  for (let x = 3; x < S - 2; x += 4) {
-    p.line(x, base + 3, x + 1, base - 4, BONE[2]);
-    p.set(x + 2, base - 5, BONE[1]);
+  // a tethering post of bone and the steed tied to it
+  layer(p, (q) => {
+    q.rect(5, base - 14, 2, 15, BONE[1]);
+    q.rect(5, base - 14, 1, 15, BONE[2]);
+    q.rect(4, base - 15, 4, 2, BONE[2]);
+  });
+  steed(p, 12, base + 2);
+  p.line(7, base - 12, 12, base - 20, VIO[3]);
+  // rib-bone fence along the right of the front
+  for (let x = 42; x < S - 1; x += 3) {
+    p.line(x, base + 2, x, base - 5, BONE[2]);
+    p.set(x + 1, base - 5, BONE[1]);
   }
-  p.line(2, base - 1, S - 3, base - 1, BONE[0]);
-  pennant(p, S / 2, base - 34, 12, 5);
+  pennant(p, S / 2 + 8, base - 30, 12, 5);
 }
 
 /** Choir Stair (arcane): a stepped stone stair rising to a platform ringed with tall ice spikes, light at the top. */
@@ -601,46 +657,73 @@ function choirStair(p: Pix, F: number, S: number) {
   hanging(p, S - 8, base - 12, 3, 7);
 }
 
-/** Wraith Roost (aviary): a tall cage of bone and ice, perches jutting out, frost-dark wings folded on it. */
+/** Wraith Roost (aviary): a tall cage of bone and ice, a bone-winged wraith-crow inside, wisps caged on hooks at its perches. */
 function wraithRoost(p: Pix, F: number, S: number) {
+  // (wisps floating free beside the cage read as purple orbs, and the cage stood empty)
   const base = F + S - 4;
-  rimeMat(p, S / 2, base - 5, S / 2 - 2, S / 4, 111);
-  // the cage: ribs of bone curving in to a point
+  const cx = S / 2;
+  rimeMat(p, cx, base - 5, S / 2 - 2, S / 4, 111);
+  const rib = (dx: number, j: number) => Math.round(cx + dx * (1 - (j / 44) ** 2));
+  // the back ribs of the cage
   layer(p, (q) => {
-    for (const dx of [-12, -6, 0, 6, 12]) {
+    for (const dx of [-12, 12])
       for (let j = 0; j < 44; j++) {
-        const t = j / 44;
-        const x = S / 2 + dx * (1 - t * t);
-        q.set(Math.round(x), base - j, BONE[dx === 0 ? 2 : 1]);
-        if (Math.abs(dx) === 12) q.set(Math.round(x) + (dx > 0 ? -1 : 1), base - j, BONE[0]);
+        q.set(rib(dx, j), base - j, BONE[1]);
+        q.set(rib(dx, j) + (dx > 0 ? -1 : 1), base - j, BONE[0]);
       }
-    }
-    // rungs
-    for (const y of [base - 10, base - 22, base - 32]) {
+    // the floor of the cage, a slab of stone
+    q.rect(cx - 13, base - 2, 27, 3, STONE[2]);
+    shade(q, STONE, 112, 0.2);
+  });
+  // the wraith-crow on its perch bar low in the cage, where it is widest: a bone body, ragged dark
+  // wings half spread, a hooked beak
+  const by = base - 12;
+  layer(p, (q) => {
+    q.rect(cx - 11, by, 23, 1, BONE[0]);
+    q.poly([[cx - 1, by - 13], [cx - 10, by - 17], [cx - 11, by - 9], [cx - 8, by - 4], [cx - 2, by - 5]], VIO[2]);
+    q.poly([[cx + 2, by - 13], [cx + 11, by - 17], [cx + 12, by - 9], [cx + 9, by - 4], [cx + 3, by - 5]], VIO[1]);
+    q.ellipse(cx + 0.5, by - 7, 3.5, 6, (_x, _y, nx) => BONE[nx < -0.3 ? 2 : nx > 0.5 ? 0 : 1]);
+    q.rect(cx - 2, by - 17, 5, 4, BONE[2]);
+    q.rect(cx - 5, by - 16, 3, 2, BONE[1]);
+    q.set(cx - 5, by - 14, BONE[1]);
+    q.set(cx - 2, by - 1, BONE[1]);
+    q.set(cx + 2, by - 1, BONE[1]);
+  });
+  for (const [a, b] of [[-10, -16], [-11, -12], [-10, -8]] as const) p.set(cx + a, by + b, VIO[3]);
+  for (let j = 0; j < 3; j++) p.set(cx - 1 + j, by - 9 + j * 2, BONE[0]);
+  p.set(cx, by - 16, HOLLOW[0]);
+  p.set(cx + 1, by - 16, GLOW[3]);
+  // the owner's cloth hung from the perch under it
+  hanging(p, cx - 2, by + 1, 4, 6);
+  // the front ribs, over the bird
+  layer(p, (q) => {
+    for (const dx of [-6, 0, 6]) for (let j = 0; j < 44; j++) if (dx !== 0 || j > 30) q.set(rib(dx, j), base - j, BONE[dx === 0 ? 2 : 1]);
+    for (const y of [base - 22, base - 36]) {
       const t = (base - y) / 44;
-      q.rect(Math.round(S / 2 - 12 * (1 - t * t)), y, Math.round(24 * (1 - t * t)) + 1, 1, BONE[0]);
+      q.rect(Math.round(cx - 12 * (1 - t * t)), y, Math.round(24 * (1 - t * t)) + 1, 1, BONE[0]);
     }
   });
-  // perches and the frost-dark things folded on them
+  // perches jutting from the cage, a wisp caged in a little lantern on a hook from each
   for (const [x, y, d] of [
-    [S / 2 - 14, base - 22, -1],
-    [S / 2 + 13, base - 32, 1],
+    [cx - 12, base - 22, -1],
+    [cx + 11, base - 30, 1],
   ] as const) {
-    p.line(x, y, x + d * 6, y, BONE[2]);
     layer(p, (q) => {
-      q.ellipse(x + d * 4, y - 3, 3, 3, VIO[2]);
-      q.set(x + d * 5, y - 4, GLOW[2]);
-      shade(q, VIO, 113, 0.1);
-      q.set(x + d * 5, y - 4, GLOW[2]);
+      q.rect(Math.min(x, x + d * 7), y, 8, 1, BONE[2]);
+      q.set(x + d * 6, y + 1, BONE[1]);
+      q.rect(x + d * 6 - 1, y + 2, 3, 5, BONE[0]);
+      q.rect(x + d * 6 - 1, y + 2, 3, 1, BONE[1]);
     });
+    p.set(x + d * 6, y + 3, GLOW[3]);
+    p.set(x + d * 6, y + 4, GLOW[2]);
+    p.set(x + d * 6, y + 5, GLOW[1]);
   }
-  spike(p, S / 2, base - 42, 10, 3);
-  hanging(p, S / 2 - 2, base - 18, 4, 8);
+  spike(p, cx, base - 42, 10, 3);
 }
 
 /**
  * Maw Pit (workshop): a stone-collared pit with a ramp cut down its side, a timber-and-bone gantry
- * over it, and a great bone construct (a horned skull the size of a hut) being hauled up on chains
+ * over it, and a great bone construct (a horned beast's skull the size of a hut) being hauled up on chains
  * out of the violet light below.
  */
 function mawPit(p: Pix, F: number, S: number) {
@@ -685,32 +768,45 @@ function mawPit(p: Pix, F: number, S: number) {
       q.rect(x, y, 4, 1, i < 2 ? STONE[4] : i < 4 ? STONE[3] : STONE[2]);
     }
   });
-  // the construct: a horned skull of bone, coming up out of the light
+  // the construct: a great beast's skull in profile, facing left, coming up out of the light: a long
+  // toothed snout, the jaw hanging open, a ridged horn sweeping back off the crown
+  // (a skull face-on over two crossed horns read as a cartoon Jolly Roger)
   const sy = cy - 14;
   layer(p, (q) => {
-    q.ellipse(cx + 2, sy, 8, 7, BONE[1]);
-    q.rect(cx - 4, sy + 2, 12, 8, BONE[1]);
-    q.rect(cx - 3, sy + 10, 10, 3, BONE[0]);
-    // horns sweeping out and up
-    for (const d of [-1, 1]) {
-      const hx = cx + 2 + d * 7;
-      q.line(hx, sy - 2, hx + d * 4, sy - 5, BONE[1]);
-      q.line(hx, sy - 1, hx + d * 4, sy - 4, BONE[1]);
-      q.line(hx + d * 4, sy - 5, hx + d * 5, sy - 10, BONE[1]);
-      q.line(hx + d * 5, sy - 5, hx + d * 6, sy - 9, BONE[1]);
+    // the far horn, behind
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      q.rect(Math.round(cx + 6 + t * 9), Math.round(sy - 3 - t * 6 + t * t * 4), 2, 2, BONE[0]);
     }
-    shade(q, BONE, 125, 0.15);
-    darkRight(q, cx + 6, BONE);
-    // underlit by the Mouth
-    q.rect(cx - 3, sy + 12, 10, 1, GLOW[0]);
-    // sockets with the light in them, a nose, a row of teeth
-    for (const ex of [cx - 1, cx + 4]) {
-      q.rect(ex - 1, sy, 3, 3, HOLLOW[0]);
-      q.set(ex, sy + 1, GLOW[2]);
+  });
+  layer(p, (q) => {
+    // the cranium and the long snout
+    q.ellipse(cx + 5, sy + 1, 7, 5.5, BONE[1]);
+    q.poly([[cx + 1, sy - 3], [cx - 13, sy + 1], [cx - 13, sy + 5], [cx + 4, sy + 5]], BONE[1]);
+    // the lower jaw, dropped open
+    q.poly([[cx + 9, sy + 5], [cx + 7, sy + 9], [cx - 11, sy + 10], [cx - 12, sy + 8], [cx + 1, sy + 6]], BONE[0]);
+    shade(q, BONE, 125, 0.12);
+    // the mouth's dark, its teeth, underlit by the Mouth
+    q.poly([[cx + 4, sy + 6], [cx - 11, sy + 6], [cx - 11, sy + 8], [cx + 4, sy + 7]], HOLLOW[0]);
+    for (let x = cx - 11; x <= cx + 2; x += 2) {
+      q.set(x, sy + 6, BONE[2]);
+      q.set(x + 1, sy + 8, BONE[1]);
     }
-    q.rect(cx + 1, sy + 4, 2, 2, HOLLOW[0]);
-    for (let x = cx - 3; x <= cx + 6; x++) q.set(x, sy + 8, x % 2 ? HOLLOW[1] : BONE[2]);
-    q.rect(cx - 3, sy + 9, 10, 1, HOLLOW[1]);
+    q.rect(cx - 10, sy + 10, 18, 1, GLOW[0]);
+    // the socket with the light in it, the nasal pit near the tip, a brow ridge
+    q.rect(cx + 2, sy - 1, 4, 3, HOLLOW[0]);
+    q.set(cx + 3, sy, GLOW[3]);
+    q.set(cx + 4, sy, GLOW[2]);
+    q.rect(cx - 11, sy + 2, 2, 1, HOLLOW[0]);
+    q.rect(cx + 1, sy - 3, 6, 1, BONE[2]);
+    // the near horn: thick at the root, ridged, sweeping back and curling down
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const x = Math.round(cx + 8 + t * 11),
+        y = Math.round(sy - 4 - t * 7 + t * t * 9);
+      const w = t < 0.5 ? 3 : 2;
+      q.rect(x, y, 2, w, i % 3 === 0 ? BONE[0] : BONE[2]);
+    }
   });
   // the gantry: beam, chains down to the skull, a winch wheel on the left leg, bone braces
   layer(p, (q) => {
@@ -718,7 +814,7 @@ function mawPit(p: Pix, F: number, S: number) {
     q.rect(cx - 20, cy - 41, 40, 1, RIME[2]);
     q.line(cx - 16, cy - 30, cx - 8, cy - 38, BONE[1]);
     q.line(cx + 16, cy - 30, cx + 8, cy - 38, BONE[1]);
-    for (const x of [cx - 3, cx + 7]) for (let y = cy - 38; y < sy - 5; y++) q.set(x, y, y % 2 ? STONE[3] : STONE[1]);
+    for (const x of [cx - 4, cx + 6]) for (let y = cy - 38; y < sy - 3; y++) q.set(x, y, y % 2 ? STONE[3] : STONE[1]);
   });
   layer(p, (q) => {
     q.ellipse(cx - 17, cy - 20, 4, 4, VIO[2]);
