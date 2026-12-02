@@ -97,8 +97,9 @@ export const PIER_GUARD: FigureSpec = {
     // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
     // the thing a blind test saw, a mace, and the slab was lost)
     // (full height, shoulder to shin: shorter, beside the arm it read as a hammer head)
-    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
-    side: P(2, 2, 'vvvv', 'pppv', 'pppv', 'pppv', 'ptpv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', 'pppv', '.vv.'),
+    front: P(4, 2, 'DDDDDDDDD', 'DpppppppD', 'DppptpppD', 'DpptttppD', 'DppptpppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', '.DDDDDDD.'),
+    // (rimmed in dark bronze, so the pale slab parts from his pale stone body)
+    side: P(2, 2, 'DDDD', 'pppD', 'pppD', 'pppD', 'ptpD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', '.DD.'),
   },
 };
 

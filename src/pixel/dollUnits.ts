@@ -548,9 +548,10 @@ export const SAPPER: FigureSpec = {
   weapon: [
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
     // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'ttttttt', 'vvvvvvv', 'ttttttt', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'tvtvtvt..', 'vvvvvvvff', 'tvtvtvt..', '.vvvvv...'),
+    // (bright steel hoops on the black keg, not team paint: in team colour on the dark wood it read as a rock)
+    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
+    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvv...', 'uvuvuvu..', 'vvvvvvvff', 'uvuvuvu..', '.vvvvv...'),
   ],
   // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
   // (the keg at his hip hid his chest and read as a beard)
@@ -907,8 +908,9 @@ const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
 const handbell: [Part, Part, Part] = [
   // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
   // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
-  P(2, 6, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..'),
-  P(2, 9, '..d..', '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..'),
+  // (rung up clear of him on a short handle, the hand below: held at his shoulder it read as a sack)
+  P(2, 10, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(2, 12, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
   P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
 ];
 
