@@ -49,6 +49,7 @@ export function groveSite(g: Game, tx: number, tz: number, size = 2): Building |
   for (const e of g.spatial.query(tc(tx) + size, tc(tz) + size, (GROVE.reach + 4) * TILE)) {
     if (!(e instanceof Building) || e.dead) continue;
     if (e.key !== 'goldmine' && e.key !== 'mineworks' && e.key !== 'leystone' && e.key !== 'leywell') continue;
+    if (e.key === 'goldmine' && e.gold <= 0) continue; // a spent vein feeds nothing
     // footprint-to-footprint gap in tiles
     const gx = Math.max(e.tx - (tx + size), tx - (e.tx + e.size), 0),
       gz = Math.max(e.tz - (tz + size), tz - (e.tz + e.size), 0);

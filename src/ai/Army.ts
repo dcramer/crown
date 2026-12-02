@@ -568,7 +568,7 @@ export class Army {
       } else if (e.def.capturable && e.key !== 'village' && !g.allied(e.team, p.team)) {
         kind = 'ruin';
         need = 3 + foeNear(e);
-      } else if ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL) {
+      } else if (((e.key === 'goldmine' && e.gold > 0) || e.key === 'leystone') && e.team === NEUTRAL) {
         const m = monstersNear(g, e.cx, e.cz, 18);
         if (!m) continue;
         kind = 'guarded';

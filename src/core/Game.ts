@@ -30,6 +30,7 @@ import { makeBot, type Bot, type BotKind } from './StyleBot';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
+import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
@@ -293,10 +294,8 @@ export class Game {
 
   private setup() {
     const m = this.map;
-    for (const mine of m.mines) {
-      const b = this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true);
-      b.gold = mine.gold;
-    }
+    const golds = veinGolds(m);
+    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true).gold = golds[i]));
     for (const o of m.oil) this.spawnBuilding('oilpatch', NEUTRAL, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
     for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
@@ -413,29 +412,35 @@ export class Game {
     this.econT = 0;
     for (const p of this.players) {
       let g = 0,
-        a = 0;
+        a = 0,
+        tax = 0;
       // a raging ley storm floods the wells (and the Wellwrought draw more from them)
       const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // a ley well under the Rimebound's rime is iced
         if (b.key === 'leywell' && this.rime.iced(b)) continue;
-        // every seat of power levies a small tax
-        g += b.def.tax ?? 0;
+        // the side's seat of power levies a small tax: once, from its best seat (with veins running dry, a tax per
+        // seat made halls a gold farm for a people whose supply comes from halls)
+        tax = Math.max(tax, b.def.tax ?? 0);
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
+        let bg = 0;
         if (y) {
-          g += y.gold ?? 0;
+          bg += y.gold ?? 0;
           a += (y.oil ?? 0) * ley;
         }
         // each worker staffing a works (or well) adds to its yield
         const cy = b.def.crewYield;
         if (cy && b.inside) {
           const n = Math.min(b.inside, b.def.crew ?? 0);
-          g += (cy.gold ?? 0) * n;
+          bg += (cy.gold ?? 0) * n;
           a += (cy.oil ?? 0) * n * ley;
         }
+        // what a works or grove pays comes out of its vein, until the vein is spent
+        g += drawGold(this, b, bg, step);
       }
+      g += tax;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
@@ -459,14 +464,17 @@ export class Game {
   siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
     const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;
     if (!want) return null;
-    return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz) ?? null;
+    // a spent vein takes no works
+    return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz && (want !== 'goldmine' || e.gold > 0)) ?? null;
   }
 
   startConstruction(key: BuildingKey, team: Team, tx: number, tz: number): Building {
+    let gold = 0;
     if (key === 'mineworks' || key === 'leywell') {
       // the works stands on the vein (or the well on its stones); they come back if it is razed
       const site = this.siteFor(key, tx, tz);
       if (site) {
+        gold = site.gold;
         site.setOccupancy(-1);
         site.dead = true;
         site.dispose();
@@ -482,6 +490,7 @@ export class Game {
     }
     const b = this.spawnBuilding(key, team, this.players[team].faction, tx, tz, false);
     if (key === 'oilrig') b.gold = 25000; // oil held by the seep
+    if (key === 'mineworks') b.gold = gold; // the vein's gold now sits on its works
     this.players[team].stats.buildingsBuilt++;
     if (team === this.localTeam) this.sound.play('place', b.pos);
     return b;
@@ -793,7 +802,7 @@ export class Game {
     }
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
-      this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6 });
+      this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6, gold: b.gold });
     }
     // summoned things (woken trees) and thickets come and go: they are no one's losses or kills
     const fleeting = (e instanceof Unit && !!e.def.lifetime) || (e instanceof Building && e.key === 'thicket');
@@ -1088,6 +1097,7 @@ export class Game {
       } else if (e instanceof Building) {
         int(e.queue.length);
         num(e.queue[0]?.progress ?? 0);
+        num(e.gold); // what a vein (or its works) holds
       }
     }
     return h >>> 0;

@@ -4122,3 +4122,8 @@ html.touch .fe.room .fe-seat .state {
     display: none;
   }
 }
+
+/* ==== veins run dry: a works close to worked out ==== */
+.carry.thin b {
+  color: #e0a050;
+}
