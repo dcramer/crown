@@ -5,6 +5,9 @@ the lobbies players already know, what we left, and why. Code: `src/world/modes.
 `src/ui/council.ts` (the shared board), `src/ui/title.ts` (local), `src/ui/Lobby.ts` and `src/net/session.ts`
 (online). Netcode is in `MULTIPLAYER.md`.
 
+The room in [1 v 1](lobby/room-1v1.png), [4 v 4](lobby/room-4v4.png) (a guest ready, a one-minute watch delay,
+two watching) and [free for all](lobby/room-ffa.png); the home screen's council in [4 v 4](lobby/title-4v4.png).
+
 ## What the others do
 
 **StarCraft II** (custom and versus lobbies). A *Mode* list leads (1v1, 2v2, 3v3, 4v4, FFA, Custom), and the
