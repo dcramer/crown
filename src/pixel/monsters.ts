@@ -376,8 +376,9 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   // the crown of thin branches first (behind the head), berries and ribbons at their ends
   // (clear of the cell's top row by two: the berries and the overhead slam were cut flat)
-  // (low and spread, not a tall crown: a ring of berries over the trunk read as a gold crown on a pillar)
-  const tips: [number, number][] = side ? [[cx - 8, 9], [cx - 3, 7], [cx + 3, 8], [cx + 8, 10]] : [[cx - 12, 10], [cx - 6, 7], [cx, 7], [cx + 6, 7], [cx + 12, 10]];
+  // (spread wide and half as tall as it was: a tall ring of berries read as a gold crown on a pillar, and
+  // flattened onto the trunk he was a boulder)
+  const tips: [number, number][] = side ? [[cx - 10, 7], [cx - 4, 4], [cx + 3, 5], [cx + 9, 8]] : [[cx - 13, 8], [cx - 7, 4], [cx, 3], [cx + 7, 4], [cx + 13, 8]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
     g.rect(x - 2, y + bob - 1, 4, 4, 'b');
@@ -417,8 +418,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   // berry clusters heavy on both shoulders (at the crown's tips alone they were a gold rim on a stump)
   for (const sd of side ? [-1] : [-1, 1]) {
     const bx = cx + sd * (hw - 1);
-    g.rect(bx - 2, 11 + bob, 4, 3, 'b');
-    g.rect(bx - 1 + sd, 14 + bob, 3, 2, 'b');
+    g.rect(bx - 2, 11 + bob, 5, 4, 'b');
+    g.rect(bx - 1 + sd, 15 + bob, 3, 2, 'b');
   }
   // team ribbons tied round the trunk
   g.rect(cx - hw, 26 + bob, hw * 2, 1, 't');
