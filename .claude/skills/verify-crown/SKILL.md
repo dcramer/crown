@@ -66,6 +66,10 @@ Journeys walk real player paths by clicking real controls:
 | `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
+| `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons, one notice counting ×2) → Ctrl+1 and the tray's group tab |
+| `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
+| `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
+| `end-screen` | Battle (a minute) → surrender → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |
 | `mobile-watch` | Phone: Watch a Battle → touch pan, pinch, minimap tap and drag, tap a unit, double-tap to follow, next side, fold the board |
@@ -81,7 +85,8 @@ Stable handles they use:
 - `.modal.confirm .yes` (confirm buttons);
 - `.modal.codex`;
 - `.ar-row [data-a=watch]` (a replay's Watch button);
-- `.build-tag`.
+- `.build-tag`;
+- `.card .cmd[data-cmd="Train Serf"]` (a command button by its title), `.status` (the tooltip), `.res-<id>` (a top-bar cell: `res-gold`, `res-oil`, `res-food`), `.tray .tray-idle`, `.tray .tray-group[data-g=N]`, `.messages .msg[data-n]` (a notice said N times).
 
 Game state is read from `window.game` while a battle runs (`game.time`, `game.players[i].units/buildings`). Read it only; never drive the game through it. Battles are driven with clicks and keys. To add a journey, add a function to `JOURNEYS` in the helper and a recipe in `features/`.
 

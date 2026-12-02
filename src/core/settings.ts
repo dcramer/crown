@@ -9,7 +9,7 @@ export interface Settings {
   edgeScroll: boolean;
   /** Camera scroll speed multiplier (keys and edge). */
   scrollSpeed: number;
-  /** The in-game chrome's size (console, top bar, tooltips, tips, the HUD's dialogs): 0.85, 1, 1.25 or 1.5. */
+  /** The in-game chrome's size (console, top bar, tooltips, tips, the HUD's dialogs): 0.85, 1, 1.25 or 1.5, or 0 for Auto (grows with the screen). */
   uiScale: number;
   /** Which health bars the field shows: the selection's, also every wounded one, or all. */
   healthBars: 'selected' | 'damaged' | 'always';
@@ -18,7 +18,7 @@ export interface Settings {
 }
 
 const KEY = 'crown.settings.v1';
-const DEFAULTS: Settings = { master: 0.8, music: 0.6, sfx: 0.8, voices: 0.8, edgeScroll: true, scrollSpeed: 1, uiScale: 1, healthBars: 'selected', colourBlind: false };
+const DEFAULTS: Settings = { master: 0.8, music: 0.6, sfx: 0.8, voices: 0.8, edgeScroll: true, scrollSpeed: 1, uiScale: 0, healthBars: 'selected', colourBlind: false };
 
 function load(): Settings {
   try {

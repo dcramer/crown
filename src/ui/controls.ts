@@ -4,8 +4,13 @@ import { bound, keyLabel, type Action } from './keybinds';
 
 const AUTO = (Object.keys(SPELLS) as SpellKey[]).filter((s) => SPELLS[s].auto).map((s) => SPELL_NAMES[s]);
 
+/** A lone stop or comma vanishes on the page: give it its name. */
+const PUNCT: Record<string, string> = { '.': '. (full stop)', ',': ', (comma)', ';': '; (semicolon)', "'": "' (quote)", '/': '/ (slash)' };
 /** An action's key as the player has it bound (./keybinds.ts). */
-const k = (a: Action) => keyLabel(bound(a));
+const k = (a: Action) => {
+  const l = keyLabel(bound(a));
+  return PUNCT[l] ?? l;
+};
 
 /** Built on each call, so a rebound key shows as bound. */
 export const controls = (): { title: string; keys: [string, string][] }[] => [
