@@ -102,8 +102,8 @@ reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the b
 | Item | Status |
 |---|---|
 | Gold mine and mine works, with thin and spent veins | Fixed (§1, §8, §18) |
-| Ley stones, ley well | Fixed (§14, §18, closing pass) |
-| Village | Fixed (§13, closing pass) |
+| Ley stones, ley well | Fixed (§14, §18, closing pass). Last scores: stones 4, well 4 |
+| Village | Fixed (§13, closing pass). Last score: 4 |
 | Lair, chest | Fixed (§21) |
 | Relic | Accepted: it reads (§21) |
 | Bridge posts | Accepted: small posts beside a painted deck that read as a bridge; not raised in review |
@@ -114,7 +114,7 @@ reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the b
 
 | Item | Status |
 |---|---|
-| Trees, every theme | Fixed (§3, §6, §17, §24). No chunk seams; plateau trees not too dark (closing review) |
+| Trees, every theme | Fixed (§3, §6, §17, §24). Last score: 4. No chunk seams and no over-dark plateau trees after the 4×4 chunk change (measured in the closing review) |
 | Wood floor | Fixed (§11, §17) |
 | Rocks, scrub | Fixed (§4) |
 | Grass detail, yards | Fixed (§15) |
@@ -128,8 +128,8 @@ reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the b
 |---|---|
 | Hearthmouth pit | Fixed: lava (§23) |
 | Winterfold mere, the Long Ice | Fixed: slate water (closing pass). The ice sheet is the frost painter's |
-| Wheelfen island | Fixed: the Wellwrights' Wheel on its pier (closing pass) |
-| Cinderwaste vents | Fixed: a cinder cone with a fire in its throat (closing pass) |
+| Wheelfen island | Fixed: the Wellwrights' Wheel on its pier (closing pass). **Last score 3, accepted:** see CRITIQUE §26 |
+| Cinderwaste vents | Fixed: a cinder cone with a lit throat; erupts in a ring of fire (closing pass). **Last score 3, accepted:** see CRITIQUE §26 |
 | Mirefields bog lights | Fixed: brighter motes (closing pass). Still an effect, not an object, by design: they drift |
 | Drowned March fords | Accepted: stepping stones in pale shallows at low water. High water repaints them as river, which is the rule |
 | Sherds' sliding canyons | Accepted: the canyon is cliff and ground painted by the cliff painter (§20). A slide repaints it |
@@ -141,4 +141,4 @@ reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the b
 | Item | Status |
 |---|---|
 | Shadows | Fixed: two hard steps (§16) |
-| Projectiles, impacts, fire, smoke, blood | See the closing review below |
+| Projectiles, impacts, fire, smoke, blood | Fixed: shots and motes cast a ground shadow, blood spray darker (closing pass). Last score: 4. Arrows are a fifth of a second in the air and show as a streak; accepted |
