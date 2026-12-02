@@ -40,6 +40,8 @@ export class UnitSprite {
   row = 0;
   /** A lift above the body's rest (a selected soldier standing a pixel straighter). */
   dy = 0;
+  /** A sideways nudge, view only: flyers overlapping on screen ease apart (see UnitBatch.spread). */
+  dx = 0;
   opacity = 1;
   /** Hit flash 0..1 and the fallen's settle 0 (alive) .. 1. */
   flash = 0;
@@ -237,7 +239,10 @@ void main() {
       for (int j = -2; j <= 2; j++)
         if (abs(i) + abs(j) <= 2) a = max(a, texture2D(map, vMapUv + vec2(float(i), float(j)) * t).a);
     if (a < 0.5) discard;
-    gl_FragColor = vec4(0.03, 0.035, 0.05, 0.22 + 0.4 * uNightW);
+    // (in its side's colour, dark: two flyers of opposite sides over one fight, ringed alike in black, were one
+    // winged blob with two heads)
+    vec3 hc = uTeamOn > 0.5 ? mix(vec3(0.03, 0.035, 0.05), uTeam * 0.55, 0.7) : vec3(0.03, 0.035, 0.05);
+    gl_FragColor = vec4(hc, 0.3 + 0.4 * uNightW);
     return;
   }
   if (uMode > 0.5) {
@@ -273,15 +278,22 @@ void main() {
     float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
     // (half again, not a third: at a third the Thornwild's browns and the Rimebound's greys sank into the dark
     // forest edge, a battle review's night contrast at 3 of 5)
-    // flyers moonlit a step more, saturated hide too: lifted like the ground, a drake over a siege engine at
-    // night merged with it into one tan post-and-disc, and the Ember Drake lost its orange
-    float lift = 0.5 + 0.35 * uAir;
-    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.3);
+    // flyers moonlit a step more: lifted like the ground, a drake over a siege engine at night merged with it into
+    // one tan post-and-disc
+    // (a step more for the ground: at 0.5 the dark palettes, Tuskborn, briarkin, striders, melted into a black core
+    // where the lines met at night)
+    float lift = 0.65 + 0.2 * uAir;
+    float keep = 1.0 - smoothstep(0.12, 0.24, sat0);
     diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
     // each people's own hue pushed against the grade's drain (orc green, Thornwild tan and Lionguard blue went to
     // one grey at night, and a battle review told the sides apart only by their rings)
     float yn = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, 1.0 + 0.45 * uNightW), 0.0, 1.0);
+    // (not for flyers: the Ember Drake's amber, boosted, outshone the fires)
+    diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, 1.0 + 0.45 * uNightW * (1.0 - uAir)), 0.0, 1.0);
+    // a floor under the darkest painted values at night (ink stays ink): the Rimebound's hood, a strider's underbody
+    // and the orcs' olive went to black and their silhouettes leaned on the team rings alone
+    float yf = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    if (yf > 0.075 && yf < 0.15) diffuseColor.rgb *= mix(1.0, 0.15 / yf, uNightW);
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -387,8 +399,8 @@ export class UnitSprites {
     if (!b) {
       const tc = teamNight(s.team);
       const living = mode === Mode.Living || mode === Mode.Air;
-      const air = mode === Mode.Air || mode === Mode.AirDead;
       const extra = mode === Mode.Wet || mode === Mode.Foam;
+      const fallen = mode === Mode.Dead || mode === Mode.AirDead;
       const sh = s.sheet;
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -408,8 +420,10 @@ export class UnitSprites {
           uLarge: { value: sh.fw >= 34 ? 1 : 0 },
         },
         transparent: true,
-        depthTest: !air && !extra,
-        depthWrite: !extra,
+        // the fallen lie under every living unit, a flyer's too (a downed flyer drawn in the air pass lay over the
+        // melee as a dark smear; a body behind a soldier stood up over his head as a grey slab)
+        depthTest: mode !== Mode.Air && !extra,
+        depthWrite: !extra && !fallen,
       });
       if (living) {
         mat.blending = THREE.CustomBlending;
@@ -421,7 +435,7 @@ export class UnitSprites {
         ['aCell', 4],
         ['aDead', 1],
       ]);
-      b.mesh.renderOrder = air ? 30 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
+      b.mesh.renderOrder = mode === Mode.Air ? 30 : fallen ? 0.5 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
       modes[mode] = b;
       this.used.push(b);
     }
@@ -462,6 +476,38 @@ export class UnitSprites {
     d[o + 8] = s.dead;
   }
 
+  private airs: UnitSprite[] = [];
+  /**
+   * Living flyers that overlap on screen ease apart sideways, half the overlap each (view only: the sim, the
+   * ring and the shadow stay put; the hit box reads `dx`). Two flyers of opposite sides fighting over one spot
+   * were drawn on top of each other, one winged blob with two heads, in every night battle review.
+   */
+  private spread(list: UnitSprite[]) {
+    const a = this.airs;
+    a.length = 0;
+    for (const s of list) {
+      if (s.air && !(s.dead > 0) && !(s.root && !s.root.visible)) a.push(s);
+      else s.dx = 0;
+    }
+    for (let i = 0; i < a.length; i++) {
+      const si = a[i];
+      let target = 0;
+      for (let j = 0; j < a.length; j++) {
+        if (i === j) continue;
+        const sj = a[j];
+        // (near-full separation: at 0.7 of their widths two flyers still half-covered each other at night)
+        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / PPU) * 0.95,
+          h = ((si.sheet.fh + sj.sheet.fh) / 2 / PPU) * 0.7;
+        const ddx = si.x - sj.x,
+          ddy = si.z - si.y - si.dy - (sj.z - sj.y - sj.dy);
+        if (Math.abs(ddy) >= h || Math.abs(ddx) >= w) continue;
+        target += ((w - Math.abs(ddx)) / 2) * (ddx > 0 || (ddx === 0 && i > j) ? 1 : -1);
+      }
+      const cap = (si.sheet.fw / PPU) * 1.5;
+      si.dx += (Math.max(-cap, Math.min(cap, target)) - si.dx) * 0.15;
+    }
+  }
+
   /** Write every visible sprite into its batch (once a frame, after the roots are snapped). */
   build(cam: PixelCamera) {
     for (const b of this.used) b.begin();
@@ -486,6 +532,7 @@ export class UnitSprites {
       list[j] = s;
     }
     list.length = w;
+    this.spread(list);
     const hw = cam.viewW / 2 + 4,
       hh = cam.viewH / 2 + 6;
     for (const s of list) {
@@ -493,7 +540,7 @@ export class UnitSprites {
       // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
-      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
+      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
       if (s.sea) {
         this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
         this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);

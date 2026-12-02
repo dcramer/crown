@@ -334,26 +334,6 @@ function awning(p: Pix, x: number, y: number, w: number, h = 4) {
   });
 }
 
-/** Ring of stone ramp colours by angle (lit upper-left). */
-const litTone = (nx: number, ny: number) => (nx + ny < -0.5 ? C.stoneLit : nx + ny > 0.6 ? K.m : K.l);
-
-function sawBlade(p: Pix, cx: number, cy: number, r: number) {
-  layer(p, (q) => {
-    q.ellipse(cx, cy, r, r, (_x, _y, nx, ny) => {
-      const d = Math.hypot(nx, ny);
-      if (d > 0.84) {
-        const a = (Math.atan2(ny, nx) / (Math.PI * 2)) * 16;
-        if (a - Math.floor(a) > 0.55) return null;
-        return d > 0.93 ? K.white : C.stoneLit;
-      }
-      return litTone(nx, ny);
-    });
-  });
-  // hub and bolts
-  layer(p, (q) => q.ellipse(cx, cy, 2.6, 2.6, K.d));
-  p.set(Math.floor(cx), Math.floor(cy), K.gold);
-  p.line(cx - r * 0.55, cy - r * 0.2, cx - r * 0.2, cy - r * 0.55, K.white);
-}
 
 function gear(p: Pix, cx: number, cy: number, r: number, teeth: number, metal: 'iron' | 'brass') {
   const [lit, mid, dk] = metal === 'iron' ? [C.stoneLit, K.l, K.m] : [K.gold, K.wood, K.bark];
@@ -706,8 +686,11 @@ function tower(p: Pix, F: number) {
   box(p, 4, F - 3, 24, 3, K.woodDk);
   p.rect(5, F - 2, 22, 1, K.woodDeep);
   for (const x of [6, 25]) p.line(x, F, x + (x < 16 ? 3 : -3), F + 4, K.woodDeep);
-  cone(p, 15, 1, 12, F - 10);
-  flag(p, 26, F - 23, 10);
+  // the pennant flies from the roof's apex (on its own pole beside the roof it floated, unattached)
+  layer(p, (q) => q.rect(15, 0, 1, F - 22, K.woodDeep));
+  p.set(15, 0, K.gold);
+  p.stamp(16, 1, ['kkkkkk..', 'llrrrrk.', 'rryyrrrk', 'rrrrRRk.', 'RRRRk...', 'kkkk....'], FLAG_KEY);
+  cone(p, 15, F - 23, 12, F - 10, false);
 }
 
 /** One step of a dais: a lit tread over a coursed riser, the right end in shade. */
@@ -994,50 +977,45 @@ function guardtower(p: Pix, F: number) {
 }
 
 function cannontower(p: Pix, F: number) {
-  // Cannon Tower: a squat, massive drum with a corbelled gun deck and a cannon over the parapet.
+  // Cannon Tower: a squat, massive drum with a corbelled gun deck and a cannon in an embrasure.
   footing(p, 0, F + 18, 32, 12);
   stone(p, 3, F - 6, 26, 26);
   cylinder(p, 3, F - 6, 26, 26);
   p.rect(4, F + 4, 24, 2, C.stoneDeep);
-  // the cannon run out level over the parapet: a short, fat iron barrel on a timber carriage whose
-  // cheek and wheel stand above the merlons
-  // (a long barrel cocked up over the crenels read as a telescope)
-  layer(p, (q) => {
-    // the carriage: a stepped cheek, its trail back down to the deck
-    q.poly([[6, F - 11], [22, F - 11], [21, F - 14], [18, F - 14], [18, F - 17], [7, F - 17]], K.woodDk);
-    q.rect(7, F - 17, 11, 1, K.wood);
-    q.rect(18, F - 14, 3, 1, K.wood);
-    q.rect(7, F - 13, 15, 1, K.woodDeep);
-  });
-  // the near wheel, spoked, its rim lit upper left
-  layer(p, (q) =>
-    q.ellipse(11.5, F - 13.5, 3.5, 3.5, (_x, _y, nx, ny) => {
-      const d = Math.hypot(nx, ny);
-      if (d > 0.62) return nx + ny < -0.3 ? K.wood : K.woodDk;
-      return Math.abs(nx) < 0.2 || Math.abs(ny) < 0.2 ? K.woodDk : 0x2a2620;
-    }),
-  );
-  p.set(11, F - 14, K.d);
   // heavy fighting top
   corbels(p, 1, F - 6, 30);
   crenel(p, 0, F - 9, 32);
-  const GUN = [0x2c2e32, 0x45484e, 0x62666c, 0x80848a];
-  const cy = F - 20;
+  // the gun, run out through an embrasure and trained down-left at the field: a short iron barrel
+  // with a reinforce ring, its muzzle face turned to us with a dark bore
+  // (a long tube lying above the merlons, muzzle unseen, floated over the parapet)
   layer(p, (q) => {
-    // muzzle to breech, left to right: the swelled lip, a taper to the reinforce, a ring, the knob
-    for (let x = 2; x <= 19; x++) {
-      const r = x <= 3 ? 3.2 : x >= 19 ? 1.5 : x >= 14 ? 3.2 : 2.6 + (x - 4) * 0.05;
-      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
-        const v = (y - cy) / r;
-        if (Math.abs(v) > 1) continue;
-        const ring = x === 4 || x === 13 || x === 17;
-        q.set(x, y, v < -0.4 ? GUN[3] : v > 0.4 ? GUN[0] : GUN[ring ? 2 : 1]);
-      }
-    }
+    q.rect(9, F - 12, 10, 3, C.stoneDeep);
   });
-  // the bore, dark in the muzzle's face, and the trunnion on the cheek
-  p.rect(2, cy - 1, 1, 3, 0x141210);
-  p.set(11, cy + 2, GUN[2]);
+  const GUN = [0x2c2e32, 0x4c5056, 0x6c7076, 0x9a9ea4];
+  const [bx, by, mx, my] = [18, F - 14, 10, F - 9];
+  const len = Math.hypot(mx - bx, my - by),
+    ux = (mx - bx) / len,
+    uy = (my - by) / len;
+  layer(p, (q) => {
+    for (let y = by - 4; y <= my + 3; y++)
+      for (let x = mx - 3; x <= bx + 3; x++) {
+        const dx = x + 0.5 - bx,
+          dy = y + 0.5 - by;
+        const t = (dx * ux + dy * uy) / len;
+        const n = dx * -uy + dy * ux; // > 0 toward the upper left, the lit side
+        const r = t < -0.05 ? 1.4 : t < 0.25 ? 2.4 : 2.1;
+        if (t < -0.18 || t > 1 || Math.abs(n) > r) continue;
+        const ring = Math.abs(t - 0.28) < 0.06;
+        q.set(x, y, ring ? GUN[3] : n > r * 0.45 ? GUN[3] : n > -r * 0.1 ? GUN[2] : n > -r * 0.6 ? GUN[1] : GUN[0]);
+      }
+  });
+  layer(p, (q) =>
+    q.ellipse(mx, my, 2.8, 2.8, (_x, _y, nx, ny) => {
+      const d = Math.hypot(nx, ny);
+      if (d < 0.45) return 0x0c0a08;
+      return nx + ny < -0.2 ? GUN[3] : nx + ny > 0.6 ? GUN[1] : GUN[2];
+    }),
+  );
   // gun ports with muzzles
   for (const x of [8, 23]) {
     box(p, x - 2, F + 7, 6, 5, C.stoneDeep);
@@ -1062,8 +1040,8 @@ function cannontower(p: Pix, F: number) {
 // economy and tech
 
 function mill(p: Pix, F: number) {
-  // Sawmill and bowyer's yard: a long plank shed with an open saw bay (a bench saw biting a log),
-  // a log pile out front and an archery butt where the new bows are tried.
+  // Sawmill and bowyer's yard: a long plank shed with an open bay where strung bows hang over the
+  // bench, a log pile out front and an archery butt where the new bows are tried.
   yard(p, 0, F + 30, 48, 18, 3);
   tiles(p, 2, F - 10, 44, 20);
   stone(p, 4, F + 26, 40, 6);
@@ -1073,20 +1051,34 @@ function mill(p: Pix, F: number) {
   p.rect(9, F + 18, 5, 1, K.woodDeep);
   p.rect(11, F + 18, 1, 13, K.woodDeep);
   windowPx(p, 16, F + 13, true);
-  // the open saw bay
-  box(p, 22, F + 12, 21, 20, 0x2a2620);
+  // the open bay, lit by a lantern: strung longbows hang on pegs over the bowyer's bench
+  // (a saw blade in a black bay read as a shield or a grindstone)
+  box(p, 22, F + 12, 21, 20, K.woodDk);
+  for (let y = F + 17; y < F + 31; y += 3) p.rect(23, y, 19, 1, K.woodDeep);
+  p.rect(23, F + 13, 19, 2, 0x2a2620);
   p.rect(21, F + 10, 23, 3, K.woodDeep);
   p.rect(21, F + 10, 23, 1, K.woodDk);
   for (const x of [21, 41]) box(p, x, F + 10, 3, 22, K.woodDk);
-  // saw bench with a log on it and a small blade biting into the log
+  for (const y0 of [F + 20, F + 26])
+  {
+    // the stave arched over a taut pale string, resting on two pegs
+    // (inked, the gap under the arch filled black and each bow read as an eye)
+    for (let i = 0; i <= 14; i++) {
+      const h = Math.round(3 * Math.sin((i / 14) * Math.PI));
+      p.set(25 + i, y0 - h, INK);
+      p.set(25 + i, y0 - h + 1, i === 7 ? K.bark : K.dirt);
+    }
+    p.rect(26, y0 + 1, 13, 1, K.white);
+    for (const x of [25, 39]) p.set(x, y0 + 2, INK);
+  }
+  p.rect(35, F + 13, 2, 2, C.glow);
+  // the bench, a bundle of staves on it
   layer(p, (q) => {
-    q.rect(24, F + 25, 17, 2, K.woodDk);
-    q.rect(25, F + 27, 2, 4, K.woodDeep);
-    q.rect(38, F + 27, 2, 4, K.woodDeep);
+    q.rect(24, F + 29, 17, 2, K.woodDk);
+    q.rect(24, F + 29, 17, 1, K.wood);
+    q.rect(25, F + 31, 2, 1, K.woodDeep);
+    q.rect(38, F + 31, 2, 1, K.woodDeep);
   });
-  logSide(p, 24, F + 20, 13, 5);
-  sawBlade(p, 33, F + 20, 5.5);
-  layer(p, (q) => q.ellipse(36, F + 31, 4, 1.2, K.gold), false);
   // log pile, front left
   for (const [x, y] of [
     [4, F + 43],
@@ -1123,6 +1115,9 @@ function mill(p: Pix, F: number) {
   p.rect(28, F + 38, 1, 5, K.d);
 }
 
+/** Forge fire, kept under the team swap's red test (r <= 1.45 g, or r <= 90): back wall low and lit, coal, ember, hot crack. */
+const FORGE = [0x3c2010, 0x5a3010, 0x5a1e0c, 0xd09028, 0x966a18];
+
 function smith(p: Pix, F: number) {
   // Smithy: a stone forge-house with a tall chimney, an open glowing forge, an anvil out front.
   yard(p, 0, F + 30, 48, 18, 4);
@@ -1135,17 +1130,32 @@ function smith(p: Pix, F: number) {
     q.rect(5, F + 14, 18, 18, C.stone);
     q.ellipse(14, F + 16, 9, 4, C.stone);
   });
+  // the mouth: the fire lights its back wall from below, fading up into soot
+  // (a gold ellipse with a white oval in it weathered to tan and read as a bread oven)
   layer(p, (q) => {
     q.rect(8, F + 17, 12, 15, INK);
     q.ellipse(14, F + 18, 6, 3, INK);
   }, false);
-  layer(p, (q) => {
-    q.ellipse(14, F + 27, 6, 4, K.gold);
-  }, false);
-  p.ellipse(14, F + 27, 3, 2, K.white);
-  p.rect(8, F + 29, 12, 3, K.bark);
-  p.rect(8, F + 30, 12, 1, K.dirt);
-  for (const x of [9, 13, 17]) p.set(x, F + 29, K.gold);
+  for (let y = F + 19; y < F + 28; y++) {
+    const t = (y - F - 19) / 9;
+    p.rect(9, y, 10, 1, t > 0.66 ? FORGE[1] : t > 0.33 ? FORGE[0] : 0x1e120a);
+  }
+  // a heaped bed of coals, cracked bright, a flame licking up from its heart
+  for (const [y, x0, x1] of [[F + 25, 11, 17], [F + 26, 9, 19], [F + 27, 8, 20], [F + 28, 8, 20]] as const)
+    for (let x = x0; x < x1; x++) {
+      const crack = (x * 3 + y * 5) % 4;
+      p.set(x, y, y === F + 25 || crack === 0 ? FORGE[3] : crack === 1 ? FORGE[4] : FORGE[2]);
+    }
+  p.stamp(10, F + 19, ['....y.....', '...yy..y..', '..yYy.yy..', '..yYYyYy..', '.yYYYYYy..', '.yYYYYYYy.', 'yYYYYYYYy.'], {
+    y: FLAME[0],
+    Y: FLAME[1],
+  });
+  // a white-hot root, which is what makes it glow at night (lighting.ts CORE)
+  p.set(14, F + 25, K.white);
+  // the hearth sill
+  p.rect(7, F + 29, 14, 3, C.stoneDk);
+  p.rect(7, F + 29, 14, 1, C.stone);
+  p.rect(7, F + 31, 14, 1, C.stoneDeep);
   // door under a team awning
   box(p, 30, F + 20, 8, 12, K.woodDk);
   p.rect(31, F + 21, 6, 1, K.woodDeep);
@@ -1167,13 +1177,8 @@ function smith(p: Pix, F: number) {
   // hammer resting on it
   p.rect(28, F + 33, 4, 2, K.m);
   p.line(30, F + 35, 33, F + 38, K.woodDeep);
-  // quench barrel and swords
+  // the quench barrel (a sword rack beside the forge read as scratches)
   barrel(p, 40, F + 37);
-  p.rect(5, F + 36, 1, 8, K.white);
-  p.rect(4, F + 41, 3, 1, K.gold);
-  p.rect(9, F + 37, 1, 7, K.white);
-  p.rect(8, F + 41, 3, 1, K.gold);
-  p.rect(3, F + 44, 9, 1, K.woodDeep);
 }
 
 const HORSE_KEY: Record<string, number> = { k: INK, b: K.bark, d: K.woodDeep, m: K.dirt, w: K.white, n: K.dirt };
@@ -1189,27 +1194,32 @@ const HORSE = [
   '.kkkk..kbbmk',
 ];
 
-/** A horse standing in profile facing left, hooves on `gy`, muzzle at `x`: the owner's cloth on its back. */
+/** A grey horse standing in profile facing left, hooves on `gy`, muzzle at `x`: the owner's cloth on its back.
+ * (a bay on the packed-earth yard all but vanished: a grey reads against it, its back lit) */
 function horseSide(p: Pix, x: number, gy: number) {
   layer(p, (q) => {
     // far legs, a step darker
-    for (const lx of [x + 6, x + 14]) q.rect(lx, gy - 6, 1, 6, K.woodDeep);
-    q.ellipse(x + 10, gy - 8, 6.5, 3.5, (_x, _y, nx, ny) => (ny < -0.4 && nx < 0.5 ? K.woodDk : nx > 0.6 || ny > 0.5 ? K.woodDeep : K.bark));
-    q.poly([[x + 3, gy - 9], [x + 7, gy - 9], [x + 5, gy - 15], [x + 2, gy - 14]], K.bark);
-    q.rect(x, gy - 16, 4, 3, K.bark);
-    q.rect(x - 1, gy - 14, 3, 2, K.woodDeep);
-    q.set(x + 3, gy - 17, K.bark);
+    for (const lx of [x + 6, x + 14]) q.rect(lx, gy - 6, 1, 6, K.d);
+    q.ellipse(x + 10, gy - 8, 6.5, 3.5, (_x, _y, nx, ny) => (ny < -0.4 && nx < 0.5 ? C.stoneLit : nx > 0.6 || ny > 0.5 ? K.m : K.l));
+    q.poly([[x + 3, gy - 9], [x + 7, gy - 9], [x + 5, gy - 15], [x + 2, gy - 14]], K.l);
+    q.rect(x, gy - 16, 4, 3, K.l);
+    q.rect(x - 1, gy - 14, 3, 2, K.m);
+    q.set(x + 3, gy - 17, K.l);
     for (const lx of [x + 5, x + 13]) {
-      q.rect(lx, gy - 6, 2, 6, K.bark);
+      q.rect(lx, gy - 6, 2, 6, K.l);
+      q.rect(lx + 1, gy - 6, 1, 6, K.m);
       q.rect(lx, gy - 1, 2, 1, INK);
     }
     // the tail
-    q.line(x + 16, gy - 10, x + 18, gy - 3, K.dirt);
-    q.line(x + 17, gy - 10, x + 18, gy - 5, K.dirt);
+    q.line(x + 16, gy - 10, x + 18, gy - 3, K.d);
+    q.line(x + 17, gy - 10, x + 18, gy - 5, K.d);
   });
-  // mane, blaze, eye and the owner's saddle-cloth
-  for (let i = 0; i < 5; i++) p.set(x + 4 + Math.round(i * 0.5), gy - 15 + i, K.dirt);
-  p.set(x, gy - 15, K.white);
+  // lit crest of the neck and head, dark mane, dapples, eye and the owner's saddle-cloth
+  p.rect(x, gy - 16, 3, 1, C.stoneLit);
+  p.line(x + 3, gy - 14, x + 2, gy - 10, C.stoneLit);
+  for (let i = 0; i < 5; i++) p.set(x + 4 + Math.round(i * 0.5), gy - 15 + i, K.d);
+  for (const [dx, dy] of [[6, -7], [11, -6], [14, -7], [8, -5]]) p.set(x + dx, gy + dy, K.m);
+  p.set(x - 1, gy - 13, K.d);
   p.set(x + 1, gy - 15, INK);
   p.rect(x + 8, gy - 12, 6, 4, C.roof);
   p.rect(x + 8, gy - 12, 6, 1, C.roofLit);
@@ -1893,7 +1903,7 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   aviary: hero(3, 44, aviary),
   shipyard: hero(3, 12, shipyard),
   oilrig: hero(3, 20, oilrig, [{ x: 13, y: -2, kind: 'smoke' }, { x: 24, y: 16, kind: 'steam' }]),
-  tower: hero(2, 24, tower),
+  tower: hero(2, 30, tower),
   guardtower: hero(2, 24, guardtower),
   cannontower: hero(2, 24, cannontower),
   wardstone: hero(2, 22, wardstone),

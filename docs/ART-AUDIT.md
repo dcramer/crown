@@ -506,4 +506,45 @@ Reviews 15 and 16 (two reviewers each): 4/3/2/3/3/4, 4/3/3/4/3/3, 4/3/2/4/3/4 an
 scores 4 everywhere, and every reviewer found the infantry, palette, style and the 3-pixel grid on brief. The 2
 is always the same scene: crown-horn at night, with the Skyhawk and the Ember Drake over a packed melee.
 
+**Last view-only steps for flyers:**
+- **Lift:** drawn 3 world units over their sim height (`FLY_LIFT`).
+- **Spread:** flyers overlapping on screen ease apart sideways (`UnitBatch.spread`); the hit box follows `dx`.
+- **Halo:** each flyer's halo leans to its side's colour.
+- **Night:** no extra saturation on flyers, and the ground's darks lifted a step.
+
+Picking hits all 12 flyers and scouts, and verify-crown `click-units` and `box-select` pass.
+
+**Final battle scores (review 19, two reviewers):** 4 / 3 / 3 / 4 / 3 / 4 in both, as the minimum across the six
+captures. No image scored 2. The day battles scored 4 on every criterion in five of six reviews: crown-horn,
+wild-rime and well-coin from one reviewer, crown-horn from the other.
+
+**Accepted as a known limit (the coordinator's decision, 2026-12-02).** Night, two flyers of opposite sides over a
+packed melee, holds at 3 on fidelity, contrast and pixel errors, and reached 2 in earlier reviews. Flyers going
+over a fight is the game working as intended, and the art doesn't dictate positioning. What would move it if we
+revisit:
+- isolating the hovered or selected unit (dim everything else under the pointer);
+- a flyer outline on hover;
+- the night list the last reviews agreed on: a dark-value floor for the darkest palettes (the Rimebound's hood,
+  the strider's underbody), a warm and soft edge on the light pool, and a lit rim on the thrown stone so it stops
+  reading as a glyph.
+
+**After the close, at the user's "continue":**
+- **Night floor:** the darkest painted values of living units now have a floor at night.
+- **Thrown stone:** rimmed in dark stone rather than ink.
+- **The fallen:** drawn under every living unit, a downed flyer too, and writing no depth.
+
+**Final scores (review 21, two reviewers):** 4 / 3 / 3 / 4 / 3 / 4 in both, as the minimum across the six
+captures. All three day battles scored 4 on every criterion in one review, and two of the three in the other. The
+3s are the night battles only.
+
+What would still move it:
+- **The fallen at night:** they read as a dark smear with red flecks and loose team-ring pieces. Give them a lit
+  rim and lift their values above the ground at night, and hide the team ring under a corpse.
+- **Night flyers:** they read as flat, pale cut-outs against the grade. Grade them with the night (darker and
+  cooler, keeping the rim), and give overlapping flyers a stronger separating outline.
+- **A dark outlined box behind a red unit** at the bottom edge of well-coin at night, seen once and not traced.
+- **The Cold Maw:** still reads as a toothed grey box. It needs a head, jaw and legs.
+- **Earlier items:** the Moss Drake reads as a shark, and the hover or selection isolation and flyer outline on
+  hover listed above.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).

@@ -17,7 +17,7 @@ import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
 import { Effects } from '../fx/Effects';
-import { RUSH, attackNotice, lowSupply, workDone } from '../ui/notices';
+import { RUSH, attackNotice, destroyed, lowSupply, researched, upgraded, workDone } from '../ui/notices';
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
@@ -806,7 +806,7 @@ export class Game {
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
       }
-      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, `${e.name} destroyed`, 'bad');
+      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, destroyed(e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0), 'bad');
     }
     bloodBack(e, killer);
     fallen(e);
@@ -833,14 +833,14 @@ export class Game {
 
   onUpgraded(b: Building) {
     if (b.team === this.localTeam) {
-      this.notify(this.localTeam, `Upgrade complete: ${b.name}`, 'good');
+      this.notify(this.localTeam, upgraded(b.name, isSeat(b.key)), 'good');
       this.sound.play('ready');
     }
   }
 
   onResearched(team: Team, key: ResearchKey) {
     if (team === this.localTeam) {
-      this.notify(team, `Research complete: ${RESEARCH_NAMES[this.players[team].faction][key]}`, 'good');
+      this.notify(team, researched(key, RESEARCH_NAMES[this.players[team].faction][key]), 'good');
       this.sound.play('ready');
     }
   }

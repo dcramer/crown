@@ -135,11 +135,11 @@ The shared slots. Every people fills them in its own make; the trope is the same
 | **The Sundered Vale** | The mirrored 1v1 map with a river down the middle | Two halves, one crease | It is mirrored because it was folded, and the cartographers found this very upsetting. |
 | **Fog** | Fog of war and the black unexplored map | Dark, then remembered | Land you haven't looked at isn't there. Vale cartographers stopped bothering. |
 | **The war table** | The strategic zoom (Supreme Commander's) | Parchment, tokens and seals | The Many-Fingered's view of the board, carved in wood. |
-| **Gold veins, mine works** | Gold mines that give gold in neat loads | A seam of yellow in the rock | Veins never run dry under mine works. "A gold vein runs thin" only when worked by hand. |
+| **Gold veins, mine works** | Gold mines that give gold in neat loads | A seam of yellow in the rock | The ore by an unworked vein's mouth is already stacked in bars. The mine works keep a queue rope on brass-capped posts by the door. |
 | **Villages** | Capturable neutral buildings | A small walled hamlet | Every cellar has two banners in it. "A village now pays the enemy." |
 | **Tribute wagons** | Convoy escort and harvester raiding | An ox-cart | "A tribute cart has three owners." |
 | **Monster lairs**, **hill trolls**, **wargs** | Neutral creep camps guarding good spots (Warcraft III's) | A cave and a brood | Hill trolls hit hard and heal nothing, unlike every troll anyone has heard of. |
-| **Relics** | Item drops from creep camps | A glowing object on the ground | "The brood bends the knee: two hill trolls join you." |
+| **Relics** | Item drops from creep camps, and the loot beam over them | A reliquary on a plinth, a thin shaft of pale aether standing up out of it | "The brood bends the knee: two hill trolls join you." |
 | **Strongboxes** | Random crates with random boons (Red Alert's) | A small iron-banded chest | "Two lost veterans were guarding it: they join you." |
 | **Ley storms** | Weather events that change the rules for a minute | A green-violet sky | Announced a minute ahead, because even the storm god follows the Rules. |
 | **Day and night** | The day-night cycle (Warcraft III's) | A grade over everything | "Night falls: sight is short until dawn." |
@@ -168,4 +168,12 @@ Text gags, built from the backlog (`src/ui/notices.ts`, `src/ui/quips.ts`, and t
 | **The last word** | Typing "gg" | End screen | The beaten side: "Good meat." / "We will wait." / "Good business." |
 | **Field notes** | Memorised build orders | Each people's codex page | "Do not build a fourth farm yet. (You will build a fourth farm.)" |
 | **Proud champions** | The hero who carries the army | Champion codex cards | "Kills: most of them." "Resets: several." |
+| **Not enough gold** | The genre's most-heard line, and "not enough mana" | The notice, with a people's aside at most every 20 seconds | "Not enough gold. Raid someone." / "Not enough gold. Not on credit, boss." / "Not enough aether. The magi are still catching their breath." |
+| **Four go hungry** | The supply depot | A farm destroyed | "Farm destroyed. Four go hungry." |
+| **As advertised** | Three tiers of "+1" | A forge research completes | "Research complete: Tempered Blades. As advertised." |
+| **Nobody moved out** | Upgrading the hall in place | A seat's tier-up completes | "Upgrade complete: Castle. Nobody moved out." |
+| **Floating gold** | Banking resources instead of spending them | Once a match, 4,000 unspent gold for a minute | "The treasury is full, my lord. Gold buys nothing in a vault." / "Boss, money in a chest earns nothing." |
+| **The confirms** | Quitting, restarting and conceding | The game menu's dialogs | "Your soldiers will stand where you left them." / "Everyone back to their places. Nobody will mention it." / "…and the Vale is set up again for the next war." |
+| **Kiting, the mana bar, the flier** | Archers who walk backwards; casters always short; air over walls | Ranged, caster and flier tooltips' second line | "Will walk backwards all day if asked." / "Always just short of the aether for the good one." / "Ignores walls, which the masons take personally." |
+| **The reset** | The board set up again between matches | The loading card | "Teaching the archers to walk backwards", "Telling the towers they will be paid this time" |
 
