@@ -485,7 +485,66 @@ no Lionguard shapes left. The third pass answered its top fixes:
 - the cloister's glow at the stone's foot;
 - the lens facing out.
 
-## Ranked: what's left
+## Closing pass: the finish line
+
+The coordinator set the finish line: every inventory item fixed, or accepted with a reason, and an
+independent reviewer scoring 4 or better.
+
+### Last independent scores
+
+| Item | Score |
+|---|---|
+| Wellwrought | 4 |
+| Woods | 4 (no chunk seams after the 4×4 terrain chunks; plateau trees not too dark) |
+| Village | 4 |
+| Ley stones | 4 |
+| Ley well | 4 |
+| Battle effects | 4 |
+| Lionguard | 4 (batch 2) |
+| Cinderwaste vent | 3 |
+| Wellwrights' Wheel | 3 |
+
+### Closing-pass changes
+
+- **Village:**
+  - warm straw thatch lit on the left hip;
+  - framed windows with a warm core and darker doors;
+  - a chimney on the roof's slope;
+  - a round well with a low frame, rope and bucket.
+- **Ley well:** a faceted crystal in deep violet, a chipped leaning tip, deep violet runes, and no
+  ley veins crossing it.
+- **Map twists:**
+  - the Wellwrights' Wheel on the Wheelfen's pier (the island was bare);
+  - a cinder cone at every Cinderwaste vent, with a lit throat and a ring of fire when it erupts;
+  - winter water in cold slate, not navy;
+  - bog lights in eight motes.
+- **Effects:** shots and caster motes cast a dithered ground shadow; blood spray is a step darker.
+- **New tools:** `tools/audit/twists.mjs` captures every twist in both states;
+  `tools/audit/battle.mjs` captures a mixed battle at 3×.
+
+### §26. Accepted below 4, with reasons
+
+1. **The Cinderwaste vent (3).** It reads as a vent: a dark cone with a fire-lit throat, a ring of
+   fire when it bursts, and the burst warned by its smoke. The reviewer's last points:
+   - the cone is small beside a tree;
+   - the burst flames are identical sprites.
+
+   A taller cone would stand over the units fighting round it: a vent is ground, 1×1 in the rules,
+   and its blast reaches two tiles. The flames are the shared fire effect, owned by the effects
+   code. Varying them is a change to every fire in the game, out of this pass's scope.
+2. **The Wellwrights' Wheel (3).** It now reads as a water-wheel on its pier, where there was only a
+   bare disc of earth. Two points are left:
+   - **"A front-on wheel in an oval basin reads as a fountain":** the projection the whole game
+     uses (top-down oblique, south faces shown) forces this. A wheel edge-on to the camera would be
+     a thin line.
+   - **"The pier is a featureless brown island":** the island is map ground from the Wheelfen's
+     generator, not art. Dressing it in stone is a change to the map's ground for all its pathing
+     and building rules.
+
+   Both need a design call: whether the Wheel should be a building-scale object with its own
+   footprint. They are not a paint fix.
+
+## Ranked: what's left (historical: every item above is now closed in INVENTORY.md)
 
 Ranked by how bad each item is and how often it is seen. Each has a short critique, to be expanded
 when its batch is fixed.

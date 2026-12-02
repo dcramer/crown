@@ -136,9 +136,9 @@ export const WHITESINGER: FigureSpec = {
     // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
     // (a ring of cold light over the head, a halo, in her own bright glow: in ice-white it vanished, and the
     // crescent's horns read as bunny ears)
-    down: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    down: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -511,8 +511,9 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
  */
 function pack(lead: Pix, second: Pix, v: View): Pix {
   const out = new Pix(lead.w, lead.h);
-  const dx = v === 'side' ? -6 : 5,
-    dy = -3;
+  // (a body back and a gap between them: closer, the two fused into one two-headed beast)
+  const dx = v === 'side' ? -9 : 7,
+    dy = -4;
   const back = tint(second, 0.78);
   out.blit(back, dx, dy);
   out.blit(lead, 0, 0);
