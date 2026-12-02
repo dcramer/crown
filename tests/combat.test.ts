@@ -1,0 +1,128 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scenario, tc, TILE } from './scenario';
+import { ARMOUR_CLASSES, COUNTER, DAMAGE_KINDS, NEUTRAL, rollDamage, unitDef, ALL_FACTIONS, UNITS, type UnitKey } from '../src/core/defs';
+import { seedSim } from '../src/core/rng';
+
+test('the counter web is whole: every kind of damage against every armour, all positive', () => {
+  for (const k of DAMAGE_KINDS)
+    for (const c of ARMOUR_CLASSES) {
+      const m = COUNTER[k][c];
+      assert.ok(Number.isFinite(m) && m > 0, `${k} vs ${c}`);
+    }
+  // every unit of every people sits in the web
+  for (const f of ALL_FACTIONS)
+    for (const k of Object.keys(UNITS) as UnitKey[]) {
+      const d = unitDef(f, k);
+      assert.ok(ARMOUR_CLASSES.includes(d.armourClass), `${f} ${k} armour`);
+      assert.ok(DAMAGE_KINDS.includes(d.damageKind), `${f} ${k} damage`);
+    }
+});
+
+test('rollDamage: armour soaks the basic blow, never the piercing; at least 1; half to full', () => {
+  seedSim(5);
+  for (let i = 0; i < 2000; i++) {
+    const basic = (i * 7) % 40,
+      piercing = (i * 3) % 12,
+      armor = (i * 5) % 20,
+      mul = [0.7, 1, 1.4][i % 3];
+    const full = (Math.max(basic - armor, 0) + piercing) * mul;
+    const d = rollDamage(basic, piercing, armor, mul);
+    assert.ok(d >= 1, 'at least one');
+    assert.ok(d >= Math.round(full * 0.5) && d <= Math.max(1, Math.round(full)), `${d} outside half..full of ${full}`);
+  }
+});
+
+test('a blow is scaled by the web: same numbers, the multiplier for the target’s armour class', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const archer = s.spawn('ranged', 0, h.x + 30, h.z);
+  const light = s.spawn('worker', 1, h.x + 34, h.z);
+  const plate = s.spawn('cavalry', 1, h.x + 36, h.z);
+  const mean = (t: typeof light) => {
+    let sum = 0;
+    for (let i = 0; i < 4000; i++) sum += s.game.combat.roll(archer, t, 10, 0, 0) - 0;
+    return sum / 4000;
+  };
+  // armour off, so only the class multiplier differs
+  const la = light.def.armor,
+    pa = plate.def.armor;
+  (light.def as { armor: number }).armor = 0;
+  (plate.def as { armor: number }).armor = 0;
+  try {
+    const ratio = mean(plate) / mean(light);
+    const want = COUNTER[archer.def.damageKind][plate.def.armourClass] / COUNTER[archer.def.damageKind][light.def.armourClass];
+    assert.ok(Math.abs(ratio - want) < 0.05, `ratio ${ratio.toFixed(3)} want ${want.toFixed(3)}`);
+  } finally {
+    (light.def as { armor: number }).armor = la;
+    (plate.def as { armor: number }).armor = pa;
+  }
+  s.dispose();
+});
+
+test('ordered to attack, a soldier walks up and kills; the kill and the loss are counted', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const a = s.spawn('melee', 0, h.x + 30, h.z);
+  const b = s.spawn('worker', 1, h.x + 40, h.z);
+  b.command({ type: 'standGround' });
+  s.order(0, [a], { type: 'attack', target: b });
+  s.until(() => b.dead, 40, 'the worker falling');
+  assert.equal(s.player(0).stats.kills, 1);
+  assert.equal(s.player(1).stats.unitsLost, 1);
+  assert.ok(!a.dead);
+  s.dispose();
+});
+
+test('an idle soldier takes on a foe who walks into its sight', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const a = s.spawn('melee', 0, h.x + 30, h.z);
+  const b = s.spawn('melee', 1, h.x + 30 + 30 * TILE, h.z);
+  s.step(1);
+  assert.equal(a.target, null);
+  s.order(1, [b], { type: 'move', x: a.pos.x + 3 * TILE, z: a.pos.z });
+  s.until(() => a.target === b || b.dead, 40, 'the guard taking on the foe');
+  s.dispose();
+});
+
+test('allies never fight: soldiers of allied sides stand side by side unharmed', () => {
+  const s = scenario({ sides: ['crown', 'horn', 'wild'], alliances: [0, 0, 1] });
+  const h = s.home(0);
+  const a = s.spawn('melee', 0, h.x + 30, h.z);
+  const b = s.spawn('melee', 1, h.x + 31, h.z);
+  s.step(8);
+  assert.equal(a.hp, a.maxHp);
+  assert.equal(b.hp, b.maxHp);
+  assert.equal(a.target, null);
+  s.dispose();
+});
+
+test('the neutral world fights with its own numbers: a troll hits as its def says', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const troll = s.spawn('troll', NEUTRAL, h.x + 30, h.z);
+  assert.equal(troll.stats.basic, unitDef('horn', 'troll').basic);
+  assert.equal(troll.armor, unitDef('horn', 'troll').armor);
+  const knight = s.spawn('cavalry', 0, h.x + 32, h.z);
+  knight.command({ type: 'standGround' });
+  s.until(() => knight.hp < knight.maxHp, 20, 'the troll striking');
+  // one blow of a 15+3 troll against a knight's armour: well above the floor of 1
+  assert.ok(knight.maxHp - knight.hp > 3, `a troll hit for ${knight.maxHp - knight.hp}`);
+  s.dispose();
+});
+
+test('a dead unit stays dead and leaves the game', () => {
+  const s = scenario();
+  const b = s.spawn('worker', 1, s.home(0).x + 30, s.home(0).z);
+  b.damage(b.hp + 5, null);
+  assert.equal(b.dead, true);
+  assert.equal(b.hp, 0);
+  s.step(10);
+  assert.equal(s.game.entities.includes(b), false, 'its corpse should be gone');
+  assert.equal(s.game.entityById(b.id), undefined);
+  b.damage(10, null);
+  assert.equal(s.player(1).stats.unitsLost, 1, 'counted once');
+  void tc;
+  s.dispose();
+});
