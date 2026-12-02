@@ -76,6 +76,8 @@ export const CAMP_HAND: FigureSpec = {
   arm: P(1, 4, 'bb', 'bb', 'cc', 'cc', 'ss'),
   weapon: mallet,
   carry,
+  // a wooden pack frame with a rolled ochre bedroll (a mallet alone left him the other peoples' worker)
+  pack: { down: P(-2, 5, 'd....d', 'dddddd', 'dbbbbd', 'dbbbbd', 'dddddd', 'd....d', 'd....d'), side: P(10, 5, 'd....d', 'dddddd', 'dbbbbd', 'dbbbbd', 'dddddd', 'd....d', 'd....d'), up: P(3, 5, 'd....d', 'dddddd', 'dbbbbd', 'dbbbbd', 'dddddd', 'd....d', 'd....d') },
 };
 
 export const SELLSWORD: FigureSpec = {

@@ -60,7 +60,7 @@ const spoutHead = {
 /** Tender: an apprentice in a leather apron and a verdigris mason's cap, a pick in hand and nothing on the back. */
 export const TENDER: FigureSpec = {
   squat: true,
-  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, q: STONE },
   head: {
     down: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.ssssss.', '..ssss..'),
@@ -74,6 +74,8 @@ export const TENDER: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
+  // a dressed stone block strapped to his back (a pick alone left him the other peoples' worker)
+  pack: { down: P(-2, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), side: P(10, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), up: P(3, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ') },
 };
 
 /** Pier Guard: a broad stone soldier behind a slab shield rimmed in bronze, a stone maul in the other hand. */
