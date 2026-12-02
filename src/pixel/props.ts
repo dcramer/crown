@@ -455,8 +455,11 @@ export function ventStamp(): Doodad {
     if (p.has(x, y) && hash2(x, y, 86) < 0.8) p.set(x, y, 0x1f2124);
   }
   // the throat: an ember core in a dull red rim
-  p.ellipse(16, 6.5, 4, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? 0xd06a1c : ny < 0 ? 0x2a1410 : 0x6a2410));
-  p.set(16, 6, 0xf0b850);
+  p.ellipse(16, 6.5, 4, 1.8, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? 0xe07a24 : ny < 0 ? 0x3a1810 : 0x9a3414));
+  p.set(16, 6, 0xf8c860);
+  p.set(15, 6, 0xf0a040);
+  // fire-light on the lip and down the gullies' near edges
+  for (const [x, y] of [[12, 7], [20, 7], [13, 8], [19, 8]] as const) if (p.has(x, y)) p.set(x, y, 0x7a3418);
   for (const [x, y] of [[11, 7], [21, 7], [13, 5]] as const) if (p.has(x, y)) p.set(x, y, 0x8a8458);
   return { pix: p, ax: 16, ay: 26 };
 }

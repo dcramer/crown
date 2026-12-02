@@ -29,7 +29,7 @@ export const VENT = {
 const at = new THREE.Vector3();
 
 /** Where the eruption's flames stand round a vent, as fractions of its reach. */
-const FLAMES: [number, number][] = [[0.8, 0], [-0.8, 0], [0, 0.7], [0, -0.7], [0.55, 0.5], [-0.55, -0.5]];
+const FLAMES: [number, number][] = [[1, 0], [-1, 0], [0, 0.8], [0, -0.8], [0.7, 0.6], [-0.7, -0.6], [0.7, -0.6], [-0.7, 0.6]];
 const at2 = new THREE.Vector3();
 
 export class Vents {
@@ -50,8 +50,6 @@ export class Vents {
     if (vents.length < 2) return;
     // a thread of smoke over every vent now and then, so the ground says where they are
     if (Math.floor(g.time) % 4 === 0) for (const v of vents) g.fx.steam(at.set(tc(v.tx), 0.3, tc(v.tz)));
-    // a low fire in every vent's throat, so the cone reads as live (presentation only: a no-op headless)
-    for (const v of vents) g.fx.flame(at.set(tc(v.tx), 0.9, tc(v.tz)), 0.22);
     if (this.pair < 0) {
       if (g.time < this.next) return;
       this.pair = Math.floor(srand() * (vents.length / 2));
@@ -78,8 +76,8 @@ export class Vents {
     g.fx.explosion(at, 1.4);
     g.fx.scorch(at, reach * 0.8);
     // the eruption: a ring of fire round the cone and a burst of embers (presentation only)
-    for (const [dx, dz] of FLAMES) g.fx.flame(at2.set(x + dx * reach * 0.5, 0.4, z + dz * reach * 0.5), 0.6);
-    g.fx.flame(at2.set(x, 1, z), 1.2);
+    for (const [dx, dz] of FLAMES) g.fx.flame(at2.set(x + dx * reach * 0.8, 0.3, z + dz * reach * 0.8), 0.5);
+    g.fx.flame(at2.set(x, 0.8, z), 0.9);
     g.sound.play('crash', at);
     for (const e of g.spatial.query(x, z, reach + 2)) {
       if (e.dead || dhypot(e.pos.x - x, e.pos.z - z) > reach) continue;
