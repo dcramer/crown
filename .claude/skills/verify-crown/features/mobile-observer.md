@@ -36,8 +36,8 @@ Preconditions: a server launched by this run, and `doctor` OK. The mobile journe
 
 - `touchOnly()` reads media queries: Playwright's mobile descriptors report a coarse pointer and no fine one, so `html.touch` is set. A plain desktop context with a small viewport gets the compact HUD (`.hud.compact` also follows width ≤ 900 or height ≤ 520) but not the watch-only title.
 - Workers duck into mines and building sites, so the unit tapped is chosen afresh on each try among units drawn on screen.
-- Double taps are judged from the presses' times (400 ms apart at most); under software GL a busy frame can delay a tap's delivery, so the journey taps twice back to back.
-- A flick glides only if the finger lifts within 80 ms of its last move; the journey's drag lets go at once after its last move.
+- A flick glides only if the finger lifts within two drawn frames or 80 ms of its last move. The journey sends its last move and the lift together, so no frame falls between them.
+- A double tap whose second tap misses a walking unit still follows the unit the first tap hit; the journey tries the double tap up to three times, as a busy frame can hold a tap back past 400 ms.
 - Scrubbing a replay backwards rebuilds it at that frame under the curtain; the journey waits for it to lift before its screenshot.
 - Frame rates on the shared dev box swing with its load: read `mobile-perf` numbers with the load average in mind.
 - Not covered: Settings, the codex and About on a phone (they open, but no journey proves their layout); `/?watch=<scenario>` by touch (same controls as Watch a Battle); a room with no watcher's place left (the note says so; untested).

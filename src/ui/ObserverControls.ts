@@ -8,6 +8,7 @@
 import type { Game } from '../core/Game';
 import { PPU } from '../render/Renderer';
 import { Unit } from '../entities/Unit';
+import type { Entity } from '../entities/Entity';
 import type { Input } from './Input';
 import { touchOnly } from './touch';
 
@@ -21,11 +22,13 @@ export class ObserverControls {
   private down = { x: 0, y: 0, t: 0, slop: SLOP.mouse };
   private last = { x: 0, y: 0 };
   /** Recent pointer positions while panning, for the glide's speed. */
-  private trail: { x: number; y: number; t: number }[] = [];
+  private trail: { x: number; y: number; t: number; f: number }[] = [];
+  /** Frames drawn: a flick lets go within a frame or two (or 80 ms) of its last move, a finger come to rest does not. */
+  private frameNo = 0;
   /** The glide after a flick, in world units a second. */
   private glide = { x: 0, z: 0 };
   private pinch = { d: 1, scale: 1, wx: 0, wz: 0 };
-  private lastTap = { x: -99, y: -99, t: 0 };
+  private lastTap: { x: number; y: number; t: number; hit: Entity | null } = { x: -99, y: -99, t: 0, hit: null };
   private frameT = performance.now();
   /** The unit the camera follows (a double tap), until the view is moved by hand. */
   following: Unit | null = null;
@@ -109,7 +112,7 @@ export class ObserverControls {
     rig.jumpTo(f.x - (e.clientX - this.last.x) / this.px, f.z - (e.clientY - this.last.y) / this.px);
     this.last = { x: e.clientX, y: e.clientY };
     const now = performance.now();
-    this.trail.push({ x: e.clientX, y: e.clientY, t: now });
+    this.trail.push({ x: e.clientX, y: e.clientY, t: now, f: this.frameNo });
     while (this.trail.length > 2 && now - this.trail[0].t > 100) this.trail.shift();
   }
 
@@ -131,8 +134,8 @@ export class ObserverControls {
     if (cancelled) return;
     if (mode === 'pan') {
       const t = this.trail;
-      const now = performance.now();
-      if (t.length >= 2 && now - t[t.length - 1].t < 80) {
+      const last = t[t.length - 1];
+      if (t.length >= 2 && (this.frameNo - last.f <= 2 || performance.now() - last.t < 80)) {
         const dt = Math.max(16, t[t.length - 1].t - t[0].t) / 1000;
         this.glide.x = -(t[t.length - 1].x - t[0].x) / dt / this.px;
         this.glide.z = -(t[t.length - 1].y - t[0].y) / dt / this.px;
@@ -143,10 +146,11 @@ export class ObserverControls {
   /** A tap shows what is under it (read-only: the HUD's info panel); a second on the same spot follows a unit. */
   private tap(x: number, y: number) {
     const g = this.game;
-    const hit = this.input.pick(x, y);
     const now = this.down.t;
     const twice = now - this.lastTap.t < DOUBLE_MS && Math.hypot(x - this.lastTap.x, y - this.lastTap.y) < 30;
-    this.lastTap = twice ? { x: -99, y: -99, t: 0 } : { x, y, t: now };
+    // (a walking unit may have stepped from under the second tap: the first one's still counts)
+    const hit = this.input.pick(x, y) ?? (twice ? this.lastTap.hit : null);
+    this.lastTap = twice ? { x: -99, y: -99, t: 0, hit: null } : { x, y, t: now, hit };
     if (!hit) return this.input.setSelection([]);
     if (g.selection.length !== 1 || g.selection[0] !== hit) {
       this.input.setSelection([hit]);
@@ -163,6 +167,7 @@ export class ObserverControls {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.frameT) / 1000);
     this.frameT = now;
+    this.frameNo++;
     const rig = this.game.rig;
     if (rig.keys.size) this.stop();
     const u = this.following;

@@ -283,12 +283,13 @@ async function touchscreen(page) {
     tap: (x, y) => page.touchscreen.tap(x, y),
     async drag(x0, y0, x1, y1, steps = 10) {
       await send('touchStart', [{ x: x0, y: y0, id: 1 }]);
-      for (let i = 1; i <= steps; i++) {
-        await send('touchMove', [{ x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, id: 1 }]);
-        // (a flick lets go at once after its last move)
-        if (i < steps) await frames(page, 1);
+      const at = (i) => [{ x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, id: 1 }];
+      for (let i = 1; i < steps; i++) {
+        await send('touchMove', at(i));
+        await frames(page, 1);
       }
-      await send('touchEnd', []);
+      // a flick lets go at once after its last move: both sent together, so no frame falls between them
+      await Promise.all([send('touchMove', at(steps)), send('touchEnd', [])]);
     },
     /** Two fingers either side of (cx, cy), from `d0` apart to `d1`. */
     async pinch(cx, cy, d0, d1, steps = 10) {
@@ -422,13 +423,21 @@ const JOURNEYS = {
     await j.step('tapped a unit: its info', { selected: sel, ...info });
     j.expect(sel.length === 1 && sel[0] === id, `a tap on a unit shows it (selected ${sel.join(',') || 'nothing'})`);
     j.expect(!!info.name && info.cmds === 0, `its info shows, with nothing to command (${info.name})`);
-    const d = await drawn(page, id);
-    await t.tap(d.pts.middle.x, d.pts.middle.y);
-    await t.tap(d.pts.middle.x, d.pts.middle.y);
+    // (a busy software-GL frame can hold a tap back past the double tap's 400 ms: up to three tries)
+    let first;
+    for (let i = 0; i < 3 && first !== id; i++) {
+      const d = await drawn(page, id);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      first = await page.evaluate(() => window.input.observer.following?.id);
+    }
     await page.waitForTimeout(1500);
-    const f = await page.evaluate((id) => { const u = window.game.entityById(id), r = window.game.rig; return { following: window.input.observer.following?.id, dist: Math.hypot(u.pos.x - r.target.x, u.pos.z - r.target.z) }; }, id);
+    // (a worker that ducks into a mine or a site meanwhile ends the follow: then only the start is checked)
+    const f = await page.evaluate((id) => { const u = window.game.entityById(id), r = window.game.rig; return { first: null, following: window.input.observer.following?.id, hidden: u.hidden, dist: Math.hypot(u.pos.x - r.target.x, u.pos.z - r.target.z) }; }, id);
+    f.first = first;
     await j.step('double-tapped: following the unit', f);
-    j.expect(f.following === id && f.dist < 1, `a double tap follows the unit (following ${f.following}, ${f.dist.toFixed(2)} away)`);
+    j.expect(first === id, `a double tap follows the unit (following ${first})`);
+    j.expect(f.following === id ? f.dist < 1 : f.hidden, `the camera stays on it while it is out (${f.dist.toFixed(2)} away, following ${f.following})`);
     await t.drag(w * 0.5, h * 0.4, w * 0.4, h * 0.35);
     j.expect(!(await page.evaluate(() => window.input.observer.following)), 'a drag stops following');
     // the side: the watched side cycles, and the camera goes to its seat
