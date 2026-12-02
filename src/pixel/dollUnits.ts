@@ -26,6 +26,8 @@ export interface FigureSpec {
   shield?: { front: Part; side: Part };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
+  /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
+  halo?: number[];
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
@@ -126,7 +128,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the kite shield hangs on the far arm, peeking out behind the back
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
-  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 4));
+  // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
+  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
   if (mounted) {
     /* legs hidden by the mount */
   } else if (s.robe) {
@@ -204,7 +207,20 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
-  return d.render({ volume: true });
+  const out = d.render({ volume: true });
+  // (inked like the rest, a ring this small closed into a striped cap: the Whitesinger's halo read as a hat)
+  if (s.halo) {
+    // three rows over the head's outline: a full bar, the two ends with the sky between, a full bar
+    const y0 = neck - headP.ay - 4,
+      r = view === 'side' ? 2 : 3;
+    for (let x = -r; x < r; x++) {
+      out.set(cx + x, y0, s.halo[2]);
+      out.set(cx + x, y0 + 2, s.halo[1]);
+    }
+    out.set(cx - r - 1, y0 + 1, s.halo[3]);
+    out.set(cx + r, y0 + 1, s.halo[3]);
+  }
+  return out;
 }
 
 /** A heap frame (FigureSpec.heap) on the infantry cell. */

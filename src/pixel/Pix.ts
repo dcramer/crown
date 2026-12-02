@@ -124,7 +124,8 @@ export class Pix {
         if (!(r || d || l || u)) continue;
         add.push([x, y, soft !== undefined && (r || d) && !l && !u ? soft : c]);
       }
-    for (const [x, y, v] of add) this.set(x, y, v);
+    // (in canvas pixels, past the drawing origin: through set() a padded canvas's ring landed `ox` off the shape)
+    for (const [x, y, v] of add) this.px[y * this.w + x] = (v & 0xffffff) | 0x1000000;
   }
 
   blit(src: Pix, dx: number, dy: number, flip = false) {
