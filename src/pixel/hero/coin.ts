@@ -9,7 +9,7 @@
  */
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { Pix, hash2 } from '../Pix';
+import { Pix, hash2, vnoise } from '../Pix';
 
 // (the weathered peoples' ink, a warm brown-black: a pure near-black line read heavier, toward cartoon)
 const INK = 0x221a14;
@@ -604,67 +604,113 @@ function longTent(p: Pix, x: number, base: number, w: number, wallH: number, roo
   p.line(x + w, eave, x + w + 3, base, WOOD[2]);
 }
 
-/** Muster Post: a drill yard before the recruits' marquee, its recruiting board out front, a rack of pikes, a drill dummy, the company's standard raised over it. */
+/** A heater shield hung by its strap, (x, y) its top-left: the owner's colour with an ochre pale and a brass boss. */
+function shield(p: Pix, x: number, y: number) {
+  layer(p, (q) =>
+    q.stamp(x, y, ['AABCC', 'AABCC', 'AAGCC', 'AABCC', '.ABC.', '.ABC.', '..B..'], { A: TK[3], B: OCHRE[2], C: TK[1], G: BRASS[3] }),
+  );
+}
+
+/** A spear stood upright, its leaf-bladed head at `top`, its butt on `foot`. */
+function spear(q: Pix, x: number, top: number, foot: number) {
+  q.stamp(x - 1, top, ['.L.', 'LLD', 'LLD', '.D.'], { L: IRON[3], D: IRON[1] });
+  q.rect(x, top + 4, 1, foot - top - 4, WOOD[4]);
+}
+
+/**
+ * Muster Post: an open-fronted marquee on poles over the company's arms (spears stood in a rack along
+ * the back, the owner's shields hung between them), a straw drill post hacked about in the yard before
+ * it, and the standard over all of it.
+ */
 function barracks(p: Pix, F: number, S: number) {
-  // (a long marquee across the footprint read as an anonymous shed with three black bays)
+  // (a shed with a notice board read as a shop, and a helmeted dummy as a stubby soldier)
   ground(p, F, S, 21);
-  longTent(p, 3, F + 14, 30, 8, 10, 21);
-  // the standard: a tall pole, a banner on a crossbar, swallow-tailed, a team stripe and the coin
+  const L = 1,
+    R = 38,
+    eave = F + 8,
+    ridge = F - 9,
+    back = F + 15,
+    floor = F + 26;
+  // inside: the shade, the back cloth, the floor running forward to the poles
   layer(p, (q) => {
-    q.rect(44, F - 16, 1, 60, WOOD[1]);
+    q.rect(L + 1, eave, R - L - 1, floor - eave, 0x221e1a);
+    for (let x = L + 1; x < R; x++) for (let y = eave; y < back; y++) q.set(x, y, x % 7 === 3 ? 0x24201c : 0x2e2a24);
+    q.rect(L + 1, back, R - L - 1, 1, 0x3a3228);
+    // the trodden floor, daylight reaching in over its front edge
+    q.rect(L + 1, back + 5, R - L - 1, floor - back - 5, 0x2c2620);
+    q.rect(L + 1, floor - 2, R - L - 1, 2, 0x383026);
+  });
+  // the arms rack along the back: a rail on posts, spears stood in it, shields hung from it
+  layer(p, (q) => {
+    q.rect(4, F + 16, 33, 1, WOOD[3]);
+    for (const x of [5, 9, 13, 28, 32]) spear(q, x, F + 11, F + 23);
+  });
+  shield(p, 17, F + 14);
+  shield(p, 22, F + 14);
+  // the fly: a hipped marquee roof, the left hip lit, the long front slope mid, the right hip in shade,
+  // seams fanning down it, a patch, and a scalloped valance in the owner's colour
+  // (pitched as one flat slope in stripes it read as a market stall's awning)
+  const rl = L + 9,
+    rr = R - 9,
+    bk = eave - 10;
+  layer(p, (q) => {
+    q.poly([[rl, ridge], [L - 1, bk], [L - 1, eave], [rl, eave]], CANVAS[4]);
+    q.poly([[rr, ridge], [R + 1, bk], [R + 1, eave], [rr, eave]], CANVAS[1]);
+    q.line(rl - 1, ridge + 1, L + 1, bk + 4, CANVAS[3]);
+    q.line(rr + 1, ridge + 1, R - 1, bk + 4, CANVAS[0]);
+    q.poly([[rl, ridge], [rr + 1, ridge], [R + 2, eave], [L - 1, eave]], (x, y) => {
+      const k = (y - ridge) / (eave - ridge),
+        xl = rl - (rl - L + 1) * k,
+        xr = rr + 1 + (R + 1 - rr) * k;
+      const u = (x + 0.5 - xl) / (xr - xl);
+      if (y === ridge) return CANVAS[4];
+      if (Math.floor(u * 8 + 0.15) !== Math.floor(u * 8)) return CANVAS[1];
+      return u < 0.25 ? CANVAS[3] : u < 0.75 ? CANVAS[2] + 0x060604 : CANVAS[2];
+    });
+    q.rect(12, ridge + 6, 6, 4, OCHRE[2]);
+    q.rect(12, ridge + 6, 6, 1, OCHRE[3]);
+    q.rect(27, ridge + 9, 4, 3, SLATE[1]);
+    for (let x = L - 1; x <= R + 1; x++) {
+      q.set(x, eave, TK[x < L + 12 ? 3 : 2]);
+      q.set(x, eave + 1, (x - L) % 4 < 3 ? TK[1] : CANVAS[1]);
+      if ((x - L) % 4 === 1) q.set(x, eave + 2, CANVAS[1]);
+    }
+  });
+  // the poles, a finial over each end of the ridge, guy lines
+  for (const x of [L, 19, R]) p.rect(x, eave + 2, 1, floor - eave - 2, x === L ? WOOD[3] : WOOD[1]);
+  for (const x of [rl, rr]) p.rect(x, ridge - 3, 1, 3, WOOD[1]);
+  // the standard: a tall pole, a swallow-tailed banner on a crossbar, a team band and the coin
+  layer(p, (q) => {
+    q.rect(44, F - 16, 1, 58, WOOD[1]);
     q.rect(43, F - 17, 3, 1, GOLD[2]);
-    q.rect(30, F - 14, 15, 1, WOOD[2]);
+    q.rect(37, F - 14, 8, 1, WOOD[2]);
     for (let j = 0; j < 11; j++)
-      for (let i = 31; i < 44; i++) {
-        // the swallow tail: a notch cut up into the hem
-        if (j >= 7 && Math.abs(i - 37) < j - 6) continue;
-        q.set(i, F - 13 + j, j === 4 || j === 5 ? TK[2] : i < 33 ? OCHRE[3] : OCHRE[2]);
+      for (let i = 38; i < 44; i++) {
+        if (j >= 8 && Math.abs(i - 40.5) < j - 7) continue;
+        q.set(i, F - 13 + j, j === 4 || j === 5 ? TK[2] : i < 40 ? OCHRE[3] : OCHRE[2]);
       }
   });
-  p.rect(36, F - 11, 3, 2, BRASS[3]);
-  p.set(38, F - 10, GOLD[1]);
-  // the recruiting board: a hooded plank board on two posts, notices pinned up round a painted coin
+  p.rect(40, F - 11, 2, 2, BRASS[3]);
+  // the drill post in a ring of trampled earth: a straw man on a stake, bound with cord, a cross-staff
+  // for arms, a shield on one, hacked through the chest
+  const c = 23;
+  p.ellipse(c + 0.5, F + 44, 9, 2.5, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.5 ? EARTH[1] : EARTH[0]));
   layer(p, (q) => {
-    q.rect(15, F + 18, 2, 24, WOOD[2]);
-    q.rect(31, F + 18, 2, 24, WOOD[1]);
-    q.rect(13, F + 16, 22, 2, WOOD[1]);
-    q.rect(13, F + 16, 22, 1, WOOD[3]);
-    q.rect(14, F + 18, 20, 12, WOOD[3]);
-    for (let y = F + 20; y < F + 30; y += 3) q.rect(14, y, 20, 1, WOOD[2]);
-    q.rect(14, F + 18, 1, 12, WOOD[4]);
+    q.rect(c, F + 30, 2, 15, WOOD[2]);
+    q.rect(c, F + 30, 1, 15, WOOD[3]);
+    q.rect(c - 6, F + 30, 14, 2, WOOD[3]);
+    q.rect(c - 6, F + 30, 14, 1, WOOD[4]);
+    q.ellipse(c + 1, F + 34, 3.5, 4.5, (_x, _y, nx) => (nx < -0.35 ? STRAW[2] : nx > 0.45 ? STRAW[0] : STRAW[1]));
+    q.ellipse(c + 1, F + 26.5, 2.5, 2.5, (_x, _y, nx, ny) => (nx + ny < -0.3 ? STRAW[2] : nx > 0.4 ? STRAW[0] : STRAW[1]));
+    for (const y of [F + 32, F + 36]) q.rect(c - 2, y, 7, 1, WOOD[1]);
+    q.rect(c, F + 29, 3, 1, WOOD[1]);
+    q.line(c - 1, F + 33, c + 2, F + 35, STRAW[0]);
   });
-  for (const [x, y] of [[16, F + 19], [28, F + 20], [17, F + 25]] as const) {
-    p.rect(x, y, 4, 5, CANVAS[4]);
-    p.rect(x + 1, y + 1, 2, 1, CANVAS[1]);
-    p.rect(x + 1, y + 3, 2, 1, CANVAS[1]);
-  }
-  layer(p, (q) => q.ellipse(24, F + 23.5, 3, 3, (_x, _y, nx, ny) => (nx + ny < -0.5 ? BRASS[3] : nx + ny > 0.6 ? GOLD[1] : GOLD[2])));
-  p.set(24, F + 23, GOLD[1]);
-  // a rack of pikes and a halberd, upright
-  layer(p, (q) => {
-    q.rect(2, F + 33, 11, 1, WOOD[2]);
-    q.rect(2, F + 33, 1, 11, WOOD[1]);
-    q.rect(12, F + 33, 1, 11, WOOD[1]);
-    for (const x of [4, 6, 8, 10]) {
-      q.rect(x, F + 18 + (x & 2), 1, 26 - (x & 2), WOOD[4]);
-      q.rect(x, F + 15 + (x & 2), 1, 3, IRON[3]);
-    }
-    q.rect(10, F + 20, 3, 3, IRON[2]);
-    q.rect(10, F + 20, 1, 3, IRON[3]);
-  });
-  // the drill dummy: straw on a post, arms out, a dented helm and the owner's shield
-  layer(p, (q) => {
-    q.rect(37, F + 30, 1, 14, WOOD[1]);
-    q.rect(33, F + 33, 9, 1, WOOD[2]);
-    q.ellipse(37, F + 35, 2.5, 3.5, STRAW[2]);
-    q.rect(35, F + 28, 4, 3, STRAW[1]);
-    q.rect(35, F + 27, 4, 2, IRON[2]);
-    q.rect(35, F + 27, 4, 1, IRON[3]);
-    q.rect(39, F + 34, 4, 5, TK[2]);
-    q.set(39, F + 34, TK[3]);
-  });
-  crate(p, 19, F + 39);
-  barrel(p, 26, F + 39);
+  shield(p, c + 5, F + 31);
+  crate(p, 3, F + 39);
+  crate(p, 9, F + 40);
+  crate(p, 5, F + 34);
+  barrel(p, 37, F + 40);
 }
 
 /** A target butt of bound straw on a trestle, the owner's ring painted on, bolts stuck in it. */
@@ -1140,38 +1186,126 @@ function keg(p: Pix, x: number, y: number, mark: boolean) {
   }
 }
 
-/** Powder Store: a great pyramid of powder kegs behind a ring of sandbags, a black flag warning off fire. */
+/** Banked earth, dark → light: the spoil heaped over the magazine, bare where it is cut. */
+const BANK = [0x382a1e, 0x503e2a, 0x685236, 0x826844, 0x9a8052];
+/** Turf grown back over the bank, a muted olive the trampled yard round it doesn't share. */
+const TURF = [0x30321f, 0x434529, 0x5a5c36, 0x727446, 0x8a8a56];
+
+/**
+ * Powder Store: a magazine dug in and banked over with earth, turf grown over it, its timber face cut
+ * into the bank with one heavy barred door, a vent through the crown, kegs stacked by the door and the
+ * colours planted on the bank.
+ */
 function workshop(p: Pix, F: number, S: number) {
-  // (a ridge tent with a few kegs by it read as one more tent: the kegs are the building now)
+  // (a pyramid of kegs under a black flag read as a beer stall: the store is a dug-in magazine now)
   ground(p, F, S, 27);
-  // the black flag on a tall pole behind the stack: no fire near
+  const cx = 23.5,
+    half = 10.5,
+    zb = 13,
+    zw = 27,
+    H = 13;
+  // the bank as a heightfield: flat-topped over the magazine, falling away gently to the sides and
+  // back, steeply in front, and cut square where the timber face stands
+  const h = (x: number, z: number) => {
+    const ex = Math.max(0, Math.abs(x + 0.5 - cx) - half);
+    if (ex === 0 && z > zw) return 0;
+    // (the sides run out further toward the front, so the bank reads as a heap, not a box)
+    const dx = ex / (5 + 8 * Math.min(1, Math.max(0, (z - 6) / 24))),
+      dz = z < zb ? (zb - z) / 9 : z > zw ? (z - zw) / 5 : 0;
+    const t = Math.max(0, 1 - Math.hypot(dx, dz));
+    return H * t * t * (3 - 2 * t);
+  };
   layer(p, (q) => {
-    q.rect(44, F - 12, 1, 46, WOOD[1]);
-    q.rect(34, F - 11, 10, 7, 0x1e1c1a);
-    q.rect(34, F - 11, 10, 1, 0x34302c);
-    q.rect(34, F - 5, 4, 1, 0x1e1c1a);
-    q.rect(40, F - 5, 4, 1, 0x1e1c1a);
-  });
-  // a pale diamond on it: the powder mark
-  for (let dy = -2; dy <= 2; dy++) p.rect(39 - (2 - Math.abs(dy)), F - 8 + dy, 5 - Math.abs(dy) * 2, 1, BONE_F);
-  // the stack: four kegs, three, two, one
-  for (let r = 0; r < 4; r++)
-    for (let i = 0; i < 4 - r; i++) keg(p, 4 + Math.round(r * 4.5) + i * 9, F + 30 - r * 8, (r * 3 + i) % 4 === 1);
-  // the sandbag ring before it: two courses of pale bags bowed toward the viewer
-  for (let r = 1; r >= 0; r--)
-    for (let k = 0; k < 6 - r; k++) {
-      const x = 1 + r * 3 + k * 7;
-      const y = F + 42 - r * 3 + (k > 0 && k < 5 - r ? 1 : 0);
-      layer(p, (q) => {
-        q.rect(x, y, 7, 4, SAND[2]);
-        q.rect(x + 1, y - 1, 5, 1, SAND[3]);
-        q.rect(x, y, 2, 3, SAND[3]);
-        q.rect(x, y + 3, 7, 1, SAND[1]);
-        q.set(x + 6, y, SAND[1]);
-        q.set(x + 3, y + 1, SAND[1]);
-      });
+    for (let z = 0; z < S; z++)
+      for (let x = 0; x < S; x++) {
+        const y0 = h(x, z);
+        if (y0 <= 0.5) continue;
+        // light from the upper left: the crown and the left shoulder lit, the right in shade
+        const gx = h(x + 1, z) - h(x - 1, z),
+          gz = h(x, z + 1) - h(x, z - 1);
+        const nl = Math.hypot(gx, 2, gz);
+        const lit = (0.62 * gx + 1.44 + 0.3 * gz) / nl;
+        const n = hash2(x, z, 27);
+        // turf on the crown; the slopes heaped earth with grass taking hold in patches, clods in it
+        // (turfed all over it read as a green tarp)
+        const cut = z > zw;
+        const crown = !cut && 2 / nl > 0.93;
+        const li = lit > 0.86 ? 4 : lit > 0.66 ? 3 : lit > 0.4 ? 2 : 1;
+        const patch = vnoise(x * 0.35, z * 0.35, 27) > 0.62;
+        let c = crown || (patch && !cut) ? TURF[li] : BANK[li];
+        if (n > 0.86) c = crown ? TURF[li - 1] : BANK[li - 1];
+        else if (n < 0.08) c = crown ? TURF[Math.min(4, li + 1)] : BANK[Math.min(4, li + 1)];
+        // the column from this cell's top down to the next row's, so a steep face has no gaps
+        const top = Math.round(F + z - y0);
+        const below = Math.round(F + z + 1 - h(x, z + 1));
+        q.set(x, top, c);
+        for (let y = top + 1; y < below; y++) q.set(x, y, BANK[Math.max(1, li - 1)]);
+      }
+    // tufts of grass breaking the crown's line
+    for (let x = 1; x < S - 1; x++) {
+      let y = 0;
+      while (y < q.h && !q.has(x, y)) y++;
+      if (y < q.h && hash2(x, 9, 27) < 0.4) q.set(x, y - 1, TURF[x < cx ? 4 : 2]);
     }
-  pennant(p, 44, F + 2, 0, true);
+  });
+  // the timber face: corner posts, plank revetment, a lintel log with the turf hanging over it
+  const x0 = 13,
+    x1 = 34,
+    wy = F + zw - H,
+    gy = F + zw;
+  layer(p, (q) => {
+    for (let y = wy + 2; y <= gy; y++)
+      for (let x = x0; x <= x1; x++) {
+        const t = (x - x0) / (x1 - x0);
+        q.set(x, y, (y - wy) % 3 === 1 ? WOOD[1] : t < 0.2 ? WOOD[4] : t < 0.7 ? WOOD[3] : WOOD[2]);
+      }
+    q.rect(x0, wy, 2, gy - wy + 1, WOOD[3]);
+    q.rect(x0, wy, 1, gy - wy + 1, WOOD[4]);
+    q.rect(x1 - 1, wy, 2, gy - wy + 1, WOOD[1]);
+    q.rect(x0 - 2, wy, x1 - x0 + 5, 2, WOOD[3]);
+    q.rect(x0 - 2, wy, x1 - x0 + 5, 1, WOOD[4]);
+    q.set(x0 - 2, wy + 1, WOOD[2]);
+    q.set(x1 + 2, wy + 1, WOOD[1]);
+    // the door: a deep frame, two plank leaves, iron straps, a beam barred across in brackets
+    const dx = 19,
+      dw = 10,
+      dy = wy + 3;
+    q.rect(dx - 1, dy - 1, dw + 2, gy - dy + 2, WOOD[0]);
+    for (let y = dy; y <= gy; y++)
+      for (let x = dx; x < dx + dw; x++) q.set(x, y, x === dx + 4 ? WOOD[0] : (x - dx) % 2 ? WOOD[1] : WOOD[2]);
+    q.rect(dx, dy, 1, gy - dy + 1, WOOD[3]);
+    for (const y of [dy + 1, dy + 8]) {
+      q.rect(dx, y, dw, 1, IRON[1]);
+      q.set(dx, y, IRON[3]);
+      q.set(dx + 1, y, IRON[2]);
+    }
+    q.rect(dx - 3, dy + 4, dw + 6, 2, WOOD[3]);
+    q.rect(dx - 3, dy + 4, dw + 6, 1, WOOD[4]);
+    q.set(dx - 2, dy + 6, IRON[2]);
+    q.set(dx + dw + 1, dy + 6, IRON[1]);
+    q.rect(dx + 4, dy + 6, 2, 2, BRASS[2]);
+    q.set(dx + 4, dy + 6, BRASS[3]);
+    // the threshold
+    q.rect(dx - 2, gy + 1, dw + 4, 1, WOOD[2]);
+  });
+  // grass hanging over the lintel
+  for (let x = x0 - 1; x <= x1 + 1; x++) if (hash2(x, 3, 27) < 0.45) p.set(x, wy, TURF[x < cx ? 3 : 2]);
+  // the vent: a boxed timber flue through the crown, capped against the rain
+  layer(p, (q) => {
+    q.rect(30, F + 2, 4, 5, WOOD[3]);
+    q.rect(30, F + 2, 1, 5, WOOD[4]);
+    q.rect(33, F + 2, 1, 5, WOOD[1]);
+    q.rect(29, F, 6, 2, WOOD[2]);
+    q.rect(29, F, 6, 1, WOOD[4]);
+    q.rect(31, F + 3, 2, 1, WOOD[0]);
+  });
+  // the colours planted on the bank
+  pennant(p, 10, F + 8, 18);
+  // kegs stacked by the door, two on the ground and one atop, and one by itself
+  keg(p, 34, F + 32, false);
+  keg(p, 41, F + 33, false);
+  keg(p, 37, F + 24, false);
+  keg(p, 5, F + 32, false);
 }
 
 /** Watch Wagon: a planked siege-lookout on a wagon bed, a parapet of painted pavises round its top, a crossbowman behind them. */
