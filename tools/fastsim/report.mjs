@@ -7,6 +7,8 @@ import { CORE } from './fairness.mjs';
 const NAMES = { crown: 'Lionguard', horn: 'Tuskborn', wild: 'Thornwild', rime: 'Rimebound', well: 'Wellwrought', coin: 'Free Companies' };
 const name = (f) => NAMES[f] ?? f;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** Real minutes at Normal; runs written before the tempo (src/core/tempo.ts) don't have them. */
+const real = (mean, median, tempo) => (mean === undefined ? 'real minutes not recorded' : `mean ${mean ?? '–'}, median ${median ?? '–'} real minutes at Normal (${tempo} game minutes a real minute)`);
 const pct = (x) => (x === null || x === undefined ? '–' : `${Math.round(x * 100)}%`);
 
 /** The last run before this one, on another build and the same settings, holding this setup. */
@@ -61,7 +63,7 @@ export function renderDocs(s) {
     }
     if (st.factions) out.push(`Wins by people (free for all, ${st.seats} seats): ${st.factions.map((f) => `${name(f.faction)} ${f.wins}/${f.n}${f.off ? ' (off 1/' + st.seats + ')' : ''}`).join(', ')}.`);
     out.push('');
-    out.push(`- **Length:** mean ${st.length.mean ?? '–'}, median ${st.length.median ?? '–'} minutes (decided games); ${pct(st.length.in20to35)} of games decided in 20–35 minutes; ${st.length.over50} past 50; ${st.length.timeouts} timeouts in ${st.length.games}.`);
+    out.push(`- **Length:** mean ${st.length.mean ?? '–'}, median ${st.length.median ?? '–'} game minutes (decided games), ${real(st.length.realMean, st.length.realMedian, s.tempo)}; ${pct(st.length.in20to35)} of games decided in 20–35 real minutes; ${st.length.over50} past 50 real; ${st.length.timeouts} timeouts in ${st.length.games}.`);
     out.push(`- **Seats:** ${st.seat.map((x) => `${st.alliances ? 'team' : 'seat'} ${x.seat} won ${x.wins} of ${x.n}${x.off ? ' (**off its fair share**)' : ''}`).join(', ')}.`);
     if (st.fairness) out.push(`- **Map check** (\`node tools/mapcheck.mjs --map ${st.map}\`, ${st.fairness.seats} seats): ${st.fairness.verdict}${st.fairness.fails.length ? ` on ${st.fairness.fails.join(', ')}` : ''}.`);
   }
@@ -113,7 +115,7 @@ export function renderHtml(s, history) {
       : '';
     const L = st.length;
     return `<section><h2>${esc(st.name)} <code>${esc(st.id)}</code>${st.alliances ? ` <small>teams ${st.alliances.join(',')}</small>` : ''}</h2>
-      <p class="len">${L.games} games · mean ${L.mean ?? '–'} · median ${L.median ?? '–'} min · ${pct(L.in20to35)} in 20–35 min · ${L.over50} past 50 · ${L.timeouts} timeouts${prev ? ` · trend against ${esc(prev.run.commit)} (${esc(prev.run.time.slice(0, 16).replace('T', ' '))})` : ''}</p>
+      <p class="len">${L.games} games · mean ${L.mean ?? '–'} · median ${L.median ?? '–'} game min (${real(L.realMean, L.realMedian, s.tempo)}) · ${pct(L.in20to35)} in 20–35 real min · ${L.over50} past 50 real · ${L.timeouts} timeouts${prev ? ` · trend against ${esc(prev.run.commit)} (${esc(prev.run.time.slice(0, 16).replace('T', ' '))})` : ''}</p>
       ${grid}${ffa}${seats}${fair}${idleT}</section>`;
   });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crown balance ${esc(s.commit)}</title><style>

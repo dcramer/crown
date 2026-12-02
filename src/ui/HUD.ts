@@ -9,6 +9,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
+import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
@@ -24,7 +25,7 @@ import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
-import { moveCmd, orderCmd } from '../core/Commands';
+import { orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
 import { endTabsHtml, mountEndTabs } from './endGraphs';
@@ -980,16 +981,12 @@ export class HUD {
       if (e.button === 0 && (e.altKey || this.input.mode?.kind === 'ping')) {
         if (this.input.mode?.kind === 'ping') this.input.setMode(null);
         this.input.ping(w.x, w.z);
+      } else if (e.button === 0 && this.input.minimapTarget(w.x, w.z, e.shiftKey)) {
+        // (an order aimed from the card, given on the minimap)
       } else if (e.button === 0) {
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
-      } else if (e.button === 2) {
-        const units = this.input.ownUnits();
-        if (units.length) {
-          this.game.issue(moveCmd(units, w.x, w.z, 'move'));
-          this.game.sound.play('ack');
-        }
-      }
+      } else if (e.button === 2) this.input.minimapOrder(w.x, w.z, e.shiftKey);
     });
     const life = { signal: this.game.life.signal };
     window.addEventListener(
@@ -1238,6 +1235,7 @@ export class HUD {
     }
     this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
+    this.input.drawOverlay(ctx);
     const b = this.input.ownBuilding();
     if (b?.rally) {
       const a = this.input.toScreen(new THREE.Vector3(b.cx, b.baseY + 1, b.cz));
@@ -1332,8 +1330,8 @@ export class HUD {
         this.input.jumpToAlert();
         return;
       }
-      if (pressed(e, 'faster')) return this.setSpeed(Math.min(2, g.speed + 0.5));
-      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0.5, g.speed - 0.5));
+      if (pressed(e, 'faster')) return this.setSpeed(Math.min(SPEEDS.length - 1, speedIndex(g.speed) + 1));
+      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0, speedIndex(g.speed) - 1));
       const up = k.toUpperCase();
       this.cmds = applyGrid(this.buildCmds());
       const slot = slotPressed(e);
@@ -1345,10 +1343,11 @@ export class HUD {
     }, { signal: this.game.life.signal });
   }
 
-  private setSpeed(s: number) {
+  /** Set the menu speed `i` (`SPEEDS`). */
+  private setSpeed(i: number) {
     if (this.game.opts.online) return; // a networked match runs at one speed for everyone
-    this.game.speed = s;
-    this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
+    this.game.speed = SPEEDS[i].x * TEMPO;
+    this.message(`Game speed ${SPEEDS[i].name.toLowerCase()}`, 'info');
   }
 
   /** The war table, when the game has one: Esc folds it before it clears the selection. */
@@ -1413,7 +1412,7 @@ export class HUD {
     el.innerHTML = `<div class="panel game-menu"><h2>Game Menu</h2>
       <button data-a="resume" class="primary">Return to Game</button>
       <div class="menu-group">
-      ${online ? '' : '<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>'}
+      ${online ? '' : `<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">${SPEEDS[speedIndex(this.game.speed)].name}</span></button>`}
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
@@ -1434,9 +1433,10 @@ export class HUD {
             this.closeMenu();
             break;
           case 'speed': {
-            const sp = g.speed === 1 ? 1.5 : g.speed === 1.5 ? 2 : g.speed === 2 ? 0.5 : 1;
-            g.speed = sp;
-            el.querySelector('.sp')!.textContent = sp === 1 ? 'Normal' : sp < 1 ? 'Slow' : sp === 1.5 ? 'Fast' : 'Fastest';
+            // Normal, Fast, Fastest, then round to Slow
+            const sp = SPEEDS[(speedIndex(g.speed) + 1) % SPEEDS.length];
+            g.speed = sp.x * TEMPO;
+            el.querySelector('.sp')!.textContent = sp.name;
             break;
           }
           case 'music':
@@ -1859,7 +1859,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
-    wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
+    wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,

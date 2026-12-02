@@ -668,7 +668,8 @@ export function walksWoods(f: Faction, k: UnitKey) {
 
 /** Structures a worker of this faction can raise (basic, then advanced). */
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
-  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wardstone', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'colossus'] },
+  // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
+  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wardstone'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'colossus', 'wall'] },
   horn: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },

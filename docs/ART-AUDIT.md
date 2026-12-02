@@ -393,19 +393,25 @@ edge over the pines (a sky-lit top edge, the Ember Drake's amber belly, a lighte
 Tusker's hidden tusks, the round Tuskborn balloon, the owl's profile, the Lion Knight's crossguard, the
 Colossus's fists, the Herald's board, and fists closed over hafts.
 
-Still open, for the owning sessions:
+All closed (the owning sessions were archived and the work came to this one):
 
-- **Thornwild, your own concealed units at 62% opacity** (`Unit.ts`, the veil for `concealed`). On the woods'
-  edge, Briarkin, Seedtender, Stoneroot and Rotbloom read as ghosts, grey-green on grey-green, the faction's
-  lowest contrast. A team-coloured rim or a smaller fade would keep the cue and the figure.
-- **Rimebound, five hooded units are one silhouette**: Whitesinger, Pale Hand, The Mouth's Hand, Rime Archer
-  and Frostbitten all show a pale hood over a black face with violet eyes. Each needs its own headgear, width
-  or a large prop. The Cold Maw has dark vertical streaks through its legs and body that read as holes. The
-  White Crow is tan, not white.
-- **Wellwrought, one tan, teal and cyan scheme**: Drawer, Tender, Undrunk and Spout could not be told apart,
-  and the Cistern Golem reads small and crouched where it should be the heavy unit.
-- **Free Companies**: the Sellsword and Arbalest are twins. The Powder Cart draws a profile barrel on a wheel
-  seen face-on, so it doesn't read as a cart. The Spyglass Balloon and the Hired Drake are blotchy over the
-  pines.
-- **The flat flyers** (Sounding Kite, White Crow, the two balloons) are symmetrical and flat-shaded beside
-  the shaded dolls.
+- **Thornwild concealed units**: drawn at 0.8, not 0.62 (`Unit.ts`), still only for the local side; the bark a
+  step lighter and every ground unit's top edge faintly lit, so dark figures keep an edge on dark ground.
+- **Rimebound**: each hooded unit has its own head and colour (the Pale Hand's leather and flat brim and grey
+  face, the Frostbitten's broad ice pauldrons and crest, the archer's peaked hood, the Whitesinger's floating
+  halo, the Cold Seed's violet hood); the Cold Maw holds its maw open over a low ridge and a short tail; the White
+  Crow is cold white, spread-winged on its diagonals; the Barrow Hounds are a pack of two; the Mouth's Hand
+  grips the ground on short thick fingers.
+- **Wellwrought**: the Drawer's tall glass tank over one shoulder, the Golem a size step up, the Burst
+  Cistern's own clay jar and glowing dome, the Pier Guard's full-height tower shield rimmed in bronze (carried in
+  front in profile), the Tender's stone block, the Sounding Kite a box kite.
+- **Free Companies**: the Sellsword's plumed hat, the Arbalest's pavise, the Petardier's morion and bronze
+  petard, the Camp Hand's pack frame, the Tallyman's balance scale, the Powder Cart three-quarter on its
+  diagonals, the Spyglass Balloon in panels, the Hired Drake slate with saddlebags, the wagons' black spokes
+  near-black.
+- **Flyers and balloons**: diagonals drawn from the head-on or from-behind view, unsheared; each people's flyer
+  a mark of its own (the Skyhawk's lance, the Ember Drake's amber edges, the Moss Drake's moss, the Hired Drake's
+  saddlebags); the Tuskborn balloon round and shaded with a tusked skull.
+
+Measured by repeated blind identification (shuffled lineups, the key withheld, two reviewers averaged once a
+single reviewer's confidence proved to swing by about ±6 on the same art).

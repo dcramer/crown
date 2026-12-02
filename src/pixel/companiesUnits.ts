@@ -53,10 +53,11 @@ const sabre: [Part, Part, Part] = [
   P(0, 1, '.g.....', 'dgwwww.', '.g....w'),
 ];
 /** A petard: a bell-shaped iron charge on a short pole, fuse lit. */
+// (in bronze: in dark iron the petard was a lump)
 const petard: [Part, Part, Part] = [
-  P(2, 8, '..f..', '..f..', '.iii.', 'iiiii', 'iviii', 'iiiii', '..d..', '..d..', '..s..'),
-  P(2, 8, '...f.', '..ff.', '.iii.', 'iiiii', 'iviii', 'iiiii', '..d..', '..d..', '..s..'),
-  P(0, 2, '....iii..', '..diiiiff', 'ddiivii..', '....iii..'),
+  P(2, 8, '..f..', '..f..', '.mmm.', 'mmmmm', 'mvmmm', 'mmmmm', '..d..', '..d..', '..s..'),
+  P(2, 8, '...f.', '..ff.', '.mmm.', 'mmmmm', 'mvmmm', 'mmmmm', '..d..', '..d..', '..s..'),
+  P(0, 2, '....mmm..', '..dmmmmff', 'ddmmvmm..', '....mmm..'),
 ];
 
 export const CAMP_HAND: FigureSpec = {
@@ -76,6 +77,9 @@ export const CAMP_HAND: FigureSpec = {
   arm: P(1, 4, 'bb', 'bb', 'cc', 'cc', 'ss'),
   weapon: mallet,
   carry,
+  // a wooden pack frame with a rolled ochre bedroll (a mallet alone left him the other peoples' worker)
+  // (up behind his shoulders, the bedroll across the top: out at the side it read as a horn)
+  pack: { down: P(4, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd'), side: P(7, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd'), up: P(4, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd') },
 };
 
 export const SELLSWORD: FigureSpec = {
@@ -152,7 +156,7 @@ export const TALLYMAN: FigureSpec = {
 export const PETARDIER: FigureSpec = {
   build: 'stout',
   squat: true,
-  mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
+  mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, m: [0x5e4a2e, 0x7e6640, 0x9a8258, 0xb49c70], f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
   head: {
     // an iron morion, crested, its brim turned up (in the felt hat he was the Camp Hand's twin)
     down: P(4, 5, '...ii...', '.iiiiii.', 'i.iiii.i', 'iiiiiiii', '.skssks.', '..ssss..'),

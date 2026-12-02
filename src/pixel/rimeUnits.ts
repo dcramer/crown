@@ -136,9 +136,9 @@ export const WHITESINGER: FigureSpec = {
     // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
     // (a ring of cold light over the head, a halo, in her own bright glow: in ice-white it vanished, and the
     // crescent's horns read as bunny ears)
-    down: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 7, '..eeee..', '.e....e.', '..eeee..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    down: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -335,6 +335,11 @@ function wearerFrom(src: Pix, loll = 0): Pix {
     const h = 2 + Math.floor(hash2(x, 5, 47) * 3);
     for (let j = 1; j <= h; j++) p.set(x, y0 - j, j === h ? 0x171717 : ICE[j === 1 ? 2 : 3]);
   }
+  // the hide split down the chest, and in the split the wearer: a black hollow with two violet eyes (a pale
+  // troll alone read as a brute with a club, and nothing said it was worn)
+  for (let y = top + 8; y < top + 13; y++)
+    for (let x = 14; x < 18; x++) if (p.px[y * p.w + x]) p.set(x, y, x === 14 || x === 17 ? CORPSE[0] : HOLLOW[1]);
+  for (const x of [15, 16]) if (p.px[(top + 9) * p.w + x]) p.set(x, top + 9, GLOW[3]);
   return p;
 }
 
@@ -488,10 +493,15 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       // (short, thick fingers that close up at the knuckles: tall separate arches spelled letters, "DAN", in a blind test)
       finger(bx, py + 1, spread[i] * 5.5, i === 1 || i === 2 ? 3 : 2, step, 4, i === 1 || i === 2 ? 'f' : 'b');
     }
-    // the thumb, low on the left
+    // the thumb splayed out sideways, not down like a fifth leg (with its fingers all alike, the hand was a
+    // spider or a table in every blind test)
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
-    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 3, 2.2);
-    g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
+    g.line(13, py + 2, 4 + ts, py + 5 - (grab ? 3 : 0), 'b', 3.2, 2.4);
+    g.set(3 + ts, py + 5 - (grab ? 3 : 0), 'n');
+    // the forearm rising from the back of the hand, torn off at the top into the sky, the Mouth's band on it
+    g.line(21, py - 4, 23, py - 13, 'f', 5, 4);
+    g.rect(20, py - 9, 5, 1, 't');
+    for (let x = 21; x <= 25; x++) if (hash2(x, 3, 19) < 0.6) g.set(x, py - 14, 'q');
     if (front) {
       // (no eye in the palm's seam: a centred violet eye made the hand a crab's face)
     } else {
@@ -511,8 +521,9 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
  */
 function pack(lead: Pix, second: Pix, v: View): Pix {
   const out = new Pix(lead.w, lead.h);
-  const dx = v === 'side' ? -6 : 5,
-    dy = -3;
+  // (a body back and a gap between them: closer, the two fused into one two-headed beast)
+  const dx = v === 'side' ? -9 : 7,
+    dy = -4;
   const back = tint(second, 0.78);
   out.blit(back, dx, dy);
   out.blit(lead, 0, 0);
