@@ -493,10 +493,15 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
       // (short, thick fingers that close up at the knuckles: tall separate arches spelled letters, "DAN", in a blind test)
       finger(bx, py + 1, spread[i] * 5.5, i === 1 || i === 2 ? 3 : 2, step, 4, i === 1 || i === 2 ? 'f' : 'b');
     }
-    // the thumb, low on the left
+    // the thumb splayed out sideways, not down like a fifth leg (with its fingers all alike, the hand was a
+    // spider or a table in every blind test)
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
-    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 3, 2.2);
-    g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
+    g.line(13, py + 2, 4 + ts, py + 5 - (grab ? 3 : 0), 'b', 3.2, 2.4);
+    g.set(3 + ts, py + 5 - (grab ? 3 : 0), 'n');
+    // the forearm rising from the back of the hand, torn off at the top into the sky, the Mouth's band on it
+    g.line(21, py - 4, 23, py - 13, 'f', 5, 4);
+    g.rect(20, py - 9, 5, 1, 't');
+    for (let x = 21; x <= 25; x++) if (hash2(x, 3, 19) < 0.6) g.set(x, py - 14, 'q');
     if (front) {
       // (no eye in the palm's seam: a centred violet eye made the hand a crab's face)
     } else {

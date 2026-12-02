@@ -901,8 +901,9 @@ const handbell: [Part, Part, Part] = [
   // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
   // (rung up clear of him on a short handle, the hand below: held at his shoulder it read as a sack)
   // (rung high on a long handle, above his head: level with his face it read as a torch or a ladle)
-  P(2, 13, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
-  P(2, 15, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (a bell seven wide, flaring to a dark mouth: five wide on its handle it read as a torch or a mace)
+  P(3, 13, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  P(3, 15, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
   P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
 ];
 

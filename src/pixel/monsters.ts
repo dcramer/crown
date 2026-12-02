@@ -379,8 +379,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
-    g.rect(x - 1, y + bob - 1, 3, 3, 'b');
-    g.set(x + 2, y + bob + 1, 'b');
+    g.rect(x - 2, y + bob - 1, 4, 4, 'b');
+    g.set(x + 2, y + bob + 2, 'b');
     if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
   }
   // roots for legs, trailing and dragged in turn
@@ -388,7 +388,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const roots = side ? [[-4, -9 - step * 2], [3, 9 + step * 2], [0, 1]] : [[-4, -12 + step], [-1, -5], [2, 5], [4, 12 - step]];
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
-  const hw = side ? 4.5 : 6;
+  // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
+  const hw = side ? 6 : 7.5;
   g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
