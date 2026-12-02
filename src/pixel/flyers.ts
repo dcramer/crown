@@ -340,8 +340,11 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   // each people's flyer gets one mark of its own outline (head-on, five flyers were one chevron in five tints):
   // the Skyhawk's rider couches a lance upright, the Moss Drake trails moss from its wings, the Hired Drake
   // hangs heavy saddlebags
-  if (f === 'crown') p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 13 : 12), R.bone[1]);
-  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [6, 9]) p.line(cx + s * dx, cy + 2, cx + s * dx, cy + 5 + (dx & 1), k.body[3]);
+  if (f === 'crown') {
+    p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
+    p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
+  }
+  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [5, 8, 11]) p.line(cx + s * dx, cy + 1, cx + s * dx, cy + 6 + (dx & 1), 0x6e8a3e);
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
   if (f === 'coin') {
