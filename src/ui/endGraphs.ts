@@ -20,10 +20,10 @@ const LABEL: Record<Series, [string, string]> = {
 export function endTabsHtml(table: string) {
   const tabs = [['tally', 'Tally'], ...SERIES.map((s) => [s, LABEL[s][0]])];
   return `<div class="end-tabs" role="tablist">${tabs.map(([k, n], i) => `<button role="tab" data-tab="${k}" aria-selected="${i === 0}">${n}</button>`).join('')}</div>
-    <div class="end-pane end-tally" data-pane="tally">${table}</div>
+    <div class="end-panes"><div class="end-pane end-tally" data-pane="tally">${table}</div>
     <div class="end-pane end-graph hidden" data-pane="graph"><div class="eg-head"><b></b><span></span></div>
       <div class="eg-plot"><canvas></canvas><div class="eg-labels"></div><div class="eg-tip hidden"></div></div>
-      <div class="eg-legend"></div></div>`;
+      <div class="eg-legend"></div></div></div>`;
 }
 
 /**

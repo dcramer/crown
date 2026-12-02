@@ -2,21 +2,32 @@
  "note": "Written by node tools/matrix.mjs --gate --update-baseline: the accepted map-check flags and the gate idle report.",
  "commit": "cf9882c",
  "mapFlags": {
-  "vale:2": [],
-  "winter:2": [],
-  "march:2": [],
+  "vale:2": [
+   "stakeChain"
+  ],
+  "winter:2": [
+   "stakeChain"
+  ],
+  "march:2": [
+   "stakeChain"
+  ],
   "waste:2": [],
-  "crown:2": [],
+  "crown:2": [
+   "stakeChain"
+  ],
   "ring:3": [
    "gold<140",
-   "chokeOut"
+   "chokeOut",
+   "stakeChain"
   ],
   "ring:4": [],
   "ring:6": [],
   "ring:8": [],
   "moot:4:0011": [],
   "longice:4:0011": [],
-  "mire:6:000111": [],
+  "mire:6:000111": [
+   "stakeChain"
+  ],
   "tithe:8:00001111": [],
   "wheel:8:00001111": [],
   "hearth:8": [
@@ -25,7 +36,8 @@
   "sherds:6:001122": [
    "leys<140",
    "chokeOut",
-   "chokeFoe"
+   "chokeFoe",
+   "stakeChain"
   ]
  },
  "idle": {

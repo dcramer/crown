@@ -13,7 +13,7 @@ npm run build          # typecheck + production bundle in dist/ (Vercel serves d
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
 npm run ci             # what CI runs: typecheck, rules tests, build, smoke
 node tools/mapcheck.mjs [--map id]                     # static map fairness per seat, seconds, no games: run it before any sim on a map
-node tools/matrix.mjs [--pairs a-b] [--maps id] [--write-docs]   # the balance matrix: cached by build, stops early, HTML report (docs/BALANCE.md "How to measure")
+node tools/matrix.mjs [--pairs a-b] [--maps id|id:-feature|id:mixed] [--neutral] [--write-docs]   # the balance matrix: cached by build, stops early, people band, feature A/B, mixed teams, HTML report (docs/BALANCE.md "How to measure")
 node tools/balance.mjs --games 40 --fa a,b --seed0 100   # one pairing's AI-vs-AI games, in Node from source; JSON per game + summary (--check N vs Chromium)
 node tools/perf-scene.mjs [--url a,b] [--night] [--uncapped] # the frame budget: a fixed 600-unit fight on the real GPU, fps, frame-time percentiles, ms per part (docs/PERF.md); --startup for the title's cold and warm startup
 ```

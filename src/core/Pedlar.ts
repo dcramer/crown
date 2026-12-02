@@ -9,7 +9,10 @@ import type { Game } from './Game';
 import { Unit } from '../entities/Unit';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
 import { datan2, dhypot } from './dmath';
+
+const PEDLAR_BOUGHT = defineUsage({ id: 'pedlar.bought', about: "wares bought from the Pedlar's Wagon", after: 25, min: 0.25 });
 
 /** When the wagon first rolls in, and how long it trades at each stop. */
 const ARRIVES = 180;
@@ -134,6 +137,7 @@ export class Pedlar {
     if (no) return no;
     const p = g.players[team];
     p.spend(WARES[k].cost);
+    count(g, team, PEDLAR_BOUGHT);
     const s = this.left(team, k);
     this.stock[team][k] = { n: s.n - 1, at: s.at || g.time + WARES[k].restock };
     const R = PEDLAR_REACH.ware * TILE;

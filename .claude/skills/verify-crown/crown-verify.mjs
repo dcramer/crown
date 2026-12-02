@@ -4,7 +4,7 @@
  *
  *   node .claude/skills/verify-crown/crown-verify.mjs launch [run-id]   # start a dev server for this run
  *   node .claude/skills/verify-crown/crown-verify.mjs doctor  <run-dir>  # is it worth driving?
- *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]
+ *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit]
  *   node .claude/skills/verify-crown/crown-verify.mjs stop    <run-dir>  # kill only what launch started
  *
  * A run dir holds url, vite.pid, vite.log and artifacts/<journey>/ (screenshots + journey.json).
@@ -74,19 +74,28 @@ async function launch(id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${
   die(`server not serving the page after 90 s; see ${join(dir, 'vite.log')}`);
 }
 
+/** The browser engine (--engine chromium|firefox|webkit): Firefox and WebKit are Playwright's own builds. */
+let engine = 'chromium';
+
 async function browserPage(gpu, device) {
-  const { chromium, devices } = await import('playwright-core');
-  const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
-  if (!existsSync(exe)) die(`no Chromium at ${exe} (set CHROME)`);
-  const flags = gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
-  const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...flags, '--autoplay-policy=no-user-gesture-required'] });
+  const pw = await import('playwright-core');
+  const { devices } = pw;
+  let browser;
+  if (engine !== 'chromium') browser = await pw[engine].launch({ firefoxUserPrefs: { 'media.autoplay.default': 0 } });
+  else {
+    const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+    if (!existsSync(exe)) die(`no Chromium at ${exe} (set CHROME)`);
+    const flags = gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
+    browser = await pw.chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...flags, '--autoplay-policy=no-user-gesture-required'] });
+  }
   // a phone or tablet (--device): its viewport, touch and pixel ratio, from Playwright's descriptors
   const page = await (await browser.newContext(device ? { ...devices[DEVICES[device]] } : { viewport: { width: 1600, height: 900 } })).newPage();
   const errors = [];
   let loads = 0;
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  page.on('load', () => loads++);
+  // (Firefox fires a load for the new tab's about:blank first: not one of ours)
+  page.on('load', () => page.url() !== 'about:blank' && loads++);
   return { browser, page, errors, loads: () => loads };
 }
 
@@ -698,6 +707,7 @@ const JOURNEYS = {
         countFixed: document.querySelector('.fe-cycle[data-k=n]')?.classList.contains('fixed'),
         boxes: [...document.querySelectorAll('.fe-well .fe-box')].map((b) => ({ head: b.querySelector('.fe-box-head')?.textContent?.trim(), seats: b.querySelectorAll('.fe-seat').length })),
         teamColumn: !!document.querySelector('.fe-seat .fe-cycle[data-k=team]'),
+        facts: Object.fromEntries([...document.querySelectorAll('.fe-facts > div')].map((d) => [d.querySelector('dt')?.textContent, d.querySelector('dd')?.textContent])),
         start: document.querySelector('.go.start')?.textContent?.trim(),
         disabled: document.querySelector('.go.start')?.disabled,
       }));
@@ -723,6 +733,7 @@ const JOURNEYS = {
       const w = want[r.mode];
       await j.step(`mode ${r.mode}`, { ...r, maps });
       j.expect(!!w, `a known mode (${r.mode})`);
+      j.expect(/players/.test(r.facts.Players ?? '') && /veins/.test(r.facts.Sites ?? '') && /256/.test(r.facts.Land ?? ''), `${r.map}'s facts show under its preview (${JSON.stringify(r.facts)})`);
       if (w?.n) {
         j.expect(Number(r.players) === w.n && r.countFixed, `${r.mode} seats exactly ${w.n} (${r.players})`);
         j.expect(JSON.stringify(r.boxes.map((b) => b.seats)) === JSON.stringify(w.boxes), `${r.mode} shows two team boxes of ${w.n / 2} (${JSON.stringify(r.boxes)})`);
@@ -986,6 +997,16 @@ const JOURNEYS = {
     const c1 = await cam(j.page);
     await j.step('click-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
     j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a left drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
+    // the card holds a button per side: the second one (or key 2) watches the second side
+    await j.page.click('.card .cmd[data-cmd^="Watch the"] >> nth=1');
+    await frames(j.page, 12);
+    const on = await j.page.evaluate(() => [...document.querySelectorAll('.card .cmd.on')].map((b) => b.dataset.cmd));
+    await j.step("the card's second side button", { on });
+    j.expect(on.length === 1, `one side lit on the card (${on})`);
+    await j.page.keyboard.press('1');
+    await frames(j.page, 12);
+    const on1 = await j.page.evaluate(() => document.querySelector('.card .cmd.on')?.dataset.cmd);
+    j.expect(on1 !== on[0], `key 1 moves the watch to the first side (${on[0]} → ${on1})`);
   },
   async grid(j) {
     // The Wellwrought's grid (docs/factions/wellwrought.md): lay a conduit chain, build at the edge of
@@ -1290,9 +1311,16 @@ const JOURNEYS = {
     // scaffolding: an empty purse, so the next order can't be afforded
     await page.evaluate(() => { const p = window.game.players[window.game.localTeam]; p.gold = 0; p.oil = 0; });
     await frames(page, 12);
-    const poor = await page.evaluate(() => document.querySelector('.card .cmd[data-cmd^="Train"]')?.classList.contains('poor'));
-    await j.step('purse emptied (scaffolding)', { poor });
-    j.expect(poor, 'a command you cannot afford is marked poor (muted art, red hotkey)');
+    const poor = await page.evaluate(() => {
+      const b = document.querySelector('.card .cmd[data-cmd^="Train"]');
+      const img = b?.querySelector('img');
+      return { poor: b?.classList.contains('poor'), need: b?.querySelector('.need')?.textContent ?? '', filter: img ? getComputedStyle(img).filter : '', kbd: b ? getComputedStyle(b.querySelector('kbd')).backgroundColor : '' };
+    });
+    await j.step('purse emptied (scaffolding)', poor);
+    j.expect(poor.poor, 'a command you cannot afford is marked poor');
+    j.expect(/\d/.test(poor.need), `it shows the price it lacks on the button (${poor.need})`);
+    j.expect(/grayscale\(1\)/.test(poor.filter), `its art is drained (${poor.filter})`);
+    j.expect(/^rgb\(138, 36, 22/.test(poor.kbd), `its hotkey sits on a red tab (${poor.kbd})`);
     await train.click();
     await train.click();
     await frames(page, 4);
@@ -1300,6 +1328,14 @@ const JOURNEYS = {
     await j.step("can't afford, twice", { msgs });
     const gold = msgs.filter((m) => /gold/i.test(m.text ?? ''));
     j.expect(gold.length === 1 && gold[0].n === '×2', `the same notice twice is one line counting ×2 (${JSON.stringify(gold)})`);
+    // notices wait under a dialog: eight seconds with the menu open, and the gold notice is still there
+    await page.keyboard.press('F10');
+    await page.waitForTimeout(8000);
+    await page.keyboard.press('Escape');
+    await frames(page, 4);
+    const held = await page.evaluate(() => [...document.querySelectorAll('.messages .msg:not(.fade)')].some((m) => /gold/i.test(m.textContent ?? '')));
+    await j.step('notices held under the menu', { held });
+    j.expect(held, 'a notice does not fade away while the menu is open');
     // control group 1 from the hall, then a tab for it in the tray; Esc, then the tab selects it again
     await page.keyboard.press('Control+1');
     await frames(page, 12);
@@ -1351,6 +1387,48 @@ const JOURNEYS = {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.modal.confirm', { state: 'detached', timeout: 5_000 });
   },
+  async 'menu-toggles'(j) {
+    // F10 → Game Speed, Music and Voices each change and say so; then Settings from the battle rebinds
+    // the menu key, the Menu button relabels, and the new key opens the menu
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.keyboard.press('F10');
+    await page.waitForSelector('[data-a=speed]', { state: 'visible' });
+    const read = () => page.evaluate(() => ({ speed: window.game.speed, sp: document.querySelector('[data-a=speed] .sp')?.textContent, mu: document.querySelector('[data-a=music] .mu')?.textContent, vo: document.querySelector('[data-a=voice] .vo')?.textContent, voice: window.game.voice }));
+    const s0 = await read();
+    await page.click('[data-a=speed]');
+    await page.click('[data-a=music]');
+    await page.click('[data-a=voice]');
+    const s1 = await read();
+    await j.step('speed, music and voices toggled', { before: s0, after: s1 });
+    j.expect(s1.speed !== s0.speed && s1.sp !== s0.sp, `Game Speed steps on (${s0.sp} → ${s1.sp})`);
+    j.expect(s0.mu === 'On' && s1.mu === 'Off', `Music turns off (${s0.mu} → ${s1.mu})`);
+    j.expect(s0.vo === 'On' && s1.vo === 'Off' && s1.voice === false, `Voices turn off (${s0.vo} → ${s1.vo})`);
+    await page.click('[data-a=music]');
+    await page.click('[data-a=voice]');
+    const s2 = await read();
+    j.expect(s2.mu === 'On' && s2.vo === 'On' && s2.voice === true, 'and back on');
+    // the menu key rebound from inside the battle
+    await page.click('[data-a=settings]');
+    await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
+    await page.click('.key-list button.key[data-id=menu]');
+    await page.waitForSelector('.key-capture', { state: 'visible' });
+    await page.keyboard.press('KeyJ');
+    await page.waitForSelector('.key-capture', { state: 'detached' });
+    await j.step('menu key rebound to J in the battle', { key: (await page.textContent('.key-list button.key[data-id=menu]'))?.trim() });
+    await page.click('.shell-modal.settings .close');
+    await page.waitForSelector('.shell-modal.settings', { state: 'detached' });
+    await page.click('[data-a=resume]');
+    await frames(page, 4);
+    const label = (await page.textContent('.menu-btn small'))?.trim();
+    j.expect(label === 'J', `the Menu button shows the new key (${label})`);
+    await page.keyboard.press('KeyJ');
+    await page.waitForSelector('[data-a=resume]', { state: 'visible', timeout: 5_000 });
+    await j.step('J opens the menu');
+    await page.keyboard.press('KeyJ');
+    await frames(page, 4);
+    j.expect(!(await page.isVisible('[data-a=resume]')), 'and J closes it again');
+  },
   async 'settings-panel'(j) {
     // title → Settings: interface size (Auto by default) resizes the chrome, a key rebinds and resets, a checkbox ticks
     const { page } = j;
@@ -1397,11 +1475,14 @@ const JOURNEYS = {
     const tabs = await page.$$eval('.end-tabs [role=tab]', (t) => t.map((x) => x.dataset.tab));
     await j.step('end screen', { tabs, title: await page.textContent('.modal.end h1') });
     j.expect(tabs.length >= 2 && tabs[0] === 'tally', 'the end screen opens on the tally with graph tabs beside it');
+    const heights = new Set([Math.round(await page.$eval('.modal.end .panel', (e) => e.getBoundingClientRect().height))]);
     for (const t of tabs.slice(1)) {
       await page.click(`.end-tabs [data-tab=${t}]`);
-      const s = await page.evaluate((t) => ({ sel: document.querySelector(`.end-tabs [data-tab=${t}]`)?.getAttribute('aria-selected'), canvas: !!document.querySelector('.modal.end canvas')?.offsetParent }), t);
+      const s = await page.evaluate((t) => ({ sel: document.querySelector(`.end-tabs [data-tab=${t}]`)?.getAttribute('aria-selected'), canvas: getComputedStyle(document.querySelector('.modal.end .end-graph')).visibility === 'visible' && !!document.querySelector('.modal.end canvas')?.offsetParent, h: Math.round(document.querySelector('.modal.end .panel').getBoundingClientRect().height) }), t);
       j.expect(s.sel === 'true' && s.canvas, `the ${t} tab shows its graph`);
+      heights.add(s.h);
     }
+    j.expect(heights.size === 1, `the panel keeps one height across the tabs (${[...heights]})`);
     await j.step('last tab');
     await page.keyboard.press('ArrowLeft');
     const stepped = await page.$eval('.end-tabs [aria-selected=true]', (e) => e.dataset.tab);
@@ -1442,7 +1523,10 @@ async function drive(d, name, flags) {
   // the mobile journeys run on a device (--device, default the iPhone upright); each device keeps its own proof
   const device = name.startsWith('mobile-') ? (flags.includes('--device') ? flags[flags.indexOf('--device') + 1] : 'iphone') : null;
   if (device && !DEVICES[device]) die(`unknown device "${device}"; one of: ${Object.keys(DEVICES).join(', ')}`);
-  const out = join(dir, 'artifacts', device ? `${name}@${device}` : name);
+  if (flags.includes('--engine')) engine = flags[flags.indexOf('--engine') + 1];
+  if (!['chromium', 'firefox', 'webkit'].includes(engine)) die(`unknown engine "${engine}"; one of: chromium, firefox, webkit`);
+  const tag = [device, engine !== 'chromium' && engine].filter(Boolean).join('@');
+  const out = join(dir, 'artifacts', tag ? `${name}@${tag}` : name);
   mkdirSync(out, { recursive: true });
   const gpu = flags.includes('--gpu');
   const { browser, page, errors, loads } = await browserPage(gpu, device);

@@ -23,6 +23,8 @@ export interface FairnessSpec {
   layout: number;
   /** An alliance id per seat; absent, every seat stands alone (free for all, or a duel). */
   alliances?: number[];
+  /** Map features switched off, by id (`MapInfo.features`). */
+  off?: string[];
 }
 
 /** One seat's numbers, flat, so seats compare metric by metric. Distances in tiles; null where unreachable. */
@@ -53,6 +55,31 @@ const DIRS: [number, number, number][] = [
 ];
 /** Walking-distance bands for what lies within reach of each hall. */
 export const BANDS = [40, 80, 140];
+/** The longest link of a stake chain (docs/factions/free-companies.md): each stake within this many tiles of the next. */
+export const STAKE_LINK = 24;
+const STAKE_ENOUGH = 8;
+/** How far round a vein Bitterium spreads (docs/factions/tuskborn.md), in tiles. */
+export const BLOOM_R = 4;
+
+/**
+ * How many sites a chain of stakes from the hall can hold: sites (veins, ley stones, villages, ruins) joined when
+ * within `STAKE_LINK` tiles of each other, the hall being the chain's first link; sites the hall can't walk to don't count.
+ */
+export function stakeChain(hall: { x: number; z: number }, sites: { x: number; z: number; reachable: boolean }[]): number {
+  const linked = new Uint8Array(sites.length);
+  const queue = [hall];
+  let n = 0;
+  while (queue.length) {
+    const a = queue.pop()!;
+    sites.forEach((b, i) => {
+      if (linked[i] || !b.reachable || Math.hypot(b.x - a.x, b.z - a.z) > STAKE_LINK) return;
+      linked[i] = 1;
+      n++;
+      queue.push(b);
+    });
+  }
+  return n;
+}
 
 interface Field {
   dist: Float32Array;
@@ -212,7 +239,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const sides: Faction[] = Array.from({ length: spec.seats }, () => 'crown');
   // a match set up and never stepped: halls, works and neutrals all stand where a real one puts them.
   // `online` seats no AI, so nothing draws from the sim's random stream beyond setup.
-  const game = new Game(host, { faction: 'crown', enemyFaction: 'crown', sides, difficulty: 'normal', spectate: true, online: true, headless: true, seed: spec.layout, layout: spec.layout, map: spec.map, alliances: spec.alliances });
+  const game = new Game(host, { faction: 'crown', enemyFaction: 'crown', sides, difficulty: 'normal', spectate: true, online: true, headless: true, seed: spec.layout, layout: spec.layout, map: spec.map, alliances: spec.alliances, featuresOff: spec.off });
   const m = game.map;
   const alliances = game.alliance.slice();
   const land = (x: number, z: number) => m.landFree(x, z);
@@ -332,6 +359,29 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     out.rimeRoom16 = landTiles;
     // grove sites: veins and ley stones within a modest walk (src/core/Wild.ts plants beside them)
     out.groveSites = [...ms, ...ls].filter((x) => x.d < 60).length;
+    // what the rebuilt peoples lean on (docs/BALANCE.md, "Static checks"): floors, judged in tools/fastsim/fairness.mjs
+    // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs; shrines once built)
+    const relics = lairs.map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
+    out.relicTime = fin(relics[0] ?? Infinity);
+    // the Company's stakes: sites a chain of links within STAKE_LINK tiles can hold from the hall, counted to
+    // STAKE_ENOUGH (past that a chain is the whole map, and seats differing there is noise)
+    const mid = (s: { tx: number; tz: number; size: number }) => ({ x: s.tx + s.size / 2, z: s.tz + s.size / 2 });
+    out.stakeChain = Math.min(STAKE_ENOUGH, stakeChain(
+      { x: hx, z: hz },
+      [...mines, ...leys, ...villages, ...ruins].map((s) => ({ ...mid(s), reachable: Number.isFinite(dTo(s)) })),
+    ));
+    // the Gnash's Bitterium: open land within BLOOM_R of the nearest vein a short walk away (the crystal's room to spread)
+    const home = ms.find((x) => x.d < BANDS[0]);
+    let bloom = 0;
+    if (home)
+      for (let z = home.s.tz - BLOOM_R; z < home.s.tz + home.s.size + BLOOM_R; z++)
+        for (let x = home.s.tx - BLOOM_R; x < home.s.tx + home.s.size + BLOOM_R; x++) {
+          const inside = x >= home.s.tx && x < home.s.tx + home.s.size && z >= home.s.tz && z < home.s.tz + home.s.size;
+          if (!inside && m.inBounds(x, z) && m.isLandTile(x, z) && !m.trees[z * N + x]) bloom++;
+        }
+    out.bloomRoom = bloom;
+    // the Council's crewless Exactors: vein points within a middling walk (Shallow Seams join once built)
+    out.exactors80 = ms.filter((x) => x.d < BANDS[1]).length;
     return out;
   });
   game.dispose();

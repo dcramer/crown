@@ -2357,27 +2357,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   gap: calc(5 * var(--u));
   width: calc(160 * var(--px));
 }
-.fe-mapcol .fe-cap {
-  text-align: center;
-}
-.fe-maptitle {
-  margin: 0;
-  font: 800 calc(7 * var(--u)) / 1 'Cinzel', serif;
-  letter-spacing: 0.06em;
-  color: var(--text);
-}
-.fe-notes {
-  display: flex;
-  align-items: center;
-  gap: calc(10 * var(--u));
-}
-.fe-cap {
-  flex: 1;
-  margin: 0;
-  font-style: italic;
-  line-height: 1.3;
-  color: var(--dim);
-}
 .fe-layout {
   display: flex;
   flex: none;
@@ -3041,11 +3020,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .fe-room-foot .start {
   margin-left: auto;
-}
-.fe.room .fe-maptitle {
-  margin: 0 0 calc(3 * var(--u));
-  text-align: center;
-  color: var(--gold-hi);
 }
 
 /* ==== group panel (fx-hud) ===================================================== */
@@ -4064,10 +4038,7 @@ html.touch .fe.room .fe-seat .state {
   padding: 0 4px;
   font-size: 13px;
 }
-/* the room has no side panel to spare: its foot is one row, and the map's description is the map's tooltip */
-.fe.room .fe-cap {
-  display: none;
-}
+/* the room has no side panel to spare: its foot is one row */
 .fe-room-foot {
   flex-wrap: nowrap;
 }
@@ -4126,6 +4097,44 @@ html.touch .fe.room .fe-seat .state {
 /* ==== veins run dry: a works close to worked out ==== */
 .carry.thin b {
   color: #e0a050;
+}
+
+/* ==== war council: the map's facts under its preview (mapFacts in src/ui/council.ts) ==== */
+.fe-facts {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(1 * var(--u)) calc(4 * var(--u));
+  margin: 0;
+  font-size: max(11px, calc(5 * var(--u)));
+  line-height: 1.25;
+  color: var(--dim);
+}
+.fe-facts > div {
+  display: contents;
+}
+.fe-facts dt {
+  font: 800 max(10px, calc(4.2 * var(--u))) / 1.6 'Cinzel', serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fe-facts dd {
+  margin: 0;
+}
+.fe-facts b {
+  font-weight: 700;
+  color: var(--text);
+}
+html.touch .fe.room .fe-facts {
+  font-size: 13px;
+}
+/* the map column holds the most now: its rows sit a little closer */
+.fe-mapcol {
+  gap: calc(3 * var(--u));
+}
+.fe-mapcol .fe-opts {
+  row-gap: calc(2 * var(--u));
 }
 
 /* ==== ui polish (docs/UI-AUDIT.md) ============================================ */
@@ -4230,12 +4239,41 @@ html.touch .fe.room .fe-seat .state {
   color: var(--dim);
   font-size: 15px;
 }
-/* can't afford yet: muted art, and the hotkey tab in the shortfall's red */
+/* can't afford yet (AoE IV, SC2): the art drained and darkened, a red slot, the hotkey on a red tab,
+   and the price it lacks in red across the foot, so it reads at a glance beside one you can buy */
+.cmd.poor {
+  background: #2a1210;
+}
 .cmd.poor > img {
-  filter: saturate(0.25) brightness(0.7);
+  filter: grayscale(1) brightness(0.5) contrast(0.9);
 }
 .hud .cmd.poor kbd {
+  background: #8a2416;
+  box-shadow: 0 0 0 1px #2a0a06;
+  color: #ffe6dc;
+}
+.cmd .need {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 20px;
+  background: rgba(40, 6, 2, 0.88);
   color: #ff8a70;
+  font: 700 14px / 1 'Alegreya Sans', sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  pointer-events: none;
+}
+.cmd .need i,
+.cmd .need i svg {
+  width: 14px;
+  height: 14px;
+  display: block;
 }
 /* the tray: idle workers and control groups, over the bar beside the minimap (src/ui/tray.ts) */
 .tray {
@@ -4303,4 +4341,220 @@ html.touch .fe.room .fe-seat .state {
   padding: 12px 0 16px;
   background: var(--board, #1f1811);
   box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* ==== war council: type floors and the key hints (docs/UI-AUDIT.md) ==== */
+/* at 1280×720 --u is 2, and the council's --u type fell to 9–12 px: floor reading text at 13 px, the side
+   entries at 15, labels and cycler values at 12 (the map's cycler is 160 px wide there, so no larger) */
+.fe {
+  font-size: max(13px, calc(6.2 * var(--u)));
+}
+.fe-who .line,
+.fe-who .motto,
+.fe-status {
+  font-size: max(13px, calc(6.2 * var(--u)));
+}
+.fe-facts dd {
+  font-size: max(13px, calc(5 * var(--u)));
+}
+.fe-more button {
+  font-size: max(15px, calc(7 * var(--u)));
+}
+.fe .tagline,
+.fe-facts dt {
+  font-size: max(11px, calc(4.2 * var(--u)));
+}
+.fe .lbl,
+.fe-cols span,
+.fe-box-head {
+  font-size: max(12px, calc(4.8 * var(--u)));
+}
+.fe-cycle button.val,
+.fe-board .sec {
+  font-size: max(12px, calc(5.6 * var(--u)));
+}
+/* the key hints sit over the live battle: a dark backing, brighter words, and type that grows with the screen */
+.fe-keys {
+  padding: calc(2 * var(--u)) calc(4 * var(--u));
+  background: rgba(8, 6, 4, 0.72);
+  box-shadow: 0 0 0 1px var(--gold-lo);
+  font-size: max(13px, calc(5 * var(--u)));
+  color: rgba(232, 222, 196, 0.92);
+}
+.fe-keys kbd {
+  font-size: max(12px, calc(4.6 * var(--u)));
+  line-height: 1.4;
+}
+.fe > .build-tag {
+  font-size: max(12px, calc(4 * var(--u)));
+  color: rgba(216, 204, 176, 0.5);
+}
+/* the map column is the preview's width, but never narrower than a map's name and its facts need (at 1280×720
+   the preview is 160 px); the preview sits centred in it */
+.fe-mapcol {
+  width: max(calc(160 * var(--px)), calc(112 * var(--u)));
+}
+
+/* the name and its owner on one line at every width: the owner yields first, then shrinks to an
+   ellipsis, and the whole line is the hover title (at 1280×720 "The Lionguard" was cut mid-word) */
+.single .who {
+  container-type: inline-size;
+}
+.single .name {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.single .name .nm {
+  flex: 0 0 auto;
+}
+.single .name .owner {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 300px) {
+  .hud .single .name {
+    font-size: 17px;
+  }
+  .hud .single .name .owner {
+    margin-left: 8px;
+    font-size: 14px;
+  }
+}
+/* the end screen's panes share one cell, so the panel keeps its height from tab to tab (it jumped 2 px) */
+.end-panes {
+  display: grid;
+}
+.end-panes > .end-pane {
+  grid-area: 1 / 1;
+}
+.end-panes > .end-pane.hidden {
+  display: block !important;
+  visibility: hidden;
+}
+/* watching on a desktop, the card is a button per side (src/ui/HUD.ts sideCmds): live, not dimmed,
+   the watched side lit in gold, and its crest drawn small enough to sit in the slot */
+.hud.spectate .card .cmd {
+  opacity: 1;
+}
+.hud.spectate .card .cmd > img {
+  width: 40px;
+  height: auto;
+}
+.cmd.on {
+  background-color: color-mix(in srgb, var(--team-tint) 60%, #6a5424);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-hi),
+    inset 0 0 12px rgba(224, 196, 122, 0.35);
+}
+.cmd.on::after {
+  border-image-source: var(--hf-slot-hot);
+}
+/* the phone's board: a gap between columns, so "Workers" and "Army" never touch */
+.hud.spectate.compact .obs {
+  column-gap: 6px;
+}
+/* the replay bar in the chrome's own look: pixel buttons, a sight cycler in the War Council's ‹ › style,
+   and the timeline in a dark well with what has played lit (src/replay/observer.ts drawTimeline) */
+.replay-bar {
+  border: none;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 1px var(--gold-lo),
+    0 4px 14px rgba(0, 0, 0, 0.6);
+}
+.replay-bar button {
+  border: none;
+  background: var(--slot);
+  color: var(--gold-hi);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 2px 2px 0 #4e3e2a,
+    inset -2px -2px 0 #16100a;
+}
+.replay-bar button:hover {
+  background: #3a2c1c;
+  box-shadow:
+    0 0 0 1px var(--gold),
+    inset 2px 2px 0 #5e4a32,
+    inset -2px -2px 0 #16100a;
+}
+.replay-bar button:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 1px;
+}
+.replay-bar .rp-speeds .sel {
+  background: #5a4218;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 2px 2px 0 #9a7a34,
+    inset -2px -2px 0 #2e200a;
+}
+.replay-bar .rp-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  justify-content: space-between;
+}
+.replay-bar .rp-view i {
+  font-style: normal;
+  color: var(--gold);
+}
+.replay-bar .rp-tl {
+  border: none;
+  background: rgba(10, 7, 4, 0.9);
+  box-shadow:
+    inset 2px 2px 0 var(--board-lo),
+    inset -2px -2px 0 var(--board-hi),
+    0 0 0 1px var(--ink);
+}
+.replay-bar .rp-tl:focus-within {
+  box-shadow:
+    inset 2px 2px 0 var(--board-lo),
+    inset -2px -2px 0 var(--board-hi),
+    0 0 0 2px var(--gold);
+}
+.hud.compact ~ .replay-bar .rp-view {
+  min-width: 0;
+  gap: 4px;
+}
+.replay-bar .rp-view span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* a dialog opened from the game menu (Settings, Codex, About, a confirmation) stands alone: the menu
+   steps out from under it instead of showing its title round the edges */
+body:has(> .modal.shell-modal:not(.tut-dock)) .hud > .modal:not(.end) > .panel {
+  visibility: hidden;
+}
+/* out of a battle the update note docks at the foot of the screen, clear of the War Council's heading */
+body:not(:has(.hud)) .stale-note {
+  top: auto;
+  bottom: 28px;
+}
+/* the shell's dialogs (Settings, Codex, About, Replays, confirmations) grow with the chrome on a big
+   screen, never shrink below their own size on a small one, and stay inside the screen either way */
+:root {
+  --dlg-scale: max(1, var(--ui-scale, 1));
+}
+.shell-modal:not(.tut-dock) > .panel {
+  zoom: var(--dlg-scale);
+  max-width: calc(96vw / var(--dlg-scale));
+  max-height: calc(94vh / var(--dlg-scale));
+}
+/* the graph's head line holds one height, named or not (it grew 1.4 px when the first graph named it) */
+.eg-head {
+  height: 24px;
+}
+.obs-h .hs,
+.hud.spectate.compact .obs-h .hl {
+  display: none;
+}
+.hud.spectate.compact .obs-h .hs {
+  display: inline;
 }

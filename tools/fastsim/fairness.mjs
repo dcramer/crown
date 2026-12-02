@@ -5,7 +5,29 @@
 
 /** What counts as a real difference for each metric (tiles, gold, sites, area). */
 export const floorOf = (k) =>
-  k.startsWith('gold') || k === 'vein1Gold' ? 5000 : /^(veins|leys|villages)</.test(k) || k === 'groveSites' ? 1 : k.startsWith('build') || k === 'woods30' || k === 'rimeRoom16' ? 10 : k.startsWith('choke') ? 1.5 : 6;
+  k.startsWith('gold') || k === 'vein1Gold'
+    ? 5000
+    : /^(veins|leys|villages)</.test(k) || ['groveSites', 'stakeChain', 'exactors80'].includes(k)
+      ? 1
+      : k.startsWith('build') || ['woods30', 'rimeRoom16', 'bloomRoom'].includes(k)
+        ? 10
+        : k.startsWith('choke')
+          ? 1.5
+          : 6;
+
+/**
+ * What each people needs from every seat, as a floor (or a ceiling) rather than equality (docs/BALANCE.md, "Static
+ * checks"): a seat short of one fails however equal the seats are. src/mapFairness.ts measures them.
+ */
+export const NEEDS = [
+  { key: 'woods30', people: 'Night Elms', min: 100, about: 'trees within 30 tiles of the hall' },
+  { key: 'rimeRoom16', people: 'Rimeswarm', min: 400, about: 'land within 16 tiles of the hall, for rime' },
+  { key: 'relicTime', people: 'Empire', max: 130, about: 'walking time to the nearest relic source (lairs; shrines once built)' },
+  { key: 'stakeChain', people: 'Company', min: 3, about: 'sites a chain of stakes from the hall holds, every link within 24 tiles' },
+  { key: 'bloomRoom', people: 'Gnash', min: 60, about: 'open land within 4 tiles of the nearest vein within 40, for Bitterium' },
+  { key: 'exactors80', people: 'Council', min: 2, about: 'vein points within an 80-tile walk, for Exactors' },
+];
+const misses = (need, v) => v === null || v === undefined || (need.min !== undefined && v < need.min) || (need.max !== undefined && v > need.max);
 
 /** A team map's own alliances for `seats` (MapInfo.sides: its seats split in order into that many sides); undefined for free-for-all. */
 export const teamsOf = (info, seats) => (info.sides ? Array.from({ length: seats }, (_, k) => Math.floor((k * info.sides) / seats)) : undefined);
@@ -22,7 +44,7 @@ export function mapCases(maps, { only = 'all', seats = null, teams = null } = {}
 }
 
 /** Metrics shown in every table (`--verbose` shows them all). */
-export const CORE = ['vein1', 'vein2', 'gold<80', 'ley1', 'village1', 'centre', 'foeNear', 'allyNear', 'foeTime', 'chokeOut', 'chokeFoe', 'build<20', 'woods30', 'rimeRoom16'];
+export const CORE = ['vein1', 'vein2', 'gold<80', 'ley1', 'village1', 'centre', 'foeNear', 'allyNear', 'foeTime', 'chokeOut', 'chokeFoe', 'build<20', 'woods30', 'rimeRoom16', 'relicTime', 'stakeChain', 'bloomRoom', 'exactors80'];
 
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 10) / 10);
 
@@ -69,6 +91,17 @@ export function judge(reports, tol = 0.1) {
     const flaggedLayouts = perLayout.map((v, li) => ({ layout: reports[li].layout, why: overAll(k, v, alliances, tol) })).filter((x) => x.why);
     return { key: k, means: means.map(round), systematic: overAll(k, means, alliances, tol), flaggedLayouts };
   });
+  // the needs: FAIL when a seat misses on average, warn when it misses on some layouts
+  for (const need of NEEDS) {
+    const m = metrics.find((x) => x.key === need.key);
+    if (!m) continue;
+    const bar = need.min !== undefined ? `at least ${need.min}` : `at most ${need.max}`;
+    const short = m.means.map((v, t) => (misses(need, v) ? t : -1)).filter((t) => t >= 0);
+    const layoutsShort = reports.filter((r) => r.seat.some((s) => misses(need, s[need.key]))).map((r) => r.layout);
+    m.need = { ...need, bar, seats: short, layouts: layoutsShort };
+    if (short.length) m.systematic = `${m.systematic ? `${m.systematic}; ` : ''}seat${short.length > 1 ? 's' : ''} ${short.join(', ')} short of the ${need.people}'s need (${bar})`;
+    else if (layoutsShort.length && !m.flaggedLayouts.length) m.flaggedLayouts = layoutsShort.map((layout) => ({ layout, why: `short of the ${need.people}'s need (${bar})` }));
+  }
   const fail = metrics.filter((m) => m.systematic);
   const warn = metrics.filter((m) => !m.systematic && m.flaggedLayouts.length);
   return { map: reports[0].mapId, name: reports[0].map, seats, alliances: reports[0].alliances, byTeam: !!alliances, layouts: reports.map((r) => r.layout), verdict: fail.length ? 'FAIL' : warn.length ? 'warn' : 'ok', fails: fail.map((m) => m.key), warns: warn.map((m) => m.key), metrics };

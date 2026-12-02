@@ -104,8 +104,8 @@ export class GameMap {
    * `seed` shapes the terrain; `id` picks the map, or else `sides` does (maps.ts `mapFor`); `layout` places the
    * expansions (veins, villages, ley stones, lairs) from a seed of their own, 0 being the classic map.
    */
-  constructor(seed = 7, sides = 2, layout = 0, id?: MapId) {
-    this.generate(seed, sides, layout, id);
+  constructor(seed = 7, sides = 2, layout = 0, id?: MapId, featuresOff: readonly string[] = []) {
+    this.generate(seed, sides, layout, id, featuresOff);
     for (let i = 0; i < N * N; i++) this.sightLevel[i] = this.level[i] && this.ground[i] !== Ground.Cliff ? 1 : 0;
   }
 
@@ -167,11 +167,16 @@ export class GameMap {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;
   }
 
-  private generate(seed: number, sides: number, layout: number, id?: MapId) {
+  private generate(seed: number, sides: number, layout: number, id: MapId | undefined, featuresOff: readonly string[]) {
     const info = mapFor(sides, id);
     this.theme = info.theme;
     this.name = info.name;
     info.generate(this, seed, sides, layout);
+    for (const f of featuresOff) {
+      const feature = info.features?.find((x) => x.id === f);
+      if (!feature) throw new Error(`${info.name} has no feature "${f}" (it has: ${info.features?.map((x) => x.id).join(', ') || 'none'})`);
+      feature.off(this);
+    }
     this.computeComponents();
   }
 

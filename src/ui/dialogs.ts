@@ -4,7 +4,7 @@
  */
 import type { Sound } from '../audio/Sound';
 import { onSettings, setSetting, settings, type Settings } from '../core/settings';
-import { ACTIONS, assign, bound, gridKeys, keyLabel, resetKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
+import { ACTIONS, assign, bound, gridKeys, keyLabel, keyWord, resetKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
 import { pushLayer } from './layer';
 
 let current: () => Sound | null = () => null;
@@ -55,8 +55,11 @@ let settingsOpen: (() => void) | null = null;
  */
 let drawnScale = 1;
 export const uiScale = () => drawnScale;
-/** Auto (the setting's 0): the chrome grows with the screen, as SC2's does, in quarter steps of its height over 1080. */
-const autoScale = () => Math.max(1, Math.floor((window.innerHeight / 1080) * 4) / 4);
+/**
+ * Auto (the setting's 0): the chrome keeps its share of the screen, as SC2's and AoE IV's do at 100%:
+ * its height over 1080 (1.33 at 1440p, 2 at 2160p). Quarter steps (1.25 at 1440p) left it small.
+ */
+const autoScale = () => Math.max(1, Math.round((window.innerHeight / 1080) * 100) / 100);
 const scaleUi = () => {
   drawnScale = Math.max(UI_SIZES[0], Math.min(settings.uiScale || autoScale(), window.innerWidth / 1280));
   document.documentElement.style.setProperty('--ui-scale', String(drawnScale));
@@ -106,7 +109,7 @@ export function openSettings(onClose?: () => void) {
       <p class="set-note key-note">Click a key, then press the new one. Taking a key another shortcut holds swaps the two.</p>
       <button class="key-reset">Reset keys</button>
     </div></div>
-    <p class="set-note">WASD or the arrow keys scroll · 1–9 recall groups · wheel to zoom · zoom out past the widest view (or press <kbd>${keyLabel(bound('warTable'))}</kbd>) for the war table</p>
+    <p class="set-note">WASD or the arrow keys scroll · 1–9 recall groups · wheel to zoom · zoom out past the widest view (or press <kbd>${keyWord(keyLabel(bound('warTable')))}</kbd>) for the war table</p>
     <button class="close primary">Done</button>`,
     'settings',
   );
@@ -156,7 +159,7 @@ export function openSettings(onClose?: () => void) {
 
   // ---- keys
   const note = el.querySelector<HTMLElement>('.key-note')!;
-  const keyBtn = (id: string, label: string) => `<button class="key" data-id="${id}" title="${label}">${keyLabel(bound(id as Binding))}</button>`;
+  const keyBtn = (id: string, label: string) => `<button class="key" data-id="${id}" title="${label}">${keyWord(keyLabel(bound(id as Binding)))}</button>`;
   const drawKeys = () => {
     el.querySelector('.key-list')!.innerHTML = (Object.keys(ACTIONS) as Action[]).map((a) => `<div class="set-row key-row"><span>${ACTIONS[a][0]}</span>${keyBtn(a, ACTIONS[a][0])}</div>`).join('');
     const slots = el.querySelector<HTMLElement>('.key-slots')!;
@@ -168,7 +171,7 @@ export function openSettings(onClose?: () => void) {
   const capture = (id: string, label: string) => {
     const ask = document.createElement('div');
     ask.className = 'modal shell-modal key-capture';
-    ask.innerHTML = `<div class="panel"><h2>${label}</h2><p>Press a key · Esc to keep <kbd>${keyLabel(bound(id as Binding))}</kbd></p></div>`;
+    ask.innerHTML = `<div class="panel"><h2>${label}</h2><p>Press a key · Esc to keep <kbd>${keyWord(keyLabel(bound(id as Binding)))}</kbd></p></div>`;
     document.body.appendChild(ask);
     const done = () => {
       ask.remove();
@@ -181,7 +184,7 @@ export function openSettings(onClose?: () => void) {
         if (/^(Shift|Control|Alt|Meta)/.test(e.code)) return true;
         const r = assign(id as Binding, e.code);
         done();
-        const kb = (c: string) => `<kbd>${keyLabel(c)}</kbd>`;
+        const kb = (c: string) => `<kbd>${keyWord(keyLabel(c))}</kbd>`;
         if (!r.ok) note.textContent = `${r.why}.`;
         else note.innerHTML = r.swapped ? `${label}: ${kb(e.code)}. ${nameOf(r.swapped)} moved to ${kb(bound(r.swapped))}.` : `${label}: ${kb(e.code)}.`;
         note.classList.toggle('warn', !r.ok || !!r.swapped);

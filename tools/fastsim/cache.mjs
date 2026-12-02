@@ -19,7 +19,7 @@ const GAMES = join(CACHE_DIR, 'games');
 const KEEP = 40;
 
 /** One game's cache key: everything that decides the game, in a fixed order. */
-export const gameKey = (s) => JSON.stringify([s.map ?? null, s.sides, s.difficulties, s.alliances ?? null, s.seed ?? null, s.layout ?? null, s.maxMin]);
+export const gameKey = (s) => JSON.stringify([s.map ?? null, s.sides, s.difficulties, s.alliances ?? null, s.seed ?? null, s.layout ?? null, s.maxMin, ...(s.off?.length ? [s.off] : [])]);
 
 function load(file) {
   const out = new Map();

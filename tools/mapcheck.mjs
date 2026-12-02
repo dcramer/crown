@@ -6,7 +6,7 @@
  * and what particular peoples need (woods, room for rime, ley stones, lairs). Then it flags every metric whose
  * seats differ beyond the tolerance, over several layouts.
  *
- *   node tools/mapcheck.mjs [--map vale|winter|ring|all] [--seats 4] [--teams 0,0,1,1] [--layouts 100..109]
+ *   node tools/mapcheck.mjs [--map vale|winter|ring|all|waste:-vents] [--seats 4] [--teams 0,0,1,1] [--layouts 100..109]
  *                           [--tol 0.1] [--json] [--verbose] [--jobs N]
  *
  * Default: every map, at each seat count it holds (the Ring at 3, 4, 6 and 8), on layouts 100–109 (the balance
@@ -15,6 +15,13 @@
  *
  * Free for all, every seat must match; on a team map each team must hold the same positions, so each team's seat
  * values are sorted and compared rank by rank across the teams (a front seat with a front seat).
+ *
+ * `--map waste:-vents` checks a map with features switched off (MapInfo.features), as the matrix's A/B plays it.
+ *
+ * Besides equality, every seat must meet each rebuilt people's needs (tools/fastsim/fairness.mjs NEEDS): woods for the
+ * Night Elms, open land for the Rimeswarm, relics in reach for the Empire, a stake chain of three sites for the Company,
+ * room round a near vein for the Gnash's Bitterium, and vein points for the Council's Exactors. A seat short on
+ * average is a FAIL, short on some layouts a warn.
  *
  * Two verdicts per map and seat count:
  *   FAIL  a metric whose seat averages over all the layouts differ beyond tolerance: the map itself favours a seat.
@@ -41,9 +48,10 @@ const teams = flag('--teams', null)?.split(',').map(Number);
 const log = (s) => process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
-const want = flag('--map', 'all');
+// `--map waste:-vents` checks the map with features switched off (MapInfo.features), as the matrix's A/B plays it
+const [want, ...offs] = flag('--map', 'all').split(':-');
 const seatsArg = flag('--seats', null) ?? (teams ? String(teams.length) : null);
-const cases = mapCases(sim.MAPS, { only: want, seats: seatsArg ? Number(seatsArg) : null, teams });
+const cases = mapCases(sim.MAPS, { only: want, seats: seatsArg ? Number(seatsArg) : null, teams }).map((c) => (offs.length ? { ...c, off: offs } : c));
 if (!cases.length) {
   log(`no map matches --map ${want}${seatsArg ? ` --seats ${seatsArg}` : ''}`);
   process.exit(2);
@@ -63,7 +71,7 @@ cases.forEach((c, ci) => {
   out.push({ ...j, between: reports[ci].map((r) => ({ layout: r.layout, between: r.between })) });
   if (json) return;
   // the table: one row per metric, a column per seat (mean over layouts), then the verdicts
-  log(`\n${j.name} (${c.map}) · ${seats} seats${c.alliances ? ` · teams ${c.alliances.join(',')} (team against team, rank by rank)` : ''} · layouts ${layouts[0]}..${layouts.at(-1)} · ${j.fails.length ? `FAIL ${j.fails.length}` : 'no systematic flags'} · ${j.warns.length} metric(s) uneven on some layouts`);
+  log(`\n${j.name} (${c.map}${c.off ? `, without ${c.off.join(', ')}` : ''}) · ${seats} seats${c.alliances ? ` · teams ${c.alliances.join(',')} (team against team, rank by rank)` : ''} · layouts ${layouts[0]}..${layouts.at(-1)} · ${j.fails.length ? `FAIL ${j.fails.length}` : 'no systematic flags'} · ${j.warns.length} metric(s) uneven on some layouts`);
   const shown = verbose ? metrics : metrics.filter((m) => m.systematic || m.flaggedLayouts.length || CORE.includes(m.key));
   log(`  ${'metric'.padEnd(12)}${Array.from({ length: seats }, (_, t) => `seat ${t}`.padStart(8)).join('')}   verdict`);
   for (const m of shown) {

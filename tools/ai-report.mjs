@@ -13,6 +13,10 @@
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
  * champion and the ultimate came. `--quick` is the CI gate: duel, turtle, rush, the 2v2 and the free-for-all, 2 games each, 12 minutes,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
+ *
+ * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
+ * registers (src/core/usage.ts `defineUsage`) is pooled over the AI sides it applies to, in games long enough for it
+ * (its `after`), and printed with its floor; one below its floor (a mechanic or feature the AI ignores) is a FAIL.
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -39,6 +43,8 @@ const jobs = Math.min(names.length * games, Number(flag('--jobs', defaultJobs(av
 const pool = await createPool({ jobs, label: 'ai-report' });
 const t0 = Date.now();
 const out = [];
+/** Per usage counter: its count and the AI side-games it was judged over. */
+const used = new Map();
 const r1 = (x) => (x === null || x === undefined ? '-' : Math.round(x * 10) / 10);
 let failed = 0;
 await Promise.all(
@@ -55,6 +61,14 @@ await Promise.all(
         const bad = !quick && sc.outcome ? sc.outcome(r, ai) : null;
         if (bad) problems.push(bad);
         if (problems.length) fails.push(i);
+        for (const t of ai)
+          for (const [id, n] of Object.entries(r.sides[t].usage ?? {})) {
+            const def = sim.USAGE.find((d) => d.id === id);
+            if (!def || r.minutes < (def.after ?? 0) - 0.01) continue; // a game cut at its limit ends a step short of it
+            const u = used.get(id) ?? used.set(id, { n: 0, games: 0 }).get(id);
+            u.n += n;
+            u.games++;
+          }
         const who = r.sides.map((s, t) => `${s.faction}${sc.seats[t] ? `(${sc.seats[t]})` : ''}`).join(' v ');
         const side = (t) => {
           const x = r.sides[t].idle;
@@ -71,5 +85,21 @@ await Promise.all(
 );
 await pool.close();
 if (json) writeFileSync(json, JSON.stringify(out, null, 1));
-process.stderr.write(`${failed ? `ai-report FAILED: ${failed} of ${names.length} scenarios` : `ai-report passed: ${names.length} scenarios`} · ${Math.round((Date.now() - t0) / 1000)} s · targets ${JSON.stringify(sim.TARGETS)}\n`);
+// the usage lines: every registered counter, judged where it had games enough
+let unused = 0;
+for (const d of sim.USAGE) {
+  const u = used.get(d.id);
+  const min = d.min ?? 1;
+  const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`].filter(Boolean).join(', ') || 'every side';
+  if (!u?.games) {
+    process.stderr.write(`  -   usage ${d.id}: not judged (no AI side here${d.after ? ` in a game of ${d.after}+ minutes` : ''}; ${where}) · ${d.about}\n`);
+    continue;
+  }
+  const per = u.n / u.games;
+  const bad = per < min;
+  if (bad) unused++;
+  process.stderr.write(`${bad ? 'FAIL' : 'ok  '} usage ${d.id}: ${r1(per)} a game over ${u.games} AI side-games (floor ${min}; ${where}) · ${d.about}\n`);
+}
+if (unused) failed++;
+process.stderr.write(`${failed ? `ai-report FAILED: ${failed - (unused ? 1 : 0)} of ${names.length} scenarios${unused ? `, ${unused} usage counter(s) under their floor` : ''}` : `ai-report passed: ${names.length} scenarios`} · ${Math.round((Date.now() - t0) / 1000)} s · targets ${JSON.stringify(sim.TARGETS)}\n`);
 process.exit(failed ? 1 : 0);

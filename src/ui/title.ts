@@ -27,7 +27,7 @@ import { SPEEDS, TEMPO } from '../core/tempo';
 import { mapLayout } from '../world/GameMap';
 import { MAPS, mapById, mapFor, type MapInfo } from '../world/maps';
 import { MAX_TEAMS, MODES, allianceOf, fits, mapsFor, modeById, numbered, seatRange, sideOrder, teamOf, type ModeId } from '../world/modes';
-import { MAP, boxesOf, councilBody, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
+import { MAP, boxesOf, councilBody, mapFacts, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
@@ -283,7 +283,8 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
     setOpt(col, 'together', setup.together ? 'Yes' : 'Apart', true, (md.per ?? 2) > 1 && md.id !== 'ffa' && !m.sides);
     setOpt(col, 'lock', '', false, false);
     setOpt(col, 'delay', '', false, false);
-    $('.fe-cap').textContent = m.blurb;
+    // (the map's description is its preview's tooltip; the facts under it say what's in it)
+    $('.fe-map').title = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;
     const n = Math.max(m.min, Math.min(m.max, playing().length));
     const key = `${m.id}:${n}:${layout}`;
@@ -292,6 +293,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
       const g = key === backdropKey ? game.map : mapLayout(layout, n, m.id);
       starts = g.starts;
       mapBase = valeBase(g);
+      $('.fe-facts').innerHTML = mapFacts(m, g, n);
     }
     drawSeats(preview, mapBase!, starts, sides.length);
     const open = anyOpen();

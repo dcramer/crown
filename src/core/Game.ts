@@ -65,6 +65,8 @@ export interface GameOptions {
   layout?: number;
   /** Which map (src/world/maps.ts); absent, or one that can't hold the sides, the first map that can. */
   map?: MapId;
+  /** Map features switched off, by id (`MapInfo.features`): the balance tools' A/B of a feature. */
+  featuresOff?: string[];
   /**
    * Alliances: an alliance id per side, in side order ([0, 0, 1, 1] is two against two). Allies never fight,
    * share sight, take villages together and win together. Absent, every side stands alone.
@@ -234,7 +236,7 @@ export class Game {
     this.scene = this.renderer.scene;
     this.sprites = new UnitSprites(this.scene);
     this.camera = this.renderer.camera;
-    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map);
+    this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map, opts.featuresOff);
     this.fog = new FogOfWar(this.map.sightLevel);
     this.sight = opts.replay ? new FogOfWar(this.map.sightLevel) : this.fog;
     // paint the home ground first; the rest of the realm fills in behind the fog

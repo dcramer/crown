@@ -63,12 +63,20 @@ export function renderDocs(s) {
     }
     if (st.factions) out.push(`Wins by people (free for all, ${st.seats} seats): ${st.factions.map((f) => `${name(f.faction)} ${f.wins}/${f.n}${f.off ? ' (off 1/' + st.seats + ')' : ''}`).join(', ')}.`);
     out.push('');
+    if (st.kind === 'mixed') out.push(`- **Mixed teams:** each cell is that pair of peoples as allies against the field (every pair in turn); ✗ past 60/40 with 95% confidence.`);
+    if (st.band?.length) out.push(`- **Peoples** (each one's share of wins against all others, band 42–58%): ${st.band.map((b) => `${b.verdict === 'broken' ? '**' : ''}${name(b.faction)} ${pct(b.p)}${BANDMARK[b.verdict]}${b.verdict === 'broken' ? '**' : ''} (${b.wins}/${b.n})`).join(', ')}.`);
+    if (st.income && Object.keys(st.income.byPeople).length) out.push(`- **Income** (gold plus aether a minute over the windows ending at ${st.income.at.join(', ')} real minutes): ${Object.entries(st.income.byPeople).map(([f, x]) => `${name(f)} ${x.map((v) => v ?? '–').join('/')}`).join(', ')}; spread ${st.income.spread.map((v) => pct(v)).join('/')}.`);
     out.push(`- **Length:** mean ${st.length.mean ?? '–'}, median ${st.length.median ?? '–'} game minutes (decided games), ${real(st.length.realMean, st.length.realMedian, s.tempo)}; ${pct(st.length.in20to35)} of games decided in 20–35 real minutes; ${st.length.over50} past 50 real; ${st.length.timeouts} timeouts in ${st.length.games}.`);
     out.push(`- **Seats:** ${st.seat.map((x) => `${st.alliances ? 'team' : 'seat'} ${x.seat} won ${x.wins} of ${x.n}${x.off ? ' (**off its fair share**)' : ''}`).join(', ')}.`);
     if (st.fairness) out.push(`- **Map check** (\`node tools/mapcheck.mjs --map ${st.map}\`, ${st.fairness.seats} seats): ${st.fairness.verdict}${st.fairness.fails.length ? ` on ${st.fairness.fails.join(', ')}` : ''}.`);
   }
+  for (const ab of s.ab ?? [])
+    out.push('', `**A/B, ${ab.on} with ${ab.features.join(', ')} on less off** (same seeds; points of win share, 95% interval): ${ab.peoples.map((x) => `${name(x.faction)} ${signed(x.delta)} [${signed(x.ci95[0])}, ${signed(x.ci95[1])}]${x.moved ? ' moved' : ''}${x.outOfBand ? ' **out of band**' : ''}`).join(', ')}.`);
   return out.join('\n');
 }
+
+const BANDMARK = { fine: ' ✓', ok: '', lean: ' !', broken: ' ✗' };
+const signed = (x) => (x === null || x === undefined ? '–' : `${x >= 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}`);
 
 const COLOR = { fine: '#2f6b3a', ok: '#3d5a3f', lean: '#8a6a1d', broken: '#8c2a22' };
 
@@ -113,11 +121,29 @@ export function renderHtml(s, history) {
           .map(([fc, x]) => `<tr><td>${esc(name(fc))}</td><td>${x.workers}</td><td>${x.soldiers}</td><td>${pct(x.idleLong)}</td><td>${x.goldLate}</td><td>${pct(x.capped)}</td><td>${x.firstSoldier} min</td><td>${x.producers}</td><td>${x.army.join('/')}</td></tr>`)
           .join('')}</table></details>`
       : '';
+    const bandT = st.band?.length
+      ? `<table class="fair band"><tr><th>people</th><th>wins</th><th>share</th><th>80%</th><th>95%</th><th></th></tr>${st.band
+          .map((b) => `<tr><td>${esc(name(b.faction))}</td><td>${b.wins}/${b.n}</td><td style="background:${COLOR[b.verdict]}">${pct(b.p)}</td><td>${pct(b.ci80[0])}–${pct(b.ci80[1])}</td><td>${pct(b.ci95[0])}–${pct(b.ci95[1])}</td><td>${{ fine: 'in band', ok: '', lean: 'outside, not yet sure', broken: 'out of band' }[b.verdict]}</td></tr>`)
+          .join('')}</table>`
+      : '';
+    const inc = st.income && Object.keys(st.income.byPeople).length ? st.income : null;
+    const incT = inc
+      ? `<details><summary>Income: gold plus aether a minute, windows ending at ${inc.at.join(', ')} real minutes · spread ${inc.spread.map(pct).join(' / ')}</summary><table class="fair"><tr><th></th>${inc.at.map((m, k) => `<th>${k ? inc.at[k - 1] : 0}–${m} min</th>`).join('')}</tr>${Object.entries(inc.byPeople)
+          .map(([f, x]) => `<tr><td>${esc(name(f))}</td>${x.map((v) => `<td>${v ?? '–'}</td>`).join('')}</tr>`)
+          .join('')}<tr><td>spread</td>${inc.spread.map((v) => `<td class="${v !== null && v > 0.1 ? 'warn' : ''}">${pct(v)}</td>`).join('')}</tr></table></details>`
+      : '';
+    const mixedNote = st.kind === 'mixed' ? `<p class="len">Mixed teams: each cell is the row and column peoples as allies against the field (every pair in turn), read as the pair's wins first, against ${60}/${40}.</p>` : '';
     const L = st.length;
     return `<section><h2>${esc(st.name)} <code>${esc(st.id)}</code>${st.alliances ? ` <small>teams ${st.alliances.join(',')}</small>` : ''}</h2>
       <p class="len">${L.games} games · mean ${L.mean ?? '–'} · median ${L.median ?? '–'} game min (${real(L.realMean, L.realMedian, s.tempo)}) · ${pct(L.in20to35)} in 20–35 real min · ${L.over50} past 50 real · ${L.timeouts} timeouts${prev ? ` · trend against ${esc(prev.run.commit)} (${esc(prev.run.time.slice(0, 16).replace('T', ' '))})` : ''}</p>
-      ${grid}${ffa}${seats}${fair}${idleT}</section>`;
+      ${mixedNote}${grid}${ffa}${bandT}${seats}${fair}${incT}${idleT}</section>`;
   });
+  const abs = (s.ab ?? []).map(
+    (ab) =>
+      `<section><h2>A/B: ${esc(ab.features.join(', '))} on <code>${esc(ab.on)}</code> against off <code>${esc(ab.off)}</code></h2><table class="fair"><tr><th>people</th><th>on</th><th>off</th><th>on − off</th><th>95%</th><th></th></tr>${ab.peoples
+        .map((x) => `<tr class="${x.outOfBand ? 'bad' : x.moved ? 'warn' : ''}"><td>${esc(name(x.faction))}</td><td>${pct(x.on)} <small>(${x.nOn})</small></td><td>${pct(x.off)} <small>(${x.nOff})</small></td><td>${signed(x.delta)}</td><td>${signed(x.ci95[0])} to ${signed(x.ci95[1])}</td><td>${x.outOfBand ? 'out of band' : x.moved ? 'moved' : ''}</td></tr>`)
+        .join('')}</table></section>`,
+  );
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crown balance ${esc(s.commit)}</title><style>
   :root{color-scheme:dark;--ink:#14110d;--board:#1d1913;--text:#e8dcc4;--dim:#a2967f;--gold:#d8b25c;--line:#3a3226}
   body{margin:0;background:var(--ink);color:var(--text);font:14px/1.45 system-ui,sans-serif}
@@ -140,5 +166,6 @@ export function renderHtml(s, history) {
   <p class="meta">${esc(s.time.slice(0, 16).replace('T', ' '))} UTC · ${esc(s.commit)} · build ${esc(s.hash)} · Normal vs Normal · seeds from ${s.settings.seed0} · ${s.settings.max}-minute cap · ${s.settings.fixed ? `${s.settings.maxGames} games per pairing` : `${s.settings.minGames}–${s.settings.maxGames} games, sequential stop`} · ${s.games.played} played, ${s.games.cached} cached (${s.games.carried} carried over) in ${s.wallSeconds} s</p>
   <p class="key"><span style="background:${COLOR.fine}">✓ clearly inside ${Math.round(s.settings.line * 100)}/${Math.round((1 - s.settings.line) * 100)}</span><span style="background:${COLOR.ok}">inside, not yet sure</span><span style="background:${COLOR.lean}">past the line, not yet sure</span><span style="background:${COLOR.broken}">past it with 95% confidence</span> Cells read as the row's people's wins first; the gold bar is the row's win rate; ▲▼ points moved since the last run.</p>
   ${sections.join('\n')}
+  ${abs.join('\n')}
   </main></body></html>`;
 }
