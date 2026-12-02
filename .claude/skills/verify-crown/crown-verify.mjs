@@ -135,7 +135,8 @@ async function battleAs(j, short) {
 }
 
 /** Scaffolding: a deep purse, a finished barracks, and `units` ([key, dx, dz, neutral?]) spawned east of the hall, the camera on them. */
-const stage = (page, units, dx = 16, dz = 8) =>
+// (dz 20: south of the barracks this spawns, so no staged unit stands behind its tower and loses the pick to it)
+const stage = (page, units, dx = 16, dz = 20) =>
   page.evaluate(([units, dx, dz]) => {
     const g = window.game;
     const p = g.players[g.localTeam];
