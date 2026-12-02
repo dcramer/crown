@@ -137,6 +137,14 @@ The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amo
   - **Village tribute** stays. Villages become worth more.
 - **Determinism.** Depletion is a function of the economy tick and sim state only. The gold left is in `stateHash`, and `tools/determinism.mjs` covers a works running dry mid-game.
 - **The AI** reads the gold left (`b.gold` on a `goldmine` or `mineworks`) and plans its next works before the current one runs out. Spent veins (`goldmine` with `gold <= 0`) are not sites.
+- **Measured** (2026-12-01, `tools/matrix.mjs`, the 15 pairings on the Vale, Winterfold and March, 16 games each a map, the same seeds with and without; real minutes at Normal):
+
+| | Mean | Median | Decided in 20–35 | Timeouts | Idle workers |
+|---|---|---|---|---|---|
+| Veins never run dry | 30.8 | 29.2 | 52% | 6% | 0.9 |
+| Veins run dry | 29.8 | 27.1 | 61% | 5% | 2.5 |
+
+  Balance moved: gold scarcity favours the peoples whose limits lie elsewhere. The Wellwrought (short of aether, not gold) went from about 26–74 to 4–96 for their foes, and the Free Companies (bounty) gained against the Tuskborn (36–10 → 38–6) and the Thornwild (26–18 → 36–10). The Thornwild, strong before, came back to about even. The idle workers are crews released by a works that falls in with no works with room: the AI's next claim falls due when a works has under 150 s of gold left (the AI session, next).
 
 ## What changes from today
 
