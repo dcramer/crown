@@ -5,7 +5,9 @@
  */
 import { Game, type GameOptions } from './core/Game';
 import { isSeat, type Faction } from './core/defs';
-import type { MapId } from './world/maps';
+import { mapFor, type MapId } from './world/maps';
+import { usageOf } from './core/usage';
+import { TEMPO } from './core/tempo';
 import { IdleSampler, type IdleReport } from './simIdle';
 import type { BotKind } from './core/StyleBot';
 
@@ -22,6 +24,8 @@ export interface GameSpec {
   alliances?: number[];
   layout?: number;
   map?: MapId;
+  /** Map features switched off, by id (`MapInfo.features`): a feature's A/B. */
+  off?: string[];
   maxMin: number;
   idle?: boolean;
   /** With `idle`: a line every 30 s per side on what it holds and what its AI is doing. */
@@ -50,7 +54,17 @@ export interface SideResult {
   idle?: IdleReport;
   /** What this side has standing at the end: the cost of its living units and buildings, gold plus aether. */
   worth: number;
+  /**
+   * Income, gold plus aether a minute, over the windows ending at INCOME_AT real minutes (0–5, 5–10, 10–20): every
+   * rise in the treasury, from mining, tax, bounty or anything else. null for a window the game didn't reach.
+   */
+  income: (number | null)[];
+  /** The usage counters that apply to this side (src/core/usage.ts). */
+  usage: Record<string, number>;
 }
+
+/** The real minutes at Normal that `SideResult.income`'s windows end at. */
+export const INCOME_AT = [5, 10, 20];
 
 export interface GameResult {
   index: number;
@@ -90,8 +104,8 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   // module still replay; anything bigger seats an AI per side in side order
   const duel = sides.length === 2 && !spec.alliances && !spec.bots;
   const opts: GameOptions = duel
-    ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map }
-    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map };
+    ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off }
+    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off };
   const game = new Game(host, opts);
   const trained: Record<string, number>[] = game.players.map(() => ({}));
   game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
@@ -99,6 +113,11 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
   const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
+  // income: every rise in gold plus aether, step by step, read off at each window's end
+  const treasury = game.players.map((p) => p.gold + p.oil);
+  const earned = game.players.map(() => 0);
+  const marks = INCOME_AT.map((m) => Math.round((m * 60 * TEMPO) / Game.STEP));
+  const atMark: number[][] = game.players.map(() => []);
   // a duel ends when either side falls (as /?sim always did); a bigger match when one alliance stands
   const over = duel ? () => game.players.some((p) => p.defeated) : () => new Set(game.players.filter((p) => !p.defeated).map((p) => game.alliance[p.team])).size <= 1;
   while (game.frameNo < frames && !over()) {
@@ -106,6 +125,13 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
     for (let k = 0; k < 30 / Game.STEP && game.frameNo < frames; k++) {
       game.step();
       sampler?.tick();
+      const mark = marks.indexOf(game.frameNo);
+      game.players.forEach((p, t) => {
+        const now = p.gold + p.oil;
+        if (now > treasury[t]) earned[t] += now - treasury[t];
+        treasury[t] = now;
+        if (mark >= 0) atMark[t][mark] = earned[t];
+      });
       const done = over();
       if (game.frameNo % 60 && !done) continue;
       game.players.forEach((p, t) => {
@@ -153,6 +179,8 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
       defeated: defeated[t],
       idle: sampler?.report(t),
       worth: worth[t],
+      income: INCOME_AT.map((m, k) => (atMark[t][k] === undefined ? null : Math.round((atMark[t][k] - (k ? atMark[t][k - 1] : 0)) / (m - (k ? INCOME_AT[k - 1] : 0))))),
+      usage: usageOf(game, t, p.faction, mapFor(sides.length, spec.map).id, spec.off),
     })),
     hash: game.stateHash() >>> 0,
     frames: game.frameNo,

@@ -41,7 +41,19 @@ export interface MapInfo {
   sides?: number;
   /** Made for every side on its own: offered for free for all only, never for teams (src/world/modes.ts). */
   ffa?: boolean;
+  /**
+   * The map's own features (docs/MAP-HOMAGES.md), each with an id the tools can switch off (`GameOptions.featuresOff`,
+   * `tools/matrix.mjs --maps waste:-vents`), so a feature is measured against its own absence on the same seeds.
+   */
+  features?: readonly MapFeature[];
   generate(map: GameMap, seed: number, sides: number, layout: number): void;
+}
+
+export interface MapFeature {
+  id: string;
+  name: string;
+  /** Take the feature off a freshly generated map, leaving the land as it is. */
+  off(map: GameMap): void;
 }
 
 export const MAPS: readonly MapInfo[] = [
@@ -79,6 +91,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'wasteland',
+    features: [{ id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) }],
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
   },
   {

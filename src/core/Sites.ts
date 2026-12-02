@@ -18,7 +18,10 @@ import { Vents } from './Vents';
 import { Wargs } from './Wargs';
 import { Wildfire } from './Wildfire';
 import { Wisps } from './Wisps';
+import { count, defineUsage } from './usage';
 import { Spill } from './Spill';
+
+const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -305,6 +308,7 @@ export class Sites {
   }
 
   private ruinTaken(k: BuildingKey, was: Side, team: Side, by: Team) {
+    if (team !== NEUTRAL) count(this.g, team, RUIN_TAKEN);
     const name = BUILDING_NAMES.crown[k];
     const boon = k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second` : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it` : 'our soldiers heal beside it';
     if (team === NEUTRAL) this.g.notify(by, `The ${name} is freed from the foe`, 'good');

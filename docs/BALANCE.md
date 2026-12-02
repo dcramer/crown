@@ -11,21 +11,40 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - the walk to veins, ley stones, villages, ruins, lairs, monster packs, the centre, each foe and the nearest ally, and the walk to the nearest foe once a mere or tide has turned;
 - gold and sites within 40/80/140 tiles;
 - the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`);
-- buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime).
+- buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime);
+- what each rebuilt people needs (§3 of the plan below): `woods30` (Night Elms, at least 100 trees), `rimeRoom16` (Rimeswarm, at least 400 tiles), `relicTime` (Empire, at most 130 to the nearest relic source), `stakeChain` (Company, at least 3 sites linked from the hall, every link within 24 tiles), `bloomRoom` (Gnash, at least 60 open tiles round the nearest vein within 40), `exactors80` (Council, at least 2 vein points within 80). The bars live in `NEEDS` (`tools/fastsim/fairness.mjs`); a map feature's own metric goes beside them in `src/mapFairness.ts`.
 
-**FAIL** means the seats' averages differ by more than 10% and more than a floor (6 tiles, 5000 gold, one site, one gap step). **warn** means only some layouts differ. The tool exits 1 on a FAIL.
+**FAIL** means the seats' averages differ by more than 10% and more than a floor (6 tiles, 5000 gold, one site, one gap step), or a seat falls short of a people's need on average. **warn** means only some layouts differ or fall short. The tool exits 1 on a FAIL. `--map waste:-vents` checks a map with a feature switched off.
 
 **The balance matrix** (the table below): `node tools/matrix.mjs`, then `--write-docs` to regenerate the table here.
 
 - **What it plays:** every pairing on every one-against-one map. `--pairs crown-horn,wild-rime` and `--maps vale,winter,ring:2v2,ring:ffa4` narrow or widen it; `--maps all` adds teams and free-for-all.
+- **The neutral pool:** `--neutral` plays the Vale (and the Tourney once built) with every homage feature off: the evidence a people's numbers are tuned from.
+- **Peoples on a map:** under each grid, each people's share of wins against all the others, pooled (mirrors skipped), against the 42–58% band: ✓ when its 80% interval is inside, ✗ when its 95% interval is outside.
+- **A feature's A/B:** `--maps winter:-stones` (any number of `-id`s, from `MapInfo.features` in `src/world/maps.ts`) plays the map with the feature off beside the map as made, on the same seeds and pairings, and prints each people's share on less off with a 95% interval: `moved` when the interval excludes zero, `OUT OF BAND` when either side leaves 42–58%. The Cinderwaste's vents (`waste:-vents`) are the first feature with an id.
+- **Mixed teams:** `--maps moot:mixed` (any two-sided team map) plays each of the 15 pairs of peoples as allies against a field that is every pair in turn, mirrors included, the same order for every pair. A cell is the pair's wins against the field, judged against 60/40.
+- **Income:** per people, gold plus aether a minute over 0–5, 5–10 and 10–20 real minutes (every rise in the treasury: mining, tax, bounty, anything), with the spread across peoples (the faction target is 10%). Reported, not gated.
 - **Games:** batches of 8, both seat orders. A pairing stops once its 80% Wilson interval is inside the 62/38 line (from 24 games), or once its 95% interval is past it (from 16), and otherwise at 48. `--games N` fixes the count instead.
 - **Cache:**
   - Results are cached by build hash, shared by every session and worktree (`~/.cache/crown-balance`), so a game already played on these sources isn't played again.
   - After a change, each pairing replays its two longest cached games. If both end bit-identical, the pairing's results carry over and nothing else is replayed.
 - **Output:**
   - a terminal grid;
-  - an HTML report (`balance-report/index.html`): the grid per map with confidence by colour, seat win rates, map check, idle report and trends against the last run;
+  - an HTML report (`balance-report/index.html`): the grid per map with confidence by colour, the peoples' band, seat win rates, map check, income, idle report, each A/B and trends against the last run;
   - a line in `~/.cache/crown-balance/runs.jsonl`.
+
+**The AI's use of every feature** (`node tools/ai-report.mjs`, and `--quick` in CI): after the scenario verdicts, a usage line per registered counter, pooled over the AI sides it applies to, with a floor. A counter under its floor is a FAIL: the AI ignoring a mechanic or a feature makes its balance numbers meaningless. To add one, in the module that owns the mechanic or feature:
+
+```ts
+import { count, defineUsage } from './usage';
+// people: only that people's sides; maps: only those maps; feature: not judged with it switched off;
+// after: judged only in games at least that many game minutes long; min: the mean a game the AI must reach (default 1)
+const STONE_HELD = defineUsage({ id: 'stones.held', about: 'seconds a Muster Stone is held', maps: ['winter'], feature: 'stones', min: 30 });
+// in sim code, where it happens:
+count(g, team, STONE_HELD);        // or count(g, team, STONE_HELD, seconds)
+```
+
+The counts are a record for the tools (`src/core/usage.ts`): the sim never reads them. Today's counters are `ruins.taken` (Sites.ts) and `pedlar.bought` (Pedlar.ts).
 
 **One pairing, by hand:** `node tools/balance.mjs --fa <a>,<b> --games 24 [--map id] [--idle]` prints one JSON line per game.
 - `--check N` replays N games in Chromium as well and fails unless every end-state hash matches.
