@@ -4313,3 +4313,55 @@ html.touch .fe.room .fe-facts {
   background: var(--board, #1f1811);
   box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.5);
 }
+
+/* ==== war council: type floors and the key hints (docs/UI-AUDIT.md) ==== */
+/* at 1280×720 --u is 2, and the council's --u type fell to 9–12 px: floor reading text at 13 px, the side
+   entries at 15, labels and cycler values at 12 (the map's cycler is 160 px wide there, so no larger) */
+.fe {
+  font-size: max(13px, calc(6.2 * var(--u)));
+}
+.fe-who .line,
+.fe-who .motto,
+.fe-status {
+  font-size: max(13px, calc(6.2 * var(--u)));
+}
+.fe-facts dd {
+  font-size: max(13px, calc(5 * var(--u)));
+}
+.fe-more button {
+  font-size: max(15px, calc(7 * var(--u)));
+}
+.fe .tagline,
+.fe-facts dt {
+  font-size: max(11px, calc(4.2 * var(--u)));
+}
+.fe .lbl,
+.fe-cols span,
+.fe-box-head {
+  font-size: max(12px, calc(4.8 * var(--u)));
+}
+.fe-cycle button.val,
+.fe-board .sec {
+  font-size: max(12px, calc(5.6 * var(--u)));
+}
+/* the key hints sit over the live battle: a dark backing, brighter words, and type that grows with the screen */
+.fe-keys {
+  padding: calc(2 * var(--u)) calc(4 * var(--u));
+  background: rgba(8, 6, 4, 0.72);
+  box-shadow: 0 0 0 1px var(--gold-lo);
+  font-size: max(13px, calc(5 * var(--u)));
+  color: rgba(232, 222, 196, 0.92);
+}
+.fe-keys kbd {
+  font-size: max(12px, calc(4.6 * var(--u)));
+  line-height: 1.4;
+}
+.fe > .build-tag {
+  font-size: max(12px, calc(4 * var(--u)));
+  color: rgba(216, 204, 176, 0.5);
+}
+/* the map column is the preview's width, but never narrower than a map's name and its facts need (at 1280×720
+   the preview is 160 px); the preview sits centred in it */
+.fe-mapcol {
+  width: max(calc(160 * var(--px)), calc(112 * var(--u)));
+}
