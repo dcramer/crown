@@ -7,10 +7,11 @@ Guidance for coding agents (and humans) working on **Crown**, a browser real-tim
 ```bash
 npm install
 npm run dev            # dev server (pick a free port when others are running: npx vite --port 52xx --strictPort)
-npm run typecheck      # tsc --noEmit (must pass before every push)
+npm run typecheck      # tsc --noEmit, src and tests (must pass before every push)
+npm test               # the rules tests (tests/*.test.ts) in Node, ~15 s; `npm test -- combat` runs the matching files
 npm run build          # typecheck + production bundle in dist/ (Vercel serves dist/ at the site root)
 npm run smoke          # headless smoke test of the production build (tools/smoke/smoke.mjs)
-npm run ci             # what CI runs: typecheck, build, smoke
+npm run ci             # what CI runs: typecheck, rules tests, build, smoke
 node tools/mapcheck.mjs [--map id]                     # static map fairness per seat, seconds, no games: run it before any sim on a map
 node tools/matrix.mjs [--pairs a-b] [--maps id] [--write-docs]   # the balance matrix: cached by build, stops early, HTML report (docs/BALANCE.md "How to measure")
 node tools/balance.mjs --games 40 --fa a,b --seed0 100   # one pairing's AI-vs-AI games, in Node from source; JSON per game + summary (--check N vs Chromium)
@@ -62,6 +63,7 @@ The engine should stay small, clean, fast and easy to change. Developer velocity
   - `npm run smoke` if you touched loading, menus or the build;
   - `tools/shell-test.mjs` (against a dev server, `--gpu` for real frame rates) if you touched screens, dialogs or what a game sets up and tears down;
   - `tools/tips-test.mjs` if you touched the tips;
+  - `npm test` if you touched sim code (a new rule gets a test: `tests/scenario.ts` spawns, issues, steps; docs/ENGINE-HEALTH.md "Testing");
   - `tools/determinism.mjs` if you touched sim code;
   - a balance sim (`/?sim=…`) if you touched numbers or the AI;
   - `tools/perf-scene.mjs` if you touched rendering, effects, the HUD or a hot path;
@@ -101,6 +103,7 @@ Crown plays online by deterministic lockstep (see `docs/MULTIPLAYER.md`): a game
 | `src/audio/Sound.ts` | Procedural WebAudio SFX and score; settings-driven volumes |
 | `src/sim.ts`, `src/determinism.ts` | Balance sim and determinism check |
 | `src/replay/` | Replays: every match's seed, options and command log (`log.ts`), kept in IndexedDB (`store.ts`), watched in `viewer.ts`, listed from the title in `archive.ts` |
+| `tests/` | The rules tests (`npm test`, run by `tools/test/run.mjs`) and `scenario.ts`, their helper: a headless game to spawn into, command and step |
 | `tools/` | `smoke/` (CI smoke test), `determinism.mjs`, `online-test.mjs` (a networked match between headless browsers), `tips-test.mjs`, `audit/` (visual capture tools) |
 
 ## Design, art and words

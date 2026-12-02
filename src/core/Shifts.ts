@@ -198,8 +198,9 @@ export class Shifts {
     }
     if (changed) {
       g.map.version++;
-      // ground that joins or parts the land: the AI asks what it can reach by land
-      if (this.groups.some((s) => KINDS[s.kind].shut === Ground.Rock || s.kind === 'sluice')) g.map.relink();
+      // ground that joins or parts the land (a stair shut, a ford drowned, a mere thawed): what a unit can reach
+      // on foot (landReachable: workers, the AI) follows the ground as it is now
+      g.map.relink();
     }
   }
 

@@ -60,6 +60,8 @@ test('validCommand refuses what would throw or mislead the sim', () => {
     { k: 'refine', b: 4, on: true },
     { k: 'buy', p: 9, w: 'stride', x: 1 },
     { k: 'stop', u: new Array(1001).fill(1) },
+    { k: 'order', u: [1], o: { type: 'gather', res: 'lumber' } }, // retired: workers staff works
+    { k: 'order', u: [1], o: { type: 'gather', res: 'gold' } },
   ];
   for (const c of bad) assert.equal(validCommand(c), false, JSON.stringify(c));
 });
