@@ -358,6 +358,9 @@ export class Army {
       if (threat.strength > this.strength(this.guard.units) * 0.8 || gr.job !== 'push') if (this.defend(gr, threat.at)) return;
     }
     if (gr.job === 'defend') this.regroup(gr, rally, 0);
+    // workers stand idle waiting on a site with monsters on it: a squad goes now, push or no push
+    const vein0 = this.ai.econ.guarded;
+    if (vein0 && this.ai.econ.spareHands && !this.tasks.some((t) => t.target === vein0)) this.newTask(rally, { b: vein0, need: 2 + Math.ceil(monstersNear(g, vein0.cx, vein0.cz, 18) * 1.5), kind: 'guarded' });
     if (gr.job === 'push') {
       // a push that's bleeding, or losing where it stands, comes home to mend and gather
       if (this.losing(gr) || (mine < this.pushStrength * 0.35 && g.time < ALL_IN) || (this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN)) {
@@ -513,7 +516,15 @@ export class Army {
     if (!gr.target || gr.target.dead) {
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
-      const at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
+      let at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
+      // nothing known to strike (a camp that packed up and ran, a foe gone to ground): search, site by site
+      if (!gr.target && gr.at && dhypot(at.x - gr.at.x, at.z - gr.at.z) < 8 * TILE) {
+        const c = this.centre(gr.units);
+        if (dhypot(c.x - gr.at.x, c.z - gr.at.z) < 12 * TILE) at = this.ai.intel.searchPoint(c.x, c.z) ?? at;
+        else at = gr.at;
+      }
+      if (gr.at && dhypot(at.x - gr.at.x, at.z - gr.at.z) < 2 && this.g.time < this.lateT) return;
+      this.lateT = this.g.time + 6;
       gr.at = at;
       const idle = gr.units.filter((u) => u.order.type === 'idle' || u.order.type === 'attackMove');
       this.g.issueMove(idle, at.x, at.z, 'attackMove');
@@ -688,10 +699,18 @@ export class Army {
     if (foe === null) return;
     const known = this.ai.intel.buildingsOf(foe);
     const c = this.centre(quick);
-    const prey = nearest(
-      known.filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove' || b.key === 'farm') && !known.some((t) => !t.dead && (!!t.def.weapon || isSeat(t.key)) && t.distTo(b.cx, b.cz) < 13 * TILE)),
-      c,
-    );
+    // exposed works far from towers, the nearest first, but a works with plenty of gold left counts as nearer
+    let prey: Building | null = null,
+      best = Infinity;
+    for (const b of known) {
+      if (b.dead || !(b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove' || b.key === 'farm')) continue;
+      if (known.some((t) => !t.dead && (!!t.def.weapon || isSeat(t.key)) && t.distTo(b.cx, b.cz) < 13 * TILE)) continue;
+      const score = b.distTo(c.x, c.z) - (b.key === 'mineworks' ? Math.min(40 * TILE, b.gold / 300) : 0);
+      if (score < best) {
+        best = score;
+        prey = b;
+      }
+    }
     if (!prey) {
       this.raidT = g.time + 30;
       return;

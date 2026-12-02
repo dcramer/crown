@@ -365,6 +365,8 @@ export class Sites {
         c.tiles.push(z * N + x);
       }
     m.version++;
+    // the land parts here: what a unit can reach on foot (landReachable) must know it
+    m.relink();
     // anyone on the deck goes into the river
     const on = new Set(c.tiles);
     for (const p of this.g.players)
@@ -384,6 +386,7 @@ export class Sites {
       c.broken = false;
       e.broken = false;
       this.g.map.version++;
+      this.g.map.relink();
       const r = Math.ceil(c.len + 2);
       this.g.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
       this.g.notify(this.g.localTeam, 'A bridge stands again: the crossing is open', 'info');
