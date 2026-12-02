@@ -14,7 +14,7 @@ import { mapById } from '../world/maps';
 import { mapLayout } from '../world/GameMap';
 import { MAX_TEAMS, MODES, mapsFor, modeById, numbered, seatRange } from '../world/modes';
 import { drawSeats, getArt, scales, valeBase } from './title';
-import { boxesOf, councilBody, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
+import { boxesOf, councilBody, mapFacts, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 import { touchOnly, WATCH_ONLY } from './touch';
@@ -231,7 +231,6 @@ export class Lobby {
     w.querySelector('.names')!.innerHTML = s.observers.length ? s.observers.map((o) => `<span class="${o.peer === s.self ? 'me' : ''}">${esc(o.name)}${o.peer === s.self ? ' (you)' : ''}</span>`).join('') : '<i>No one yet: whoever finds no seat watches</i>';
     this.$('[data-a=watch]').textContent = s.watching ? 'Take a seat' : 'Watch instead';
     // the map with the host's layout, a shield on every hall taken
-    this.$('.fe-cap').textContent = map.blurb;
     this.$('.fe-map').title = map.blurb;
     this.$('.fe-layout b').textContent = `#${s.layout}`;
     this.$('.reroll').hidden = !host;
@@ -242,6 +241,7 @@ export class Lobby {
       const m = mapLayout(s.layout, n, map.id);
       this.starts = m.starts;
       this.mapBase = valeBase(m);
+      this.$('.fe-facts').innerHTML = mapFacts(map, m, n);
     }
     drawSeats(this.$<HTMLCanvasElement>('.fe-map canvas'), this.mapBase!, this.starts, s.seats.length);
     // the head says where the room stands; Start is the host's, Ready each seated guest's
