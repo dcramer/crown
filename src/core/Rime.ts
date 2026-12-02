@@ -290,7 +290,7 @@ export class Rime {
     if (this.slaps.size && (this.slaps.get(u)?.until ?? -1) > t) m *= RIME.slap.speed;
     if (u.domain === 'land') {
       const o = this.under(u);
-      if (o && o - 1 !== u.team) m *= RIME.slow;
+      if (o && !this.game.allied(o - 1, u.team)) m *= RIME.slow;
     }
     return m;
   }
@@ -496,8 +496,9 @@ export class Rime {
       s.waves--;
       for (const e of g.spatial.query(s.x, s.z, s.r + 4)) {
         if (e.dead || !g.targetable(e) || e.distTo(s.x, s.z) > s.r) continue;
-        if (e.team !== NEUTRAL && e.faction === 'rime') {
-          if (e instanceof Unit && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + RIME.sky.dps);
+        // the caster's own side and its allies are spared (and the swarm among them mended); everyone else burns
+        if (e.team !== NEUTRAL && g.allied(e.team, s.team)) {
+          if (e.faction === 'rime' && e instanceof Unit && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + RIME.sky.dps);
         } else e.damage(RIME.sky.dps, s.source);
       }
       if (s.waves <= 0) this.skies.splice(i, 1);
@@ -508,7 +509,7 @@ export class Rime {
   longWinter(caster: Unit, r: number) {
     const g = this.game;
     for (const e of g.spatial.query(caster.pos.x, caster.pos.z, r + 2)) {
-      if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.key === 'critter') continue;
+      if (!(e instanceof Unit) || e.dead || e.hidden || this.game.allied(e.team, caster.team) || e.key === 'critter') continue;
       if (dhypot(e.pos.x - caster.pos.x, e.pos.z - caster.pos.z) <= r) this.freeze(e, RIME.longWinter);
     }
     if (g.isVisible(caster)) {

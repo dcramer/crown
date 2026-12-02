@@ -917,7 +917,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   caltrops: 'Scatters iron caltrops over a 3×3 patch for 100 gold: foes crossing it move at 60% speed for a minute.',
   stealwarmth: 'Draws the warmth out of a foe (30 damage) and gives it to the wounded beside the singer.',
   whiteout: 'A white cloud for twelve seconds: nobody inside sees out or is seen, and towers inside fall silent.',
-  opensky: 'The sky splits for six seconds: everything beneath takes 15 a second, save the Rimeswarm, who are mended.',
+  opensky: 'The sky splits for six seconds: every foe beneath takes 15 a second, and the swarm beneath is mended.',
   longwinter: 'Every foe within three tiles of Hild is frozen solid for three seconds.',
   spawnlarvae: 'Three more larvae wriggle out of the Maw beside Hild, over and above its own three.',
   recall: 'Every Thornwild soldier within six tiles of the mark sinks into the ground and rises around Old Rowan three seconds later.',
