@@ -35,3 +35,4 @@ Each feature file has an H1, a paragraph on the player-visible behaviour, then f
 - [Watch a Battle](./watch-a-battle.md): spectating two computer players.
 - [Replays](./replays.md): the archive of past battles, and watching one.
 - [Battle input](./input.md): clicking and box-selecting units as drawn, wall lines, the minimap's orders.
+- [The Wellwrought grid](./wellwrought-grid.md): conduits and the power field, placing at the edge of reach, a cut and its restoring.

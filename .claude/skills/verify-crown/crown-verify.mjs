@@ -519,6 +519,164 @@ const JOURNEYS = {
     await j.step('spectating two computers', s);
     j.expect(s.url.includes('spectate=1'), 'URL marks a watched battle');
   },
+  async grid(j) {
+    // The Wellwrought's grid (docs/factions/wellwrought.md): lay a conduit chain, build at the edge of
+    // its reach, cut the chain, watch the building go dark, raise the conduit again, watch it come back.
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=well&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    const TILE = 2;
+    const ff = (s) => page.evaluate((s) => { const g = window.game; for (let i = 0, n = Math.round(s / g.constructor.STEP); i < n; i++) g.step(); }, s);
+    // scaffolding: the camera jumps where a player would scroll (the minimap is dark in software GL)
+    const look = async (x, z) => (await page.evaluate(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]), page.waitForTimeout(350));
+    const screen = (x, z, h = 0) => page.evaluate(([x, z, h]) => { const g = window.game; return g.hud.input.toScreen(g.camera.position.clone().set(x, g.map.heightAt(x, z) + h, z)); }, [x, z, h]);
+    const notices = () => page.$$eval('.msg', (m) => m.map((x) => x.textContent));
+    const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
+    const tender = async () => {
+      const id = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.model.root.visible); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
+      await page.waitForTimeout(350);
+      // where a click picks the unit: its body, not its feet
+      const p = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.model.height * 0.45)); }, id);
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(200);
+      j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Tender selects it');
+    };
+    // pick the tile, then click it: a building's ghost centres on the cursor
+    const place = async (name, tx, tz, size) => {
+      await tender();
+      await look((tx + size / 2) * TILE, (tz + size / 2) * TILE + 4);
+      await cmd('Build Basic Structure');
+      await cmd(`Build ${name}`);
+      const p = await screen((tx + size / 2) * TILE, (tz + size / 2) * TILE);
+      await page.mouse.move(p.x - 4, p.y);
+      await page.mouse.move(p.x, p.y);
+      await page.waitForTimeout(150);
+      const at = await page.evaluate(() => { const i = window.game.hud.input; return { tx: i.placeTx, tz: i.placeTz, ok: i.placeOk }; });
+      return { at, click: () => page.mouse.click(p.x, p.y).then(() => page.waitForTimeout(200)) };
+    };
+    const until = async (what, test, s = 40) => {
+      for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
+      j.expect(await page.evaluate(test), what);
+    };
+    // the spots: read-only queries of the map (canPlace is what the ghost itself asks)
+    const spot = (kind, near, lo, hi, avoid) => page.evaluate(([kind, near, lo, hi, avoid]) => {
+      const g = window.game;
+      const size = kind === 'barracks' ? 3 : 1;
+      const gap = (a, x, z) => Math.max(x - (a.tx + a.size), a.tx - (x + size), 0) ** 2 + Math.max(z - (a.tz + a.size), a.tz - (z + size), 0) ** 2;
+      const n = g.byId.get(near);
+      const others = avoid.map((id) => g.byId.get(id));
+      let best = null;
+      for (let z = n.tz - 12; z <= n.tz + 12; z++)
+        for (let x = n.tx - 12; x <= n.tx + 12; x++) {
+          const d = gap(n, x, z);
+          if (d <= lo * lo || d > hi * hi || others.some((o) => gap(o, x, z) <= hi * hi)) continue;
+          if (!g.canPlace(0, kind, x, z) || !g.fog.isExplored(x * 2 + 1, z * 2 + 1)) continue;
+          const score = d * 100 - Math.hypot(x - 128, z - 128);
+          if (!best || score > best.score) best = { tx: x, tz: z, score };
+        }
+      return best;
+    }, [kind, near, lo, hi, avoid]);
+    const hallId = await page.evaluate(() => window.game.players[0].buildings.find((b) => b.key === 'hall').id);
+    const built = (tx, tz, key) => `() => window.game.players[0].buildings.some((b) => b.key === '${key}' && b.tx === ${tx} && b.tz === ${tz} && b.built && !b.dead)`;
+    const idAt = (tx, tz, key) => page.evaluate(([tx, tz, key]) => window.game.players[0].buildings.find((b) => b.key === key && b.tx === tx && b.tz === tz && !b.dead)?.id, [tx, tz, key]);
+
+    // 1. a conduit 7-8 tiles out from the hall: the ghost shows where it links and what it would power
+    const s1 = await spot('conduit', hallId, 6, 8, []);
+    j.expect(!!s1, 'there is open ground for a conduit within 8 tiles of the hall');
+    let c = await place('Conduit', s1.tx, s1.tz, 1);
+    await j.step('placing a conduit: the grid field and the new conduit\'s reach on the ground', c.at);
+    j.expect(c.at.ok, 'a conduit within reach of the hall may be laid');
+    await c.click();
+    await ff(1);
+    await until('the first conduit stands', new Function(`return (${built(s1.tx, s1.tz, 'conduit')})()`));
+    const c1 = await idAt(s1.tx, s1.tz, 'conduit');
+
+    // 2. a second conduit linked only through the first
+    const s2 = await spot('conduit', c1, 6, 8, [hallId]);
+    j.expect(!!s2, 'there is open ground for a conduit linked only through the first');
+    c = await place('Conduit', s2.tx, s2.tz, 1);
+    j.expect(c.at.ok, 'a conduit 8 tiles from the first may be laid');
+    await c.click();
+    await ff(1);
+    await until('the second conduit stands', new Function(`return (${built(s2.tx, s2.tz, 'conduit')})()`));
+    const c2 = await idAt(s2.tx, s2.tz, 'conduit');
+    await page.evaluate(() => window.game.players[0].gold = Math.max(window.game.players[0].gold, 2000));
+
+    // 3. a Wrighting Floor at the edge of the second conduit's reach (scaffolding: gold topped up above)
+    const s3 = await spot('barracks', c2, 4, 6, [hallId, c1]);
+    j.expect(!!s3, 'there is open ground for a Wrighting Floor only the second conduit reaches');
+    c = await place('Wrighting Floor', s3.tx, s3.tz, 3);
+    await j.step('placing a Wrighting Floor at the edge of the reach', c.at);
+    j.expect(c.at.ok, 'a building at the edge of the reach may be placed');
+    await c.click();
+    await ff(1);
+    await until('the Wrighting Floor stands', new Function(`return (${built(s3.tx, s3.tz, 'barracks')})()`), 90);
+    const br = await idAt(s3.tx, s3.tz, 'barracks');
+    const brAt = await page.evaluate((id) => { const b = window.game.byId.get(id); return [b.cx, b.cz]; }, br);
+    // a building past the reach is refused, and the notice says why
+    const past = await page.evaluate(([c2, br]) => { const g = window.game, n = g.byId.get(c2), b = g.byId.get(br); return [b.tx + Math.sign(b.tx - n.tx) * 2, b.tz + Math.sign(b.tz - n.tz) * 2]; }, [c2, br]);
+    c = await place('Wrighting Floor', past[0], past[1], 3);
+    await c.click();
+    const refused = (await notices()).filter((t) => t.startsWith('Off the grid') || t.includes('unexplored') || t === 'Cannot build there');
+    await j.step('a Wrighting Floor past the reach is refused', { at: c.at, notices: refused });
+    j.expect(!c.at.ok, 'a building past the reach is refused');
+    await page.keyboard.press('Escape');
+
+    // 4. it trains while powered
+    await look(brAt[0], brAt[1] + 4);
+    let p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(200);
+    const train = await (await page.waitForSelector('button.cmd[data-cmd^="Train"]:not(.disabled)', { timeout: 10_000 })).getAttribute('data-cmd');
+    await cmd(train);
+    const prog = () => page.evaluate((id) => window.game.byId.get(id).queue[0]?.progress ?? -1, br);
+    const p0 = await prog();
+    await ff(2);
+    const p1 = await prog();
+    j.expect(p1 > p0, `the Wrighting Floor trains while on the grid (${p0.toFixed(3)} → ${p1.toFixed(3)})`);
+    await j.step('the Wrighting Floor training on the grid', { train, progress: [p0, p1] });
+
+    // 5. the first conduit falls: power is cut downstream, through the second conduit to the building
+    // (scaffolding: a raid's blow stands in for the foe; the cut itself is what's under test)
+    await page.evaluate((id) => window.game.byId.get(id).damage(1e6, null), c1);
+    await ff(0.5);
+    await page.waitForTimeout(600);
+    const cutNotes = await notices();
+    p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(300);
+    const line = await page.$$eval('.off-grid', (e) => e.map((x) => x.textContent));
+    const q0 = await prog();
+    await ff(3);
+    const q1 = await prog();
+    await j.step('the first conduit cut: the Wrighting Floor dark, marked and paused', { notices: cutNotes, hud: line, progress: [q0, q1] });
+    j.expect(cutNotes.some((t) => t.endsWith('is off the grid') || t.endsWith('are off the grid')), 'a notice says the cut took the building off the grid');
+    j.expect(line.length === 1 && line[0].startsWith('Off the grid'), 'the selected building says "Off the grid" in the HUD');
+    j.expect(q1 === q0, 'training pauses off the grid');
+    j.expect(await page.evaluate((id) => !!window.game.byId.get(id), c2), 'the second conduit still stands, unlinked');
+
+    // 6. a Tender raises the first conduit again: the grid is whole and training resumes
+    c = await place('Conduit', s1.tx, s1.tz, 1);
+    j.expect(c.at.ok, 'the fallen conduit\'s tile can be built on again');
+    await c.click();
+    await ff(1);
+    await until('the conduit is raised again', new Function(`return (${built(s1.tx, s1.tz, 'conduit')})()`));
+    await ff(0.5);
+    await page.waitForTimeout(600);
+    const backNotes = await notices();
+    await look(brAt[0], brAt[1] + 4);
+    p = await screen(brAt[0], brAt[1], 1);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(300);
+    const r0 = await prog();
+    await ff(2);
+    const r1 = await prog();
+    const after = await page.$$eval('.off-grid', (e) => e.map((x) => x.textContent));
+    await j.step('the conduit raised again: the Wrighting Floor lit and training', { notices: backNotes, hud: after, progress: [r0, r1] });
+    j.expect(backNotes.includes('The grid is whole again'), 'a notice says the grid is whole again');
+    j.expect(after.length === 0, 'the HUD no longer says "Off the grid"');
+    j.expect(r1 > r0 || r0 === -1, 'training resumes on the grid');
+  },
   async replays(j) {
     await JOURNEYS['start-battle'](j);
     // scaffolding: a replay is kept only once a battle has run a minute. Fast-forward with the real
