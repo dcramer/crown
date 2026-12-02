@@ -33,6 +33,10 @@ jobs:
       - name: Determinism ban
         run: npm run determinism:ban
 
+      # the sim imports no Three.js and nothing of the view (AGENTS.md "Sim and view"); the allowlist only shrinks
+      - name: Sim boundary
+        run: npm run sim:boundary
+
       # vite alone: the step above already typechecked (npm run build typechecks too, for Vercel)
       - name: Build
         run: npx vite build
