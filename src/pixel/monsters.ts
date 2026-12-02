@@ -771,6 +771,14 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
+  // a boulder: lumpy, dark underneath, cracked (a smooth pale ellipse read as a flat cream box, a placeholder,
+  // in battle reviews)
+  const rock = (x: number, y: number, rx: number, ry: number) => {
+    g.ellipse(x, y, rx, ry, 'g', 0.9, 7);
+    g.ellipse(x + 0.5, y + ry * 0.55, rx * 0.8, ry * 0.45, 'G');
+    g.line(x - 1, y - ry + 1, x + 1, y, 'G', 1, 1);
+    g.set(Math.round(x + 1), Math.round(y + 1), 'G');
+  };
   // stones gripped in the roots at its feet
   for (const x of [cx - 6, cx + 5]) g.ellipse(x, 25 + bob, 1.8, 1.4, 'g');
   if (view === 'side') {
@@ -778,7 +786,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     const arm =
       swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
     g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
-    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 4, 3.4, 'g');
+    if (swing < 2) rock(arm[2], arm[3] - 2 + bob, 4, 3.4);
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
@@ -789,7 +797,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     // the back was the front with its eyes taken out)
     const bx = view === 'up' ? 2 : 0;
     for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach + bx, hand + bob, 'r', 2.6, 2);
-    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 5, 3.6, 'g');
+    if (swing < 1) rock(cx + bx, hand - 3 + bob, 5, 3.6);
     if (view === 'up') g.line(cx - 7, 11 + bob, cx + 7, 11 + bob, 'm', 2, 1);
   }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);

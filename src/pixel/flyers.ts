@@ -93,8 +93,9 @@ const KIND: Partial<Record<Faction, Kind>> = {
   // with bark-brown edges, so they don't sink into the grass
   // (a step lighter than the pines it flies over: in their own dark green it vanished over the woods)
   // (lichen-pale, its veins glowing a wisp's yellow-green: in moss greens it was debris on the grass by day and
-  // gone over the pines, in three battle reviews)
-  wild: { style: 'leaf', body: [0x3a4a30, 0x56684a, 0x748a62, 0x94aa7e], wing: [0x3a4030, 0x5a6448, 0x7e8a62, 0xd8e48a], head: [0x3a4a30, 0x4e6040, 0x667a52, 0x82966a], beak: R.bone, belly: [0xb4b890, 0xd0d2aa] },
+  // gone over the pines, in three battle reviews; its membrane a grey lichen, not a green the grass shares, or
+  // over a field only the veins showed and it read as a see-through wireframe)
+  wild: { style: 'leaf', body: [0x40463a, 0x5e6656, 0x7e8874, 0x9ea892], wing: [0x45473c, 0x6a6c5c, 0x929480, 0xd8e48a], head: [0x40463a, 0x566050, 0x6e7a66, 0x8a967e], beak: R.bone, belly: [0xbcbc9c, 0xd6d4b6] },
   // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
@@ -568,13 +569,23 @@ export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 
   // drake looked like a live one landed)
   let y0 = src.h;
   for (let i = 0; i < src.px.length && y0 === src.h; i++) if (src.px[i]) y0 = Math.floor(i / src.w);
+  // each squashed pixel keeps a body colour from the rows folded into it, ink only where there is nothing else,
+  // and the heap is inked round again (the last row in won, and alternate ink rows striped a fallen flyer into
+  // a grey and red bar that battle reviews took for a render glitch)
+  const body = new Pix(src.w, src.h);
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (!v) continue;
       const ny = bellyUp ? foot - 1 - Math.round((y - y0) * 0.35) : foot - Math.round((src.h - 1 - y) * 0.35);
-      out.set(x, ny, v & 0xffffff);
+      if (ny < 0 || ny >= src.h) continue;
+      const c = v & 0xffffff,
+        at = ny * src.w + x;
+      if (c !== INK || !body.px[at]) body.px[at] = c | 0x1000000;
     }
+  for (let i = 0; i < body.px.length; i++) if ((body.px[i] & 0xffffff) === INK) body.px[i] = 0;
+  body.outline(INK);
+  for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return tint(out, pool ? 0.76 : 0.85);
 }
 
