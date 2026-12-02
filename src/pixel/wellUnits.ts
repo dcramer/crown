@@ -60,7 +60,7 @@ const spoutHead = {
 /** Tender: an apprentice in a leather apron and a verdigris mason's cap, a pick in hand and nothing on the back. */
 export const TENDER: FigureSpec = {
   squat: true,
-  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, q: STONE },
   head: {
     down: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.ssssss.', '..ssss..'),
@@ -74,6 +74,8 @@ export const TENDER: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
+  // a dressed stone block strapped to his back (a pick alone left him the other peoples' worker)
+  pack: { down: P(-2, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), side: P(10, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), up: P(3, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ') },
 };
 
 /** Pier Guard: a broad stone soldier behind a slab shield rimmed in bronze, a stone maul in the other hand. */
@@ -90,11 +92,14 @@ export const PIER_GUARD: FigureSpec = {
   arm: P(1, 4, 'vhh', 'hhh', 'hhh', '.hh', '.hh'),
   weapon: maul,
   // a slab of dressed stone taller than its torso: the line that doesn't move
+  shieldFore: true,
   shield: {
     // (the slab in its own pale limestone and a column wider: in the maul's stone the pale maul head was
     // the thing a blind test saw, a mace, and the slab was lost)
-    front: P(4, 2, 'vvvvvvvvv', 'vpppppppv', 'vppptpppv', 'vpptttppv', 'vppptpppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', 'vpppppppv', '.vvvvvvv.'),
-    side: P(1, 2, 'vv', 'pv', 'pv', 'pv', 'tv', 'pv', 'pv', 'pv', 'pv', '.v'),
+    // (full height, shoulder to shin: shorter, beside the arm it read as a hammer head)
+    front: P(4, 2, 'DDDDDDDDD', 'DpppppppD', 'DppptpppD', 'DpptttppD', 'DppptpppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', '.DDDDDDD.'),
+    // (rimmed in dark bronze, so the pale slab parts from his pale stone body)
+    side: P(2, 2, 'DDDD', 'pppD', 'pppD', 'pppD', 'ptpD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', '.DD.'),
   },
 };
 
@@ -453,7 +458,8 @@ export function lanceFrames(team: number): MWFrames {
  * sounding line knotted with ribbons and a brass plumb at its end (a box kite of two stacked cells read
  * as a red map pin) (letters as the hand-drawn scouts' key in mwUnits.ts). The line sways on the walk.
  */
+// a box kite, two cells on struts (a diamond like the Kite Engine's, the two kites were told apart only by name)
 export const SOUNDING_KITE = [
-  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
-  ['.......kk.......', '......kbTk......', '.....kTbTTk.....', '....kTTbTTTk....', '...kTTTbTTTTk...', '..kbbbbbbbbbbk..', '...kcccbCCCCk...', '....kccbCCCk....', '.....kcbCCk.....', '......kbCk......', '.......kk.......', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '.......k........', '......rkr.......', '........k.......', '.......k........', '......kyk.......'],
+  ['................', '...kkkkkkkkkk...', '...kTTTbbTTTk...', '...kTTTbbTTTk...', '...kkkkkkkkkk...', '....b......b....', '....b......b....', '...kkkkkkkkkk...', '...kcccbbccck...', '...kcccbbccck...', '...kkkkkkkkkk...', '........k.......', '.......rkr......', '.......k........', '........k.......', '.......kyk......'],
 ];

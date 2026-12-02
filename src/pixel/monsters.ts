@@ -351,7 +351,8 @@ const ROWAN_MATS: Mats = {
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // fern and sapling leaf
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes deep in the knots
   // rowan berries: a dark, old red, kept at r <= 90 so the team swap never takes them for team cloth
-  b: [0x3a0e0a, 0x4a1410, 0x5a1a12, 0x5a2216],
+  // (amber-orange and a step brighter, kept under the team swap's red: dark red, the berries were lost)
+  b: [0x5a3e1a, 0x7a5822, 0x9a6c26, 0xb88430],
   d: [0x2a2016, 0x3e3022, 0x54432f, 0x6a5840], // soil
   t: R.team,
 };
@@ -378,8 +379,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
-    g.rect(x - 1, y + bob - 1, 2, 2, 'b');
-    g.set(x + 1, y + bob, 'b');
+    g.rect(x - 2, y + bob - 1, 4, 4, 'b');
+    g.set(x + 2, y + bob + 2, 'b');
     if (i % 2) g.rect(x, y + bob + 1, 1, 3, 't');
   }
   // roots for legs, trailing and dragged in turn
@@ -387,7 +388,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const roots = side ? [[-4, -9 - step * 2], [3, 9 + step * 2], [0, 1]] : [[-4, -12 + step], [-1, -5], [2, 5], [4, 12 - step]];
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
-  const hw = side ? 4.5 : 6;
+  // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
+  const hw = side ? 6 : 7.5;
   g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
@@ -708,7 +710,8 @@ const WOOD_MATS: Mats = {
   // (a step lighter, near the map's own broadleaf crowns: darker, the Woken Oak's canopy was a black hole)
   l: [0x2a3a22, 0x3e522e, 0x56703e, 0x728c52], // leaves
   e: [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658], // ember eyes in a knot
-  g: [0x4e4e4a, 0x6a6a64, 0x86867e, 0xa4a49a], // stone
+  // (a lighter stone: mid-grey on bark, the boulder that names the Stoneroot was lost and it read as a crate)
+  g: [0x6a6a64, 0x86867e, 0xa4a49a, 0xbebeb4], // stone
   t: R.team,
 };
 
@@ -744,12 +747,14 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
   else for (const [x, y] of [[cx - 4, 12], [cx - 3, 13], [cx + 2, 12], [cx + 3, 14], [cx - 1, 15], [cx + 4, 16]]) g.set(x, y + bob, 'm');
   // a team rag tied round the trunk
   g.rect(cx - 7, 20 + bob, 15, 1, 't');
+  // stones gripped in the roots at its feet
+  for (const x of [cx - 6, cx + 5]) g.ellipse(x, 25 + bob, 1.8, 1.4, 'g');
   if (view === 'side') {
     // in profile, the branch arm and its boulder: resting at the side, raised high, then flung forward
     const arm =
       swing < 0 ? [cx + 8, 14, cx + 11, 10] : swing === 0 ? [cx + 8, 12, cx + 8, 2] : swing === 1 ? [cx + 8, 12, cx + 12, 4] : [cx + 8, 13, cx + 14, 12];
     g.line(arm[0], arm[1] + bob, arm[2], arm[3] + bob, 'r', 3, 2);
-    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 3, 2.6, 'g');
+    if (swing < 2) g.ellipse(arm[2], arm[3] - 2 + bob, 4, 3.4, 'g');
   } else {
     // head-on and from behind, the boulder borne overhead in two root-arms, heaved up, then gone and
     // the arms flung out (one arm at the side made every facing the same stump)
@@ -760,7 +765,7 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     // the back was the front with its eyes taken out)
     const bx = view === 'up' ? 2 : 0;
     for (const sd of [-1, 1]) g.line(cx + sd * 6, 14 + bob, cx + sd * reach + bx, hand + bob, 'r', 2.6, 2);
-    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 4, 3, 'g');
+    if (swing < 1) g.ellipse(cx + bx, hand - 3 + bob, 5, 3.6, 'g');
     if (view === 'up') g.line(cx - 7, 11 + bob, cx + 7, 11 + bob, 'm', 2, 1);
   }
   d.put(g.part(), 0, 0, WOOD_MATS, 1);

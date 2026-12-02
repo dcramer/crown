@@ -440,6 +440,95 @@ export interface Doodad {
   ay: number;
 }
 
+/**
+ * A vent in the Cinderwaste: a low cone of black cinder, lit on its upper left, its throat dull red
+ * with an ember core, crusted yellow-grey at the lip (sulphur, muted). Without it a vent was only a
+ * patch of ash and the odd puff of steam.
+ */
+export function ventStamp(): Doodad {
+  // (two tiles across and nearly as tall: a low mound read as a hat)
+  const p = new Pix(32, 28);
+  rockHeap(p, [[16, 20, 10, 6, 81], [16, 14, 8, 6, 84], [16, 9, 6, 4, 85], [9, 22, 4, 2.5, 82], [23, 22.5, 4, 2.5, 83]], -0.1, PROP_EDGE);
+  // gullies running down the flanks
+  for (const [x0, x1] of [[12, 8], [20, 24], [15, 13]] as const) for (let y = 9; y < 22; y++) {
+    const x = Math.round(x0 + ((x1 - x0) * (y - 9)) / 13);
+    if (p.has(x, y) && hash2(x, y, 86) < 0.8) p.set(x, y, 0x1f2124);
+  }
+  // the throat: an ember core in a dull red rim
+  p.ellipse(16, 6.5, 4, 1.8, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? 0xe07a24 : ny < 0 ? 0x3a1810 : 0x9a3414));
+  p.set(16, 6, 0xf8c860);
+  p.set(15, 6, 0xf0a040);
+  // fire-light on the lip and down the gullies' near edges
+  for (const [x, y] of [[12, 7], [20, 7], [13, 8], [19, 8]] as const) if (p.has(x, y)) p.set(x, y, 0x7a3418);
+  for (const [x, y] of [[11, 7], [21, 7], [13, 5]] as const) if (p.has(x, y)) p.set(x, y, 0x8a8458);
+  return { pix: p, ax: 16, ay: 26 };
+}
+
+/**
+ * The Wellwrights' Wheel on its pier in the Wheelfen's mere: a ring of dressed stone, a great wheel
+ * of timber paddles on a bronze hub turning in a sluice cut through the pier, and a bronze gate at
+ * each end of the race. (Without it the pier was a bare disc of earth.)
+ */
+export function wheelStamp(): Doodad {
+  const p = new Pix(96, 72);
+  const LIMEW = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
+  const BR = [0x4a340c, 0x7a5612, 0xa8761e, 0xd0943a];
+  // warm timber, so the wheel stands off the stone
+  const TIMB = [0x3a2414, 0x5e3a1e, 0x845428, 0xa8743a];
+  // the pier's coping ring: dressed blocks, lit along its upper-left edge, a dark inner wall
+  layer(p, (q) =>
+    q.ellipse(48, 52, 44, 18, (x, y, nx, ny) => {
+      const r = nx * nx + ny * ny;
+      if (r < 0.6) return null;
+      if (r < 0.68) return LIMEW[0];
+      const lit = -nx * 0.6 - ny * 0.8;
+      const tone = hash2(x >> 3, y >> 2, 91) < 0.3 ? -1 : 0;
+      return LIMEW[Math.max(0, (lit > 0.3 ? 3 : lit > -0.2 ? 2 : 1) + tone)];
+    }),
+  );
+  // the race: water running east to west through the pier, current streaks flowing to the gates
+  p.rect(10, 48, 76, 8, (x, y) => (y === 48 ? 0x1e2a30 : hash2(x >> 2, y, 92) < 0.12 ? 0x5a7478 : 0x2a3c44));
+  // the axle's posts, behind the wheel
+  layer(p, (q) => {
+    for (const x of [22, 68]) {
+      q.rect(x, 24, 6, 26, LIMEW[2]);
+      q.rect(x, 24, 2, 26, LIMEW[3]);
+    }
+  });
+  // the wheel, face on: rim, eight spokes to a bronze hub, paddles all round its rim, its foot
+  // sunk in the race
+  layer(p, (q) =>
+    q.ellipse(48, 32, 22, 22, (x, y, nx, ny) => {
+      if (y > 51) return null;
+      const r = Math.hypot(nx, ny);
+      const a = Math.atan2(ny, nx);
+      if (r > 0.84) {
+        // a paddle every 30 degrees stands proud of the rim
+        const pad = ((((a / (Math.PI / 6)) % 1) + 1) % 1) < 0.35;
+        if (r > 0.94 && !pad) return null;
+        return pad ? TIMB[-nx - ny > 0.3 ? 3 : 2] : TIMB[1];
+      }
+      if (r < 0.2) return BR[-nx - ny > 0.2 ? 3 : 2];
+      const spoke = Math.abs(((((a / (Math.PI / 4)) % 1) + 1) % 1) - 0.5) > 0.42;
+      return spoke ? TIMB[-nx - ny > 0 ? 2 : 1] : null;
+    }),
+  );
+  p.set(47, 31, BR[3]);
+  // white water churned where the wheel's foot bites the race
+  p.ellipse(48, 51, 7, 1.6, (x, y) => (hash2(x, y, 93) < 0.7 ? 0xa8bcc0 : 0x7a9498));
+  // sluice gates at each end of the race
+  layer(p, (q) => {
+    // dark plank gates in stone frames (bronze stripes read as hay bales)
+    for (const x of [8, 82]) {
+      q.rect(x - 1, 42, 8, 15, LIMEW[2]);
+      q.rect(x - 1, 42, 8, 1, LIMEW[3]);
+      q.rect(x, 44, 6, 12, TIMB[0]);
+      for (let xx = x + 1; xx < x + 6; xx += 2) q.rect(xx, 44, 1, 12, TIMB[1]);
+    }
+  });
+  return { pix: p, ax: 48, ay: 60 };
+}
+
 /** A skull, a rib cage, crossed long bones, a jaw and scatter: the litter round a monster's lair. */
 export function boneStamps(): Doodad[] {
   const out: Doodad[] = [];

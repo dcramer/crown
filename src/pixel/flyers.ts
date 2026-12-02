@@ -29,7 +29,8 @@ type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; be
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
+  // (the wings a step lighter: dark, the Skyhawk sank into the woods it flies over)
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x4a4436, 0x6a6250, 0x8a8068, 0xaaa084], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
   // the Ember Drake's membranes rust-brown over a belly glowing amber like banked coals (all hide-brown, it
   // was a brown smear over the pines; any redder and the team-0 swap turns it cyan as team paint)
   horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2e1c14, 0x4e2c1c, 0x6e4c2c, 0x8e6438], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xb07a34, 0xd89a44], style: 'leather' },
@@ -320,12 +321,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.line(cx - 1, cy + 6, cx - 4, cy + 9, k.wing[3]);
     p.line(cx + 1, cy + 6, cx + 4, cy + 9, k.wing[3]);
   } else {
-    // a neck reaching forward, a horned head with a bony snout
-    p.rect(cx - 1, cy + 4, 2, 3, k.body[2]);
-    p.ellipse(cx, cy + 8, 2.5, 1.8, k.head[2]);
-    p.set(cx - 1, cy + 7, INK);
-    p.set(cx + 1, cy + 7, INK);
-    p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
+    // a long neck reaching forward and a big horned head with a bony snout (a short neck and small head left
+    // the drakes a bat's or a moth's outline)
+    p.rect(cx - 1, cy + 4, 3, 4, k.body[2]);
+    p.ellipse(cx, cy + 9, 3.2, 2.4, k.head[2]);
+    p.set(cx - 1, cy + 8, INK);
+    p.set(cx + 1, cy + 8, INK);
+    p.rect(cx - 1, cy + 11, 3, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
     if (k.style === 'leaf') {
@@ -336,6 +338,14 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
       p.set(cx + 4, cy + 3, R.bone[1]);
     }
   }
+  // each people's flyer gets one mark of its own outline (head-on, five flyers were one chevron in five tints):
+  // the Skyhawk's rider couches a lance upright, the Moss Drake trails moss from its wings, the Hired Drake
+  // hangs heavy saddlebags
+  if (f === 'crown') {
+    p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
+    p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
+  }
+  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [5, 8, 11]) p.line(cx + s * dx, cy + 1, cx + s * dx, cy + 6 + (dx & 1), 0x6e8a3e);
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
   if (f === 'coin') {
@@ -343,8 +353,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     // saddlebags slung either flank, the hired beast's own outline (with the Ember Drake's leather wings and
     // nothing else, the two drakes differed only in colour)
     for (const s of [-1, 1]) {
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 4, 0x6a5030);
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 1, 0x8a6a3a);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 6, 0x6a5030);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 1, 0x9a7a44);
+      p.set(cx + s * 5 - (s < 0 ? 1 : 0), cy + 4, 0x2a2018);
     }
   }
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
@@ -509,7 +520,9 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
       // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away. They are the head-on (or
       // from-behind) view leaning into the turn: the profile sheared onto a diagonal put the far wing over the
       // body, and every drake was a tangle at a glance on the facing units hold until they first turn
-      const diag = dir % 4 !== 0 && dir % 4 !== 2;
+      // (beasts show their profile on the diagonals, unsheared: neck, horned head and tail are what make a
+      // drake, and head-on every drake was one moth; the kite and the wraith keep their head-on shapes)
+      const diag = dir % 4 !== 0 && dir % 4 !== 2 && (k.style === 'kite' || k.style === 'wraith');
       const ud = D === 'down' || D === 'up' || diag;
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);

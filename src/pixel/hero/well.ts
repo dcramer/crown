@@ -279,46 +279,36 @@ function seat(p: Pix, F: number, S: number, tier: number) {
 // stands half-built inside, its face-slot already lit, a gantry hook over it.
 
 function wrightingFloor(p: Pix, F: number, S: number) {
+  // a hall of dressed stone under a flat copper roof, a great arched door with a wrought standing
+  // half-built on its cradle inside, a gantry crane on the roof (an open frame with the wrought in it
+  // read as a toy in its box)
   layer(p, (q) => {
-    // the floor's back wall and its bay, dim but lit from the aether in the floor
-    ashlar(q, 4, F + 2, S - 8, 34, 2);
-    q.rect(7, F + 8, S - 14, 28, (x, y) => (y > F + 30 ? 0x2e3a30 : y > F + 22 ? 0x26241e : VOID));
+    ashlar(q, 2, F + 2, S - 4, 38, 3);
+    band(q, 1, F - 1, S - 2, 4);
+    teamBand(q, S / 2 - 8, F + 4, 16);
   });
-  // the wrought on its cradle: broad shoulders, a block head with a lit face-slot, one arm not
-  // yet fitted (it hangs from the gantry hook)
+  layer(p, (q) => arch(q, S / 2, F + 40, 18, 28, true));
+  // the wrought in the door: block body, plated, its face-slot lit
   layer(p, (q) => {
-    q.rect(17, F + 16, 14, 13, LIME[3]);
-    q.rect(17, F + 16, 3, 13, LIME[4]);
-    q.rect(28, F + 16, 3, 13, LIME[1]);
-    // bronze plating: a breastplate and pauldrons, lit on the left
-    q.rect(19, F + 18, 10, 5, BRONZE[2]);
-    q.rect(19, F + 18, 10, 1, BRONZE[3]);
-    q.rect(15, F + 15, 5, 3, BRONZE[2]);
-    q.rect(28, F + 15, 5, 3, BRONZE[1]);
-    q.rect(20, F + 9, 8, 7, LIME[4]);
-    q.rect(26, F + 9, 2, 7, LIME[2]);
-    q.rect(20, F + 9, 8, 1, BRONZE[3]);
-    q.rect(13, F + 17, 4, 11, LIME[2]);
-    q.rect(18, F + 29, 4, 7, LIME[2]);
-    q.rect(26, F + 29, 4, 7, LIME[2]);
+    q.rect(19, F + 22, 10, 12, LIME[3]);
+    q.rect(19, F + 22, 2, 12, LIME[4]);
+    q.rect(20, F + 24, 8, 4, BRONZE[2]);
+    q.rect(20, F + 24, 8, 1, BRONZE[3]);
+    q.rect(21, F + 16, 6, 6, LIME[4]);
+    q.rect(25, F + 16, 2, 6, LIME[2]);
   });
-  p.rect(21, F + 12, 6, 1, AETH[3]);
-  p.rect(22, F + 24, 4, 3, AETH[2]);
-  p.set(23, F + 25, AETH[3]);
-  // the gantry beam across the bay, its hook holding the loose arm
-  duct(p, 6, F + 5, S - 7, F + 5);
-  for (let y = F + 7; y < F + 14; y++) p.set(36, y, y % 2 ? BRONZE[1] : BRONZE[0]);
-  layer(p, (q) => q.rect(34, F + 14, 4, 10, LIME[2]));
-  // piers and the flat copper roof
+  p.rect(22, F + 18, 4, 1, AETH[3]);
+  for (const x of [6, S - 9]) layer(p, (q) => lamp(q, x, F + 12));
+  // the crane on the roof, its jib over the door
   layer(p, (q) => {
-    for (const x of [3, 41]) ashlar(q, x, F + 4, 4, 34, 3);
-    band(q, 1, F - 4, S - 2, 5);
-    q.rect(1, F + 1, S - 2, 1, VERD[0]);
-    teamBand(q, S / 2 - 8, F - 2, 16);
+    q.rect(5, F - 12, 3, 12, BRONZE[2]);
+    q.rect(5, F - 12, 1, 12, BRONZE[3]);
+    q.rect(5, F - 13, 22, 2, BRONZE[2]);
+    q.rect(5, F - 13, 22, 1, BRONZE[3]);
   });
-  layer(p, (q) => ashlar(q, 2, F + 38, S - 4, 5, 2));
-  seam(p, 6, F + 40, S - 12);
-  pennant(p, 3, F - 4);
+  for (let y = F - 11; y < F - 2; y++) p.set(25, y, y % 2 ? BRONZE[1] : BRONZE[0]);
+  seam(p, 5, F + 36, S - 10);
+  pennant(p, S - 5, F - 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -354,47 +344,49 @@ function masonsLodge(p: Pix, F: number, S: number) {
 // a casting floor beside it with a crucible and a mould.
 
 function bronzeKiln(p: Pix, F: number, S: number) {
+  // a bottle kiln of coursed stone, two bronze bands round it, its neck smoking, a firemouth roaring
+  // in its kiln-house, a casting floor beside it (an even-striped cone read as a traffic cone)
   const cx = 20;
   layer(p, (q) => {
-    // the bottle: wide at the foot, narrowing to a neck
-    for (let y = F - 16; y < F + 40; y++) {
-      const t = (y - (F - 16)) / 56;
-      const hw = t < 0.25 ? 4 + t * 8 : 6 + (t - 0.25) * 22;
+    for (let y = F - 16; y < F + 22; y++) {
+      const t = (y - (F - 16)) / 38;
+      const hw = t < 0.3 ? 4 + t * 8 : 6.4 + (t - 0.3) * 16;
       for (let x = Math.round(cx - hw); x < Math.round(cx + hw); x++) {
         const u = (x + 0.5 - (cx - hw)) / (hw * 2);
-        // (a step darker: the kiln was the brightest thing on screen)
-        q.set(x, y, LIME[u < 0.25 ? 3 : u < 0.7 ? 2 : u < 0.88 ? 1 : 0]);
+        const course = (y + (((x / 6) | 0) & 1) * 2) % 4 === 0;
+        q.set(x, y, course ? LIME[0] : LIME[u < 0.25 ? 3 : u < 0.7 ? 2 : u < 0.88 ? 1 : 0]);
       }
     }
-    // bronze hoops
-    for (const y of [F - 6, F + 2, F + 10, F + 18, F + 26]) {
-      const t = (y - (F - 16)) / 56;
-      const hw = t < 0.25 ? 4 + t * 8 : 6 + (t - 0.25) * 22;
-      q.rect(Math.round(cx - hw), y, Math.round(hw * 2), 2, BRONZE[2]);
-      q.rect(Math.round(cx - hw), y, Math.round(hw * 2), 1, BRONZE[3]);
+    for (const y of [F - 2, F + 12]) {
+      const t = (y - (F - 16)) / 38;
+      const hw = t < 0.3 ? 4 + t * 8 : 6.4 + (t - 0.3) * 16;
+      q.rect(Math.round(cx - hw), y, Math.round(hw * 2), 2, BRONZE[1]);
+      q.rect(Math.round(cx - hw), y, Math.round(hw * 2), 1, BRONZE[2]);
     }
   });
-  // the firemouth, and the neck's glow
+  // the kiln-house at its foot, the firemouth in it
   layer(p, (q) => {
-    q.rect(cx - 4, F + 28, 8, 12, FIRE[0]);
-    q.ellipse(cx, F + 28, 4, 3, (x, y) => (y <= F + 28 ? FIRE[0] : null));
+    ashlar(q, 6, F + 20, 28, 18, 3);
+    band(q, 5, F + 18, 30, 3);
   });
-  p.rect(cx - 2, F + 32, 4, 7, FIRE[2]);
-  p.rect(cx - 1, F + 35, 2, 4, FIRE[3]);
+  layer(p, (q) => {
+    q.rect(cx - 4, F + 26, 8, 12, FIRE[0]);
+    q.ellipse(cx, F + 26, 4, 3, (x, y) => (y <= F + 26 ? FIRE[0] : null));
+  });
+  p.rect(cx - 2, F + 30, 4, 7, FIRE[2]);
+  p.rect(cx - 1, F + 33, 2, 4, FIRE[3]);
   p.rect(cx - 2, F - 17, 4, 1, FIRE[2]);
-  // the casting floor: a low shed roof on two piers over a crucible and an anvil
+  // the casting floor
   layer(p, (q) => {
-    for (const x of [33, 43]) ashlar(q, x, F + 18, 3, 20, 3);
-    band(q, 31, F + 14, 16, 4);
+    for (const x of [36, 44]) ashlar(q, x, F + 18, 3, 20, 3);
+    band(q, 34, F + 14, 13, 4);
   });
   layer(p, (q) => {
-    q.rect(36, F + 32, 6, 4, BRONZE[1]);
-    q.rect(36, F + 32, 6, 1, BRONZE[3]);
-    q.rect(37, F + 36, 4, 2, BRONZE[0]);
+    q.rect(38, F + 32, 6, 4, BRONZE[1]);
+    q.rect(38, F + 32, 6, 1, BRONZE[3]);
   });
-  p.rect(37, F + 31, 4, 1, FIRE[2]);
-  teamBand(p, cx - 5, F + 8, 10);
-  seam(p, 33, F + 38, 12);
+  p.rect(39, F + 31, 4, 1, FIRE[2]);
+  teamBand(p, 12, F + 23, 16);
   pennant(p, 46, F + 14, 9);
 }
 
@@ -403,34 +395,30 @@ function bronzeKiln(p: Pix, F: number, S: number) {
 // in it on chains, its long legs folded; a dock of aether below.
 
 function striderGantry(p: Pix, F: number, S: number) {
+  // a long stable-hall of stone under a copper roof, two arched stalls with a strider's legs in the
+  // dark of one, and a Strider standing out before it, a walker on four jointed legs (a bowl hung on
+  // legs in a gate read as a bug or a brazier)
   layer(p, (q) => {
-    for (const x of [3, S - 11]) {
-      ashlar(q, x, F - 8, 8, 46, 3);
-      band(q, x - 1, F - 10, 10, 3);
-    }
+    ashlar(q, 2, F + 4, S - 4, 24, 3);
+    band(q, 1, F + 1, S - 2, 4);
+    teamBand(q, S / 2 - 7, F + 6, 14);
   });
-  duct(p, 4, F - 6, S - 5, F - 6);
-  duct(p, 4, F - 2, S - 5, F - 2);
-  for (let x = 8; x < S - 8; x += 5) p.set(x, F - 4, BRONZE[0]);
-  // the Strider standing in its frame: a bronze body like an upturned boat on four long jointed
-  // legs, its face-slot lit, chains from the gantry steadying it
-  for (const x of [18, 30]) for (let y = F; y < F + 8; y++) p.set(x, y, y % 2 ? BRONZE[1] : BRONZE[0]);
-  for (const [x0, x1, x2] of [[17, 11, 13], [21, 18, 20], [27, 30, 28], [31, 37, 35]] as const)
+  for (const x of [12, S - 12]) layer(p, (q) => arch(q, x, F + 28, 12, 18));
+  for (const x of [8, 14]) p.line(x, F + 20, x + 1, F + 27, BRONZE[1]);
+  // the Strider before the hall: a bronze body like an upturned boat, its face-slot lit, on four
+  // legs bent at the knee
+  for (const [x0, x1, x2] of [[19, 14, 16], [23, 21, 22], [29, 31, 30], [33, 38, 36]] as const)
     layer(p, (q) => {
-      q.line(x0, F + 16, x1, F + 24, BRONZE[1]);
-      q.line(x1, F + 24, x2, F + 36, BRONZE[1]);
-      q.set(x1, F + 24, BRONZE[3]);
+      q.line(x0, F + 26, x1, F + 32, BRONZE[1]);
+      q.line(x1, F + 32, x2, F + 42, BRONZE[1]);
+      q.set(x1, F + 32, BRONZE[3]);
     });
   layer(p, (q) => {
-    q.ellipse(24, F + 12, 10, 5, (x, y, nx, ny) => (y < F + 9 ? null : BRONZE[-nx * 0.5 - ny * 0.8 > 0.3 ? 3 : nx > 0.5 ? 1 : 2]));
-    q.rect(15, F + 8, 18, 2, VERD[2]);
+    q.ellipse(26, F + 22, 9, 5, (x, y, nx, ny) => (y < F + 19 ? null : BRONZE[-nx * 0.5 - ny * 0.8 > 0.3 ? 3 : nx > 0.5 ? 1 : 2]));
+    q.rect(18, F + 18, 17, 2, VERD[2]);
   });
-  p.rect(21, F + 12, 6, 1, AETH[3]);
-  // the dock below, aether in a stone basin
-  layer(p, (q) => ashlar(q, 6, F + 36, S - 12, 4, 2));
-  p.rect(9, F + 37, S - 18, 2, (x) => (x % 3 ? AETH[1] : AETH[2]));
-  for (const x of [3, S - 11]) teamBand(p, x + 1, F + 2, 6);
-  pennant(p, 4, F - 10, 8);
+  p.rect(23, F + 22, 6, 1, AETH[3]);
+  pennant(p, 4, F + 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -519,41 +507,41 @@ function kiteLoft(p: Pix, F: number, S: number) {
 // the shoulders, its face-slot lit, a bronze jib crane lifting its arm.
 
 function golemPit(p: Pix, F: number, S: number) {
+  // a walled casting-yard: a low wall of dressed stone round the pit with a gate, a great golem rising
+  // out of it to the chest above the wall, its face-slot lit, a crane on a stone pier lifting its arm
+  // (an open pit with a crane read as a gallows over a well)
   const cx = S / 2;
-  layer(p, (q) => q.ellipse(cx, F + 28, 21, 10, (x, y, nx, ny) => (nx * nx + ny * ny > 0.62 ? LIME[ny < 0 ? 3 : 1] : VOID)));
-  // the golem: head and shoulders out of the dark
+  // the golem behind the front wall
   layer(p, (q) => {
-    q.rect(cx - 10, F + 18, 20, 12, LIME[2]);
-    q.rect(cx - 10, F + 18, 20, 1, LIME[3]);
-    q.rect(cx - 5, F + 8, 10, 10, LIME[3]);
-    q.rect(cx - 5, F + 8, 2, 10, LIME[4]);
-    q.rect(cx + 3, F + 8, 2, 10, LIME[1]);
-    // a bronze crown-band on its head and rims on its shoulders
-    q.rect(cx - 5, F + 8, 10, 2, BRONZE[2]);
-    q.rect(cx - 5, F + 8, 10, 1, BRONZE[3]);
-    q.rect(cx - 10, F + 18, 6, 2, BRONZE[2]);
-    q.rect(cx + 4, F + 18, 6, 2, BRONZE[1]);
+    q.rect(cx - 11, F + 12, 22, 14, LIME[2]);
+    q.rect(cx - 11, F + 12, 4, 14, LIME[3]);
+    q.rect(cx + 7, F + 12, 4, 14, LIME[1]);
+    q.rect(cx - 6, F, 12, 12, LIME[3]);
+    q.rect(cx - 6, F, 3, 12, LIME[4]);
+    q.rect(cx + 3, F, 3, 12, LIME[1]);
+    q.rect(cx - 6, F, 12, 2, BRONZE[2]);
+    q.rect(cx - 12, F + 12, 7, 3, BRONZE[2]);
+    q.rect(cx + 5, F + 12, 7, 3, BRONZE[1]);
   });
-  // a heavy brow over the lit slot, a jaw, and a hand gripping the rim
-  p.rect(cx - 5, F + 10, 10, 1, LIME[1]);
-  p.rect(cx - 3, F + 12, 6, 1, AETH[3]);
-  p.rect(cx - 4, F + 16, 8, 1, LIME[1]);
-  p.rect(cx - 2, F + 22, 4, 4, AETH[1]);
-  p.set(cx - 1, F + 23, AETH[3]);
+  p.rect(cx - 6, F + 3, 12, 1, LIME[1]);
+  p.rect(cx - 4, F + 5, 8, 1, AETH[3]);
+  p.rect(cx - 2, F + 16, 4, 4, AETH[2]);
+  p.set(cx - 1, F + 17, AETH[3]);
+  // the crane's pier and jib
   layer(p, (q) => {
-    q.rect(cx + 12, F + 22, 6, 5, LIME[3]);
-    q.rect(cx + 12, F + 22, 6, 1, LIME[4]);
-    for (const x of [cx + 13, cx + 15, cx + 17]) q.set(x, F + 27, LIME[2]);
+    ashlar(q, S - 9, F - 10, 7, 46, 3);
+    q.rect(cx + 4, F - 13, S - cx - 4, 3, BRONZE[2]);
+    q.rect(cx + 4, F - 13, S - cx - 4, 1, BRONZE[3]);
   });
-  // the jib crane: a post at the rim, a boom over the pit, a chain to the golem's shoulder
+  for (let y = F - 10; y < F + 12; y++) p.set(cx + 6, y, y % 2 ? BRONZE[1] : BRONZE[0]);
+  // the yard wall in front, its gate
   layer(p, (q) => {
-    ashlar(q, 2, F - 6, 6, 38, 3);
-    q.rect(2, F - 9, 22, 3, BRONZE[2]);
-    q.rect(2, F - 9, 22, 1, BRONZE[3]);
+    ashlar(q, 2, F + 24, S - 4, 14, 3);
+    band(q, 1, F + 22, S - 2, 3);
   });
-  for (let y = F - 6; y < F + 18; y++) p.set(20, y, y % 2 ? BRONZE[1] : BRONZE[0]);
-  pennant(p, 22, F - 9, 8);
-  channel(p, cx + 14, F + 34, 6);
+  layer(p, (q) => arch(q, 12, F + 38, 8, 12, true));
+  teamBand(p, 22, F + 26, 14);
+  pennant(p, 3, F + 22, 8);
 }
 
 // ---------------------------------------------------------------------------
@@ -739,13 +727,13 @@ export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: hero(4, 26, (p, F, S) => seat(p, F, S, 0), [{ x: 32, y: 8, kind: 'magic' }]),
   keep: hero(4, 30, (p, F, S) => seat(p, F, S, 1), [{ x: 32, y: 6, kind: 'magic' }, { x: 10, y: 12, kind: 'steam' }]),
   castle: hero(4, 38, (p, F, S) => seat(p, F, S, 2), [{ x: 32, y: 4, kind: 'magic' }, { x: 10, y: 18, kind: 'steam' }]),
-  barracks: hero(3, 14, wrightingFloor),
+  barracks: hero(3, 16, wrightingFloor),
   mill: hero(3, 12, masonsLodge),
-  smith: hero(3, 26, bronzeKiln, [{ x: 20, y: 8, kind: 'smoke' }]),
+  smith: hero(3, 26, bronzeKiln, [{ x: 20, y: 9, kind: 'smoke' }]),
   stables: hero(3, 18, striderGantry),
   arcane: hero(3, 24, cloister, [{ x: 24, y: 10, kind: 'magic' }]),
   aviary: hero(3, 34, kiteLoft),
-  workshop: hero(3, 14, golemPit, [{ x: 24, y: 30, kind: 'steam' }]),
+  workshop: hero(3, 16, golemPit, [{ x: 24, y: 20, kind: 'steam' }]),
   mineworks: hero(3, 30, (p, F, S) => sluiceWorks(p, F, S)),
   conduit: hero(1, 14, (p, F) => conduit(p, F), [{ x: 8, y: 5, kind: 'magic' }]),
   puddle: hero(1, 0, (p, F) => pool(p, F), [{ x: 8, y: 9, kind: 'magic' }]),

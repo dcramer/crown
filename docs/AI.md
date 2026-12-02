@@ -8,6 +8,8 @@ The AI is single-player only, but it runs in the sim. It uses `srand()`, `dmath`
 
 Every behaviour below is measured in the sim, headless and in Node, so a change to the AI can be checked in minutes.
 
+**Minutes here are game minutes**, the sim's and the HUD clock's: the AI's timings (first soldier, minute 8, the scouting minutes) stay in them. A player at Normal sees a game minute pass in about 43 real seconds (docs/TEMPO.md). The game-length target is **20–35 real minutes** (28–49 game minutes), and the sims' default cap is an hour of real time (84 game minutes): the lengths below written before 2026-12-01 were judged in game minutes, so "games run long" there was judged in the wrong unit.
+
 | What | Command |
 |---|---|
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |

@@ -32,6 +32,8 @@ const isRoot = (k: BuildingKey) => isSeat(k) || k === 'leywell';
 const isLink = (k: BuildingKey) => k === 'conduit' || k === 'wall';
 /** Everything else the Wellwrought raise needs the grid, but for the mine works. */
 export const needsPower = (k: BuildingKey) => !isRoot(k) && !isLink(k) && k !== 'mineworks';
+/** Halls, Cisterns, conduits and walls: what the grid is made of. */
+export const isNode = (k: BuildingKey) => isRoot(k) || isLink(k);
 
 class Grid {
   /** Live nodes. Rebuilt only when a node is raised or falls, never per frame. */
@@ -100,18 +102,26 @@ function golemNear(p: Player, tx: number, tz: number, size: number) {
   return false;
 }
 
-/** Does this building have power? Only the Wellwrought's buildings ever lack it. */
+/**
+ * Does this building have power? Only the Wellwrought's buildings ever lack it. A conduit or wall
+ * has it when it links back to a hall or Cistern (it carries power but needs none to stand).
+ */
 export function powered(b: Building): boolean {
   if (b.faction !== 'well' || b.team === NEUTRAL) return true;
   const gr = gridOf(b.game, b.team);
   if (b.game.time < gr.darkUntil) return false;
-  if (!needsPower(b.key)) return true;
+  if (!needsPower(b.key) && !(isLink(b.key) && b.built)) return true;
   let on = gr.covered.get(b);
   if (on === undefined) {
-    on = onGrid(gr, b.tx, b.tz, b.size);
+    on = isLink(b.key) ? gr.live.includes(b) : onGrid(gr, b.tx, b.tz, b.size);
     gr.covered.set(b, on);
   }
-  return on || golemNear(b.game.players[b.team], b.tx, b.tz, b.size);
+  return on || (!isLink(b.key) && golemNear(b.game.players[b.team], b.tx, b.tz, b.size));
+}
+
+/** Seconds left of Ashlar's blackout on this side's grid (0 when it is lit). */
+export function gridDark(g: Game, team: Team) {
+  return Math.max(0, gridOf(g, team).darkUntil - g.time);
 }
 
 /** Placement: a Wellwrought building that needs power goes only where the grid (or a golem) reaches. */

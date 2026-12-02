@@ -93,7 +93,8 @@ export const PALE_HAND: FigureSpec = {
 export const FROSTBITTEN: FigureSpec = {
   // (stout under broad ice pauldrons: at a hooded worker's build only the helm told him apart)
   build: 'stout',
-  mats: { h: FROST, i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: GLOW },
+  // (a lighter violet than the shared frost: violet on the dark ground, his pauldrons and helm were lost)
+  mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: [0x5aa8c0, 0x7cc8dc, 0xa8e4f0, 0xd8f6fc] },
   head: {
     // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
     down: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
@@ -130,12 +131,14 @@ export const RIME_ARCHER: FigureSpec = {
 
 /** Caster: a tall bone-white robe and headdress, a hollow face, a bone fork holding violet light. */
 export const WHITESINGER: FigureSpec = {
-  mats: { h: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOW, e: GLOW, n: ICE, q: HOLLOW },
+  mats: { h: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOW, e: COLD, n: ICE, q: HOLLOW },
   head: {
     // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
-    down: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 7, 'n......n', 'nn....nn', '.nnhhnn.', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 7, '...n.n..', '...nnn..', '..nnhn..', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+    // (a ring of cold light over the head, a halo, in her own bright glow: in ice-white it vanished, and the
+    // crescent's horns read as bunny ears)
+    down: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 8, '..eeee..', '.e....e.', '..eeee..', '........', '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
     down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
@@ -332,6 +335,11 @@ function wearerFrom(src: Pix, loll = 0): Pix {
     const h = 2 + Math.floor(hash2(x, 5, 47) * 3);
     for (let j = 1; j <= h; j++) p.set(x, y0 - j, j === h ? 0x171717 : ICE[j === 1 ? 2 : 3]);
   }
+  // the hide split down the chest, and in the split the wearer: a black hollow with two violet eyes (a pale
+  // troll alone read as a brute with a club, and nothing said it was worn)
+  for (let y = top + 8; y < top + 13; y++)
+    for (let x = 14; x < 18; x++) if (p.px[y * p.w + x]) p.set(x, y, x === 14 || x === 17 ? CORPSE[0] : HOLLOW[1]);
+  for (const x of [15, 16]) if (p.px[(top + 9) * p.w + x]) p.set(x, top + 9, GLOW[3]);
   return p;
 }
 
@@ -369,7 +377,8 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     g.ellipse(12 + lunge, by, 9, 5, 'f', 0.8, 3);
     g.ellipse(21 + lunge, by + 1, 6, 5.5, 'f', 0.6, 5);
     // bone plates along the spine, fewer toward the mouth
-    for (let x = 5; x <= 15; x += 4) g.line(x + lunge, by - 4, x - 1 + lunge, by - 7 - (x % 2), x === 9 ? 'i' : 'n', 2, 1);
+    // (a low ridge of plates, not tall spikes: spikes above and legs below read as a caterpillar)
+    for (let x = 5; x <= 15; x += 4) g.line(x + lunge, by - 4, x - 1 + lunge, by - 5 - (x % 2), x === 9 ? 'i' : 'n', 2, 1);
     // the team strap round the body
     g.rect(12 + lunge, by - 4, 2, 9, 't');
     // the mouth: the whole front end splits open, a dark gullet between rows of ice teeth
@@ -393,7 +402,7 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
         g.line(15 + sx * (5 + i * 2), by + 1, 15 + sx * (9 + i * 3) + s, 27 - (i === 1 ? 0 : 1), 'n', 1.6, 1);
       }
     g.ellipse(15, by, 11, 6, 'f', 0.8, 3);
-    for (let x = 7; x <= 23; x += 3) g.line(x, by - 5, x + (x < 15 ? -1 : 1), by - 8 - (x % 2), x % 6 === 1 ? 'i' : 'n', 2, 1);
+    for (let x = 7; x <= 23; x += 3) g.line(x, by - 5, x + (x < 15 ? -1 : 1), by - 6 - (x % 2), x % 6 === 1 ? 'i' : 'n', 2, 1);
     if (front) {
       // the mouth faces you: a wide dark gullet, teeth top and bottom, two violet pinpricks above
       g.ellipse(15, by + 1, 6, 2 + gape * 0.8, 'q');
@@ -481,16 +490,20 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     for (let i = 0; i < 4; i++) {
       const step = act === 'walk' ? [0, 1, 0, -1][(frame + i) % 4] : 0;
       const bx = 20 + spread[i] * 3.5;
-      finger(bx, py + 1, spread[i] * 6.5, i === 1 || i === 2 ? 6 : 5, step, 3.2, i === 1 || i === 2 ? 'f' : 'b');
+      // (short, thick fingers that close up at the knuckles: tall separate arches spelled letters, "DAN", in a blind test)
+      finger(bx, py + 1, spread[i] * 5.5, i === 1 || i === 2 ? 3 : 2, step, 4, i === 1 || i === 2 ? 'f' : 'b');
     }
-    // the thumb, low on the left
+    // the thumb splayed out sideways, not down like a fifth leg (with its fingers all alike, the hand was a
+    // spider or a table in every blind test)
     const ts = act === 'walk' ? [0, -1, 0, 1][frame % 4] : 0;
-    g.line(13, py + 3, 6 + ts, foot - 2 - (grab ? 5 : 0), 'b', 3, 2.2);
-    g.set(6 + ts, foot - 2 - (grab ? 5 : 0), 'q');
+    g.line(13, py + 2, 4 + ts, py + 5 - (grab ? 3 : 0), 'b', 3.2, 2.4);
+    g.set(3 + ts, py + 5 - (grab ? 3 : 0), 'n');
+    // the forearm rising from the back of the hand, torn off at the top into the sky, the Mouth's band on it
+    g.line(21, py - 4, 23, py - 13, 'f', 5, 4);
+    g.rect(20, py - 9, 5, 1, 't');
+    for (let x = 21; x <= 25; x++) if (hash2(x, 3, 19) < 0.6) g.set(x, py - 14, 'q');
     if (front) {
-      // under the knuckles the palm's seam opens on a single violet eye
-      g.ellipse(20, py + 3, 3, 1.2, 'q');
-      g.set(20, py + 3, 'e');
+      // (no eye in the palm's seam: a centred violet eye made the hand a crab's face)
     } else {
       // the wrist, torn off into a stump of sky, with the Mouth's band
       g.ellipse(20, py - 4, 4, 3, 'f');
@@ -500,6 +513,21 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   }
   d.put(g.part(), 0, 0, HAND_MATS, 1);
   return d.render({ volume: true });
+}
+
+/**
+ * The Barrow Hounds as a pack: a second hound a step behind and darker, out of step with the first (one wolf
+ * for a unit called Hounds read as a single beast in every blind test).
+ */
+function pack(lead: Pix, second: Pix, v: View): Pix {
+  const out = new Pix(lead.w, lead.h);
+  // (a body back and a gap between them: closer, the two fused into one two-headed beast)
+  const dx = v === 'side' ? -9 : 7,
+    dy = -4;
+  const back = tint(second, 0.78);
+  out.blit(back, dx, dy);
+  out.blit(lead, 0, 0);
+  return out;
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
@@ -516,7 +544,7 @@ const SETS: FrameSet[] = [
  * the Barrow Hound (cavalry), the Cold Maw (siege), the Wearer and the Mouth's Hand. Null for anything else.
  */
 export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => houndFrom(monsterFrame('warg', v, a, i), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
+  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => pack(houndFrom(monsterFrame('warg', v, a, i), v), houndFrom(monsterFrame('warg', v, a, (i + 2) % 4), v), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
   if (!draw) return null;
   const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
   const frames: Pix[][] = [];

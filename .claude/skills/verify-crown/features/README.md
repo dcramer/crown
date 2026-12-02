@@ -12,7 +12,7 @@ This directory is the maintained source for verifying Crown's player-facing beha
 ## Driving conventions
 
 - Drive by clicks and keys on stable handles: `data-m`, `data-a`, `.go.start`, `.modal.<kind>`. Avoid coordinates.
-- Read `window.game` for state; never change it, except fast-forwarding with `game.step()` as logged scaffolding.
+- Read `window.game` for state; never change it, except fast-forwarding with `game.step()` and, for the input journeys, staging units and gold, both as logged scaffolding.
 - The whole session is one page. More than one page load is a failure on any journey.
 - The in-match menu is F10. Esc closes the top dialog.
 
@@ -34,3 +34,5 @@ Each feature file has an H1, a paragraph on the player-visible behaviour, then f
 - [Codex](./codex.md): the reference book, from the title, from the in-match menu, and by link.
 - [Watch a Battle](./watch-a-battle.md): spectating two computer players.
 - [Replays](./replays.md): the archive of past battles, and watching one.
+- [Battle input](./input.md): clicking and box-selecting units as drawn, wall lines, the minimap's orders.
+- [The Wellwrought grid](./wellwrought-grid.md): conduits and the power field, placing at the edge of reach, a cut and its restoring.
