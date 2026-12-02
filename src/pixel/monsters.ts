@@ -376,7 +376,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   // the crown of thin branches first (behind the head), berries and ribbons at their ends
   // (clear of the cell's top row by two: the berries and the overhead slam were cut flat)
-  const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
+  // (low and spread, not a tall crown: a ring of berries over the trunk read as a gold crown on a pillar)
+  const tips: [number, number][] = side ? [[cx - 8, 9], [cx - 3, 7], [cx + 3, 8], [cx + 8, 10]] : [[cx - 12, 10], [cx - 6, 7], [cx, 7], [cx + 6, 7], [cx + 12, 10]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
     g.rect(x - 2, y + bob - 1, 4, 4, 'b');

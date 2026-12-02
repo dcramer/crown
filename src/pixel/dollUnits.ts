@@ -211,14 +211,16 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (inked like the rest, a ring this small closed into a striped cap: the Whitesinger's halo read as a hat)
   if (s.halo) {
     // three rows over the head's outline: a full bar, the two ends with the sky between, a full bar
-    const y0 = neck - headP.ay - 4,
+    // (a row of sky between ring and head, and in the ramp's violet, not its white: close and pale, the ring read
+    // as a hat brim)
+    const y0 = neck - headP.ay - 5,
       r = view === 'side' ? 2 : 3;
     for (let x = -r; x < r; x++) {
-      out.set(cx + x, y0, s.halo[2]);
-      out.set(cx + x, y0 + 2, s.halo[1]);
+      out.set(cx + x, y0, s.halo[1]);
+      out.set(cx + x, y0 + 2, s.halo[0]);
     }
-    out.set(cx - r - 1, y0 + 1, s.halo[3]);
-    out.set(cx + r, y0 + 1, s.halo[3]);
+    out.set(cx - r - 1, y0 + 1, s.halo[2]);
+    out.set(cx + r, y0 + 1, s.halo[2]);
   }
   return out;
 }
@@ -558,10 +560,11 @@ export const SAPPER: FigureSpec = {
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
     // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
     // (bright steel hoops on the black keg, not team paint: in team colour on the dark wood it read as a rock)
+    // (held out at his side, clear of the body: hugged to the chest it read as a sack)
     // (a barrel's outline: bulging between two dark iron hoops near its ends, on lighter oak; steel hoops on dark
     // oak in alternate rows shaded to one grey lump, a bowl or an anvil in blind tests)
-    P(3, 9, '...f...', '...f...', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
-    P(3, 9, '....f..', '...ff..', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(5, 9, '...f...', '...f...', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(5, 9, '....f..', '...ff..', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
     P(1, 3, '.vvvvvv..', 'vuvvvuv..', 'vuvvvuvff', 'vuvvvuv..', '.vvvvvv..'),
   ],
   // (one keg, in hand: with a second slung on his back, the two grey lumps read as axe heads or pauldrons)
