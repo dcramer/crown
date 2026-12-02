@@ -337,6 +337,14 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
       p.set(cx + 4, cy + 3, R.bone[1]);
     }
   }
+  // each people's flyer gets one mark of its own outline (head-on, five flyers were one chevron in five tints):
+  // the Skyhawk's rider couches a lance upright, the Moss Drake trails moss from its wings, the Hired Drake
+  // hangs heavy saddlebags
+  if (f === 'crown') {
+    p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
+    p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
+  }
+  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [5, 8, 11]) p.line(cx + s * dx, cy + 1, cx + s * dx, cy + 6 + (dx & 1), 0x6e8a3e);
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
   if (f === 'coin') {
@@ -344,8 +352,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     // saddlebags slung either flank, the hired beast's own outline (with the Ember Drake's leather wings and
     // nothing else, the two drakes differed only in colour)
     for (const s of [-1, 1]) {
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 4, 0x6a5030);
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 1, 0x8a6a3a);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 6, 0x6a5030);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 1, 0x9a7a44);
+      p.set(cx + s * 5 - (s < 0 ? 1 : 0), cy + 4, 0x2a2018);
     }
   }
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);

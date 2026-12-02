@@ -151,14 +151,14 @@ export const THORN_ARCHER: FigureSpec = {
 };
 
 export const DRUID: FigureSpec = {
-  mats: { h: LEAF, t: R.team, g: R.gold, s: FEY, d: R.wood, e: WISPR, n: R.bone, b: BARK },
+  mats: { h: LEAF, t: R.team, g: R.gold, s: FEY, d: R.wood, e: WISPR, n: R.bone, b: BARK, y: [0x5a7a2e, 0x7a9a3e, 0x9aba52, 0xbada6a] },
   head: {
     // an antlered hood over a pale, bearded face
     // (branched tines, two pixels apart: single-pixel antlers vanished at three-quarters)
     // (a sprig of leaf at the hood's peak, not bone antlers: antlered, the Druid was the Green Warden's double)
-    down: P(4, 6, '...hh...', '..h..h..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
-    up: P(4, 6, '...hh...', '..h..h..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '..hh....', '.h..h...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
+    down: P(4, 6, '...yy...', '..y..y..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 6, '...yy...', '..y..y..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 6, '..yy....', '.y..y...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
     // a mantle of leaves jutting past the shoulders, points down: the Druid's own shoulder line
@@ -180,8 +180,9 @@ export const GREEN_WARDEN: FigureSpec = {
     // pale face under white antlers read as a cow's skull)
     // (the rack wider than the head: at the Druid's width the champion was the Druid a few pixels taller)
     // (tines branching outward in a V each side: a level row of points read as battlements, a rook)
-    down: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
-    up: P(5, 6, 'l.l....l.l', '.d.d..d.d.', '..dd..dd..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
+    // (pale bone forks: in bark beside the face the tines read as a rook's battlements)
+    down: P(5, 6, 'n.n....n.n', '.n......n.', '..nn..nn..', '..cccccc..', '.ccsssscc.', '..cksskc..', '..cssssc..', '...hhhh...'),
+    up: P(5, 6, 'n.n....n.n', '.n......n.', '..nn..nn..', '..cccccc..', '.cccccccc.', '..cccccc..', '..cccccc..', '...cccc...'),
     side: P(4, 6, '.l.d.l..', '..ddd...', '..ccd...', '.cccccc.', 'ccccsss.', '.ccssks.', '.ccssss.', '..chhh..'),
   },
   torso: {
@@ -197,7 +198,8 @@ export const GREEN_WARDEN: FigureSpec = {
 
 // (a dull seed-brown husk spotted with the fungus, a spark at its vent like every sapper's charge: in
 // saturated mauve it was off the palette, and a green sprout said flower, not bomb)
-const POD = ['....ff.', '....q..', '.ppqpp.', 'ppgpppp', 'pppppgp', 'pgppppp', 'ppppgpp', '.ppppp.', '..ppp..'];
+// (as big as he is, so the pod is the silhouette: smaller, it read as a worker's sack)
+const POD = ['.....ff..', '.....q...', '..ppqpp..', '.pppppgp.', 'ppgpppppp', 'pppppppgp', 'pgppgpppp', 'pppppppgp', 'ppgpppppp', '.pppppgp.', '..ppppp..'];
 /** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
 export const ROTBLOOM: FigureSpec = {
   build: 'stout',

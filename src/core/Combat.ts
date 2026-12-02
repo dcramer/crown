@@ -330,6 +330,9 @@ export class Combat {
         // point along the on-screen path (screen up = height − depth)
         if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = datan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
         if (m.userData.frames > 1) objectFrame(m, p.t * 14);
+        // a shot's shadow stays on the ground under it (view only)
+        const sh = m.userData.shadow as THREE.Object3D | undefined;
+        if (sh) sh.position.y = Math.max(-0.05, g.map.heightAt(p.pos.x, p.pos.z)) + 0.02 - p.pos.y;
       }
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
