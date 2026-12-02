@@ -34,7 +34,7 @@ export class CompaniesPlan extends Plan {
     if (b.key !== 'barracks') return out;
     const p = this.p;
     for (const o of out) if (o[0] === 'cavalry') o[1] = 3;
-    for (const o of out) if (o[0] === 'ranged') o[1] = 5;
+    for (const o of out) if (o[0] === 'ranged') o[1] = 4;
     if (p.meets(unitDef(p.faction, 'lairbreaker').requires) && this.count('lairbreaker') < 3 + this.count('troll')) out.push(['lairbreaker', 2]);
     if (p.researched.has('brood')) out.push(['warg', 1], ['troll', 1]);
     return out;

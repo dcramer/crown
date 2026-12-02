@@ -165,7 +165,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 ### Wellwrought: the storm hammer
 
 - **Opening:** a Cistern on every ley stone it can hold (supply and aether), before any vein, with conduits ahead of the buildings, then the Wrighting Floor and a Mason's Lodge.
-- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.75 in calm weather, or at 0.49 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
+- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.7 in calm weather, or at 0.46 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
 - **Mechanic:**
   - hurt wrought around the hall are mended by Tenders, since they never heal alone;
   - gold buys Drawers, which carry aether in from free stones: one for every two Cisterns, plus one for every 2,000 gold banked, up to eight.
@@ -177,7 +177,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 ### Free Companies: the mercenaries
 
 - **Opening:** a Muster Post, a Bolt Yard and a Watch Wagon. Lairs come first among the army's objectives, with a band of six (others wait for twelve), for the bounty and the brood.
-- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post leans to Outriders, then Lairbreakers, then the hired brood.
+- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post weights Arbalests 4 and Outriders 3, then Lairbreakers and the hired brood.
 - **Mechanic:** bounty is income, so a stalled company starves. Fights are picked, not waited for. The camp packs up and runs when its seat is about to fall.
 - **Champion and ultimate:** Nell with the army, picking skills in a fixed order. The Second Bridge Company is called against a push on the camp, or else at the foe's seat.
 - **Fears:** even fights with nothing to kill, and hunts on its wagons.
