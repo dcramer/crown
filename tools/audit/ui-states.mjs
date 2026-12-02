@@ -6,15 +6,23 @@
  *
  *   node tools/audit/ui-states.mjs http://127.0.0.1:5242 1920 1080 out/1080 [title|battle|watch|mobile ...]
  *   GPU=1 node tools/audit/ui-states.mjs …   # the real GPU (much faster than software GL)
+ *   ENGINE=firefox node tools/audit/ui-states.mjs …   # or webkit: Playwright's own builds
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium, devices } from 'playwright-core';
+import { chromium, devices, firefox, webkit } from 'playwright-core';
 const [url, W, H, out, ...phases] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const want = (p) => !phases.length || phases.includes(p);
 const exe = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const gpu = process.env.GPU === '1';
-const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...(gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader']), '--autoplay-policy=no-user-gesture-required'] });
+// ENGINE=firefox or webkit for the same captures in another engine (Playwright's own builds)
+const engine = process.env.ENGINE ?? 'chromium';
+const browser =
+  engine === 'firefox'
+    ? await firefox.launch()
+    : engine === 'webkit'
+      ? await webkit.launch()
+      : await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...(gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader']), '--autoplay-policy=no-user-gesture-required'] });
 const log = [];
 const errs = [];
 async function ctx(opts) {

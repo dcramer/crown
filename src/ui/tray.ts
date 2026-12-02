@@ -9,7 +9,7 @@ import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Input } from './Input';
 import { cmdIcon } from './icons';
-import { bound, keyLabel } from './keybinds';
+import { bound, keyLabel, keyWord } from './keybinds';
 
 export class Tray {
   readonly el = document.createElement('div');
@@ -47,7 +47,7 @@ export class Tray {
     const icon = (e: Unit | Building) => cmdIcon(e instanceof Building ? 'building' : 'unit', e.key, e.faction, team, 'sm');
     const worker = g.players[team].units.find((u) => u.isWorker);
     this.el.innerHTML =
-      (idle && worker ? `<button class="tray-idle" title="Idle workers: the next one (${keyLabel(bound('idle'))}), Ctrl-click for all"><img src="${icon(worker)}" alt=""/><b>${idle}</b></button>` : '') +
+      (idle && worker ? `<button class="tray-idle" title="Idle workers: the next one (${keyWord(keyLabel(bound('idle')))}), Ctrl-click for all"><img src="${icon(worker)}" alt=""/><b>${idle}</b></button>` : '') +
       groups.map(([n, l]) => `<button class="tray-group" data-g="${n}" title="Group ${n}: select (${n}), twice to look"><kbd>${n}</kbd><img src="${icon(mostOf(l))}" alt=""/><b>${l.length}</b></button>`).join('');
   }
 }

@@ -47,6 +47,12 @@ export function drawTimeline(c: HTMLCanvasElement, rec: Recording, frame: number
   const end = Math.max(1, rec.frames);
   const x = (f: number) => (f / end) * w;
   const tl = rec.timeline;
+  // what has played: the track behind it lit, and a gold rule along its foot
+  const at = Math.round(x(frame));
+  ctx.fillStyle = 'rgba(224, 200, 144, 0.14)';
+  ctx.fillRect(0, 0, at, h);
+  ctx.fillStyle = '#a8874a';
+  ctx.fillRect(0, h - 3, at, 3);
   if (tl && tl.t.length > 1) {
     const top = Math.max(1, ...tl.army.flat());
     ctx.lineWidth = 1.5;
@@ -62,6 +68,10 @@ export function drawTimeline(c: HTMLCanvasElement, rec: Recording, frame: number
       ctx.stroke();
     });
   }
-  ctx.fillStyle = 'rgba(224, 200, 144, 0.9)';
-  ctx.fillRect(Math.round(x(frame)) - 1, 0, 2, h);
+  // the playhead: a bright rule with a cap, so it reads over every side's line
+  ctx.fillStyle = '#0c0a08';
+  ctx.fillRect(at - 2, 0, 4, h);
+  ctx.fillStyle = '#e0c890';
+  ctx.fillRect(at - 1, 0, 2, h);
+  ctx.fillRect(at - 4, 0, 8, 3);
 }
