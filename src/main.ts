@@ -281,6 +281,8 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
+  // (the room's watch delay: the battle stands still for a watcher until it catches up)
+  if (session?.observer && session.delayFrames) hud.message(`You watch ${session.settings.delay / 60} min behind the battle: it reaches you then`, 'info');
   const table = new WarTable(game, input);
   hud.warTable = table;
   const gone = () => {

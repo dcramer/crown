@@ -4047,14 +4047,22 @@ html.touch .fe.room .fe-room-foot input {
   filter: saturate(0.5) brightness(0.85);
 }
 
-/* a phone watching a room: the seats as a watcher reads them */
+/* a phone watching a room: the seats as a watcher reads them, names wide, no room kept for arrows it can't use */
 html.touch .fe.room .fe-well.states .fe-seat,
 html.touch .fe.room .fe-well.states .fe-cols {
-  grid-template-columns: 12px 1.3fr 1fr 0.8fr;
+  grid-template-columns: 12px 1.4fr 1fr auto;
 }
 html.touch .fe.room .fe-well.teams.states .fe-seat,
 html.touch .fe.room .fe-well.teams.states .fe-cols {
-  grid-template-columns: 12px 1.3fr 1fr 0.8fr 0.8fr;
+  grid-template-columns: 12px 1.4fr 1fr auto auto;
+}
+html.touch .fe.room .fe-cycle.fixed .prev,
+html.touch .fe.room .fe-cycle.fixed .next {
+  display: none;
+}
+html.touch .fe.room .fe-seat .state {
+  padding: 0 4px;
+  font-size: 13px;
 }
 /* the room has no side panel to spare: its foot is one row, and the map's description is the map's tooltip */
 .fe.room .fe-cap {

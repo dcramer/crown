@@ -181,8 +181,9 @@ export class NetSession implements Lockstep {
   settings: RoomSettings = { ...FRESH };
   /** Game seconds per real second: the room's speed, the same on every machine. */
   private pace = TEMPO;
-  /** Host: frames the watchers' stream runs behind the battle, and the commands not yet sent them. */
+  /** Frames the watchers' stream runs behind the battle (the room's watch delay; the host holds it back). */
   delayFrames = 0;
+  /** Host: the commands not yet sent the watchers. */
   private late: Stamped[] = [];
   game: Game | null = null;
   team: Team = 0;
