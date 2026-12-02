@@ -392,7 +392,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
   // (broader still and his shoulders lower: at 7.5 he was a tall brown trunk, a dead tree or a tower, in
   // three more blind tests)
-  const hw = side ? 7.5 : 9.5;
+  // (as broad side on: a round trunk is, and the diagonals units stand on show the profile, a pillar at 7.5)
+  const hw = side ? 9 : 9.5;
   g.line(cx, 13 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
