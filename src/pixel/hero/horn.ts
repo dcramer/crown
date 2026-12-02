@@ -951,65 +951,99 @@ function greatHall(): Pix {
   return p;
 }
 
+/**
+ * Dressed stone in even courses: rows curved like a drum seen from above, mortar dark, the left face lit and the
+ * right falling into shade. (Heaped fieldstone on a tower read as a crumbling chimney.)
+ */
+function coursedStone(p: Pix, x0: number, x1: number, y0: number, y1: number, seed = 1) {
+  const ramp = [BN, B1, B8, B5];
+  layer(p, (l) => {
+    for (let x = x0; x <= x1; x++) {
+      const u = (x - x0) / (x1 - x0),
+        nx = u * 2 - 1;
+      const sag = Math.round(1.5 * (1 - nx * nx));
+      const tone = u < 0.22 ? 0 : u < 0.55 ? 1 : u < 0.82 ? 2 : 3;
+      for (let y = y0; y <= y1; y++) {
+        const yy = y - y0 - sag + 8,
+          row = yy >> 2,
+          j = yy & 3;
+        const k = (x - x0 + (row & 1) * 3) % 6;
+        const block = hash2(((x - x0 + (row & 1) * 3) / 6) | 0, row, seed);
+        let c = ramp[Math.min(3, tone + (block < 0.12 ? 1 : 0))];
+        if (j === 3 || k === 5) c = tone >= 2 ? K : B5;
+        else if (j === 0 && tone === 0) c = BN;
+        l.set(x, y, c);
+      }
+    }
+  });
+}
+
 function stronghold(): Pix {
   const T = 24,
     S = 64;
   const p = new Pix(S, S + T);
   yard(p, 0, 76, 64, 12, 7);
-  // the watchtower: a round fieldstone tower, shaded as a drum (planks read as flat as cardboard), standing behind the
-  // hall's left end so the hall's roof and wall overlap it (set apart on a palisade stump, it read as bolted on)
-  rubbleIn(p, [[6, 24], [19, 24], [20, 82], [5, 82]], 19);
-  roundShade(p, 5, 20, 24, 82);
-  layer(p, (l) => l.rect(11, 36, 2, 7, K), false);
-  layer(p, (l) => l.rect(9, 60, 2, 6, K), false);
-  // a crenellated stone parapet corbelled out over it, the hide cone above
-  hideRoof(p, 12.5, 1, 10, 17, cone, { seams: 5, seed: 8 });
-  rubbleIn(p, [[4, 17], [22, 17], [21, 25], [5, 25]], 27);
+  // the watchtower: a thick drum of dressed stone, set into the hall's left flank so the great roof overlaps it,
+  // crenellated on a corbelled parapet, the war banner flying over it
+  coursedStone(p, 2, 21, 24, 82, 19);
+  coursedStone(p, 0, 23, 16, 25, 27);
   layer(p, (l) => {
-    for (let x = 4; x < 22; x += 4) {
-      l.rect(x, 15, 3, 2, B1);
-      l.set(x, 15, BN);
+    for (let x = 0; x < 24; x += 5) {
+      l.rect(x, 12, 3, 4, B1);
+      l.rect(x, 12, 1, 4, BN);
+      l.rect(x, 12, 3, 1, x < 12 ? W : BN);
+      l.rect(x + 2, 13, 1, 3, x < 12 ? B8 : B5);
     }
   });
-  roundShade(p, 4, 22, 15, 25);
-  layer(p, (l) => l.rect(5, 25, 16, 1, B5), false);
-  smallSkull(p, 12, 28);
-  // lower hall on a fieldstone footing
-  rubble(p, 12, 74, 46, 9, 17);
+  layer(p, (l) => l.rect(2, 26, 20, 1, K), false);
+  banner(p, 10, 0, 13);
+  // a lit arrow slit high on the lit face, a dark one lower down
   layer(p, (l) => {
-    logs(l, 13, 52, 42, 23, false);
-    shadeFrom(l, 47);
-  });
-  hideRoof(p, 35, 32, 27, 24, tent, { ribs: 5, seams: 8, seed: 5, curve: 3 });
-  flaps(p, 9, 61, 55);
-  // the upper tier: a planked loft under its own hide tent, the smoke hole's poles crossed above
+    l.rect(6, 31, 4, 10, K);
+    l.rect(7, 32, 2, 8, FLAME[0]);
+    l.rect(7, 32, 1, 4, FLAME[1]);
+    l.rect(5, 41, 6, 1, BN);
+    l.rect(8, 54, 2, 7, K);
+  }, false);
+  // the great hall: one tall hide tent over the whole keep, tarred and lashed like the Drum Hall's but twice its height,
+  // the frame poles crossed through the smoke hole
   layer(p, (l) => {
-    planks(l, 24, 20, 22, 16);
-    shadeFrom(l, 41);
+    l.line(32, 0, 37, 9, T3);
+    l.line(33, 0, 38, 9, T2);
+    l.line(44, 0, 39, 9, T3);
   });
-  layer(p, (l) => l.rect(29, 25, 2, 5, K), false);
+  rubble(p, 14, 74, 46, 9, 17);
   layer(p, (l) => {
-    l.line(29, 0, 34, 8, T3);
-    l.line(30, 0, 35, 8, T2);
-    l.line(41, 0, 36, 8, T3);
+    logs(l, 16, 52, 42, 23, false);
+    shadeFrom(l, 50);
   });
-  hideRoof(p, 35, 5, 15, 19, tent, { ribs: 5, seams: 7, seed: 6, curve: 2 });
-  layer(p, (l) => l.rect(32, 5, 6, 2, T5));
+  const roofShape = new Pix(S, S + T);
+  const keepRoof = (t: number) => 0.1 + 0.9 * (0.62 * t + 0.38 * dome(t));
+  hideShape(roofShape, 38, 6, 26, 50, keepRoof);
+  layer(p, (l) => {
+    hideShape(l, 38, 6, 26, 50, keepRoof);
+    hideDetail(l, 38, 6, 50, { ribs: 6, seams: 99, seed: 5, curve: 3 });
+    tarred(l);
+  });
+  lashRoof(p, roofShape, 6, 50, [0.3, 0.6, 0.86], 9);
+  flaps(p, 13, 63, 55);
+  layer(p, (l) => {
+    l.rect(35, 6, 7, 2, T5);
+    l.rect(36, 6, 5, 1, K);
+  });
   // fanged gate under a tusk arch, a horned skull where the tusks cross
-  doorway(p, 27, 63, 16, 19, false);
+  doorway(p, 29, 63, 16, 19, false);
   layer(p, (l) => {
     for (let i = 0; i < 4; i++) {
-      const x = 29 + i * 3;
+      const x = 31 + i * 3;
       l.rect(x, 64, 2, 2, W);
       l.set(x, 66, W);
     }
   });
-  tuskArch(p, 24, 46, 83, 26, 5);
-  skull(p, 35, 46, true);
-  // two war drums at the gate, a banner over the wall
-  warDrum(p, 55, 87);
-  banner(p, 18, 42, 42);
-  torch(p, 21, 86);
+  tuskArch(p, 26, 48, 83, 26, 5);
+  skull(p, 37, 46, true);
+  warDrum(p, 56, 87);
+  torch(p, 24, 86);
   return p;
 }
 
@@ -1324,52 +1358,51 @@ function bloodforge(): Pix {
 }
 
 /**
- * The boar's hide, deep → lit, then the pale bristle of its mane and the grey-pink of its snout: all under
- * weather.ts's timber band (saturation < 0.28), so the lit back keeps its value and the beast is not one dark loaf.
+ * The boar's hide, deep → lit, then the pale bristle of its crest and the grey-pink of its snout: all under
+ * weather.ts's timber band (saturation < 0.28). A near-black body with a pale crest, so it reads off the mid-brown
+ * floor below and the shed's shadow behind.
  */
-const BOAR = [0x2e2620, 0x4a3f36, 0x6a5e52, 0x8e8272] as const;
-const BRISTLE = 0xc2b6a0;
+const BOAR = [0x241c17, 0x3a3029, 0x564a3f, 0x7a6b5c] as const;
+const BRISTLE = 0xa89a86;
 const SNOUT = [0xb4a294, 0x7e6e64] as const;
 /**
- * Trampled straw in a pen, lit → shade, then a loose stalk: pale and low in saturation (weathering leaves it), so a
- * dark beast stands off it even under the night grade. (A darker floor with a wallow behind the boar was mush.)
+ * Trodden mud and straw on a pen floor, lit → shade, then a loose stalk: mid-brown and under weather.ts's timber
+ * band. (A pale straw floor stood up behind the boar like a hung sheet; a near-black one was mush.)
  */
-const PEN = [0xbcb090, 0xa49878, 0x887e66, 0xd4caa8] as const;
+const MUD = [0x857862, 0x766a56, 0x5e5444, 0xa89a7c] as const;
 
 /**
  * Ivory for the boar's tusk, lit → shade: saturation just over 0.25 and under 0.28, outside weather.ts's bone, timber
- * and edge-shade passes, so the thin tusk stays the palest thing on the beast.
+ * and edge-shade passes, so the tusk stays the palest thing on the beast.
  */
 const IVORY = [0xe8d4ac, 0xccba94, 0xa09474] as const;
 
 /**
- * A great boar facing left, 36×22: a high bristled hump over the shoulders, the back falling to a small rump, a
- * long wedge of a head held low to a pale snout disc, a mean ember eye, and one big ivory tusk curving up out of
- * the jaw past the brow line. (A dark lozenge with a 2-px tusk read as a sofa on straw.)
+ * A great boar facing left, 38×20: the bristled hump high over the shoulders, the back falling to a small rump, the
+ * long head held low to a pale snout disc, an ember eye under a pricked ear, and an ivory tusk curling up out of the
+ * jaw, on short stout legs. (A level-backed grey body read as a rhino.)
  */
 const BOAR_ROWS = [
-  '............k..krkrkrk',
-  '...........klk.kkrkrkk',
-  '...........klmkrrrrrrrkk',
-  '..........klmmkrrrrrrrkrkk',
-  '..........klmmmrlllllrrrkrkk',
-  '..........klllrlmmmmmlllrrkrk',
-  '.........klmmmlmmmmmmmllllrrkk',
-  '........kllmmmmmbbbbbmmmllllllk....k',
-  '.......kllmmmmmmDmbbbbmmmmlllllk..kmk',
-  '.....kWklmmmmmbDmbbbbbbbmmmmllllkkmk',
-  '....kWIklmkemmmDmbbbbbbbbmmmmmllkDk',
-  '.kkkkWIkllmmmmDmbbbbbbbbbbbbmmmmllk',
-  'kssskWIklmmmmmDmbbbbbbbbbbbbbbmDmlk',
-  'kkssSkWIkmmmmDmbbbbbbbbbbbbbbbbDDmk',
-  'kSSSSkIikbbbbDmbbbbbbbbbbbbbbbDDDk',
-  'kSSSSbDDbbbbbbbbbbDDDDDDDDDDDDDDk',
-  '.kkkkDDDDDDbbbDDDDDDDDDDDDDDDDDk',
-  '....kkkkkkkDDDDDDDkkkkkkDDkkmbDk',
-  '..........kmbDkkDDk....kDDkkmbDk',
-  '..........kmbDkkDDk....kDDkkmbDk',
-  '..........kmbDkkDDk....kDDkkmbDk',
-  '..........khhhkkhhk....khhkkhhhk',
+  '...........kkkkrkrkrkrkk..............',
+  '..........klmkrrrrrrrrklk.............',
+  '..........klbklmlmlmlmrrk.............',
+  '.........kkmbmmmmmmmmmlmrk............',
+  '........klllbmmmmmmmmmmmllkk..........',
+  '........kllbbmmbbbmbbbmmmrrrkkkkkk....',
+  '.......klmmbbmbbbmbbbmbbmmmmllllllk...',
+  '......kllmmbbmbbbmbbbmbbbmbbmmmmmmlk..',
+  '......klmkkbbbbbbbbbbbbbmbbbDbbbDDmlk.',
+  '.....klmmekbbbbbbbbbbbbbmbbbDbbbDDDmlk',
+  '....kllmbbbbbbbbbbbbbbbbbbbDbbbDDDDDmk',
+  '...kllmkbbbbbbbbbbbbbbbbbbbDbbbDDDDDk.',
+  '..kllmkWkbbbbDDDbbbbbbbbbbbbbDDDDDDDk.',
+  '.kllmkWikbbDDDDDDDDDbbbbbbbbbDDDDDDk..',
+  'kklmkWIkbDDDDkkkkkkkDDDDDDDDDDDDDDk...',
+  'sskmkWIkDDDkmbDkmbDkkkkkkkkmbDkmbDk...',
+  'sSkDkWIkDkkkmbDkmbDk......kmbDkmbDk...',
+  'SSkDDDikkk.kbbDkbbDk......kbbDkbbDk...',
+  'kkkkkk.....kbbDkbbDk......kbbDkbbDk...',
+  '...........khhhkhhhk......khhhkhhhk...',
 ];
 const BOAR_KEY: Record<string, number> = { k: K, D: BOAR[0], b: BOAR[1], m: BOAR[2], l: BOAR[3], r: BRISTLE, s: SNOUT[0], S: SNOUT[1], e: GL, h: B5, W: IVORY[0], I: IVORY[1], i: IVORY[2] };
 
@@ -1377,16 +1410,14 @@ function boarPens(): Pix {
   const T = 8,
     S = 48;
   const p = new Pix(S, S + T);
-  // the pen: pale trampled straw over the whole floor, loose stalks lying on it, trodden darker under the boar
+  // the pen floor: trodden mud strewn with straw, the stalks lying in short strokes
   layer(
     p,
     (l) =>
-      l.rect(1, 13, 36, 39, (xx, yy) => {
-        const sx = (xx - 17) / 15,
-          sy = (yy - 47) / 2.5;
-        if (sx * sx + sy * sy < 1) return hash2(xx, yy, 2) < 0.3 ? PEN[1] : PEN[2];
+      l.rect(1, 18, 36, 34, (xx, yy) => {
         const n = hash2(xx >> 1, yy, 4);
-        return n < 0.1 ? PEN[2] : n < 0.35 ? PEN[1] : n > 0.88 ? PEN[3] : PEN[0];
+        if (hash2((xx + yy) >> 1, yy, 9) < 0.12) return MUD[3];
+        return n < 0.14 ? MUD[2] : n < 0.42 ? MUD[1] : MUD[0];
       }),
     false,
   );
@@ -1399,25 +1430,34 @@ function boarPens(): Pix {
   doorway(p, 38, 39, 6, 11, false);
   stake(p, 42, 6, 9);
   smallSkull(p, 43, 3);
-  // the back rail of the pen, a hollowed-log trough against it, and the side posts
-  fence(p, 1, 33, 10);
+  // the wallowing shed across the back of the pen: a low lean-to of tarred hide on posts, deep shadow under it and a
+  // hollowed-log trough in the shadow, so the boar's pale crest stands against dark
   layer(p, (l) => {
-    l.ellipse(14, 21, 9, 2.6, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.45 ? T5 : ny < 0 && nx < 0.4 ? T1 : nx > 0.5 ? T3 : T2));
-    logEnd(l, 5.5, 22, 2.2);
+    l.rect(1, 15, 34, 13, TARRED[3]);
+    l.rect(1, 15, 34, 3, K);
+    l.ellipse(17, 25, 9, 2.4, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.45 ? T5 : ny < 0 && nx < 0.4 ? T2 : T3));
+    logEnd(l, 8.5, 25.5, 2.2);
   });
   layer(p, (l) => {
-    for (const y of [16, 26]) {
-      l.rect(0, y, 2, 8, T2);
-      l.set(0, y, GL);
+    l.poly([[0, 9], [36, 7], [36, 15], [0, 17]], TARRED[1]);
+    for (let x = 0; x <= 36; x++)
+      for (let y = 6; y < 18; y++) {
+        if (!l.has(x, y)) continue;
+        const top = !l.has(x, y - 1),
+          bot = !l.has(x, y + 1);
+        if (top) l.set(x, y, SMOKED[1]);
+        else if (bot) l.set(x, y, TARRED[3]);
+        else if (x % 6 === 3) l.set(x, y, TARRED[2]);
+        else if (x < 14 && hash2(x >> 1, y >> 1, 31) < 0.2) l.set(x, y, TARRED[0]);
+      }
+  });
+  layer(p, (l) => {
+    for (const x of [1, 18, 33]) {
+      l.rect(x, 16, 2, 12, T2);
+      l.rect(x + 1, 16, 1, 12, T3);
     }
   });
-  // a patch of churned mud where the boar roots, dark behind its pale snout and tusk
-  layer(
-    p,
-    (l) => l.ellipse(4, 35, 5, 4.5, (xx, yy, nx, ny) => (nx * nx + ny * ny > 0.75 && hash2(xx, yy, 7) < 0.5 ? null : hash2(xx, yy, 8) < 0.25 ? T5 : 0x3a2c1e)),
-    false,
-  );
-  p.stamp(0, 26, BOAR_ROWS, BOAR_KEY);
+  p.stamp(0, 29, BOAR_ROWS, BOAR_KEY);
   fence(p, 0, 36, 49);
   banner(p, 2, 0, 16);
   return p;
@@ -2235,7 +2275,7 @@ function ironworks(): Pix {
 
 export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: { top: 20, draw: greatHall, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
-  keep: { top: 24, draw: stronghold, emitters: [{ x: 35, y: -17, kind: 'smoke' }] },
+  keep: { top: 24, draw: stronghold, emitters: [{ x: 38, y: -18, kind: 'smoke' }] },
   castle: { top: 24, draw: citadel, emitters: [{ x: 32, y: -5, kind: 'smoke' }] },
   barracks: { top: 16, draw: warCamp },
   mill: { top: 10, draw: timberYard },

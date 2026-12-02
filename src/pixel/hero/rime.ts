@@ -539,163 +539,116 @@ function longHall(p: Pix, F: number, S: number) {
 }
 
 /**
- * Shard Cutter (mill): a quarried block of ice on a stone bed with a two-man saw standing in the cut
- * that takes a slab off its end, and the bars sawn before it stacked end-on beside it, long shards
- * leaning on the stack.
+ * A squared block of ice: a front face `w` by `h` standing on `yB`, a lit top face `d` rows deep
+ * running back (and right by `slant` a row), and the right side shaded. `cut` darkens the front
+ * face, for a block whose front stands in the shadow of a kerf.
+ */
+function iceBlock(p: Pix, x: number, yB: number, w: number, h: number, d: number, seed: number, cut = false, slant = 0.67) {
+  const yT = yB - h;
+  const sx = (t: number) => Math.round(t * slant);
+  layer(p, (q) => {
+    // the front face: lit along its top and left edge, deepening toward the foot, a few pale
+    // streaks where the light runs through the ice and darker flaws inside it
+    for (let y = yT; y < yB; y++)
+      for (let xx = x; xx < x + w; xx++) {
+        const v = (y - yT) / h;
+        let c = v < 0.2 ? ICE[3] : v < 0.75 ? ICE[2] : ICE[1];
+        if (cut) c = HOLLOW[1];
+        else if (xx === x) c = ICE[3];
+        else if (xx === x + w - 1) c = ICE[1];
+        else if (h > 7) {
+          const s = (xx - x + (y - yT) * 0.8 + vnoise(xx * 0.4, y * 0.4, seed) * 4) % 9;
+          if (s < 1 && v > 0.15) c = ICE[3];
+          else if (s > 4.5 && s < 5.5 && v > 0.3) c = ICE[1];
+        }
+        q.set(xx, y, c);
+      }
+    // the top face: rime crust, lit, its front edge brightest
+    for (let t = 1; t <= d; t++)
+      for (let xx = x + sx(t); xx < x + w + sx(t); xx++) q.set(xx, yT - t, t === 1 || hash2(xx, t, seed) < 0.3 ? ICE[4] : RIME[3]);
+    // the right side, turned from the light
+    for (let t = 0; t <= d; t++) if (sx(t) > 0) for (let y = yT - t + 1; y < yB - t; y++) q.set(x + w - 1 + sx(t), y, y > yB - t - 3 ? ICE[0] : ICE[1]);
+  });
+}
+
+/**
+ * Shard Cutter (mill): a toothed wheel hung in a timber gantry, standing in the kerf it is sawing
+ * across the top of a squared block of ice to take a slab off its front, ice chips thrown off its
+ * teeth, and the blocks cut before it stacked beside.
  */
 function shardCutter(p: Pix, F: number, S: number) {
   const base = F + S - 4;
   rimeMat(p, S / 2, base - 6, S / 2 - 1, S / 4 + 2, 71);
-  // (a hut, a crystal and a sled crowded into one jumble: one block, one saw, one stack, apart)
-  const bx = 5,
-    bw = 22,
-    bed = base - 3,
-    ft = bed - 12,
-    tt = ft - 5;
+  // (a pale lump with a wheel on top and a crank off it read as a kettle: the block is squared and
+  // inked, its top a broad lit face split by a dark kerf, and the wheel sinks into the kerf)
   const IRON = [0x302f3a, 0x4a4956, 0x6e6d7a, 0x8a8996];
-  // the stone bed the block was dragged onto
+  const TIMBER = [0x221e22, 0x342e32, 0x4c4446, 0x665c5c];
+  const x0 = 2,
+    w = 23,
+    h = 9,
+    yB = base - 2,
+    front = 4,
+    back = 7,
+    kerf = yB - h - front - 2;
+  const hx = x0 + Math.floor(w / 2),
+    hy = kerf - 3,
+    R = 8,
+    beam = hy - R - 5,
+    rp = x0 + w + 4;
+  // the gantry: two posts straddling the block and a beam over the wheel
+  const post = (q: Pix, x: number) => {
+    q.rect(x, beam, 2, yB - 2 - beam, TIMBER[2]);
+    q.rect(x, beam, 1, yB - 2 - beam, TIMBER[3]);
+  };
+  pennant(p, rp, beam - 12, 13, 5);
   layer(p, (q) => {
-    q.rect(bx - 2, bed, bw + 7, 4, STONE[2]);
-    shade(q, STONE, 78, 0.2);
-    frost(q, 79, 1);
+    post(q, x0 - 2);
+    post(q, rp);
+    q.rect(x0 - 3, beam - 1, rp - x0 + 6, 3, TIMBER[1]);
+    q.rect(x0 - 3, beam - 1, rp - x0 + 6, 1, TIMBER[3]);
   });
-  // the block: a rough quarried lump of ice, its corners knocked off, its faces split into facets
-  // that each catch the light differently, a lit edge along its top
-  // (one flat pale face with rounded corners read as an appliance)
-  const blk = new Pix(p.w, p.h);
+  // the block behind the cut, its sawn face dark in the kerf
+  iceBlock(p, x0 + 1, yB - front - 2, w, h, back, 72, true, 0.34);
+  // the wheel: a steel plate ringed with hooked teeth, lit at its upper left, its foot in the kerf
+  // (a dark disc behind dark timber read as a cabinet: the plate is lit steel, the teeth bright)
   layer(p, (q) => {
-    q.poly(
-      [
-        [bx + 1, bed],
-        [bx - 1, bed - 4],
-        [bx, tt + 2],
-        [bx + 2, tt],
-        [bx + 8, tt],
-        [bx + 11, tt - 1],
-        [bx + bw + 1, tt - 1],
-        [bx + bw + 4, tt + 3],
-        [bx + bw + 3, bed - 6],
-        [bx + bw + 4, bed - 2],
-        [bx + bw + 1, bed],
-      ],
-      ICE[2],
-    );
-    // facets: each pixel takes the nearest seed's tone, lit toward the upper left
-    const seeds: [number, number, number][] = [
-      [bx + 2, ft + 2, 3],
-      [bx + 4, bed - 3, 2],
-      [bx + 10, ft + 3, 3],
-      [bx + 12, bed - 2, 1],
-      [bx + 17, ft + 2, 2],
-      [bx + 20, bed - 4, 1],
-      [bx + bw + 2, ft + 4, 0],
-    ];
-    const near = (x: number, y: number) => {
-      let best = 0,
-        bd = 1e9;
-      for (let k = 0; k < seeds.length; k++) {
-        const d = (x - seeds[k][0]) ** 2 + ((y - seeds[k][1]) * 1.6) ** 2;
-        if (d < bd) {
-          bd = d;
-          best = k;
-        }
-      }
-      return best;
-    };
-    for (let y = tt - 1; y < bed; y++)
-      for (let x = bx - 1; x <= bx + bw + 4; x++) {
-        if (!q.has(x, y)) continue;
-        if (y < ft) {
-          q.set(x, y, hash2(x, y, 72) < 0.45 ? RIME[2] : ICE[3]);
-          continue;
-        }
-        const k = near(x, y);
-        q.set(x, y, ICE[seeds[k][2]]);
-        // a facet's edge: dark where it meets one below or right, bright where it meets one above or left
-        if (near(x + 1, y) !== k || near(x, y + 1) !== k) q.set(x, y, ICE[Math.max(0, seeds[k][2] - 1)]);
-        else if (near(x - 1, y) !== k || near(x, y - 1) !== k) q.set(x, y, ICE[Math.min(4, seeds[k][2] + 1)]);
-      }
-    // the lit edge along the top of the face, and the upper left corner catching the light
-    for (let x = bx - 1; x <= bx + bw + 4; x++)
-      for (let y = tt - 1; y < bed; y++)
-        if (q.has(x, y)) {
-          if (y >= ft - 1 || x < bx + 2) q.set(x, y, x < bx + bw ? ICE[4] : ICE[3]);
-          break;
-        }
-    for (let x = bx; x < bx + bw; x++) if (q.has(x, ft)) q.set(x, ft, ICE[4]);
-    blk.blit(q, 0, 0);
-  });
-  // the saw: a great toothed wheel of iron standing in the cut, its lower half sunk in the block,
-  // a crank off its hub
-  // (a bucksaw frame round the block read as a gate, a blade stood in it as a sword in the stone)
-  const dcx = bx + 10,
-    dcy = tt - 3,
-    cutY = tt + 1,
-    R = 11;
-  layer(p, (q) => {
-    for (let y = dcy - R - 3; y < cutY; y++)
-      for (let x = dcx - R - 3; x <= dcx + R + 3; x++) {
-        const ux = x + 0.5 - dcx,
-          uy = y + 0.5 - dcy,
-          d = Math.hypot(ux, uy);
-        // teeth: sixteen hooked points round the rim
-        const k = ((Math.atan2(uy, ux) / (Math.PI * 2)) * 16 + 16) % 1;
-        if (d > R + (k < 0.6 ? 2 * (1 - k / 0.6) : 0)) continue;
-        // lit from the upper left: the rim bright there, dark to the lower right
-        const lit = (-ux - uy) / (d || 1);
-        let c = d > R ? IRON[3] : d > R - 1.5 ? (lit > 0.3 ? BONE[2] : lit < -0.3 ? IRON[1] : IRON[3]) : lit < -0.2 ? IRON[1] : IRON[2];
-        // a ring a little in from the rim, where the plate is dished
-        if (Math.abs(d - (R - 4)) < 0.5) c = lit > 0 ? IRON[1] : IRON[0];
+    for (let y = hy - R - 3; y <= kerf; y++)
+      for (let x = hx - R - 3; x <= hx + R + 3; x++) {
+        const ux = x + 0.5 - hx,
+          uy = y + 0.5 - hy,
+          dd = Math.hypot(ux, uy);
+        const k = ((Math.atan2(uy, ux) / (Math.PI * 2)) * 14 + 14) % 1;
+        if (dd > R + (k < 0.55 ? 2 * (1 - k / 0.55) : 0)) continue;
+        const lit = (-ux - uy) / (dd || 1);
+        let c = dd > R ? IRON[3] : dd > R - 1.5 ? (lit > 0.3 ? BONE[2] : lit < -0.3 ? IRON[1] : IRON[3]) : lit < -0.2 ? IRON[1] : IRON[2];
+        if (Math.abs(dd - (R - 3.5)) < 0.5) c = lit > 0 ? IRON[1] : IRON[0];
         q.set(x, y, c);
       }
-    // the hub
-    q.rect(dcx - 2, dcy - 2, 4, 4, IRON[0]);
-    q.set(dcx - 1, dcy - 1, IRON[3]);
   });
-  // the axle's bearing on a timber post behind the block, the team's pennant at its top, and a
-  // crank on the hub
-  const px = dcx + R + 4;
-  pennant(p, px, dcy - 17, 6, 5);
+  // the hanger from the beam down to the hub, and the hub
   layer(p, (q) => {
-    q.rect(px, dcy - 11, 2, tt - dcy + 11, VIO[2]);
-    q.rect(px, dcy - 11, 1, tt - dcy + 11, VIO[3]);
-    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 2, VIO[2]);
-    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 1, VIO[3]);
-    q.rect(dcx - 1, dcy - 1, 2, 2, BONE[2]);
+    q.rect(hx - 1, beam + 1, 3, hy - beam, TIMBER[2]);
+    q.rect(hx - 1, beam + 1, 1, hy - beam, TIMBER[3]);
+    q.rect(hx - 2, hy - 2, 5, 4, BONE[1]);
+    q.rect(hx - 2, hy - 2, 5, 1, BONE[2]);
+    q.set(hx, hy, IRON[0]);
   });
-  layer(p, (q) => {
-    q.line(dcx - 1, dcy, dcx - 5, dcy + 4, BONE[1]);
-    q.rect(dcx - 7, dcy + 4, 3, 2, VIO[3]);
-  });
-  // the cut across the top under it
-  for (let x = dcx - R; x <= dcx + R; x++) if (blk.has(x, cutY)) p.set(x, cutY, HOLLOW[1]);
-  // ice dust swept from the cut
-  p.rect(bx - 3, bed - 1, 3, 1, RIME[2]);
-  p.rect(bx + bw + 4, bed - 1, 2, 1, RIME[3]);
-  // the cut bars stacked end-on, two and one, each a squared block with a lit top and a shaded
-  // side, a long shard leaning on the stack behind
-  // (six tiny squares and two thin spikes read as a pile of nothing)
-  const cx0 = bx + bw + 6;
-  spike(p, cx0 + 9, base - 5, 20, 6, 2);
-  layer(p, (q) => {
-    for (const [i, j] of [
-      [0, 0],
-      [1, 0],
-      [0.5, 1],
-    ]) {
-      const x = cx0 + Math.round(i * 6),
-        y = base - 6 - j * 6;
-      q.rect(x, y, 6, 6, ICE[2]);
-      q.rect(x, y, 6, 2, ICE[4]);
-      q.rect(x + 5, y, 1, 6, ICE[1]);
-      q.rect(x, y + 2, 1, 4, ICE[3]);
-      q.rect(x, y + 2, 6, 1, ICE[1]);
-      q.set(x + 5, y, ICE[3]);
-    }
-  });
-  // the joints between the bars
-  p.rect(cx0 + 6, base - 6, 1, 6, INK);
-  p.rect(cx0 + 3, base - 7, 6, 1, INK);
+  // the slab coming off the front
+  iceBlock(p, x0, yB, w, h, front, 73, false, 0.34);
+  // ice chips thrown up and back off the teeth where they come out of the kerf
+  for (const [dx, dy, c] of [
+    [R + 2, -1, ICE[4]],
+    [R + 4, -3, RIME[3]],
+    [R + 3, -5, ICE[4]],
+    [R + 6, -4, RIME[3]],
+  ] as const)
+    p.set(hx + dx, kerf + dy, c);
+  p.rect(x0 - 2, yB, 3, 1, RIME[3]);
+  // the blocks cut before it, stacked two and one beside the gantry
+  const sx0 = rp + 3;
+  iceBlock(p, sx0, base, 5, 6, 2, 74);
+  iceBlock(p, sx0 + 6, base, 5, 6, 2, 75);
+  iceBlock(p, sx0 + 3, base - 7, 5, 6, 2, 76);
 }
 
 /** Cold Forge (smith): a stone forge whose fire burns violet and cold, an iron anvil on a stump, a quench trough skinned with ice. */
