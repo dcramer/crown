@@ -806,24 +806,32 @@ function crownPillar(p: Pix, e: boolean, w: boolean, s: boolean) {
   p.rect(10, 3, 2, 1, S2);
 }
 
-/** Horn palisade E–W: sharpened logs of uneven height, lashed with rawhide at two heights. */
+/** The earth bank heaped against a palisade's foot: its height along x (period 8, world-aligned). */
+const bankH = (x: number) => [2, 3, 3, 4, 4, 3, 3, 2][mod(x, 8)];
+
+/** A bank's earth: a lit crest, dirt with a few stones, a shaded foot. */
+function bank(l: Pix, x: number, top: number, foot: number) {
+  for (let y = top; y <= foot; y++) l.set(x, y, y === top ? T2 : y === foot ? T5 : mod(x * 3 + y, 7) === 0 ? S1 : T4);
+}
+
+/** Horn palisade E–W: sharpened logs of uneven height, lashed with rawhide at two heights, on an earth bank. */
 function hornRunH(p: Pix, x0: number, x1: number) {
   layer(p, (l) => {
     for (let x = x0; x < x1; x++) {
       const k = mod(x, 4);
-      const top = 4 + [1, 0, 2, 0][mod(x >> 2, 4)] + (k === 0 || k === 3 ? 1 : 0);
-      for (let y = top; y < 17; y++) {
+      const top = 3 + [1, 0, 2, 0][mod(x >> 2, 4)] + (k === 0 || k === 3 ? 1 : 0);
+      for (let y = top; y < 15; y++) {
         let c = k === 0 ? T2 : k === 3 ? T3 : T1;
         if (y === top && k === 1) c = GL;
         else if (y === top && k === 2) c = T1;
-        if (y >= 15) c = k === 3 ? T5 : T3;
         l.set(x, y, c);
       }
       // rawhide lashings
-      for (const ly of [8, 13]) {
+      for (const ly of [7, 11]) {
         l.set(x, ly, k === 1 ? T4 : T5);
         if (k === 2) l.set(x, ly - 1, T4);
       }
+      bank(l, x, 16 - bankH(x), 16);
     }
   });
 }
@@ -831,13 +839,20 @@ function hornRunH(p: Pix, x0: number, x1: number) {
 /**
  * Horn palisade N–S: logs one behind another, each sharpened point peeking over the log
  * in front. Logs sit every 4 rows (world-aligned) and are parted by shade, not ink, so
- * the run reads as one fence; only the column's edges are inked.
+ * the run reads as one fence; only the column's edges are inked. The bank runs down both sides.
  */
 function hornRunV(p: Pix, from: number, to: number) {
   layer(p, (l) => {
+    for (let y = from; y < to + 9; y++) {
+      const v = mod(y - WALL_TOP, 8);
+      l.set(3, y, v === 0 ? S1 : T4);
+      l.set(4, y, T2);
+      l.set(11, y, T4);
+      l.set(12, y, v === 4 ? S1 : T5);
+    }
     for (let t = from; t <= to; t += 4) {
       const alt = mod((t - WALL_TOP) >> 2, 2);
-      const behind = (x: number, y: number) => l.has(x, y);
+      const behind = (x: number, y: number) => l.has(x, y) && x > 4 && x < 11;
       // shoulders of the point fall in the shadow of the log behind
       for (const [x, y] of [
         [6, t],
@@ -867,20 +882,32 @@ function hornRunV(p: Pix, from: number, to: number) {
 
 /** A stout lashed post, taller than the palisade, wrapped in a strip of team hide. */
 function hornPost(p: Pix) {
+  // with no run joining from the north, east or west (those are drawn first) the post would stand
+  // alone like a stake: flank it with a log each side on the bank, a short stretch of palisade
+  if (!p.has(0, 12) && !p.has(15, 12) && !p.has(8, 1))
+    layer(p, (l) => {
+      for (const [x0, top] of [[1, 3], [11, 4]] as const)
+        for (let i = 0; i < 4; i++) {
+          // a sharpened point two logs wide, then the log's lit, mid and shaded staves
+          const y0 = top + (i === 1 || i === 2 ? 0 : 2);
+          for (let y = y0; y < 15; y++) l.set(x0 + i, y, y === y0 && i === 1 ? GL : i === 0 ? T2 : i === 3 ? T3 : T1);
+          for (const ly of [8, 12]) l.set(x0 + i, ly, i === 1 ? T4 : T5);
+        }
+      for (let x = 0; x < 16; x++) if (x > 0 && x < 15) bank(l, x, 16 - bankH(x), 16);
+    });
   layer(p, (l) => {
-    l.rect(5, 3, 6, 14, T1);
+    l.rect(5, 3, 6, 12, T1);
     l.rect(6, 2, 4, 1, T1);
     l.rect(7, 1, 2, 1, GL);
     l.set(6, 2, GL);
-    l.rect(5, 3, 1, 14, T2);
-    l.rect(6, 3, 1, 12, GL);
-    l.rect(9, 2, 1, 15, T2);
-    l.rect(10, 3, 1, 14, T3);
-    l.rect(5, 15, 6, 2, T3);
-    l.rect(10, 15, 1, 2, T5);
+    l.rect(5, 3, 1, 12, T2);
+    l.rect(6, 3, 1, 11, GL);
+    l.rect(9, 2, 1, 13, T2);
+    l.rect(10, 3, 1, 12, T3);
+    for (let x = 4; x < 12; x++) bank(l, x, 16 - Math.max(3, bankH(x)), 16);
   });
   // rawhide lashings and a team-red hide strip with a tail
-  for (const y of [9, 13]) {
+  for (const y of [8, 12]) {
     p.rect(5, y, 6, 1, T5);
     p.set(7, y, T4);
     p.set(9, y, T4);
