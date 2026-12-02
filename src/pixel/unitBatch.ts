@@ -40,6 +40,8 @@ export class UnitSprite {
   row = 0;
   /** A lift above the body's rest (a selected soldier standing a pixel straighter). */
   dy = 0;
+  /** A sideways nudge, view only: flyers overlapping on screen ease apart (see UnitBatch.spread). */
+  dx = 0;
   opacity = 1;
   /** Hit flash 0..1 and the fallen's settle 0 (alive) .. 1. */
   flash = 0;
@@ -465,6 +467,37 @@ export class UnitSprites {
     d[o + 8] = s.dead;
   }
 
+  private airs: UnitSprite[] = [];
+  /**
+   * Living flyers that overlap on screen ease apart sideways, half the overlap each (view only: the sim, the
+   * ring and the shadow stay put; the hit box reads `dx`). Two flyers of opposite sides fighting over one spot
+   * were drawn on top of each other, one winged blob with two heads, in every night battle review.
+   */
+  private spread(list: UnitSprite[]) {
+    const a = this.airs;
+    a.length = 0;
+    for (const s of list) {
+      if (s.air && !(s.dead > 0) && !(s.root && !s.root.visible)) a.push(s);
+      else s.dx = 0;
+    }
+    for (let i = 0; i < a.length; i++) {
+      const si = a[i];
+      let target = 0;
+      for (let j = 0; j < a.length; j++) {
+        if (i === j) continue;
+        const sj = a[j];
+        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / PPU) * 0.7,
+          h = ((si.sheet.fh + sj.sheet.fh) / 2 / PPU) * 0.5;
+        const ddx = si.x - sj.x,
+          ddy = si.z - si.y - si.dy - (sj.z - sj.y - sj.dy);
+        if (Math.abs(ddy) >= h || Math.abs(ddx) >= w) continue;
+        target += ((w - Math.abs(ddx)) / 2) * (ddx > 0 || (ddx === 0 && i > j) ? 1 : -1);
+      }
+      const cap = si.sheet.fw / PPU;
+      si.dx += (Math.max(-cap, Math.min(cap, target)) - si.dx) * 0.15;
+    }
+  }
+
   /** Write every visible sprite into its batch (once a frame, after the roots are snapped). */
   build(cam: PixelCamera) {
     for (const b of this.used) b.begin();
@@ -489,6 +522,7 @@ export class UnitSprites {
       list[j] = s;
     }
     list.length = w;
+    this.spread(list);
     const hw = cam.viewW / 2 + 4,
       hh = cam.viewH / 2 + 6;
     for (const s of list) {
@@ -496,7 +530,7 @@ export class UnitSprites {
       // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
-      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
+      this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
       if (s.sea) {
         this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
         this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);
