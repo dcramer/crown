@@ -23,7 +23,7 @@ import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { Ground, N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
-import { moveCmd, orderCmd } from '../core/Commands';
+import { orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
 import { endTabsHtml, mountEndTabs } from './endGraphs';
@@ -979,16 +979,12 @@ export class HUD {
       if (e.button === 0 && (e.altKey || this.input.mode?.kind === 'ping')) {
         if (this.input.mode?.kind === 'ping') this.input.setMode(null);
         this.input.ping(w.x, w.z);
+      } else if (e.button === 0 && this.input.minimapTarget(w.x, w.z, e.shiftKey)) {
+        // (an order aimed from the card, given on the minimap)
       } else if (e.button === 0) {
         this.miniDrag = true;
         this.game.rig.lookAt(w.x, w.z + 8);
-      } else if (e.button === 2) {
-        const units = this.input.ownUnits();
-        if (units.length) {
-          this.game.issue(moveCmd(units, w.x, w.z, 'move'));
-          this.game.sound.play('ack');
-        }
-      }
+      } else if (e.button === 2) this.input.minimapOrder(w.x, w.z, e.shiftKey);
     });
     const life = { signal: this.game.life.signal };
     window.addEventListener(
@@ -1237,6 +1233,7 @@ export class HUD {
     }
     this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
+    this.input.drawOverlay(ctx);
     const b = this.input.ownBuilding();
     if (b?.rally) {
       const a = this.input.toScreen(new THREE.Vector3(b.cx, b.baseY + 1, b.cz));
@@ -1858,7 +1855,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
-    wall: 'Cheap barrier. Hold Shift to lay a line of walls.',
+    wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,

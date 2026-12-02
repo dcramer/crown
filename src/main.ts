@@ -67,7 +67,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const frames = (n: number) => new Promise<void>((r) => (n <= 0 ? r() : requestAnimationFrame(() => void frames(n - 1).then(r))));
 
 function urlFor(s: Screen) {
-  const keep = ['net', 'bot'].filter((k) => params.has(k)).map((k) => `&${k}=${params.get(k)}`).join('');
+  const keep = ['net', 'bot', 'hitboxes'].filter((k) => params.has(k)).map((k) => `&${k}=${params.get(k)}`).join('');
   if (s.to === 'title') return location.pathname;
   if (s.to === 'room') return `?room=${s.code}${keep}`;
   if (s.session) return `?room=${s.session.room}${keep}`;
