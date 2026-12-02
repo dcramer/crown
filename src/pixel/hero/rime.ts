@@ -123,7 +123,8 @@ function spike(p: Pix, x: number, base: number, h: number, w: number, lean = 0) 
       const cx = x + lean * t;
       for (let i = Math.round(cx - half); i <= Math.round(cx + half); i++) {
         const u = half > 0 ? (i - (cx - half)) / (2 * half + 1) : 0.5;
-        q.set(i, base - j, u < 0.3 ? ICE[4] : u < 0.55 ? ICE[3] : u < 0.8 ? ICE[2] : ICE[1]);
+        // a value step under bone white: a ring of near-white spikes outshone every unit on screen
+        q.set(i, base - j, u < 0.3 ? ICE[3] : u < 0.6 ? ICE[2] : ICE[1]);
       }
     }
   });
@@ -229,10 +230,33 @@ function rimeMat(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: n
   });
 }
 
+/** Darken everything in a layer right of `x` one step on its ramp: the face turned from the light. */
+function darkRight(q: Pix, x: number, ramp: number[]) {
+  for (let y = 0; y < q.h; y++)
+    for (let xx = x; xx < q.w; xx++) {
+      const i = ramp.indexOf(q.col(xx, y));
+      if (i > 0) q.set(xx, y, ramp[i - 1]);
+    }
+}
+
+/** Drystone courses over a filled wall: dark joints every `h` rows, staggered slab ends. */
+function coursed(q: Pix, x0: number, y0: number, w: number, h: number, seed: number, course = 4) {
+  for (let y = y0; y < y0 + h; y++)
+    for (let x = x0; x < x0 + w; x++) {
+      if (!q.has(x, y)) continue;
+      const row = Math.floor((y - y0) / course);
+      const len = 5 + Math.floor(hash2(row, 2, seed) * 4);
+      if ((y - y0) % course === course - 1 || (x + row * 3) % len === 0) q.set(x, y, STONE[0]);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The buildings
 
-/** Barrow → Deep Barrow → Throne of Rime: the mound grows and an ice throne rises from it. */
+/**
+ * Barrow → Deep Barrow → Throne of Rime. The Deep Barrow raises a second barrow on the crown of the
+ * first; the Throne of Rime seats an ice throne on top.
+ */
 function barrow(p: Pix, F: number, S: number, tier: number) {
   const base = F + S - 6;
   const cx = S / 2;
@@ -243,21 +267,37 @@ function barrow(p: Pix, F: number, S: number, tier: number) {
     [S - 9, 16],
   ] as const)
     slab(p, x, base - 10, 5, h + tier * 4, x);
-  // a ring of ice spikes behind the mound, taller and more of them with each tier
-  const n = 3 + tier * 2;
+  // a few ice spikes behind the mound: kept few and below white, or they outshine every unit
+  const n = 3 + Math.min(tier, 1);
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1) - 0.5;
-    spike(p, cx + u * (36 + tier * 10), base - 18, 32 + tier * 10 - Math.abs(u) * 18 + ((i * 7) % 3) * 3, 6, u * 6);
+    spike(p, cx + u * (36 + tier * 8), base - 18, 28 + tier * 6 - Math.abs(u) * 14 + ((i * 7) % 3) * 3, 6, u * 6);
   }
+  const top = base - 28 - tier * 4;
   mound(p, cx, base, S / 2 - 3, 28 + tier * 4, 11 + tier);
+  let crown = top;
+  if (tier >= 1) {
+    // the upper barrow, sat on the crown of the first, a slot of light in its face
+    const ub = top + 6;
+    mound(p, cx, ub, 16 + tier, 12 + tier, 31 + tier);
+    layer(p, (q) => {
+      q.rect(cx - 6, ub - 6, 12, 2, STONE[2]);
+      shade(q, STONE, 33, 0.1);
+      frost(q, 34, 1);
+    });
+    p.rect(cx - 3, ub - 4, 6, 3, HOLLOW[0]);
+    p.rect(cx - 2, ub - 2, 4, 1, GLOW[1]);
+    p.set(cx, ub - 2, GLOW[2]);
+    crown = ub - 12 - tier;
+  }
   if (tier >= 2) {
-    // the Throne of Rime: a seat of ice on the crown of the mound, its back a fan of spikes
-    const ty = base - 28 - tier * 4 + 2;
-    for (let i = -3; i <= 3; i++) spike(p, cx + i * 4, ty, 30 - Math.abs(i) * 6, 5, i * 1.5);
+    // the Throne of Rime: a seat of ice on the crown, its back a fan of spikes
+    const ty = crown + 2;
+    for (let i = -2; i <= 2; i++) spike(p, cx + i * 4, ty - 2, 24 - Math.abs(i) * 6, 5, i * 1.5);
     layer(p, (q) => {
       q.rect(cx - 9, ty - 6, 18, 8, ICE[2]);
-      q.rect(cx - 11, ty - 2, 22, 4, ICE[3]);
-      shade(q, ICE, 9, 0.2);
+      q.rect(cx - 11, ty - 2, 22, 4, ICE[2]);
+      shade(q, ICE.slice(0, 4), 9, 0.2);
       // the empty seat: dark, with the violet light where a king would sit
       q.rect(cx - 4, ty - 10, 8, 6, HOLLOW[1]);
       q.rect(cx - 2, ty - 7, 4, 2, GLOW[1]);
@@ -271,29 +311,48 @@ function barrow(p: Pix, F: number, S: number, tier: number) {
   pennant(p, 3, base - 30 - tier * 6, 22 + tier * 4);
 }
 
-/** Cairn (farm): a stacked cairn of pale stones under rime, a gap of violet light, a team rag on a bone stake. */
+/**
+ * Cairn (farm): a corbelled barrow-house of drystone, its courses stepping in to a capstone under
+ * rime. The dead don't eat: it holds them, cold, behind a lintelled door lit violet.
+ */
 function cairn(p: Pix, F: number, S: number) {
   const base = F + S - 5;
-  rimeMat(p, S / 2, base - 3, S / 2 - 2, S / 4, 31);
-  const stones: [number, number, number, number][] = [
-    [4, base, 11, 6],
-    [15, base, 12, 7],
-    [8, base - 6, 13, 6],
-    [11, base - 11, 9, 5],
-    [13, base - 16, 6, 4],
-    [14, base - 19, 3, 3],
-  ];
-  for (const [i, [x, y, w, h]] of stones.entries())
-    layer(p, (q) => {
-      q.ellipse(x + w / 2, y - h / 2, w / 2, h / 2 + 0.5, STONE[2]);
-      shade(q, STONE, 40 + i, 0.2);
-      frost(q, 50 + i, 1);
-    });
-  // the Mouth keeps them through it: a slot of light low in the stack
-  p.rect(13, base - 5, 4, 3, HOLLOW[0]);
-  p.set(14, base - 4, GLOW[2]);
-  p.set(15, base - 4, GLOW[1]);
-  pennant(p, 27, base - 22, 20, 3);
+  const wt = base - 10;
+  rimeMat(p, S / 2, base - 3, S / 2 - 1, S / 4, 31);
+  // the house: a front wall and, set back, the corbelled roof stepping in course by course
+  layer(p, (q) => {
+    q.rect(3, wt, 24, 10, STONE[2]);
+    q.poly(
+      [
+        [27, wt],
+        [30, wt - 3],
+        [30, base - 3],
+        [27, base],
+      ],
+      STONE[2],
+    );
+    let y = wt;
+    for (const [a, b] of [
+      [2, 30],
+      [5, 28],
+      [8, 26],
+      [11, 23],
+    ]) {
+      q.rect(a, y - 4, b - a, 4, STONE[2]);
+      y -= 4;
+    }
+    q.rect(13, y - 3, 8, 3, STONE[2]);
+    shade(q, STONE, 32, 0.25);
+    coursed(q, 3, wt, 24, 10, 33, 5);
+    // the ledges of the corbelling: a dark joint under each course
+    for (let k = 0; k < 4; k++) for (let x = 2; x < 30; x++) if (q.has(x, wt - 4 * k - 1) && q.has(x, wt - 4 * k)) q.set(x, wt - 4 * k - 1, STONE[0]);
+    darkRight(q, 22, STONE);
+    darkRight(q, 27, STONE);
+    frost(q, 34, 2);
+  });
+  icicles(p, 3, 26, wt, 35);
+  doorway(p, 14, base + 1, 4, 8, 36);
+  pennant(p, 19, F - 13, 14, 5);
 }
 
 /** Long Hall (barracks): a long, low stone hall under a heavy rimed roof, bone posts at the door. */
@@ -322,23 +381,134 @@ function longHall(p: Pix, F: number, S: number) {
   pennant(p, S - 6, base - 34, 20, 4);
 }
 
-/** Shard Cutter (mill): a yard round a great jagged ice crystal being cut, shards racked by a hut. */
+/**
+ * Shard Cutter (mill): a low stone hall beside a work yard where ice is quarried for arrows. A raw
+ * crystal stands in the yard, a block cut square from it has a saw left standing in its kerf, and cut
+ * blocks and a sheaf of finished shard-arrows wait in front of the hall.
+ */
 function shardCutter(p: Pix, F: number, S: number) {
   const base = F + S - 4;
-  rimeMat(p, S / 2, base - 5, S / 2 - 2, S / 4, 71);
-  hut(p, 3, base - 6, 18, 12, 9, 72);
-  // the crystal
-  spike(p, 32, base - 2, 30, 10, 1);
-  spike(p, 37, base - 1, 18, 6, 3);
-  spike(p, 27, base - 1, 14, 5, -2);
-  // racked shards: arrows of ice leaning on a bone frame
+  const hb = base - 12;
+  rimeMat(p, S / 2, base - 6, S / 2 - 1, S / 4 + 2, 71);
+  // the hall: a coursed front wall and its shaded side, under a heavy rimed roof
   layer(p, (q) => {
-    q.rect(4, base - 7, 18, 1, BONE[1]);
-    q.rect(4, base - 7, 1, 7, BONE[1]);
-    q.rect(21, base - 7, 1, 7, BONE[1]);
+    q.rect(2, hb - 12, 18, 12, STONE[2]);
+    q.poly(
+      [
+        [20, hb - 12],
+        [24, hb - 15],
+        [24, hb - 3],
+        [20, hb],
+      ],
+      STONE[2],
+    );
+    shade(q, STONE, 72, 0.25);
+    coursed(q, 2, hb - 12, 18, 12, 73);
+    darkRight(q, 20, STONE);
   });
-  for (let i = 0; i < 5; i++) spike(p, 7 + i * 3, base, 9, 2, 1);
-  hanging(p, 6, base - 17, 3, 5);
+  layer(p, (q) => {
+    q.poly(
+      [
+        [0, hb - 11],
+        [5, hb - 23],
+        [21, hb - 23],
+        [26, hb - 15],
+        [26, hb - 13],
+        [22, hb - 11],
+      ],
+      VIO[2],
+    );
+    shade(q, VIO, 74, 0.3);
+    darkRight(q, 21, VIO);
+    frost(q, 75, 3);
+  });
+  icicles(p, 1, 21, hb - 10, 76);
+  doorway(p, 9, hb + 1, 4, 7, 77);
+  hanging(p, 16, hb - 10, 3, 6);
+  // a stone bed under the yard
+  layer(p, (q) => {
+    q.rect(25, base - 4, 22, 4, STONE[2]);
+    shade(q, STONE, 78, 0.2);
+    q.rect(25, base - 4, 22, 1, RIME[1]);
+  });
+  // the raw crystal the shards come from: a cluster of prisms, each lit on its left facet
+  for (const [x, w, h] of [
+    [37, 7, 34],
+    [43, 4, 22],
+    [33, 4, 20],
+  ] as const)
+    layer(p, (q) => {
+      const top = base - 4 - h,
+        mid = x + Math.floor(w / 2);
+      q.poly(
+        [
+          [x, base - 4],
+          [x, top + 3],
+          [mid, top],
+          [x + w, top + 3],
+          [x + w, base - 4],
+        ],
+        ICE[2],
+      );
+      for (let y = top; y < base - 4; y++) for (let xx = mid; xx <= x + w; xx++) if (q.has(xx, y)) q.set(xx, y, ICE[1]);
+      q.line(x + 1, base - 6, x + 1, top + 3, ICE[3]);
+      q.line(mid, top + 1, mid, base - 6, ICE[0]);
+    });
+  // a block already cut square from it, a saw's kerf half down its face
+  const bx = 25,
+    bt = base - 12;
+  layer(p, (q) => {
+    q.rect(bx, bt, 10, 8, ICE[2]);
+    q.poly(
+      [
+        [bx, bt],
+        [bx + 3, bt - 3],
+        [bx + 13, bt - 3],
+        [bx + 10, bt],
+      ],
+      ICE[3],
+    );
+    q.poly(
+      [
+        [bx + 10, bt],
+        [bx + 13, bt - 3],
+        [bx + 13, bt + 5],
+        [bx + 10, bt + 8],
+      ],
+      ICE[1],
+    );
+    q.rect(bx + 5, bt, 1, 5, ICE[0]);
+    q.line(bx + 1, bt + 2, bx + 3, bt + 4, ICE[3]);
+  });
+  // a handsaw left standing in the kerf: a tapered toothed blade, a bone grip
+  layer(p, (q) => {
+    for (let j = 0; j < 9; j++) {
+      const w = 1 + Math.floor(j / 3);
+      q.rect(bx + 5, bt - 1 - j, w, 1, STONE[4]);
+      if (j % 2 === 0) q.set(bx + 5 + w, bt - 1 - j, STONE[3]);
+    }
+    q.rect(bx + 4, bt - 14, 6, 4, BONE[0]);
+    q.rect(bx + 6, bt - 13, 2, 2, HOLLOW[1]);
+  });
+  // cut blocks stacked like a woodpile, and a sheaf of finished shard-arrows bound at the waist
+  for (const [x, y] of [
+    [1, base],
+    [8, base],
+    [4, base - 5],
+  ] as const)
+    layer(p, (q) => {
+      q.rect(x, y - 4, 6, 4, ICE[2]);
+      q.rect(x, y - 5, 6, 1, ICE[3]);
+      q.rect(x + 5, y - 4, 1, 4, ICE[1]);
+    });
+  layer(p, (q) => {
+    for (let i = -2; i <= 2; i++) {
+      q.line(18 + i, base, 18 + Math.round(i * 0.4), base - 6, ICE[i < 0 ? 3 : 2]);
+      q.line(18 + Math.round(i * 0.4), base - 6, 18 + i * 2, base - 14, ICE[i < 0 ? 3 : 2]);
+    }
+    q.rect(16, base - 7, 5, 2, VIO[2]);
+  });
+  pennant(p, 4, hb - 36, 14, 5);
 }
 
 /** Cold Forge (smith): a stone forge whose fire burns violet and cold, an anvil of ice, a quench of black water. */
@@ -468,38 +638,101 @@ function wraithRoost(p: Pix, F: number, S: number) {
   hanging(p, S / 2 - 2, base - 18, 4, 8);
 }
 
-/** Maw Pit (workshop): a pit in the ground ringed with stone and ice teeth, like a mouth; violet light deep down. */
+/**
+ * Maw Pit (workshop): a stone-collared pit with a ramp cut down its side, a timber-and-bone gantry
+ * over it, and a great bone construct (a horned skull the size of a hut) being hauled up on chains
+ * out of the violet light below.
+ */
 function mawPit(p: Pix, F: number, S: number) {
   const cx = S / 2,
-    cy = F + S / 2 + 4;
-  rimeMat(p, cx, cy, S / 2 - 1, S / 3, 121);
+    cy = F + 28;
+  rimeMat(p, cx, cy + 3, S / 2 - 1, S / 3, 121);
+  // the gantry's far legs, behind the pit
   layer(p, (q) => {
-    q.ellipse(cx, cy, 18, 11, STONE[2]);
-    shade(q, STONE, 122, 0.3);
+    q.rect(cx - 18, cy - 38, 2, 34, VIO[2]);
+    q.rect(cx + 16, cy - 38, 2, 34, VIO[1]);
+  });
+  // the collar: dressed stones in a ring, a course of face below the lip
+  layer(p, (q) => {
+    q.ellipse(cx, cy + 3, 20, 11, STONE[1]);
+    q.ellipse(cx, cy, 20, 11, STONE[2]);
+    shade(q, STONE, 122, 0.2);
+    for (let y = 0; y < q.h; y++)
+      for (let x = 0; x < q.w; x++) {
+        if (!q.has(x, y)) continue;
+        const nx = (x + 0.5 - cx) / 20,
+          ny = (y + 0.5 - cy) / 11;
+        if (nx * nx + ny * ny > 1) continue;
+        const a = Math.atan2(ny, nx);
+        if (Math.abs(((a / (Math.PI * 2)) * 18 + 0.5) % 1) < 0.08) q.set(x, y, STONE[0]);
+      }
     frost(q, 123, 2);
   });
+  // the pit: its far wall of coursed stone dropping into the dark, the Mouth's light at the bottom
   layer(p, (q) => {
-    q.ellipse(cx, cy + 1, 13, 7, HOLLOW[0]);
-    q.ellipse(cx, cy + 3, 6, 3, HOLLOW[1]);
-    q.ellipse(cx, cy + 4, 3, 1.5, GLOW[1]);
-    q.set(cx, cy + 4, GLOW[2]);
+    q.ellipse(cx, cy + 1, 15, 8, HOLLOW[0]);
+    q.ellipse(cx, cy - 1, 14, 6, (x, y) => (y < cy - 3 ? ((x + (y % 3 === 0 ? 2 : 0)) % 5 === 0 || y % 3 === 0 ? HOLLOW[2] : STONE[0]) : null));
+    q.ellipse(cx + 1, cy + 5, 9, 3, GLOW[0]);
+    q.ellipse(cx + 1, cy + 5, 5, 1.6, GLOW[1]);
+    q.rect(cx - 1, cy + 5, 4, 1, GLOW[2]);
   }, false);
-  // teeth of ice round the lip, pointing in
-  for (let a = 0; a < 16; a++) {
-    const t = (a / 16) * Math.PI * 2;
-    const x = Math.round(cx + Math.cos(t) * 13),
-      y = Math.round(cy + 1 + Math.sin(t) * 7);
-    const ix = Math.round(cx + Math.cos(t) * 10),
-      iy = Math.round(cy + 1 + Math.sin(t) * 5);
-    p.line(x, y, ix, iy, ICE[a % 3 === 0 ? 4 : 3]);
-  }
-  // a hoist of bone over the pit
+  // the ramp: a stair cut down the pit's left wall from a notch in the collar, darker as it goes down
   layer(p, (q) => {
-    q.line(cx - 15, cy - 2, cx - 6, cy - 20, BONE[1]);
-    q.line(cx - 6, cy - 20, cx + 4, cy - 14, BONE[1]);
-    q.line(cx + 4, cy - 14, cx + 4, cy - 6, VIO[2]);
+    for (let i = 0; i < 6; i++) {
+      const x = cx - 19 + i * 2,
+        y = cy - 4 + i * 2;
+      q.rect(x, y, 4, 3, i < 3 ? STONE[1] : STONE[0]);
+      q.rect(x, y, 4, 1, i < 2 ? STONE[4] : i < 4 ? STONE[3] : STONE[2]);
+    }
   });
-  pennant(p, S - 7, cy - 22, 16, 4);
+  // the construct: a horned skull of bone, coming up out of the light
+  const sy = cy - 14;
+  layer(p, (q) => {
+    q.ellipse(cx + 2, sy, 8, 7, BONE[1]);
+    q.rect(cx - 4, sy + 2, 12, 8, BONE[1]);
+    q.rect(cx - 3, sy + 10, 10, 3, BONE[0]);
+    // horns sweeping out and up
+    for (const d of [-1, 1]) {
+      const hx = cx + 2 + d * 7;
+      q.line(hx, sy - 2, hx + d * 4, sy - 5, BONE[1]);
+      q.line(hx, sy - 1, hx + d * 4, sy - 4, BONE[1]);
+      q.line(hx + d * 4, sy - 5, hx + d * 5, sy - 10, BONE[1]);
+      q.line(hx + d * 5, sy - 5, hx + d * 6, sy - 9, BONE[1]);
+    }
+    shade(q, BONE, 125, 0.15);
+    darkRight(q, cx + 6, BONE);
+    // underlit by the Mouth
+    q.rect(cx - 3, sy + 12, 10, 1, GLOW[0]);
+    // sockets with the light in them, a nose, a row of teeth
+    for (const ex of [cx - 1, cx + 4]) {
+      q.rect(ex - 1, sy, 3, 3, HOLLOW[0]);
+      q.set(ex, sy + 1, GLOW[2]);
+    }
+    q.rect(cx + 1, sy + 4, 2, 2, HOLLOW[0]);
+    for (let x = cx - 3; x <= cx + 6; x++) q.set(x, sy + 8, x % 2 ? HOLLOW[1] : BONE[2]);
+    q.rect(cx - 3, sy + 9, 10, 1, HOLLOW[1]);
+  });
+  // the gantry: beam, chains down to the skull, a winch wheel on the left leg, bone braces
+  layer(p, (q) => {
+    q.rect(cx - 20, cy - 40, 40, 2, VIO[2]);
+    q.rect(cx - 20, cy - 41, 40, 1, RIME[2]);
+    q.line(cx - 16, cy - 30, cx - 8, cy - 38, BONE[1]);
+    q.line(cx + 16, cy - 30, cx + 8, cy - 38, BONE[1]);
+    for (const x of [cx - 3, cx + 7]) for (let y = cy - 38; y < sy - 5; y++) q.set(x, y, y % 2 ? STONE[3] : STONE[1]);
+  });
+  layer(p, (q) => {
+    q.ellipse(cx - 17, cy - 20, 4, 4, VIO[2]);
+    q.ellipse(cx - 17, cy - 20, 2, 2, VIO[0]);
+    q.line(cx - 21, cy - 20, cx - 13, cy - 20, VIO[3]);
+    q.line(cx - 17, cy - 24, cx - 17, cy - 16, VIO[3]);
+    q.set(cx - 17, cy - 20, BONE[2]);
+  });
+  // the near legs, in front of the collar
+  layer(p, (q) => {
+    q.line(cx - 21, cy + 6, cx - 18, cy - 4, VIO[2]);
+    q.line(cx + 20, cy + 6, cx + 17, cy - 4, VIO[1]);
+  });
+  pennant(p, cx + 17, cy - 52, 12, 5);
 }
 
 /** Rime Spire (tower): a tall thin spike of ice on a stone foot, a violet core glowing in its heart. */
@@ -625,7 +858,7 @@ export function halfRaised(full: Pix): Pix {
 export const RIME_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: hero(4, 56, (p, F, S) => barrow(p, F, S, 0), [{ x: 32, y: 110, kind: 'magic' }]),
   keep: hero(4, 66, (p, F, S) => barrow(p, F, S, 1), [{ x: 32, y: 120, kind: 'magic' }]),
-  castle: hero(4, 80, (p, F, S) => barrow(p, F, S, 2), [{ x: 32, y: 95, kind: 'magic' }]),
+  castle: hero(4, 80, (p, F, S) => barrow(p, F, S, 2), [{ x: 32, y: 86, kind: 'magic' }]),
   farm: hero(2, 18, cairn),
   barracks: hero(3, 36, longHall),
   mill: hero(3, 22, shardCutter),
@@ -633,7 +866,7 @@ export const RIME_HERO: Partial<Record<BuildingKey, Hero>> = {
   stables: hero(3, 20, houndBarrow),
   arcane: hero(3, 34, choirStair, [{ x: 24, y: 51, kind: 'magic' }]),
   aviary: hero(3, 34, wraithRoost),
-  workshop: hero(3, 14, mawPit, [{ x: 24, y: 45, kind: 'magic' }]),
+  workshop: hero(3, 28, mawPit, [{ x: 25, y: 60, kind: 'magic' }]),
   tower: hero(2, 40, rimeSpire, [{ x: 16, y: 45, kind: 'magic' }]),
   mineworks: hero(3, 30, frostPit),
 };
