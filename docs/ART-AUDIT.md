@@ -528,4 +528,23 @@ revisit:
   the strider's underbody), a warm and soft edge on the light pool, and a lit rim on the thrown stone so it stops
   reading as a glyph.
 
+**After the close, at the user's "continue":**
+- **Night floor:** the darkest painted values of living units now have a floor at night.
+- **Thrown stone:** rimmed in dark stone rather than ink.
+- **The fallen:** drawn under every living unit, a downed flyer too, and writing no depth.
+
+**Final scores (review 21, two reviewers):** 4 / 3 / 3 / 4 / 3 / 4 in both, as the minimum across the six
+captures. All three day battles scored 4 on every criterion in one review, and two of the three in the other. The
+3s are the night battles only.
+
+What would still move it:
+- **The fallen at night:** they read as a dark smear with red flecks and loose team-ring pieces. Give them a lit
+  rim and lift their values above the ground at night, and hide the team ring under a corpse.
+- **Night flyers:** they read as flat, pale cut-outs against the grade. Grade them with the night (darker and
+  cooler, keeping the rim), and give overlapping flyers a stronger separating outline.
+- **A dark outlined box behind a red unit** at the bottom edge of well-coin at night, seen once and not traced.
+- **The Cold Maw:** still reads as a toothed grey box. It needs a head, jaw and legs.
+- **Earlier items:** the Moss Drake reads as a shark, and the hover or selection isolation and flyer outline on
+  hover listed above.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).
