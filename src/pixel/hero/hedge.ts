@@ -1,85 +1,115 @@
 /**
- * The Thornwild's Bramble Hedge (wall): a thorn hedge on its tile, running out along each link to its
- * neighbours (1 N, 2 E, 4 S, 8 W), sharpened stakes crossed through it. Grown, not laid
- * (docs/lore/THORNWILD.md). A round clipped knot read as a shrub, not a barrier: the top is serrated
- * with thorns and every tile carries a crossed pair of stakes, so a run reads as an abatis.
+ * The Thornwild's Bramble Hedge (wall): living briar on its tile, running out along each link to its
+ * neighbours (1 N, 2 E, 4 S, 8 W). Grown, not laid (docs/lore/THORNWILD.md). It is a low bank of
+ * thorny canes arched over one another in tiers, wider than tall, pale thorns along its crown (a round
+ * knot with crossed stakes read as a rabbit or a cabbage). The arches repeat every 8px, so a run of
+ * tiles joins without a seam. `briar` also paints the thicket (wild.ts).
  */
-import { Pix, hash2, vnoise } from '../Pix';
+import { Pix, hash2 } from '../Pix';
 
 const INK = 0x171717;
-// (a step lighter, with a lit crown: through the screen grade the hedge went near-black, a row of dark balls)
-const OAK = [0x2e3c24, 0x44582e, 0x5c7440, 0x7a9254, 0x94aa66];
-const BARK = [0x241c15, 0x372a1f, 0x4d3c2c, 0x65503a];
-const STAKE = [0x5e4c38, 0x8a7458, 0xa68e6c, 0xc2aa86];
-const BONE = [0x8e8674, 0xb0a890, 0xcec6aa];
+/** Bramble leaf, light for a hedge: the screen grade darkens greens hard, and a darker one sank to a black row. */
+const LEAF = [0x445634, 0x607848, 0x7e985c, 0x9cb474, 0xbcc6a2];
+/** The canes: weathered thorn-wood, lit along their backs (green enough that the team swap leaves them). */
+const CANE = [0x2a2018, 0x4a3a2a, 0x6c5840, 0x8e7656, 0xa8916c];
+const THORN = [0x9c947c, 0xd0c8aa];
 
-function layer(p: Pix, fn: (q: Pix) => void) {
+/** One cane arched from its feet at (x0,y0) to (x0+w,y0), `h` high at its crown. */
+export type Arch = [x0: number, y0: number, w: number, h: number];
+
+const crown = (a: Arch, x: number) => a[1] - Math.round(Math.sin((Math.PI * (x - a[0])) / a[2]) * a[3]);
+
+/**
+ * Lay a heap of arched canes on `q`: each arch a mound of leaf under a cane, later ones in front, lit
+ * from the upper left, a shadow under each cane where it crosses the one behind, pale thorns along the
+ * canes' backs (on the top tier they bristle off the crown). `keep` clips the heap (an unlinked end).
+ */
+export function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y: number) => boolean = () => true) {
+  const owner = new Int16Array(q.w * q.h).fill(-1);
+  arches.forEach((a, i) => {
+    for (let x = Math.max(0, a[0] + 1); x < Math.min(q.w, a[0] + a[2]); x++)
+      for (let y = Math.max(0, crown(a, x)); y <= Math.min(q.h - 1, a[1]); y++) if (keep(x, y)) owner[y * q.w + x] = i;
+  });
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const i = owner[y * q.w + x];
+      if (i < 0) continue;
+      const a = arches[i];
+      const u = (x - a[0]) / a[2],
+        top = crown(a, x),
+        v = (a[1] - y) / Math.max(1, a[1] - top + 1);
+      let c: number;
+      // the cane itself, two pixels: its lit back, its shaded belly
+      if (y === top) c = CANE[u < 0.55 ? 4 : 2];
+      else if (y === top + 1) c = u < 0.55 ? LEAF[4] : CANE[1];
+      else {
+        // the leaf under the cane: lit toward the crown and the left, dark at the foot and the right
+        const l = 0.7 + v * 2.2 + (0.5 - u) * 1.6 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 1.2;
+        c = LEAF[l > 2.2 ? 4 : l > 1.4 ? 3 : l > 0.6 ? 2 : l > -0.2 ? 1 : 0];
+        if (hash2(x, y, seed + 1) < 0.06) c = CANE[1];
+      }
+      q.set(x, y, c);
+    }
+  // where a cane crosses in front of the arch behind, a dark seam under it
+  for (let y = 1; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const i = owner[y * q.w + x],
+        j = owner[(y - 1) * q.w + x];
+      if (i >= 0 && j >= 0 && i !== j && y === crown(arches[i], x)) q.set(x, y - 1, LEAF[0]);
+    }
+  // thorns: pale hooks along each cane's back, every third pixel; on the crown they stand proud
+  arches.forEach((a, i) => {
+    for (let x = a[0] + 2; x < a[0] + a[2] - 1; x++) {
+      if (x < 0 || x >= q.w || (x + i + seed) % 3 !== 0) continue;
+      const y = crown(a, x);
+      if (owner[y * q.w + x] !== i) continue;
+      const above = y > 0 ? owner[(y - 1) * q.w + x] : -1;
+      if (above < 0 && y > 0) q.set(x, y - 1, THORN[1]);
+      else if (above >= 0 && above < i) q.set(x, y - 1, THORN[0]);
+      else q.set(x, y, THORN[1]);
+    }
+  });
+}
+
+/** Ink a layer's silhouette and lay it over `p`. */
+function inked(p: Pix, fn: (q: Pix) => void) {
   const q = new Pix(p.w, p.h);
   fn(q);
   q.outline(INK);
   p.blit(q, 0, 0);
 }
 
-/** A sharpened stake from its foot (x0,y0) to its point (x1,y1): two pixels of pale split wood, lit left. */
-function stake(q: Pix, x0: number, y0: number, x1: number, y1: number) {
-  q.line(x0, y0, x1, y1, STAKE[3]);
-  q.line(x0 + 1, y0, x1 + 1, y1 + 1, STAKE[1]);
-  q.line(x0 + 1, y0 + 1, x1 + 1, y1 + 2, STAKE[0]);
-  q.set(x1, y1, BONE[2]);
-}
-
 export function wildWall(links: number, wallTop: number): Pix {
   const p = new Pix(16, 16 + wallTop);
-  const by = wallTop + 14,
-    top = by - 8;
-  // the stakes first: the hedge grows up round their feet
-  layer(p, (q) => {
-    stake(q, 3, by - 3, 11, by - 15);
-    stake(q, 12, by - 3, 4, by - 15);
-  });
-  layer(p, (q) => {
-    q.ellipse(8, by - 4, 6.5, 5, OAK[2]);
-    if (links & 8) q.rect(0, top + 1, 8, by - top - 1, OAK[2]);
-    if (links & 2) q.rect(8, top + 1, 8, by - top - 1, OAK[2]);
-    if (links & 1) q.rect(3, 0, 10, by - 4, OAK[2]);
-    if (links & 4) q.rect(3, by - 5, 10, p.h - by + 5, OAK[2]);
-    const m = q.clone();
-    // a serrated crown of thorny shoots: a spike every other column, two high on the lit side
-    for (let x = 0; x < 16; x++) {
-      let y = 0;
-      while (y < q.h && !m.has(x, y)) y++;
-      if (y >= q.h || y < 2) continue;
-      if ((x + (links & 1)) % 2 === 0) {
-        const h = hash2(x, 1, 7) < 0.5 ? 2 : 1;
-        for (let k = 1; k <= h; k++) q.set(x, y - k, k === h ? BARK[3] : OAK[3]);
-      }
+  const by = wallTop + 14;
+  const n = links & 1,
+    e = links & 2,
+    s = links & 4,
+    w = links & 8;
+  inked(p, (q) => {
+    const arches: Arch[] = [];
+    // a run north: tiers of arches stacked up the strip, every 4px so the tile above meets them
+    if (n) for (let y = by - 6; y >= -4; y -= 4) arches.push([2, y, 12, 4]);
+    // two tiers along the run, the front one half a step over, so the crown is broken
+    for (const [y0, h, off] of [[by - 2, 7, 0], [by + 1, 5, 4]] as const)
+      for (let x0 = off - 8; x0 < 16; x0 += 8) arches.push([x0, y0, 11, h + (x0 & 8 ? 0 : 1)]);
+    if (s) arches.push([2, by + 4, 12, 4]);
+    // an unlinked end rounds off (clipped so the arches' feet don't run off the tile's edge)
+    const keep = (x: number, y: number) => {
+      if (n && x >= 2 && x <= 13) return true;
+      const d = Math.min(w ? 9 : x - 1, e ? 9 : 14 - x);
+      return d >= 4 || (d >= 0 && y >= by - 9 + (4 - d) * 2);
+    };
+    briar(q, arches, 7, keep);
+    // a cane or two arching clear of the hedge's end, hooked at the tip
+    if (!w) {
+      q.line(2, by - 4, 0, by - 7, CANE[2]);
+      q.set(1, by - 8, THORN[1]);
     }
-    // the side ends (no link) get thorns sticking out sideways
-    for (let y = 0; y < q.h; y++)
-      for (const [x, dx] of [[0, -1], [15, 1]] as const) {
-        let xx = x;
-        while (xx >= 0 && xx < 16 && !m.has(xx, y)) xx -= dx;
-        if (xx < 0 || xx > 15 || !m.has(xx, y)) continue;
-        if (y % 3 === 0 && xx + dx >= 0 && xx + dx < 16) q.set(xx + dx, y, BARK[3]);
-      }
-    // shade: lit along its crown and upper left, dark at the foot, leafy lumps
-    const s = q.clone();
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < 16; x++) {
-        if (!m.has(x, y)) continue;
-        const t = (y - top) / (by - top);
-        let i = t < 0.2 ? 3 : t < 0.55 ? 2 : t < 0.85 ? 1 : 0;
-        if (!s.has(x, y - 1)) i = 4;
-        if (vnoise(x * 0.6, y * 0.6, 11) < 0.3) i = Math.max(0, i - 1);
-        q.set(x, y, OAK[i]);
-      }
-    // bramble stems through it, hooked with thorns
-    for (let x = 0; x < 16; x++)
-      for (let y = 0; y < q.h; y++) {
-        if (!m.has(x, y)) continue;
-        if ((x + y * 2) % 7 === 0 && hash2(x, y, 9) < 0.7) q.set(x, y, BARK[1]);
-        else if ((x + y * 2) % 7 === 1 && y > top + 1 && hash2(x, y, 10) < 0.2) q.set(x, y - 1, BARK[3]);
-      }
+    if (!e) {
+      q.line(13, by - 4, 15, by - 7, CANE[2]);
+      q.set(15, by - 8, THORN[1]);
+    }
   });
   return p;
 }

@@ -26,6 +26,8 @@ export interface FigureSpec {
   shield?: { front: Part; side: Part };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
+  /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
+  halo?: number[];
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
@@ -126,7 +128,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the kite shield hangs on the far arm, peeking out behind the back
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
-  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 4));
+  // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
+  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
   if (mounted) {
     /* legs hidden by the mount */
   } else if (s.robe) {
@@ -204,7 +207,20 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
-  return d.render({ volume: true });
+  const out = d.render({ volume: true });
+  // (inked like the rest, a ring this small closed into a striped cap: the Whitesinger's halo read as a hat)
+  if (s.halo) {
+    // three rows over the head's outline: a full bar, the two ends with the sky between, a full bar
+    const y0 = neck - headP.ay - 4,
+      r = view === 'side' ? 2 : 3;
+    for (let x = -r; x < r; x++) {
+      out.set(cx + x, y0, s.halo[2]);
+      out.set(cx + x, y0 + 2, s.halo[1]);
+    }
+    out.set(cx - r - 1, y0 + 1, s.halo[3]);
+    out.set(cx + r, y0 + 1, s.halo[3]);
+  }
+  return out;
 }
 
 /** A heap frame (FigureSpec.heap) on the infantry cell. */
@@ -525,7 +541,7 @@ export const SAPPER: FigureSpec = {
   // leather vanished, and he read as a serf
   // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
   // charcoal-grey a rock)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x3e2c1e, 0x5a4230, 0x765a42, 0x927456], f: FIRE, u: R.steel },
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -542,9 +558,11 @@ export const SAPPER: FigureSpec = {
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
     // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
     // (bright steel hoops on the black keg, not team paint: in team colour on the dark wood it read as a rock)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'uvuvuvu..', 'vvvvvvvff', 'uvuvuvu..', '.vvvvv...'),
+    // (a barrel's outline: bulging between two dark iron hoops near its ends, on lighter oak; steel hoops on dark
+    // oak in alternate rows shaded to one grey lump, a bowl or an anvil in blind tests)
+    P(3, 9, '...f...', '...f...', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(3, 9, '....f..', '...ff..', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvvv..', 'vuvvvuv..', 'vuvvvuvff', 'vuvvvuv..', '.vvvvvv..'),
   ],
   // (one keg, in hand: with a second slung on his back, the two grey lumps read as axe heads or pauldrons)
 };

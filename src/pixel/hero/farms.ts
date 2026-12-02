@@ -43,6 +43,8 @@ const G2 = 0x5e7040;
 const G3 = 0x44522e;
 // ripe straw, kept under weather.ts's timber saturation band so it stays straw, not mud
 const STRAW = [0x50462e, 0x6a6048, 0x948a6c, 0xc4b68e];
+/** Ripe wheat, lit → shade: a warmer gold than straw, still under weather.ts's timber band (saturation or value). */
+const WHEAT = [0xd4c69e, 0xa89c7c, 0x6a5e42];
 // team reds (swapped for the other team)
 const R = 0xbc4e4e;
 const RD = 0xa43434;
@@ -235,15 +237,19 @@ function field(p: Pix, x: number, y: number, w: number, h: number, crop: 'wheat'
       for (let xx = x + (((yy - y) / 4) & 1) * 2; xx + 4 <= x + w + 1; xx += 5) cabbage(p, xx, yy);
     return;
   }
-  // standing crop in rows across the plot: a lit row of ears, a row in shade, a dark furrow
-  // (staggered single tufts dithered into noise at 3x)
-  const [lit, mid, dk] = crop === 'wheat' ? [STRAW[3], STRAW[2], STRAW[1]] : [G0, G1, G2];
-  const furrow = crop === 'wheat' ? STRAW[0] : T5;
-  for (let yy = y; yy < y + h; yy++) {
-    const r = (yy - y) % 3;
-    for (let xx = x; xx < x + w; xx++) {
-      const j = hash2(xx, yy, seed);
-      p.set(xx, yy, r === 0 ? (j < 0.2 ? mid : lit) : r === 1 ? (j < 0.25 ? dk : mid) : j < 0.15 ? dk : furrow);
+  // standing crop in drills running away from the eye, leaning a little, dark soil between them and ragged
+  // ends: rows across the plot stacked up like planks, a pallet
+  const [lit, mid, dk] = crop === 'wheat' ? WHEAT : [G0, G1, G2];
+  for (let yy = y; yy < y + h; yy++)
+    for (let xx = x; xx < x + w; xx++) p.set(xx, yy, hash2(xx, yy, seed) < 0.2 ? T3 : T5);
+  for (let c = x - 3, n = 0; c < x + w; c += 3, n++) {
+    const y0 = y + Math.floor(hash2(n, 1, seed) * 2),
+      y1 = y + h - 1 - Math.floor(hash2(n, 2, seed) * 2);
+    for (let yy = y0; yy <= y1; yy++) {
+      const xx = c + Math.floor((yy - y + n) / 5);
+      // each drill lit down its left, shaded down its right, the plants parted every few rows
+      const part = (yy + n * 2) % 4 === 3;
+      for (const [dx, col] of [[0, part ? mid : lit], [1, part ? dk : mid]] as const) if (xx + dx >= x && xx + dx < x + w) p.set(xx + dx, yy, col);
     }
   }
 }
@@ -392,23 +398,6 @@ function handcart(p: Pix, x: number, y: number) {
   });
 }
 
-/** A lean-to barn: a sloping plank roof on posts against the plot's back fence, open in front. */
-/** An open-fronted hay barn: a planked shed roof over posts, the inside in deep shade. */
-function leanTo(p: Pix, x: number, y: number, w: number) {
-  layer(p, (l) => {
-    // the dark bay, then the posts
-    l.rect(x + 1, y + 6, w - 2, 10, T5);
-    l.rect(x, y + 5, 2, 12, T3);
-    l.rect(x + w - 2, y + 5, 2, 12, T3);
-    l.rect(x, y + 5, 1, 12, T2);
-  });
-  layer(p, (l) => {
-    // the roof: boards running down the slope, lit along the top, a shadowed eave
-    for (let yy = y - 2; yy < y + 6; yy++)
-      for (let xx = x - 1; xx < x + w + 1; xx++) l.set(xx, yy, yy === y - 2 ? T1 : yy === y + 5 ? T5 : (xx - x) % 3 === 0 ? T3 : T2);
-  });
-}
-
 // ---------------------------------------------------------------------------
 // horn goat pen
 
@@ -470,11 +459,12 @@ function hut(p: Pix, x: number, w: number, seed: number) {
   layer(p, (l) => planks(l, x + 1, F + 2, w - 2, 11));
   // crossed poles through the smoke hole
   layer(p, (l) => {
-    l.line(cx - 3, 0, cx - 1, 3, T3);
-    l.line(cx + 2, 0, cx, 3, T2);
+    l.line(cx - 3, 2, cx - 1, 5, T3);
+    l.line(cx + 2, 2, cx, 5, T2);
   });
-  hideDome(p, cx, 2, w / 2, 12, seed);
-  layer(p, (l) => l.rect(Math.round(cx) - 2, 2, 4, 2, T5));
+  // (a squat dome: a tall one on a narrow hut read as a dark tower)
+  hideDome(p, cx, 4, w / 2 + 1, 10, seed);
+  layer(p, (l) => l.rect(Math.round(cx) - 2, 4, 4, 2, T5));
   doorway(p, Math.round(cx) - 3, F + 4, 7, 10);
 }
 
@@ -487,9 +477,9 @@ function penFloor(p: Pix, x: number, y: number, w: number, h: number, seed = 1) 
       if (cx + cy < 2) continue;
       let c = T5;
       const n = hash2(xx, yy, seed);
-      if (n < 0.06) c = STRAW[2];
-      else if (n > 0.9) c = STRAW[1];
-      else if (hash2(xx >> 1, yy, seed + 1) < 0.25) c = T3;
+      if (n < 0.04) c = STRAW[2];
+      else if (n > 0.94) c = STRAW[1];
+      else if (hash2(xx >> 2, yy >> 1, seed + 1) < 0.22) c = T3;
       p.set(xx, yy, c);
     }
 }
@@ -529,41 +519,6 @@ function stakeFenceV(p: Pix, x: number, y: number, h: number, seed = 1) {
   });
 }
 
-/** A goat, 16×12 facing right (mirrored with `flip`): a pale or grey coat, swept-back horns, a beard. */
-function goat(p: Pix, x: number, y: number, flip = false, coat: 'white' | 'black' = 'white') {
-  const [lit, fill, dk] = coat === 'white' ? [W, S3, S2] : [S3, S2, S1];
-  sprite(
-    p,
-    x,
-    y,
-    16,
-    12,
-    (l) => {
-      // body, neck and head
-      l.ellipse(7, 6.5, 5.6, 3, fill);
-      l.rect(11, 2, 2, 5, fill);
-      l.rect(12, 2, 3, 3, fill);
-      l.set(14, 5, fill);
-      // legs, the far pair in shade
-      for (const lx of [3, 5, 10, 12]) l.rect(lx, 9, 1, 2, lx === 5 || lx === 12 ? dk : fill);
-      // tail
-      l.set(1, 4, fill);
-      edges(l, fill, lit, dk, false);
-      // horns sweep back, ear, beard, hooves
-      const horn = coat === 'white' ? S1 : S0;
-      l.set(12, 1, horn);
-      l.set(11, 0, horn);
-      l.set(10, 0, horn);
-      l.set(11, 4, dk);
-      l.set(13, 6, coat === 'white' ? S2 : S0);
-      l.set(13, 7, coat === 'white' ? S2 : S0);
-      for (const lx of [3, 5, 10, 12]) l.set(lx, 10, S0);
-    },
-    flip,
-  );
-  p.set(flip ? x + 2 : x + 13, y + 3, K);
-}
-
 function trough(p: Pix, x: number, y: number, w: number) {
   layer(p, (l) => {
     l.rect(x, y, w, 4, T2);
@@ -575,31 +530,6 @@ function trough(p: Pix, x: number, y: number, w: number) {
   });
   p.set(x + 3, y + 1, G1);
   p.set(x + w - 4, y + 1, GL);
-}
-
-/** Drying rack: two forked poles with a crossbar and a pair of skins stretched on it. */
-function rack(p: Pix, x: number, y: number) {
-  layer(p, (l) => {
-    l.rect(x, y, 2, 13, T2);
-    l.rect(x + 1, y + 1, 1, 12, T3);
-    l.rect(x + 11, y, 2, 13, T2);
-    l.rect(x + 12, y + 1, 1, 12, T3);
-    l.set(x - 1, y - 1, T2);
-    l.set(x + 2, y - 1, T2);
-    l.set(x + 10, y - 1, T2);
-    l.set(x + 13, y - 1, T2);
-    l.rect(x - 1, y + 1, 15, 1, T3);
-  });
-  layer(p, (l) => {
-    l.poly([[x + 2, y + 2], [x + 6, y + 2], [x + 7, y + 6], [x + 5, y + 9], [x + 3, y + 9], [x + 1, y + 6]], T1);
-    edges(l, T1, GL, T2);
-  });
-  layer(p, (l) => {
-    l.poly([[x + 7, y + 2], [x + 11, y + 2], [x + 12, y + 5], [x + 10, y + 8], [x + 8, y + 7]], S3);
-    edges(l, S3, W, S2);
-  });
-  p.set(x + 4, y + 5, T2);
-  p.set(x + 9, y + 4, S2);
 }
 
 function bone(p: Pix, x: number, y: number, flip = false) {
@@ -633,50 +563,71 @@ function skullStake(p: Pix, x: number, y: number) {
   p.stamp(x - 3, y - 1, ['k.......k', 'wk.....kw', '.wkkkkkw.', '..kwwwk..', '..wkwkw..', '..kwwwk..', '...kbk...'], { k: K, w: W, b: S2 });
 }
 
-/** A Tuskborn goat pen fills its plot: a herder's hut at the back, a staked pen of dark mud before it, the goats pale against it. */
+/** A big goat, 19×16 facing right (mirrored with `flip`): a shaggy pale or grey coat, head up, horns swept back, a beard. */
+function bigGoat(p: Pix, x: number, y: number, flip = false, coat: 'white' | 'grey' = 'white') {
+  const [lit, fill, dk] = coat === 'white' ? [W, S3, S2] : [S3, S2, S1];
+  sprite(
+    p,
+    x,
+    y,
+    19,
+    16,
+    (l) => {
+      // the body, the neck rising, the long head dipping to the muzzle
+      l.ellipse(8, 10, 6.6, 3.6, fill);
+      l.poly([[11, 10], [12, 6], [14, 3], [16, 4], [15, 10]], fill);
+      l.poly([[13, 2], [16, 2], [18, 5], [18, 7], [16, 7], [14, 5]], fill);
+      // legs, the far pair in shade
+      for (const lx of [3, 5, 11, 13]) l.rect(lx, 12, 1, 3, lx === 5 || lx === 13 ? dk : fill);
+      // a stub of tail cocked up
+      l.set(1, 7, fill);
+      l.set(0, 6, fill);
+      edges(l, fill, lit, dk, false);
+      // a shaggy fringe under the belly and a shaded shoulder
+      for (let i = 3; i < 14; i += 2) l.set(i, 13, dk);
+      for (const [i, j] of [[12, 9], [12, 10], [11, 11]]) l.set(i, j, dk);
+      // horns swept back over the neck
+      const horn = coat === 'white' ? S1 : S0;
+      for (const [i, j] of [[15, 1], [14, 0], [13, 0], [12, 1], [11, 2]]) l.set(i, j, horn);
+      // ear, beard, muzzle, hooves
+      l.set(13, 4, dk);
+      l.set(12, 5, dk);
+      for (const [i, j] of [[16, 8], [16, 9], [17, 8]]) l.set(i, j, coat === 'white' ? S2 : S0);
+      l.set(18, 6, S1);
+      for (const lx of [3, 5, 11, 13]) l.set(lx, 14, S0);
+    },
+    flip,
+  );
+  p.set(flip ? x + 2 : x + 16, y + 4, K);
+}
+
+/**
+ * A Tuskborn goat pen fills its plot: a herder's hut to one side and an open staked yard of dark mud beside it,
+ * one big goat standing clear of the hut, pale against the mud.
+ */
 function hornFarm(v: number): Pix {
   const F = FARM_TOP;
   const p = new Pix(32, 32 + F);
-  penFloor(p, 0, F + 6, 32, 26, v * 3 + 1);
-  if (v === 0) {
-    hornHay(p, 19, F - 1, 12, 10);
-    hut(p, 0, 18, 3);
-    trough(p, 21, F + 12, 9);
-    goat(p, 2, F + 13, false, 'white');
-    goat(p, 14, F + 17, true, 'black');
-  } else if (v === 1) {
-    // root crops in a corner of the pen
-    tilled(p, 1, F + 12, 12, 12);
-    skullStake(p, 5, F - 4);
-    hut(p, 14, 18, 7);
-    goat(p, 14, F + 14, true, 'white');
-  } else if (v === 2) {
-    hornHay(p, 0, F, 12, 10);
-    hut(p, 13, 18, 11);
-    goat(p, 1, F + 13, false, 'white');
-    goat(p, 15, F + 16, true, 'white');
-    bone(p, 24, F + 13, true);
-  } else if (v === 3) {
-    hut(p, 0, 18, 13);
-    skullStake(p, 26, F - 3);
-    trough(p, 20, F + 11, 9);
-    goat(p, 4, F + 15, true, 'black');
-    goat(p, 16, F + 16, false, 'white');
-  } else if (v === 4) {
-    hornHay(p, 1, F - 1, 11, 9);
-    hut(p, 14, 18, 17);
-    goat(p, 1, F + 13, false, 'black');
-    goat(p, 15, F + 15, true, 'white');
-  } else {
-    hut(p, 7, 18, 19);
-    trough(p, 2, F + 13, 8);
-    goat(p, 14, F + 13, true, 'white');
-    goat(p, 3, F + 17, false, 'white');
-    skullStake(p, 28, F + 2);
-  }
+  penFloor(p, 0, F + 4, 32, 28, v * 3 + 1);
+  // the hut on the left or the right, the yard beside it
+  const right = v % 2 === 1;
+  const hx = right ? 20 : 0,
+    yx = right ? 1 : 12;
+  if (v === 0) hornHay(p, 20, F - 3, 10, 9);
+  if (v === 1) skullStake(p, 4, F - 3);
+  if (v === 2) skullStake(p, 27, F - 2);
+  if (v === 3) hornHay(p, 1, F - 3, 10, 9);
+  if (v === 4) hornHay(p, 20, F - 3, 10, 9);
+  if (v === 5) skullStake(p, 5, F - 2);
+  hut(p, hx, 12, 3 + v * 4);
+  if (v === 2 || v === 5) trough(p, right ? 2 : 21, F + 4, 9);
+  // one big goat standing clear of the hut (two small ones side by side muddled into the hut and each other)
+  const coat = v === 2 || v === 4 ? 'grey' : 'white';
+  bigGoat(p, yx, F + 8, right, coat);
+  if (v === 0) bone(p, 24, F + 22, true);
   // staked all round: the sides, then the front rail
-  stakeFenceV(p, 0, F + 8, 19, v + 2);
-  stakeFenceV(p, 30, F + 8, 19, v + 5);
+  stakeFenceV(p, 0, F + 6, 21, v + 2);
+  stakeFenceV(p, 30, F + 6, 21, v + 5);
   stakeFence(p, 0, F + 25, 32, v * 3 + 3);
   return p;
 }

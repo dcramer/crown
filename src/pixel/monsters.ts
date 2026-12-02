@@ -389,8 +389,10 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
   // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
-  const hw = side ? 6 : 7.5;
-  g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
+  // (broader still and his shoulders lower: at 7.5 he was a tall brown trunk, a dead tree or a tower, in
+  // three more blind tests)
+  const hw = side ? 7.5 : 9.5;
+  g.line(cx, 13 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
   g.ellipse(cx, 12 + bob, hw + 2, 2, 'm', 1.2, 3);
@@ -409,6 +411,12 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     if (!side) g.set(fx + 2, 16 + bob, 'e');
     g.rect(fx - (side ? -1 : 1), 19 + bob, side ? 2 : 3, 2, 'k');
     g.ellipse(fx + (side ? 1 : 0), 22.5 + bob, side ? 1.6 : 2, 1.6, 'm', 0.8, 9);
+  }
+  // berry clusters heavy on both shoulders (at the crown's tips alone they were a gold rim on a stump)
+  for (const sd of side ? [-1] : [-1, 1]) {
+    const bx = cx + sd * (hw - 1);
+    g.rect(bx - 2, 11 + bob, 4, 3, 'b');
+    g.rect(bx - 1 + sd, 14 + bob, 3, 2, 'b');
   }
   // team ribbons tied round the trunk
   g.rect(cx - hw, 26 + bob, hw * 2, 1, 't');
@@ -735,9 +743,22 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     g.line(cx + side * 2, 22 + bob, cx + side * 4 - s, 28, 'r', 3, 2);
   }
   // the stump: a wide, ridged trunk, cut flat and mossy on top
+  // (bark furrowed unevenly, a ragged snapped crown sprouting twigs, the foot flared into the roots: ridges
+  // every third pixel under a flat moss lid read as planks, and the Stoneroot as a crate on legs)
   g.ellipse(cx, 16 + bob, 8, 7, 'r', 0.8, 4);
-  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 0.8, 6);
-  for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
+  g.ellipse(cx, 20 + bob, 9.5, 2.6, 'r', 0.6, 9);
+  for (const sd of [-1, 1]) {
+    g.line(cx + sd * 6, 11 + bob, cx + sd * 10, 5 + bob, 'r', 1.6, 1);
+    g.line(cx + sd * 9, 7 + bob, cx + sd * 12, 6 + bob, 'r', 1, 1);
+    g.set(cx + sd * 10, 4 + bob, 'l');
+    g.set(cx + sd * 12, 5 + bob, 'l');
+  }
+  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 1.8, 6);
+  for (const [x, y0, y1, b] of [[cx - 5, 13, 19, -1], [cx - 2, 12, 17, 1], [cx + 2, 14, 21, -1], [cx + 5, 12, 18, 1]]) {
+    const ym = Math.round((y0 + y1) / 2);
+    g.line(x, y0 + bob, x + b, ym + bob, 'R', 1, 1);
+    g.line(x + b, ym + bob, x, y1 + bob, 'R', 1, 1);
+  }
   // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
   // creeping down the bark instead
   // (`away`: a profile turned from the camera shows bark and moss, no face)

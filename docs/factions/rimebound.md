@@ -74,7 +74,7 @@ Gold rank, a walking rime source (radius 3). **Long Winter:** every foe within 3
 Paid in **favour**, and their favour is the **Thinning**: a meter of 0–100, **shown to every player**.
 - It fills by 1 for every 10 aether anyone spends on spells, and by 1 for every unit that dies on rime.
 - At 100 the Speaker can call the Hand down over any Rime Spire. The meter empties, and the sky splits for 5 s first so everyone sees where.
-- A great pale hand that walks on its fingers. 1400 hp, armour 4, speed 0.9.
+- A great pale hand risen upright on its torn wrist, fingers spread, that closes into a fist to take. 1400 hp, armour 4, speed 0.9.
 - Every 5 s it **takes** one foe within 1.5 tiles. Anything with 150 hp or less is gone and the Hand heals by it; bigger prey takes 80.
 - **Counter:** it can only stand on rime; off rime it loses 25 hp/s. Ley storms burn it for 15 hp/s anywhere. And every spell you throw at it feeds the next one.
 
