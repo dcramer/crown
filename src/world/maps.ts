@@ -8,6 +8,7 @@
  * entry here. Menus and the lobby read `MAPS` and `mapFor`; `mapLayout` (GameMap.ts) draws one without a game.
  */
 import type { GameMap } from './GameMap';
+import type { ShiftKind } from '../core/Shifts';
 import { generateVale } from './mapgen';
 import { generateRealm } from './realm';
 import { generateWinterfold } from './winterfold';
@@ -56,6 +57,14 @@ export interface MapFeature {
   off(map: GameMap): void;
 }
 
+/**
+ * Take a kind of shifting ground off a map: its tiles stay as generated (the mere open water, the tide's fords and
+ * the frozen river walkable) and never change.
+ */
+const dropShifts = (map: GameMap, kind: ShiftKind) => {
+  for (let i = map.shifts.length - 1; i >= 0; i--) if (map.shifts[i].kind === kind) map.shifts.splice(i, 1);
+};
+
 export const MAPS: readonly MapInfo[] = [
   {
     id: 'vale',
@@ -73,6 +82,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'winter',
+    features: [{ id: 'mere', name: 'the freezing mere', off: (map) => dropShifts(map, 'mere') }],
     generate: (map, seed, _sides, layout) => generateWinterfold(map, seed, layout),
   },
   {
@@ -82,6 +92,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'swamp',
+    features: [{ id: 'tide', name: 'the tide', off: (map) => dropShifts(map, 'tide') }],
     generate: (map, seed, _sides, layout) => generateDrownedMarch(map, seed, layout),
   },
   {
@@ -101,6 +112,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
+    features: [{ id: 'wargs', name: 'the warg run', off: (map) => void (map.run.length = 0) }],
     generate: (map, seed, _sides, layout) => generateHollowcrown(map, seed, layout),
   },
   {
@@ -120,6 +132,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'forest',
+    features: [{ id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) }],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },
   {
@@ -130,6 +143,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'winter',
+    features: [{ id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') }],
     generate: (map, seed, _sides, layout) => generateLongIce(map, seed, layout),
   },
   {
@@ -140,6 +154,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 6,
     sides: 2,
     theme: 'swamp',
+    features: [{ id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) }],
     generate: (map, seed, _sides, layout) => generateMirefields(map, seed, layout),
   },
   {
