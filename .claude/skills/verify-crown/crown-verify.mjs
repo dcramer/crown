@@ -1215,6 +1215,7 @@ const JOURNEYS = {
     await page.click('[data-a=about]');
     await page.waitForTimeout(1500);
     await j.step('about from the menu');
+    j.expect(await fits('.about .close'), "About's Done button is on screen");
     await page.keyboard.press('Escape');
     await frames(page, 4);
     await page.click('[data-a=settings]');

@@ -4288,3 +4288,19 @@ html.touch .fe.room .fe-seat .state {
 .hud.compact .tray {
   display: none;
 }
+/* a description cut at two lines ends in an ellipsis (its whole text is the hover title) */
+.single .blurb {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* About on a short screen: its buttons stay pinned to the panel's foot while the credits scroll */
+.about .ab-actions {
+  position: sticky;
+  bottom: -22px;
+  margin: 14px -26px -22px;
+  padding: 12px 0 16px;
+  background: var(--board, #1f1811);
+  box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.5);
+}

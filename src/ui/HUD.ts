@@ -996,7 +996,8 @@ export class HUD {
     }
     const w = e instanceof Building ? e.def.weapon : undefined;
     const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${UNIT_DESC[e.key]} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
-    if (blurb) extra += `<div class="blurb">${blurb}</div>`;
+    // two lines show; the whole of it on hover, for the narrow bar where the rest is cut
+    if (blurb) extra += `<div class="blurb" title="${blurb.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
@@ -1607,7 +1608,7 @@ export class HUD {
       </table>`;
     const el = h('div', `modal end ${won ? 'won' : 'lost'}`);
     el.innerHTML = `<div class="panel wide"><h1>${won ? 'Victory' : 'Defeat'}</h1><p class="sub">${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat} Time ${m}:${String(s).padStart(2, '0')}</p>${many ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)} ${hadHelp(foe.harvestBonus)}</p>`}
-      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
     this.closeHelp();
