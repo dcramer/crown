@@ -175,18 +175,30 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
       }
   }
   // crumpled, not a slab: the legs (left end) part into two prongs and the middle sags a pixel
+  // (the body laid out without the standing figure's ink, then inked round again: its seams between parts, turned
+  // on their side and sampled row by row, became rows of ink across the corpse, a barcode in battle reviews)
   const bw = x1 - x0 + 1;
+  const body = new Pix(src.w, src.h);
+  const inky = (c: number) => ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) < 84;
   for (let ny = 0; ny < nh; ny++) {
     const sy = y0 + Math.min(hh - 1, Math.round((ny * (hh - 1)) / (nh - 1)));
     for (let x = x0; x <= x1; x++) {
-      const v = r.px[sy * r.w + x];
+      let v = r.px[sy * r.w + x];
       if (!v) continue;
       const u = (x - x0) / bw;
       if (u < 0.3 && nh >= 4 && ny === Math.floor(nh / 2)) continue;
+      // an ink pixel takes the colour of the body row beside it, so the seam closes
+      if (inky(v & 0xffffff)) {
+        const alt = [r.px[(sy - 1) * r.w + x], r.px[(sy + 1) * r.w + x]].find((w) => w && !inky(w & 0xffffff));
+        if (!alt) continue;
+        v = alt;
+      }
       const sag = u > 0.35 && u < 0.65 ? 1 : 0;
-      out.set(x + dx, foot - nh + 1 + ny + sag, v & 0xffffff);
+      body.set(x + dx, foot - nh + 1 + ny + sag, v & 0xffffff);
     }
   }
+  body.outline(0x171717);
+  for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return out;
 }
 

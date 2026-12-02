@@ -495,4 +495,15 @@ packed melee is still 2–3 on fidelity and 3 on contrast. The cause is the batt
 spawned 2.2 apart, with both flyers in the middle of their formation. Reading that pile any better needs a
 gameplay change (flyers holding apart from the melee) or a different camera, not more sprite work.
 
+**Then (at the user's "continue"):**
+- **Halo per flyer:** each flyer draws its own halo in its own quad, so overlapping flyers ring off each other
+  too. The night fight measured 57.5 fps, GPU 0.77 ms, 167 draws.
+- **Fallen infantry:** laid out without the standing figure's ink seams. Turned on their side, the seams were
+  rows of ink, read as a barcode.
+- **Lantern warm rim:** lights only the outer silhouette, since a spoked wheel's gaps glowed as a hoop.
+
+Reviews 15 and 16 (two reviewers each): 4/3/2/3/3/4, 4/3/3/4/3/3, 4/3/2/4/3/4 and 4/3/2/4/3/4. Well-coin by day
+scores 4 everywhere, and every reviewer found the infantry, palette, style and the 3-pixel grid on brief. The 2
+is always the same scene: crown-horn at night, with the Skyhawk and the Ember Drake over a packed melee.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).
