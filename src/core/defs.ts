@@ -408,7 +408,8 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   warden: { key: 'warden', domain: 'land', hp: 380, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
   // the Wellwrought's Cistern Golem and their champion, Councillor Ashlar
-  drawer: { key: 'drawer', domain: 'land', hp: 220, armor: 4, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.85, cooldown: 1, cost: C(450), time: 25 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.6 },
+  // its rounds are the Wellwrought's income, so it keeps the pace it had before every mover sped up (paceUnit)
+  drawer: { key: 'drawer', domain: 'land', hp: 220, armor: 4, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.68, cooldown: 1, cost: C(450), time: 25 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.6 },
   golem: { key: 'golem', domain: 'land', hp: 600, armor: 8, basic: 16, piercing: 4, range: 1, sight: 6, speed: 0.8, cooldown: 1.6, cost: C(700, 0, 300), time: 50 * T, food: 3, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
   // Ashlar starts the game on the field and builds like a Tender, only faster; re-woken at the Council Seat
   councillor: { key: 'councillor', domain: 'land', hp: 900, armor: 5, basic: 3, piercing: 5, range: 4, sight: 8, speed: 1.05, cooldown: 1.4, cost: C(1500, 0, 400), time: 40 * T, food: 1, producer: 'castle', requires: ['castle'], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.5, mana: 200, hero: true, worker: true },
@@ -491,7 +492,9 @@ export const MENDING = { reach: 5, hp: 2 };
 for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'puddle', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
 /** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
 function paceUnit<U extends Partial<UnitDef>>(u: U): U {
-  if (u.speed !== undefined) u.speed *= 1.15;
+  // every mover a quarter quicker than it was (×1.15 × 1.25), so roles keep their order: a footman crossed a screen in
+  // twice a Marine's time (docs/TEMPO.md)
+  if (u.speed !== undefined) u.speed *= 1.4375;
   // fights resolve faster: the side that wins a battle can finish the job before the next wave forms
   if (u.basic !== undefined) u.basic = Math.round(u.basic * 1.3);
   if (u.piercing !== undefined) u.piercing = Math.round(u.piercing * 1.3);
@@ -505,7 +508,7 @@ BUILDINGS.tower.trains = undefined;
 // ---------------------------------------------------------------------------
 // Per-faction differences. Factions share unit and building keys (so the tech tree, HUD and AI
 // stay one system); a faction's own stats, costs and rosters are overrides merged on top.
-// Values are written before the pacing pass above (building hp ×0.7; unit speed ×1.15, damage ×1.3),
+// Values are written before the pacing pass above (building hp ×0.7; unit speed ×1.4375, damage ×1.3),
 // which is applied to overridden fields the same way.
 
 type UnitOverride = Partial<Omit<UnitDef, 'key'>>;

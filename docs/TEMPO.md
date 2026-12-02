@@ -1,6 +1,6 @@
 # Tempo
 
-How fast Crown feels in real seconds, against Warcraft II and StarCraft II, and why Normal now runs 1.4 game seconds each real second.
+How fast Crown feels in real seconds, against Warcraft II and StarCraft II. Two changes followed (2026-12-01): Normal now runs 1.4 game seconds each real second, and every unit moves a quarter faster.
 
 ## The tempo
 
@@ -39,8 +39,8 @@ Crown figures are measured in game seconds (the Vale, the classic layout, a Lion
 | Hall build time | 52.5 | 52.5 s | **37.5 s** | Command Center 71 s | Town Hall 255 |
 | First soldier (AI, Normal vs Normal, 8 games) | Lionguard 173, Tuskborn 146 | 2:53, 2:26 | **2:04, 1:45** | first Reaper or Marine ≈ 1:50–2:00 in a standard opening | — |
 | One worker earns a basic soldier | 112 (a crewman adds 4 gold/s; footman 450) | 112 s | **80 s** | ≈ 70 s (≈ 42 minerals a minute; Marine 50) | 6 trips (100 gold a trip; footman 600) |
-| Footman across one screen (40 tiles at zoom 3) | 26.8 | 26.8 s | **19.1 s** | Marine ≈ 9–10 s (≈ 30 cells at 3.15 a second; the view width is an estimate) | — |
-| Footman hall to hall, the Vale (≈ 270 tiles walked) | 174 | 2:54 | **2:05** | Marine ≈ 45–55 s on a two-player ladder map | — |
+| Footman across one screen (40 tiles at zoom 3) | 26.8, now 21.4 (+25% speed) | 26.8 s | **15.3 s** | Marine ≈ 9–10 s (≈ 30 cells at 3.15 a second; the view width is an estimate) | — |
+| Footman hall to hall, the Vale (≈ 270 tiles walked) | 174, now 140 (+25% speed) | 2:54 | **1:40** | Marine ≈ 45–55 s on a two-player ladder map | — |
 | A whole game (AI vs AI, mean) | 33–36 min | 33–36 min | **24–26 min** | — | — |
 | Camera scroll (keys or edge, setting 1×) | — | 1.1 screens/s | **1.1 screens/s** (it doesn't follow the tempo) | — | — |
 
@@ -57,7 +57,8 @@ Crown figures are measured in game seconds (the Vale, the classic layout, a Lion
 - **Production was never the slow part.** At the old Normal, a footman (15 s) and a hall (52.5 s) already trained faster than StarCraft II's Marine (18 s) and Command Center (71 s), in proportions close to both classics. At the new Normal they are brisker still.
 - **Movement is the slow part.** A footman took 27 real seconds to cross a screen, against about 10 for a Marine. It took nearly three minutes to walk hall to hall. The map is meant to be big (Supreme Commander scale), but the screen is what the player watches.
   - The tempo takes those to 19 s and 2:05.
-  - The footman still crosses a screen about twice as slowly as a Marine.
+  - Every unit a quarter faster takes them to 15 s and 1:40 (below).
+  - A footman still walks a screen more slowly than a Marine, as it should on a map of this scale.
 - **Starting to move isn't sluggish.**
   - A land unit reaches full speed in about 0.07 game seconds (acceleration 40 world units/s², `Unit.move`), and turns 180° in about 0.3.
   - It slows only over its last 1.5 world units.
@@ -65,10 +66,29 @@ Crown figures are measured in game seconds (the Vale, the classic layout, a Lion
   - Walk cycles and effects play in game time, so they speed up with the tempo and stay matched to the ground speed.
 - **The camera is fine.** It scrolls 1.1 screens a second at any zoom, in real time, and the settings take it to 2×.
 
-**Not changed, and proposed instead:** land units' speeds across the board. Every kind is equally slow against the screen, rather than one kind being off. So this is a balance decision, not a fix for one unit, and it belongs with the AI and balance sessions.
+## Movement: every unit a quarter faster
 
-- **The proposal:** raise every land speed by about 25%, measured with the matrix. With the tempo, that would put a footman across a screen in about 15 s and hall to hall in about 1:40.
-- **What it would cost:** raids arrive sooner and armies rejoin faster. The 20–35-minute window would need re-checking.
+The tempo alone left a footman crossing a screen in 19 s. **Every unit's speed is now ×1.25** (the pacing pass in `defs.ts`: `paceUnit`, ×1.15 → ×1.4375), so the order of quick and slow is unchanged and no role flips. Flyers, siege, monsters and each people's overrides are scaled with the rest.
+
+| A Lionguard footman | Before both | Tempo only | Tempo and +25% |
+|---|---|---|---|
+| Speed (tiles per game s) | 1.50 | 1.50 | 1.87 |
+| Across one screen | 26.8 s | 19.1 s | **15.3 s** |
+| Hall to hall, the Vale | 2:54 | 2:05 | **1:40** |
+
+**Micro fights**, on the same seed, the same open ground and the same orders, before and after the speed change:
+
+| Fight | Before | After |
+|---|---|---|
+| 10 Lionguard footmen charge 10 Tuskborn archers (8 tiles apart) | footmen win in 21.6 s, 6 left (278 hp) | footmen win in 20.0 s, 6 left (317 hp) |
+| 10 Lionguard footmen against 10 Lionguard archers | footmen win in 17.3 s, 7 left (367 hp) | footmen win in 16.8 s, 7 left (370 hp) |
+| 6 Lionguard knights chase 6 fleeing archers | caught and killed in 18.4 s | caught and killed in 13.6 s |
+| 6 footmen chase 6 fleeing archers | caught and killed in 21.9 s | caught and killed in 20.2 s |
+
+- **Melee closes slightly better:** a charge spends 20% less time under fire (4 tiles of archer range at 2.08 tiles/s, against 1.67), about 1.5 volleys instead of 1.9. Footmen keep a little more health, and no matchup turns over.
+- **Chases end sooner,** in the same proportion, because both sides sped up together.
+- **Siege dodging:** boulders, skulls and cannon shots land where the target was. Faster targets get further out of the splash, so siege against a moving column is a little weaker. Against buildings and standing fights it is unchanged.
+- **Balance:** the Vale matrix before and after is in docs/BALANCE.md and the commit.
 
 ## Cost
 
