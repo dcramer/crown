@@ -4070,6 +4070,7 @@ html.touch .fe.room .fe-seat .state {
 }
 .fe-room-foot {
   flex-wrap: nowrap;
+}
 
 /* ==== the observer board on a phone with many sides ====
    Five to eight sides: upright, the bar grows so every row stays a fingertip-readable 20 px with its crest;
