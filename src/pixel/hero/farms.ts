@@ -12,7 +12,7 @@ import { flipX } from '../mw';
 import { feedsFour } from './gags';
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
-import { rimeWall } from './rime';
+import { ICE, INK as ICE_INK, RIME, rimeWall } from './rime';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 
@@ -662,13 +662,8 @@ function hornPost(p: Pix) {
   p.set(10, 10, RX);
 }
 
-/**
- * rime.ts's ice ramps, for the Rimebound wall's N–S pieces drawn here.
- * TODO: export them from rime.ts and drop this copy.
- */
-const ICE_INK = 0x241f2a;
-const ICE = [0x323c48, 0x4e5c6a, 0x74869a, 0x9cacba, 0xc2ccd6];
-const RIME_CRUST = [0x98a4ac, 0xc8ced4];
+/** The rime crust: rime.ts's frost, its shade and its highlight. */
+const RIME_CRUST = [RIME[1], RIME[3]];
 
 /**
  * Rimebound N–S run seen from above: the same dark ice blocks as the E–W run's face, frost along the

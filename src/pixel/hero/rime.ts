@@ -18,13 +18,13 @@ import { Pix, hash2, vnoise } from '../Pix';
 
 // (a cool brown-black a step off pure: the other peoples' ink is lifted the same way by weathering,
 // and a harder line here read heavier, toward cartoon)
-const INK = 0x241f2a;
+export const INK = 0x241f2a;
 /** Barrow stone: pale, cool slabs. */
 const STONE = [0x302e36, 0x46444e, 0x62606a, 0x83818b, 0xa6a4ae];
 /** Rime crust and snow on top of things. */
-const RIME = [0x77838c, 0x98a4ac, 0xb2bcc4, 0xc8ced4];
+export const RIME = [0x77838c, 0x98a4ac, 0xb2bcc4, 0xc8ced4];
 /** Ice: spikes, walls, blocks. */
-const ICE = [0x323c48, 0x4e5c6a, 0x74869a, 0x9cacba, 0xc2ccd6];
+export const ICE = [0x323c48, 0x4e5c6a, 0x74869a, 0x9cacba, 0xc2ccd6];
 /** Frost-violet: dark timber, cloth and shadowed ice. */
 const VIO = [0x1e1a28, 0x302842, 0x4a3e66, 0x6a5c8e];
 /** Bone: posts, ribs, fences. */
@@ -320,47 +320,110 @@ function barrow(p: Pix, F: number, S: number, tier: number) {
 }
 
 /**
- * Cairn (farm): a corbelled barrow-house of drystone, its courses stepping in to a capstone under
- * rime. The dead don't eat: it holds them, cold, behind a lintelled door lit violet.
+ * Drystone heap: rows of rounded stones from `base` up, each row a little narrower (`hw(t)` the half
+ * width at height fraction t), stones of uneven length with dark joints between, lit from the upper
+ * left, rime sitting on every stone's top. Returns the y of the heap's top.
+ */
+function drystone(q: Pix, cx: number, base: number, rows: number[], hw: (t: number) => number, seed: number) {
+  const H = rows.reduce((a, b) => a + b, 0);
+  const spans: [number, number][] = [];
+  let y1 = base;
+  for (const h of rows) {
+    spans.push([y1 - h + 1, y1]);
+    y1 -= h;
+  }
+  // the crown first and the foot last: a nearer, lower stone sits over the joint of the one above
+  for (let r = rows.length - 1; r >= 0; r--) {
+    const [y0, yb] = spans[r];
+    const half = Math.round(hw((base - (y0 + yb) / 2) / H)),
+      shift = Math.round((hash2(r, 3, seed) - 0.5) * 2);
+    // each end pushed out or pulled in a pixel: stones jut from the heap's edge
+    const x0 = cx - half + shift - Math.floor(hash2(r, 5, seed) * 2.6) + 1,
+      x1 = cx + half + shift + Math.floor(hash2(r, 6, seed) * 2.6) - 1;
+    // stone lengths: uneven, the last one taking what is left (never a sliver)
+    const cuts = [x0];
+    for (let x = x0; ; ) {
+      x += 5 + Math.floor(hash2(r, cuts.length, seed + 1) * 5);
+      if (x > x1 - 3) break;
+      cuts.push(x);
+    }
+    cuts.push(x1 + 1);
+    // the joints behind the stones, rounded off at the row's two ends so the heap's edge is lumpy
+    for (let y = y0; y <= yb; y++) for (let x = x0 + (y === y0 || y === yb ? 1 : 0); x <= x1 - (y === y0 || y === yb ? 1 : 0); x++) q.set(x, y, STONE[0]);
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const sx = cuts[k],
+        ex = cuts[k + 1] - 2,
+        hk = hash2(r, k, seed + 2);
+      // (straight courses read as a stepped box: stones sit a pixel high or low in their course)
+      const sy = y0 + (hk < 0.3 ? 1 : hk > 0.72 && r < rows.length - 1 ? -1 : 0);
+      // the stone's tone by where it faces: lit on the left of the heap, turned away on the right
+      const mid = (sx + ex) / 2;
+      const t = (mid > cx + 4 ? 2 : 3) + (hash2(r, k, seed + 3) < 0.25 ? -1 : 0);
+      // snow lies on the lit part of each stone's top, deeper toward the crown
+      const snowTo = sx + Math.round((ex - sx) * (0.45 + hash2(r, k, seed + 5) * 0.5));
+      const deep = r >= rows.length - 2 ? 2 : 1;
+      for (let y = sy; y < yb; y++)
+        for (let x = sx; x <= ex; x++) {
+          const top = y === sy,
+            bot = y === yb - 1,
+            l = x === sx,
+            rr = x === ex;
+          if ((top || bot) && (l || rr) && ex - sx > 2) continue;
+          const i = t + (l || top ? 1 : 0) - (rr || bot ? 1 : 0);
+          if (y - sy < deep && x <= snowTo && !(y > sy && (x === snowTo || l))) q.set(x, y, y > sy ? RIME[1] : t >= 3 ? RIME[3] : RIME[2]);
+          // (never down to the joints' tone: a dark stone's lower edge merged into them as a stripe)
+          else q.set(x, y, STONE[Math.max(1, Math.min(4, i))]);
+        }
+    }
+  }
+  return base - H + 1;
+}
+
+/**
+ * Cairn (farm): a heap of rimed drystone with a lintelled door lit violet, an ice shard standing
+ * in its crown with the Mouth's light at its root. The dead don't eat: it holds them, cold.
  */
 function cairn(p: Pix, F: number, S: number) {
   const base = F + S - 5;
-  const wt = base - 10;
-  rimeMat(p, S / 2, base - 3, S / 2 - 1, S / 4, 31);
-  // the house: a front wall and, set back, the corbelled roof stepping in course by course
+  const cx = S / 2;
+  rimeMat(p, cx, base - 3, S / 2 - 1, S / 4, 31);
+  let top = 0;
   layer(p, (q) => {
-    q.rect(3, wt, 24, 10, STONE[2]);
-    q.poly(
-      [
-        [27, wt],
-        [30, wt - 3],
-        [30, base - 3],
-        [27, base],
-      ],
-      STONE[2],
-    );
-    let y = wt;
-    for (const [a, b] of [
-      [2, 30],
-      [5, 28],
-      [8, 26],
-      [11, 23],
-    ]) {
-      q.rect(a, y - 4, b - a, 4, STONE[2]);
-      y -= 4;
-    }
-    q.rect(13, y - 3, 8, 3, STONE[2]);
-    shade(q, STONE, 32, 0.25);
-    coursed(q, 3, wt, 24, 10, 33, 5);
-    // the ledges of the corbelling: a dark joint under each course
-    for (let k = 0; k < 4; k++) for (let x = 2; x < 30; x++) if (q.has(x, wt - 4 * k - 1) && q.has(x, wt - 4 * k)) q.set(x, wt - 4 * k - 1, STONE[0]);
-    darkRight(q, 22, STONE);
-    darkRight(q, 27, STONE);
-    frost(q, 34, 2);
+    // (a stepped corbel of straight courses read as a dark box: the heap is round and uneven)
+    top = drystone(q, cx, base, [6, 5, 4, 5, 4, 3], (t) => 13 * Math.pow(Math.max(0, 1 - Math.pow(t, 1.7)), 0.55) + 1, 32);
   });
-  icicles(p, 3, 26, wt, 35);
-  doorway(p, 14, base + 1, 4, 8, 36);
-  pennant(p, 19, F - 13, 14, 5);
+  // fallen stones at the foot, so the heap doesn't sit on the ground like a bell
+  for (const [x, y, rx, ry, sd] of [
+    [4.5, base, 3.5, 2.6, 39],
+    [cx + 12, base + 1, 3, 2.2, 40],
+  ] as const)
+    layer(p, (q) => {
+      q.ellipse(x, y, rx, ry, STONE[2]);
+      shade(q, STONE.slice(1), sd, 0.1);
+      frost(q, sd + 1, 1);
+    });
+  // the Mouth's light seeping out between the stones
+  for (const [x, y] of [
+    [cx - 6, top + 13],
+    [cx + 3, top + 8],
+  ])
+    if (p.col(x, y) === STONE[0] && p.col(x + 1, y) === STONE[0]) {
+      p.set(x, y, GLOW[0]);
+      p.set(x + 1, y, GLOW[1]);
+    }
+  // the shard in the crown, seated in a collar of stones, its root lit
+  spike(p, cx, top + 2, 13, 4, 1);
+  layer(p, (q) => {
+    q.rect(cx - 3, top, 7, 3, STONE[2]);
+    shade(q, STONE, 37, 0.1);
+    frost(q, 38, 1);
+  });
+  layer(p, (q) => {
+    q.rect(cx - 1, top - 1, 3, 1, GLOW[1]);
+    q.set(cx, top - 1, GLOW[2]);
+  }, false);
+  doorway(p, cx, base + 1, 4, 7, 36);
+  pennant(p, cx + 7, top - 2, 14, 5);
 }
 
 /** A gate of bone bars over a doorway's dark, a crossbar through them (drawn over a `doorway`). */
@@ -436,119 +499,129 @@ function longHall(p: Pix, F: number, S: number) {
 }
 
 /**
- * Shard Cutter (mill): a low stone hall beside a work yard where ice is quarried for arrows. A raw
- * crystal stands in the yard, a shard split from it stands lashed in a sled, and a sheaf of finished
- * shard-arrows waits in front of the hall.
+ * Shard Cutter (mill): a quarried block of ice on a stone bed with a two-man saw standing in the cut
+ * that takes a slab off its end, and the bars sawn before it stacked end-on beside it, long shards
+ * leaning on the stack.
  */
 function shardCutter(p: Pix, F: number, S: number) {
   const base = F + S - 4;
-  const hb = base - 12;
   rimeMat(p, S / 2, base - 6, S / 2 - 1, S / 4 + 2, 71);
-  // the hall: a coursed front wall and its shaded side, under a heavy rimed roof
+  // (a hut, a crystal and a sled crowded into one jumble: one block, one saw, one stack, apart)
+  const bx = 5,
+    bw = 22,
+    bed = base - 3,
+    ft = bed - 12,
+    tt = ft - 5;
+  const IRON = [0x302f3a, 0x4a4956, 0x6e6d7a, 0x8a8996];
+  // the stone bed the block was dragged onto
   layer(p, (q) => {
-    q.rect(2, hb - 12, 18, 12, STONE[2]);
-    q.poly(
-      [
-        [20, hb - 12],
-        [24, hb - 15],
-        [24, hb - 3],
-        [20, hb],
-      ],
-      STONE[2],
-    );
-    shade(q, STONE, 72, 0.25);
-    coursed(q, 2, hb - 12, 18, 12, 73);
-    darkRight(q, 20, STONE);
-  });
-  layer(p, (q) => {
-    q.poly(
-      [
-        [0, hb - 11],
-        [5, hb - 23],
-        [21, hb - 23],
-        [26, hb - 15],
-        [26, hb - 13],
-        [22, hb - 11],
-      ],
-      VIO[2],
-    );
-    shade(q, VIO, 74, 0.3);
-    darkRight(q, 21, VIO);
-    frost(q, 75, 3);
-  });
-  icicles(p, 1, 21, hb - 10, 76);
-  doorway(p, 9, hb + 1, 4, 7, 77);
-  hanging(p, 16, hb - 10, 3, 6);
-  // a stone bed under the yard
-  layer(p, (q) => {
-    q.rect(23, base - 4, 24, 4, STONE[2]);
+    q.rect(bx - 2, bed, bw + 7, 4, STONE[2]);
     shade(q, STONE, 78, 0.2);
-    q.rect(25, base - 4, 22, 1, RIME[1]);
+    frost(q, 79, 1);
   });
-  // the raw crystal the shards come from: a cluster of prisms, each lit on its left facet
-  for (const [x, w, h] of [
-    [37, 7, 34],
-    [43, 4, 22],
-  ] as const)
-    layer(p, (q) => {
-      const top = base - 4 - h,
-        mid = x + Math.floor(w / 2);
-      q.poly(
-        [
-          [x, base - 4],
-          [x, top + 3],
-          [mid, top],
-          [x + w, top + 3],
-          [x + w, base - 4],
-        ],
-        ICE[2],
-      );
-      for (let y = top; y < base - 4; y++) for (let xx = mid; xx <= x + w; xx++) if (q.has(xx, y)) q.set(xx, y, ICE[1]);
-      q.line(x + 1, base - 6, x + 1, top + 3, ICE[3]);
-      q.line(mid, top + 1, mid, base - 6, ICE[0]);
-    });
-  // a shard split off the cluster, lying in a bone-runnered sled to be hauled to the hall
-  // (a square-cut block, pale and flat, read as a sugar cube and outshone everything: the shard is
-  // faceted and shaded a step under the cluster's lit face, its only glint one pixel)
-  const sx = 23,
-    sy = base - 5;
+  // the block: a rough quarried lump of ice, its top broken and rimed, its end face in shadow
+  const blk = new Pix(p.w, p.h);
   layer(p, (q) => {
-    // the runners, curled up at the front, and the sled's bed of dark timber
-    q.rect(sx + 1, sy, 15, 1, BONE[1]);
-    q.rect(sx, sy - 2, 2, 2, BONE[2]);
-    q.set(sx - 1, sy - 3, BONE[2]);
-    q.rect(sx + 2, sy - 2, 14, 2, VIO[1]);
-    q.rect(sx + 2, sy - 2, 14, 1, VIO[2]);
-    for (const x of [sx + 4, sx + 9, sx + 14]) q.set(x, sy - 1, BONE[0]);
+    q.poly(
+      [
+        [bx, bed],
+        [bx, tt + 2],
+        [bx + 2, tt],
+        [bx + 8, tt],
+        [bx + 11, tt - 1],
+        [bx + bw + 1, tt - 1],
+        [bx + bw + 3, tt + 1],
+        [bx + bw + 3, bed - 2],
+        [bx + bw + 1, bed],
+      ],
+      ICE[2],
+    );
+    for (let y = tt - 1; y < bed; y++)
+      for (let x = bx; x <= bx + bw + 3; x++) {
+        if (!q.has(x, y)) continue;
+        if (x >= bx + bw + 1) q.set(x, y, ICE[1]);
+        else if (y < ft) q.set(x, y, hash2(x, y, 72) < 0.45 ? RIME[2] : ICE[3]);
+        else if (x === bx || y === ft) q.set(x, y, ICE[3]);
+        else if (y === bed - 1) q.set(x, y, ICE[1]);
+        // the upper left of the face a facet nearer the light
+        else if (x - bx + (y - ft) < 7) q.set(x, y, ICE[3]);
+      }
+    q.set(bx + 1, ft, ICE[4]);
+    q.line(bx + 13, ft + 1, bx + 11, ft + 6, ICE[1]);
+    q.line(bx + 11, ft + 6, bx + 12, bed - 2, ICE[1]);
+    q.line(bx + 18, ft + 3, bx + 20, ft + 8, ICE[1]);
+    blk.blit(q, 0, 0);
+  });
+  // the saw: a great toothed wheel of iron standing in the cut, its lower half sunk in the block,
+  // a crank off its hub
+  // (a bucksaw frame round the block read as a gate, a blade stood in it as a sword in the stone)
+  const dcx = bx + 10,
+    dcy = tt - 3,
+    cutY = tt + 1,
+    R = 11;
+  layer(p, (q) => {
+    for (let y = dcy - R - 3; y < cutY; y++)
+      for (let x = dcx - R - 3; x <= dcx + R + 3; x++) {
+        const ux = x + 0.5 - dcx,
+          uy = y + 0.5 - dcy,
+          d = Math.hypot(ux, uy);
+        // teeth: sixteen hooked points round the rim
+        const k = ((Math.atan2(uy, ux) / (Math.PI * 2)) * 16 + 16) % 1;
+        if (d > R + (k < 0.6 ? 2 * (1 - k / 0.6) : 0)) continue;
+        // lit from the upper left: the rim bright there, dark to the lower right
+        const lit = (-ux - uy) / (d || 1);
+        let c = d > R ? IRON[3] : d > R - 1.5 ? (lit > 0.3 ? BONE[2] : lit < -0.3 ? IRON[1] : IRON[3]) : lit < -0.2 ? IRON[1] : IRON[2];
+        // a ring a little in from the rim, where the plate is dished
+        if (Math.abs(d - (R - 4)) < 0.5) c = lit > 0 ? IRON[1] : IRON[0];
+        q.set(x, y, c);
+      }
+    // the hub
+    q.rect(dcx - 2, dcy - 2, 4, 4, IRON[0]);
+    q.set(dcx - 1, dcy - 1, IRON[3]);
+  });
+  // the axle's bearing on a timber post behind the block, the team's pennant at its top, and a
+  // crank on the hub
+  const px = dcx + R + 4;
+  pennant(p, px, dcy - 17, 6, 5);
+  layer(p, (q) => {
+    q.rect(px, dcy - 11, 2, tt - dcy + 11, VIO[2]);
+    q.rect(px, dcy - 11, 1, tt - dcy + 11, VIO[3]);
+    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 2, VIO[2]);
+    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 1, VIO[3]);
+    q.rect(dcx - 1, dcy - 1, 2, 2, BONE[2]);
   });
   layer(p, (q) => {
-    // the shard stands in the sled like the cluster's prisms, cut from it: broken square at its
-    // foot, its point off-centre, lit on its left face, a ridge down its middle
-    q.poly([[sx + 4, sy - 2], [sx + 3, sy - 12], [sx + 7, sy - 19], [sx + 11, sy - 13], [sx + 12, sy - 2]], ICE[2]);
-    for (let y = sy - 19; y < sy - 1; y++) for (let x = sx + 8; x <= sx + 12; x++) if (q.has(x, y)) q.set(x, y, ICE[1]);
-    q.line(sx + 7, sy - 18, sx + 7, sy - 3, ICE[0]);
-    q.line(sx + 4, sy - 12, sx + 6, sy - 17, ICE[3]);
-    q.line(sx + 4, sy - 11, sx + 4, sy - 3, ICE[3]);
+    q.line(dcx - 1, dcy, dcx - 5, dcy + 4, BONE[1]);
+    q.rect(dcx - 7, dcy + 4, 3, 2, VIO[3]);
   });
-  p.set(sx + 5, sy - 15, ICE[4]);
-  p.line(sx + 3, sy - 8, sx + 12, sy - 9, VIO[3]);
-  // the sled's near side board, so the shard lies in it, not on it
+  // the cut across the top under it
+  for (let x = dcx - R; x <= dcx + R; x++) if (blk.has(x, cutY)) p.set(x, cutY, HOLLOW[1]);
+  // ice dust swept from the cut
+  p.rect(bx - 3, bed - 1, 3, 1, RIME[2]);
+  p.rect(bx + bw + 4, bed - 1, 2, 1, RIME[3]);
+  // the cut bars stacked end-on, three, two and one, long shards leaning on the stack behind
+  const cx0 = bx + bw + 6;
+  spike(p, cx0 + 5, base - 6, 16, 4, 1);
+  spike(p, cx0 + 9, base - 6, 12, 3, 2);
   layer(p, (q) => {
-    q.rect(sx + 3, sy - 4, 13, 2, VIO[2]);
-    q.rect(sx + 3, sy - 4, 13, 1, VIO[3]);
-    for (const x of [sx + 3, sx + 9, sx + 15]) q.rect(x, sy - 5, 1, 3, BONE[1]);
-  });
-  // a rope from the sled's nose to a stake
-  p.line(sx - 1, sy - 3, sx - 4, sy - 1, VIO[3]);
-  // a sheaf of finished shard-arrows bound at the waist
-  layer(p, (q) => {
-    for (let i = -2; i <= 2; i++) {
-      q.line(17 + i, base, 17 + Math.round(i * 0.4), base - 6, ICE[i < 0 ? 3 : 2]);
-      q.line(17 + Math.round(i * 0.4), base - 6, 17 + i * 2, base - 14, ICE[i < 0 ? 3 : 2]);
+    for (const [i, j] of [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [0.5, 1],
+      [1.5, 1],
+      [1, 2],
+    ]) {
+      const x = cx0 + Math.round(i * 4),
+        y = base - 3 - j * 4;
+      q.rect(x, y, 4, 4, INK);
+      q.rect(x, y, 3, 3, ICE[2]);
+      q.rect(x, y, 3, 1, ICE[3]);
+      q.rect(x, y, 1, 3, ICE[3]);
+      q.set(x, y, ICE[4]);
+      q.set(x + 2, y + 2, ICE[1]);
     }
-    q.rect(15, base - 7, 5, 2, VIO[2]);
   });
-  pennant(p, 4, hb - 36, 14, 5);
 }
 
 /** Cold Forge (smith): a stone forge whose fire burns violet and cold, an iron anvil on a stump, a quench trough skinned with ice. */
