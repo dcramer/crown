@@ -215,6 +215,14 @@ export class Army {
     return s;
   }
 
+  /** Is all we field under `share` of the strength we've seen against us (a war we're clearly losing)? */
+  outmatched(share: number) {
+    let mine = 0;
+    for (const u of this.member.keys()) if (!u.dead) mine += Army.worth(u);
+    const theirs = this.foeStrength();
+    return theirs > 6000 && mine < theirs * share;
+  }
+
   /** Our strength and the foe's (only what we see, towers included) around a point. */
   private local(x: number, z: number) {
     const g = this.g,
