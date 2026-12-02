@@ -14,7 +14,8 @@ import { dhypot } from '../core/dmath';
 import { Plan, free, type Pt } from './People';
 
 export class RimePlan extends Plan {
-  override opening: [BuildingKey, number][] = [['barracks', 1], ['tower', 1], ['mill', 1]];
+  // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
+  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['tower', 1], ['mill', 1]];
   // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold)
   override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
   override share = 0.7;
@@ -174,6 +175,16 @@ export class RimePlan extends Plan {
       seat?.enqueue('unit', 'hild');
     }
     this.morphs();
+    // the first Rimelings jump the queue of Drains: a swarm with nothing to show for itself is raided
+    if (p.has('barracks') && !this.count('melee')) {
+      const maw = this.maws()[0];
+      if (maw && this.core.canSpend(unitDef(p.faction, 'melee').cost) && maw.enqueue('unit', 'melee') === null) {
+        // ahead of any Drain still waiting for a larva
+        const it = maw.queue.pop()!;
+        const i = maw.queue.findIndex((q) => !q.started);
+        maw.queue.splice(i < 0 ? maw.queue.length : i, 0, it);
+      }
+    }
     this.storm(this.core.hall());
     this.hand(this.core.enemyBase());
     if (spells) this.spells();

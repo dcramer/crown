@@ -7,7 +7,6 @@
  * All of it is sim state, ticked in sim order: larvae live on the Maw (`Building.larvae`), cocoons in an
  * insertion-ordered map, burrowing on the unit.
  */
-import * as THREE from 'three';
 import { MORPHS, NEUTRAL, isSeat, unitDef, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
@@ -15,6 +14,7 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { N, TILE } from '../world/GameMap';
 import { dhypot } from './dmath';
+import { count, defineUsage } from './usage';
 
 export const SWARM = {
   /** A Maw holds `max` larvae and grows one every `every` s, starting with `fresh` (three at once on the first would hatch three Drains before anyone else had two). Spawn Larvae adds `spawn`, up to `cap`. */
@@ -28,8 +28,16 @@ export const SWARM = {
   spines: 2,
 };
 
-const tmp = new THREE.Vector3();
-const ICE: [number, number, number] = [2.4, 3.2, 6];
+
+/** What the AI has to be seen doing with the swarm (docs/BALANCE.md, "The AI has to play the feature"). */
+const USE = {
+  larvae: defineUsage({ id: 'larvae.spent', about: 'larvae hatched into cocoons', people: 'rime', min: 20, after: 12 }),
+  drains: defineUsage({ id: 'drains.spent', about: 'Drains spent on the buildings they laid out', people: 'rime', min: 4, after: 12 }),
+  overlorns: defineUsage({ id: 'overlorns.hatched', about: 'Overlorns hatched', people: 'rime', min: 2, after: 12 }),
+  morphs: defineUsage({ id: 'morphs.spun', about: 'cocoon morphs begun (Lurcher, Brineling, Oversneer)', people: 'rime', min: 1, after: 20 }),
+  burrow: defineUsage({ id: 'burrow.dug', about: 'units dug in (a Lurcher before it strikes)', people: 'rime', min: 1, after: 20 }),
+  spawn: defineUsage({ id: 'larvae.spawned', about: 'Spawn Larvae cast by Hild', people: 'rime', min: 1, after: 20 }),
+};
 
 export class Swarm {
   /** Units spinning a cocoon: what they come out as, and when. */
@@ -70,6 +78,8 @@ export class Swarm {
           b.larvae--;
           it.started = true;
           p.foodStale = true;
+          count(g, p.team, USE.larvae);
+          if (it.key === 'scout') count(g, p.team, USE.overlorns);
         }
       } else if (other) continue;
       else {
@@ -119,10 +129,8 @@ export class Swarm {
     }
     if (!best) return false;
     best.larvae = Math.min(SWARM.larvae.cap, Math.max(0, best.larvae) + SWARM.larvae.spawn);
-    if (this.game.isVisible(best)) {
-      best.aimPoint(tmp);
-      this.game.fx.magicBurst(tmp, ICE, 14);
-    }
+    count(this.game, caster.team, USE.spawn);
+    frost(this.game, best.pos.x, best.pos.z, 14);
     return true;
   }
 
@@ -132,11 +140,9 @@ export class Swarm {
   /** The Drain is spent: the building it laid out grows by itself (Building.update). */
   consume(u: Unit, b: Building) {
     const g = this.game;
-    if (g.isVisible(b)) {
-      b.aimPoint(tmp);
-      g.fx.magicBurst(tmp.setY(0.4), ICE, 12);
-    }
+    frost(g, b.pos.x, b.pos.z, 12);
     if (u.team === g.localTeam) g.say(u, 'workDone');
+    count(g, u.team, USE.drains);
     this.vanish(u);
   }
 
@@ -179,6 +185,7 @@ export class Swarm {
     u.idle();
     u.frozenUntil = g.time + m.time;
     this.cocoons.set(u, { into: m.into, at: g.time + m.time, seer: !!m.seer });
+    count(g, u.team, USE.morphs);
     return null;
   }
 
@@ -216,7 +223,8 @@ export class Swarm {
     u.stun(SWARM.burrow);
     u.burrowed = true;
     u.rootedUntil = 1e9;
-    if (this.game.isVisible(u)) this.game.fx.dust(u.pos);
+    count(this.game, u.team, USE.burrow);
+    dig(this.game, u);
   }
 
   unburrow(u: Unit) {
@@ -247,12 +255,7 @@ export class Swarm {
       if (along < 0 || along > b || Math.abs(rx * uz - rz * ux) > TILE * 0.5 + e.radius * 0.5) continue;
       e.damage(g.combat.roll(u, e, basic, piercing), u);
     }
-    if (g.isVisible(u) || g.isVisible(t)) {
-      for (let s = 0.2; s <= 1; s += 0.2) {
-        tmp.set(u.pos.x + ux * b * s, t.pos.y + 0.2, u.pos.z + uz * b * s);
-        g.fx.magicBurst(tmp, ICE, 3);
-      }
-    }
+    if (g.isVisible(u) || g.isVisible(t)) for (let s = 0.2; s <= 1; s += 0.2) frost(g, u.pos.x + ux * b * s, u.pos.z + uz * b * s, 3);
   }
 
   // ---------------------------------------------------------------------------
@@ -287,4 +290,20 @@ export class Swarm {
     }
     return h;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Presentation: the swarm's only calls into the view (view: these become events when the sim/view split lands)
+
+const ICE: [number, number, number] = [2.4, 3.2, 6];
+
+/** A puff of ice motes at a spot the local player can see. */
+function frost(g: Game, x: number, z: number, n: number) {
+  if (!g.fog.isVisible(x, z)) return;
+  g.fx.magicBurst({ x, y: g.map.heightAt(x, z) + 0.4, z } as Parameters<Game['fx']['magicBurst']>[0], ICE, n);
+}
+
+/** Dust where a unit digs in. */
+function dig(g: Game, u: Unit) {
+  if (g.isVisible(u)) g.fx.dust(u.pos);
 }
