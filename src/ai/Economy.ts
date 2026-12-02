@@ -3,7 +3,7 @@
  * veins taken on a schedule, the people's opening and tech, tiers, research, and gold that piles up
  * turned into production. It holds back gold only for something planned.
  */
-import { isSeat, BUILD_MENU, RESEARCH, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
+import { isSeat, BUILD_MENU, RESEARCH, VEIN, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -34,6 +34,10 @@ export class Economy {
   /** Sites whose builder never got going (blocked, unreachable), and when: tried again after five minutes. */
   private badSpots = new Map<string, number>();
   private nextExpand = 0;
+  /** Two or more workers stand idle with nothing to crew: claims may reach further, and the army clears for them at once. */
+  spareHands = false;
+  /** A vein or stone worth claiming (or clearing) was found this think. */
+  private claimable = false;
   /** The nearest vein (or ley stone) a monster pack sits on, when that's the next one to take: the army clears it. */
   guarded: Building | null = null;
   /** Neutral veins and ley stones, and every seat of power (refreshed every few seconds). */
@@ -96,8 +100,23 @@ export class Economy {
   /** Every crew place in our works and wells, those still rising included. */
   private crewSlots() {
     let n = 0;
-    for (const b of this.p.buildings) if (!b.dead && b.def.crew) n += b.def.crew;
+    // (a works about to run dry needs no new hands)
+    for (const b of this.p.buildings) if (!b.dead && b.def.crew && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150)) n += b.def.crew;
     return n;
+  }
+
+  /** Seconds of gold a works has left at its present draw (Infinity for anything else). */
+  private secondsLeft(b: Building) {
+    if (b.key !== 'mineworks') return Infinity;
+    const draw = (b.def.yields?.gold ?? 0) + (b.def.crewYield?.gold ?? 0) * Math.min(b.inside, b.def.crew ?? 0);
+    return draw > 0 ? b.gold / draw : Infinity;
+  }
+
+  /** Is there work for a spare worker: a crew place free, or a site worth claiming (or clearing)? */
+  workFor() {
+    if (this.claimable) return true;
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.inside < b.def.crew && this.secondsLeft(b) > 30) return true;
+    return false;
   }
 
   /**
@@ -440,7 +459,8 @@ export class Economy {
     if (!this.menu('leywell')) return 0;
     if (this.p.faction === 'well') return 8;
     if (this.ai.diff === 'easy') return 1;
-    return this.p.tier() >= 2 ? 2 : 1;
+    // (a well's crew is two more hands at work when the veins have run dry)
+    return (this.p.tier() >= 2 ? 2 : 1) + (this.spareHands ? 2 : 0);
   }
 
   /** Claim the next vein or ley stone: home ones at once, far ones on the schedule (with an escort). */
@@ -455,7 +475,9 @@ export class Economy {
         if (u.order.key === 'mineworks') veinBusy = true;
         if (u.order.key === 'leywell') wellBusy = true;
       }
-    const due = g.time >= this.nextExpand || this.idleWorkers() >= 1;
+    // the next claim is due on the schedule, as soon as hands stand idle, or when a works is running dry
+    this.spareHands = this.idleWorkers() >= 2;
+    const due = g.time >= this.nextExpand || this.idleWorkers() >= 1 || this.runningDry();
     const home = (b: Building) => b.distTo(hall.cx, hall.cz) < 45 * TILE;
     const wantWell = this.count('leywell') < this.wellsWanted();
     const ley = wantWell && !wellBusy ? this.safeSite(this.stones, hall, (b) => home(b) || due || p.faction === 'well') : null;
@@ -466,9 +488,11 @@ export class Economy {
     };
     // the Wellwrought take wells before veins: they are supply and aether both
     const wellsFirst = p.faction === 'well';
-    this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins);
+    // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
+    this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;
     const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    this.claimable = !!vein || !!ley || !!this.guarded;
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
@@ -483,6 +507,12 @@ export class Economy {
       return true;
     }
     return !wellsFirst && well();
+  }
+
+  /** A works of ours that will be spent within about two and a half minutes at its present draw (veins run dry). */
+  private runningDry() {
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.key === 'mineworks' && this.secondsLeft(b) < 150) return true;
+    return false;
   }
 
   /** The nearest reachable free site with monsters on it and no foe near: what the army clears for us next. */
@@ -513,6 +543,8 @@ export class Economy {
   /** Is this nearer our hall than any foe's start (our side of the map)? The Wellwrought take every ley stone they can hold. */
   private ours(b: Building, hall: Building) {
     if (b.key === 'leystone' && this.p.faction === 'well') return true;
+    // spare hands with nothing to crew (the home veins spent) reach past the middle, if it's safe there
+    if (this.spareHands) return true;
     const d = b.distTo(hall.cx, hall.cz);
     for (const t of this.g.foes(this.p.team)) {
       const s = this.g.map.starts[t];
@@ -530,7 +562,8 @@ export class Economy {
       bd = Infinity;
     for (const b of list) {
       if (b.dead || b.team !== NEUTRAL) continue;
-      const d = b.distTo(hall.cx, hall.cz);
+      // (a thin vein counts as further off: one that's nearly spent isn't worth a works)
+      const d = b.distTo(hall.cx, hall.cz) + (b.key === 'goldmine' && b.gold < VEIN.warn * 2 ? 40 * TILE : 0);
       if (d >= bd || !ok(b) || !this.ours(b, hall)) continue;
       if (this.bad(`mineworks:${b.tx},${b.tz}`) || this.bad(`leywell:${b.tx},${b.tz}`)) continue;
       let unsafe = false;
