@@ -213,6 +213,7 @@ uniform sampler2D uCanopy;
 uniform sampler2D uLight;
 uniform float uXray;
 uniform float uNightW;
+uniform float uAir;
 uniform vec3 uTeam;
 uniform float uTeamOn;
 uniform float uMode; // 0 a body, 1 a ship's wet patch, 2 its foam
@@ -257,7 +258,11 @@ void main() {
     float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
     // (half again, not a third: at a third the Thornwild's browns and the Rimebound's greys sank into the dark
     // forest edge, a battle review's night contrast at 3 of 5)
-    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.5 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.05 * uNightW, vec3(1.0));
+    // flyers moonlit a step more, saturated hide too: lifted like the ground, a drake over a siege engine at
+    // night merged with it into one tan post-and-disc, and the Ember Drake lost its orange
+    float lift = 0.5 + 0.35 * uAir;
+    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.6);
+    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -368,6 +373,7 @@ export class UnitSprites {
           uTeam: { value: tc ?? new THREE.Color(0) },
           uTeamOn: { value: tc ? 1 : 0 },
           uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
+          uAir: { value: mode === Mode.Air ? 1 : 0 },
         },
         transparent: true,
         depthTest: !air && !extra,

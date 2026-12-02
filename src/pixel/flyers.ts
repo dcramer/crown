@@ -525,7 +525,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     // the robe, narrowing to wisps
     p.poly([[cx - 5, 11], [cx + 5, 11], [cx + 4, 21], [cx, 23], [cx - 4, 21]], k.body[2]);
     p.poly([[cx - 5, 11], [cx - 1, 11], [cx - 2, 21], [cx - 4, 21]], k.body[3]);
-    for (let i = -3; i <= 3; i += 2) p.line(cx + i, 21, cx + i + (i < 0 ? -1 : 1) + ((i + wv) & 1 ? wv : 0), 27 - Math.abs(i), k.body[1]);
+    // tattered: wisps of uneven length, tapering (four even 1px lines drawn fine read as a rake)
+    for (const [i, l] of [[-3, 4], [-1, 7], [1, 5], [3, 3]] as const) p.poly([[cx + i - 1, 20], [cx + i + 1, 20], [cx + i + (i < 0 ? -1 : 1) + (l & 1 ? wv : 0), 21 + l]], k.body[l > 4 ? 1 : 2]);
     // folds down the robe, and the team a sash across it (a 9x2 slab of team colour on a flat robe was the
     // most cartoon-like thing in a battle review)
     for (const fx of [-2, 1, 3]) p.line(cx + fx, 15, cx + fx + (fx > 0 ? 1 : -1), 21, k.body[1]);
