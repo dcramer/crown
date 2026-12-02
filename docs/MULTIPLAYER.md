@@ -75,6 +75,32 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
   - `tools/online-test.mjs --observers N [--delay S] [--drop]` checks it: the observers' hashes match the players', with a delay they run that far behind, and when one leaves the players never pause.
   - **What one host carries** (the cap): see "Observers: the measured limit" below.
 
+### Observers: the measured limit
+
+`MAX_OBSERVERS` was 4, a cautious guess, and the signalling store held only `MAX_PLAYERS + 2` peers a room, so an
+eight-player match took two watchers at most. Each watcher is one more data channel from the host carrying the
+command stream, and the host never waits on one, so its cost is one small send per update per watcher.
+
+Measured on the dev box (`tools/online-test.mjs --players 8 --observers 16 --minutes 2`, a production build under
+`vite preview`, every page in headless Chromium with software GL, the box at load average ~45 from other work):
+
+| | 2 v 2: 2 players, 2 computers, 2 watchers | free for all: 8 players, 16 watchers |
+|---|---|---|
+| Links from the host | 3 | 23 |
+| Sent by the host | 1 KB/s, 40 messages/s | 2.7 KB/s, 112 messages/s |
+| Host time spent sending | not measured | 0.22% |
+| Most bytes ever waiting in a channel | 175 | 270 |
+| Result | pass: 1 min, 63 hashes compared | **pass**: 2 min of game time, 87 hashes compared, no desync |
+
+(The host steps slower than 60 a second on a machine this loaded, so it sends fewer messages than a real host would; the per-send cost and the backlog are what carry over.)
+
+What that means for a real host: a bundle is about 30 bytes of JSON, sent once per update to every link; at 60
+updates a second and ~70 bytes of UDP, DTLS and SCTP framing on each, a link costs about 6 KB/s. Eight players and
+sixteen watchers is ~150 KB/s (1.2 Mbit/s) of upload and about 1,400 sends a second, a few percent of one core
+at the 25 µs a send measured above. The cap is set at **16**, what was measured end to end; the arithmetic leaves
+room for more on a good uplink, and past that the relay in `LOBBY.md` is the way, not a bigger star. The test
+machine, not the host, was the limit: twenty-four browsers each simulating the whole match.
+
 ## Up to eight sides
 
 A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each player their own.

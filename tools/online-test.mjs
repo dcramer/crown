@@ -103,7 +103,8 @@ if (observers) {
   // a room the map fills: close the open seats, so whoever joins now watches
   await host.evaluate(() => window.net.slots.forEach((sl, i) => sl.kind === 'open' && window.net.setSlot(i, { kind: 'closed' })));
   for (let k = 0; k < observers; k++) {
-    const ctx = await (await browserFor(engines[(players + k) % engines.length])).newContext({ viewport: { width: 640, height: 400 } });
+    // (a watcher draws every side: a small window keeps sixteen of them from starving the players on one test machine)
+    const ctx = await (await browserFor(engines[(players + k) % engines.length])).newContext({ viewport: { width: 400, height: 250 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => log(`observer${k}`, 'pageerror', e.message));
     p.on('console', (m) => {
@@ -183,8 +184,10 @@ for (let k = 0; k < 90; k++) {
   pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, shown: window.__pinged, want: (game.opts.spectate && !net.delayFrames) || (!game.opts.spectate && game.allied(game.localTeam, t)) ? 1 : 0 }), pinger)));
   if (pinged.every((x) => x.f > pingF)) break;
 }
-if (pinged.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
-else log(`ping from side ${pinger}: shown on ${pinged.filter((x) => x.shown).length} of ${pinged.length} machines, as it should be`);
+// judged where the ping's frame has been played: a watcher that slow is behind, not wrong (its hashes are still compared)
+const reached = pinged.filter((x) => x.f > pingF);
+if (reached.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
+else log(`ping from side ${pinger}: shown on ${reached.filter((x) => x.shown).length} of ${reached.length} machines that reached it, as it should be${reached.length < pinged.length ? ` (${pinged.length - reached.length} still behind)` : ''}`);
 while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
   const live = dropped ? pages.slice(0, -1) : pages;

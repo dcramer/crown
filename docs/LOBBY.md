@@ -93,11 +93,12 @@ from the host carrying only the command stream: tens of bytes per frame. The sig
 at `MAX_PLAYERS + 2` peers, so an eight-player match could in fact take only two watchers; `MAX_PEERS` now
 counts the watchers too.
 
-Measured with `tools/online-test.mjs --players 8 --observers N`, which now logs what the host sends, the share
+Measured with `tools/online-test.mjs --players 8 --observers 16`, which now logs what the host sends, the share
 of its time spent sending, and the most bytes ever left waiting in a data channel (the first sign of a link that
-can't keep up): see `MULTIPLAYER.md` "Observers" for the numbers. The host's cost grows by one small send per
-frame per watcher and nothing else (watchers are never waited on), so the cap is set by what one home upload
-carries, not by the host's CPU.
+can't keep up). Eight players and sixteen watchers passed: 23 links from the host, 2.7 KB/s sent, 0.22% of the
+host's time sending, never more than 270 bytes queued, no desync (`MULTIPLAYER.md` "Observers: the measured
+limit"). The host's cost grows by one small send per update per watcher and nothing else (watchers are never
+waited on), so the cap is set by what one home upload carries, not by the host's CPU. **`MAX_OBSERVERS` is 16.**
 
 ### Past the cap: a relay (designed, not built)
 
