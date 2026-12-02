@@ -3927,6 +3927,151 @@ html.touch .fe.room .fe-room-foot input {
   min-height: 44px;
 }
 
+/* ==== war council: modes, team boxes, ready and watchers (src/ui/council.ts, docs/LOBBY.md) ==== */
+/* the seats stand in a box per team (one for free for all), as BAR's and SC2's lobbies group them; a custom
+   split adds a team column, the room a column for where each seat stands (host, ready, a Sit button) */
+.fe-well .fe-seat,
+.fe-well .fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr;
+}
+.fe-well.teams .fe-seat,
+.fe-well.teams .fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(50 * var(--u));
+}
+.fe-well.states .fe-seat,
+.fe-well.states .fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(38 * var(--u));
+}
+.fe-well.teams.states .fe-seat,
+.fe-well.teams.states .fe-cols {
+  grid-template-columns: calc(6 * var(--u)) 1fr 1fr calc(46 * var(--u)) calc(34 * var(--u));
+}
+.fe-box {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u));
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(122, 92, 40, 0.55);
+}
+.fe-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(4 * var(--u));
+  min-height: calc(9 * var(--u));
+  font: 800 max(11px, calc(4.8 * var(--u))) 'Cinzel', serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.fe-seat .state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-style: italic;
+  white-space: nowrap;
+}
+.fe-seat .state .host {
+  color: var(--text);
+}
+.fe-seat .state .ok {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--gold-hi);
+}
+.fe-seat .state .wait {
+  color: var(--dim);
+}
+.fe-board .fe-seat .state .sit {
+  width: 100%;
+  height: var(--field-h);
+}
+/* an open seat reads as room to sit, not as a person */
+.fe-seat:has(.sit) .fe-cycle[data-k='who'] .val {
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* the map column: the map's own cycler over its parchment, and the match options under its layout */
+.fe-mapcol > .fe-cycle {
+  align-self: stretch;
+}
+.fe-opts {
+  align-self: stretch;
+  grid-template-columns: auto 1fr;
+  gap: calc(3 * var(--u)) calc(4 * var(--u));
+}
+.fe-opt {
+  display: contents;
+}
+.fe-opt[hidden] {
+  display: none;
+}
+
+/* the watchers: a box of names under the teams */
+.fe-board .fe-watchers {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(3 * var(--u));
+  margin: 0;
+  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u));
+  box-shadow: inset 0 0 0 1px rgba(122, 92, 40, 0.4);
+  font-style: normal;
+}
+.fe-watchers .fe-box-head {
+  color: var(--dim);
+}
+.fe-watchers .names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--u)) calc(4 * var(--u));
+  margin: 0;
+  color: var(--text);
+}
+.fe-watchers .names span.me {
+  color: var(--gold-hi);
+}
+.fe-watchers .names i {
+  color: var(--dim);
+}
+.fe-room-foot .ready {
+  margin-left: auto;
+}
+.fe-room-foot .ready + .start:not([hidden]) {
+  margin-left: 0;
+}
+.fe-board .go.ready.on {
+  filter: saturate(0.5) brightness(0.85);
+}
+
+/* a phone watching a room: the seats as a watcher reads them, names wide, no room kept for arrows it can't use */
+html.touch .fe.room .fe-well.states .fe-seat,
+html.touch .fe.room .fe-well.states .fe-cols {
+  grid-template-columns: 12px 1.4fr 1fr auto;
+}
+html.touch .fe.room .fe-well.teams.states .fe-seat,
+html.touch .fe.room .fe-well.teams.states .fe-cols {
+  grid-template-columns: 12px 1.4fr 1fr auto auto;
+}
+html.touch .fe.room .fe-cycle.fixed .prev,
+html.touch .fe.room .fe-cycle.fixed .next {
+  display: none;
+}
+html.touch .fe.room .fe-seat .state {
+  padding: 0 4px;
+  font-size: 13px;
+}
+/* the room has no side panel to spare: its foot is one row, and the map's description is the map's tooltip */
+.fe.room .fe-cap {
+  display: none;
+}
+.fe-room-foot {
+  flex-wrap: nowrap;
+}
+
 /* ==== the observer board on a phone with many sides ====
    Five to eight sides: upright, the bar grows so every row stays a fingertip-readable 20 px with its crest;
    on its side, the board splits into two halves of up to four rows under one header. */
@@ -3976,4 +4121,186 @@ html.touch .fe.room .fe-room-foot input {
   .hud.spectate.compact .obs.n5 .obs-h > :nth-child(n + 6) {
     display: none;
   }
+}
+
+/* ==== veins run dry: a works close to worked out ==== */
+.carry.thin b {
+  color: #e0a050;
+}
+
+/* ==== ui polish (docs/UI-AUDIT.md) ============================================ */
+/* one face for every dialog's title, in the battle or over the title screen (Settings, Codex and
+   Replays came out in the text face, Game Menu and Field Manual in Cinzel) */
+.modal h1,
+.modal h2 {
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* a confirmation: the question as the title, what it costs below, and a panel no wider than it needs */
+.modal.confirm .panel {
+  min-width: 0;
+  width: min(520px, 92vw);
+}
+.modal.confirm h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.modal.confirm .confirm-body {
+  margin: 0 0 10px;
+  color: var(--text, #e6dac0);
+}
+.modal.confirm .confirm-actions button {
+  min-width: 112px;
+}
+/* keyboard focus, in the chrome's own gold (the browser's blue ring, or none, before) */
+.modal button:focus-visible,
+.modal input:focus-visible,
+.hud .cmd:focus-visible,
+.hud .menu-btn:focus-visible,
+.hud .tray button:focus-visible,
+.stale-note button:focus-visible {
+  outline: 2px solid var(--gold-hi, #e0c890);
+  outline-offset: 2px;
+}
+/* a checkbox in the slot look, not the browser's white square */
+.shell-modal input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  cursor: pointer;
+  background: rgba(10, 7, 4, 0.85);
+  box-shadow: 0 0 0 2px var(--gold-lo, #4e3a1c);
+}
+.shell-modal input[type='checkbox']:checked {
+  background: var(--gold, #a8874a);
+}
+.shell-modal input[type='checkbox']:checked::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid #1a120a;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+/* the HUD's dialogs are zoomed with the chrome (--ui-scale), and a zoomed vh or vw is zoomed too: hold
+   them to the screen in its own units, or at Auto on a 1440p screen the manual ran off both edges */
+.hud > .modal > .panel {
+  max-height: calc((100vh - 104px) / var(--ui-scale, 1));
+  max-width: calc(96vw / var(--ui-scale, 1));
+}
+/* the field manual on a short screen: the title and Close stay put and the columns scroll between */
+.hud > .modal.help > .panel {
+  overflow: hidden;
+}
+.modal.help .cols {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--gold) rgba(0, 0, 0, 0.35);
+}
+/* one unit doing one thing: its side column shrinks with the bar instead of running over the stats */
+.single > .sel-side:has(> .doing:only-child) {
+  width: min(260px, 100%);
+}
+/* the same notice again counts up instead of stacking */
+.msg[data-n]::after {
+  content: attr(data-n);
+  margin-left: 8px;
+  color: var(--gold-hi);
+}
+/* the top bar's cells (src/ui/topbar.ts) sit in the bar's own row */
+.res-cells {
+  display: contents;
+}
+/* supply blocked: the cell pulses red while a building waits on it */
+.res.blocked {
+  animation: res-blocked 0.8s steps(2, jump-none) infinite alternate;
+}
+@keyframes res-blocked {
+  to {
+    background: rgba(120, 24, 12, 0.85);
+  }
+}
+/* what a targeting mode wants, then how to back out of it, on its own line */
+.status .hint {
+  flex-basis: 100%;
+  color: var(--dim);
+  font-size: 15px;
+}
+/* can't afford yet: muted art, and the hotkey tab in the shortfall's red */
+.cmd.poor > img {
+  filter: saturate(0.25) brightness(0.7);
+}
+.hud .cmd.poor kbd {
+  color: #ff8a70;
+}
+/* the tray: idle workers and control groups, over the bar beside the minimap (src/ui/tray.ts) */
+.tray {
+  position: absolute;
+  left: calc(var(--wing) + 84px);
+  bottom: calc(100% + 6px);
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.tray button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 6px 0 2px;
+  border: 6px solid transparent;
+  border-image: var(--hf-slot) 6 / 6px repeat;
+  image-rendering: pixelated;
+  background: var(--team-tint);
+  background-clip: padding-box;
+  cursor: pointer;
+  color: var(--text);
+  font: 700 17px / 1 'Alegreya Sans', sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.tray button:hover {
+  border-image-source: var(--hf-slot-hot);
+}
+.tray img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.tray kbd {
+  align-self: flex-start;
+  font: 700 14px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+  padding: 0 2px;
+}
+.tray .tray-idle {
+  background: color-mix(in srgb, var(--team-tint) 60%, #6a5424);
+}
+.tray .tray-idle b {
+  color: var(--gold-hi);
+}
+.hud.spectate .tray,
+.hud.compact .tray {
+  display: none;
+}
+/* a description cut at two lines ends in an ellipsis (its whole text is the hover title) */
+.single .blurb {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* About on a short screen: its buttons stay pinned to the panel's foot while the credits scroll */
+.about .ab-actions {
+  position: sticky;
+  bottom: -22px;
+  margin: 14px -26px -22px;
+  padding: 12px 0 16px;
+  background: var(--board, #1f1811);
+  box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.5);
 }

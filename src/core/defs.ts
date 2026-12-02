@@ -354,7 +354,7 @@ export interface BuildingDef {
   yields?: { gold?: number; oil?: number };
   /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
   seat?: boolean;
-  /** Gold per second it levies while standing. */
+  /** Gold per second it levies while standing: once per side, from its best seat (Game.economy). */
   tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;
@@ -723,6 +723,14 @@ export const REFINE = { gold: 4, aether: 1 };
 /** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
 export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
+
+/**
+ * Veins run dry (Veins.ts, DESIGN-v2 "Veins run dry"). A hall's own vein holds `home` gold: a full works (23 a
+ * game second) empties it in about 22 game minutes, 15 real ones at Normal (tempo.ts). Every other vein holds its
+ * map richness times `scale`, so a natural (35-45k) holds 27-35k and a rich, guarded one (55-70k) 42-54k: the
+ * prizes are out there. `warn` is the gold left when the owner hears the works is running thin (two minutes).
+ */
+export const VEIN = { home: 30000, scale: 0.77, warn: 2800 };
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },

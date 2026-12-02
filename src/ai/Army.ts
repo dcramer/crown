@@ -99,7 +99,12 @@ export class Army {
     const gr = this.member.get(u);
     if (!gr) return false;
     if (gr === this.guard) return gr.job === 'hold';
-    if (gr === this.army) return gr.job === 'regroup' && this.ai.plan.holding();
+    // (regrouping after a fight is falling back to mend and gather: on purpose too)
+    if (gr === this.army) {
+      // (in a defence, those beyond reach of the threat keep their posts)
+      if (gr.job === 'defend') return !gr.at || dhypot(u.pos.x - gr.at.x, u.pos.z - gr.at.z) > this.ai.level.react;
+      return gr.job === 'hold' || gr.job === 'regroup';
+    }
     if (gr === this.fresh) return true;
     const t = gr as Task;
     return gr.job === 'take' && !!t.target && t.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
@@ -372,18 +377,46 @@ export class Army {
     const share = this.ai.plan.pushShare();
     const theirs = this.foeStrength();
     // a long wait at the rally lowers the bar: a good player doesn't stand still for five minutes
-    const waited = gr.job === 'regroup' ? Math.min(0.35, (g.time - gr.since) / 600) : 0;
+    const waited = gr.job === 'regroup' || gr.job === 'hold' ? Math.min(0.35, (g.time - gr.since) / 600) : 0;
     const floor = this.ai.econ.starved ? 0 : this.ai.plan.pushFloor + 400 * Math.min(6, this.pushes);
     const late = g.time > ALL_IN;
     const ready =
       gr.units.length >= 3 &&
       ((share < Infinity && mine >= share * (1 - waited) * theirs + floor) || this.p.foodUsed >= 190 || (late && mine >= theirs * 0.5) || (this.ai.econ.starved && gr.units.length >= 2));
     if (ready) return this.startPush(gr, mine);
-    // not strong enough yet: take something worth having on the way, else gather
+    // not strong enough yet: take something worth having on the way, else hold the front
     if (this.newTask(rally)) return;
-    if (gr.job !== 'regroup' || !gr.at || dhypot(gr.at.x - rally.x, gr.at.z - rally.z) > 6 * TILE) this.regroup(gr, rally, 0);
-    else for (const u of gr.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 8 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 8, z: rally.z + (srand() - 0.5) * 8 });
-    void hall;
+    this.holdFront(gr, hall, rally);
+  }
+
+  /**
+   * An army that isn't pushing holds ground forward of home, across the approach toward the foe, in formation:
+   * map control, the first to meet a push, and close to whatever task comes up. The Thornwild hold their wood
+   * and the Rimebound their rime's edge (the plan's rally); a people holding home (the Lionguard's night) the rally.
+   */
+  private holdFront(gr: Group, hall: Building, rally: Pt) {
+    let post = rally;
+    if (!this.ai.plan.holding()) {
+      const e = this.ai.enemyBase();
+      const dx = e.x - hall.cx,
+        dz = e.z - hall.cz,
+        d = dhypot(dx, dz) || 1;
+      const r = Math.max(dhypot(rally.x - hall.cx, rally.z - hall.cz), Math.min(d * 0.3, 40 * TILE));
+      post = { x: hall.cx + (dx / d) * r, z: hall.cz + (dz / d) * r };
+    }
+    if (gr.job !== 'hold' || !gr.at || dhypot(gr.at.x - post.x, gr.at.z - post.z) > 6 * TILE) {
+      if (gr.job !== 'hold') gr.since = this.g.time;
+      gr.job = 'hold';
+      gr.at = post;
+      this.g.issueMove(gr.units, post.x, post.z, 'attackMove');
+    } else if (this.g.time >= this.lateT) {
+      // stragglers (back from a task, a fight, the rally) take their places in the line
+      const far = gr.units.filter((u) => u.order.type === 'idle' && dhypot(u.pos.x - post.x, u.pos.z - post.z) > 10 * TILE);
+      if (far.length) {
+        this.lateT = this.g.time + 6;
+        this.g.issueMove(far, post.x, post.z, 'attackMove');
+      }
+    }
   }
 
   /** Recruits gather at the rally while the army is out, and join it five at a time (all at once when it's home). */
@@ -418,10 +451,27 @@ export class Army {
   }
 
   /** The building a push goes for: an exposed outlying works when the foe is strong, the heart of the base when not. */
+  private walk = new Map<Building, boolean>();
+  private walkT = 0;
+  /** Can a soldier walk from home to this building? (A path search, remembered for a minute.) */
+  private walkable(b: Building) {
+    const g = this.g,
+      hall = this.ai.hall();
+    if (!hall) return true;
+    if (g.time - this.walkT > 60) {
+      this.walk.clear();
+      this.walkT = g.time;
+    }
+    let r = this.walk.get(b);
+    if (r === undefined) this.walk.set(b, (r = g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)));
+    return r;
+  }
+
   private pushTarget(gr: Group): Building | null {
     const foe = this.ai.foeTeam();
     if (foe === null) return null;
-    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && b.key !== 'oilrig');
+    // (only what the army can walk to: a building across water stood a push still for minutes)
+    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && b.key !== 'oilrig' && this.walkable(b));
     if (!known.length) return null;
     const c = this.centre(gr.units);
     const seat = known.find((b) => isSeat(b.key));
@@ -568,7 +618,7 @@ export class Army {
       } else if (e.def.capturable && e.key !== 'village' && !g.allied(e.team, p.team)) {
         kind = 'ruin';
         need = 3 + foeNear(e);
-      } else if ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL) {
+      } else if (((e.key === 'goldmine' && e.gold > 0) || e.key === 'leystone') && e.team === NEUTRAL) {
         const m = monstersNear(g, e.cx, e.cz, 18);
         if (!m) continue;
         kind = 'guarded';
@@ -752,7 +802,7 @@ export class Army {
       for (const [k, w0] of plan.mix(b)) {
         if (!b.def.trains?.includes(k)) continue;
         const d = unitDef(p.faction, k);
-        if (!p.meets(d.requires) || !econ.canSpend(d.cost, first && this.member.size < 10)) continue;
+        if (!p.meets(d.requires) || !econ.canSpend(d.cost, first && this.member.size < 10 && !econ.supplyShort)) continue;
         const v = census ? counterValue(d, census) : 1;
         const w = w0 * v * v;
         opts.push([k, w]);

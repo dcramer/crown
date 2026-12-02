@@ -15,6 +15,15 @@ export interface Stats {
   oil: number;
 }
 
+/** A unit's fighting numbers once its side's research is counted (Player.unitStats). */
+export interface UnitStats {
+  readonly basic: number;
+  readonly piercing: number;
+  readonly armor: number;
+  readonly range: number;
+  readonly sight: number;
+}
+
 export class Player {
   gold = 2000;
   /** Retired resource (kept so legacy code paths compile); nothing costs lumber any more. */
@@ -122,8 +131,23 @@ export class Player {
     this.stats[kind] += a;
   }
 
-  /** Effective stats with upgrades applied. */
-  unitStats(def: UnitDef) {
+  /** Each unit def's stats under this side's research, worked out once per research learnt (read per blow and per scan). */
+  private statCache = new Map<UnitDef, UnitStats>();
+  private statsFor = 0;
+
+  /** Effective stats with upgrades applied. Shared: read, never change. */
+  unitStats(def: UnitDef): UnitStats {
+    // research is only ever learnt, never lost, so its count says when the cache is stale
+    if (this.statsFor !== this.researched.size) {
+      this.statCache.clear();
+      this.statsFor = this.researched.size;
+    }
+    let s = this.statCache.get(def);
+    if (!s) this.statCache.set(def, (s = this.upgraded(def)));
+    return s;
+  }
+
+  private upgraded(def: UnitDef): UnitStats {
     let basic = def.basic,
       piercing = def.piercing,
       armor = def.armor,
@@ -158,9 +182,5 @@ export class Player {
       this.buildings = this.buildings.filter((b) => !b.dead);
       this.units = this.units.filter((u) => !u.dead);
     }
-  }
-
-  get game_() {
-    return this.game;
   }
 }

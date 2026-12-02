@@ -357,7 +357,7 @@ export class Combat {
       let boom = false;
       if (r.life > 0)
         for (const e of g.spatial.query(r.x, r.z, 3)) {
-          if (e.team === r.team || e.team === NEUTRAL || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
+          if (g.allied(e.team, r.team) || e.team === NEUTRAL || e.dead || !(e instanceof Unit) || e.domain !== 'land' || e.hidden) continue;
           if (dhypot(e.pos.x - r.x, e.pos.z - r.z) < TILE * 0.8) boom = true;
         }
       if (boom) {

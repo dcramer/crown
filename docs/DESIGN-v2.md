@@ -9,6 +9,7 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
 - **Pace: 20–35-minute games.**
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
+- **Veins run dry** (2026-12-01, RTS-GAPS #14): gold veins hold a finite amount, as in Warcraft II. See "Veins run dry" below.
 - **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built.
 - **One classic RTS per people** (2026-12-01): each people plays as a recognisable homage to one game, with names that are sound-alikes of it: the Rimeswarm (StarCraft), the Brotherhood of the Gnash (Command & Conquer), the Night Elms (Warcraft III), the Supreme Council (Supreme Commander), the Empire of Ages (Age of Empires) and the Company of Zeroes (Company of Heroes). The Gnash alone build from a Construction Yurt sidebar; the Wonder is the Empire's own win (the shared Crown Well stays parked); Starfell is the Night Elms' ultimate. See [factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01).
 - **At least six peoples** (2026-11-30), each with one or two ultimates that parody a classic RTS, and parody as a layer across the game. See [docs/factions/](factions/README.md).
@@ -121,6 +122,32 @@ The sidebar is what makes Red Alert feel fast, and it fits scale: less worker ba
 
 Still open: about one game in eight is a stalemate of 50+ minutes, which pulls the mean up.
 - **AI personalities:** a Hard AI may try one early rush per game (seeded chance and timing, minute 3–4). An Easy AI rings its hall with farms, badly, with gaps.
+
+## Veins run dry
+
+The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amount, and a worked-out vein is gone. The point is to make expansion matter by mid-game and to give late games a reason to end. Rule: `src/core/Veins.ts`; numbers: `VEIN` in `defs.ts`.
+
+- **How much.** A hall's own vein holds **30,000**, about fifteen real minutes (22 game minutes at Normal's 1.4×) for a full works at 23 gold a game second. Every other vein holds its map richness × 0.77: a natural 27–35k, a lane vein 35–42k, a rich or guarded one 42–54k. The prizes lie away from home, and a map's gold lasts past most games (a first try at 21,000 and × 0.55 starved both sides by game minute 45, and the long starved tail went to whoever had income that never runs out).
+- **Where it sits.** The gold is on the neutral vein, moves onto the works raised there, and goes back to the vein if the works is razed (a razed works no longer leaves a bottomless vein).
+- **Running dry.** At 2,800 gold left (about two minutes) the owner hears "running thin" and the minimap marks it. At 0 the works falls in and leaves a **spent vein**: a husk nothing can be raised on. No loss is counted. Its crew walk to the nearest works with room, or stand idle with a notice to raise works on a new vein.
+- **Seen.** Selecting a vein shows the gold left. Selecting a works shows the gold left and about how many minutes it lasts at its crew, in amber once thin.
+- **The peoples:**
+  - **Thornwild groves** feed on a vein's life, not its ore: a grove pays while the vein beside it (or the works on it, anyone's) holds gold, and takes none of it. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before. (Measured: groves that drained the vein too killed Thornwild veins twice as fast, and they lost 1–24 to several peoples. Groves that kept paying beside a spent vein evened the Thornwild out but made them an endless income, the pattern the one-levy tax removed.)
+  - **Wellwrought** aether (ley wells, the pools of a storm, Drawers) is untouched. Only gold runs dry.
+  - **Free Companies** bounty is untouched. A vein gives up gold at the same pace whoever works it, so a Claim, paying 22% less, wastes the rest. (Measured: with veins lasting 22% longer for them, the yield penalty that balances bounty vanished, and they won 22–3 and 24–3.)
+  - **Rimebound** rime and their sky-trickle of aether are untouched.
+  - **Hall tax** stays as a trickle so a mined-out side is poor, not dead, but it is **one levy a side** (8 gold a second, from its best seat), not one a hall. Measured: with veins running dry, the Wellwrought AI (whose supply comes from halls, having no farms) raised ten halls and lived on 80 gold a second of tax, winning 29 of 32 against the Lionguard, Tuskborn and Rimebound.
+  - **Village tribute** stays. Villages become worth more.
+- **Determinism.** Depletion is a function of the economy tick and sim state only. The gold left is in `stateHash`, and `tools/determinism.mjs` covers a works running dry mid-game.
+- **The AI** reads the gold left (`b.gold` on a `goldmine` or `mineworks`) and plans its next works before the current one runs out. Spent veins (`goldmine` with `gold <= 0`) are not sites.
+- **Measured** (2026-12-01, `tools/matrix.mjs`, the 15 pairings on the Vale, Winterfold and March, 16 games each a map, the same seeds with and without; real minutes at Normal):
+
+| | Mean | Median | Decided in 20–35 | Timeouts | Idle workers |
+|---|---|---|---|---|---|
+| Veins never run dry | 30.8 | 29.2 | 52% | 6% | 0.9 |
+| Veins run dry | 29.8 | 27.1 | 61% | 5% | 2.5 |
+
+  Balance moved: gold scarcity favours the peoples whose limits lie elsewhere. The Wellwrought (short of aether, not gold) went from about 26–74 to 4–96 for their foes, and the Free Companies (bounty) gained against the Tuskborn (36–10 → 38–6) and the Thornwild (26–18 → 36–10). The Thornwild, strong before, came back to about even. The idle workers are crews released by a works that falls in with no works with room: the AI's next claim falls due when a works has under 150 s of gold left (the AI session, next).
 
 ## What changes from today
 

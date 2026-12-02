@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
+import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
@@ -78,10 +78,6 @@ type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
 
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
-const nrm = new THREE.Vector3();
-const q1 = new THREE.Quaternion();
-const q2 = new THREE.Quaternion();
 const AIR_Y = 2.4;
 const SEA_Y = 0;
 
@@ -124,11 +120,9 @@ export class Unit extends Entity {
   private lastPos = new THREE.Vector3();
   private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
   private workT = 0;
-  private tick = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
   private guard = new THREE.Vector3();
-  private tilt = new THREE.Quaternion();
   private wakeT = 0;
   private dockTile = -1;
   /** Thornwild: walks through woods (slowed) and hides in them. */
@@ -195,7 +189,8 @@ export class Unit extends Entity {
     return this.def.radius;
   }
   get stats() {
-    return this.team === NEUTRAL ? { basic: 0, piercing: 0, armor: 0, range: 0, sight: 2 } : this.game.players[this.team as Team].unitStats(this.def);
+    // the neutral world (lair packs, critters) fights with its def's own numbers: nobody researches for it
+    return this.team === NEUTRAL ? this.def : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
     return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0) + sunsWatch(this);
@@ -451,6 +446,8 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
 
   override damage(amount: number, from: Entity | null) {
+    // the Pedlar's wagon is nobody's to hurt: no blow aims at it (Game.targetable), and no blast or lance takes it either
+    if (this.key === 'pedlar') return;
     // Old Rowan is a walking wood: fire takes him twice as fast
     if (this.key === 'rowan' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
@@ -531,7 +528,6 @@ export class Unit extends Entity {
     }
     // a woken tree goes back to sleep
     if (this.def.lifetime && this.game.time - this.bornAt > this.def.lifetime) return this.wither();
-    this.tick++;
     this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
@@ -1110,8 +1106,6 @@ export class Unit extends Entity {
     const def = buildingDef(this.faction, o.key);
     const cx = (o.tx + def.size / 2) * TILE,
       cz = (o.tz + def.size / 2) * TILE;
-    // resuming an existing site?
-    const site = g.siteAt(o.tx, o.tz, this.team as Team);
     const dist = dhypot(Math.max(o.tx * TILE - this.pos.x, 0, this.pos.x - (o.tx + def.size) * TILE), Math.max(o.tz * TILE - this.pos.z, 0, this.pos.z - (o.tz + def.size) * TILE));
     if (dist > TILE * 1.2) {
       if (!this.moving) {
@@ -1130,9 +1124,15 @@ export class Unit extends Entity {
       return;
     }
     this.path = [];
-    let b: Building | null = site;
+    // resuming an existing site? (asked once there, not every step of the walk)
+    let b: Building | null = g.siteAt(o.tx, o.tz, this.team as Team);
+    const resumed = !!b;
     if (!b) {
       const p = g.players[this.team as Team];
+      // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
+      const menu = BUILD_MENU[this.faction];
+      const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
+      if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
@@ -1149,7 +1149,7 @@ export class Unit extends Entity {
     }
     // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
     // An Ice Wall is only frost: the Drain shapes it and walks on.
-    if (this.faction === 'rime') return site || o.key === 'wall' ? this.idle() : g.swarm.consume(this, b);
+    if (this.faction === 'rime') return resumed || o.key === 'wall' ? this.idle() : g.swarm.consume(this, b);
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
       this.anim.work = 0;
@@ -1301,7 +1301,7 @@ export class Unit extends Entity {
     const o = this.order as Extract<Order, { type: 'board' }>;
     const t = o.transport;
     // the Colossus's gallery takes Lionguard longbowmen only
-    if (t.dead || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
+    if (t.dead || t.team !== this.team || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
     const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);
@@ -1560,13 +1560,8 @@ export class Unit extends Entity {
     }
   }
 
-  override dispose() {
-    super.dispose();
-  }
-
   private updateCorpse(dt: number) {
     const a = this.anim;
-    a.time += 0;
     if (this.corpseT <= 0) return;
     this.corpseT -= dt;
     a.dead = Math.min(1, a.dead + dt * (this.def.domain === 'sea' ? 0.25 : 1.2));

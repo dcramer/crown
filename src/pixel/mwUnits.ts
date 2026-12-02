@@ -9,10 +9,9 @@ import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
-import { isTeam, sailcloth } from './weather';
+import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
-import { isShipKey, shipFrames } from './ships';
 import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
@@ -734,11 +733,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (rb) return outlined(rb, team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(siegeFrames(engine, team), team);
-  if (isShipKey(k)) {
-    // sails become weathered canvas with a team stripe (they were solid slabs of team colour)
-    const s = shipFrames(f, k, team);
-    return { ...s, frames: s.frames.map((r) => r.map((p) => teamOutline(sailcloth(p, team), team))) };
-  }
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
   // (flyers a step larger than the ground's 1:1: at it, a drake's neck and head were two or three pixels and
   // every flyer read as a moth or a blob in blind tests; the user chose this, option B, over today's size)

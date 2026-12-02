@@ -22,7 +22,7 @@ import { Spill } from './Spill';
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
-  readonly pendingSites: { key: BuildingKey; tx: number; tz: number; t: number }[] = [];
+  readonly pendingSites: { key: BuildingKey; tx: number; tz: number; t: number; gold?: number }[] = [];
   /** Capture progress and tribute timers per village. */
   private villageState = new Map<Building, { who: number; prog: number; tribute: number }>();
 
@@ -60,7 +60,7 @@ export class Sites {
       if (!clear) continue;
       this.pendingSites.splice(i, 1);
       const b = this.g.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
-      if (ps.key === 'goldmine') b.gold = 1e9;
+      if (ps.key === 'goldmine') b.gold = ps.gold ?? 0;
     }
   }
 
