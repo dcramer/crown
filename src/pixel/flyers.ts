@@ -568,13 +568,23 @@ export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 
   // drake looked like a live one landed)
   let y0 = src.h;
   for (let i = 0; i < src.px.length && y0 === src.h; i++) if (src.px[i]) y0 = Math.floor(i / src.w);
+  // each squashed pixel keeps a body colour from the rows folded into it, ink only where there is nothing else,
+  // and the heap is inked round again (the last row in won, and alternate ink rows striped a fallen flyer into
+  // a grey and red bar that battle reviews took for a render glitch)
+  const body = new Pix(src.w, src.h);
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (!v) continue;
       const ny = bellyUp ? foot - 1 - Math.round((y - y0) * 0.35) : foot - Math.round((src.h - 1 - y) * 0.35);
-      out.set(x, ny, v & 0xffffff);
+      if (ny < 0 || ny >= src.h) continue;
+      const c = v & 0xffffff,
+        at = ny * src.w + x;
+      if (c !== INK || !body.px[at]) body.px[at] = c | 0x1000000;
     }
+  for (let i = 0; i < body.px.length; i++) if ((body.px[i] & 0xffffff) === INK) body.px[i] = 0;
+  body.outline(INK);
+  for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return tint(out, pool ? 0.76 : 0.85);
 }
 
