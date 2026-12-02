@@ -44,7 +44,7 @@ Run it first, and again whenever a journey fails strangely.
 ## Drive
 
 ```bash
-node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]   # exit 0 = proved, 1 = failed
+node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit]   # exit 0 = proved, 1 = failed
 ```
 
 Journeys walk real player paths by clicking real controls:
@@ -55,7 +55,7 @@ Journeys walk real player paths by clicking real controls:
 | `start-battle` | Title → Start Battle → a running battle |
 | `menu-codex` | Battle → F10 → Codex → Esc |
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
-| `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view |
+| `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view → the card's side buttons and the number keys move the watch |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
 | `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
 | `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
@@ -68,8 +68,9 @@ Journeys walk real player paths by clicking real controls:
 | `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
-| `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons, one notice counting ×2) → Ctrl+1 and the tray's group tab |
+| `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons: drained art, red tab, the lacking price on the button; one notice counting ×2) → the notices hold under the menu → Ctrl+1 and the tray's group tab |
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
+| `menu-toggles` | Battle → F10 → Game Speed, Music and Voices each change and change back → Settings from the battle rebinds the menu key to J → the Menu button says J, and J opens and closes the menu |
 | `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
 | `end-screen` | Battle (a minute) → surrender → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
@@ -91,6 +92,8 @@ Stable handles they use:
 - `.card .cmd[data-cmd="Train Serf"]` (a command button by its title), `.status` (the tooltip), `.res-<id>` (a top-bar cell: `res-gold`, `res-oil`, `res-food`), `.tray .tray-idle`, `.tray .tray-group[data-g=N]`, `.messages .msg[data-n]` (a notice said N times).
 
 Game state is read from `window.game` while a battle runs (`game.time`, `game.players[i].units/buildings`). Read it only; never drive the game through it. Battles are driven with clicks and keys. To add a journey, add a function to `JOURNEYS` in the helper and a recipe in `features/`.
+
+`--engine firefox` (or `webkit`) drives Playwright's own build of that engine; its proof goes to `<journey>@firefox/`. WebKit needs system libraries this dev box lacks (`npx playwright install-deps`, which needs sudo), so it is unverified here.
 
 Default rendering is software GL (`--use-angle=swiftshader`), like CI. Pass `--gpu` for real frame rates on the dev box.
 

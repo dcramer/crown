@@ -20,12 +20,19 @@ export class CameraRig {
   private shakeAmt = 0;
   private shakeT = 0;
   private wheel = 0;
+  /** The console's drawn height in CSS px (the HUD sets it: it grows with the interface size). */
+  private hudPx = 156;
 
   constructor(
     private r: GameRenderer,
     _map: GameMap,
   ) {
     this.zoom = r.scale;
+  }
+
+  /** The HUD's bar as drawn, so the map's south edge can scroll clear of it at any interface size. */
+  setHud(px: number) {
+    this.hudPx = px;
   }
 
   jumpTo(x: number, z: number) {
@@ -97,7 +104,7 @@ export class CameraRig {
     const { w, h } = this.r.viewSize;
     // stop exactly at the map edge (no black void with trees sliced off); the bottom may run
     // under the HUD bar by exactly its on-screen height so the map's south edge stays reachable
-    const hudH = 156 / (this.r.scale * 8);
+    const hudH = this.hudPx / (this.r.scale * 8);
     this.target.x = clamp(this.target.x, Math.min(w / 2, WORLD / 2), Math.max(WORLD - w / 2, WORLD / 2));
     this.target.z = clamp(this.target.z, Math.min(h / 2, WORLD / 2), Math.max(WORLD - h / 2 + hudH, WORLD / 2));
     const a = damp(14, dt);

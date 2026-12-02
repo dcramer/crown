@@ -29,8 +29,8 @@ import { orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
 import { controlsHtml } from './controls';
 import { endTabsHtml, mountEndTabs } from './endGraphs';
-import { settings } from '../core/settings';
-import { applyGrid, bound, keyLabel, letterTaken, pressed, slotPressed } from './keybinds';
+import { onSettings, settings } from '../core/settings';
+import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
 import { touchOnly } from './touch';
@@ -54,6 +54,8 @@ export interface Cmd {
   count?: number;
   /** The supply a unit takes, shown beside its cost. */
   supply?: number;
+  /** Lit as the current choice (the side being watched). */
+  on?: boolean;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] => {
@@ -104,6 +106,7 @@ export class HUD {
   private alertFlash = 0;
   private mmFrame!: HTMLDivElement;
   private tray: Tray;
+  private con: HTMLDivElement;
   textLayer: HTMLDivElement;
 
   constructor(
@@ -120,7 +123,7 @@ export class HUD {
     this.root.append(this.overlay, this.textLayer);
 
     // left console
-    const con = h('div', 'console');
+    const con = (this.con = h('div', 'console'));
     const mmFrame = (this.mmFrame = h('div', 'mm-frame'));
     this.mini = h('canvas', 'minimap');
     this.mini.width = this.mini.height = 256;
@@ -193,6 +196,9 @@ export class HUD {
     });
     const life = { signal: game.life.signal };
     window.addEventListener('resize', () => this.resize(), life);
+    // the interface size zooms the bar: the camera has to know how much of the field it covers
+    const off = onSettings(() => this.fitCamera());
+    game.life.signal.addEventListener('abort', off);
     // a disposed game takes its HUD with it
     game.life.signal.addEventListener('abort', () => {
       setPauseHook(null);
@@ -234,11 +240,17 @@ export class HUD {
 
   /** The camera to the next side still standing, at its seat (or wherever its people are). */
   private nextSide() {
-    const g = this.game;
-    const sides = g.players.filter((p) => !p.defeated);
+    const sides = this.game.players.filter((p) => !p.defeated);
     if (!sides.length) return;
     const i = sides.findIndex((p) => p.team === this.watchedTeam);
-    const next = sides[(i + 1) % sides.length];
+    this.watchSide(sides[(i + 1) % sides.length].team);
+  }
+
+  /** Watching: the camera to a side's seat, and its console on the board (SC2's player keys). */
+  private watchSide(team: Team) {
+    const g = this.game;
+    const next = g.players[team];
+    if (!next || next.defeated) return;
     const at = next.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall')) ?? next.buildings.find((b) => !b.dead) ?? next.units.find((u) => !u.dead && !u.hidden);
     this.input.observer?.stop();
     this.input.setSelection([]);
@@ -255,6 +267,12 @@ export class HUD {
     this.overlay.width = window.innerWidth * dpr;
     this.overlay.height = window.innerHeight * dpr;
     this.octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.fitCamera();
+  }
+
+  /** The camera's south margin is the console's drawn height (the compact bar, or zoomed by the interface size). */
+  private fitCamera() {
+    this.game.rig.setHud(this.con.getBoundingClientRect().height || 156);
   }
 
   /** The resource cells for the people shown (a spectator's bar follows the watched side). */
@@ -281,28 +299,38 @@ export class HUD {
     this.cells.find((x) => x.c.id === 'food')?.el.classList.toggle('blocked', blocked);
   }
 
-  /** The newest notice, so the same one said again counts up (×3) instead of stacking copies. */
-  private lastMsg: { el: HTMLElement; text: string; n: number; timers: number[] } | null = null;
+  /** Notices on screen and the seconds each has left; they wait while a dialog is up, so none is missed. */
+  private notes: { el: HTMLElement; text: string; n: number; left: number; life: number }[] = [];
 
   message(text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
-    const life = kind === 'info' ? 2200 : 5000;
-    const fade = (el: HTMLElement) => [window.setTimeout(() => el.classList.add('fade'), life), window.setTimeout(() => el.remove(), life + 1000)];
-    const last = this.lastMsg;
-    // the same notice by its first sentence: "Not enough gold." comes with a different grumble each time
+    const life = kind === 'info' ? 2.2 : 5;
+    const last = this.notes[this.notes.length - 1];
+    // the same notice by its first sentence ("Not enough gold." comes with a different grumble each
+    // time) counts up on one line (×3) instead of stacking copies
     const head = (t: string) => t.split(/[.:!?]/)[0];
-    if (last && head(last.text) === head(text) && last.el.isConnected && !last.el.classList.contains('fade')) {
+    if (last && head(last.text) === head(text) && last.left > 0) {
       last.el.dataset.n = `×${++last.n}`;
       last.el.textContent = last.text = text;
-      last.timers.forEach(clearTimeout);
-      last.timers = fade(last.el);
+      last.left = last.life;
       return;
     }
     const el = h('div', `msg ${kind === 'info' ? 'note' : kind}`);
     el.textContent = text;
     this.msgs.appendChild(el);
-    while (this.msgs.children.length > 6) this.msgs.firstElementChild!.remove();
-    this.lastMsg = { el, text, n: 1, timers: fade(el) };
+    this.notes.push({ el, text, n: 1, left: life, life });
+    while (this.notes.length > 6) this.notes.shift()!.el.remove();
   }
+
+  /** Each notice's clock, on the frame loop; held while a dialog is up. */
+  private tickNotes(dt: number) {
+    if (layersOpen() || !this.notes.length) return;
+    for (const m of this.notes) {
+      m.left -= dt;
+      if (m.left <= 0) m.el.classList.add('fade');
+    }
+    while (this.notes.length && this.notes[0].left <= -1) this.notes.shift()!.el.remove();
+  }
+
 
   // ---------------------------------------------------------------------------
   // Commands
@@ -367,6 +395,7 @@ export class HUD {
     const sel = g.selection.filter((e) => !e.dead);
     const out: (Cmd | null)[] = Array(9).fill(null);
     if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
+    if (g.opts.spectate) return this.sideCmds(out);
     if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
@@ -651,6 +680,25 @@ export class HUD {
     return out;
   }
 
+  /** Watching: a button per side to look at its seat (its number key does the same), then the next side. */
+  private sideCmds(out: (Cmd | null)[]): (Cmd | null)[] {
+    const g = this.game;
+    g.players.slice(0, 8).forEach((p, i) => {
+      out[i] = {
+        icon: crest(p.faction),
+        title: `Watch the ${FACTIONS[p.faction].short}`,
+        key: String(i + 1),
+        desc: p.defeated ? 'Beaten.' : `Look at their seat, and show their purse and work on the board.`,
+        enabled: !p.defeated,
+        reason: p.defeated ? 'Out of the battle' : undefined,
+        on: p.team === this.watchedTeam,
+        run: () => this.watchSide(p.team),
+      };
+    });
+    if (g.players.length < 9) out[8] = { icon: glyph('ground'), title: 'Next side', key: 'N', desc: 'The next side still standing.', enabled: true, run: () => this.nextSide() };
+    return out;
+  }
+
   /** Idle command card: everything your town is producing right now. */
   private renderProduction() {
     const g = this.game;
@@ -690,7 +738,7 @@ export class HUD {
   private renderCard() {
     this.renderProduction();
     this.cmds = applyGrid(this.buildCmds());
-    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
+    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.on ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
     this.card.classList.toggle('idle', this.cmds.every((c) => !c));
@@ -704,9 +752,11 @@ export class HUD {
       }
       // tests find buttons by title
       b.dataset.cmd = c.title;
-      const afford = !c.cost || !this.me.lacking(c.cost);
-      b.className = `cmd${c.enabled ? '' : ' disabled'}${afford ? '' : ' poor'}${c.auto ? ' auto' : ''}`;
-      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd${c.key.length === 1 && !/\w/.test(c.key) ? ' class="punct"' : ''}>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}`;
+      const lack = c.cost ? this.me.lacking(c.cost) : null;
+      b.className = `cmd${c.enabled ? '' : ' disabled'}${lack ? ' poor' : ''}${c.auto ? ' auto' : ''}${c.on ? ' on' : ''}`;
+      // can't afford it: the price it lacks, in red across the button's foot (AoE IV's red cost)
+      const need = lack && c.cost && c.enabled ? `<span class="need"><i>${RES_ICON[lack]}</i>${c.cost[lack]}</span>` : '';
+      b.innerHTML = `<img src="${c.icon}" draggable="false"/><kbd${c.key.length === 1 && !/\w/.test(c.key) ? ' class="punct"' : ''}>${keyText(c.key)}</kbd>${c.count ? `<b class="count">${c.count}</b>` : ''}${need}`;
     });
     if (this.hoverCmd) {
       const idx = this.cardBtns.findIndex((b) => b.matches(':hover'));
@@ -727,7 +777,7 @@ export class HUD {
     const supply = c.supply ? `<span class="c${p.foodUsed + c.supply > p.foodCap ? ' short' : ''}"><i>${RES_ICON.food}</i>${c.supply}</span>` : '';
     const cost = c.cost ? costHtml(c.cost, p, supply) : '';
     const auto = c.alt ? `<span class="desc">Right-click to ${c.auto ? 'stop casting it by itself' : 'cast it by itself'}.</span>` : '';
-    this.status.innerHTML = `<b>${c.title}</b> <kbd>${c.key === 'Escape' ? 'Esc' : c.key}</kbd>${cost}${c.desc ? `<span class="desc">${c.desc}</span>` : ''}${auto}${!c.enabled && c.reason ? `<span class="why">${c.reason}</span>` : ''}`;
+    this.status.innerHTML = `<b>${c.title}</b> <kbd>${keyWord(keyText(c.key))}</kbd>${cost}${c.desc ? `<span class="desc">${c.desc}</span>` : ''}${auto}${!c.enabled && c.reason ? `<span class="why">${c.reason}</span>` : ''}`;
     this.status.classList.add('show');
   }
 
@@ -773,12 +823,13 @@ export class HUD {
     const key = 'obs' + this.watchedTeam + rows.map((r) => r.cells.join(',') + r.p.defeated + r.making.map((b) => b.queue[0].key).join(',') + r.forces.map((f) => f.n).join(',')).join('|');
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const head = ['', 'Gold', 'Workers', 'Army', 'Supply', 'Slain', 'Making', 'Forces'];
+    // each heading with a short form for the phone's narrow columns ("Workers" ran into "Army")
+    const head = ['', 'Gold', 'Workers|Wkrs', 'Army', 'Supply|Sup', 'Slain', 'Making', 'Forces'];
     const icon = (b: Building) => {
       const q = b.queue[0];
       return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, b.faction)) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
     };
-    this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => `<i>${h}</i>`).join('')}</span>${rows
+    this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => { const [l, sh] = h.split('|'); return sh ? `<i><span class="hl">${l}</span><span class="hs">${sh}</span></i>` : `<i>${l}</i>`; }).join('')}</span>${rows
       .map(
         ({ p, cells, making, forces }) =>
           `<span class="obs-r${p.team === this.watchedTeam ? ' on' : ''}${p.defeated ? ' out' : ''}" style="--team:${TEAM_CSS[p.team]}"><i class="obs-who"><img src="${crest(p.faction)}"/>${FACTIONS[p.faction].short}</i>${cells.map((c) => `<b>${c}</b>`).join('')}<i class="obs-mk">${making.map((b) => `<img src="${icon(b)}"/>`).join('')}</i><i class="obs-mk">${forces.map(({ u, n }) => `<img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><small>${n}</small>`).join('')}</i></span>`,
@@ -1001,9 +1052,9 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].name}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
+    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].short}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
     this.portrait.show(e);
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name">${e.name}<span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name" title="${e.name} · ${owner}"><span class="nm">${e.name}</span><span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
@@ -1375,7 +1426,9 @@ export class HUD {
       }
       if (/^[0-9]$/.test(k)) {
         e.preventDefault();
-        this.input.recallGroup(Number(k), e.ctrlKey || e.metaKey);
+        // watching, the number keys are the sides (there are no groups to recall)
+        if (g.opts.spectate) this.watchSide((Number(k) - 1) as Team);
+        else this.input.recallGroup(Number(k), e.ctrlKey || e.metaKey);
         return;
       }
       if (pressed(e, 'cycle')) {
@@ -1659,6 +1712,7 @@ export class HUD {
       this.drawMinimap();
     }
     this.portrait.update(dt);
+    this.tickNotes(dt);
     this.drawOverlay();
   }
 }
@@ -1962,6 +2016,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
   }
   return d[k] ?? '';
 }
+
+/** A command's key as its card tab shows it. */
+const keyText = (k: string) => (k === 'Escape' ? 'Esc' : k);
 
 function costHtml(c: Cost, p: { gold: number; lumber: number; oil: number }, extra = '') {
   const part = (k: 'gold' | 'lumber' | 'oil') => (c[k] ? `<span class="c ${p[k] < c[k] ? 'short' : ''}"><i>${RES_ICON[k]}</i>${c[k]}</span>` : '');
