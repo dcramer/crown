@@ -3,9 +3,9 @@
  * neighbours (1 N, 2 E, 4 S, 8 W). Grown, not laid (docs/lore/THORNWILD.md). It is a low bank of
  * thorny canes arched over one another in tiers, wider than tall, pale thorns along its crown (a round
  * knot with crossed stakes read as a rabbit or a cabbage). The arches repeat every 8px, so a run of
- * tiles joins without a seam. `briar` also paints the thicket (wild.ts).
+ * tiles joins without a seam.
  */
-import { Pix, hash2 } from '../Pix';
+import { Pix, hash2, vnoise } from '../Pix';
 
 const INK = 0x171717;
 /** Bramble leaf, light for a hedge: the screen grade darkens greens hard, and a darker one sank to a black row. */
@@ -14,17 +14,17 @@ const LEAF = [0x445634, 0x607848, 0x7e985c, 0x9cb474, 0xbcc6a2];
 const CANE = [0x2a2018, 0x4a3a2a, 0x6c5840, 0x8e7656, 0xa8916c];
 const THORN = [0x9c947c, 0xd0c8aa];
 
-/** One cane arched from its feet at (x0,y0) to (x0+w,y0), `h` high at its crown. */
-export type Arch = [x0: number, y0: number, w: number, h: number];
+/** One cane arched from its feet at (x0,y0) to (x0+w,y0), `h` high at its crown; `round` < 1 domes it. */
+type Arch = [x0: number, y0: number, w: number, h: number, round?: number];
 
-const crown = (a: Arch, x: number) => a[1] - Math.round(Math.sin((Math.PI * (x - a[0])) / a[2]) * a[3]);
+const crown = (a: Arch, x: number) => a[1] - Math.round(Math.sin((Math.PI * (x - a[0])) / a[2]) ** (a[4] ?? 1) * a[3]);
 
 /**
  * Lay a heap of arched canes on `q`: each arch a mound of leaf under a cane, later ones in front, lit
  * from the upper left, a shadow under each cane where it crosses the one behind, pale thorns along the
  * canes' backs (on the top tier they bristle off the crown). `keep` clips the heap (an unlinked end).
  */
-export function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y: number) => boolean = () => true) {
+function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y: number) => boolean = () => true) {
   const owner = new Int16Array(q.w * q.h).fill(-1);
   arches.forEach((a, i) => {
     for (let x = Math.max(0, a[0] + 1); x < Math.min(q.w, a[0] + a[2]); x++)
@@ -86,21 +86,34 @@ export function wildWall(links: number, wallTop: number): Pix {
     e = links & 2,
     s = links & 4,
     w = links & 8;
+  // a run through north and south alone has no face to show the viewer: only tiers going away
+  const column = n && s && !e && !w;
   inked(p, (q) => {
+    // a run north: the hedge's back between its tiers, lit down the left, shaded down the right
+    // (tiers of tiny arches every 4px here read as grey rubble)
+    if (n)
+      for (let y = 0; y <= by + 1; y++)
+        for (let x = 4; x <= 11; x++) {
+          const l = 0.8 + (7.5 - x) * 0.2 + (vnoise(x * 0.5, y * 0.5, 3) - 0.5) * 0.8;
+          q.set(x, y, LEAF[l > 1.2 ? 2 : l > 0.3 ? 1 : 0]);
+        }
+    // over it, tiers of arched canes every 8px, crowns to the viewer, so the run north is the same
+    // scalloped bank as the run across, seen end on (the tile above draws the tier at y = 1)
     const arches: Arch[] = [];
-    // a run north: tiers of arches stacked up the strip, every 4px so the tile above meets them
-    if (n) for (let y = by - 6; y >= -4; y -= 4) arches.push([2, y, 12, 4]);
-    // two tiers along the run, the front one half a step over, so the crown is broken
-    for (const [y0, h, off] of [[by - 2, 7, 0], [by + 1, 5, 4]] as const)
-      for (let x0 = off - 8; x0 < 16; x0 += 8) arches.push([x0, y0, 11, h + (x0 & 8 ? 0 : 1)]);
-    if (s) arches.push([2, by + 4, 12, 4]);
+    if (n) arches.push([0, by - 7, 15, 9, 0.5]);
+    if (column) arches.push([0, by + 1, 15, 9, 0.5]);
+    else
+      // two tiers along the run, the front one half a step over, so the crown is broken
+      for (const [y0, h, off] of [[by - 2, 7, 0], [by + 1, 5, 4]] as const)
+        for (let x0 = off - 8; x0 < 16; x0 += 8) arches.push([x0, y0, 11, h + (x0 & 8 ? 0 : 1)]);
     // an unlinked end rounds off (clipped so the arches' feet don't run off the tile's edge)
     const keep = (x: number, y: number) => {
-      if (n && x >= 2 && x <= 13) return true;
+      if (n && x >= 1 && x <= 14) return true;
       const d = Math.min(w ? 9 : x - 1, e ? 9 : 14 - x);
       return d >= 4 || (d >= 0 && y >= by - 9 + (4 - d) * 2);
     };
     briar(q, arches, 7, keep);
+    if (column) return;
     // a cane or two arching clear of the hedge's end, hooked at the tip
     if (!w) {
       q.line(2, by - 4, 0, by - 7, CANE[2]);
