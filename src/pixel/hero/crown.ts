@@ -723,8 +723,8 @@ function step(p: Pix, x: number, y: number, w: number, h = 7) {
 }
 
 /**
- * Wardstone: a squat carved shrine-stone on a three-step dais, a gold sun sigil glowing in its
- * niche, a lead dome on a team-painted drum, aether runes down its foot and two aether lamps at the
+ * Wardstone: a squat carved shrine-stone on a three-step dais, the Lionguard's shield on its face,
+ * a lead dome on a team-painted drum under a gold halo, aether runes down its foot and two aether lamps at the
  * dais corners (they glow at night, pixel/lighting.ts) that feed the dome it raises.
  */
 function wardstone(p: Pix, F: number) {
@@ -774,21 +774,32 @@ function wardstone(p: Pix, F: number) {
     q.rect(8, F - 4, 17, 1, C.stoneDk);
     q.rect(21, F - 6, 4, 2, C.stoneDk);
   });
-  // the sun sigil inlaid in gold on a dark carved panel under a pointed arch
+  // the Lionguard's shield carved on the face: the owner's field, a gold rim, a white cross
+  // (a plain sigil in a dark niche read as a tomb; the shield and the halo say holy ward)
   layer(p, (q) => {
-    q.rect(11, F - 1, 10, 10, K.d);
-    q.poly([[11, F - 1], [16, F - 4], [21, F - 1]], K.d);
+    q.poly([[11, F - 1], [21, F - 1], [21, F + 4], [16, F + 10], [11, F + 4]], K.gold);
+    q.poly([[12, F], [20, F], [20, F + 4], [16, F + 8], [12, F + 4]], C.roof);
+    q.rect(12, F, 4, 1, C.roofLit);
+    q.rect(18, F + 1, 2, 3, C.roofDk);
   });
-  p.rect(12, F + 8, 8, 1, C.window);
-  for (const [dx, dy] of [[0, -4], [0, 4], [-4, 0], [4, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]]) p.set(16 + dx, F + 3 + dy, K.gold);
-  for (const [dx, dy] of [[0, -3], [0, 3], [-3, 0], [3, 0]]) p.set(16 + dx, F + 3 + dy, K.gold);
-  p.ellipse(16.5, F + 3.5, 2, 2, K.gold);
-  p.set(16, F + 3, K.white);
+  p.rect(15, F + 1, 2, 7, K.white);
+  p.rect(13, F + 3, 6, 2, K.white);
   // aether runes cut down the face below it
-  for (const y of [F + 9, F + 12]) {
+  for (const y of [F + 12]) {
     p.set(15, y, AETHER);
     p.set(16, y + 1, AETHER);
     p.set(15, y + 1, AETHER);
+  }
+  // a gold halo standing behind the dome, rayed: the ward's holy light
+  for (let a = 0; a < 48; a++) {
+    const t = (a / 48) * Math.PI * 2;
+    p.set(Math.round(cx + 0.5 + Math.cos(t) * 10), Math.round(F - 12 + Math.sin(t) * 9), a % 6 === 0 ? K.white : K.gold);
+  }
+  for (let a = 0; a < 8; a++) {
+    const t = (a / 8) * Math.PI * 2 + Math.PI / 8;
+    if (Math.sin(t) > 0.4) continue;
+    p.set(Math.round(cx + 0.5 + Math.cos(t) * 12), Math.round(F - 12 + Math.sin(t) * 11), K.gold);
+    p.set(Math.round(cx + 0.5 + Math.cos(t) * 13), Math.round(F - 12 + Math.sin(t) * 12), K.bark);
   }
   // the team-painted drum and its lead dome
   layer(p, (q) => {
@@ -1181,8 +1192,37 @@ const HORSE = [
   '.kkkk..kbbmk',
 ];
 
+/** A horse standing in profile facing left, hooves on `gy`, muzzle at `x`: the owner's cloth on its back. */
+function horseSide(p: Pix, x: number, gy: number) {
+  layer(p, (q) => {
+    // far legs, a step darker
+    for (const lx of [x + 6, x + 14]) q.rect(lx, gy - 6, 1, 6, K.woodDeep);
+    q.ellipse(x + 10, gy - 8, 6.5, 3.5, (_x, _y, nx, ny) => (ny < -0.4 && nx < 0.5 ? K.woodDk : nx > 0.6 || ny > 0.5 ? K.woodDeep : K.bark));
+    q.poly([[x + 3, gy - 9], [x + 7, gy - 9], [x + 5, gy - 15], [x + 2, gy - 14]], K.bark);
+    q.rect(x, gy - 16, 4, 3, K.bark);
+    q.rect(x - 1, gy - 14, 3, 2, K.woodDeep);
+    q.set(x + 3, gy - 17, K.bark);
+    for (const lx of [x + 5, x + 13]) {
+      q.rect(lx, gy - 6, 2, 6, K.bark);
+      q.rect(lx, gy - 1, 2, 1, INK);
+    }
+    // the tail
+    q.line(x + 16, gy - 10, x + 18, gy - 3, K.dirt);
+    q.line(x + 17, gy - 10, x + 18, gy - 5, K.dirt);
+  });
+  // mane, blaze, eye and the owner's saddle-cloth
+  for (let i = 0; i < 5; i++) p.set(x + 4 + Math.round(i * 0.5), gy - 15 + i, K.dirt);
+  p.set(x, gy - 15, K.white);
+  p.set(x + 1, gy - 15, INK);
+  p.rect(x + 8, gy - 12, 6, 4, C.roof);
+  p.rect(x + 8, gy - 12, 6, 1, C.roofLit);
+  p.rect(x + 8, gy - 9, 6, 1, K.gold);
+}
+
 function stables(p: Pix, F: number) {
-  // Stables: a long timber barn with dutch-door stalls, a horse looking out, hayloft gable.
+  // Stables: a long timber barn with dutch-door stalls, horses looking out over the half-doors, a
+  // hayloft gable, and a saddled horse tied at the rail out front.
+  // (a striped awning along the front made it a market stall, and the horse in it went unseen)
   yard(p, 0, F + 34, 48, 14, 5);
   tiles(p, 10, F - 6, 38, 18);
   planks(p, 2, F + 10, 44, 26);
@@ -1193,24 +1233,32 @@ function stables(p: Pix, F: number) {
   p.set(11, F + 4, K.gold);
   p.set(12, F + 6, K.white);
   p.rect(11, F - 1, 2, 2, K.woodDeep);
-  // stalls
+  // a plain plank eave over the stalls
+  layer(p, (q) => {
+    q.rect(3, F + 14, 43, 3, K.woodDk);
+    q.rect(3, F + 14, 43, 1, K.wood);
+    for (let x = 5; x < 46; x += 4) q.set(x, F + 17, K.woodDeep);
+  });
+  // stalls, two with a horse's head out over the half-door
   for (const [i, x] of [6, 20, 34].entries()) {
     box(p, x, F + 18, 10, 17, K.woodDeep);
     p.rect(x + 1, F + 19, 8, 7, INK);
     box(p, x, F + 26, 10, 9, K.woodDk);
     p.line(x + 1, F + 27, x + 8, F + 33, K.woodDeep);
     p.line(x + 8, F + 27, x + 1, F + 33, K.woodDeep);
-    if (i === 1) p.stamp(x - 3, F + 18, HORSE, HORSE_KEY);
+    if (i !== 1) p.stamp(x - 2, F + 18, HORSE, HORSE_KEY);
   }
-  awning(p, 4, F + 13, 42, 3);
   // horseshoe over the middle stall
-  p.stamp(23, F + 9, ['k...k', 'yk.ky', 'y...y', '.yyy.'], { k: INK, y: K.gold });
-  // hay and trough
+  p.stamp(23, F + 10, ['k...k', 'yk.ky', 'y...y', '.yyy.'], { k: INK, y: K.gold });
+  // the hitching rail, a saddled horse tied to it, hay
+  layer(p, (q) => {
+    q.rect(24, F + 37, 22, 1, K.woodDk);
+    q.rect(25, F + 37, 1, 7, K.woodDeep);
+    q.rect(44, F + 37, 1, 7, K.woodDeep);
+  });
+  horseSide(p, 26, F + 47);
   hay(p, 2, F + 38, 9, 7);
-  hay(p, 8, F + 41, 9, 6);
-  box(p, 30, F + 39, 14, 5, K.woodDk);
-  p.rect(31, F + 40, 12, 1, C.window);
-  p.rect(31, F + 42, 12, 1, K.woodDeep);
+  hay(p, 9, F + 41, 9, 6);
 }
 
 function ledge(p: Pix, x: number, y: number, w: number) {
@@ -1278,35 +1326,48 @@ function arcane(p: Pix, F: number) {
   banner(p, 14, F + 24, 5, 10);
 }
 
-const GRIFFON_KEY: Record<string, number> = {
-  k: INK,
-  w: K.white,
-  g: K.l,
-  y: K.gold,
-  t: K.wood,
-  d: K.woodDk,
-  D: K.woodDeep,
-  b: K.bark,
-  B: K.dirt,
-};
-/** A griffon sitting up, facing right: white eagle head and hooked gold beak, one wing raised behind. */
-const GRIFFON = [
-  'kk',
-  'kDDk',
-  'kDgDDk.........kkkk',
-  '.kDggDDk......kwwwwkk',
-  '.kBDgggDk....kwwwkwyyk',
-  '..kBDDggDk...kwwwwwkyk',
-  '..kBBDDggDk..kgwwwwkk',
-  '...kBBDDggDk.kggwwk',
-  '...kBBBDDDgDkgwwwk',
-  '..kkkBBBDDDtkwwwwk',
-  '.kdkkkBBBDtttwwwk',
-  'kdk.kttttttttttk',
-  'kk..kdtttDttddtk',
-  '....kdDk..kdDkdk',
-  '....kddk..kykkyk',
-];
+/**
+ * A griffon perched on a beam at row `bar`, facing left, its claws at `x`: a tawny lion's body and
+ * tufted tail, both eagle's wings raised and spread in a V, a white eagle's head with a hooked gold beak.
+ */
+function griffon(p: Pix, x: number, bar: number) {
+  // the far wing, darker, raised up and back
+  layer(p, (q) => {
+    q.poly([[x + 3, bar - 9], [x - 4, bar - 25], [x - 1, bar - 27], [x + 4, bar - 21], [x + 8, bar - 11]], K.woodDeep);
+    for (const t of [0.3, 0.6]) q.line(x + 4, bar - 11, Math.round(x - 4 + t * 4), Math.round(bar - 25 + t * 4), K.dirt);
+  });
+  // the tail, out behind and curling up to a dark tuft
+  layer(p, (q) => {
+    q.line(x + 12, bar - 6, x + 16, bar - 8, K.woodDk);
+    q.line(x + 16, bar - 8, x + 17, bar - 12, K.woodDk);
+    q.rect(x + 16, bar - 15, 3, 3, K.bark);
+  });
+  layer(p, (q) => {
+    // the lion's body, lit along the back, hind legs down to the beam
+    q.ellipse(x + 7, bar - 6, 7, 3.5, (_x, _y, nx, ny) => (ny < -0.4 && nx < 0.4 ? K.wood : nx > 0.6 || ny > 0.5 ? K.woodDeep : K.woodDk));
+    q.rect(x + 9, bar - 4, 3, 4, K.woodDk);
+    q.rect(x + 9, bar - 1, 3, 1, K.woodDeep);
+    // the eagle's breast and neck, white, rising to the head
+    q.poly([[x - 1, bar - 3], [x + 4, bar - 3], [x + 4, bar - 12], [x, bar - 13]], K.white);
+    q.rect(x - 2, bar - 16, 6, 5, K.white);
+    q.rect(x + 3, bar - 15, 1, 4, K.l);
+    // the hooked beak
+    q.rect(x - 5, bar - 15, 3, 2, K.gold);
+    q.set(x - 5, bar - 13, K.gold);
+    // talons on the beam
+    q.rect(x, bar - 2, 2, 2, K.l);
+  });
+  p.set(x - 1, bar - 15, INK);
+  p.set(x - 4, bar - 15, K.bark);
+  for (const tx of [x - 1, x + 1]) p.set(tx, bar, K.gold);
+  // the near wing, raised in front of the far one, feathered in bands, its leading edge lit
+  layer(p, (q) => {
+    q.poly([[x + 4, bar - 9], [x + 8, bar - 28], [x + 14, bar - 30], [x + 19, bar - 24], [x + 15, bar - 20], [x + 14, bar - 14], [x + 10, bar - 8]], K.bark);
+    for (let i = 0; i < 3; i++) q.line(x + 9 + i * 2, bar - 9 - i, x + 12 + i * 3, bar - 27 + i * 3, K.woodDeep);
+    q.line(x + 5, bar - 10, x + 9, bar - 27, K.wood);
+    q.line(x + 9, bar - 28, x + 14, bar - 29, K.white);
+  });
+}
 
 /** Weathered thatch: a beehive cap with straw courses, lit left, ragged at the eave. */
 function thatch(p: Pix, cx: number, tipY: number, r: number, baseY: number) {
@@ -1337,12 +1398,13 @@ function aviary(p: Pix, F: number) {
   // roost house, right: a third of the tower's height, its doorway wide enough for a griffon
   tiles(p, 22, F + 10, 26, 14);
   stone(p, 24, F + 22, 22, 22);
+  // (a door as wide as the house read as a huge black hole)
   layer(p, (q) => {
-    q.rect(29, F + 30, 12, 14, 0x2a2620);
-    q.ellipse(35, F + 30, 6, 4, 0x2a2620);
+    q.rect(31, F + 34, 8, 10, 0x2a2620);
+    q.ellipse(35, F + 34, 4, 3, 0x2a2620);
   });
-  p.rect(29, F + 27, 12, 1, K.woodDeep);
-  for (const x of [30, 33, 36, 39]) p.set(x, F + 43, K.gold); // straw bedding
+  p.rect(31, F + 31, 8, 1, K.woodDeep);
+  for (const x of [32, 35, 37]) p.set(x, F + 43, K.gold); // straw bedding
   windowPx(p, 42, F + 30, true);
   // the tower
   stone(p, 3, F - 12, 22, 56);
@@ -1369,8 +1431,9 @@ function aviary(p: Pix, F: number) {
     q.rect(9, F - 20, 10, 6, 0x2a2620);
   });
   thatch(p, 14, F - 38, 15, F - 20);
-  // the griffon on the perch beam
-  layer(p, (q) => q.stamp(25, F - 28, GRIFFON, GRIFFON_KEY), false);
+  // the griffon on the perch beam, wings spread
+  // (a small seated griffon with one wing folded read as a white llama)
+  griffon(p, 31, F - 13);
 }
 
 function shipyard(p: Pix, F: number) {
@@ -1760,7 +1823,7 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   smith: hero(3, 20, smith, [{ x: 37, y: -20, kind: 'smoke' }]),
   stables: hero(3, 12, stables),
   arcane: hero(3, 36, arcane, [{ x: 31, y: -30, kind: 'magic' }]),
-  aviary: hero(3, 40, aviary),
+  aviary: hero(3, 44, aviary),
   shipyard: hero(3, 12, shipyard),
   oilrig: hero(3, 20, oilrig, [{ x: 13, y: -2, kind: 'smoke' }, { x: 24, y: 16, kind: 'steam' }]),
   tower: hero(2, 24, tower),

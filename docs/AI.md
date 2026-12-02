@@ -100,7 +100,7 @@ These live in the shared core.
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
-| **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding (unchanged). |
+| **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.
 
@@ -301,7 +301,12 @@ A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by
 - **Timeouts and long games.** Games rarely end before minute 35 when both sides defend well: the Wellwrought's Spillgates and fast rebuilding, and gates on the Winterfold. Pushes trade evenly at a defended line while production refills both sides.
   - The late all-in (after minute 40 nobody falls back) did not end them.
   - Siege-by-time and push retargeting cut the Winterfold's timeouts (4 → 3 of 12) but not the Vale's.
-  - Breaking a defended line needs a better push: siege leading, then the line behind it. That's the next AI step.
+  - **Since v5:**
+    - siege now leads a push into a defended line, going for towers within 12 tiles of the army's centre;
+    - the AI concedes a war it is clearly losing after minute 40;
+    - the Wellwrought refine their gold.
+
+    Timeouts are down in Wellwrought pairs (Wellwrought–Free Companies 1 of 24). Even Thornwild stalemates still reach the cap now and then (4–5 of 24). Mines running dry (another session's rule, coming) is the lever that ends an even war.
 
 **Spectated** (Lionguard against Tuskborn, seed 104, Normal):
 - [Minute 11](ai/march-minute-11.png): the Lionguard field army (16 strong, on its third push) marches out in column.
