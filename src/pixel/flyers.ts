@@ -526,7 +526,10 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     p.poly([[cx - 5, 11], [cx + 5, 11], [cx + 4, 21], [cx, 23], [cx - 4, 21]], k.body[2]);
     p.poly([[cx - 5, 11], [cx - 1, 11], [cx - 2, 21], [cx - 4, 21]], k.body[3]);
     for (let i = -3; i <= 3; i += 2) p.line(cx + i, 21, cx + i + (i < 0 ? -1 : 1) + ((i + wv) & 1 ? wv : 0), 27 - Math.abs(i), k.body[1]);
-    p.rect(cx - 4, 13, 9, 2, R.team[2]);
+    // folds down the robe, and the team a sash across it (a 9x2 slab of team colour on a flat robe was the
+    // most cartoon-like thing in a battle review)
+    for (const fx of [-2, 1, 3]) p.line(cx + fx, 15, cx + fx + (fx > 0 ? 1 : -1), 21, k.body[1]);
+    p.line(cx - 4, 13, cx + 4, 15, R.team[2]);
     // the hood, its crown, the hollow
     p.ellipse(cx, 8, 4, 4, k.wing[1]);
     p.ellipse(cx - 1, 7, 2.5, 2.5, k.wing[2]);
@@ -540,7 +543,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     p.poly([[14, 11], [22, 11], [20, 19], [12, 23], [10, 21]], k.body[2]);
     p.poly([[14, 11], [17, 11], [13, 21], [10, 21]], k.body[3]);
     for (let i = 0; i < 3; i++) p.line(12 - i * 2, 21 + i, 3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0), k.body[1]);
-    p.rect(14, 13, 6, 2, R.team[2]);
+    for (const [x0, x1] of [[16, 13], [19, 16]]) p.line(x0, 14, x1, 20, k.body[1]);
+    p.line(14, 13, 20, 14, R.team[2]);
     p.ellipse(19, 8, 4, 4, k.wing[1]);
     p.ellipse(18, 7, 2.5, 2.5, k.wing[2]);
     p.ellipse(21, 9, 1.6, 2.2, HOLLOW);
