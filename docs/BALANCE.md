@@ -48,6 +48,68 @@ After an intended change, `--gate --update-baseline` rewrites the baseline: ever
   - The notes below written before 2026-12-01 judged lengths in game minutes against the window, so their "games run long" findings were judged in the wrong unit: 33–39 game minutes is 24–28 real, inside the window.
 - **Seats:** seat win rates are pooled over every pairing on a map; OFF means a seat's 95% interval excludes its fair share.
 
+## The plan after the homages: peoples, maps and map features
+
+The user's order (2026-12-02): no balancing until the six peoples are rebuilt as homages ([factions/README.md](factions/README.md)), and then the maps lean toward games too ([MAP-HOMAGES.md](MAP-HOMAGES.md)). Three things can tilt a game: a people's numbers, a map's shape, and a map's features. If all three are tuned together, every fix breaks something else. So each has its own owner, its own evidence and its own band.
+
+### 1. Who gets tuned, on what evidence
+
+| Lever | Tuned from | Never tuned from |
+|---|---|---|
+| A people's numbers (costs, damage, timings, income) | The **neutral pool**: the Vale with no homage features, plus the Tourney once built. These are the shapes every people must handle. | One leaning map's results. A people that struggles on one map is that map's problem. |
+| A map's shape (veins, chokes, distances) | `mapcheck`: every seat equal, and every people's needs met (§3) | Win rates. Shape fairness is static. |
+| A map feature's numbers (a Bright Seam's rate, Rockfall's hp, a wreck's gold) | That map's A/B: the matrix with the feature on and off (§4) | Any other map |
+
+### 2. The bands
+
+- **Pairings, neutral pool:** every pairing within 62/38 (the matrix's line, 80% interval inside it, as today).
+- **Each people on each map** (its share of wins against all five others, pooled): within **42–58%**. This "people × map" band is new.
+- **On a leaning map,** the people who plays that game may sit at the top of the band, up to 58%, but not past it. The tilt is flavour and must not decide the game. Every other people stays inside 42–58% there too.
+- **Teams:** on 2v2 and 4v4 maps, mixed teams as well as mirrored ones (§5). No pair of peoples on one team above 60% against the field.
+- **Pace:** 20–35 real minutes, and timeouts at most a quarter on any map.
+- **Income:** in AI-vs-AI games on the neutral pool, each people's gold-equivalent income at 5, 10 and 20 minutes within 10% of the others (the faction design's own target). On each map, report it, not gate it.
+
+### 3. Static checks, before any games
+
+`mapcheck` must also floor what each rebuilt people needs, per seat, on every map:
+
+- **Night Elms:** woods within reach of every hall (today's `woods30`).
+- **Rimeswarm:** open land for rime (today's `rimeRoom16`).
+- **Empire:** walking time to the nearest relics (lairs and shrines).
+- **Company:** a stake chain from the hall to at least three sites with every link within 24 tiles.
+- **Gnash:** veins near the hall with room round them for Bitterium to spread.
+- **Council:** the count of vein and seam points for crewless Exactors.
+
+Each map feature gets its own per-seat metric, as MAP-HOMAGES says. A map that misses a floor fails before a single game is played.
+
+### 4. A feature is measured against its own absence
+
+Every map feature gets an id. The matrix can turn one off on a map (`--maps winter:-stones`), so a feature's effect is the difference between two runs on the same seeds, map and builds. A feature lands only when:
+
+- `mapcheck` scores it equal per seat;
+- its on/off A/B moves no people outside the band;
+- the AI uses it (§6).
+
+### 5. Teams
+
+The matrix today plays a team of one people against a team of another. Team maps also get a sample of mixed teams: every pair of peoples as allies, against a fixed field. This catches synergies, such as two peoples whose mechanics stack. That's a sampled check, not the full grid.
+
+### 6. The AI has to play the feature, or the numbers lie
+
+AI-vs-AI balance is only as good as the AI's use of what's on the map. `tools/ai-report.mjs` gets a usage line per feature and per people mechanic: a stone held, rocks broken when the path is worth it, relics carried, wrecks reclaimed, larvae spent, stakes linked, power kept positive. A feature or mechanic the AI ignores is a FAIL in the AI gate, not a balance result.
+
+### 7. Order
+
+1. The faction redesign lands, one people at a time. CI's gates stay green, and nothing is tuned beyond that.
+2. The tools gain §2's people × map band, §3's floors, §4's feature toggles, §5's mixed teams and §6's usage lines. This is tool work, allowed now.
+3. **One balancing round on the neutral pool**, people numbers only, until every pairing and every people is in band.
+4. Map homages, one lean at a time (the Winterfold first). Each feature goes in through §4, and only feature numbers are tuned.
+5. The full matrix on every map and mode, and the band per people per map. A miss goes back to step 4 for that map; step 3 is reopened only if a people misses on most maps.
+
+### What this can't tell us
+
+These are AI-vs-AI numbers. Humans exploit things the AI doesn't, especially Muster Stones, the Fold Doors and harassment. Replays keep every human game's seed and commands, so a later pass can measure human games once there are enough. Until then, a feature that looks strong to people playing it gets a second look even when its AI numbers are in band.
+
 ## Current table
 
 <!-- matrix:begin -->
