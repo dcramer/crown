@@ -1,16 +1,11 @@
 /** The controls, written once: the field manual (F1) and the codex's Controls page both read this. */
 import { SPELLS, SPELL_NAMES, type SpellKey } from '../core/defs';
-import { bound, keyLabel, type Action } from './keybinds';
+import { bound, keyLabel, keyWord, type Action } from './keybinds';
 
 const AUTO = (Object.keys(SPELLS) as SpellKey[]).filter((s) => SPELLS[s].auto).map((s) => SPELL_NAMES[s]);
 
-/** A lone stop or comma vanishes on the page: give it its name. */
-const PUNCT: Record<string, string> = { '.': '. (full stop)', ',': ', (comma)', ';': '; (semicolon)', "'": "' (quote)", '/': '/ (slash)' };
-/** An action's key as the player has it bound (./keybinds.ts). */
-const k = (a: Action) => {
-  const l = keyLabel(bound(a));
-  return PUNCT[l] ?? l;
-};
+/** An action's key as the player has it bound (./keybinds.ts), a lone stop by its name. */
+const k = (a: Action) => keyWord(keyLabel(bound(a)));
 
 /** Built on each call, so a rebound key shows as bound. */
 export const controls = (): { title: string; keys: [string, string][] }[] => [
@@ -44,7 +39,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
       ['Wheel', 'Zoom'],
       [`Alt + click, or ${k('ping')} then click`, 'Ping the map or the minimap for your allies (three in five seconds)'],
       [k('alert'), 'Jump to the latest attack; again for the one before (to the selection when all is quiet)'],
-      [k('warTable') === '`' ? '` (below Esc)' : k('warTable'), 'The war table'],
+      [k('warTable') === 'Backtick' ? 'Backtick ` (below Esc)' : k('warTable'), 'The war table'],
       [`${k('faster')} / ${k('slower')}`, 'Game speed'],
       [`${k('manual')} / ${k('menu')}`, 'Field manual / game menu'],
     ],

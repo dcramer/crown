@@ -4,12 +4,12 @@ Settings opens from the title and from the in-match menu: sound, camera, the int
 
 ## Sub-features
 
-- `ui-size`: Interface size offers Auto (the default), 85%, 100%, 125% and 150%. It sets `--ui-scale` on the root; a narrow screen holds it down and says so.
+- `ui-size`: Interface size offers Auto (the default; the screen's height over 1080), 85%, 100%, 125% and 150%. It sets `--ui-scale` on the root; a narrow screen holds it down and says so.
 - `keys`: click a key, press the new one; taking another shortcut's key swaps the two; Reset keys restores every default.
 - `checkboxes`: Scroll at the screen edge and Colour-blind side colours, drawn in the slot look. The colour-blind note says the change waits for the next load.
 - `field-manual`: on a short screen its columns scroll and its title and Close stay on screen.
 - `confirm`: a question (`h2`, ending in `?`) and what it costs (`.confirm-body`); focus starts on Cancel.
-- `end-tabs`: Tally, then one graph per series; click a tab, or Left and Right step through them.
+- `end-tabs`: Tally, then one graph per series; click a tab, or Left and Right step through them. The panel keeps one height across the tabs.
 
 ## How to get to it (user POV)
 
@@ -27,6 +27,6 @@ Preconditions: a server launched by this run, and `doctor` OK.
 
 ## Gotchas
 
-- Settings from the in-match menu is driven only by `menu-dialogs` (opened and closed). The key rebinding is driven from the title only.
+- Settings from the in-match menu: `menu-dialogs` opens and closes it; `menu-toggles` rebinds the menu key there and proves the new key works in the battle.
 - The end screen's graphs need a minute of match: the journey fast-forwards with `game.step()` as scaffolding.
 - Settings persist in localStorage; each journey starts a fresh context, so they never leak between journeys.

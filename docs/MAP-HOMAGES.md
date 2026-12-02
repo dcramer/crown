@@ -172,6 +172,43 @@ Then the M features that make the leans land:
 
 The L features (Muster Stones, Wayside Altars) wait for the people redesign to settle.
 
+## 2b. Feature ids, checks and counters
+
+The balancing rules for map features (BALANCE.md, "The plan after the homages") say a feature lands only when it passes three gates:
+- `mapcheck` scores it equal per seat;
+- an on/off A/B on the same seats (`--maps <map>:-<id>`) keeps every people inside 42–58% on that map, and the map's homage people at 58% at most;
+- the AI uses it, shown by a usage counter in the AI report.
+
+Only a feature's own numbers are tuned per map, never a people's.
+
+Each feature carries its id, its fairness metric and its usage counter from the start:
+
+| Id | Feature | mapcheck metric (equal per seat) | Usage counter (AI report) |
+|---|---|---|---|
+| `dens` | Quiet, Restless and Hungry Dens | walk to each grade of den | dens cleared, by grade |
+| `pedlar` | The Pedlar (parked) | walk to its stop | wares bought |
+| `hireling` | The Hireling Post | walk to the post | hires |
+| `spring` | Mending Spring · Still Pool | walk to each | unit-seconds mended at each |
+| `doors` | The Fold Doors | walk to each door | units through |
+| `seams` | Bright Seams | gold rate within 80/140 | loads from Bright Seams |
+| `stones` | The Watching Stone | walk to each stone | seconds held |
+| `rocks` | Rockfall | walk to the foe with rocks shut, and with them open | rocks broken, and the minute |
+| `shrines` | Relic Shrines | walk to each shrine | relics taken home, relics held |
+| `flocks` | Stray Flocks | flocks within 40/80 by walk | sheep claimed, sheep led home |
+| `boars` | Boar Wallows | walk to each wallow | boars slain |
+| `market` | The Market Road | road length per side between the markets | cart trips, gold earned |
+| `bitterium` | Wild Bitterium | patch gold within 80/140 | gold gathered, by hand and by Hogvester |
+| `tech` | Tar Derrick · Field Infirmary | walk to each (as ruins today) | seconds held, gold paid |
+| `crates` | Strongbox rate | — (drawn fairly by the sim) | crates opened |
+| `shallow` | Shallow Seams | seam gold within 80/140 | Exactors and mine works on seams |
+| `wrecks` | The Old Battlefield | wreck gold within 80/140 | wrecks reclaimed, gold earned |
+| `muster` | Muster Stones | walk to each stone | seconds held, Resolve drained |
+| `bocage` | Bocage · Craters | cover tiles within 30 | shots taken in cover |
+| `dunes` | Something under the dunes | flats within 40/80 | units taken |
+| `seeps` | Black Seeps | walk to each seep | Tar Rigs raised |
+| `altars` | Wayside Altars | walk to each altar | Favours earned, Favours used |
+| `road` | The Hungry Road | road walk per seat | waves met, bounty paid |
+
 ## 3. New maps
 
 The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits board.

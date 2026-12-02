@@ -56,13 +56,15 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
   const end = rec.frames;
   const el = document.createElement('div');
   el.className = 'replay-bar';
-  const sides = g.players.map((p) => `<option value="${p.team}">${FACTIONS[p.faction].name}</option>`).join('');
+  // whose sight: all, then each side, cycled on one button in the War Council's ‹ › style (a click
+  // steps on, a right-click back) instead of the browser's own dropdown
+  const views: { v: Team | null; name: string; color: string }[] = [{ v: null, name: 'All sight', color: '' }, ...g.players.map((p) => ({ v: p.team, name: `${FACTIONS[p.faction].short}'s sight`, color: TEAM_CSS[p.team] }))];
   el.innerHTML = `
     <button class="rp-play" title="Play or pause">❚❚</button>
     <span class="rp-speeds">${SPEEDS.map((s) => `<button data-s="${s}"${s === 1 ? ' class="sel"' : ''}>${s}×</button>`).join('')}</span>
     <span class="rp-tl" title="Every side's army over the match: click or drag to seek"><canvas></canvas><input class="rp-seek" type="range" min="0" max="${end}" step="${FPS}" value="${g.frameNo}" aria-label="Seek"/></span>
     <span class="rp-time"></span>
-    <select class="rp-view" title="Whose sight to watch through"><option value="all">All sight</option>${sides}</select>
+    <button class="rp-view" title="Whose sight to watch through: click for the next, right-click for the one before"><i>‹</i><span></span><i>›</i></button>
     <span class="rp-note"></span>
     <button class="rp-leave">Leave</button>`;
   const obs = observerPanel(g);
@@ -73,7 +75,7 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
     seek = $<HTMLInputElement>('.rp-seek'),
     time = $('.rp-time'),
     note = $('.rp-note'),
-    view = $<HTMLSelectElement>('.rp-view'),
+    view = $<HTMLButtonElement>('.rp-view'),
     graph = $<HTMLCanvasElement>('.rp-tl canvas');
 
   let ended = false;
@@ -105,11 +107,20 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
       el.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('sel', x === b));
     };
   });
-  view.value = 'all';
-  g.setView(null);
-  view.onchange = () => {
-    g.setView(view.value === 'all' ? null : (Number(view.value) as Team));
-    view.style.color = view.value === 'all' ? '' : TEAM_CSS[Number(view.value)];
+  let viewAt = 0;
+  const showView = (i: number) => {
+    viewAt = (i + views.length) % views.length;
+    const v = views[viewAt];
+    g.setView(v.v);
+    view.dataset.view = v.v === null ? 'all' : String(v.v);
+    view.querySelector('span')!.textContent = v.name;
+    view.style.color = v.color;
+  };
+  showView(0);
+  view.onclick = () => showView(viewAt + 1);
+  view.oncontextmenu = (e) => {
+    e.preventDefault();
+    showView(viewAt - 1);
   };
   $('.rp-leave').onclick = () => shell.toTitle();
 

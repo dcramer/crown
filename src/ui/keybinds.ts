@@ -135,6 +135,10 @@ const NAMES: Record<string, string> = {
 };
 
 /** How a key code is written on a key cap. */
+/** A lone stop or comma vanishes in a sentence or on a key button: where there's room, its name. */
+const WORDS: Record<string, string> = { '.': 'Full stop', ',': 'Comma', '/': 'Slash', ';': 'Semicolon', "'": 'Quote', '`': 'Backtick', '\\': 'Backslash' };
+export const keyWord = (label: string) => WORDS[label] ?? label;
+
 export function keyLabel(code: string) {
   if (NAMES[code]) return NAMES[code];
   if (code.startsWith('Key')) return code.slice(3);
