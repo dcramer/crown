@@ -290,6 +290,10 @@ void main() {
     float yn = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     // (not for flyers: the Ember Drake's amber, boosted, outshone the fires)
     diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, 1.0 + 0.45 * uNightW * (1.0 - uAir)), 0.0, 1.0);
+    // a floor under the darkest painted values at night (ink stays ink): the Rimebound's hood, a strider's underbody
+    // and the orcs' olive went to black and their silhouettes leaned on the team rings alone
+    float yf = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    if (yf > 0.075 && yf < 0.15) diffuseColor.rgb *= mix(1.0, 0.15 / yf, uNightW);
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
