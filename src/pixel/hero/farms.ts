@@ -37,6 +37,7 @@ const T4 = 0x99703b; // dirt
 const T5 = 0x50391c; // mud / shadow
 const GL = 0xe8c560; // gold, ripe wheat, lit straw
 // crop greens, muted (the pack's were candy bright)
+const G0 = 0xa4b46a;
 const G1 = 0x8ea25a;
 const G2 = 0x5e7040;
 const G3 = 0x44522e;
@@ -236,7 +237,7 @@ function field(p: Pix, x: number, y: number, w: number, h: number, crop: 'wheat'
   }
   // standing crop in rows across the plot: a lit row of ears, a row in shade, a dark furrow
   // (staggered single tufts dithered into noise at 3x)
-  const [lit, mid, dk] = crop === 'wheat' ? [STRAW[3], STRAW[2], STRAW[1]] : [G1, G2, G3];
+  const [lit, mid, dk] = crop === 'wheat' ? [STRAW[3], STRAW[2], STRAW[1]] : [G0, G1, G2];
   const furrow = crop === 'wheat' ? STRAW[0] : T5;
   for (let yy = y; yy < y + h; yy++) {
     const r = (yy - y) % 3;
@@ -343,58 +344,38 @@ function scarecrow(p: Pix, x: number, y: number, flip = false) {
   p.set(x + 6, y + 5, K);
 }
 
+/**
+ * A Lionguard farm fills its plot: a farmhouse at the back, a fenced plot of crop rows beside it and a
+ * broad field across the front. (Scattered hay, carts and cabbage patches read as clutter at play scale.)
+ */
 function crownFarm(v: number): Pix {
   const F = FARM_TOP;
   const p = new Pix(32, 32 + F);
-  if (v === 0) {
-    // cottage back-left, ripe wheat fenced on the right, cabbages in front
-    field(p, 18, F + 2, 13, 28, 'wheat', 1);
-    fenceV(p, 17, F + 1, 31);
-    field(p, 1, F + 21, 15, 9, 'cabbage', 2);
-    cottage(p, 0, 17, 'tile', 'left', 11);
-    haystack(p, 24, F + 13, 11, 8);
-    fenceH(p, 0, F + 30, 32);
-  } else if (v === 1) {
-    // thatched cottage back-right, young wheat with a scarecrow on the left
-    field(p, 1, F + 2, 14, 28, 'green', 3);
-    fenceV(p, 15, F + 1, 31);
-    field(p, 17, F + 21, 14, 9, 'cabbage', 4);
-    cottage(p, 15, 17, 'thatch', 'right', 2);
-    scarecrow(p, 2, F + 7);
-    fenceH(p, 0, F + 30, 32);
-  } else if (v === 2) {
-    // a thatched cottage centred at the back, haystack beside it; ripe wheat and cabbages in front
-    // (two of three slate roofs read as one sprite stamped round the hall)
-    haystack(p, 4, F + 11, 9, 9);
-    field(p, 1, F + 19, 15, 11, 'wheat', 5);
-    field(p, 17, F + 19, 14, 11, 'cabbage', 6);
-    fenceV(p, 16, F + 18, 13);
-    cottage(p, 10, 16, 'thatch', 'left', 11);
-    scarecrow(p, 2, F + 14);
-    fenceH(p, 0, F + 30, 32);
-  } else if (v === 3) {
-    // slate cottage back-right; a fallow plot fenced off on the left, a handcart by its gate
-    tilled(p, 1, F + 4, 14, 24);
-    fenceV(p, 15, F + 3, 28);
-    cottage(p, 16, 15, 'tile', 'left', 3);
-    handcart(p, 18, F + 22);
-    fenceH(p, 0, F + 30, 32);
-  } else if (v === 4) {
-    // thatched cottage back-left, a lean-to barn stacked with hay on the right, cabbages in front
-    cottage(p, 0, 16, 'thatch', 'right', 3);
-    leanTo(p, 17, F + 2, 14);
-    haystack(p, 24, F + 15, 9, 7);
-    field(p, 1, F + 20, 30, 10, 'cabbage', 8);
-    fenceH(p, 0, F + 30, 32);
-  } else {
-    // slate cottage centred, wheat on the left being carted in, a fallow strip on the right
-    field(p, 1, F + 18, 15, 12, 'wheat', 9);
-    tilled(p, 18, F + 19, 13, 10);
-    cottage(p, 8, 17, 'tile', 'right', 12);
-    handcart(p, 1, F + 13);
-    fenceV(p, 16, F + 17, 14);
-    fenceH(p, 0, F + 30, 32);
-  }
+  type Crop = 'wheat' | 'green' | 'cabbage' | 'tilled';
+  const plan: [boolean, 'tile' | 'thatch', Crop, Crop][] = [
+    // house on the right?, roof, side plot, front field
+    // (pale ripe wheat reads against the grass; a young crop has to be lit to)
+    [false, 'tile', 'green', 'wheat'],
+    [true, 'thatch', 'cabbage', 'wheat'],
+    [false, 'thatch', 'wheat', 'green'],
+    [true, 'tile', 'tilled', 'wheat'],
+    [false, 'thatch', 'green', 'wheat'],
+    [true, 'tile', 'wheat', 'green'],
+  ];
+  const [right, roof, side, front] = plan[v];
+  const plot = (x: number, y: number, w: number, h: number, c: Crop, seed: number) => (c === 'tilled' ? tilled(p, x, y, w, h) : field(p, x, y, w, h, c, seed));
+  const hx = right ? 11 : 0,
+    sx = right ? 1 : 22;
+  plot(sx, F + 1, 9, 17, side, v * 2 + 1);
+  plot(1, F + 19, 30, 11, front, v * 2 + 2);
+  if (front === 'tilled') for (let x = 1; x < 31; x++) for (let y = F + 19; y < F + 30; y++) if (!p.has(x, y)) p.set(x, y, T4);
+  fenceV(p, right ? 10 : 21, F, 19);
+  fenceH(p, sx - 1, F + 17, 11);
+  cottage(p, hx, 21, roof, right ? 'left' : 'right', right ? 15 : 3);
+  if (v === 1) scarecrow(p, 0, F + 1);
+  if (v === 3) handcart(p, 20, F + 22);
+  if (v === 4) haystack(p, 27, F + 15, 9, 7);
+  fenceH(p, 0, F + 30, 32);
   return p;
 }
 
@@ -494,23 +475,21 @@ function hut(p: Pix, x: number, w: number, seed: number) {
   });
   hideDome(p, cx, 2, w / 2, 12, seed);
   layer(p, (l) => l.rect(Math.round(cx) - 2, 2, 4, 2, T5));
-  doorway(p, Math.round(cx) - 4, F + 2, 8, 12);
+  doorway(p, Math.round(cx) - 3, F + 4, 7, 10);
 }
 
-/** Pen floor: trampled earth with droppings and straw, no ink so it sits on the grass. */
+/** Pen floor: dark trampled mud flecked with straw, no ink so it sits on the grass (pale goats stand off it). */
 function penFloor(p: Pix, x: number, y: number, w: number, h: number, seed = 1) {
   for (let yy = y; yy < y + h; yy++)
     for (let xx = x; xx < x + w; xx++) {
       const cx = Math.min(xx - x, x + w - 1 - xx),
         cy = Math.min(yy - y, y + h - 1 - yy);
-      if (cx + cy < 3) continue;
-      let c = T2;
+      if (cx + cy < 2) continue;
+      let c = T5;
       const n = hash2(xx, yy, seed);
-      if (cx === 0 || cy === 0 || cx + cy === 3) c = T3;
-      else if (n < 0.03) c = T5;
-      else if (n > 0.93) c = GL;
-      else if (hash2(xx >> 1, yy, seed + 1) < 0.2) c = T4;
-      else if (hash2(xx, yy >> 1, seed + 2) < 0.08) c = T1;
+      if (n < 0.06) c = STRAW[2];
+      else if (n > 0.9) c = STRAW[1];
+      else if (hash2(xx >> 1, yy, seed + 1) < 0.25) c = T3;
       p.set(xx, yy, c);
     }
 }
@@ -550,36 +529,39 @@ function stakeFenceV(p: Pix, x: number, y: number, h: number, seed = 1) {
   });
 }
 
-/** A goat, 14×11 facing right (mirrored with `flip`); white or brown coat. */
+/** A goat, 16×12 facing right (mirrored with `flip`): a pale or grey coat, swept-back horns, a beard. */
 function goat(p: Pix, x: number, y: number, flip = false, coat: 'white' | 'black' = 'white') {
-  const [lit, fill, dk] = coat === 'white' ? [W, S3, S2] : [S2, S1, S0];
+  const [lit, fill, dk] = coat === 'white' ? [W, S3, S2] : [S3, S2, S1];
   sprite(
     p,
     x,
     y,
-    14,
-    11,
+    16,
+    12,
     (l) => {
       // body, neck and head
-      l.ellipse(6, 5.5, 4.6, 2.4, fill);
-      l.rect(9, 2, 2, 4, fill);
-      l.rect(10, 2, 3, 2, fill);
-      l.set(12, 4, fill);
-      // legs
-      for (const lx of [3, 5, 8, 10]) l.rect(lx, 7, 1, 2, lx === 5 || lx === 10 ? dk : fill);
+      l.ellipse(7, 6.5, 5.6, 3, fill);
+      l.rect(11, 2, 2, 5, fill);
+      l.rect(12, 2, 3, 3, fill);
+      l.set(14, 5, fill);
+      // legs, the far pair in shade
+      for (const lx of [3, 5, 10, 12]) l.rect(lx, 9, 1, 2, lx === 5 || lx === 12 ? dk : fill);
       // tail
-      l.set(1, 3, fill);
+      l.set(1, 4, fill);
       edges(l, fill, lit, dk, false);
-      // horns sweep back, ear, beard
-      l.set(10, 1, coat === 'white' ? S1 : S3);
-      l.set(9, 0, coat === 'white' ? S1 : S3);
-      l.set(8, 0, coat === 'white' ? S0 : S2);
-      l.set(9, 3, dk);
-      l.set(11, 5, coat === 'white' ? S2 : S0);
+      // horns sweep back, ear, beard, hooves
+      const horn = coat === 'white' ? S1 : S0;
+      l.set(12, 1, horn);
+      l.set(11, 0, horn);
+      l.set(10, 0, horn);
+      l.set(11, 4, dk);
+      l.set(13, 6, coat === 'white' ? S2 : S0);
+      l.set(13, 7, coat === 'white' ? S2 : S0);
+      for (const lx of [3, 5, 10, 12]) l.set(lx, 10, S0);
     },
     flip,
   );
-  p.set(flip ? x + 2 : x + 11, y + 3, K);
+  p.set(flip ? x + 2 : x + 13, y + 3, K);
 }
 
 function trough(p: Pix, x: number, y: number, w: number) {
@@ -651,65 +633,51 @@ function skullStake(p: Pix, x: number, y: number) {
   p.stamp(x - 3, y - 1, ['k.......k', 'wk.....kw', '.wkkkkkw.', '..kwwwk..', '..wkwkw..', '..kwwwk..', '...kbk...'], { k: K, w: W, b: S2 });
 }
 
+/** A Tuskborn goat pen fills its plot: a herder's hut at the back, a staked pen of dark mud before it, the goats pale against it. */
 function hornFarm(v: number): Pix {
   const F = FARM_TOP;
   const p = new Pix(32, 32 + F);
+  penFloor(p, 0, F + 6, 32, 26, v * 3 + 1);
   if (v === 0) {
-    // hut back-left, drying rack beside it; the pen fills the front
-    penFloor(p, 0, F + 9, 32, 23, 1);
     hornHay(p, 19, F - 1, 12, 10);
     hut(p, 0, 18, 3);
-    trough(p, 20, F + 11, 9);
-    stakeFenceV(p, 30, F + 12, 14, 4);
-    goat(p, 8, F + 15, false, 'white');
-    bone(p, 8, F + 24);
-    stakeFence(p, 0, F + 25, 32, 3);
+    trough(p, 21, F + 12, 9);
+    goat(p, 2, F + 13, false, 'white');
+    goat(p, 14, F + 17, true, 'black');
   } else if (v === 1) {
-    // hut back-right, skull post on the left; a tilled plot of root crops instead of a pen
-    penFloor(p, 0, F + 9, 32, 23, 4);
-    tilled(p, 1, F + 12, 30, 12);
+    // root crops in a corner of the pen
+    tilled(p, 1, F + 12, 12, 12);
     skullStake(p, 5, F - 4);
     hut(p, 14, 18, 7);
-    bone(p, 26, F + 22, true);
-    stakeFence(p, 0, F + 25, 32, 6);
+    goat(p, 14, F + 14, true, 'white');
   } else if (v === 2) {
-    // hut centred, rack on the left; two goats penned in front
-    penFloor(p, 0, F + 9, 32, 23, 7);
     hornHay(p, 0, F, 12, 10);
     hut(p, 13, 18, 11);
-    stakeFenceV(p, 30, F + 12, 14, 8);
-    goat(p, 14, F + 16, true, 'white');
-    trough(p, 6, F + 23, 8);
-    bone(p, 18, F + 13, true);
-    stakeFence(p, 0, F + 25, 32, 8);
+    goat(p, 1, F + 13, false, 'white');
+    goat(p, 15, F + 16, true, 'white');
+    bone(p, 24, F + 13, true);
   } else if (v === 3) {
-    // hut back-left under a different hide, root plot on the right, a black goat tethered by it
-    penFloor(p, 0, F + 9, 32, 23, 10);
-    tilled(p, 17, F + 12, 14, 12);
     hut(p, 0, 18, 13);
-    goat(p, 3, F + 15, true, 'black');
-    skullStake(p, 27, F - 3);
-    stakeFence(p, 0, F + 25, 32, 11);
+    skullStake(p, 26, F - 3);
+    trough(p, 20, F + 11, 9);
+    goat(p, 4, F + 15, true, 'black');
+    goat(p, 16, F + 16, false, 'white');
   } else if (v === 4) {
-    // hut back-right, hay stacked on the left, a white and a black goat sharing the trough
-    penFloor(p, 0, F + 9, 32, 23, 14);
     hornHay(p, 1, F - 1, 11, 9);
     hut(p, 14, 18, 17);
-    goat(p, 2, F + 14, false, 'black');
-    goat(p, 15, F + 17, true, 'white');
-    trough(p, 9, F + 24, 9);
-    stakeFence(p, 0, F + 25, 32, 15);
+    goat(p, 1, F + 13, false, 'black');
+    goat(p, 15, F + 15, true, 'white');
   } else {
-    // hut centred, the pen empty but for bones and a trough, a skull post at the gate
-    penFloor(p, 0, F + 9, 32, 23, 18);
     hut(p, 7, 18, 19);
-    stakeFenceV(p, 1, F + 12, 14, 20);
-    trough(p, 18, F + 13, 9);
-    bone(p, 9, F + 20);
-    bone(p, 22, F + 22, true);
-    skullStake(p, 28, F + 6);
-    stakeFence(p, 0, F + 25, 32, 21);
+    trough(p, 2, F + 13, 8);
+    goat(p, 14, F + 13, true, 'white');
+    goat(p, 3, F + 17, false, 'white');
+    skullStake(p, 28, F + 2);
   }
+  // staked all round: the sides, then the front rail
+  stakeFenceV(p, 0, F + 8, 19, v + 2);
+  stakeFenceV(p, 30, F + 8, 19, v + 5);
+  stakeFence(p, 0, F + 25, 32, v * 3 + 3);
   return p;
 }
 
@@ -814,20 +782,22 @@ function bank(l: Pix, x: number, top: number, foot: number) {
   for (let y = top; y <= foot; y++) l.set(x, y, y === top ? T2 : y === foot ? T5 : mod(x * 3 + y, 7) === 0 ? S1 : T4);
 }
 
-/** Horn palisade E–W: sharpened logs of uneven height, lashed with rawhide at two heights, on an earth bank. */
+/** Horn palisade E–W: tall logs sharpened to points of uneven height, lashed with rawhide at two heights, on an earth bank. */
 function hornRunH(p: Pix, x0: number, x1: number) {
   layer(p, (l) => {
     for (let x = x0; x < x1; x++) {
       const k = mod(x, 4);
-      const top = 3 + [1, 0, 2, 0][mod(x >> 2, 4)] + (k === 0 || k === 3 ? 1 : 0);
+      // each log rises to a point two pixels proud of its shoulders (a flat-topped run read as a stump)
+      const top = 1 + [1, 0, 2, 0][mod(x >> 2, 4)] + (k === 0 || k === 3 ? 2 : 0);
       for (let y = top; y < 15; y++) {
         let c = k === 0 ? T2 : k === 3 ? T3 : T1;
         if (y === top && k === 1) c = GL;
-        else if (y === top && k === 2) c = T1;
+        else if (y <= top + 1 && k === 2) c = T1;
+        else if (y === top && k === 0) c = T1;
         l.set(x, y, c);
       }
       // rawhide lashings
-      for (const ly of [7, 11]) {
+      for (const ly of [6, 11]) {
         l.set(x, ly, k === 1 ? T4 : T5);
         if (k === 2) l.set(x, ly - 1, T4);
       }
@@ -880,42 +850,44 @@ function hornRunV(p: Pix, from: number, to: number) {
   });
 }
 
-/** A stout lashed post, taller than the palisade, wrapped in a strip of team hide. */
+/** A stout lashed post, taller than the palisade and sharpened to a point, a narrow strip of team hide bound round it. */
 function hornPost(p: Pix) {
   // with no run joining from the north, east or west (those are drawn first) the post would stand
   // alone like a stake: flank it with a log each side on the bank, a short stretch of palisade
   if (!p.has(0, 12) && !p.has(15, 12) && !p.has(8, 1))
     layer(p, (l) => {
-      for (const [x0, top] of [[1, 3], [11, 4]] as const)
+      for (const [x0, top] of [[1, 2], [11, 3]] as const)
         for (let i = 0; i < 4; i++) {
           // a sharpened point two logs wide, then the log's lit, mid and shaded staves
           const y0 = top + (i === 1 || i === 2 ? 0 : 2);
           for (let y = y0; y < 15; y++) l.set(x0 + i, y, y === y0 && i === 1 ? GL : i === 0 ? T2 : i === 3 ? T3 : T1);
-          for (const ly of [8, 12]) l.set(x0 + i, ly, i === 1 ? T4 : T5);
+          for (const ly of [7, 12]) l.set(x0 + i, ly, i === 1 ? T4 : T5);
         }
       for (let x = 0; x < 16; x++) if (x > 0 && x < 15) bank(l, x, 16 - bankH(x), 16);
     });
+  // (a squat six-wide drum wrapped in team paint read as a barrel: now a log, pointed, a hand's width of hide)
   layer(p, (l) => {
-    l.rect(5, 3, 6, 12, T1);
-    l.rect(6, 2, 4, 1, T1);
+    l.rect(5, 4, 6, 11, T1);
+    l.rect(6, 2, 4, 2, T1);
     l.rect(7, 1, 2, 1, GL);
     l.set(6, 2, GL);
-    l.rect(5, 3, 1, 12, T2);
-    l.rect(6, 3, 1, 11, GL);
-    l.rect(9, 2, 1, 13, T2);
-    l.rect(10, 3, 1, 12, T3);
+    l.set(9, 2, T2);
+    l.rect(5, 4, 1, 11, T2);
+    l.rect(6, 3, 1, 12, GL);
+    l.rect(9, 3, 1, 12, T2);
+    l.rect(10, 4, 1, 11, T3);
     for (let x = 4; x < 12; x++) bank(l, x, 16 - Math.max(3, bankH(x)), 16);
   });
-  // rawhide lashings and a team-red hide strip with a tail
-  for (const y of [8, 12]) {
+  // rawhide lashings and a team-red hide strip
+  for (const y of [7, 12]) {
     p.rect(5, y, 6, 1, T5);
     p.set(7, y, T4);
     p.set(9, y, T4);
   }
-  p.rect(5, 5, 6, 2, R);
-  p.rect(5, 5, 6, 1, RL);
-  p.rect(9, 5, 2, 2, RD);
-  p.set(10, 6, RX);
+  p.rect(5, 9, 6, 2, R);
+  p.rect(5, 9, 6, 1, RL);
+  p.rect(9, 9, 2, 2, RD);
+  p.set(10, 10, RX);
 }
 
 /** 16×18 wall piece: a pillar with runs to each linked edge (N=1 E=2 S=4 W=8). */

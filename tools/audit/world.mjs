@@ -91,6 +91,17 @@ async function layout(p, items) {
       x += s + 1;
       rowH = Math.max(rowH, s);
     }
+    // the Wellwrought's buildings sit dark off the grid: string conduits through the gaps between
+    // rows (and to the hall) so every one is powered, as it would be in a real base
+    if (items[0].faction === 'well') {
+      const rowsZ = [...new Set(placed.map((q) => q.tz + q.s))];
+      for (let tx = best.tx + 1; tx < best.tx + W - 1; tx += 5) for (const rz of rowsZ) if (g.map.landFree(tx, rz)) g.spawnBuilding('conduit', 0, 'well', tx, rz, true);
+      for (let k = 1; k < 8; k++) {
+        const tx = Math.round(hall.tx + ((best.tx - hall.tx) * k) / 8),
+          tz = Math.round(hall.tz + ((best.tz - hall.tz) * k) / 8);
+        if (g.map.landFree(tx, tz)) g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      }
+    }
     // a worker and a soldier of the faction at the end of every row, for scale
     const f = items[0].faction;
     const rows = [...new Set(placed.map((q) => q.tz))];
