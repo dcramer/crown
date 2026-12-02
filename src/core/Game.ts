@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEMPO } from './tempo';
 import { Sites } from './Sites';
 import { DAY, Weather, type Phase } from './Weather';
 import { resetEntityIds, setCompactRings } from '../entities/Entity';
@@ -25,11 +26,12 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { AI } from '../ai/AI';
+import { makeBot, type Bot, type BotKind } from './StyleBot';
 import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
-import { canPower, leyPay, powerChanged, shatter, wakeAshlar } from './Well';
+import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -73,6 +75,10 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
+  /** Game seconds per real second to start at, `TEMPO` when absent (the scenario watch route fast-forwards; a view choice, the sim steps the same). */
+  speed?: number;
+  /** Scripted players (src/core/StyleBot.ts), a kind per side or null, for the AI's scenario sims: they play through commands. */
+  bots?: (BotKind | null)[];
   /**
    * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
    * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
@@ -117,7 +123,8 @@ export class Game {
   /** Every command applied, with its frame and side, when recording (the determinism check). */
   commandLog: { f: number; t: Team; c: Command }[] | null = null;
   state: 'playing' | 'won' | 'lost' | 'paused' = 'playing';
-  speed = 1;
+  /** Game seconds per real second (src/core/tempo.ts): how many fixed steps a real second runs, and how fast effects play. */
+  speed = TEMPO;
   readonly opts: GameOptions;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
@@ -186,6 +193,8 @@ export class Game {
   readonly rig: CameraRig;
   readonly players: Player[];
   readonly ais: AI[] = [];
+  /** Scripted players (GameOptions.bots), stepped beside the AIs. */
+  readonly bots: Bot[] = [];
   readonly localTeam: Team;
   entities: Entity[] = [];
   selection: Entity[] = [];
@@ -210,6 +219,7 @@ export class Game {
     this.viewTeam = this.localTeam;
     // the whole sim is a function of this seed and the players' commands
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
+    this.speed = opts.speed ?? TEMPO;
     resetEntityIds();
     seedSim(this.seed);
     this.weather = new Weather(this);
@@ -274,6 +284,7 @@ export class Game {
     }
     // someone watching an online match sees all of it (the sim's own sight is per side, so this is view only)
     if (opts.spectate && opts.online) this.fog.revealAll = true;
+    opts.bots?.forEach((k, i) => k && this.players[i] && this.bots.push(makeBot(k, i as Team, this.seed)));
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
     const s = this.map.starts[this.localTeam];
     this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
@@ -440,6 +451,7 @@ export class Game {
       p.stats.oil += a * step;
       p.income = { gold: g, oil: a };
     }
+    refine(this, step);
     this.sites.tick(step);
   }
 
@@ -1288,6 +1300,7 @@ export class Game {
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
+    for (const b of this.bots) b.update(this, (c) => this.apply(b.team, c));
     this.economy(dt);
     this.weather.tick(dt);
     this.fogT -= dt;

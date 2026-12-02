@@ -454,17 +454,19 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
 
 /**
  * The staged grid fight (check 1d): a conduit out from the Wellhouse powers a barracks the hall can't
- * reach; it trains while Lionguard knights cut the conduit (production pauses), then a Tender raises
- * the conduit again (it resumes). Ashlar calls the storm early, and a hurt Pier Guard is mended.
+ * reach, and a second conduit beyond it another; both train while Lionguard knights cut the first
+ * conduit (both pause: the cut floods downstream), then a Tender raises it again (both resume). Ashlar calls the storm early, and a hurt Pier Guard is mended.
  */
 function gridStage() {
   let conduit: Building | null = null;
   let spot: [number, number] = [0, 0];
   let barracks: Building | null = null;
+  /** A barracks further out, powered only through a second conduit that links through the first. */
+  let downstream: Building | null = null;
   let knights: Unit[] = [];
   const free = (g: Game, key: 'conduit' | 'barracks', tx: number, tz: number) => g.canPlace(0, key, tx, tz);
   const setup = (g: Game) => {
-    conduit = barracks = null;
+    conduit = barracks = downstream = null;
     knights = [];
     const p = g.players[0];
     p.gold = p.oil = 20000;
@@ -495,22 +497,46 @@ function gridStage() {
       }
     }
     if (!conduit || !barracks) return;
+    // the cut must flood past a node: a second conduit live only through the first, and a barracks only it reaches
+    const c1 = conduit as Building;
+    for (let r = 6; r <= 8 && !downstream; r++) {
+      const tx = c1.tx + dx * r,
+        tz = c1.tz + dz * r;
+      if (!free(g, 'conduit', tx, tz) || !chained(g, 0, tx, tz) || gap2(hall, tx, tz, 1) <= 64) continue;
+      const c2 = g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      for (let j = -7; j <= 7 && !downstream; j++)
+        for (let i = -7; i <= 7 && !downstream; i++) {
+          const bx = tx + i,
+            bz = tz + j;
+          if (gap2(hall, bx, bz, 3) > 49 && gap2(c1, bx, bz, 3) > 36 && g.canPlace(0, 'barracks', bx, bz)) downstream = g.spawnBuilding('barracks', 0, 'well', bx, bz, true);
+        }
+      if (!downstream) c2.damage(c2.hp + 1, null);
+    }
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
     // a Drawer on its round: free stones first, then the pools the called storm leaves
     g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
+    // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
+    for (let r = 6; r < 14; r++)
+      if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {
+        g.spawnBuilding('leywell', 0, 'well', hall.tx - r, hall.tz, true);
+        break;
+      }
   };
   const drive = (g: Game) => {
     if (!conduit || !barracks) return;
     const p = g.players[0];
     const f = g.frameNo;
-    if (f === 10) for (let i = 0; i < 4; i++) g.apply(0, { k: 'queue', b: barracks.id, kind: 'unit', key: 'melee' });
+    if (f === 10) for (const b of [barracks, downstream]) for (let i = 0; i < 4 && b; i++) g.apply(0, { k: 'queue', b: b.id, kind: 'unit', key: 'melee' });
     const ashlar = p.units.find((u) => u.key === 'councillor');
     if (f === 20 && ashlar) g.apply(0, orderCmd([ashlar], { type: 'cast', spell: 'callstorm', x: ashlar.pos.x, z: ashlar.pos.z }));
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // a Cistern refines gold into aether for a while, then stops
+    const cistern = p.buildings.find((b) => b.key === 'leywell' && b.built && !b.dead);
+    if (cistern && (f === 60 || f === 1800)) g.apply(0, { k: 'refine', b: cistern.id, on: f === 60 ? 1 : 0 });
     // the knights ride in and cut the conduit while the barracks is training
     if (f === 600) g.apply(1, orderCmd(knights.filter((k) => !k.dead), { type: 'attack', target: conduit }));
     // and once they have moved on, a Tender raises it again

@@ -145,6 +145,7 @@ export const HORSE = { down: horseFront, up: horseBack, side: horseSide, fore: {
 // ---------------------------------------------------------------------------
 // War-boar (Tusk Rider): a humped, bristling brute, head low, tusks up, short strong legs; the ridge in
 // grizzled bristle (m) and bone tusks curling up past a dark snout, or it read as a brown table
+// (the tusk curls two rows higher, clear of the snout: tucked against it, a blind test saw a bear or a dog)
 
 const BOAR_SIDE_BODY = [
   '.....................m.m.m......', // 14 grizzled bristles on the shoulder hump, ahead of the saddle
@@ -152,8 +153,8 @@ const BOAR_SIDE_BODY = [
   '..............fffffffffffffff...', // 16 hump, ear
   '..........ffbbbbbffffffffff.....', // 17 saddle, brow
   '........fffftttttfffffffffff....', // 18 cloth
-  '.......fffftttttttfffffffffkf...', // 19 eye; the team blanket hangs down the flank (a saddle strip alone left the boar no side in profile)
-  '......ffffftttttttfffffffffffpp.', // 20 a dark snout disc
+  '.......fffftttttttfffffffffkf.n.', // 19 eye; the team blanket hangs down the flank (a saddle strip alone left the boar no side in profile)
+  '......ffffftttttttfffffffffffppn', // 20 a dark snout disc
   '.....q.ffffftgtgtffffffffffffpnk', // 21 nostril, tusk tip; the blanket's fringe; a dark tail tuft (in grizzle it read as a second tusk, and the boar faced both ways)
   '....qq.ffffffffffffffffffffffnp.', // 22 tusk
   '........fffffffffffffffffffnn...', // 23 tusk root at the jaw

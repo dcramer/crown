@@ -19,20 +19,75 @@ import { FRAMES, type MWFrames } from './mwUnits';
 const C = 32;
 /** Padding round the 32px drawing (tails, jaws and wingtips ran off its edges and lost their outline). */
 const PAD = 2; // (36 px: the shrink to three-quarters wants a multiple of four)
-const canvas = () => {
-  const p = new Pix(C + PAD * 2, C + PAD * 2);
-  p.ox = p.oy = PAD;
-  return p;
-};
+/**
+ * The 36px cell drawn `k` times finer: every shape is rasterised at the larger size, so a flyer shown bigger
+ * than the infantry keeps one-pixel lines and even pixels (a nearest-neighbour stretch by 1.4 doubled every
+ * third row and column, and a blind review counted the stutter as pixel errors). Coordinates stay the 32px
+ * drawing's; a lone set() covers the cell's footprint, one or two pixels.
+ */
+class Fine extends Pix {
+  private raw = 0;
+  constructor(readonly k: number) {
+    super(Math.round((C + PAD * 2) * k), Math.round((C + PAD * 2) * k));
+  }
+  /** A drawing coordinate's canvas position. */
+  private at(v: number) {
+    return (v + PAD) * this.k;
+  }
+  private inRaw(f: () => void) {
+    this.raw++;
+    f();
+    this.raw--;
+  }
+  private back<T extends unknown[]>(c: number | ((x: number, y: number, ...r: T) => number | null)) {
+    const k = this.k;
+    return typeof c === 'number' ? c : (x: number, y: number, ...r: T) => c(Math.floor(x / k) - PAD, Math.floor(y / k) - PAD, ...r);
+  }
+  override set(x: number, y: number, c: number) {
+    if (this.raw) return super.set(x, y, c);
+    const X = (x | 0) + PAD,
+      Y = (y | 0) + PAD,
+      k = this.k;
+    this.inRaw(() => {
+      for (let j = Math.round(Y * k); j < Math.round((Y + 1) * k); j++) for (let i = Math.round(X * k); i < Math.round((X + 1) * k); i++) super.set(i, j, c);
+    });
+  }
+  override rect(x: number, y: number, w: number, h: number, c: number | ((x: number, y: number) => number | null)) {
+    if (this.raw) return super.rect(x, y, w, h, c);
+    const x0 = Math.round(this.at(x | 0)),
+      y0 = Math.round(this.at(y | 0));
+    this.inRaw(() => super.rect(x0, y0, Math.round(this.at((x + w) | 0)) - x0, Math.round(this.at((y + h) | 0)) - y0, this.back(c)));
+  }
+  override line(x0: number, y0: number, x1: number, y1: number, c: number) {
+    if (this.raw) return super.line(x0, y0, x1, y1, c);
+    const q = (v: number) => Math.floor(this.at(Math.round(v) + 0.5));
+    this.inRaw(() => super.line(q(x0), q(y0), q(x1), q(y1), c));
+  }
+  override ellipse(cx: number, cy: number, rx: number, ry: number, c: number | ((x: number, y: number, nx: number, ny: number) => number | null)) {
+    if (this.raw) return super.ellipse(cx, cy, rx, ry, c);
+    this.inRaw(() => super.ellipse(this.at(cx), this.at(cy), rx * this.k, ry * this.k, this.back(c)));
+  }
+  override poly(pts: [number, number][], c: number | ((x: number, y: number) => number | null)) {
+    if (this.raw) return super.poly(pts, c);
+    this.inRaw(() => super.poly(pts.map(([x, y]) => [this.at(x), this.at(y)]), this.back(c)));
+  }
+  override outline(c?: number, soft?: number) {
+    this.inRaw(() => super.outline(c, soft));
+  }
+}
+/** The fineness flyerFrames is drawing at (the painters below take it from here rather than each a parameter). */
+let FINE = 1;
+const canvas = (): Pix => new Fine(FINE);
 const INK = 0x171717;
-type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' | 'wraith' };
+type Kind = { body: number[]; wing: number[]; head: number[]; beak: number[]; belly: number[]; edge?: number; style?: 'feather' | 'leather' | 'moth' | 'kite' | 'leaf' | 'wraith' };
 // warm ramps stay under the red→team swap's test (r ≤ 1.45 g), so no feather turns team colour
 const KIND: Partial<Record<Faction, Kind>> = {
   // (a tawny belly: grey on grey, the hawk vanished over the hall's stone)
-  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x2e2a22, 0x4e4838, 0x6e6650, 0x8e866c], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
+  // (the wings a step lighter: dark, the Skyhawk sank into the woods it flies over)
+  crown: { body: [0x3a3428, 0x5a5040, 0x7e7258, 0xa09474], wing: [0x4a4436, 0x6a6250, 0x8a8068, 0xaaa084], head: R.bone, beak: [0x6a5424, 0x9a7c34], belly: [0x8a6a40, 0xa88450], style: 'feather' },
   // the Ember Drake's membranes rust-brown over a belly glowing amber like banked coals (all hide-brown, it
   // was a brown smear over the pines; any redder and the team-0 swap turns it cyan as team paint)
-  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2e1c14, 0x4e2c1c, 0x6e4c2c, 0x8e6438], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xb07a34, 0xd89a44], style: 'leather' },
+  horn: { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2e1c14, 0x4e2c1c, 0x6e4c2c, 0x8e6438], head: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], beak: R.bone, belly: [0xb07a34, 0xd89a44], edge: 0xd89a44, style: 'leather' },
   // the Moss Drake: a drake's neck and tail on wings shaped like two great leaves, a pale midrib down
   // each (as a moth it read as a bat or a hedgehog, and its name said drake); the leaves a dark moss
   // with bark-brown edges, so they don't sink into the grass
@@ -57,6 +112,10 @@ const PATCHES = [0x8a7434, 0x56606a, 0x4e5a3a];
 /** Wing tip height (relative to the back) for a beat phase 0..3: raised, level, swept down, level. */
 // (raised to -9, not -12: at its top the far wing was a 1px stalk for one frame, which read as a twitch)
 const BEAT = [-9, -4, 6, -3];
+
+/** Profile wing tips per beat: raised high, still high at the hover, swept down under the belly, rising. */
+const PROFILE_FAR: ((cy: number) => [number, number])[] = [(cy) => [12, cy - 15], (cy) => [10, cy - 12], (cy) => [11, cy + 2], (cy) => [10, cy - 10]];
+const PROFILE_NEAR: ((cy: number) => [number, number])[] = [(cy) => [9, cy - 14], (cy) => [6, cy - 10], (cy) => [8, cy + 6], (cy) => [6, cy - 8]];
 
 /** A broad wing: shoulder (front root), tip, trailing root; lit leading edge, a dark rib, a pale fringe. */
 function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [number, number], k: Kind, dark = false) {
@@ -92,7 +151,8 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
     p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[0] : w[1]);
     // the leading spar in bone, the fingers a shade of the hide (all in bone they read as bare sticks)
     for (const f of [f2, f3]) p.line(root[0], root[1], Math.round(f[0]), Math.round(f[1]), dark ? w[2] : w[3]);
-    p.line(root[0], root[1], tip[0], tip[1], dark ? w[3] : R.bone[1]);
+    // (the Ember Drake's leading spar glows amber from every side: in bone, side on it was a brown lizard)
+    p.line(root[0], root[1], tip[0], tip[1], k.edge ?? (dark ? w[3] : R.bone[1]));
     // a clawed thumb at the wrist
     if (!dark) p.set(Math.round(L(root, tip, 0.45)[0]), Math.round(L(root, tip, 0.45)[1]) - 1, R.bone[2]);
     // team colour on the membrane by the body
@@ -179,8 +239,10 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.set(12, cy - 5, R.team[2]);
   };
   if (moth) mothWing(false);
+  // side on, the wings rise over the back through the beat, the far one a little ahead and higher (swept
+  // back along the body, a drake in profile read as a wingless lizard or a fish)
   // (rooted a pixel deeper in the shoulder: at 17 the drake's far wing came loose from its body side-on)
-  else wingPoly(p, [16, cy - 1], [10, cy - 2 + Math.round(t * 0.8)], [12, cy + 1], k, true);
+  else wingPoly(p, [16, cy - 1], PROFILE_FAR[beat](cy), [12, cy + 1], k, true);
   // tail: the hawk's fan, the drake's long barbed lash, the moth's stub of abdomen
   if (k.style === 'feather') {
     for (let i = 0; i < 3; i++) p.line(9, cy + 1, 2, cy - 1 + i * 2, k.wing[2 - (i & 1)]);
@@ -262,10 +324,9 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   p.set(15, cy - 8, R.team[2]);
   // near wing over the body
   if (moth) mothWing(true);
-  else wingPoly(p, [18, cy - 2], [5, cy - 2 + t], [12, cy], k);
+  else wingPoly(p, [18, cy - 2], PROFILE_NEAR[beat](cy), [12, cy], k);
   // the sellsword's kit: a bedroll behind the saddle, a crossbow slung across him, saddlebags hanging under
-  // the belly, and his old sides' pennants on a tall pole standing up behind him (trailing back over the
-  // wing, they left the Ember Drake's outline; up on a pole they're his)
+  // the belly
   if (f === 'coin') {
     p.rect(10, cy - 5, 3, 2, R.cloth[2]);
     p.set(10, cy - 5, R.cloth[3]);
@@ -273,9 +334,9 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
     p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
     p.rect(12, cy + 3, 3, 3, R.leather[1]);
     p.rect(16, cy + 3, 2, 3, R.leather[2]);
-    const sway = [0, 1, 0, -1][beat];
-    p.line(11, cy - 5, 11, cy - 15, R.wood[1]);
-    PATCHES.forEach((c, i) => p.rect(8 + sway * (i & 1), cy - 15 + i * 3, 3, 2, c));
+    // (the old sides' cloth patched onto the bedroll: on a pole of pennants, behind wings risen over the back,
+    // the hired drake was a grey muddle round a post)
+    PATCHES.forEach((c, i) => p.set(10 + i, cy - 5 + (i & 1), c));
   }
   p.outline(INK);
   return p;
@@ -291,6 +352,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   // (the drake's trailing root sits far out and low, so the membrane has depth to scallop)
   const lea = k.style === 'leather';
   for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * (lea ? 8 : 5), cy + (lea ? 6 : 3)], k);
+  // the Ember Drake's wings glow along their leading edge like a banked fire (in hide colours alone, the three
+  // drakes were one winged blob in three colours)
+  if (f === 'horn') for (const s of [-1, 1]) p.line(cx + s * 4, cy - 2, cx + s * 12, cy - 4 + Math.round(t * 0.7), k.belly[1]);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
@@ -317,12 +381,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.line(cx - 1, cy + 6, cx - 4, cy + 9, k.wing[3]);
     p.line(cx + 1, cy + 6, cx + 4, cy + 9, k.wing[3]);
   } else {
-    // a neck reaching forward, a horned head with a bony snout
-    p.rect(cx - 1, cy + 4, 2, 3, k.body[2]);
-    p.ellipse(cx, cy + 8, 2.5, 1.8, k.head[2]);
-    p.set(cx - 1, cy + 7, INK);
-    p.set(cx + 1, cy + 7, INK);
-    p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
+    // a long neck reaching forward and a big horned head with a bony snout (a short neck and small head left
+    // the drakes a bat's or a moth's outline)
+    p.rect(cx - 1, cy + 4, 3, 4, k.body[2]);
+    p.ellipse(cx, cy + 9, 3.2, 2.4, k.head[2]);
+    p.set(cx - 1, cy + 8, INK);
+    p.set(cx + 1, cy + 8, INK);
+    p.rect(cx - 1, cy + 11, 3, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
     if (k.style === 'leaf') {
@@ -333,6 +398,15 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
       p.set(cx + 4, cy + 3, R.bone[1]);
     }
   }
+  // each people's flyer gets one mark of its own outline (head-on, five flyers were one chevron in five tints):
+  // the Skyhawk's rider couches a lance upright, the Moss Drake trails moss from its wings, the Hired Drake
+  // hangs heavy saddlebags
+  if (f === 'crown') {
+    p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
+    p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
+  }
+  // (tapered tassels, not lines: drawn fine, six 1px strands each in its own ink read as a fence)
+  if (k.style === 'leaf') for (const s of [-1, 1]) for (const dx of [6, 10]) p.poly([[cx + s * dx - 1, cy + 1], [cx + s * dx + 1, cy + 1], [cx + s * dx + s, cy + 7 + (dx & 2) / 2]], 0x6e8a3e);
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);
   if (f === 'coin') {
@@ -340,8 +414,9 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     // saddlebags slung either flank, the hired beast's own outline (with the Ember Drake's leather wings and
     // nothing else, the two drakes differed only in colour)
     for (const s of [-1, 1]) {
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 4, 0x6a5030);
-      p.rect(cx + s * 5 - 1, cy + 2, 3, 1, 0x8a6a3a);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 6, 0x6a5030);
+      p.rect(cx + s * 5 - 2, cy + 2, 4, 1, 0x9a7a44);
+      p.set(cx + s * 5 - (s < 0 ? 1 : 0), cy + 4, 0x2a2018);
     }
   }
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
@@ -451,7 +526,10 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     p.poly([[cx - 5, 11], [cx + 5, 11], [cx + 4, 21], [cx, 23], [cx - 4, 21]], k.body[2]);
     p.poly([[cx - 5, 11], [cx - 1, 11], [cx - 2, 21], [cx - 4, 21]], k.body[3]);
     for (let i = -3; i <= 3; i += 2) p.line(cx + i, 21, cx + i + (i < 0 ? -1 : 1) + ((i + wv) & 1 ? wv : 0), 27 - Math.abs(i), k.body[1]);
-    p.rect(cx - 4, 13, 9, 2, R.team[2]);
+    // folds down the robe, and the team a sash across it (a 9x2 slab of team colour on a flat robe was the
+    // most cartoon-like thing in a battle review)
+    for (const fx of [-2, 1, 3]) p.line(cx + fx, 15, cx + fx + (fx > 0 ? 1 : -1), 21, k.body[1]);
+    p.line(cx - 4, 13, cx + 4, 15, R.team[2]);
     // the hood, its crown, the hollow
     p.ellipse(cx, 8, 4, 4, k.wing[1]);
     p.ellipse(cx - 1, 7, 2.5, 2.5, k.wing[2]);
@@ -465,7 +543,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     p.poly([[14, 11], [22, 11], [20, 19], [12, 23], [10, 21]], k.body[2]);
     p.poly([[14, 11], [17, 11], [13, 21], [10, 21]], k.body[3]);
     for (let i = 0; i < 3; i++) p.line(12 - i * 2, 21 + i, 3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0), k.body[1]);
-    p.rect(14, 13, 6, 2, R.team[2]);
+    for (const [x0, x1] of [[16, 13], [19, 16]]) p.line(x0, 14, x1, 20, k.body[1]);
+    p.line(14, 13, 20, 14, R.team[2]);
     p.ellipse(19, 8, 4, 4, k.wing[1]);
     p.ellipse(18, 7, 2.5, 2.5, k.wing[2]);
     p.ellipse(21, 9, 1.6, 2.2, HOLLOW);
@@ -496,7 +575,10 @@ export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 
   return tint(out, pool ? 0.76 : 0.85);
 }
 
-export function flyerFrames(f: Faction, team: number): MWFrames {
+/** `fine`: drawn that many times finer (and larger), see Fine. */
+export function flyerFrames(f: Faction, team: number, fine = 1): MWFrames {
+  FINE = fine;
+  const cell = (v: number) => Math.round(v * fine);
   // (factions without their own flyer art take the hawk)
   const k = KIND[f] ?? KIND.crown!;
   const frames: Pix[][] = [];
@@ -506,11 +588,14 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
       // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away. They are the head-on (or
       // from-behind) view leaning into the turn: the profile sheared onto a diagonal put the far wing over the
       // body, and every drake was a tangle at a glance on the facing units hold until they first turn
-      const diag = dir % 4 !== 0 && dir % 4 !== 2;
+      // (beasts show their profile on the diagonals, unsheared: neck, horned head and tail are what make a
+      // drake, and head-on every drake was one moth; the kite and the wraith keep their head-on shapes)
+      const diag = dir % 4 !== 0 && dir % 4 !== 2 && (k.style === 'kite' || k.style === 'wraith');
       const ud = D === 'down' || D === 'up' || diag;
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
-      if (diag) p = turned(p, dir === 1 || dir === 7 ? 1 : -1);
+      // (not sheared into the turn: a slanted pixel sprite broke its outline into jags, and a blind test read
+      // every flyer as a noisy, broken blob)
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);
@@ -525,10 +610,11 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
           // (the frame is already mirrored for the left facings, so the nose dips the other way)
           const b = buckle(hover, 0.8);
           const tip = D === 'down' || D === 'up' ? b : turned(b, D === 'left' ? -1 : 1);
-          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true, C - 4 + PAD));
+          row.push(i === 0 ? tint(tip, 0.92, 14) : downed(hover, i === 2, true, cell(C - 4 + PAD)));
         }
       }
     frames.push(row);
   }
-  return { frames, w: C + PAD * 2, h: C + PAD * 2, ax: C / 2 + PAD, ay: C - 4 + PAD, sets: [...FRAMES] };
+  FINE = 1;
+  return { frames, w: cell(C + PAD * 2), h: cell(C + PAD * 2), ax: cell(C / 2 + PAD), ay: cell(C - 4 + PAD), sets: [...FRAMES] };
 }

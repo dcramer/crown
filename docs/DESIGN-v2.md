@@ -124,14 +124,14 @@ Still open: about one game in eight is a stalemate of 50+ minutes, which pulls t
 
 The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amount, and a worked-out vein is gone. The point is to make expansion matter by mid-game and to give late games a reason to end. Rule: `src/core/Veins.ts`; numbers: `VEIN` in `defs.ts`.
 
-- **How much.** A hall's own vein holds **21,000**, about fifteen minutes for a full works (23 gold a second). Every other vein holds its map richness × 0.55: a natural 19–25k, a lane vein 25–30k, a rich or guarded one 30–38k. The prizes lie away from home.
+- **How much.** A hall's own vein holds **30,000**, about fifteen real minutes (22 game minutes at Normal's 1.4×) for a full works at 23 gold a game second. Every other vein holds its map richness × 0.77: a natural 27–35k, a lane vein 35–42k, a rich or guarded one 42–54k. The prizes lie away from home, and a map's gold lasts past most games (a first try at 21,000 and × 0.55 starved both sides by game minute 45, and the long starved tail went to whoever had income that never runs out).
 - **Where it sits.** The gold is on the neutral vein, moves onto the works raised there, and goes back to the vein if the works is razed (a razed works no longer leaves a bottomless vein).
 - **Running dry.** At 2,800 gold left (about two minutes) the owner hears "running thin" and the minimap marks it. At 0 the works falls in and leaves a **spent vein**: a husk nothing can be raised on. No loss is counted. Its crew walk to the nearest works with room, or stand idle with a notice to raise works on a new vein.
 - **Seen.** Selecting a vein shows the gold left. Selecting a works shows the gold left and about how many minutes it lasts at its crew, in amber once thin.
 - **The peoples:**
-  - **Thornwild groves** draw from the same vein as the works beside them. That includes an enemy's works: a grove planted on a foe's vein speeds its death. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before.
+  - **Thornwild groves** feed on a vein's life, not its ore: a grove pays while the vein beside it (or the works on it, anyone's) holds gold, and takes none of it. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before. (Measured: groves that drained the vein too killed Thornwild veins twice as fast, and they lost 1–24 to several peoples. Groves that kept paying beside a spent vein evened the Thornwild out but made them an endless income, the pattern the one-levy tax removed.)
   - **Wellwrought** aether (ley wells, the pools of a storm, Drawers) is untouched. Only gold runs dry.
-  - **Free Companies** bounty is untouched. A works of theirs pays 22% less, so their veins last 22% longer.
+  - **Free Companies** bounty is untouched. A vein gives up gold at the same pace whoever works it, so a Claim, paying 22% less, wastes the rest. (Measured: with veins lasting 22% longer for them, the yield penalty that balances bounty vanished, and they won 22–3 and 24–3.)
   - **Rimebound** rime and their sky-trickle of aether are untouched.
   - **Hall tax** stays as a trickle so a mined-out side is poor, not dead, but it is **one levy a side** (8 gold a second, from its best seat), not one a hall. Measured: with veins running dry, the Wellwrought AI (whose supply comes from halls, having no farms) raised ten halls and lived on 80 gold a second of tax, winning 29 of 32 against the Lionguard, Tuskborn and Rimebound.
   - **Village tribute** stays. Villages become worth more.

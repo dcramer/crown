@@ -27,8 +27,10 @@ export function pixelPreview(container: HTMLElement) {
   const fq = q.get('f') ?? 'both';
   const factions: Faction[] = fq === 'both' ? ['crown', 'horn'] : (fq.split(',') as Faction[]);
   const list = <T extends string>(v: string | null, all: T[]): T[] => (!v ? [] : v === 'all' ? all : (v.split(',') as T[]));
-  const units = list(q.get('u'), ALL_UNITS);
-  const blds = list(q.get('b'), ALL_BUILDINGS);
+  // bare ?gallery=pixel shows everything (with neither list asked for, it drew a blank green page)
+  const bare = !q.has('u') && !q.has('b');
+  const units = list(bare ? 'all' : q.get('u'), ALL_UNITS);
+  const blds = list(bare ? 'all' : q.get('b'), ALL_BUILDINGS);
   const row = (label: string) => {
     const r = document.createElement('div');
     r.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end';

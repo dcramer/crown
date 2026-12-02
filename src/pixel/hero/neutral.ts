@@ -159,23 +159,33 @@ export function ore(p: Pix, x: number, y: number, big = false) {
 }
 
 /**
- * A seam of gold through the rock: a dark-gold thread in a socket along the polyline, swelling
- * into lumps of ore at each joint (big at the first and the last).
+ * A seam of gold through the rock: a crack that wanders a pixel either way and swells now and
+ * then, gold showing along it with the odd glint, and the ore bunched in a cluster toward its lower
+ * end (lumps at every joint read as beads on a string).
  */
 function seam(p: Pix, pts: [number, number][]) {
+  let j = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, y0] = pts[i],
       [x1, y1] = pts[i + 1];
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let k = 0; k <= n; k++) {
-      const x = Math.round(x0 + ((x1 - x0) * k) / n),
+    for (let k = 0; k <= n; k++, j++) {
+      const wob = Math.round((hash2(j, x0, 61) - 0.5) * 1.6);
+      const x = Math.round(x0 + ((x1 - x0) * k) / n) + wob,
         y = Math.round(y0 + ((y1 - y0) * k) / n);
       if (!isRock(p, x, y)) continue;
       if (isRock(p, x, y + 1)) p.set(x, y + 1, ROCK[0]);
-      p.set(x, y, (k & 1) === 0 ? ORE[1] : ORE[0]);
+      const h = hash2(j, y0, 62);
+      p.set(x, y, h < 0.12 ? ORE[3] : h < 0.6 ? ORE[1] : ORE[0]);
+      // the crack swells
+      if (h > 0.75 && isRock(p, x + 1, y)) p.set(x + 1, y, ORE[1]);
     }
   }
-  pts.forEach(([x, y], i) => ore(p, x - 1, y - 1, i === 0 || i === pts.length - 1));
+  const [lx, ly] = pts[pts.length - 1];
+  ore(p, lx - 1, ly - 1, true);
+  ore(p, lx + 2, ly - 3);
+  const [mx, my] = pts[Math.floor(pts.length / 2)];
+  ore(p, mx - 1, my - 1);
 }
 
 /** Where a seam was cut out: a dark gouge along the polyline, chipped pale at its lip. */
@@ -220,14 +230,14 @@ function scree(p: Pix, x: number, y: number, w: number) {
 }
 
 /** A squared timber, lit on its left (upright) or top (beam) face. */
-function post(q: Pix, x: number, y: number, w: number, h: number) {
-  q.rect(x, y, w, h, TIMBER[2]);
+function post(q: Pix, x: number, y: number, w: number, h: number, T = TIMBER) {
+  q.rect(x, y, w, h, T[2]);
   if (w >= h) {
-    q.rect(x, y, w, 1, TIMBER[3]);
-    q.rect(x, y + h - 1, w, 1, TIMBER[1]);
+    q.rect(x, y, w, 1, T[3]);
+    q.rect(x, y + h - 1, w, 1, T[1]);
   } else {
-    q.rect(x, y, 1, h, TIMBER[3]);
-    q.rect(x + w - 1, y, 1, h, TIMBER[1]);
+    q.rect(x, y, 1, h, T[3]);
+    q.rect(x + w - 1, y, 1, h, T[1]);
   }
   // grain: a darker split now and then
   for (let k = 0; k < (w >= h ? w : h); k += 4) {
@@ -272,7 +282,11 @@ export const MINE_ROCK = (F: number): Boulder[] => [
 /** How much is left in a vein: rich, running thin, or worked out. */
 export type Vein = 'rich' | 'thin' | 'spent';
 
-export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich') {
+/** Dressed limestone, for a portal cut by masons (the Wellwrought's Sluice Works). */
+const DRESSED = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
+
+export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich', stone = false) {
+  const PT = stone ? DRESSED : TIMBER;
   void S;
   const spent = vein === 'spent',
     thin = vein === 'thin';
@@ -337,8 +351,8 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
 
   // the portal: two heavy posts and a lintel of logs, cut ends showing
   layer(p, (q) => {
-    post(q, mx - 3, my - 1, 4, mh + 1);
-    post(q, mx + mw - 1, my - 1, 4, mh + 1);
+    post(q, mx - 3, my - 1, 4, mh + 1, PT);
+    post(q, mx + mw - 1, my - 1, 4, mh + 1, PT);
   });
   if (spent) {
     // the lintel has dropped at its right end onto a cracked post, the mouth half choked with
@@ -357,10 +371,13 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
     rockHeap(p, [[mx + 4, my + mh - 3, 5, 4, 51], [mx + mw - 4, my + mh - 2, 5, 3.5, 52], [mx + 7, my + mh - 6, 3, 2.5, 56]], 0.2);
   } else {
     layer(p, (q) => {
-      post(q, mx - 5, my - 5, mw + 10, 5);
+      post(q, mx - 5, my - 5, mw + 10, 5, PT);
     });
-    logEnd(p, mx - 4, my - 4);
-    logEnd(p, mx + mw + 2, my - 4);
+    if (stone) p.rect(mx + mw / 2 - 1, my - 5, 2, 5, DRESSED[3]);
+    else {
+      logEnd(p, mx - 4, my - 4);
+      logEnd(p, mx + mw + 2, my - 4);
+    }
   }
   // the posts' inner faces in shadow, so the frame has depth
   p.rect(mx, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);

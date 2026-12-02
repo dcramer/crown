@@ -20,7 +20,7 @@ The art bar is tracked separately in `ART-AUDIT.md` and by the art sessions (tar
 | 1 | ~~**Six asymmetric factions**~~ (the user: "no less than 6 factions") | **Done:** the Lionguard, Tuskborn, Thornwild, Rimebound, Wellwrought and Free Companies are each fully built to their design in `docs/factions/`: their own mechanics, roster, champion, ultimates and homage. Balance across all 15 pairings is in `docs/BALANCE.md`. | — | — |
 | 2 | ~~**No counter web**~~ | **Done:** four armour classes (Light, Mail, Plate, Fortified) and four damage kinds (Blade, Pierce, Siege, Ley), one table in `defs.ts` applied in `Combat.roll`, shown in tooltips and the codex; every people's units placed. Design and known balance notes in `COUNTERS.md`. The AI's counter-picking (`counterValue`, `bestAgainst`) is with its owner. | M | counter-web |
 | 3 | ~~**The AI cheats and doesn't think**~~ | **Done:** every faction AI sees only what its side has seen (`src/ai/Intel.ts`): it remembers sighted buildings, and searches unexplored sites when it knows nothing. Normal is honest (income ×1.0; Hard keeps ×1.35 and the end screen admits it). The AIs counter what they've seen (`counterValue`), yield when beaten, and have personalities (Hard rushes, Easy builds a farm wall). | — | — |
-| 4 | **Pacing and balance** | **Mostly done:** all 15 pairings are within about 15–9 of 24 (`docs/BALANCE.md`). Beaten AIs yield, and a late all-in ends stalls. Mean games run about 33–36 min, so the 20–35 target is met in roughly half to two thirds of games; Open items are in BALANCE.md. | S | balance |
+| 4 | **Pacing and balance** | **In progress (AI design session):** the AI was rebuilt as a shared core plus a plan per people (`docs/AI.md`), measured by `tools/ai-report.mjs` scenario sims and `tools/matrix.mjs`. Open: a few pairings past 15–9, timeouts at defended lines, and the 8-player free-for-all's length. | M | AI design |
 | 5 | ~~**Core command shortcuts**~~ | **Done:** shift-queue on right-click and targeted orders (with waypoint lines), Space through recent alerts, `.` idle worker, F2 army, Tab through a mixed selection (the war table moved to `` ` ``), several barracks training together, spell autocast, right-click follow. Controls are listed in `src/ui/controls.ts`, tested by `tools/controls-test.mjs`. | M | controls session |
 | 6 | ~~**Map variety**~~ | **Done:** seeded resource layouts mirrored for fairness (0aa525d), a map list by player count, the Crowned Ring for 3–8, and Wellwright ruin sites. A map picker comes with the create-match screen. | — | multiplayer, main-menu |
 
@@ -39,7 +39,7 @@ The user wants every faction to have one or two "ultimate" units, each working t
 | 11 | ~~**End-game graphs**~~ | **Done:** `src/core/Timeline.ts` samples army value, income, workers, kills and tech every 10 s of game time; the end screen has a tab per series beside the tally (`src/ui/endGraphs.ts`). | — |
 | 12 | ~~**High ground and line of sight**~~ | **Done:** nothing sees above its own level (fliers see all; cliff faces show from below), in the fog and in each side's lockstep vision; shots fired uphill miss a quarter of the time (`UPHILL_MISS`). | — |
 | 13 | ~~**Heroes and veterancy**~~ | **Done:** every people has a champion (the Lion Knight, the Old Tusk, the Green Warden, Hild, Ashlar, Captain Nell) and its ultimates, each parodying a different RTS mechanic. Free Companies ranks are the veterancy system. | — |
-| 14 | **Economy pressure** | **Veins run dry** (the user's call, 2026-12-01): a hall's own vein holds 21,000 gold (about 15 minutes of a full works), the far ones more, and a worked-out works falls in (DESIGN-v2 "Veins run dry", `src/core/Veins.ts`). Still open: upkeep and supply by unit size (every unit costs 1 supply, a dragon too). | S–M |
+| 14 | **Economy pressure** | **Veins run dry** (the user's call, 2026-12-01): a hall's own vein holds 30,000 gold (about 15 real minutes of a full works), the far ones more, and a worked-out works falls in (DESIGN-v2 "Veins run dry", `src/core/Veins.ts`). Supply and upkeep stay as they are. | S–M |
 | 15 | ~~**Formation and targeting**~~ | **Done:** a gathered group marches at its slowest member's pace until it fights, fighters in front and archers, casters and workers behind; auto-targeting puts whoever is fighting your side first and, for shooters, archers and casters next, before the nearest. | — |
 | 16 | ~~**Single-player surrender**~~ | **Done:** Surrender in the game menu in every match, through the same command as online. | — |
 
@@ -49,8 +49,8 @@ Campaign or scenarios · map editor · matchmaking and ranked play · an observe
 
 ## Decisions only the user can make
 
-- **#14 economy pressure:** mines run out (decided 2026-12-01). Still open: should units have upkeep, and should big units cost more supply?
-- **Tier 3:** is a campaign or scenario set wanted?
+- ~~#14 economy pressure~~: decided, mines run dry (supply and upkeep unchanged).
+- **Tier 3:** is a campaign or scenario set wanted? (Coordinator's recommendation: not now.)
 
 ## Already in flight
 

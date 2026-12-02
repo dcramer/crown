@@ -91,6 +91,17 @@ async function layout(p, items) {
       x += s + 1;
       rowH = Math.max(rowH, s);
     }
+    // the Wellwrought's buildings sit dark off the grid: string conduits through the gaps between
+    // rows (and to the hall) so every one is powered, as it would be in a real base
+    if (items[0].faction === 'well') {
+      const rowsZ = [...new Set(placed.map((q) => q.tz + q.s))];
+      for (let tx = best.tx + 1; tx < best.tx + W - 1; tx += 5) for (const rz of rowsZ) if (g.map.landFree(tx, rz)) g.spawnBuilding('conduit', 0, 'well', tx, rz, true);
+      for (let k = 1; k < 8; k++) {
+        const tx = Math.round(hall.tx + ((best.tx - hall.tx) * k) / 8),
+          tz = Math.round(hall.tz + ((best.tz - hall.tz) * k) / 8);
+        if (g.map.landFree(tx, tz)) g.spawnBuilding('conduit', 0, 'well', tx, tz, true);
+      }
+    }
     // a worker and a soldier of the faction at the end of every row, for scale
     const f = items[0].faction;
     const rows = [...new Set(placed.map((q) => q.tz))];
@@ -227,6 +238,40 @@ for (const map of ['vale', 'winter', 'march', 'waste', 'tithe']) {
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/terrain-${map}.png` });
   console.log(`${out}/terrain-${map}.png`);
+  await p.close();
+}
+
+// every people's wall: a run with a corner and a stub, so the joins show
+if (want('walls')) {
+  const p = await open('/?play=1&f=crown&e=horn&d=easy');
+  await p.evaluate(() => {
+    const g = game;
+    const hall = g.players[g.localTeam].buildings.find((b) => b.key === 'hall');
+    // the most open 10×20 tiles near the hall
+    let best = null;
+    for (let tz = hall.tz - 30; tz < hall.tz + 30; tz++)
+      for (let tx = hall.tx - 30; tx < hall.tx + 30; tx++) {
+        let bad = 0;
+        for (let z = 0; z < 20; z++) for (let x = 0; x < 10; x++) if (!g.map.landFree(tx + x, tz + z)) bad++;
+        const sc = bad * 10 + Math.hypot(tx - hall.tx, tz - hall.tz);
+        if (!best || sc < best.sc) best = { tx, tz, sc };
+      }
+    const x0 = best.tx + 1,
+      z0 = best.tz + 1;
+    ['crown', 'horn', 'wild', 'well', 'rime'].forEach((f, i) => {
+      const z = z0 + i * 4;
+      for (let k = 0; k < 7; k++) g.spawnBuilding('wall', 0, f, x0 + k, z, true);
+      g.spawnBuilding('wall', 0, f, x0 + 6, z + 1, true);
+      g.spawnBuilding('wall', 0, f, x0 + 6, z + 2, true);
+    });
+    g.spawnUnit('melee', 0, 'crown', (x0 + 8) * 2 + 1, z0 * 2 + 1, 0)?.command?.({ type: 'standGround' });
+    g.simulate(0.3);
+    g.setPaused(true);
+    g.rig.jumpTo((x0 + 4) * 2, (z0 + 9) * 2);
+  });
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: `${out}/walls.png`, clip: { x: 560, y: 160, width: 800, height: 640 } });
+  console.log(`${out}/walls.png`);
   await p.close();
 }
 

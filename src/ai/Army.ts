@@ -215,6 +215,14 @@ export class Army {
     return s;
   }
 
+  /** Is all we field under `share` of the strength we've seen against us (a war we're clearly losing)? */
+  outmatched(share: number) {
+    let mine = 0;
+    for (const u of this.member.keys()) if (!u.dead) mine += Army.worth(u);
+    const theirs = this.foeStrength();
+    return theirs > 6000 && mine < theirs * share;
+  }
+
   /** Our strength and the foe's (only what we see, towers included) around a point. */
   private local(x: number, z: number) {
     const g = this.g,
@@ -429,6 +437,25 @@ export class Army {
     return nearest(econ.length ? econ : core, c) ?? nearest(known, c);
   }
 
+  /**
+   * Siege leads into a defended line: each siege engine (and sapper) in a push goes for the known foe tower nearest
+   * the front, so the towers fall first while the line fights whatever defends them. A tower line the line itself
+   * can't break (a Spillgate, a Storm Totem, a gate's towers) is what stalled long wars.
+   */
+  private siegeLeads(gr: Group) {
+    const foe = this.ai.foeTeam();
+    if (foe === null) return;
+    const c = this.centre(gr.units);
+    let towers: Building[] | null = null;
+    for (const u of gr.units) {
+      const siege = u.def.explodes || (u.def.range >= 6 && u.def.basic >= 20);
+      if (!siege || u.order.type === 'attack') continue;
+      towers ??= this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon && b.distTo(c.x, c.z) < 12 * TILE);
+      const t = nearest(towers, u.pos as Pt);
+      if (t) u.command({ type: 'attack', target: t });
+    }
+  }
+
   /** Keep the push moving: a fallen target gives way to the next, and idle soldiers rejoin it. */
   private pressPush(gr: Group) {
     // a target still standing after four minutes is stuck behind something: pick the nearest one again
@@ -455,6 +482,7 @@ export class Army {
       this.lateT = this.g.time + 6;
       this.g.issueMove(late, at.x, at.z, 'attackMove');
     }
+    this.siegeLeads(gr);
     // wounded soldiers step back (Hard): they're worth more alive
     if (this.ai.level.wounded) {
       const hall = this.ai.hall();
@@ -506,6 +534,7 @@ export class Army {
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead) continue;
       if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair') continue;
+      if (e.key === 'goldmine' && e.gold <= 0) continue;
       if (g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), e.tx, e.tz, e.size)) this.objList.push(e);
     }
     return this.objList;

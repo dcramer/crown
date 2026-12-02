@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "smoke": "node tools/smoke/smoke.mjs",
-    "ci": "tsc --noEmit -p . && npm run determinism:ban && npm run build && npm run smoke",
+    "ai-gate": "node tools/ai-report.mjs --quick",
+    "ci": "tsc --noEmit -p . && npm run determinism:ban && npm run build && npm run smoke && npm run ai-gate",
     "determinism:ban": "node tools/determinism-ban.mjs",
     "mapcheck": "node tools/mapcheck.mjs",
     "balance:gate": "node tools/matrix.mjs --gate"

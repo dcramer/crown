@@ -81,7 +81,8 @@ export class Wisps {
         if (g.time < l.out) continue;
         l.out = 0;
       }
-      g.fx.magicBurst(at.set(l.x, 0.6, l.z), GLOW, 3);
+      // (eight motes, not three: a light was a fleck you could miss)
+      g.fx.magicBurst(at.set(l.x, 0.8, l.z), GLOW, 8);
       // (sides only: monsters and sheep pay the lights no mind)
       const lured = g.spatial.query(l.x, l.z, WISP.reach * TILE + 2).filter((e): e is Unit => e instanceof Unit && !e.dead && !e.hidden && e.domain === 'land' && e.team !== NEUTRAL && dhypot(e.pos.x - l.x, e.pos.z - l.z) < WISP.reach * TILE);
       if (!lured.length) continue;

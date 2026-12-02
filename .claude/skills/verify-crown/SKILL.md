@@ -57,6 +57,16 @@ Journeys walk real player paths by clicking real controls:
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
 | `watch` | Title → Watch a Battle → spectating two computers |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
+| `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
+| `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
+| `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
+| `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
+| `room` | Title → seat 2 to Open seat → Open the Room → browser Back → title |
+| `click-units` | Battle (staged) → click every kind of unit on its head, sides and middle |
+| `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
+| `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
+| `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
+| `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 
 Stable handles they use:
 - `.go.start` (Start Battle);

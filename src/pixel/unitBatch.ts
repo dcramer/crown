@@ -19,6 +19,8 @@ import { QuadBatch as Batch } from '../render/QuadBatch';
 /** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
 export interface BatchSheet {
   tex: THREE.Texture;
+  /** The sheet's pixels (ui/hitbox.ts reads a cell's alpha to know where a unit was clicked). */
+  canvas: HTMLCanvasElement;
   fw: number;
   fh: number;
   cols: number;
@@ -67,7 +69,9 @@ export class UnitSprite {
     this.ox = (sheet.fw / 2 - sheet.ax) / PPU;
     this.oy = (sheet.ay - sheet.fh / 2) / PPU;
     // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
-    this.baseW = sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75));
+    // (a flyer's shadow and ring grow with its frame: capped at the infantry's 28, the larger flyers sat over a
+    // shadow too small to belong to them)
+    this.baseW = domain === 'air' ? Math.max(16, Math.round(sheet.fw * 0.66)) : sheet.fw >= 40 ? 28 : Math.max(16, Math.round(sheet.fw * 0.75));
   }
   /** Lie where it is now, with no root to follow (pixel/corpses.ts). */
   leave() {
@@ -236,7 +240,10 @@ void main() {
   // canopy alone missed every unit on a woodland path, and they stood on the treetops)
   float cv = texture2D(uCanopy, uvG).r * 255.0;
   float px = ${WORLD.toFixed(1)} / (2.0 * float(textureSize(uCanopy, 0).x));
-  if (uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+  // seen through the crown as a solid silhouette shaded into the foliage's dark (a one-pixel checker of
+  // discards read at 3x as corrupt pixels on every unit in the woods' edge, a battle review's worst defect)
+  bool underCrown = uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px;
+  if (underCrown) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.14, 0.09), 0.6);
   // hit confirm: the whole silhouette in bone-white for a frame
   // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
   // panel for a frame, which read as a rendering fault at night)
@@ -248,7 +255,9 @@ void main() {
     float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
     float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
-    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.35 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
+    // (half again, not a third: at a third the Thornwild's browns and the Rimebound's greys sank into the dark
+    // forest edge, a battle review's night contrast at 3 of 5)
+    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.5 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.05 * uNightW, vec3(1.0));
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
