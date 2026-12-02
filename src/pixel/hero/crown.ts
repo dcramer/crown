@@ -1026,32 +1026,45 @@ function cannontower(p: Pix, F: number) {
   stone(p, 3, F - 6, 26, 26);
   cylinder(p, 3, F - 6, 26, 26);
   p.rect(4, F + 4, 24, 2, C.stoneDeep);
-  // the gun's carriage on the deck, behind the parapet
+  // the cannon run out level over the parapet: a short, fat iron barrel on a timber carriage whose
+  // cheek and wheel stand above the merlons
+  // (a long barrel cocked up over the crenels read as a telescope)
   layer(p, (q) => {
-    q.rect(15, F - 15, 10, 5, K.woodDeep);
-    q.rect(15, F - 15, 10, 1, K.woodDk);
+    // the carriage: a stepped cheek, its trail back down to the deck
+    q.poly([[6, F - 11], [22, F - 11], [21, F - 14], [18, F - 14], [18, F - 17], [7, F - 17]], K.woodDk);
+    q.rect(7, F - 17, 11, 1, K.wood);
+    q.rect(18, F - 14, 3, 1, K.wood);
+    q.rect(7, F - 13, 15, 1, K.woodDeep);
   });
+  // the near wheel, spoked, its rim lit upper left
+  layer(p, (q) =>
+    q.ellipse(11.5, F - 13.5, 3.5, 3.5, (_x, _y, nx, ny) => {
+      const d = Math.hypot(nx, ny);
+      if (d > 0.62) return nx + ny < -0.3 ? K.wood : K.woodDk;
+      return Math.abs(nx) < 0.2 || Math.abs(ny) < 0.2 ? K.woodDk : 0x2a2620;
+    }),
+  );
+  p.set(11, F - 14, K.d);
   // heavy fighting top
   corbels(p, 1, F - 6, 30);
   crenel(p, 0, F - 9, 32);
-  // (a barrel run out low behind the merlons read as a black dot on the roof: it is raised over them)
-  // the cannon: a long iron barrel cocked up over the parapet, ringed, lit along its top, its mouth dark
   const GUN = [0x2c2e32, 0x45484e, 0x62666c, 0x80848a];
-  const [bx, by, mx, my] = [20, F - 12, 4, F - 21];
-  const len = Math.hypot(mx - bx, my - by);
+  const cy = F - 20;
   layer(p, (q) => {
-    for (let y = my - 4; y <= by + 4; y++)
-      for (let x = mx - 4; x <= bx + 4; x++) {
-        const t = ((x - bx) * (mx - bx) + (y - by) * (my - by)) / (len * len);
-        if (t < -0.08 || t > 1) continue;
-        const side = ((x - bx) * (my - by) - (y - by) * (mx - bx)) / len;
-        const r = (t > 0.92 ? 2.9 : 2.4 - t * 0.5) + (Math.abs(t - 0.35) < 0.04 || Math.abs(t - 0.65) < 0.04 ? 0.5 : 0);
-        if (Math.abs(side) > r) continue;
-        const ring = t > 0.92 || Math.abs(t - 0.35) < 0.04 || Math.abs(t - 0.65) < 0.04;
-        q.set(x, y, side > r - 1.2 ? GUN[ring ? 3 : 2] : side < -r + 1.2 ? GUN[0] : GUN[ring ? 2 : 1]);
+    // muzzle to breech, left to right: the swelled lip, a taper to the reinforce, a ring, the knob
+    for (let x = 2; x <= 19; x++) {
+      const r = x <= 3 ? 3.2 : x >= 19 ? 1.5 : x >= 14 ? 3.2 : 2.6 + (x - 4) * 0.05;
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+        const v = (y - cy) / r;
+        if (Math.abs(v) > 1) continue;
+        const ring = x === 4 || x === 13 || x === 17;
+        q.set(x, y, v < -0.4 ? GUN[3] : v > 0.4 ? GUN[0] : GUN[ring ? 2 : 1]);
       }
+    }
   });
-  layer(p, (q) => q.ellipse(mx - 0.5, my - 0.5, 1.6, 1.6, 0x141210), false);
+  // the bore, dark in the muzzle's face, and the trunnion on the cheek
+  p.rect(2, cy - 1, 1, 3, 0x141210);
+  p.set(11, cy + 2, GUN[2]);
   // gun ports with muzzles
   for (const x of [8, 23]) {
     box(p, x - 2, F + 7, 6, 5, C.stoneDeep);
@@ -1060,7 +1073,7 @@ function cannontower(p: Pix, F: number) {
   }
   banner(p, 13, F + 6, 6, 9);
   gate(p, 12, F + 19, 8, 11);
-  flag(p, 28, F - 22, 10, true);
+  flag(p, 29, F - 22, 10, true);
   // cannonball pyramid
   for (const [x, y] of [
     [25, F + 29],
@@ -1343,6 +1356,8 @@ const FEATHER = [0x5e584c, 0x8a8270, 0xb0a68e, 0xd0c4a8];
 const LION = [0x4a3a28, K.woodDeep, K.woodDk, K.wood];
 // (saturated past weathering's band, so it stays a beak; green enough to stay off the team swap)
 const BEAK = 0xd8a020;
+/** Roof slate, dark → light: a cool blue-grey, under weathering's band so it stays slate. */
+const SLATE = [0x34383e, 0x4a5058, 0x646c74, 0x828a92];
 
 /** One flight feather from its root to its tip: pale along its length, its lower edge shaded, the tip dark. */
 function feather(q: Pix, x0: number, y0: number, x1: number, y1: number, shade: number) {
@@ -1352,91 +1367,87 @@ function feather(q: Pix, x0: number, y0: number, x1: number, y1: number, shade: 
     const x = Math.round(x0 + (x1 - x0) * t),
       y = Math.round(y0 + (y1 - y0) * t);
     q.set(x, y + 1, FEATHER[0]);
-    q.set(x, y, FEATHER[Math.max(0, (t > 0.8 ? 1 : 2) - shade)]);
+    q.set(x, y, FEATHER[Math.max(0, (t > 0.75 ? 1 : 2) - shade)]);
   }
 }
 
 /**
- * A raised wing from the shoulder (sx, sy) up to the wrist (wx, wy): secondaries off the arm swept
- * back (`dir`), primaries fanned from the wrist to `tips`, a lit band of coverts along the arm.
+ * A wing spread in a mantle, out from the shoulder (sx, sy) to the wrist (wx, wy): the secondaries
+ * hanging from the arm, the primaries fanned down and out from the wrist, lit coverts along the arm.
  */
-function wing(q: Pix, sx: number, sy: number, wx: number, wy: number, dir: number, tips: [number, number][], shade: number) {
-  for (let i = 1; i <= 4; i++) {
-    const t = i / 5,
+function mantle(q: Pix, sx: number, sy: number, wx: number, wy: number, shade: number) {
+  const dir = Math.sign(wx - sx);
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4,
       rx = Math.round(sx + (wx - sx) * t),
       ry = Math.round(sy + (wy - sy) * t);
-    feather(q, rx, ry, rx + dir * 7, ry - 1 - i, shade);
+    feather(q, rx, ry, rx - dir, ry + 5 + (i >> 1), shade);
   }
-  for (const [tx, ty] of tips) feather(q, wx, wy, tx, ty, shade);
-  for (let k = 0; k < 3; k++) q.line(sx + dir * k, sy, wx + dir * k, wy, FEATHER[Math.max(0, 3 - shade - (k ? 1 : 0))]);
+  for (const [dx, dy] of [[1, 8], [3, 8], [4, 6], [5, 4]]) feather(q, wx, wy, wx + dir * dx, wy + dy, shade);
+  for (let k = 0; k < 2; k++) q.line(sx, sy + k, wx, wy + k, FEATHER[Math.max(0, 3 - shade - k)]);
 }
 
 /**
- * A griffon perched on a beam at row `bar`, facing left, its claws at `x`: a tawny lion's body and
- * tufted tail, two feathered eagle's wings raised in a V in one pale tone, a white eagle's head with
- * a hooked yellow beak.
+ * A griffon perched at row `bar`, half turned to us and facing left, centred on `x`: both eagle's
+ * wings spread in a mantle, a pale eagle's head and breast with a hooked beak, the tawny lion's
+ * haunch and tufted tail behind. About a horse's length, so it sits on a roof as an animal.
  */
 function griffon(p: Pix, x: number, bar: number) {
-  // (a beige gull with one brown paddle for a wing: both wings feathered now, the body a lion's)
-  // the far wing, raised up and back behind the head, a step darker
-  layer(p, (q) => wing(q, x + 2, bar - 9, x - 3, bar - 22, -1, [[x - 2, bar - 30], [x - 5, bar - 30], [x - 8, bar - 28], [x - 10, bar - 25]], 1));
-  // the tail, out behind and curling up to a dark tuft
+  // (wings raised in a V with fanned primaries read as a gull waving two feather-hands)
+  // the wings, the far one (left, lit) and the near one swept back over the lion's shoulders
+  layer(p, (q) => mantle(q, x - 1, bar - 8, x - 7, bar - 11, 0));
+  layer(p, (q) => mantle(q, x + 3, bar - 9, x + 9, bar - 12, 1));
+  // the lion's body crouched before the near wing's hem, its tail hanging over the ridge to a tuft
   layer(p, (q) => {
-    q.line(x + 15, bar - 5, x + 18, bar - 8, LION[1]);
-    q.line(x + 18, bar - 8, x + 19, bar - 12, LION[1]);
-    q.rect(x + 18, bar - 15, 3, 3, LION[0]);
+    q.ellipse(x + 9, bar - 3.5, 7, 3, (_x, _y, nx, ny) => LION[ny < -0.3 && nx < 0.5 ? 3 : nx > 0.5 || ny > 0.5 ? 1 : 2]);
+    q.rect(x + 12, bar - 3, 3, 3, LION[2]);
+    q.rect(x + 14, bar - 3, 1, 3, LION[1]);
+    q.line(x + 16, bar - 4, x + 17, bar - 1, LION[1]);
+    q.line(x + 17, bar - 1, x + 17, bar + 1, LION[1]);
+    q.rect(x + 16, bar + 2, 3, 2, LION[0]);
   });
   layer(p, (q) => {
-    // the lion's body, lit along the back, its hind leg down to the beam
-    q.ellipse(x + 8, bar - 6, 8, 3.5, (_x, _y, nx, ny) => LION[ny < -0.4 && nx < 0.4 ? 3 : nx > 0.6 || ny > 0.5 ? 1 : 2]);
-    q.rect(x + 11, bar - 4, 3, 4, LION[2]);
-    q.rect(x + 13, bar - 4, 1, 4, LION[1]);
-    // the eagle's breast and neck, white, rising to the head
-    q.poly([[x - 1, bar - 3], [x + 4, bar - 3], [x + 4, bar - 12], [x, bar - 13]], K.white);
-    q.rect(x - 2, bar - 17, 6, 5, K.white);
-    q.rect(x + 3, bar - 16, 1, 4, K.l);
-    // a crest of feathers at the back of the head
-    q.rect(x + 3, bar - 18, 2, 2, K.l);
-    q.set(x + 5, bar - 17, K.l);
-    // the hooked beak
-    q.rect(x - 6, bar - 16, 4, 2, BEAK);
-    q.set(x - 6, bar - 14, BEAK);
-    // the eagle's forelegs, scaled, the talons on the beam
-    q.rect(x, bar - 3, 1, 3, BEAK);
-    q.rect(x + 2, bar - 3, 1, 3, BEAK);
+    // the eagle's breast, the forelegs' talons on the ridge
+    q.rect(x - 1, bar - 8, 5, 7, 0xd0c8b8);
+    q.rect(x - 1, bar - 8, 1, 7, 0xe0d8c8);
+    q.rect(x + 3, bar - 8, 1, 7, FEATHER[2]);
+    q.rect(x, bar - 2, 1, 2, BEAK);
+    q.rect(x + 2, bar - 2, 1, 2, BEAK);
+    // the head, a crest at its back, the hooked beak
+    q.rect(x - 1, bar - 13, 5, 5, 0xe0d8c8);
+    q.rect(x + 3, bar - 13, 1, 5, FEATHER[2]);
+    q.set(x + 4, bar - 12, FEATHER[2]);
+    q.rect(x - 4, bar - 12, 3, 2, BEAK);
+    q.set(x - 4, bar - 10, BEAK);
   });
-  p.set(x - 1, bar - 16, INK);
-  p.set(x - 6, bar - 13, INK);
-  p.set(x - 4, bar - 15, 0x8a6a18);
-  // the near wing, raised in front of the far one
-  layer(p, (q) => wing(q, x + 5, bar - 9, x + 11, bar - 22, 1, [[x + 10, bar - 30], [x + 13, bar - 30], [x + 16, bar - 29], [x + 19, bar - 27], [x + 21, bar - 24]], 0));
+  p.set(x, bar - 12, INK);
+  p.set(x - 2, bar - 11, 0x8a6a18);
+  for (let y = bar - 7; y < bar - 2; y += 2) p.set(x + 1, y, FEATHER[2]);
 }
 
-/** Weathered thatch: a beehive cap with straw courses, lit left, ragged at the eave. */
-function thatch(p: Pix, cx: number, tipY: number, r: number, baseY: number) {
-  const TH = [0x4e3e24, 0x6e5a34, 0x8a7444, 0xa08a58];
-  const h = baseY - tipY;
+/** A low hipped roof of slate in courses: the lit left hip, the shaded right hip, a dark eave. */
+function slateHip(p: Pix, x: number, y: number, w: number, h: number) {
   layer(p, (q) => {
-    for (let y = tipY; y < baseY; y++) {
-      const t = (y - tipY) / h;
-      const half = r * Math.sqrt(Math.min(1, t * 1.15));
-      for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
-        const u = (x - cx) / Math.max(1, half);
-        const course = (baseY - y) % 3;
-        let i = u < -0.45 ? 3 : u < 0.3 ? 2 : 1;
-        if (course === 0) i = Math.max(0, i - 1);
-        if ((x * 5 + y * 3) % 11 === 0) i = Math.max(0, i - 1);
-        q.set(x, y, TH[i]);
+    for (let yy = y; yy < y + h; yy++) {
+      const inset = Math.round(((y + h - 1 - yy) / (h - 1)) * w * 0.28);
+      const row = y + h - 1 - yy;
+      for (let xx = x + inset; xx < x + w - inset; xx++) {
+        const end = xx - (x + inset);
+        const fromR = x + w - inset - 1 - xx;
+        const hip = row + 2;
+        let c = end < hip * 0.6 ? SLATE[3] : fromR < hip * 0.6 ? SLATE[1] : SLATE[2];
+        if (row % 3 === 2) c = c === SLATE[3] ? SLATE[2] : SLATE[Math.max(0, SLATE.indexOf(c) - 1)];
+        else if ((xx + ((row / 3) | 0) * 2) % 4 === 0) c = SLATE[Math.max(0, SLATE.indexOf(c) - 1)];
+        q.set(xx, yy, row === 0 ? SLATE[0] : c);
       }
     }
-    // ragged eave
-    for (let x = Math.round(cx - r); x <= Math.round(cx + r); x++) if ((x * 7) % 5 < 2) q.set(x, baseY, TH[0]);
   });
 }
 
 function aviary(p: Pix, F: number) {
-  // Griffon Roost: a round stone tower carrying a timber-and-thatch eyrie, a griffon on its perch
-  // beam, and a low stone roost-house for the young at its foot.
+  // Griffon Roost: a round stone tower carrying a slate-roofed timber eyrie on brackets, and a low
+  // stone roost-house for the young at its foot, a griffon mantling on its ridge.
+  // (a thatched beehive on the tower read as a hut set on a keep)
   flags(p, 2, F + 34, 44, 14);
   // roost house, right: a third of the tower's height, its doorway wide enough for a griffon
   tiles(p, 22, F + 10, 26, 14);
@@ -1450,33 +1461,35 @@ function aviary(p: Pix, F: number) {
   for (const x of [32, 35, 37]) p.set(x, F + 43, K.gold); // straw bedding
   windowPx(p, 42, F + 30, true);
   // the tower
-  stone(p, 3, F - 12, 22, 56);
-  cylinder(p, 3, F - 12, 22, 56);
+  stone(p, 3, F - 10, 22, 54);
+  cylinder(p, 3, F - 10, 22, 54);
   slit(p, 13, F + 4);
   archWin(p, 11, F + 18, 5, 8, true);
   slit(p, 9, F + 32, 4);
   banner(p, 17, F + 24, 5, 11);
-  // the eyrie deck on brackets, overhanging the tower, its perch beam running out right
-  for (const [x0, x1] of [[4, 0], [23, 27]]) p.line(x0, F - 4, x1, F - 11, K.woodDeep);
+  // the eyrie: a timber gallery on brackets overhanging the tower, open on a dark loft with a nest
+  for (const [x0, x1] of [[5, 1], [22, 26]]) {
+    p.line(x0, F - 3, x1, F - 9, K.woodDeep);
+    p.line(x0 + 1, F - 3, x1 + 1, F - 9, K.woodDeep);
+  }
   layer(p, (q) => {
-    q.rect(-1, F - 14, 30, 4, K.woodDk);
-    q.rect(-1, F - 14, 30, 1, K.wood);
-    q.rect(27, F - 13, 16, 2, K.woodDk);
-    q.rect(27, F - 13, 16, 1, K.wood);
+    q.rect(1, F - 20, 26, 9, 0x2a2620);
+    // the nest: a ragged bowl of straw on the floor
+    q.ellipse(14, F - 13, 7, 2.5, (_x, _y, nx, ny) => (ny < -0.2 ? (nx < 0 ? 0xa08a58 : 0x8a7444) : 0x6e5a34));
+    for (const x of [1, 13, 25]) {
+      q.rect(x, F - 20, 2, 9, K.woodDk);
+      q.rect(x, F - 20, 1, 9, K.wood);
+    }
+    // the deck and a low rail across the front
+    q.rect(0, F - 11, 28, 3, K.woodDk);
+    q.rect(0, F - 11, 28, 1, K.wood);
+    q.rect(1, F - 15, 26, 1, K.woodDeep);
+    for (let x = 4; x < 25; x += 3) q.rect(x, F - 14, 1, 3, K.woodDeep);
   });
-  for (let x = 1; x < 29; x += 4) p.set(x, F - 11, K.woodDeep);
-  // the eyrie: wattle walls between posts and a wide dark flight opening
-  layer(p, (q) => {
-    q.rect(3, F - 22, 22, 8, K.woodDk);
-    for (let y = F - 21; y < F - 14; y += 2) for (let x = 4; x < 24; x++) if ((x + y) % 3 === 0) q.set(x, y, K.wood);
-    q.rect(3, F - 22, 2, 8, K.woodDeep);
-    q.rect(23, F - 22, 2, 8, K.woodDeep);
-    q.rect(9, F - 20, 10, 6, 0x2a2620);
-  });
-  thatch(p, 14, F - 38, 15, F - 20);
-  // the griffon on the perch beam, wings spread
-  // (a small seated griffon with one wing folded read as a white llama)
-  griffon(p, 31, F - 13);
+  for (let x = 2; x < 28; x += 4) p.set(x, F - 9, K.woodDeep);
+  slateHip(p, -1, F - 28, 30, 9);
+  // the griffon on the roost house's ridge, wings mantled
+  griffon(p, 30, F + 12);
 }
 
 function shipyard(p: Pix, F: number) {
@@ -1596,80 +1609,88 @@ function oilrig(p: Pix, F: number) {
 
 function workshop(p: Pix, F: number) {
   // Siege Workshop: a long plank barn with great double doors, a stone forge at its end with a tall
-  // chimney, and in the yard a catapult half built beside a stack of squared timber.
-  yard(p, 0, F + 30, 48, 18, 6);
+  // chimney, and out in the yard a finished catapult cocked and loaded beside a stack of squared timber.
+  yard(p, 27, F + 24, 21, 24, 6);
   // the forge, right: a dark stone annex under its chimney
-  chimney(p, 37, 0, 8, F + 16);
-  stone(p, 33, F + 12, 15, 22, 'dark');
+  chimney(p, 37, 0, 8, F + 8);
+  stone(p, 33, F + 4, 15, 22, 'dark');
   layer(p, (q) => {
-    q.rect(31, F + 8, 17, 5, C.roof);
-    q.rect(31, F + 8, 17, 1, C.roofLit);
-    q.rect(31, F + 11, 17, 2, C.roofDk);
+    q.rect(31, F, 17, 5, C.roof);
+    q.rect(31, F, 17, 1, C.roofLit);
+    q.rect(31, F + 3, 17, 2, C.roofDk);
   });
   // (PARODY.md: the workshop's small fire that never goes out, now in its forge)
   layer(p, (q) => {
-    q.rect(36, F + 21, 9, 13, INK);
-    q.ellipse(40.5, F + 21, 4.5, 3, INK);
+    q.rect(36, F + 13, 9, 13, INK);
+    q.ellipse(40.5, F + 13, 4.5, 3, INK);
   }, false);
-  p.stamp(37, F + 24, ['...y...', '..yY...', '..yYy.y', '.yYWyYy', 'yYWWYYy', 'yYWWWYy'], { y: FLAME[0], Y: FLAME[1], W: K.white });
-  p.rect(36, F + 32, 9, 2, K.d);
+  p.stamp(37, F + 16, ['...y...', '..yY...', '..yYy.y', '.yYWyYy', 'yYWWYYy', 'yYWWWYy'], { y: FLAME[0], Y: FLAME[1], W: K.white });
+  p.rect(36, F + 24, 9, 2, K.d);
   // the barn: half-timber over a stone footing
-  tiles(p, 0, F - 8, 36, 20);
-  stone(p, 2, F + 10, 32, 24);
-  timber(p, 2, F + 10, 32, 12, 8);
-  // great double doors swung open on the dark bay, so the engine in the yard stands out against it
-  box(p, 9, F + 15, 20, 19, 0x2a2620);
-  p.rect(8, F + 13, 22, 2, K.woodDeep);
+  tiles(p, 0, F - 15, 36, 19);
+  stone(p, 2, F + 2, 32, 24);
+  timber(p, 2, F + 2, 32, 10, 8);
+  // great double doors swung open on the dark bay
+  box(p, 9, F + 7, 20, 19, 0x2a2620);
+  p.rect(8, F + 5, 22, 2, K.woodDeep);
   layer(p, (q) => {
-    q.poly([[10, F + 15], [6, F + 13], [6, F + 34], [10, F + 34]], K.woodDk);
-    q.poly([[28, F + 15], [32, F + 13], [32, F + 34], [28, F + 34]], K.woodDk);
+    q.poly([[10, F + 7], [6, F + 5], [6, F + 26], [10, F + 26]], K.woodDk);
+    q.poly([[28, F + 7], [32, F + 5], [32, F + 26], [28, F + 26]], K.woodDk);
   });
   for (const x of [6, 29]) {
-    p.rect(x, F + 18, 3, 1, K.d);
-    p.rect(x, F + 29, 3, 1, K.d);
+    p.rect(x, F + 10, 3, 1, K.d);
+    p.rect(x, F + 21, 3, 1, K.d);
   }
-  // the catapult in the yard, stood before the dark bay so it reads: a wheeled bed, an A-frame and its
-  // crossbar, the throwing arm up against it with a stone in the cup
-  // (a low frame and a slanting arm against the barn's own timber said nothing of siege)
+  // squared timber stacked for the next frame, and shot: dressed stone balls
+  logSide(p, 31, F + 30, 13, 4);
+  logSide(p, 29, F + 34, 15, 4);
+  const ball = (x: number, y: number, r = 2) =>
+    layer(p, (q) => q.ellipse(x, y, r, r, (_x, _y, nx, ny) => (nx + ny < -0.4 ? C.stoneLit : nx + ny > 0.5 ? K.m : K.l)));
+  for (const [x, y] of [[36, F + 44], [40, F + 44], [38, F + 41]]) ball(x, y);
+  // the catapult out in the yard, side on and facing left: a wheeled bed, a braced upright carrying
+  // the crossbar the arm strikes, the arm cocked back down to the windlass with a stone in its cup
+  // (an upright arm inside the dark doorway read as an easel or a chair; on the yard's packed earth,
+  // the same light wood, it vanished: it stands on the bare ground before the timber yard)
   layer(p, (q) => {
-    // the far upright
-    q.line(22, F + 39, 19, F + 26, K.woodDeep);
-    q.line(23, F + 39, 20, F + 26, K.woodDeep);
+    // the far A-frame, a step back
+    q.line(8, F + 39, 10, F + 30, K.woodDeep);
+    q.line(14, F + 39, 11, F + 30, K.woodDeep);
   });
   layer(p, (q) => {
-    // the arm, up from its axle to the cup
-    for (let i = 0; i < 2; i++) q.line(17 + i, F + 38, 13 + i, F + 18, i ? K.woodDk : K.wood);
-    q.rect(10, F + 15, 7, 3, K.woodDk);
-    q.rect(10, F + 15, 7, 1, K.wood);
-    q.ellipse(13.5, F + 14, 2.5, 2, (_x, _y, nx, ny) => (nx + ny < -0.4 ? C.stoneLit : nx + ny > 0.5 ? K.m : K.l));
+    // the arm: from its axle at the front, back and up to the cup; the rope down to the windlass
+    for (let i = 0; i < 3; i++) q.line(10, F + 39 - i, 23, F + 29 - i, i === 2 ? K.wood : i ? K.woodDk : K.woodDeep);
+    q.line(21, F + 30, 24, F + 36, K.d);
+    q.rect(21, F + 25, 7, 2, K.woodDk);
+    q.rect(21, F + 25, 7, 1, K.wood);
+    q.rect(20, F + 24, 1, 2, K.woodDk);
+    q.rect(28, F + 24, 1, 2, K.woodDeep);
   });
+  ball(24.5, F + 23, 2.5);
   layer(p, (q) => {
-    // the bed, the near upright, the crossbar the arm strikes
-    q.rect(3, F + 38, 24, 3, K.woodDk);
-    q.rect(3, F + 38, 24, 1, K.wood);
-    q.line(10, F + 38, 13, F + 26, K.woodDk);
-    q.line(11, F + 38, 14, F + 26, K.wood);
-    q.rect(11, F + 24, 12, 2, K.woodDk);
-    q.rect(11, F + 24, 12, 1, K.wood);
-    // the windlass at the back
-    q.rect(22, F + 34, 5, 2, K.woodDeep);
-    q.set(24, F + 33, K.d);
+    // the bed, the near A-frame with the padded crossbar at its head, the windlass at the back
+    q.rect(3, F + 39, 26, 3, K.woodDk);
+    q.rect(3, F + 39, 26, 1, K.wood);
+    q.line(4, F + 39, 7, F + 30, K.wood);
+    q.line(11, F + 39, 8, F + 30, K.woodDk);
+    q.rect(4, F + 29, 7, 2, K.woodDk);
+    q.rect(4, F + 29, 7, 1, K.wood);
+    q.rect(4, F + 29, 2, 2, K.d);
+    q.rect(23, F + 36, 5, 3, K.woodDeep);
+    q.rect(23, F + 36, 5, 1, K.woodDk);
   });
-  for (let y = F + 26; y < F + 34; y += 2) p.set(16 + ((y >> 1) & 1), y, K.d);
-  for (const x of [7, 23]) {
+  // the windlass's handles
+  p.set(25, F + 35, K.d);
+  p.set(26, F + 34, K.d);
+  for (const x of [8, 24]) {
     layer(p, (q) =>
       q.ellipse(x, F + 42.5, 3.5, 3.5, (_x, _y, nx, ny) => {
         const d = Math.hypot(nx, ny);
-        return d > 0.62 ? K.woodDk : d < 0.3 ? K.d : K.woodDeep;
+        if (d > 0.62) return nx + ny < -0.3 ? K.wood : K.woodDk;
+        return Math.abs(nx) < 0.2 || Math.abs(ny) < 0.2 ? K.woodDk : 0x2a2620;
       }),
     );
+    p.set(x, F + 42, K.m);
   }
-  // a rope coil and squared timber stacked for the next frame
-  logSide(p, 28, F + 41, 15, 4);
-  logSide(p, 30, F + 37, 12, 4);
-  // shot for it: dressed stone balls
-  for (const [x, y] of [[23, F + 45], [27, F + 45], [25, F + 42]])
-    layer(p, (q) => q.ellipse(x, y, 2, 2, (_x, _y, nx, ny) => (nx + ny < -0.4 ? C.stoneLit : nx + ny > 0.5 ? K.m : K.l)));
 }
 
 function chapel(p: Pix, F: number) {

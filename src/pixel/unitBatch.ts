@@ -214,6 +214,7 @@ uniform sampler2D uLight;
 uniform float uXray;
 uniform float uNightW;
 uniform float uAir;
+uniform float uLarge;
 uniform vec3 uTeam;
 uniform float uTeamOn;
 uniform float uMode; // 0 a body, 1 a ship's wet patch, 2 its foam
@@ -261,7 +262,7 @@ void main() {
     // flyers moonlit a step more, saturated hide too: lifted like the ground, a drake over a siege engine at
     // night merged with it into one tan post-and-disc, and the Ember Drake lost its orange
     float lift = 0.5 + 0.35 * uAir;
-    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.6);
+    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.3);
     diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
     // each people's own hue pushed against the grade's drain (orc green, Thornwild tan and Lionguard blue went to
     // one grey at night, and a battle review told the sides apart only by their rings)
@@ -290,6 +291,16 @@ void main() {
     // (a tinted dark line, not the full colour: full, every figure wore a neon cap and the rims and rings
     // were all a night battle showed)
     if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
+  }
+  // night separation for the big ones (flyers, beasts, engines, champions): the first pixel under the outline's
+  // top, moonlit, so where a large unit stands over another its silhouette holds (a drake over a
+  // siege engine or a kite over a drake merged into one grey mass in every night battle review)
+  if (uLarge > 0.5 && uNightW > 0.0 && vDead == 0.0) {
+    // (the top silhouette only, with sky two and three texels up: round every edge it lit the gaps in wings and
+    // spars too, a pale speckle across the sprite)
+    float a2 = texture2D(map, vMapUv + vec2(0.0, 2.0 * ts.y * st.y)).a + texture2D(map, vMapUv + vec2(0.0, 3.0 * ts.y * st.y)).a;
+    bool ink = dot(diffuseColor.rgb, vec3(0.333)) < 0.1;
+    if (a2 < 0.5 && !ink) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.68, 0.86), 0.5 * uNightW);
   }
   // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
   // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
@@ -379,6 +390,7 @@ export class UnitSprites {
           uTeamOn: { value: tc ? 1 : 0 },
           uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
           uAir: { value: mode === Mode.Air ? 1 : 0 },
+          uLarge: { value: sh.fw >= 34 ? 1 : 0 },
         },
         transparent: true,
         depthTest: !air && !extra,

@@ -536,12 +536,6 @@ function bone(p: Pix, x: number, y: number, flip = false) {
   p.stamp(x, y, ['kk...kk', 'kwkkkwk', '.kwwwbk', 'kwkkkbk', 'kk...kk'], { k: K, w: W, b: S2 }, flip);
 }
 
-/** A golden haystack: a rounded mound with a lit crown and straw streaks. */
-/** The Tuskborn's hay: the same rick, its top-left corner at x,y. */
-function hornHay(p: Pix, x: number, y: number, w = 12, h = 10) {
-  haystack(p, x + w / 2, y + h, w, h - 2);
-}
-
 /** Tilled furrows of root crops: dark soil lines between rows of leafy green sprouts. */
 function tilled(p: Pix, x: number, y: number, w: number, h: number) {
   for (let r = 0; r < h; r += 3) {
@@ -602,29 +596,27 @@ function bigGoat(p: Pix, x: number, y: number, flip = false, coat: 'white' | 'gr
 }
 
 /**
- * A Tuskborn goat pen fills its plot: a herder's hut to one side and an open staked yard of dark mud beside it,
- * one big goat standing clear of the hut, pale against the mud.
+ * A Tuskborn goat pen fills its plot as one staked yard of dark mud: the herder's hut in its back corner, one big
+ * goat standing clear of it, pale against the mud (a hay rick beside the hut stacked three masses in one plot).
  */
 function hornFarm(v: number): Pix {
   const F = FARM_TOP;
   const p = new Pix(32, 32 + F);
-  penFloor(p, 0, F + 4, 32, 28, v * 3 + 1);
-  // the hut on the left or the right, the yard beside it
+  penFloor(p, 0, F + 2, 32, 30, v * 3 + 1);
+  // the hut in the left or the right back corner, the yard's back rail running on from it
   const right = v % 2 === 1;
   const hx = right ? 20 : 0,
     yx = right ? 1 : 12;
-  if (v === 0) hornHay(p, 20, F - 3, 10, 9);
+  stakeFence(p, right ? 0 : 12, F + 1, 20, v + 7);
   if (v === 1) skullStake(p, 4, F - 3);
   if (v === 2) skullStake(p, 27, F - 2);
-  if (v === 3) hornHay(p, 1, F - 3, 10, 9);
-  if (v === 4) hornHay(p, 20, F - 3, 10, 9);
   if (v === 5) skullStake(p, 5, F - 2);
   hut(p, hx, 12, 3 + v * 4);
-  if (v === 2 || v === 5) trough(p, right ? 2 : 21, F + 4, 9);
+  if (v === 2 || v === 4) trough(p, right ? 2 : 21, F + 5, 9);
   // one big goat standing clear of the hut (two small ones side by side muddled into the hut and each other)
   const coat = v === 2 || v === 4 ? 'grey' : 'white';
   bigGoat(p, yx, F + 8, right, coat);
-  if (v === 0) bone(p, 24, F + 22, true);
+  if (v === 0 || v === 3) bone(p, right ? 3 : 24, F + 22, !right);
   // staked all round: the sides, then the front rail
   stakeFenceV(p, 0, F + 6, 21, v + 2);
   stakeFenceV(p, 30, F + 6, 21, v + 5);
