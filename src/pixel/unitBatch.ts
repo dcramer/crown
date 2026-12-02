@@ -253,7 +253,9 @@ void main() {
     float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
     float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
-    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.35 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.04 * uNightW, vec3(1.0));
+    // (half again, not a third: at a third the Thornwild's browns and the Rimebound's greys sank into the dark
+    // forest edge, a battle review's night contrast at 3 of 5)
+    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + 0.5 * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * (1.0 - smoothstep(0.12, 0.24, sat0))) + 0.05 * uNightW, vec3(1.0));
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey

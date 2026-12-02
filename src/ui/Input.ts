@@ -4,7 +4,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { canMend } from '../core/Well';
-import { PowerOverlay } from './PowerOverlay';
+import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { BUILDINGS, BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
@@ -73,7 +73,7 @@ export class Input {
   private ghost: THREE.Group | null = null;
   private ghostModel: SpriteBuildingModel | null = null;
   private marks: THREE.InstancedMesh;
-  /** The Wellwrought's grid, drawn while placing a building. */
+  /** The Wellwrought's grid: its field while placing or with a node selected, and what is off it. */
   private power: PowerOverlay;
   private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
   private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -782,7 +782,6 @@ export class Input {
 
   private updateGhost(key: BuildingKey) {
     if (!this.ghost || !this.hasGround) return;
-    this.power.update(1 / 60);
     const g = this.game;
     const def = buildingDef(g.players[this.local].faction, key);
     let tx = Math.round(this.ground.x / TILE - def.size / 2),
@@ -799,6 +798,7 @@ export class Input {
     this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.overlapsReserved(tx, tz, def.size);
     const tiles = g.placementTiles(key, tx, tz);
     this.ghost.position.set((tx + def.size / 2) * TILE, 0, (tz + def.size / 2) * TILE);
+    this.power.ghostAt(tx, tz, g.map.heightAt((tx + 0.5) * TILE, (tz + 0.5) * TILE));
     this.tintGhost(this.ghostModel!, this.placeOk);
     const m4 = new THREE.Matrix4();
     const col = new THREE.Color();
@@ -837,9 +837,10 @@ export class Input {
       this.setMode(null);
       return;
     }
+    const why = gridWhy(g, this.local, m.key, this.placeTx, this.placeTz);
     if (!this.placeOk) {
       g.sound.play('error');
-      g.notify(this.local, 'Cannot build there', 'warn');
+      g.notify(this.local, why?.refuse || (!g.fog.isExplored(this.placeTx * TILE + 1, this.placeTz * TILE + 1) ? 'Cannot build on unexplored ground' : 'Cannot build there'), 'warn');
       return;
     }
     const lack = p.lacking(def.cost);
@@ -861,6 +862,7 @@ export class Input {
       for (let z = 0; z < def.size; z++) for (let x = 0; x < def.size; x++) this.reserved.add((this.placeTz + z) * N + this.placeTx + x);
     } else g.issue(orderCmd([b], order));
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
+    if (why?.warn) g.notify(this.local, why.warn, 'warn');
     g.say(b, 'ack');
     if (!shift) this.setMode(null);
   }
@@ -950,6 +952,7 @@ export class Input {
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
     this.hoverTree = this.hasGround && this.game.map.trees[toTile(this.ground.z) * N + toTile(this.ground.x)] ? toTile(this.ground.z) * N + toTile(this.ground.x) : -1;
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
+    this.power.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';

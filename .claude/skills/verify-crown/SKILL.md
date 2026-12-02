@@ -66,6 +66,7 @@ Journeys walk real player paths by clicking real controls:
 | `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
+| `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 
 Stable handles they use:
 - `.go.start` (Start Battle);
