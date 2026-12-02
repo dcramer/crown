@@ -480,4 +480,19 @@ head, both sides and the middle. `box-select` passes.
   walker over woods) now shows over open ground, because the sprite is drawn above its root. The thrown stone
   still reads to one reviewer as a dark ring.
 
+**Last fixes, then reviews 13 and 14** (two reviewers each):
+- **Flyer halo:** a dark band two pixels round every living flyer, drawn under it over the ground fight and
+  stronger at night. It is one instanced pass per flyer sheet. The night fight measured 57 fps, GPU 0.84 ms,
+  186 draws.
+- **Woods veil:** flyers no longer wear it.
+- **Downed flyers:** squashed without stripes and inked round again.
+- **Moss Drake:** the membrane is a grey lichen the grass can't match.
+- **Stoneroot's boulder:** now a rock rather than a cream box.
+
+Review minimums after the halo: 4/3/2/4/2/4 and 4/3/2/4/3/4. After the veil and corpse fixes: 4/3/3/4/3/4 and
+4/3/2/4/3/4. Scale holds at 4, and the day battles score 4 on fidelity and contrast. Night with two flyers over a
+packed melee is still 2–3 on fidelity and 3 on contrast. The cause is the battle capture itself: 18 units
+spawned 2.2 apart, with both flyers in the middle of their formation. Reading that pile any better needs a
+gameplay change (flyers holding apart from the melee) or a different camera, not more sprite work.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).
