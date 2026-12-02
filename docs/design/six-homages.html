@@ -1,0 +1,596 @@
+<title>Crown: Six Homages</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Crown's own war-council board (dark slate, worn gold, Cinzel), one long scroll:
+   the six at a glance, the names side by side, then each people's rules, then shared economy, plan and questions. */
+:root {
+  color-scheme: dark;
+  --ink: #0c0a08;
+  --board: #17161a;
+  --board-hi: #222026;
+  --board-lo: #0f0e11;
+  --line: #34302c;
+  --text: #d8ccb0;
+  --dim: #9a8e76;
+  --gold: #a8874a;
+  --gold-hi: #e0c890;
+  --drop: #c2705a;
+  --keep: #8fb07a;
+  --crown: #6f95e8; --horn: #d86a5a; --wild: #86b46e; --well: #4fc2b4; --rime: #b3aeea; --coin: #dc9a4c;
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --body: 'Alegreya Sans', 'Gill Sans', 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+body { background: var(--board-lo); color: var(--text); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2.5rem 4rem; display: grid; gap: 3.25rem; }
+h1, h2, h3, h4 { font-family: var(--display); color: var(--gold-hi); font-weight: 700; text-wrap: balance; margin: 0; letter-spacing: 0.02em; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; }
+h2 { font-size: 1.55rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
+h3 { font-size: 1.25rem; }
+h4 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); font-family: var(--body); font-weight: 700; }
+p { margin: 0; max-width: 70ch; }
+a { color: var(--gold-hi); }
+code { font-family: var(--mono); font-size: 0.82em; color: var(--gold-hi); background: var(--board-hi); padding: 0.05em 0.35em; border-radius: 3px; }
+section { display: grid; gap: 1.25rem; min-width: 0; }
+.lede { display: grid; gap: 1rem; }
+.lede .eyebrow { font-family: var(--body); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.8rem; color: var(--gold); }
+.lede p { font-size: 1.12rem; color: var(--text); }
+.status { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pill { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line); padding: 0.2rem 0.6rem; border-radius: 99px; color: var(--dim); }
+.pill.gold { color: var(--gold-hi); border-color: var(--gold); }
+
+/* the six at a glance */
+.six { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; }
+.card { background: var(--board); border: 1px solid var(--line); border-top: 3px solid var(--c); padding: 1.1rem 1.2rem 1.2rem; display: grid; gap: 0.7rem; align-content: start; min-width: 0; }
+.card .game { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--c); font-weight: 700; }
+.card h3 { color: var(--gold-hi); }
+.card .was { font-size: 0.9rem; color: var(--dim); }
+.card .was s { color: var(--dim); }
+.card .line { font-style: italic; color: var(--text); }
+.card ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.97rem; }
+.card .eco { font-size: 0.9rem; color: var(--dim); border-top: 1px dashed var(--line); padding-top: 0.6rem; }
+.card .eco b { color: var(--text); font-weight: 500; }
+.crown { --c: var(--crown); } .horn { --c: var(--horn); } .wild { --c: var(--wild); } .well { --c: var(--well); } .rime { --c: var(--rime); } .coin { --c: var(--coin); }
+
+/* names side by side */
+.scroll { overflow-x: auto; border: 1px solid var(--line); background: var(--board); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--display); font-size: 0.9rem; color: var(--gold-hi); background: var(--board-hi); position: sticky; top: 0; border-bottom: 2px solid var(--c, var(--line)); }
+tbody th { color: var(--gold); font-weight: 500; white-space: nowrap; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+td .old { display: block; color: var(--dim); font-size: 0.82rem; text-decoration: line-through; text-decoration-color: rgba(154,142,118,0.5); }
+td .new { color: var(--text); font-weight: 500; }
+td .nod { display: block; color: var(--dim); font-size: 0.8rem; font-style: italic; }
+.names td { min-width: 165px; }
+
+/* each people */
+.people { background: var(--board); border: 1px solid var(--line); border-left: 4px solid var(--c); padding: 1.4rem 1.5rem 1.6rem; display: grid; gap: 1.2rem; min-width: 0; }
+.people header { display: grid; gap: 0.35rem; }
+.people header .game { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--c); font-weight: 700; }
+.people header h3 { font-size: 1.6rem; }
+.people header p { color: var(--dim); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem 2rem; }
+.cols > div { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+ol.rules { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
+ol.rules li::marker { color: var(--c); font-family: var(--display); font-weight: 700; }
+ol.rules b, ul.plain b { color: var(--gold-hi); font-weight: 500; }
+ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.why { background: var(--board-lo); border: 1px solid var(--line); padding: 0.8rem 1rem; font-size: 0.97rem; }
+.why b { color: var(--c); }
+.delta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem 2rem; font-size: 0.95rem; }
+.delta div { display: grid; gap: 0.3rem; align-content: start; }
+.delta .k { color: var(--keep); } .delta .d { color: var(--drop); }
+
+/* shared */
+.who td:first-child { white-space: nowrap; }
+.callout { border: 1px solid var(--gold); background: linear-gradient(0deg, var(--board), var(--board-hi)); padding: 1.2rem 1.3rem; display: grid; gap: 0.9rem; }
+.callout ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+.callout li b { color: var(--gold-hi); }
+.rec { color: var(--keep); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
+.steps li b { color: var(--gold-hi); font-weight: 500; }
+.note { color: var(--dim); font-size: 0.92rem; }
+@media (max-width: 520px) { body { font-size: 16px; } .people { padding: 1.1rem 1rem 1.2rem; } .six { grid-template-columns: 1fr; } }
+</style>
+
+<div class="wrap">
+
+<header class="lede">
+  <div class="eyebrow">Crown · design proposal · 1 December 2026</div>
+  <h1>Six peoples, six games</h1>
+  <p>Each of Crown's six peoples becomes a homage to one classic RTS. A player of that game should know it within the first few minutes, from how the people gathers, builds, makes its army and wins. Other jokes can live inside a people, but its core belongs to one game. Names move from generic medieval to puns a fan of that game catches at once. Real names, quotes, art and music stay out. Warcraft II is still the one game credited by name, in About.</p>
+  <div class="status"><span class="pill gold">Approved 1 December 2026</span><span class="pill">Building: Rimeswarm first</span><span class="pill">Ids stay: crown · horn · wild · well · rime · coin</span></div>
+</header>
+
+<section>
+  <h2>The six at a glance</h2>
+  <div class="six">
+    <article class="card rime">
+      <div class="game">StarCraft · the swarm</div>
+      <h3>The Rimeswarm</h3>
+      <div class="was">was <s>the Rimebound</s></div>
+      <div class="line">Larvae, creep, overlords and a frozen queen.</div>
+      <ul>
+        <li>Every unit hatches from larvae at a Maw.</li>
+        <li>Drones turn into buildings, and they're spent doing it.</li>
+        <li>They build on rime, which spreads like creep. Floating Overlorns give supply.</li>
+        <li>Burrow, regeneration, morphs: Rimeling becomes Brineling, Hydrolisk becomes Lurcher.</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> Frost Pits on veins; aether from the Thinning (kept); supply from Maws and Overlorns, no Cairns.</div>
+    </article>
+    <article class="card horn">
+      <div class="game">Command &amp; Conquer · the brotherhood</div>
+      <h3>The Brotherhood of the Gnash</h3>
+      <div class="was">was <s>the Tuskborn</s></div>
+      <div class="line">Green crystal, harvesters and a Construction Yurt.</div>
+      <ul>
+        <li>Bitterium crystal grows out of the gold veins they seed. It spreads, regrows, and burns infantry standing in it.</li>
+        <li>Hogvesters haul it to a Refinery, the way harvesters do.</li>
+        <li>Their base unpacks from a Mobile Construction Yak, and every new building goes up next to an old one.</li>
+        <li>They run on power. Tusla Coils and the Obelisk of Night go dark when power runs short.</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> Bitterium, no mine works; ley wells as before; supply and power from Power Drums.</div>
+    </article>
+    <article class="card wild">
+      <div class="game">Warcraft III · the night elves</div>
+      <h3>The Night Elms</h3>
+      <div class="was">was <s>the Thornwild</s></div>
+      <div class="line">The trees get up at night.</div>
+      <ul>
+        <li>Whisps draw aether from living trees without felling them.</li>
+        <li>Ancients uproot, walk, fight, eat trees, and root again.</li>
+        <li>Moonwells give supply and refill nearby units' health and aether.</li>
+        <li>They own the night: stand still after dark and you vanish (Shademeld).</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> Entangled Veins worked by Whisps; Wellsprings plus Whisps in the woods for aether; Moonwells for supply.</div>
+    </article>
+    <article class="card well">
+      <div class="game">Supreme Commander · the commander</div>
+      <h3>The Supreme Council</h3>
+      <div class="was">was <s>the Wellwrought</s></div>
+      <div class="line">One Councillor, streams of builders, one Colossus.</div>
+      <ul>
+        <li>Supreme Councillor Ashlar starts on the field, builds everything, and dies in a huge blast (built today).</li>
+        <li>Ingeneers assist anything: a site, a factory or each other. You see the build beams.</li>
+        <li>They spend as they earn: builds drain Mass and Energy each second, and they stall if income falls short.</li>
+        <li>They have shield domes, and the experimental Galvanic Colossus.</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> Mass Exactors (no crew) on veins; Energy from Cisterns; the grid stays; Drawers go.</div>
+    </article>
+    <article class="card crown">
+      <div class="game">Age of Empires · the civilisation</div>
+      <h3>The Empire of Ages</h3>
+      <div class="was">was <s>the Lionguard</s></div>
+      <div class="line">Age up, ring the bell, carry the relic home.</div>
+      <ul>
+        <li>The Town Sentry advances through four Ages. Each one is a fanfare, and the whole base is redrawn.</li>
+        <li>Ring the bell: Villeins pile into the Town Sentry and it shoots back.</li>
+        <li>Monks convert enemies and carry relics to the Monastery for gold.</li>
+        <li>Trebuchets pack and unpack. A Wonder starts a countdown to victory that everyone can see.</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> Mining Camps and ley wells as today; Houses supply five each; relics pay a small trickle that never runs dry.</div>
+    </article>
+    <article class="card coin">
+      <div class="game">Company of Heroes · the squads</div>
+      <h3>The Company of Zeroes</h3>
+      <div class="was">was <s>the Free Companies</s></div>
+      <div class="line">Take the flag, hold the line, fall back and reinforce.</div>
+      <ul>
+        <li>Infantry come as squads and buy back their dead near a camp.</li>
+        <li>They don't mine. They stake points, and a stake pays only while it links back to the camp.</li>
+        <li>Cover, suppression from the Ribald Gun, a Retreat button, and veterancy chevrons.</li>
+        <li>Pick one Contract (a doctrine) and earn its call-ins with Renown.</li>
+      </ul>
+      <div class="eco"><b>Economy:</b> staked veins, villages and ruins pay Manpower (gold), staked ley stones pay Munitions (aether); a smaller bounty.</div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <h2>The names, side by side</h2>
+  <p class="note">Struck through is today's name; under each new name, the thing a fan should hear in it. Ids and unit keys don't change, so only the words and the art do.</p>
+  <div class="scroll">
+    <table class="names">
+      <thead><tr>
+        <th></th>
+        <th class="rime" style="--c:var(--rime)">Rimeswarm</th>
+        <th class="horn" style="--c:var(--horn)">Brotherhood of the Gnash</th>
+        <th class="wild" style="--c:var(--wild)">Night Elms</th>
+        <th class="well" style="--c:var(--well)">Supreme Council</th>
+        <th class="crown" style="--c:var(--crown)">Empire of Ages</th>
+        <th class="coin" style="--c:var(--coin)">Company of Zeroes</th>
+      </tr></thead>
+      <tbody>
+        <tr><th>Resource</th>
+          <td><span class="new">Rime, the Thinning</span><span class="nod">creep</span></td>
+          <td><span class="new">Bitterium</span><span class="nod">the green crystal</span></td>
+          <td><span class="new">Gold, aether from living wood</span><span class="nod">wisps on trees</span></td>
+          <td><span class="new">Mass · Energy</span><span class="nod">the HUD's own words</span></td>
+          <td><span class="new">Gold, aether, relics</span><span class="nod">relics in the monastery</span></td>
+          <td><span class="new">Manpower · Munitions</span><span class="nod">the HUD's own words</span></td></tr>
+        <tr><th>Worker</th>
+          <td><span class="old">Pale Hand</span><span class="new">Drain</span><span class="nod">the drone; it drains warmth, morphs, and is spent</span></td>
+          <td><span class="old">Drudge</span><span class="new">Drudge</span><span class="nod">the engineer who captures</span></td>
+          <td><span class="old">Seedtender</span><span class="new">Whisp</span><span class="nod">the wisp</span></td>
+          <td><span class="old">Tender</span><span class="new">Ingeneer</span><span class="nod">the engineer, medieval spelling</span></td>
+          <td><span class="old">Serf</span><span class="new">Villein</span><span class="nod">the villager</span></td>
+          <td><span class="old">Camp Hand</span><span class="new">Pikeneer</span><span class="nod">the pioneer squad</span></td></tr>
+        <tr><th>Melee</th>
+          <td><span class="old">Frostbitten</span><span class="new">Rimeling</span><span class="nod">two per larva</span></td>
+          <td><span class="old">Marauder</span><span class="new">Conscript</span><span class="nod">cheap masses</span></td>
+          <td><span class="old">Briarkin</span><span class="new">Druid of the Clause</span><span class="nod">the bear druid; fey keep every clause</span></td>
+          <td><span class="old">Pier Guard</span><span class="new">Mech Mason</span><span class="nod">the light assault bot</span></td>
+          <td><span class="old">Halberdier</span><span class="new">Militia → Man-at-Arms → Long Swordsman</span><span class="nod">the name climbs with the Age</span></td>
+          <td><span class="old">Sellsword</span><span class="new">Triflemen</span><span class="nod">the rifle squad, paid a trifle</span></td></tr>
+        <tr><th>Ranged</th>
+          <td><span class="old">Rime Archer</span><span class="new">Hydrolisk</span><span class="nod">the spine-spitter</span></td>
+          <td><span class="old">Spearhurler</span><span class="new">Spearhurler</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Thorn Archer</span><span class="new">Sentinel</span><span class="nod">the night-elf archer</span></td>
+          <td><span class="old">Spout</span><span class="new">Spout</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Longbowman</span><span class="new">Archer → Crossbowman</span><span class="nod">Longbowmen move to the Castle</span></td>
+          <td><span class="old">Arbalest</span><span class="new">Arbalest team → Ribald Gun team</span><span class="nod">the machine-gun team that pins</span></td></tr>
+        <tr><th>Cavalry</th>
+          <td><span class="old">Barrow Hounds</span><span class="new">Lurcher</span><span class="nod">burrowed spines (a lurcher is a hound)</span></td>
+          <td><span class="old">Tusk Rider</span><span class="new">Tusk Rider → Stealth Boar</span><span class="nod">the cloaked tank</span></td>
+          <td><span class="old">Elk Rider</span><span class="new">Hauntress</span><span class="nod">the huntress; bouncing glaive</span></td>
+          <td><span class="old">Strider</span><span class="new">Strider</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Knight → Paladin</span><span class="new">Scout Cavalry → Knight → Cavalier → Paladin</span><span class="nod">the cavalry line</span></td>
+          <td><span class="old">Outrider</span><span class="new">Outrider</span><span class="nod">(unchanged)</span></td></tr>
+        <tr><th>Siege</th>
+          <td><span class="old">Cold Maw</span><span class="new">Cold Maw</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Skullflinger</span><span class="new">Skullflinger</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Stoneroot</span><span class="new">Mountain Gaunt</span><span class="nod">the rock giant; still eats trees</span></td>
+          <td><span class="old">Ley Lance</span><span class="new">Ley Lance</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Mangonel</span><span class="new">Mangonel, Trebuchet</span><span class="nod">packs and unpacks</span></td>
+          <td><span class="old">Powder Cart</span><span class="new">Powder Cart</span><span class="nod">(unchanged)</span></td></tr>
+        <tr><th>Caster</th>
+          <td><span class="old">Whitesinger</span><span class="new">Defroster</span><span class="nod">the defiler: swarm cloud, plague, consume</span></td>
+          <td><span class="old">Hexer</span><span class="new">Hexer</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Druid</span><span class="new">Druid of the Talion</span><span class="nod">the caster druid; an eye for an eye</span></td>
+          <td><span class="old">Undrunk</span><span class="new">Undrunk</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Magus, Chapel Friar</span><span class="new">Monk</span><span class="nod">heals, converts, carries relics</span></td>
+          <td><span class="old">Tallyman</span><span class="new">Tallyman</span><span class="nod">(unchanged)</span></td></tr>
+        <tr><th>Air · scout</th>
+          <td><span class="old">Rime Wraith · White Crow</span><span class="new">Mutelisk · Overlorn</span><span class="nod">the glaive flier · the supply blimp</span></td>
+          <td><span class="old">Ember Drake · Skull Balloon</span><span class="new">Ember Drake · Skull Balloon</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Moss Drake · Night Owl</span><span class="new">Hippogriff · Owl Scout</span><span class="nod">the hippogryph · the priestess's owl</span></td>
+          <td><span class="old">Kite Engine · Sounding Kite</span><span class="new">unchanged</span><span class="nod"></span></td>
+          <td><span class="old">Skyhawk · Ornithopter</span><span class="new">unchanged</span><span class="nod">the Empire has no air of its own</span></td>
+          <td><span class="old">Hired Drake · Spyglass Balloon</span><span class="new">unchanged</span><span class="nod"></span></td></tr>
+        <tr><th>Specials</th>
+          <td><span class="old">Wearer</span><span class="new">Glacialisk</span><span class="nod">the big one, an Unfired in a dead troll</span></td>
+          <td><span class="old">(none)</span><span class="new">Hogvester, Mobile Construction Yak</span><span class="nod">the harvester, the MCV</span></td>
+          <td><span class="old">Old Rowan</span><span class="new">Priestess of the Gloam</span><span class="nod">the priestess of the moon</span></td>
+          <td><span class="old">Cistern Golem, Drawer</span><span class="new">Fat Golem</span><span class="nod">the fat mobile factory</span></td>
+          <td><span class="old">Herald, Chapel Friar</span><span class="new">Monk, Trebuchet</span><span class="nod">the spy goes; the monk stays</span></td>
+          <td><span class="old">Lairbreaker</span><span class="new">Lairbreaker, Ribald Gun team</span><span class="nod">the MG team</span></td></tr>
+        <tr><th>Seat and tiers</th>
+          <td><span class="old">Barrow → Deep Barrow → Throne of Rime</span><span class="new">Hatchmaw → Lairmaw → Hivemaw</span><span class="nod">hatchery, lair, hive</span></td>
+          <td><span class="old">Drum Hall → Tusk Hold → Citadel</span><span class="new">Construction Yurt → Raven Tower → Temple of Gnash</span><span class="nod">construction yard, radar, temple</span></td>
+          <td><span class="old">Heart Oak → Elder Oak → Mother Tree</span><span class="new">Tree of Strife → Tree of Aches → Tree of Grudges</span><span class="nod">tree of life, ages, eternity</span></td>
+          <td><span class="old">Wellhouse → Undercroft → Council Seat</span><span class="new">Wellhouse → Mark II → Mark III</span><span class="nod">tech 1, 2, 3</span></td>
+          <td><span class="old">Marshal's Hall → Keep → Castle</span><span class="new">Town Sentry: Dim → Feudal → Castle → Imperious Age</span><span class="nod">the town centre and the ages</span></td>
+          <td><span class="old">Company Camp → … → Counting House</span><span class="new">HQ Camp → Fortified Camp → Counting House</span><span class="nod">the HQ</span></td></tr>
+        <tr><th>Supply</th>
+          <td><span class="old">Cairn</span><span class="new">Overlorn (a unit)</span><span class="nod">overlords</span></td>
+          <td><span class="old">Goat Pen</span><span class="new">Power Drum</span><span class="nod">the power plant</span></td>
+          <td><span class="old">Berry Bower</span><span class="new">Moonwell</span><span class="nod">the moon well</span></td>
+          <td><span class="old">(Cisterns)</span><span class="new">Cisterns</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Farm</span><span class="new">House</span><span class="nod">feeds five</span></td>
+          <td><span class="old">Cook Tent</span><span class="new">Cook Tent</span><span class="nod">(unchanged)</span></td></tr>
+        <tr><th>Barracks</th>
+          <td><span class="old">Long Hall</span><span class="new">Spawning Floe</span><span class="nod">the spawning pool (tech only)</span></td>
+          <td><span class="old">War Camp</span><span class="new">Hand of Gnash</span><span class="nod">the hand</span></td>
+          <td><span class="old">Hunting Lodge</span><span class="new">Ancient of Wars</span><span class="nod">walks</span></td>
+          <td><span class="old">Wrighting Floor</span><span class="new">Wrighting Floor</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Barracks</span><span class="new">Barracks</span><span class="nod">(unchanged)</span></td>
+          <td><span class="old">Muster Post</span><span class="new">Muster Post</span><span class="nod">(unchanged)</span></td></tr>
+        <tr><th>Defence</th>
+          <td><span class="old">Rime Spire</span><span class="new">Shrunken Colony</span><span class="nod">the sunken colony; it crawls</span></td>
+          <td><span class="old">Storm Totem · Spear Tower</span><span class="new">Tusla Coil · Obelisk of Night</span><span class="nod">the tesla coil · the obelisk</span></td>
+          <td><span class="old">Briar Ward</span><span class="new">Ancient Prosecutor</span><span class="nod">the protector; it holds a grudge</span></td>
+          <td><span class="old">Spillgate · (Wardstone)</span><span class="new">Spillgate · Ward Generator</span><span class="nod">the shield generator</span></td>
+          <td><span class="old">Watchtower → Bow / Bombard</span><span class="new">Watch Tower → Guard Tower → Keep; Castle; gates</span><span class="nod">the tower line and the castle</span></td>
+          <td><span class="old">Watch Wagon</span><span class="new">Watch Wagon, Pavise</span><span class="nod">sandbags</span></td></tr>
+        <tr><th>Champion</th>
+          <td><span class="old">Hild Who Gave the Sun</span><span class="new">Hild, Queen of Shards</span><span class="nod">the queen</span></td>
+          <td><span class="old">The Old Tusk</span><span class="new">The Prophet Ruk</span><span class="nod">the prophet who never stays dead</span></td>
+          <td><span class="old">Green Warden</span><span class="new">Green Warden</span><span class="nod">keeper of the grove (Wake the Wood)</span></td>
+          <td><span class="old">Councillor Ashlar</span><span class="new">Supreme Councillor Ashlar</span><span class="nod">the armoured commander</span></td>
+          <td><span class="old">The Lion Knight</span><span class="new">Dame Isolde, the Maid of Wendmere</span><span class="nod">the campaign heroine</span></td>
+          <td><span class="old">Captain Nell</span><span class="new">Captain Nell Fourteen-Shares</span><span class="nod">the captain officer</span></td></tr>
+        <tr><th>Ultimate</th>
+          <td><span class="old">The Mouth's Hand</span><span class="new">The Overmaw's Hand</span><span class="nod">the overmind reaches through</span></td>
+          <td><span class="old">Great Tusker</span><span class="new">Mammoth Tusker</span><span class="nod">the mammoth tank</span></td>
+          <td><span class="old">Old Rowan Walks</span><span class="new">Priestess of the Gloam: Starfell</span><span class="nod">the priestess's ultimate</span></td>
+          <td><span class="old">(the Colossus was the Lionguard's)</span><span class="new">Galvanic Colossus</span><span class="nod">the galactic colossus, tractor claws and all</span></td>
+          <td><span class="old">Colossus of Saint Oswy</span><span class="new">The Wonder</span><span class="nod">the wonder victory</span></td>
+          <td><span class="old">Second Bridge Company</span><span class="new">Second Bridge Company</span><span class="nod">the call-in</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Each people in full</h2>
+
+  <article class="people rime">
+    <header>
+      <div class="game">StarCraft · the swarm · built first</div>
+      <h3>The Rimeswarm</h3>
+      <p>The White Stair let the Overmaw in, and now they hatch rather than train. Rime is their creep, and the Thinning stays their aether.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>Larvae.</b> Each Maw (the seat, any tier) holds up to 3 larvae and grows one every 11 s. Every unit is chosen at a Maw: a larva becomes an icy cocoon for the unit's time, then the unit. Rimelings hatch two to a larva. Tech buildings unlock units but train nothing. More production means more Maws, which can be built anywhere on rime.</li>
+          <li><b>Drains become buildings.</b> A Drain morphs into the building it's told to build and is gone. The building must stand on rime (as today).</li>
+          <li><b>Rime is creep</b> (built). It spreads from Maws, spires and Rime Tumours, which Hild lays. Foes on it move ×0.75 and Rimeswarm units regenerate faster.</li>
+          <li><b>Overlorns.</b> No Cairns. Supply comes from the Maw (6) and from Overlorns: slow, unarmed, floating sacs at 8 each that also scout. An Overlorn morphs into an <b>Oversneer</b>, a detector. Kill one and they lose its supply.</li>
+          <li><b>Burrow, regeneration, morphs.</b> Burrow is researched: a burrowed unit is hidden until a detector finds it, and only Lurchers fight burrowed. Every unit regenerates (0.5 hp/s anywhere, 2 on rime). Upgrades are morphs: Rimeling → Brineling (it bursts), Hydrolisk → Lurcher, Overlorn → Oversneer.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">Larvae wriggling at the hatchery, a drone (a Drain) vanishing into a building, purple creep spreading, and <b>"spawn more Overlorns"</b> when the supply runs out. A StarCraft player feels at home inside a minute.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> rime, chill and Frozen, the Thinning economy, Whiteout (it becomes the Defroster's swarm cloud), Steal Warmth, the Hand (renamed), the Slap.</div>
+          <div><span class="d">Drops</span> Cairns, Barrow Hounds in pairs (Rimelings take the pairs), training at the Long Hall and its kin, the White Crow.</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Hit before the second Maw is up: larvae cap their production.</li><li>Kill Overlorns to choke their supply.</li><li>Ley storms melt rime (as today). Detection beats burrow. Fight them off the rime.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>A second Maw by about 3:00 and a third by 8:00. Never sit on full larvae.</li><li>An Overlorn ahead of every 8 supply.</li><li>Hild lays tumours toward the foe; morph Lurchers against infantry and Brinelings against clumps.</li><li>Burrow when losing a fight on rime.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>Larvae (small frost grubs at the Maw) and an icy cocoon.</li><li>The Overlorn: a bone-white floating sac with trailing tendrils.</li><li>A frost-hooded serpent Hydrolisk and low, clawed Rimelings.</li><li>The Mutelisk with a cowl-wing; the Glacialisk (the Wearer recut).</li><li>A Drain-to-building cocoon, and a burrow mound.</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="people horn">
+    <header>
+      <div class="game">Command &amp; Conquer · the brotherhood</div>
+      <h3>The Brotherhood of the Gnash</h3>
+      <p>The clans of the Gnash found the gold in their veins gone bitter, a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it. Everything else follows from that.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>Bitterium.</b> They build no mine works. A Drudge seeds a <b>Bitter Blossom</b> on a gold vein, and the vein's gold pours out as crystal on the tiles around it, out to about 4 tiles. A field holds the vein's gold ×1.25. Once the vein is dry, the blossom still regrows a slow trickle for good. The field creeps outward and grows over roads. Any infantry standing in it takes 3 hp/s; their own take 1, and none after <b>Bitter Blood</b>.</li>
+          <li><b>Hogvesters and the Refinery.</b> A boar-drawn iron sledge fills at a field and hauls the load to a Refinery. Each Refinery comes with one free.</li>
+          <li><b>The Construction Yurt.</b> Their seat packs into the <b>Mobile Construction Yak</b> and deploys anywhere legal. Every Gnash building must be placed within 6 tiles of another (adjacency).</li>
+          <li><b>Power.</b> Power Drums give supply and power. Tusla Coils, the Obelisk of Night and the Raven Tower draw it. When demand beats supply, the defences fall silent and production runs at half speed. A power bar sits on the HUD.</li>
+          <li><b>Engineers and the Prophet.</b> A Drudge sent into a foe building below half health captures it, and the Drudge is spent. The Prophet Ruk comes back at the Temple 90 s after she falls. "She has died eleven times. She disputes all of them."</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">Green crystal fields and a harvester trundling home, a base that unfolds from a vehicle, buildings snapped next to each other, a <b>Tusla Coil</b> arcing, and defences going dark on low power.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> the Mammoth Tusker (the Great Tusker, already a mammoth-tank homage), the Tusla Coil (the Storm Totem), Kesk's Loan, the Rout, blood given back.</div>
+          <div><span class="d">Drops</span> Nightsight and night cover (the night goes to the Night Elms). The Old Tusk's Blood Drum becomes the Prophet's. Gold Pits go.</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Hunt Hogvesters: they're slow and soft.</li><li>Burn blossoms, and raid fields with cavalry, not foot.</li><li>Snipe Power Drums to darken their defences.</li><li>Fire still panics the Mammoth.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>Blossoms on the two nearest veins in the first minute, and two Hogvesters a Refinery.</li><li>Keep power ahead of demand.</li><li>Send the Yak to a far vein when home runs low.</li><li>Drudges capture wounded foe buildings in reach. The Mammoth by about 20:00.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>Bitterium: jagged sickly-green crystal, the one bright thing in the field (magic is allowed saturation).</li><li>The Hogvester, and the Yurt with its Yak and a deploy unfold.</li><li>The Refinery, the Obelisk of Night (black stone, a violet bolt), the Raven Tower and the Temple of Gnash.</li><li>The Stealth Boar shimmer.</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="people wild">
+    <header>
+      <div class="game">Warcraft III · the night elves</div>
+      <h3>The Night Elms</h3>
+      <p>The old wood that walks after dark. They keep the Hush, their bargains and their grudges. Every tree you fell, they write down.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>Whisps.</b> Floating lights for workers. They crew Entangled Veins (their mine works) like anyone's crew. A Whisp parked at a tree draws a little aether from it without felling it. A Whisp can <b>Detonate</b>, spending itself to drain the aether of foe casters within 2 tiles and send summoned units home.</li>
+          <li><b>Ancients uproot.</b> The Tree of Strife, the Ancient of Wars, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can <b>Uproot</b>. Each becomes a slow melee walker that can <b>Eat a Tree</b> (built) to mend, then <b>Roots</b> again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack.</li>
+          <li><b>Moonwells.</b> They replace farms: 6 supply each, plus a store that tops up the health and aether of their own units nearby. The store fills twice as fast at night.</li>
+          <li><b>They own the night.</b> No night sight penalty. At night, a Night Elm who stands still for 1.5 s is hidden anywhere (<b>Shademeld</b>) until it moves or strikes. In the woods they hide at any hour (built).</li>
+          <li><b>Starfell.</b> The ultimate: the <b>Priestess of the Gloam</b>, a mounted archer champion from the Tree of Grudges. She channels Starfell, about 45 damage every 1.5 s to every foe within 7 tiles for up to 25 s. She can't move while it falls, and 150 damage breaks it. The sky darkens 2 s before the first star, so everyone sees it coming.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">Wisps glowing over the trees, the <b>town hall getting up and walking</b> to fight off a rush, moonwells topping up the wounded, and archers fading out in the dark.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> living buildings that grow and heal, forest walking and woods cover, the Green Warden and Wake the Wood, Entangle, Thicket, Eat a Tree.</div>
+          <div><span class="d">Drops</span> Groves (Whisps on trees replace them), the twilight bonus (the whole night is theirs now), and Old Rowan with his cloak field and recall (his walking-tree art goes to the uprooted ancients).</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Push by day, with detectors along.</li><li>Fire: an uprooted ancient takes double.</li><li>Kill Whisps out in the woods. Fight on open ground.</li><li>Rush the Priestess while she channels.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>Whisps to the woods near home.</li><li>Uproot ancients to defend the base against a rush, and root them again after.</li><li>Waves at nightfall, set up in Shademeld lines.</li><li>Starfell on a clump of six or more, with the Warden waking trees beside it.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>The Whisp: a soft light mote with a trail.</li><li>Walking ancients, from the Old Rowan art.</li><li>A Moonwell's pool that dims as its store empties.</li><li>The Priestess on a pale great-cat, and the Starfell streaks.</li><li>A Shademeld silhouette.</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="people well">
+    <header>
+      <div class="game">Supreme Commander · the commander</div>
+      <h3>The Supreme Council</h3>
+      <p>The Undrunk call what's left of the Wellwright council the Supreme Council, and its one waking member, Ashlar, does all the work. They measure the world in Mass and Energy and think everyone else is a plumbing disaster.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>The Councillor</b> (built). Supreme Councillor Ashlar starts on the field, builds at 4×, fires the Sluice Lance, and shatters in a 600-damage blast when she falls. Her grid then goes dark for 90 s.</li>
+          <li><b>Assist.</b> Right-click any friendly site, factory or Ingeneer to assist it. A site builds faster with each helper, a factory's queue speeds up, and a helper copies the Ingeneer's task. Thin aether beams run from each builder to its work. This generalises today's Colossus assist.</li>
+          <li><b>Spend as you earn.</b> Their builds and training don't pay up front. Each drains Mass and Energy per second while it runs. When drains outrun income plus store, everything slows evenly (stalling). The HUD shows income and drain per second.</li>
+          <li><b>Mass Exactors and shields.</b> Mine works need no crew; they run by themselves and upgrade to Mark II (faster, same vein total). The Wardstone comes over as the <b>Ward Generator</b>: a dome with its own pool that soaks every blow to anything inside until it pops. It recharges unhit and draws Energy.</li>
+          <li><b>The Galvanic Colossus.</b> The experimental moves here. One Ingeneer lays it and streams of assisting builders raise it. It's announced to all when laid, and walls are pebbles to it (built). New: <b>tractor claws</b> lift one unit under 300 hp every 4 s and crush it.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">The commander walking out on minute one, <b>build beams</b> from ten engineers onto one experimental, the Mass and Energy bar going red when they over-spend, and shield bubbles over the base.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> the grid and conduits (kept as a parody of StarCraft's pylons), wrought that never heal on their own, Overcharge in ley storms, Refine (renamed Fabricate), the Fat Golem (the Cistern Golem).</div>
+          <div><span class="d">Drops</span> the Drawer (harvesters belong to the Gnash now), so Cisterns pay more again; crews at their mine works.</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Cut the grid.</li><li>Raid Exactors: they're unmanned and soft.</li><li>Kill Ashlar from beyond 5 tiles.</li><li>Pop shields with burst. Rush the Colossus scaffold.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>Idle Ingeneers assist the busiest factory.</li><li>Never let drain stall below 90%.</li><li>Ward Generators over the core and the front.</li><li>Lay the Colossus at about 18:00 with every Ingeneer on it. Ashlar builds forward and keeps out of fights.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>Build beams.</li><li>The Ingeneer, the Mech Mason and the Ward Generator dome.</li><li>The Colossus recut from cathedral stone to verdigris bronze with a ley core.</li><li>Mass and Energy on the HUD in their own colours.</li></ul>
+        <p class="note">The strategic zoom (the war table drawing units as type icons) is shared view work for every people. It ships with this step.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="people crown">
+    <header>
+      <div class="game">Age of Empires · the civilisation</div>
+      <h3>The Empire of Ages</h3>
+      <p>Wendmere counts its history in Ages and is sure it's due another. It builds the best walls, prays loudest, and wants a Wonder to prove it.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>Four Ages.</b> The Town Sentry advances Dim → Feudal → Castle → Imperious. Each advance needs two buildings of the current Age, takes 60–90 s, and the Sentry keeps training while it runs. Every side hears the fanfare, and the whole base redraws for the new Age: thatch, then timber, then stone, then white stone and gold. The unit lines rename and step up with it.</li>
+          <li><b>The Town Sentry and the bell.</b> Up to 10 Villeins can garrison the Sentry, and it looses an extra arrow for each one. <b>Ring the Bell</b> sends every Villein within 12 tiles inside; ring again and they go back to work.</li>
+          <li><b>Monks and relics.</b> The Monk heals and converts (the Hymn of Turning, built). Relics (from lairs, plus two mirrored ones on any map with an Empire side) are carried by a Monk at a walk to the Monastery, where each pays a small gold trickle for good. A slain Monk drops its relic.</li>
+          <li><b>Trebuchets, walls and the Castle.</b> The Trebuchet must unpack to fire (4 s) and pack to move. It outranges every tower and is poor against units. Stone walls get gates. The Castle (a fortress building) shoots and trains Longbowmen.</li>
+          <li><b>The Wonder.</b> The ultimate, in the Imperious Age: 4×4, very dear, raised by many Villeins. Every side is told when it's laid. When it stands complete, a 5:00 countdown shows on every HUD, and if the Wonder still stands at zero, the Empire wins.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">The <b>age-up fanfare and the base redrawn</b>, villagers pouring into the town centre at the bell, a monk's chant turning a knight, relics in the monastery, and the Wonder timer.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> the tower line, stone walls at 1.5×, the Paladin (and Sun's Mercy), Dame Isolde's cleave and Breaching Charge, the Friar's conversion (now the Monk's).</div>
+          <div><span class="d">Drops</span> Sun's Watch and Lanterns, the Herald, the Magus and its spells (casters are Monks), the Chapel of Light (it becomes the Monastery). The Colossus and the Wardstone go to the Council.</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Rush them before Feudal.</li><li>Cavalry on Monks and Trebuchets.</li><li>Every side sees the Wonder, and every side can raze it.</li><li>They tech slowly.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>Feudal by about 2:30, Castle by 8:00, Imperious by 16:00.</li><li>Ring the bell when Villeins are raided.</li><li>Two Monks fetch relics.</li><li>Trebuchets unpack just outside tower range.</li><li>Lay a Wonder only when ahead, or level at 24:00. Every other AI drops everything to raze a Wonder.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>Four looks per building, one for each Age.</li><li>The Town Sentry with a bell.</li><li>Monks in brown with a staff, and a gold reliquary for the relic.</li><li>The Trebuchet packed and unpacked.</li><li>The Wonder: a cathedral climbing out of its scaffold.</li></ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="people coin">
+    <header>
+      <div class="game">Company of Heroes · the squads</div>
+      <h3>The Company of Zeroes</h3>
+      <p>Lairbreakers call a day-hire a zero: it's what the ledger shows when he doesn't come back. A whole company of them is cheap, and it holds ground.</p>
+    </header>
+    <div class="cols">
+      <div>
+        <h4>Core rules</h4>
+        <ol class="rules">
+          <li><b>Squads.</b> Pikeneers, Triflemen, Arbalest teams and Ribald Gun teams train as squads of 3–5 that move and fight as one selection. A squad near any camp building, or near Nell, buys back each man it lost for gold. A wiped squad is gone.</li>
+          <li><b>Stakes.</b> They build no mine works or ley wells. A squad that stands 10 s at a gold vein, ley stone, village or ruin plants a stake (a flag). A stake pays only while it links home through a chain of their stakes, each within 24 tiles of the next. A cut-off stake pays nothing until the link is retaken. Veins still run dry. A foe standing on a stake pulls the flag down.</li>
+          <li><b>Cover and suppression.</b> A squad beside trees, a wall, a building or a <b>Pavise</b> (planted by Pikeneers) takes 40% less from range, and shows a green shield. The Ribald Gun's volleys suppress infantry (half speed, half damage); keep it up and they're <b>pinned</b> for 2 s.</li>
+          <li><b>Retreat.</b> One button sends the squad home at +40% speed, taking half damage on the way, where it reinforces.</li>
+          <li><b>Veterancy and Contracts.</b> Shares become three chevrons. At the Fortified Camp they sign one Contract for the game: <b>Lairbreaker</b> (hired brood, the Second Bridge Company), <b>Siege</b> (a Powder Battery barrage on a marked point, 10 s warning) or <b>Riders</b> (Outrider squads, a recon run). Call-ins cost <b>Renown</b>, earned by kills.</li>
+        </ol>
+      </div>
+      <div>
+        <h4>Why a player knows it</h4>
+        <div class="why">Capping flags and watching a sector go grey when it's cut off, a squad hugging cover with a green shield, an MG pinning a charge, <b>hitting Retreat</b>, chevrons, and a doctrine pick with call-ins.</div>
+        <h4>What changes</h4>
+        <div class="delta">
+          <div><span class="k">Keeps</span> Pack Up (a nod to the field HQ trucks), Captain Nell with her levels and items (an officer now, the Warcraft joke kept inside), bounty (smaller, and it also feeds Renown), the Lairbreaker, the Tallyman.</div>
+          <div><span class="d">Drops</span> Claims and Ley Taps (stakes replace them), the "weaker mines and tax" penalty, Caltrops (Pavises take their place).</div>
+        </div>
+        <h4>Counters</h4>
+        <ul class="plain"><li>Cut the stake chain at its narrowest link.</li><li>Splash kills squads: Skullflingers, the Spout, Starfell.</li><li>Starve them by holding the map.</li><li>Ambush the reinforcing camp and the call-in.</li></ul>
+      </div>
+      <div>
+        <h4>AI plan</h4>
+        <ul class="plain"><li>Stake outward in a chain and re-link cut stakes first.</li><li>Pull foe flags with Outriders.</li><li>Retreat any squad under a third of its men, and reinforce.</li><li>Sign the Contract by the foe: Siege against turtles, Riders against slow peoples, Lairbreaker otherwise.</li></ul>
+        <h4>Art</h4>
+        <ul class="plain"><li>Stake flags in the team colour, with the held sector tinted on the minimap.</li><li>Squad formations and chevrons.</li><li>The Pavise, the Ribald Gun (a multi-barrel cart) and a pinned pose.</li><li>A retreat flag over a running squad.</li></ul>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>How they meet the shared economy</h2>
+  <p>Gold veins still run dry for everyone who mines them. Every people's own income replaces a shared piece, never adds a second free one on top. The target: in AI-vs-AI games, each people's income at 5, 10 and 20 minutes lands within 10% of the others. The balance matrix measures it before any people lands.</p>
+  <div class="scroll">
+    <table class="who">
+      <thead><tr><th>People</th><th>Gold</th><th>Aether</th><th>Supply</th><th>Never runs dry</th></tr></thead>
+      <tbody>
+        <tr><td>Rimeswarm</td><td>Frost Pits (crewed), dry</td><td>The Thinning, plus a rime trickle</td><td>Maw 6, Overlorn 8</td><td>The Thinning</td></tr>
+        <tr><td>Gnash</td><td>Bitterium from seeded veins, ×1.25 of the vein</td><td>Ley wells</td><td>Power Drums</td><td>A blossom's slow regrowth</td></tr>
+        <tr><td>Night Elms</td><td>Entangled Veins (Whisp crew), dry</td><td>Wellsprings, Whisps in the woods</td><td>Moonwells 6</td><td>Whisps on trees (small)</td></tr>
+        <tr><td>Council</td><td>Mass Exactors (no crew), dry</td><td>Cisterns, Fabricate</td><td>Seat 6, Cistern 8</td><td>Cisterns</td></tr>
+        <tr><td>Empire</td><td>Mining Camps (crewed), dry</td><td>Ley wells</td><td>Houses 5</td><td>Relics (small)</td></tr>
+        <tr><td>Zeroes</td><td>Staked veins, villages and ruins, dry; bounty</td><td>Staked ley stones</td><td>Cook Tents</td><td>Staked villages</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Who owns which hour and twist</h3>
+  <ul class="plain">
+    <li><b>The night</b> moves to the Night Elms. The Tuskborn's Nightsight and the Lionguard's Lanterns go, so nobody owns the day any more.</li>
+    <li><b>Ley storms</b> stay with the Council (Overcharge) and still hurt the Rimeswarm.</li>
+    <li><b>Lairs and relics</b> split: lairs to the Zeroes' Lairbreaker Contract, relics to the Empire's Monks.</li>
+    <li><b>Things that change hands:</b> the Colossus and the Wardstone go from the Empire to the Council. Old Rowan's art goes to the uprooted ancients.</li>
+  </ul>
+  <h3>Fair and on the clock</h3>
+  <ul class="plain">
+    <li>Each people lands only when the full matrix holds: every pairing between 9–15 and 15–9 over 24 games, at most a quarter timing out, and the AI gate green.</li>
+    <li><b>Pace, 20–35 minutes:</b> each people's big swing has a clock. The Empire's Wonder is laid no earlier than about 22:00 and ends the game 5 minutes later or dies trying. The Council's Colossus comes at about 18:00, the Mammoth at 20:00, the Hand when favour fills.</li>
+    <li>Every rule goes through commands, <code>srand</code> and <code>dmath</code>, with a determinism case per new rule. Bitterium growth, larvae, stakes and the stall rate are all sim-side grids or counters, touched only at their edges.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Build plan</h2>
+  <ol class="steps">
+    <li><b>Rimeswarm first.</b> You named the swarm as the one to keep. Most of it reshapes <code>Rime.ts</code>: larvae, Drain morphs, Overlorns, burrow.</li>
+    <li><b>Brotherhood of the Gnash.</b> Bitterium is the largest new system (a field grid, Hogvesters, the Refinery, power). It goes in <code>src/core/Gnash.ts</code>, beside today's <code>Tuskborn.ts</code>.</li>
+    <li><b>Night Elms.</b> Uproot reuses Pack Up, plus Whisps, Moonwells, Shademeld and the Priestess.</li>
+    <li><b>Council and Empire together.</b> The Colossus and Wardstone move in one change, so neither people is ever left without an ultimate. Ages, the bell, relics, trebuchets and the Wonder; assist, flow spending, Exactors, the Ward Generator and the strategic icons.</li>
+    <li><b>Company of Zeroes.</b> Squads, stakes, cover, suppression, retreat, Contracts.</li>
+  </ol>
+  <p>Each step follows the Thornwild pattern: a module per people, surgical hooks in <code>Game.ts</code>, <code>defs.ts</code> and <code>HUD.ts</code>, and its own sprite files. Each lands with the determinism check, the matrix and AI gate, captures at default zoom, a perf run and the verify-crown journeys, then gets pushed to main. The lore, <code>NAMES.md</code> and the faction file are renamed in the same step as the people they belong to, so docs and game never disagree. Once the first people is in, steps 2 and 3 can run in parallel sessions in their own worktrees. They touch different modules, and their shared-file edits are a few lines each. Each people's AI plan goes to the AI-design session with its step.</p>
+</section>
+
+<section class="callout">
+  <h2>Decided</h2>
+  <ol>
+    <li><b>The Gnash build from a sidebar,</b> alone. Buildings queue at the Construction Yurt and are placed within reach; Drudges repair, seed and capture. The other five keep workers who walk out and build.</li>
+    <li><b>The six people names stand:</b> Rimeswarm, the Brotherhood of the Gnash, the Night Elms, the Supreme Council, the Empire of Ages, the Company of Zeroes. Names are sound-alikes only, so a coined name from another game is out: the worker is a Drain, the Night Elms' rider a Hauntress, the Zeroes' engineers Pikeneers.</li>
+    <li><b>The Wonder is the Empire's own win.</b> The shared Crown Well stays parked.</li>
+    <li><b>The Night Elms' ultimate is Starfell,</b> channelled by the Priestess of the Gloam.</li>
+  </ol>
+</section>
+
+</div>

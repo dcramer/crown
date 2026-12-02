@@ -10,9 +10,12 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Pace: 20–35-minute games.**
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
 - **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built.
+- **One classic RTS per people** (2026-12-01): each people plays as a recognisable homage to one game, with names that are sound-alikes of it: the Rimeswarm (StarCraft), the Brotherhood of the Gnash (Command & Conquer), the Night Elms (Warcraft III), the Supreme Council (Supreme Commander), the Empire of Ages (Age of Empires) and the Company of Zeroes (Company of Heroes). The Gnash alone build from a Construction Yurt sidebar; the Wonder is the Empire's own win (the shared Crown Well stays parked); Starfell is the Night Elms' ultimate. See [factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01).
 - **At least six peoples** (2026-11-30), each with one or two ultimates that parody a classic RTS, and parody as a layer across the game. See [docs/factions/](factions/README.md).
 
 ## The six peoples
+
+**Being rebuilt (approved 2026-12-01)** as one classic RTS per people, in this order: the Rimeswarm (was the Rimebound), the Brotherhood of the Gnash (the Tuskborn), the Night Elms (the Thornwild), the Supreme Council and the Empire of Ages together (the Wellwrought and the Lionguard), then the Company of Zeroes (the Free Companies). The table below is the game as it plays until each lands; each faction file opens with its redesign.
 
 Every people has its own design doc in [docs/factions/](factions/README.md): the index, the matrix of how they differ, their ultimates and homages at a glance, the build order, and the template. Each file is the single owner of its people's design.
 

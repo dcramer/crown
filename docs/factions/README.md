@@ -15,6 +15,23 @@ The user's decisions behind all six: every people is asymmetric, with no traditi
 
 The lore session reviews all six for lore fit.
 
+## The redesign: one classic RTS per people (approved 2026-12-01)
+
+The user: "ideally we'd have one race per game", "the core behavior of the faction should be recognizable", "each faction should play differently tho, an homage to its game", with names "a little more on the money vs just being medieval themed". Each people now plays as a homage to one classic RTS; it may parody other games inside itself, but its core is its game. The design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf (source `docs/design/six-homages.html`). Each file below opens with its people's redesign section; the rest of each file describes the game as it plays until that people is rebuilt.
+
+| Id | Today | Becomes | Game | What a player of it recognises first | Build order |
+|---|---|---|---|---|---|
+| `rime` | The Rimebound | **The Rimeswarm** | StarCraft | Larvae at a Maw; Drains morph into buildings; rime as creep; Overlorns for supply; burrow | 1 |
+| `horn` | The Tuskborn | **The Brotherhood of the Gnash** | Command & Conquer | Bitterium crystal and Hogvesters; the Construction Yurt sidebar and its Yak; power; Tusla Coil | 2 |
+| `wild` | The Thornwild | **The Night Elms** | Warcraft III | Whisps on trees; ancients that uproot; Moonwells; Shademeld at night; Starfell | 3 |
+| `well` | The Wellwrought | **The Supreme Council** | Supreme Commander | The Councillor on the field; assist and build beams; spend as you earn (Mass, Energy); shields; the Galvanic Colossus | 4 (with `crown`) |
+| `crown` | The Lionguard | **The Empire of Ages** | Age of Empires | Four Ages; the Town Sentry and its bell; Monks and relics; Trebuchets; the Wonder | 4 (with `well`) |
+| `coin` | The Free Companies | **The Company of Zeroes** | Company of Heroes | Squads; stakes linked home; cover and suppression; Retreat; Contracts and call-ins | 5 |
+
+The user's calls on it (2026-12-01): the Gnash alone build from a sidebar (an exception to "workers keep building"); the six names stand; the Wonder is the Empire's own win and the shared Crown Well stays parked; Starfell is the Night Elms' ultimate. **Names are sound-alikes only:** a coined name from another game (Drone, Huntress, Pioneer, Druid of the Talon) is out; generic words and history (Monk, Trebuchet, Paladin) are fine.
+
+What moves between peoples: the night goes to the Night Elms (Nightsight, Lanterns and Sun's Watch drop); the Colossus and the Wardstone go from `crown` to `well` in one change; the Drawer, groves, Old Rowan and the Herald drop. The matrix and "Ultimates and homages" tables below are today's game until each people lands.
+
 ## The matrix
 
 The first three split the clock: day, night, and twilight. The three new peoples each own something else the map already has.

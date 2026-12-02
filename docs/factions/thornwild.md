@@ -6,6 +6,46 @@ Owner: the asymmetry session until another session takes it (the balance session
 
 **Play style:** ambush and guerrilla. A living base that grows and heals itself, an army that vanishes into any wood, and the twilight hours.
 
+## The redesign: the Night Elms, a Warcraft III homage (approved 2026-12-01)
+
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Thornwild become **the Night Elms**: the old wood that walks after dark. They keep the Hush, their bargains and their grudges. Until this is built, everything after this section describes the game as it plays today.
+
+**Core rules**
+1. **Whisps.** Floating lights for workers. They crew Entangled Veins (their mine works) like anyone's crew. A Whisp parked at a tree draws a little aether from it without felling it. A Whisp can **Detonate**, spending itself to drain the aether of foe casters within 2 tiles and send summoned units home.
+2. **Ancients uproot.** The Tree of Strife, the Ancient of Wars, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can **Uproot** into a slow melee walker that can **Eat a Tree** (built) to mend, then **Root** again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack (`Companies.packed`).
+3. **Moonwells.** They replace farms: 6 supply each, plus a store that tops up the health and aether of their own units nearby. The store fills twice as fast at night.
+4. **They own the night.** No night sight penalty. At night, a Night Elm who stands still for 1.5 s is hidden anywhere (**Shademeld**) until it moves or strikes. In the woods they hide at any hour (built).
+5. **Starfell** (the user's choice of ultimate, 2026-12-01). The **Priestess of the Gloam**, a mounted archer champion from the Tree of Grudges, channels Starfell: about 45 damage every 1.5 s to every foe within 7 tiles for up to 25 s. She can't move while it falls, and 150 damage breaks it. The sky darkens 2 s before the first star, for everyone.
+
+**Keeps:** living buildings that grow and heal; forest walking and woods cover; the Green Warden and Wake the Wood; Entangle, Thicket, Eat a Tree.
+**Drops:** Groves (Whisps on trees replace them); the twilight bonus (the whole night is theirs); Old Rowan, his cloak field and recall (his walking-tree art goes to the uprooted ancients).
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Thornwild | **The Night Elms** | the night elves |
+| Worker | Seedtender | **Whisp** | the wisp |
+| Melee | Briarkin | **Druid of the Clause** (bear-shaped; the fey keep every clause) | the bear druid |
+| Ranged | Thorn Archer | **Sentinel** | the archer |
+| Cavalry | Elk Rider | **Hauntress** (bouncing glaive) | the huntress |
+| Siege | Stoneroot | **Mountain Gaunt** (still eats trees) | the mountain giant |
+| Caster | Druid | **Druid of the Talion** (an eye for an eye: they keep grudges) | the caster druid |
+| Air · scout | Moss Drake · Night Owl | **Hippogriff · Owl Scout** | |
+| Seat and tiers | Heart Oak → Elder Oak → Mother Tree | **Tree of Strife → Tree of Aches → Tree of Grudges** | tree of life, ages, eternity |
+| Supply | Berry Bower | **Moonwell** | the moon well |
+| Ley well | Moonwell | **Wellspring** | |
+| Mine works | Rootdelve | **Entangled Vein** | the entangled mine |
+| Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Wars · Ancient of Lure · Ancient of Wynd** | the ancients |
+| Tower | Briar Ward | **Ancient Prosecutor** (it holds a grudge, and a foe) | the protector |
+| Hiding | (woods cover) | **Shademeld** | shadowmeld |
+| Ultimate | Old Rowan Walks | **Priestess of the Gloam: Starfell** | the priestess's ultimate |
+
+**Economy:** Entangled Veins worked by Whisps (dry); Wellsprings plus Whisps in the woods for aether; Moonwells for supply.
+**Counters:** push by day with detectors; fire (an uprooted ancient takes double); kill Whisps in the woods; open ground; rush the Priestess while she channels.
+**AI plan:** Whisps to the woods near home; uproot ancients to defend against a rush and root them after; waves at nightfall from Shademeld lines; Starfell on a clump of six or more, with the Warden waking trees beside it.
+**Art:** the Whisp (a soft light mote with a trail); walking ancients from the Old Rowan art; a Moonwell pool that dims as it empties; the Priestess on a pale great-cat; Starfell streaks; a Shademeld silhouette.
+
 ## Inspiration
 
 ### Lore

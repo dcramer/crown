@@ -28,6 +28,10 @@ read at play scale, and its gag. Candidates not built yet are ranked in
 Each table: **Thing** (the name in the game), **Mocks** (the trope, then sources), **Silhouette**
 (what has to read), **Gag** (in the art, the text, or the mechanic).
 
+## One game per people (approved 2026-12-01)
+
+Each people is a homage to one classic RTS ([factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01)): the Rimeswarm to StarCraft, the Brotherhood of the Gnash to Command & Conquer, the Night Elms to Warcraft III, the Supreme Council to Supreme Commander, the Empire of Ages to Age of Empires, the Company of Zeroes to Company of Heroes. That game's signature mechanics are the people's core, and its names come through as **sound-alikes and puns** a fan catches at once (Hydrolisk, Overlorn, Bitterium, Hogvester, Tusla Coil, Tree of Strife, Ancient Prosecutor, Mech Mason, Galvanic Colossus, Town Sentry, Triflemen). A coined name from that game, used as is, is out (Drone, Huntress, Pioneer, Druid of the Talon); generic words and history stay fair (Monk, Trebuchet, Paladin, Conscript). The rules above still hold: the game is never named in the UI, and Warcraft II is still the only credit by name. Each people's per-thing sheet below is rewritten when that people is rebuilt.
+
 ## Every people's roster
 
 The shared slots. Every people fills them in its own make; the trope is the same, the gag is theirs.
