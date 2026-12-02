@@ -141,7 +141,8 @@ function loadSetup(): Setup {
       f: x.f === 'any' || ALL_FACTIONS.includes(x.f as Faction) ? x.f : 'any',
       team: x.team >= 0 && x.team <= MAX_TEAMS ? x.team : 0,
     }));
-    const mode = modeById(s.mode ?? modeOf(mapOf(s.map), s.n | 0));
+    // (a save from before modes: chosen teams were a custom split)
+    const mode = modeById(s.mode ?? (seats.some((x) => x.team) ? 'teams' : modeOf(mapOf(s.map), s.n | 0)));
     const map = fits(mode, mapOf(s.map)) ? mapOf(s.map) : mapsFor(mode)[0];
     const [lo, hi] = seatRange(mode, map);
     const speed = s.speed >= 0 && s.speed < SPEEDS.length ? s.speed | 0 : 1;

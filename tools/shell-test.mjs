@@ -435,7 +435,9 @@ await begin();
 await inGame();
 await page.evaluate(() => game.simulate(20));
 const m = await page.evaluate(() => ({ sides: game.players.length, ais: game.ais.length, allies: game.alliance.join(',') }));
-check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,102,101,102', JSON.stringify(m));
+// (a save from before game modes, its teams chosen seat by seat: it opens as custom teams, and with teams together
+// the halls go team by team, so the sides' alliances run 1, 1, 2, 2)
+check('four seats, three of them the computer, start a two-against-two', label.trim() === 'Start Battle' && m.sides === 4 && m.ais === 3 && m.allies === '101,101,102,102', JSON.stringify(m));
 console.log('Part 6: a page older than the site');
 // a deploy renames the lazy chunks: this page's codex is gone from the server
 {
