@@ -181,7 +181,7 @@ let pinged = [];
 const pingF = (await host.evaluate(() => game.frameNo)) + 120;
 for (let k = 0; k < 90; k++) {
   await new Promise((r) => setTimeout(r, 1000));
-  pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, shown: window.__pinged, want: (game.opts.spectate && !net.delayFrames) || (!game.opts.spectate && game.allied(game.localTeam, t)) ? 1 : 0 }), pinger)));
+  pinged = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, shown: window.__pinged, want: game.opts.spectate || game.allied(game.localTeam, t) ? 1 : 0 }), pinger)));
   if (pinged.every((x) => x.f > pingF)) break;
 }
 // judged where the ping's frame has been played: a watcher that slow is behind, not wrong (its hashes are still compared)
