@@ -4,6 +4,7 @@
  */
 import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
+import { hogvesterFrames, yakFrames } from './gnashUnits';
 import { pedlarFrames } from './pedlar';
 import { Pix } from './Pix';
 import { R } from './doll';
@@ -703,6 +704,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
   if (k === 'wagon') return outlined(wagonFrames(team), team);
+  // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
+  if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
+  if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
   if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount

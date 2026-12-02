@@ -33,6 +33,7 @@ import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Rime } from './Rime';
+import { Gnash } from './Gnash';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
@@ -178,6 +179,8 @@ export class Game {
   readonly sites = new Sites(this);
   /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
   readonly rime: Rime;
+  /** The Brotherhood of the Gnash's Bitterium, power, sidebar and Prophet (Gnash.ts); idle when no side plays them. */
+  readonly gnash: Gnash;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
@@ -264,6 +267,7 @@ export class Game {
     };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
+    this.gnash = new Gnash(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -346,7 +350,8 @@ export class Game {
         works.progress = 1;
         works.finish();
         works.hp = works.maxHp;
-        for (const w of ws.slice(0, 2)) w.command({ type: 'staff', target: works });
+        if (p.faction === 'horn') this.gnash.start(hall, works);
+        else for (const w of ws.slice(0, 2)) w.command({ type: 'staff', target: works });
       }
       if (p.faction === 'well') wakeAshlar(this, hall);
     });
@@ -454,7 +459,7 @@ export class Game {
       p.oil += a * step;
       p.stats.gold += g * step;
       p.stats.oil += a * step;
-      p.income = { gold: g, oil: a };
+      p.income = { gold: g + this.gnash.haul(p.team), oil: a };
     }
     refine(this, step);
     this.sites.tick(step);
@@ -829,11 +834,13 @@ export class Game {
     if (e instanceof Building) powerChanged(this, e);
     if (e instanceof Unit && e.key === 'councillor') shatter(this, e);
     this.rime.onDeath(e);
+    this.gnash.onDeath(e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 
   onBuildingComplete(b: Building) {
     powerChanged(this, b);
+    this.gnash.onBuilt(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
@@ -1082,6 +1089,7 @@ export class Game {
     int(this.frameNo);
     int(simRngState());
     int(this.rime.hash());
+    int(this.gnash.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1316,6 +1324,7 @@ export class Game {
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     this.rime.tick(dt);
+    this.gnash.tick(dt);
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);

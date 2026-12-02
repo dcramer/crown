@@ -1,6 +1,7 @@
 /**
- * The Tuskborn's own rules (docs/factions/tuskborn.md): the night is theirs, blood spilled comes back
- * as strength, and the Storm Totem calls lightning into packed ranks.
+ * The Brotherhood of the Gnash's older rules (docs/factions/tuskborn.md): blood spilled comes back as strength, the
+ * Tusla Coil calls lightning into packed ranks, the Mammoth Tusker, Kesk's Loan and the Rout. Bitterium, power,
+ * the sidebar and the Prophet's return are in Gnash.ts.
  */
 import * as THREE from 'three';
 import { COUNTER, NEUTRAL, rollDamage, type Team } from './defs';
@@ -13,24 +14,8 @@ import { N, TILE } from '../world/GameMap';
 import { srand } from './rng';
 import { dcos, dhypot, dsin } from './dmath';
 
-/** How close a foe must come to see a Tuskborn in the dark (tiles). */
+/** How close a foe must come to see a hidden Gnash (a Stealth Boar) (tiles). */
 export const NIGHT_SPOTTED = 4;
-
-/** Nightsight: after dark a Tuskborn on the ground is unseen until a foe comes close or it strikes. */
-export function nightCloaked(u: Unit) {
-  return u.faction === 'horn' && u.team !== NEUTRAL && u.domain === 'land' && u.game.phase === 'night' && u.game.time > u.revealUntil;
-}
-
-/** Half-blind by day: the sun is not their friend, and the Old Tusk's eyes are older than most. */
-export function dayBlind(u: Unit) {
-  if (u.faction !== 'horn' || u.team === NEUTRAL || u.game.phase !== 'day') return 0;
-  return u.key === 'oldtusk' ? 3 : 1;
-}
-
-/** The Old Tusk after dark strikes half again as hard. */
-export function nightFury(u: Unit) {
-  return u.key === 'oldtusk' && u.game.phase === 'night' ? 1.5 : 1;
-}
 
 /** The Blood Drum: every ally within `r` (world units) of the Old Tusk rages for a few seconds. */
 export function bloodDrum(caster: Unit, r: number) {

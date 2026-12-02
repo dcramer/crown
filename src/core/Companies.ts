@@ -4,7 +4,8 @@
  * and move, caltrops, and the tallymen's and the captain's spells.
  */
 import * as THREE from 'three';
-import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type Team } from './defs';
+import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type Faction, type SpellKey, type Team } from './defs';
+import { yurt } from './Gnash';
 import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
 import { Unit } from '../entities/Unit';
@@ -216,7 +217,8 @@ export class Companies {
 
   /** Why `pack` would refuse, or null. */
   packError(b: Building): string | null {
-    if (!isCompany(b) || b.dead) return 'Cannot pack that';
+    // (the Gnash's Construction Yurt packs into a Mobile Construction Yak the same way: Gnash.ts)
+    if ((!isCompany(b) && !yurt(b)) || b.dead) return 'Cannot pack that';
     if (!b.built) return 'Still going up';
     if (ROOTED.has(b.key)) return 'That stays dug in';
     if (this.packing.has(b)) return 'Already packing';
@@ -236,7 +238,7 @@ export class Companies {
     const c = this.packed.get(w);
     if (!c) return null;
     if (!this.g.canPlace(w.team as Team, c.key, tx, tz, w)) return 'Cannot set up there';
-    const size = buildingDef('coin', c.key).size;
+    const size = buildingDef(w.faction, c.key).size;
     c.at = { tx, tz };
     w.command({ type: 'move', x: (tx + size / 2) * TILE, z: (tz + size / 2) * TILE });
     return null;
@@ -259,14 +261,21 @@ export class Companies {
     const sel = b.selected;
     b.queue = [];
     b.wither();
-    const w = g.spawnUnit('camp', b.team as Team, 'coin', b.cx, b.cz);
-    w.maxHp = b.maxHp;
-    w.hp = c.hp;
+    const w = this.wagon(b.team as Team, b.faction, b.key, b.cx, b.cz, c.hp);
     this.packed.set(w, c);
     if (sel && b.team === g.localTeam) {
       g.selection.push(w);
       w.setSelected(true);
     }
+  }
+
+  /** A wagon carrying `key`, packed and on the road (the Gnash's sidebar rolls a Yak out this way). */
+  wagon(team: Team, faction: Faction, key: BuildingKey, x: number, z: number, hp?: number) {
+    const w = this.g.spawnUnit('camp', team, faction, x, z);
+    w.maxHp = buildingDef(faction, key).hp;
+    w.hp = hp ?? w.maxHp;
+    this.packed.set(w, { key, hp: w.hp, queue: [], rally: null, at: null });
+    return w;
   }
 
   private setUp(w: Unit, c: Packed) {
@@ -278,7 +287,7 @@ export class Companies {
     g.deselect(w);
     w.dispose();
     this.packed.delete(w);
-    const b = g.spawnBuilding(c.key, w.team as Team, 'coin', at.tx, at.tz, false);
+    const b = g.spawnBuilding(c.key, w.team as Team, w.faction, at.tx, at.tz, false);
     b.hp = c.hp;
     this.unpacking.set(b, c);
   }
@@ -342,8 +351,8 @@ export class Companies {
     }
   }
 
-  /** The writ's paperwork: the building changes hands and keeps its damage. */
-  private seize(b: Building, team: Team) {
+  /** The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage. */
+  seize(b: Building, team: Team, how = 'by writ') {
     const g = this.g;
     const was = g.players[b.team as Team];
     const i = was.buildings.indexOf(b);
@@ -354,7 +363,7 @@ export class Companies {
     const nb = g.spawnBuilding(b.key, team, g.players[team].faction, b.tx, b.tz, true);
     nb.hp = Math.max(1, nb.maxHp * hp);
     g.notify(team, `${nb.name} seized`, 'good');
-    g.notify(was.team, `${b.name} seized by writ`, 'bad');
+    g.notify(was.team, `${b.name} seized ${how}`, 'bad');
   }
 
   // -------------------------------------------------------------------------
@@ -479,7 +488,7 @@ export class Companies {
     // a wagon that has reached its spot sets up once the ground is clear
     for (const [w, c] of this.packed) {
       if (!c.at || w.dead || w.moving) continue;
-      const size = buildingDef('coin', c.key).size;
+      const size = buildingDef(w.faction, c.key).size;
       const near = dhypot(w.pos.x - (c.at.tx + size / 2) * TILE, w.pos.z - (c.at.tz + size / 2) * TILE) < size * TILE;
       if (near && g.canPlace(w.team as Team, c.key, c.at.tx, c.at.tz, w)) this.setUp(w, c);
       else if (w.order.type === 'idle') {
