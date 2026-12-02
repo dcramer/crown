@@ -9,13 +9,13 @@ import { Pix, hash2, vnoise } from '../Pix';
 
 const INK = 0x171717;
 /** Bramble leaf, light for a hedge: the screen grade darkens greens hard, and a darker one sank to a black row. */
-const LEAF = [0x445634, 0x607848, 0x7e985c, 0x9cb474, 0xbcc6a2];
+export const LEAF = [0x445634, 0x607848, 0x7e985c, 0x9cb474, 0xbcc6a2];
 /** The canes: weathered thorn-wood, lit along their backs (green enough that the team swap leaves them). */
 const CANE = [0x2a2018, 0x4a3a2a, 0x6c5840, 0x8e7656, 0xa8916c];
 const THORN = [0x9c947c, 0xd0c8aa];
 
 /** One cane arched from its feet at (x0,y0) to (x0+w,y0), `h` high at its crown; `round` < 1 domes it. */
-type Arch = [x0: number, y0: number, w: number, h: number, round?: number];
+export type Arch = [x0: number, y0: number, w: number, h: number, round?: number];
 
 const crown = (a: Arch, x: number) => a[1] - Math.round(Math.sin((Math.PI * (x - a[0])) / a[2]) ** (a[4] ?? 1) * a[3]);
 
@@ -24,7 +24,7 @@ const crown = (a: Arch, x: number) => a[1] - Math.round(Math.sin((Math.PI * (x -
  * from the upper left, a shadow under each cane where it crosses the one behind, pale thorns along the
  * canes' backs (on the top tier they bristle off the crown). `keep` clips the heap (an unlinked end).
  */
-function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y: number) => boolean = () => true) {
+export function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y: number) => boolean = () => true) {
   const owner = new Int16Array(q.w * q.h).fill(-1);
   arches.forEach((a, i) => {
     for (let x = Math.max(0, a[0] + 1); x < Math.min(q.w, a[0] + a[2]); x++)

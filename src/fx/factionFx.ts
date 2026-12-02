@@ -465,7 +465,8 @@ let shotTex: THREE.Texture | null = null;
 export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
   if (!shotTex) {
     const p = new Pix(16, 8);
-    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x14120f);
+    // (rimmed in dark stone, not ink: at night a black-ringed grey disc read as a UI glyph over the melee)
+    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x3a342c);
     // (the stone a step paler: in mid-grey the night grade took it to a black disc, a hole in the picture)
     p.ellipse(3.5, 3.5, 2.6, 2.4, 0x8a8172);
     p.ellipse(3, 3, 1.8, 1.6, 0xa69d8c);

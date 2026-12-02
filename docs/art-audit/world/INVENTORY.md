@@ -84,6 +84,8 @@ reason). Scores are the independent reviewer's last pass (1–5; 4 = meets the b
 
 ### Buildings
 
+Building art is paused for the faction homages. Every building's latest panel score and open issue is in [BASELINE.md](BASELINE.md); the table below is the earlier closing pass.
+
 | Item | Status | Last score |
 |---|---|---|
 | Lionguard hall, keep, castle, barracks, tower and the rest | Accepted: they read, with light shown by corner shading (§9) | 4 |
