@@ -237,7 +237,10 @@ void main() {
       for (int j = -2; j <= 2; j++)
         if (abs(i) + abs(j) <= 2) a = max(a, texture2D(map, vMapUv + vec2(float(i), float(j)) * t).a);
     if (a < 0.5) discard;
-    gl_FragColor = vec4(0.03, 0.035, 0.05, 0.22 + 0.4 * uNightW);
+    // (in its side's colour, dark: two flyers of opposite sides over one fight, ringed alike in black, were one
+    // winged blob with two heads)
+    vec3 hc = uTeamOn > 0.5 ? mix(vec3(0.03, 0.035, 0.05), uTeam * 0.55, 0.7) : vec3(0.03, 0.035, 0.05);
+    gl_FragColor = vec4(hc, 0.3 + 0.4 * uNightW);
     return;
   }
   if (uMode > 0.5) {
