@@ -23,7 +23,9 @@ const G1 = 0xd8d8d8;
 const G2 = 0xb1b1b1;
 const G3 = 0x818181;
 const G4 = 0x515151;
-const TH = [0x6e5228, 0x9a7838, 0xc49c4c, 0xe0c070]; // thatch, dark → light
+// thatch, dark → light: straw kept under weathering's saturation band (warmer straw weathered to
+// the walls' tan), its lit left hip brighter than the walls, its body darker
+const TH = [0x50462e, 0x6a6048, 0x948a6c, 0xc4b68e];
 const PLASTER = 0xe8dcc0;
 const PLASTER_DK = 0xc4b494;
 const WIN = 0x3a3a52;
@@ -33,6 +35,8 @@ const MOSS = 0x5d9c56;
 const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
 // ley light
 const LEY = [0x45285e, 0x7c529b, 0x9c70b8, 0xc8a8ff, 0xeee0ff];
+/** The ley well's crystal: deep violet to a hot lilac edge. */
+const SHARD = [0x26143a, 0x42205e, 0x683a96, 0x9a62d0, 0xdcc0ff];
 
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
   return {
@@ -81,12 +85,17 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
     q.rect(x, base - 1, w, 1, W4);
     for (const fx of [x, x + w - 1, x + Math.floor(w / 2)]) q.rect(fx, base - wallH, 1, wallH, W3);
     q.rect(x, base - wallH, w, 2, W4);
-    // door and a lit window
-    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 7));
-    q.rect(dx, base - 5, 3, 5, W4);
-    q.set(dx + 2, base - 3, GLOW);
-    const wx = dx + 4 < x + w - 3 ? dx + 4 : x + 2;
-    q.rect(wx, base - wallH + 3, 2, 2, hash2(seed, 2, 5) < 0.6 ? GLOW : WIN);
+    // a plank door and a shuttered, lamplit window
+    const dx = x + 2 + Math.floor(hash2(seed, 1, 5) * (w - 8));
+    q.rect(dx, base - 6, 4, 6, 0x2e2219);
+    q.rect(dx + 2, base - 6, 1, 6, W4);
+    q.rect(dx, base - 6, 4, 1, W4);
+    q.set(dx + 3, base - 3, GLOW);
+    const wx = dx + 6 < x + w - 4 ? dx + 6 : x + 3;
+    // a dark frame round a warm core
+    q.rect(wx - 1, base - wallH + 2, 4, 4, W4);
+    q.rect(wx, base - wallH + 3, 2, 2, 0xe0a048);
+    q.set(wx, base - wallH + 3, 0xfff0b0);
   });
   layer(p, (q) => {
     const eave = base - wallH,
@@ -108,13 +117,15 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
         const left = xx < l1 + (l0 - l1) * t + 2.5,
           right = xx > r1 + (r0 - r1) * t - 2.5;
         let k = left ? 3 : right ? 0 : t < 0.35 ? 2 : 1;
-        // combed rows of straw, and the eave's thick lower edge in shade
-        if (!left && !right && (yy - peak) % 3 === 2 && hash2(xx, yy, seed) < 0.7) k = Math.max(0, k - 1);
+        // straw laid in vertical strokes (rows read as slate courses), the eave's lower edge in shade
+        if (!right && hash2(xx, (yy - peak) >> 2, seed) < 0.3) k = Math.max(0, k - 1);
         if (yy >= eave) k = Math.max(0, Math.min(k, 1) - 1);
         return TH[k];
       },
     );
-    q.rect(l1, peak, r1 - l1, 1, TH[3]);
+    // the ridge, bound dark, and a ragged fringe hanging from the eave
+    q.rect(l1, peak, r1 - l1, 1, TH[0]);
+    for (let xx = l0 + 1; xx < r0; xx++) if (hash2(xx, seed, 9) < 0.45) q.set(xx, eave + 2, TH[0]);
   });
 }
 
@@ -130,33 +141,27 @@ function village(p: Pix, F: number) {
       }),
     false,
   );
-  // a short wattle fence along the back
-  layer(p, (q) => {
-    for (let x = 2; x < 46; x += 4) q.rect(x, F + 2, 1, 4, W3);
-    q.rect(2, F + 3, 43, 1, W2);
-  });
   cottage(p, 3, F + 17, 17, 8, 9, 1);
-  cottage(p, 26, F + 15, 19, 8, 10, 2);
-  cottage(p, 9, F + 39, 17, 8, 9, 3);
-  // the well: a stone ring under a little roof
+  // a chimney stub on the first cottage (its smoke had nowhere to rise from)
   layer(p, (q) => {
-    q.ellipse(36, F + 37, 5, 3, (x, y) => (y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
-    q.ellipse(36, F + 37, 3, 1, 0x2a3a52);
-    q.rect(32, F + 28, 1, 8, W3);
-    q.rect(40, F + 28, 1, 8, W3);
-    q.poly(
-      [
-        [30, F + 29],
-        [33, F + 25],
-        [39, F + 25],
-        [42, F + 29],
-      ],
-      (x) => (x < 36 ? TH[2] : TH[1]),
-    );
+    q.rect(14, F + 1, 3, 4, G3);
+    q.rect(14, F + 1, 1, 4, G2);
+    q.rect(13, F, 5, 1, G2);
   });
-  // haystack and a barrel
+  cottage(p, 26, F + 15, 19, 8, 10, 2);
+  // (a longer house in front: three of one silhouette read as a stamp)
+  cottage(p, 5, F + 39, 24, 8, 9, 3);
+  // the well: a round stone rim round dark water, two posts, a crossbar and a rope to the bucket
   layer(p, (q) => {
-    q.ellipse(42, F + 22, 4, 3, (x, y) => (y < F + 21 ? TH[3] : TH[2]));
+    q.ellipse(37, F + 37, 6, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x2a3430 : y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
+    q.rect(33, F + 31, 1, 6, W3);
+    q.rect(41, F + 31, 1, 6, W3);
+    q.rect(33, F + 31, 9, 1, W2);
+  });
+  for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
+  layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  // a barrel by the front house
+  layer(p, (q) => {
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
@@ -182,9 +187,9 @@ function menhir(p: Pix, x: number, base: number, h: number, w: number, lean: num
       }
     }
   });
-  // a rune cut into the face, glowing with the ley
-  p.set(Math.round(x), base - Math.floor(h * 0.55), rune);
-  p.set(Math.round(x), base - Math.floor(h * 0.55) + 1, rune);
+  // a rune cut into the face, glowing with the ley: a short stroke with a tick
+  const ry = base - Math.floor(h * 0.6);
+  for (let k = 0; k < 3; k++) p.set(Math.round(x) + (k === 1 ? -1 : 0), ry + k, rune);
 }
 
 function stones(p: Pix, F: number, well: boolean) {
@@ -193,7 +198,7 @@ function stones(p: Pix, F: number, well: boolean) {
     (q) =>
       q.ellipse(16, F + 18, 15, 11, (x, y, nx, ny) => {
         // turf a touch richer than the sward, its rim dithered away into it (a hard dark disc read as a hole)
-        if (nx * nx + ny * ny > 0.7 && (x + y) % 2) return null;
+        if (nx * nx + ny * ny > 0.7 && hash2(x >> 1, y >> 1, 22) < 0.5) return null;
         const v = hash2(x, y, 21);
         return v < 0.15 ? 0x3c5a34 : v < 0.6 ? 0x4a6e3e : 0x56803e;
       }),
@@ -208,7 +213,8 @@ function stones(p: Pix, F: number, well: boolean) {
   ];
   // ley veins in the turf: faint broken threads from the altar to each stone (a full ring of dots
   // read as a selection circle)
-  for (const [x, base] of ring)
+  // (round the well's crystal they crossed it as stray lines: veins only for the bare stones)
+  for (const [x, base] of well ? [] : ring)
     for (let k = 2; k < 9; k++) {
       const t = k / 10;
       const vx = Math.round(16 + (x - 16) * t),
@@ -216,25 +222,30 @@ function stones(p: Pix, F: number, well: boolean) {
       if (hash2(vx, vy, 23) < 0.7) p.set(vx, vy, well ? LEY[2] : LEY[0]);
     }
   // back stones first so the front ones overlap them
-  for (const [x, base, h, w, lean] of ring.sort((a, b) => a[1] - b[1])) menhir(p, x, base, h, w, lean, well ? LEY[3] : LEY[2]);
+  for (const [x, base, h, w, lean] of ring.sort((a, b) => a[1] - b[1])) menhir(p, x, base, h, w, lean, LEY[2]);
   if (well) {
-    // the shard: a tall crystal, lit violet-white, with team pennants on the side stones
+    // the shard: a crystal of deep violet in three facets (a lit left face, a mid face, a dark right
+    // face, split by a facet line), its tip chipped and leaning, glowing faintly on the turf
+    p.ellipse(16, F + 20, 6, 2, (x, y) => (hash2(x >> 1, y, 24) < 0.6 ? LEY[1] : null));
     layer(p, (q) => {
       q.poly(
         [
-          [16, F - 14],
-          [20, F + 2],
-          [17, F + 20],
-          [15, F + 20],
-          [12, F + 2],
+          [18, F - 15],
+          [20, F - 11],
+          [21, F - 1],
+          [19, F + 20],
+          [13, F + 20],
+          [11, F + 4],
         ],
-        // a cut crystal: a bright upper-left facet, a mid face, a deep right face and a dark core
-        // line, so it has volume (one pastel fill read as a feather)
-        (x, y) => (x === 16 && y > F - 8 ? LEY[0] : x < 15 ? (y < F - 4 ? LEY[4] : LEY[3]) : x < 17 ? LEY[2] : LEY[1]),
+        (x, y) => {
+          // the facet line runs from the tip down to the base, a little left of centre
+          const line = 18 - ((y - (F - 15)) / 35) * 3;
+          // (deep violet, not the stones' pale lilac: the shard read as candy)
+          return x < line - 2 ? SHARD[3] : x < line ? SHARD[2] : x < line + 1 ? SHARD[4] : x < line + 3 ? SHARD[1] : SHARD[0];
+        },
       );
     });
-    p.set(15, F - 8, LEY[4]);
-    p.set(15, F - 7, LEY[4]);
+    p.set(18, F - 14, SHARD[4]);
     banner(p, 6, F + 6, 10);
   } else {
     // the altar: a low slab, lit on top, a rune burning on it
@@ -522,7 +533,7 @@ export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   crate: hero(1, 4, crate),
   relic: hero(1, 10, relic, [{ x: 8, y: 2, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
-  village: hero(3, 24, village, [{ x: 12, y: 14, kind: 'smoke' }]),
+  village: hero(3, 24, village, [{ x: 15, y: 23, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),
   mineworks: hero(3, 30, mineWorks),

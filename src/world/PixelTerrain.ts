@@ -9,7 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { P, bayer, rgb, type Ramp } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { cell, tint } from '../pixel/mw';
-import { boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
+import { ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
@@ -122,7 +122,7 @@ export class PixelTerrain {
   /** For the rect being repainted: the foot row of the stamp that drew each pixel (-1: ground), so mountains know what stands in front. */
   private foot = new Int16Array(0);
   /** Doodads by the tile they stand on: what lies there, where its foot is, the tiles it covers. */
-  private decor = new Map<number, { d: Doodad; px: number; py: number; flip: boolean; tiles: number[] }[]>();
+  private decor = new Map<number, { d: Doodad; px: number; py: number; flip: boolean; tiles: number[]; lit?: boolean }[]>();
   /** Tiles from each rock tile to the edge of its massif: mountain height. */
   private rockDist = new Float32Array(N * N);
   /**
@@ -439,6 +439,8 @@ export class PixelTerrain {
   /** The map's theme (terrainPalette THEMES), null for the forest; its colours memoised (by the colour it is given). */
   private tone: Tone | null = null;
   private toned = new Map<number, number>();
+  /** While set, the theme leaves what is painted alone (a vent's fire must stay fire). */
+  private untoned = false;
   /** The Hearth's melt stands where water would (the volcanic theme). */
   private lava = false;
   /**
@@ -518,7 +520,7 @@ export class PixelTerrain {
       b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
     }
     if (water && this.lava) [r, g, b] = this.lavaAt(px, py, foam);
-    else if (this.tone) {
+    else if (this.tone && !this.untoned) {
       // last, so the theme sees the plateau's light and the cliff's shadow as value, not as a warmer green
       const kind = water ? 1 : this.kind;
       const key = (((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) * 4 + kind;
@@ -1125,7 +1127,12 @@ export class PixelTerrain {
         const dec = !(sx & 1) && !(sz & 1) ? this.decor.get(i) : undefined;
         if (dec) {
           // a building stands or has trodden here since: its yard replaces the doodad
-          for (const e of dec) if (!e.tiles.some((t) => m.occupied[t] || this.wear[t] >= 0.3)) this.stamp(e.d, e.px, e.py, R, e.flip);
+          for (const e of dec)
+            if (!e.tiles.some((t) => m.occupied[t] || this.wear[t] >= 0.3)) {
+              this.untoned = !!e.lit;
+              this.stamp(e.d, e.px, e.py, R, e.flip, !!e.lit);
+              this.untoned = false;
+            }
           continue;
         }
         if (m.trees[i]) {
@@ -1281,12 +1288,17 @@ export class PixelTerrain {
     const m = this.map;
     const open = (tx: number, tz: number) =>
       m.inBounds(tx, tz) && !m.trees[tz * N + tx] && !m.occupied[tz * N + tx] && (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt);
-    const add = (tx: number, tz: number, d: Doodad, ox = 8, oy = 14, flip = false, tiles = [tz * N + tx]) => {
+    const add = (tx: number, tz: number, d: Doodad, ox = 8, oy = 14, flip = false, tiles = [tz * N + tx], lit = false) => {
       const i = tz * N + tx;
       const list = this.decor.get(i) ?? [];
-      list.push({ d, px: tx * TPX + ox, py: tz * TPX + oy, flip, tiles });
+      list.push({ d, px: tx * TPX + ox, py: tz * TPX + oy, flip, tiles, lit });
       this.decor.set(i, list);
     };
+    // a cinder cone on every vent (no tiles to clear it: the vent's own ash is worn ground)
+    const vent = ventStamp();
+    for (const v of m.vents) add(v.tx, v.tz, vent, 8, 13, false, [], true);
+    // the Wellwrights' Wheel on its pier at the heart of the Wheelfen's mere
+    if (m.shifts.some((s) => s.kind === 'sluice')) add(128, 128, wheelStamp(), 0, 8, false, []);
     const bones = boneStamps();
     for (const L of m.lairs) {
       const cx = L.tx + 1.5,
