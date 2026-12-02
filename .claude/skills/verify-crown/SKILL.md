@@ -62,6 +62,7 @@ Journeys walk real player paths by clicking real controls:
 | `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
 | `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
 | `room` | Title → seat 2 to Open seat → Open the Room → browser Back → title |
+| `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 
 Stable handles they use:
 - `.go.start` (Start Battle);

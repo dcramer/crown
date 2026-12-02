@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
-import { DRAWER, GRID, drawerLoad, isRefining, powered } from '../core/Well';
+import { DRAWER, drawerLoad, isRefining, powered } from '../core/Well';
+import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
@@ -892,7 +893,7 @@ export class HUD {
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
-      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff">Unpowered: raise a ${BUILDING_NAMES[b.faction].conduit} within ${GRID.cover} tiles</div>`;
+      if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
       if (b.key === 'goldmine') side += `<div class="carry">A rich vein: raise Mine Works here <i>${RES_ICON.gold}</i></div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
       else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
