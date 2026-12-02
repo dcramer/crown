@@ -18,7 +18,8 @@ export class HornPlan extends Plan {
   override research = ['melee1', 'armor1', 'ranged1', 'melee2', 'ranger', 'armor2', 'ranged2', 'siege1', 'spell2', 'spell3'] as Plan['research'];
   override share = 0.7;
   override raiders = 5;
-  override pushFloor = 1300;
+  /** A warband, not a trickle: small pushes into a defended line bled them (3–16 against the Rimebound; 10–11 with this). */
+  override pushFloor = 4000;
   private tuskFell = -1e9;
 
   override mix(b: Building): [UnitKey, number][] {
