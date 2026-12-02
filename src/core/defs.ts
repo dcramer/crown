@@ -571,21 +571,21 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   rime: {
     worker: { speed: 1.3 },
     // Rimelings hatch two to a larva (Game.spawnTrained): the price is the pair's
-    melee: { hp: 28, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(600), requires: ['barracks'], armourClass: 'light' },
+    melee: { hp: 28, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(570), requires: ['barracks'], armourClass: 'light' },
     // a larva never waits for a free barracks, so the swarm's hatchlings cost a little more than others' soldiers
-    ranged: { hp: 40, cost: C(410, 0, 25) },
+    ranged: { hp: 40, cost: C(390, 0, 25) },
     // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts)
     cavalry: { hp: 120, armor: 1, basic: 7, piercing: 7, range: 5, sight: 7, speed: 2.0, cooldown: 2.0, radius: 0.55, cost: C(700, 0, 50), requires: ['stables'], burrowStrike: true, armourClass: 'mail', damageKind: 'pierce' },
-    caster: { cost: C(980, 0, 60), requires: ['arcane'] },
+    caster: { cost: C(930, 0, 60), requires: ['arcane'] },
     air: { requires: ['aviary'] },
     // the Overlorn: a slow floating sac that carries their supply; only an Oversneer sees the hidden
     // a little cheaper per supply than a farm, since it can be shot down
     scout: { hp: 200, armor: 1, speed: 0.9, sight: 8, food: 0, feeds: 8, detector: false, cost: C(800) },
     // the Brineling: a Rimeling morphed to burst
     sapper: { hp: 35, basic: 120, splash: 1.5, speed: 2.4, cost: C(375), requires: ['barracks'] },
-    wearer: { requires: ['keep', 'workshop'], cost: C(980) },
+    wearer: { requires: ['keep', 'workshop'], cost: C(930) },
     // the Cold Maw: a crawling mouth that eats buildings (a quarter of its bite against the living)
-    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: ['workshop'], cost: C(700), armourClass: 'mail', damageKind: 'blade' },
+    siege: { hp: 160, armor: 2, basic: 0, piercing: 26, range: 1, minRange: 0, splash: 0, sight: 5, speed: 0.7, cooldown: 1.0, projectile: 'none', producer: 'workshop', requires: ['workshop'], cost: C(670), armourClass: 'mail', damageKind: 'blade' },
   },
 };
 
