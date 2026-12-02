@@ -37,10 +37,11 @@ const ELKC = [0x2e2419, 0x463828, 0x5e4c38, 0x78644c];
 const club: [Part, Part, Part] = [
   // (a head a row wider each side, so it breaks the outline: the Briarkin passed for the Druid)
   // (the head in dark living bark under pale thorns: in pale ash the thorns vanished into it)
+  // (its own dark knotted bark, 'o': in the body's living bark the club and the man were one beige shape)
   // (thorns at the sides only: a row of thorns along the top read as fingers, a fan or an open hand)
-  P(3, 9, '.rrrrr.', 'nrrrrrn', '.rrrrr.', 'nrrrrrn', '.rrrrr.', '...d...', '...d...', '...d...', '...d...', '...d...'),
-  P(1, 5, '...n.n.', '...rrrn', '..nrrr.', '..drn..', '..d....', '.d.....', 'd......'),
-  P(0, 1, '......n.n.', 'ddddddrrrr', '......n.n.'),
+  P(3, 9, '.ooooo.', 'nooooon', '.ooooo.', 'nooooon', '.ooooo.', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  P(1, 5, '...n.n.', '...ooon', '..nooo.', '..don..', '..d....', '.d.....', 'd......'),
+  P(0, 1, '......n.n.', 'ddddddoooo', '......n.n.'),
 ];
 /** A short hooked sickle for the Seedtender's work. */
 const sickle: [Part, Part, Part] = [
@@ -97,7 +98,7 @@ export const BRIARKIN: FigureSpec = {
   // a bark helm crowned in leaf, amber eyes; a body of striated bark with moss on the shoulders; the team
   // colour on a hanging cloth and the shield's boss (a team tabard made him a Lionguard in a mask, and a
   // moss body and an olive face a Tuskborn goblin)
-  mats: { h: BARK, b: LIVEBARK, r: LIVEBARK, t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: LIVEBARK, i: MOSSY, y: LEAF, a: AMBER, e: LEAFHI },
+  mats: { h: BARK, b: LIVEBARK, r: LIVEBARK, o: [0x2e2218, 0x46342a, 0x5e4836, 0x7a6048], t: R.team, s: FEY, w: ASH, n: R.bone, d: R.wood, l: LIVEBARK, i: MOSSY, y: LEAF, a: AMBER, e: LEAFHI },
   // leaves rising clear of the helm's outline, a birch-pale face plate with a dark lenticel mark under
   // the amber eyes (a 1px leaf band read as a headband, and a brown brow over a pale chin as a gag)
   head: {

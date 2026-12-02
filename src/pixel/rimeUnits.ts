@@ -322,7 +322,9 @@ function wearerFrom(src: Pix, loll = 0): Pix {
       const x = i % q.w,
         y = Math.floor(i / q.w);
       // rime crusts the shoulders and back
-      if (y < top + 7 && hash2(x, y, 41) < 0.45) q.px[i] = 0x1000000 | ICE[Math.min(3, k + 1)];
+      // (thin, and off the head: a 45% crust over head and shoulders turned the troll's face into a white lump,
+      // and in blind tests the Wearer was a pale blob with a club)
+      if (y >= top + 5 && y < top + 9 && (x < 10 || x > 21) && hash2(x, y, 41) < 0.25) q.px[i] = 0x1000000 | ICE[Math.min(3, k + 1)];
     },
   );
   // ice spikes rising from the shoulders: pale shards with a dark root
@@ -333,7 +335,7 @@ function wearerFrom(src: Pix, loll = 0): Pix {
         y0 = y;
         break;
       }
-    if (y0 < 3 || y0 > top + 4 || hash2(x, 3, 43) > 0.28) continue;
+    if (y0 < 3 || y0 > top + 6 || (x >= 10 && x <= 21 && y0 < top + 6) || hash2(x, 3, 43) > 0.28) continue;
     const h = 2 + Math.floor(hash2(x, 5, 47) * 3);
     for (let j = 1; j <= h; j++) p.set(x, y0 - j, j === h ? 0x171717 : ICE[j === 1 ? 2 : 3]);
   }
@@ -547,9 +549,11 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
 // head-on, wings spread wide with dark grey primaries at the tips, a grey beak and a fanned tail (a black
 // beak under the white head read as the Rime Wraith's hollow hood) (a
 // white blob with no wing shape read as a fish or a cloud in a blind test)
+// (a dark beak under a widened head (ink eyes there ran into it as a hollow, the Wraith's hood), the primaries and tail a dark grey: a white arrowhead with no head
+// read as a paper plane or a manta)
 export const CROW = [
-  ['................', '................', '.......kk.......', '......kWWk......', '......kWWk......', '......kUUk......', 'kk....kWWk....kk', 'kUk..kWWWWk..kUk', 'kUUkkWWWWWWkkUUk', '.kVWWWWWWWWWWVk.', '..kVVWWTTWWVVk..', '....kkVWWVkk....', '......kVVk......', '.....kUkkUk.....', '......k..k......', '................'],
-  ['................', '................', 'k......kk......k', 'kUk...kWWk...kUk', '.kUk..kWWk..kUk.', '..kVk..kk..kVk..', '...kVkkWWkkVk...', '....kWWWWWWk....', '....kWWWWWWk....', '.....kWTTWk.....', '.....kVWWVk.....', '......kVVk......', '.....kUkkUk.....', '......k..k......', '................', '................'],
+  ['................', '................', '.......kk.......', '......kWWk......', '.....kWWWWk.....', '......kggk......', 'kk....kggk....kk', 'kgk..kWWWWk..kgk', 'kggkkWWWWWWkkggk', '.kVWWWWWWWWWWVk.', '..kVVWWTTWWVVk..', '....kkVWWVkk....', '......kVVk......', '.....kgkkgk.....', '......k..k......', '................'],
+  ['................', '................', 'k......kk......k', 'kgk...kWWk...kgk', '.kgk..kWWk..kgk.', '..kVk.kggk.kVk..', '...kVkkWWkkVk...', '....kWWWWWWk....', '....kWWWWWWk....', '.....kWTTWk.....', '.....kVWWVk.....', '......kVVk......', '.....kgkkgk.....', '......k..k......', '................', '................'],
 ];
 // the White Crow in profile (facing right): a pointed black beak, a wedge tail, the wing raised, down,
 // then level (one head-on cross for all eight facings read as a plane)
