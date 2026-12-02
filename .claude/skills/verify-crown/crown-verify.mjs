@@ -538,6 +538,39 @@ const JOURNEYS = {
       await host.context().close();
     }
   },
+  async 'mobile-many'(j) {
+    // Eight sides watched on the device (the Hearthmouth): every side's row on the board, none cut off, and the side button
+    // visits each. (One map per journey: a second would be a second page load.)
+    const { page } = j;
+    for (const [q, n] of [['map=hearth&n=8', 8]]) {
+      await page.goto(`${j.url}/?play=1&spectate=1&d=normal&seed=77&${q}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 120_000 });
+      await page.evaluate(() => window.game.simulate(120)); // scaffolding: two minutes in, so every row has numbers
+      await frames(page, 20);
+      const s = await page.evaluate(() => {
+        const info = document.querySelector('.hud .info').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.obs-r')].map((e) => e.getBoundingClientRect());
+        return {
+          sides: window.game.players.length,
+          rows: rows.length,
+          rowH: Math.min(...rows.map((r) => Math.round(r.height))),
+          cut: rows.filter((r) => r.bottom > info.bottom + 1 || r.top < info.top - 1 || r.right > info.right + 1).length,
+        };
+      });
+      const seen = new Set();
+      for (let i = 0; i <= n; i++) {
+        seen.add(await page.evaluate(() => window.game.hud.watchedTeam));
+        await page.tap('.obs-side');
+        await page.waitForTimeout(120);
+      }
+      await j.step(`${n} sides watched (${q})`, { ...s, sidesVisited: seen.size });
+      j.expect(s.sides === n && s.rows === n, `the board has a row for each of the ${n} sides (${s.rows})`);
+      j.expect(!s.cut, `no row is cut off the board (${s.cut})`);
+      j.expect(s.rowH >= 18, `rows stay readable (${s.rowH} px)`);
+      j.expect(seen.size === n, `the side button visits every side (${seen.size} of ${n})`);
+      j.expect(await fitsWidth(page), 'the HUD fits the screen sideways');
+    }
+  },
   async 'mobile-perf'(j) {
     // A mid-game battle watched on the device, with the CPU slowed 4× (a phone's CPU next to the dev box).
     const { page } = j;

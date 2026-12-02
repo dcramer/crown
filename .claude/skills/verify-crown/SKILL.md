@@ -71,6 +71,7 @@ Journeys walk real player paths by clicking real controls:
 | `mobile-watch` | Phone: Watch a Battle → touch pan, pinch, minimap tap and drag, tap a unit, double-tap to follow, next side, fold the board |
 | `mobile-replay` | Phone: watch a battle a minute → Menu → quit → Replays → Watch → play, pause, speed and scrub by touch |
 | `mobile-room` | A desktop host's room → the phone opens its link and watches → the host starts → the phone pans the online battle |
+| `mobile-many` | Phone: an eight-side battle's observer board fits, every row readable, the side button visits all eight |
 | `mobile-perf` | Phone: a mid-game battle watched at 4× CPU throttle: fps and where a frame goes (gates 30 fps with `--gpu`) |
 
 Stable handles they use:

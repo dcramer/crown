@@ -3926,3 +3926,54 @@ html.touch .fe.room button.sec,
 html.touch .fe.room .fe-room-foot input {
   min-height: 44px;
 }
+
+/* ==== the observer board on a phone with many sides ====
+   Five to eight sides: upright, the bar grows so every row stays a fingertip-readable 20 px with its crest;
+   on its side, the board splits into two halves of up to four rows under one header. */
+.hud.spectate.compact.many {
+  --cbar: 204px;
+}
+.hud.spectate.compact .obs.n5 {
+  --row: 20px;
+  --crest: 14px;
+  font-size: 12px;
+}
+.hud.spectate.compact .obs.n5 .obs-r {
+  border-left-width: 4px;
+}
+.hud.spectate.compact .obs.n5 .obs-h {
+  display: grid;
+}
+@media (max-height: 520px) {
+  .hud.spectate.compact.many {
+    --cbar: 112px;
+  }
+  .hud.spectate.compact .obs.n3,
+  .hud.spectate.compact .obs.n4,
+  .hud.spectate.compact .obs.n5 {
+    --row: 18px;
+    --crest: 14px;
+    font-size: 12px;
+  }
+  .hud.spectate.compact .obs.n5 {
+    grid-template-columns: minmax(0, 2.4fr) repeat(4, minmax(0, 1fr)) minmax(0, 2.4fr) repeat(4, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .hud.spectate.compact .obs.n5 .obs-h {
+    grid-column: 1 / -1;
+  }
+  .hud.spectate.compact .obs.n5 .obs-r {
+    grid-column: 1 / span 5;
+  }
+  .hud.spectate.compact .obs.n5 .obs-r:nth-of-type(n + 6) {
+    grid-column: 6 / span 5;
+    margin-left: 10px;
+  }
+  .hud.spectate.compact .obs.n5 .obs-r:nth-of-type(6) { grid-row: 2; }
+  .hud.spectate.compact .obs.n5 .obs-r:nth-of-type(7) { grid-row: 3; }
+  .hud.spectate.compact .obs.n5 .obs-r:nth-of-type(8) { grid-row: 4; }
+  .hud.spectate.compact .obs.n5 .obs-r:nth-of-type(9) { grid-row: 5; }
+  .hud.spectate.compact .obs.n5 .obs-h > :nth-child(n + 6) {
+    display: none;
+  }
+}
