@@ -178,7 +178,8 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       for (const t of [0.35, 0.6]) {
         const a = at(t, 0),
           b = at(t + 0.15, wd - 1);
-        p.line(a[0], a[1], b[0], b[1], w[3]);
+        // (veins a shade over the leaf, only the midrib glowing: every vein in the glow read as dither)
+        p.line(a[0], a[1], b[0], b[1], w[2]);
       }
       const tb = at(0.2, 1);
       p.rect(tb[0], tb[1], 3, 2, R.team[2]);
