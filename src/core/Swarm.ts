@@ -18,7 +18,7 @@ import { dhypot } from './dmath';
 
 export const SWARM = {
   /** A Maw holds `max` larvae and grows one every `every` s, starting with `fresh` (three at once on the first would hatch three Drains before anyone else had two). Spawn Larvae adds `spawn`, up to `cap`. */
-  larvae: { max: 3, every: 17, fresh: 1, cap: 6, spawn: 3 },
+  larvae: { max: 3, every: 19, fresh: 1, cap: 6, spawn: 3 },
   /** A Maw's queue holds more than a barracks': its cocoons hatch side by side. */
   queue: 8,
   /** Health a second every one of them mends anywhere (on their rime, Rime.ts mends more). */

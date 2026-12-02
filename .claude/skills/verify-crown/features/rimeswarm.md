@@ -23,5 +23,5 @@ Not driven: Burrow (it needs the Burrow research or a Lurcher, minutes into a ga
 
 ## Gotchas
 
-- An Overlorn hovering over the hatchlings takes the click (picking is by drawn pixels). The journey picks the idle Drain by the Maw and the Rimeling furthest from any Overlorn, and clicks them through `drawn()`.
+- Picking is by drawn pixels: an Overlorn over the hatchlings, or a building's art beside them, takes the click. A freshly hatched Overlorn floats off behind its Maw for that reason. The journey clicks a point on the unit that `input.pick` (read only) says is that unit's (`clearPoint`).
 - The first Maw starts with one larva, not three.

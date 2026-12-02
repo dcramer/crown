@@ -127,9 +127,12 @@ export class Economy {
 
   private trainWorkers(hall: Building, holding = false) {
     const p = this.p;
+    // a Rimeswarm Drain hatches at whichever Maw has a larva free (and the ones in cocoons count)
+    if (this.g.swarm.isMaw(hall)) hall = p.buildings.filter((b) => b.built && !b.dead && this.g.swarm.isMaw(b) && free(b)).sort((a, b) => b.larvae - a.larvae)[0] ?? hall;
     if (!hall.built || !free(hall)) return;
     let have = 0;
     for (const u of p.units) if (!u.dead && u.isWorker) have++;
+    if (this.g.swarm.isMaw(hall)) for (const b of p.buildings) for (const q of b.queue) if (q.key === 'worker') have++;
     if (holding && have >= 6) return;
     const want = Math.min(40, Math.round((this.crewSlots() + 1) * this.ai.level.workers));
     const cost = unitDef(p.faction, 'worker').cost;

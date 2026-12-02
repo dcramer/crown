@@ -1176,6 +1176,16 @@ const JOURNEYS = {
       for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
       j.expect(await page.evaluate(test), what);
     };
+    // a point on one of these units that nothing else is drawn over (the game's pick is read, never driven)
+    const clearPoint = async (ids) => {
+      for (const id of ids) {
+        await page.evaluate((id) => { const u = window.game.byId.get(id); window.game.rig.jumpTo(u.pos.x, u.pos.z); }, id);
+        await page.waitForTimeout(250);
+        const d = await drawn(page, id);
+        for (const q of Object.values(d.pts)) if (await page.evaluate(([x, y, id]) => window.game.hud.input.pick(x, y)?.id === id, [q.x, q.y, id])) return { id, ...q };
+      }
+      return null;
+    };
 
     // 1. the Maw: its panel counts its larvae, and its card has Hatch beside the Drain and the Overlorn
     await ff(40); // scaffolding: time for the Maw's larvae to grow to three
@@ -1200,18 +1210,10 @@ const JOURNEYS = {
     j.expect(s2.cap === s0.cap + 8, `an Overlorn carries eight supply (${s0.cap} → ${s2.cap})`);
 
     // 3. a Drain spent on the Spawning Floe it lays out
-    // (the one furthest from any Overlorn: a click on a Drain under one picks the Overlorn)
-    const drainId = await page.evaluate(() => {
-      const g = window.game, us = g.players[0].units.filter((u) => !u.dead);
-      const lords = us.filter((u) => u.key === 'scout');
-      const far = (u) => Math.min(...lords.map((l) => Math.hypot(l.pos.x - u.pos.x, l.pos.z - u.pos.z)), 1e9);
-      const maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead);
-      const u = us.filter((u) => u.key === 'worker' && !u.hidden && u.model.root.visible && u.order.type === 'idle' && u.distTo(maw.cx, maw.cz) < 24).sort((a, b) => far(b) - far(a))[0];
-      g.rig.jumpTo(u.pos.x, u.pos.z);
-      return u.id;
-    });
-    await page.waitForTimeout(350);
-    let p = (await drawn(page, drainId)).pts.middle;
+    const drains = await page.evaluate(() => { const g = window.game, maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead); return g.players[0].units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle' && u.distTo(maw.cx, maw.cz) < 24).map((u) => u.id); });
+    let p = await clearPoint(drains);
+    j.expect(!!p, 'an idle Drain by the Maw stands clear enough to click');
+    const drainId = p.id;
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(200);
     j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Drain selects it');
@@ -1248,16 +1250,9 @@ const JOURNEYS = {
     const r0 = (await state()).rimelings;
     await cmd('Train Rimeling');
     await until('two Rimelings hatch from one larva', new Function(`return window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).length >= ${r0 + 2}`), 40);
-    const ling = await page.evaluate(() => {
-      const g = window.game, us = g.players[0].units.filter((u) => !u.dead);
-      const lords = us.filter((u) => u.key === 'scout');
-      const far = (u) => Math.min(...lords.map((l) => Math.hypot(l.pos.x - u.pos.x, l.pos.z - u.pos.z)), 1e9);
-      const u = us.filter((u) => u.key === 'melee').sort((a, b) => far(b) - far(a))[0];
-      g.rig.jumpTo(u.pos.x, u.pos.z);
-      return u.id;
-    });
     await page.waitForTimeout(350);
-    p = (await drawn(page, ling)).pts.middle;
+    p = await clearPoint(await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).map((u) => u.id)));
+    j.expect(!!p, 'a Rimeling stands clear enough to click');
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(250);
     j.expect(await has('Morph into Brineling'), 'a Rimeling offers Morph into Brineling');
