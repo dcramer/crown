@@ -6,7 +6,7 @@ the lobbies players already know, what we left, and why. Code: `src/world/modes.
 (online). Netcode is in `MULTIPLAYER.md`.
 
 The room in [1 v 1](lobby/room-1v1.png), [4 v 4](lobby/room-4v4.png) (a guest ready, a one-minute watch delay,
-two watching) and [free for all](lobby/room-ffa.png); the home screen's council in [4 v 4](lobby/title-4v4.png).
+two watching) and [free for all](lobby/room-ffa.png); the home screen's council in [4 v 4](lobby/title-4v4.png); a phone watching a room, [the map and its facts](lobby/phone-facts.png).
 
 ## What the others do
 
