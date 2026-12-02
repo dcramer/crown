@@ -446,35 +446,39 @@ function tuskArch(p: Pix, x0: number, x1: number, by: number, h: number, thick =
   });
 }
 
-/** A pale rawhide tent: lit on its upper left, a shaded right flank, stitched panels, a team hem. */
+/** Smoke-darkened war hides, lit → deep: grey-browns under weather.ts's timber band (pale rawhide was the brightest thing in a base). */
+const WARHIDE = [0x9c8e78, 0x75685a, 0x544a40, 0x3e352d] as const;
+
+/** A war tent of smoked hides: lit on its upper left, a shaded right flank, stitched panels, a team hem. */
 function rawTent(p: Pix, cx: number, y: number, hw: number, h: number, seed = 1) {
   layer(p, (l) => {
-    hideShape(l, cx, y, hw, h, (t) => Math.min(1, cone(t) * 1.05));
+    hideShape(l, cx, y, hw, h, tent);
     for (let yy = y; yy < y + h; yy++) {
-      let a = -1,
-        b = -1;
-      for (let x = 0; x < l.w; x++)
-        if (l.has(x, yy)) {
-          if (a < 0) a = x;
-          b = x;
-        }
+      const [a, b] = spanOf(l, yy);
       if (a < 0) continue;
       const mid = (a + b) / 2,
         half = Math.max(1, (b - a) / 2),
         t = (yy - y) / h;
       for (let x = a; x <= b; x++) {
         const nx = (x - mid) / half;
-        let c: number = nx < -0.2 - 0.25 * t ? HIDE[1] : nx > 0.45 ? HIDE[2] : TENT_MID;
+        let c: number = nx < -0.2 - 0.25 * t ? WARHIDE[0] : nx > 0.45 ? WARHIDE[2] : WARHIDE[1];
         // stitched skins: a few patches a shade off
-        if (hash2(x >> 2, yy >> 2, seed) < 0.16) c = c === HIDE[1] ? TENT_MID : c === TENT_MID ? HIDE[1] : HIDE[3];
+        if (hash2(x >> 2, yy >> 2, seed) < 0.16) c = c === WARHIDE[0] ? WARHIDE[1] : c === WARHIDE[1] ? WARHIDE[0] : WARHIDE[3];
         l.set(x, yy, c);
       }
     }
     // the poles under the hide, fanning from the crown
-    for (const f of [-0.55, 0, 0.55]) l.line(cx, y + 2, cx + f * hw, y + h - 2, f > 0.3 ? HIDE[3] : HIDE[2]);
+    for (const f of [-0.55, 0, 0.55]) l.line(cx, y + 2, cx + f * hw, y + h - 2, f > 0.3 ? WARHIDE[3] : WARHIDE[2]);
     // the team hem
     for (let x = 0; x < l.w; x++) if (l.has(x, y + h - 1)) l.set(x, y + h - 1, x > cx + hw * 0.5 ? RD : R);
   });
+}
+
+/** Two bone tusks crossed through a tent's peak at (cx, y) in place of its poles, their points curling out. */
+function peakTusks(p: Pix, cx: number, y: number, len: number) {
+  hornCurve(p, cx + 3, y + 4, cx - len * 0.2, y - len * 0.4, cx - len * 0.55, y - len * 0.75, 3, 1);
+  hornCurve(p, cx - 3, y + 4, cx + len * 0.2, y - len * 0.4, cx + len * 0.55, y - len * 0.75, 3, 1);
+  layer(p, (l) => l.rect(cx - 1, y, 3, 2, T5));
 }
 
 /** An open tent door: a dark wedge with its flap tied back to the right. */
@@ -482,9 +486,26 @@ function tentDoor(p: Pix, cx: number, y: number, by: number) {
   const hw = (by - y) * 0.35;
   layer(p, (l) => {
     l.poly([[cx, y], [cx - hw, by], [cx + hw, by]], HEARTH_DARK);
-    l.poly([[cx, y + 1], [cx + hw, by], [cx + hw + 2, by]], HIDE[1]);
-    l.line(cx + 1, y + 2, cx + hw + 1, by - 1, HIDE[2]);
+    l.poly([[cx, y + 1], [cx + hw, by], [cx + hw + 2, by]], WARHIDE[0]);
+    l.line(cx + 1, y + 2, cx + hw + 1, by - 1, WARHIDE[2]);
   });
+}
+
+/** A skull standard: a tall pole crowned with a horned skull, a team rag knotted under it. Foot at (x, by). */
+function skullStandard(p: Pix, x: number, by: number, h: number) {
+  layer(p, (l) => {
+    l.rect(x, by - h, 2, h, T2);
+    l.rect(x + 1, by - h, 1, h, T3);
+    l.rect(x - 3, by - h + 9, 8, 1, T3);
+  });
+  layer(p, (l) => {
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) if (!(j === 7 && i % 2)) l.set(x + 2 + i, by - h + 10 + j, j === 0 ? RL : i === 3 ? RD : R);
+  });
+  for (const dx of [-3, 4]) {
+    p.set(x + dx, by - h + 10, BN);
+    p.set(x + dx, by - h + 11, B1);
+  }
+  skull(p, x + 1, by - h - 4, true);
 }
 
 /** A fire pit: a ring of stones round banked coals, a low flame. Fire colours that survive baking. */
@@ -589,16 +610,17 @@ function rubble(p: Pix, x: number, y: number, w: number, h: number, seed = 1, da
 }
 
 /** A rough jagged rock mass from a polygon, lit along its upper edges with faceted shading. */
-function rock(p: Pix, pts: [number, number][], seed = 1, facets = true) {
+function rock(p: Pix, pts: [number, number][], seed = 1, facets = true, dark = false) {
+  const [L, F, D] = dark ? [B1, B8, B5] : [BN, B1, B8];
   layer(p, (l) => {
-    l.poly(pts, B1);
+    l.poly(pts, F);
     if (facets)
-      paint(l, B1, (x, y) => {
+      paint(l, F, (x, y) => {
         const v = hash2(Math.floor((x + y * 0.6) / 5), Math.floor((y - x * 0.3) / 6), seed);
-        return v < 0.3 ? B8 : v > 0.82 ? BN : null;
+        return v < 0.3 ? D : v > 0.82 ? L : null;
       });
-    edges(l, B1, BN, B8);
-    edges(l, BN, null, B8);
+    edges(l, F, L, D);
+    edges(l, L, null, D);
   });
 }
 
@@ -780,6 +802,26 @@ function rubbleIn(p: Pix, pts: [number, number][], seed = 1, dark = false) {
   });
 }
 
+/** Shade a stone mass between x0 and x1 as a drum: the left edge catches the light, the right third falls away. */
+function roundShade(p: Pix, x0: number, x1: number, y0: number, y1: number) {
+  const dk = new Map([[W, BN], [BN, B1], [B1, B8], [B8, B5], [B5, K]]),
+    lt = new Map([[B1, BN], [B8, B1], [B5, B8]]);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      if (!p.has(x, y)) continue;
+      const u = (x - x0) / (x1 - x0),
+        c = p.col(x, y);
+      if (c === K) continue;
+      if (u > 0.62) {
+        const d = dk.get(c);
+        if (d !== undefined) p.set(x, y, u > 0.84 && d !== K ? dk.get(d) ?? d : d);
+      } else if (u < 0.2) {
+        const d = lt.get(c);
+        if (d !== undefined) p.set(x, y, d);
+      }
+    }
+}
+
 /** Anvil, 12×7, top-left at (x,y). */
 const ANVIL = ['kkkkkkkkkk..', 'kgggggggggkk', 'kbbbbbbbbbbk', '.kkbbbbbkkk.', '...kbbbk....', '..kdddddk...', '.kkkkkkkkk..'];
 const IRON_KEY: Record<string, number> = { k: K, g: BN, b: B8, d: B5, w: W };
@@ -819,38 +861,127 @@ function yard(p: Pix, x: number, y: number, w: number, h: number, seed = 1) {
   );
 }
 
+/** Smoked hide (untinted skins sewn into a tarred roof): grey-browns under weather.ts's timber band, lit → deep. */
+const SMOKED = [0xa69680, 0x8c7e68, 0x6c604f, 0x463e34] as const;
+
+/** The left and right x of a layer's pixels on row y (-1, -1 when empty). */
+function spanOf(l: Pix, y: number): [number, number] {
+  let a = -1,
+    b = -1;
+  for (let x = 0; x < l.w; x++)
+    if (l.has(x, y)) {
+      if (a < 0) a = x;
+      b = x;
+    }
+  return [a, b];
+}
+
+/** Tarred hide, lit → deep: dark enough (value under 0.42) that weathering leaves it, and never team paint. */
+const TARRED = [0x6b5644, 0x4e3e30, 0x3a2e24, 0x2a2019] as const;
+
+/**
+ * Pre-tar a team hide layer. Weathering tars a big team roof itself, but keeps team paint along every edge
+ * above a non-team pixel: lashings and patches sewn over it would each draw a team stripe.
+ */
+function tarred(l: Pix) {
+  const m = new Map([[RL, TARRED[0]], [R, TARRED[1]], [RD, TARRED[2]], [RX, TARRED[3]]]);
+  for (let i = 0; i < l.px.length; i++) {
+    const c = l.px[i] ? m.get(l.px[i] & 0xffffff) : undefined;
+    if (c !== undefined) l.px[i] = 0x1000000 | c;
+  }
+}
+
+/**
+ * Break a tarred hide roof up so it reads as a lashed tent, not a haystack: smoked skins sewn in (thickest on
+ * the lit upper left), rawhide lashings round it at the given heights, and the frame poles pressing through.
+ * `roof` is a copy of the roof's own layer (its shape); everything lands on `p`.
+ */
+function lashRoof(p: Pix, roof: Pix, y: number, h: number, bands: number[], seed = 1) {
+  layer(p, (l) => {
+    // sewn-in skins, paler toward the upper left, each edged with dark stitching
+    for (let k = 0; k < 6; k++) {
+      const t = 0.12 + hash2(k, 1, seed) * 0.7;
+      const yy = Math.round(y + h * t);
+      const [a, b] = spanOf(roof, yy);
+      if (a < 0) continue;
+      const u = hash2(k, 2, seed) * (k < 4 ? 0.55 : 0.95);
+      const px = Math.round(a + 2 + (b - a - 8) * u);
+      const pw = 5 + Math.round(hash2(k, 3, seed) * 3),
+        ph = 4 + Math.round(hash2(k, 4, seed) * 2);
+      const lit = u < 0.4;
+      for (let j = 0; j < ph; j++)
+        for (let i = 0; i < pw; i++) {
+          if ((i === 0 || i === pw - 1) && (j === 0 || j === ph - 1)) continue;
+          if (!roof.has(px + i, yy + j) || !roof.has(px + i, yy + j + 1) || !roof.has(px + i + 1, yy + j)) continue;
+          const rim = i === 0 || j === 0 || i === pw - 1 || j === ph - 1;
+          const c = rim ? ((i + j) & 1 ? TARRED[3] : TARRED[2]) : j === 1 && lit ? SMOKED[0] : i === pw - 2 || j === ph - 2 ? SMOKED[2] : lit ? SMOKED[1] : SMOKED[2];
+          l.set(px + i, yy + j, c);
+        }
+    }
+  }, false);
+  // rawhide lashings, curved like the roof's latitudes, beaded where they cross a rib
+  layer(p, (l) => {
+    for (const t of bands) {
+      const s = Math.round(y + h * t);
+      const [a, b] = spanOf(roof, s);
+      if (a < 0) continue;
+      const mid = (a + b) / 2,
+        half = Math.max(1, (b - a) / 2);
+      for (let x = a; x <= b; x++) {
+        const nx = (x - mid) / half;
+        const yy = s + Math.round(2.5 * (1 - nx * nx));
+        if (!roof.has(x, yy)) continue;
+        // twisted rope: lit on the left of the roof, in shade on the right
+        const c = nx > 0.45 ? SMOKED[2] : (x & 1) === 0 ? HIDE[0] : HIDE[1];
+        l.set(x, yy, c);
+        if (roof.has(x, yy + 1)) l.set(x, yy + 1, nx > 0.45 ? SMOKED[3] : SMOKED[2]);
+      }
+    }
+  }, false);
+}
+
 function greatHall(): Pix {
   const T = 20,
     S = 64;
   const p = new Pix(S, S + T);
   yard(p, 0, 74, 64, 10, 3);
-  // right lean-to store, set back
-  layer(p, (l) => planks(l, 48, 60, 15, 20));
-  hideRoof(p, 56, 50, 8, 12, dome, { seams: 6, seed: 4 });
-  // main hall walls: a ring of logs, the right-hand logs in shade
+  // main hall walls: a ring of logs, tall enough to show under the eave, the right-hand logs in shade
   layer(p, (l) => {
-    logs(l, 8, 52, 46, 29, false);
-    shadeFrom(l, 42);
+    logs(l, 5, 44, 54, 37, false);
+    shadeFrom(l, 46);
   });
-  // one great hide tent (the tusks went to the door: as tall as the roof, a horned helmet)
-  hideRoof(p, 31, 15, 27, 39, tent, { ribs: 5, seams: 9, seed: 2, curve: 4 });
-  flaps(p, 4, 58, 53);
-  // smoke hole with crossed poles
+  // the frame poles crossed through the smoke hole
   layer(p, (l) => {
-    l.line(25, 6, 30, 16, T3);
-    l.line(26, 6, 31, 16, T2);
-    l.line(37, 6, 32, 16, T3);
+    l.line(24, 12, 29, 22, T3);
+    l.line(25, 12, 30, 22, T2);
+    l.line(38, 12, 33, 22, T3);
   });
-  layer(p, (l) => l.rect(28, 14, 7, 3, T5));
+  // one broad, low hide tent over it, so the walls and door carry the hall (a tall cone read as a haystack)
+  const roofShape = new Pix(S, S + T);
+  const hallRoof = (t: number) => 0.2 + 0.8 * (0.6 * t + 0.4 * dome(t));
+  hideShape(roofShape, 31.5, 20, 31, 28, hallRoof);
+  layer(p, (l) => {
+    hideShape(l, 31.5, 20, 31, 28, hallRoof);
+    hideDetail(l, 31.5, 20, 28, { ribs: 6, seams: 99, seed: 2, curve: 3 });
+    tarred(l);
+  });
+  lashRoof(p, roofShape, 20, 28, [0.36, 0.72], 5);
+  flaps(p, 1, 62, 47);
+  // the smoke hole: a dark ring of hide, a wisp curling off it
+  layer(p, (l) => {
+    l.rect(28, 20, 8, 2, T5);
+    l.rect(29, 20, 6, 1, K);
+  });
+  for (const [x, y, c] of [[32, 18, B8], [33, 17, B1], [34, 16, B1], [34, 15, BN], [33, 14, B1], [32, 13, B8], [31, 12, B8]] as const) p.set(x, y, c);
   // the door under an arch of two great tusks, a skull hung where they cross
   doorway(p, 25, 64, 13, 17);
   tuskArch(p, 22, 40, 81, 22, 4);
-  skull(p, 31, 49, true);
-  banner(p, 3, 56, 27);
+  skull(p, 31, 48, true);
+  banner(p, 2, 50, 31);
   // the war drum that names the hall, by the door
   warDrum(p, 13, 83);
-  torch(p, 46, 82);
-  goldSlot(p, 46, 72);
+  torch(p, 47, 82);
+  goldSlot(p, 46, 70);
   return p;
 }
 
@@ -859,25 +990,23 @@ function stronghold(): Pix {
     S = 64;
   const p = new Pix(S, S + T);
   yard(p, 0, 76, 64, 12, 7);
-  // left watchtower: a log bastion with a fighting platform, braced to the hall
+  // left watchtower: a round fieldstone tower, shaded as a drum (planks read as flat as cardboard)
+  rubbleIn(p, [[2, 24], [15, 24], [16, 82], [1, 82]], 19);
+  roundShade(p, 1, 16, 24, 82);
+  layer(p, (l) => l.rect(7, 36, 2, 7, K), false);
+  layer(p, (l) => l.rect(6, 56, 2, 6, K), false);
+  // a crenellated stone parapet corbelled out over it, the hide cone above
+  hideRoof(p, 8.5, 1, 10, 17, cone, { seams: 5, seed: 8 });
+  rubbleIn(p, [[0, 17], [18, 17], [17, 25], [1, 25]], 27);
   layer(p, (l) => {
-    logs(l, 1, 26, 14, 56, false);
-    shadeFrom(l, 11);
+    for (let x = 0; x < 18; x += 4) {
+      l.rect(x, 15, 3, 2, B1);
+      l.set(x, 15, BN);
+    }
   });
-  layer(p, (l) => {
-    l.line(14, 36, 18, 27, T3);
-    l.line(15, 36, 19, 27, T2);
-  });
-  hideRoof(p, 8, 3, 10, 17, cone, { seams: 5, seed: 8 });
-  layer(p, (l) => {
-    planks(l, 0, 19, 18, 8);
-    shadeFrom(l, 14);
-  });
-  layer(p, (l) => {
-    for (let x = 1; x < 18; x += 4) l.rect(x, 17, 1, 2, W);
-  });
-  layer(p, (l) => l.rect(7, 38, 2, 6, K));
-  smallSkull(p, 8, 30);
+  roundShade(p, 0, 18, 15, 25);
+  layer(p, (l) => l.rect(1, 25, 16, 1, B5), false);
+  smallSkull(p, 8, 28);
   // sharpened palisade ringing the yard, the tower standing inside it
   layer(p, (l) => {
     logs(l, 0, 50, 64, 30);
@@ -1041,91 +1170,122 @@ function warCamp(): Pix {
     logs(l, 0, 24, 48, 20);
     shadeFrom(l, 40);
   });
-  // the lesser tent behind, to the right, its poles crossed through the smoke hole
-  layer(p, (l) => {
-    l.line(32, 10, 40, 20, T3);
-    l.line(40, 10, 34, 18, T3);
-  });
-  rawTent(p, 36, 15, 11, 28, 3);
+  // the lesser tent behind, to the right, tusks crossed through its peak
+  rawTent(p, 36, 16, 11, 27, 3);
+  peakTusks(p, 36, 15, 10);
   tentDoor(p, 37, 32, 42);
   // the great war tent
-  layer(p, (l) => {
-    pole(l, 9, 0, 17, 8);
-    pole(l, 25, 0, 17, 8);
-  });
-  rawTent(p, 17, 4, 17, 42, 1);
-  tentDoor(p, 17, 26, 45);
+  rawTent(p, 19, 8, 17, 38, 1);
+  peakTusks(p, 19, 7, 13);
+  tentDoor(p, 19, 27, 45);
   // the yard: a fire pit, the weapon rack, the war banner
   firePit(p, 12, 56);
   weaponRack(p, 26, 63);
-  banner(p, 1, 28, 22);
+  skullStandard(p, 6, 52, 34);
   return p;
 }
 
-/** Spear Yard: an open shed racked with spears, a grindstone throwing sparks, a pile of logs for shafts. */
+/**
+ * A stook of spears leaning together in the open: shafts splayed from a rawhide tie `tie` px above the foot at
+ * (cx, by), crossing there and fanning out `ext` px beyond it, the iron heads catching the light.
+ */
+function spearStook(p: Pix, cx: number, by: number, half: number, tie: number, ext: number, n = 4, seed = 1) {
+  const ty = by - tie;
+  const shafts: [number, number, number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const fx = cx - half + (2 * half * i) / (n - 1);
+    // each spear carries on past the tie along its own line, so the outer heads ride lower: an arc, not a rake
+    const e = ext - hash2(i, 1, seed) * 2,
+      dx = cx - fx,
+      m = Math.hypot(dx, tie);
+    shafts.push([fx, by - (i % 2), cx + (dx * e) / m, ty - (tie * e) / m]);
+  }
+  // the shafts, each with its own shade line (outlined side by side they closed into a grille)
+  layer(p, (l) => {
+    for (const [fx, fy, hx, hy] of shafts) {
+      l.line(fx, fy, hx, hy, HIDE[1]);
+      l.line(fx + 1, fy, hx + 1, hy, T5);
+    }
+  }, false);
+  // leaf-bladed iron heads, lit on the left
+  layer(p, (l) => {
+    for (const [, , hx, hy] of shafts) {
+      const x = Math.round(hx),
+        y = Math.round(hy);
+      l.set(x, y - 7, W);
+      l.set(x - 1, y - 6, W);
+      l.set(x, y - 6, BN);
+      l.set(x - 1, y - 5, W);
+      l.set(x, y - 5, BN);
+      l.set(x + 1, y - 5, B1);
+      l.set(x - 1, y - 4, BN);
+      l.set(x, y - 4, BN);
+      l.set(x + 1, y - 4, B8);
+      l.set(x, y - 3, B1);
+      l.set(x + 1, y - 3, B8);
+      l.set(x, y - 2, B8);
+      l.set(x, y - 1, T5);
+    }
+  });
+  // the rawhide tie where they cross, its ends hanging
+  layer(p, (l) => {
+    l.rect(cx - 2, ty - 1, 5, 2, T3);
+    l.set(cx - 2, ty - 1, T1);
+    l.set(cx - 1, ty - 1, T1);
+    l.line(cx + 1, ty + 1, cx + 2, ty + 5, T5);
+  });
+}
+
+/** Spear Yard: spears stooked in the open yard, an open shed behind, a grindstone throwing sparks, logs for shafts. */
 function timberYard(): Pix {
   const T = 10,
     S = 48;
   const p = new Pix(S, S + T);
-  yard(p, 0, 36, 48, 22, 4);
-  // the shed's bay in deep shade, so what hangs in it stands out
-  layer(p, (l) => l.rect(2, 12, 36, 33, (x, y) => (y % 4 === 3 ? K : (x * 7 + (y >> 2) * 5) % 13 === 0 ? T3 : T5)));
-  // the spears racked upright along the back, leaf-bladed iron heads catching the light
+  yard(p, 0, 30, 48, 28, 4);
+  // the shed behind, its bay in deep shade, rough shafts leaning against the back wall
+  layer(p, (l) => l.rect(22, 14, 23, 24, (x, y) => (y % 5 === 4 ? K : (x * 7 + (y >> 2) * 5) % 13 === 0 ? T3 : T5)));
   layer(p, (l) => {
-    for (let i = 0; i < 7; i++) {
-      const sx = 5 + i * 4,
-        ty = 18 + (i % 2) * 2;
-      l.rect(sx, ty + 5, 1, 44 - ty - 5, HIDE[1]);
-      l.rect(sx + 1, ty + 5, 1, 44 - ty - 5, HIDE[3]);
-      l.set(sx, ty, W);
-      l.rect(sx - 1, ty + 1, 3, 3, BN);
-      l.set(sx - 1, ty + 1, W);
-      l.set(sx, ty + 1, W);
-      l.set(sx + 1, ty + 2, B1);
-      l.set(sx + 1, ty + 3, B8);
-      l.set(sx, ty + 4, B1);
+    for (const x of [33, 37]) {
+      l.line(x, 37, x + 4, 16, T2);
+      l.line(x + 1, 37, x + 5, 16, T3);
     }
-    l.rect(3, 33, 33, 1, T1);
-    l.rect(3, 34, 33, 1, T3);
   }, false);
-  // posts and a hide roof, high on the lit side
   layer(p, (l) => {
-    for (const x of [1, 36]) {
-      l.rect(x, 10, 3, 36, T2);
-      l.rect(x + 2, 10, 1, 36, T3);
-      l.set(x, 10, GL);
+    l.ellipse(28.5, 24.5, 3.2, 3.2, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.55 ? (nx + ny < -0.2 ? RL : RX) : nx + ny < -0.3 ? RL : R));
+    l.set(28, 24, BN);
+    l.set(28, 23, W);
+  });
+  layer(p, (l) => {
+    for (const x of [21, 43]) {
+      l.rect(x, 12, 3, 27, T2);
+      l.rect(x + 2, 12, 1, 27, T3);
+      l.set(x, 12, GL);
     }
   });
-  leanRoof(p, -1, 4, 41, 11, 7, 2);
-  // stacked logs for shafts, by the shed
+  leanRoof(p, 19, 6, 48, 12, 6, 2);
+  // stacked logs for shafts, beside the shed
   layer(p, (l) => {
-    for (const [cx, cy] of [[34, 52], [41, 52], [37.5, 46], [44.5, 46], [41, 40]] as const) logEnd(l, cx, cy, 3.6);
+    for (const [cx, cy] of [[36, 52], [43, 52], [39.5, 46], [46.5, 46], [43, 40]] as const) logEnd(l, cx, cy, 3.6);
   });
+  // the stook in the open yard
+  spearStook(p, 12, 53, 11, 19, 17, 4, 3);
   // the grindstone: a wheel on a trestle over a water trough, a spearhead to it and sparks flying
   layer(p, (l) => {
-    l.rect(5, 52, 18, 4, T2);
-    l.rect(6, 52, 16, 1, B5);
-    l.rect(5, 55, 18, 1, T3);
-    l.line(8, 52, 6, 57, T3);
-    l.line(19, 52, 21, 57, T3);
+    l.rect(19, 52, 15, 4, T2);
+    l.rect(20, 52, 13, 1, B5);
+    l.rect(19, 55, 15, 1, T3);
+    l.line(21, 52, 19, 57, T3);
+    l.line(31, 52, 33, 57, T3);
   });
   layer(p, (l) => {
-    l.ellipse(13.5, 46.5, 6, 6, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.7 ? (nx + ny < -0.3 ? BN : B8) : nx + ny < -0.5 ? BN : nx + ny > 0.6 ? B8 : B1));
-    l.rect(13, 46, 2, 2, B5);
+    l.ellipse(26.5, 47.5, 5, 5, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.7 ? (nx + ny < -0.3 ? BN : B8) : nx + ny < -0.5 ? BN : nx + ny > 0.6 ? B8 : B1));
+    l.rect(26, 47, 2, 2, B5);
   });
   layer(p, (l) => {
-    // the crank
-    l.line(14, 47, 18, 43, T3);
-    l.rect(18, 41, 1, 3, T2);
+    l.line(27, 48, 31, 44, T3);
+    l.rect(31, 42, 1, 3, T2);
   }, false);
-  layer(p, (l) => {
-    // a spear laid to the stone
-    l.line(19, 41, 28, 35, HIDE[1]);
-    l.line(19, 42, 28, 36, HIDE[3]);
-    l.line(15, 43, 19, 41, BN);
-    l.set(15, 43, W);
-  });
-  for (const [x, y] of [[12, 39], [10, 37], [14, 38], [9, 40]] as const) p.set(x, y, FLAME[x % 2]);
+  for (const [x, y] of [[23, 41], [21, 40], [24, 39], [20, 42]] as const) p.set(x, y, FLAME[x % 2]);
   return p;
 }
 
@@ -1270,37 +1430,43 @@ function hexAltar(): Pix {
       }),
     false,
   );
-  // the great trilithon
-  rock(p, [[11, 13], [19, 12], [20, 56], [10, 57]], 2);
-  rock(p, [[29, 12], [37, 13], [38, 57], [28, 56]], 3);
-  // the hex vortex between the stones
+  // the great trilithon, in dark weathered stone so bone and witch-light stand off it
+  rock(p, [[11, 13], [19, 12], [20, 56], [10, 57]], 2, true, true);
+  rock(p, [[29, 12], [37, 13], [38, 57], [28, 56]], 3, true, true);
+  // the hex gate between the stones: a dark throat ringed with a bright rim of witch-light, tongues licking inward
+  layer(p, (l) =>
+    l.ellipse(24.5, 34, 5.5, 16, (x, y, nx, ny) => {
+      const d = Math.sqrt(nx * nx + ny * ny),
+        flick = hash2(x, y >> 1, 13) * 0.12;
+      if (d > 0.92) return G3;
+      if (d > 0.7 - flick) return nx + ny < -0.3 || d < 0.78 ? 0xb0f080 : G1;
+      if (d > 0.58 - flick) return G2;
+      if (d > 0.5 - flick * 1.5) return G3;
+      return hash2(x, y, 14) < 0.12 ? 0x2c4a2c : 0x142218;
+    }),
+  );
+  // a swirl of light falling into the throat
+  for (const [x, y, c] of [[23, 26, G3], [24, 27, G3], [26, 30, G3], [25, 31, 0x2c4a2c], [23, 37, G3], [24, 38, 0x2c4a2c], [26, 41, G3]] as const) p.set(x, y, c);
+  // witch-light spilling onto the stones' inner faces
+  for (let y = 20; y < 50; y++) {
+    for (const x of [19, 20, 28, 29]) if (p.has(x, y) && p.col(x, y) !== K && hash2(x, y, 15) < 0.55) p.set(x, y, (x === 20 || x === 28) && y % 3 ? G3 : B5);
+  }
+  rock(p, [[6, 7], [42, 4], [43, 13], [7, 15]], 4, true, true);
+  // carved glyphs, glowing: hooked horn-runes cut into the pillars and the lintel
+  for (const [x, y] of [[14, 22], [15, 23], [14, 24], [14, 25], [16, 30], [15, 31], [14, 32], [15, 33], [32, 20], [33, 21], [32, 22], [33, 28], [33, 29], [32, 30], [32, 31], [18, 8], [19, 9], [18, 10], [26, 8], [27, 7], [28, 8], [34, 7], [35, 8], [35, 9]]) p.set(x, y, G1);
+  // a horned bull skull crowning the gate, bone against the witch-light; a team rag hung from the lintel's end
   layer(p, (l) => {
-    l.ellipse(24.5, 34, 4.5, 15, G3);
-    l.ellipse(24.5, 34, 3, 12, G2);
-    l.ellipse(24.5, 33, 1.6, 7, G1);
-    l.rect(24, 30, 1, 5, W);
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 4; i++) if (!(j === 6 && i % 2)) l.set(8 + i, 14 + j, j === 0 ? RL : i === 3 ? RD : R);
   });
-  rock(p, [[6, 7], [42, 4], [43, 13], [7, 15]], 4);
-  // carved runes, glowing
-  for (const [x, y] of [[14, 22], [15, 23], [14, 24], [14, 30], [16, 31], [15, 32], [32, 20], [33, 21], [32, 22], [33, 28], [33, 29], [32, 30], [18, 8], [19, 9], [26, 8], [27, 7], [34, 7], [35, 8]]) p.set(x, y, G1);
-  // a team hide draped over the lintel
-  layer(p, (l) => {
-    for (let x = 8; x < 18; x++) {
-      const d = 9 + ((x * 5) % 4);
-      for (let j = 0; j < d; j++) l.set(x, 12 + j, j === d - 1 ? RD : x === 8 ? RL : j === 0 ? RL : R);
-    }
-    l.set(11, 15, W);
-    l.set(14, 15, W);
-    l.set(12, 17, W);
-    l.set(13, 17, W);
-  });
-  smallSkull(p, 31, 0);
+  skull(p, 24, 12, true);
+  p.set(21, 18, G1);
+  p.set(27, 18, G1);
   // lesser standing stones, leaning
-  rock(p, [[1, 36], [7, 33], [9, 58], [0, 59]], 5);
-  rock(p, [[40, 26], [46, 29], [47, 60], [39, 59]], 6);
+  rock(p, [[1, 36], [7, 33], [9, 58], [0, 59]], 5, true, true);
+  rock(p, [[40, 26], [46, 29], [47, 60], [39, 59]], 6, true, true);
   for (const [x, y] of [[4, 42], [4, 44], [42, 34], [43, 35], [43, 44]]) p.set(x, y, G1);
   // offering slab with bones
-  rock(p, [[16, 54], [33, 53], [34, 61], [15, 62]], 7, false);
+  rock(p, [[16, 54], [33, 53], [34, 61], [15, 62]], 7, false, true);
   smallSkull(p, 22, 50);
   layer(p, (l) => {
     l.line(26, 52, 31, 51, BN);
@@ -1315,110 +1481,119 @@ const DRAKE = { body: [0x3a2a1c, 0x54402c, 0x6e563c, 0x8a6e4e], wing: [0x2e1c14,
 /** The light catching a drake's back and brow: grey enough that weathering leaves it, so the dark beast has a lit edge. */
 const DRAKE_LIT = 0xa09480;
 
-/** A drake perched facing left, its far wing raised: about 38×34 from (x, y). */
-function perchedDrake(p: Pix, x: number, y: number) {
-  const [, b1, b2, b3] = DRAKE.body,
-    [w0, w1, w2, w3] = DRAKE.wing;
-  // the raised wing: a bat's wing, finger spars fanning from the wrist, the trailing edge scalloped
+/**
+ * A drake on its nest facing left, head reared high and the far wing spread up behind it, so both stand against
+ * the sky and never on the rock. The shoulder sits at (x, y); the head rises to about y - 24.
+ */
+function rearingDrake(p: Pix, x: number, y: number) {
+  const [b0, b1, b2, b3] = DRAKE.body,
+    [w0, w1, w2] = DRAKE.wing;
+  // the spread wing: finger spars fanning from the wrist, the membrane scalloped between them
+  const wrist: [number, number] = [x + 8, y - 21];
+  const tips: [number, number][] = [[x + 17, y - 23], [x + 17, y - 12], [x + 15, y - 3]];
   layer(p, (l) => {
-    const wrist: [number, number] = [x + 24, y];
-    const tips: [number, number][] = [[x + 37, y + 3], [x + 37, y + 12], [x + 33, y + 20]];
-    l.poly([[x + 17, y + 18], wrist, tips[0], [x + 33, y + 8], tips[1], [x + 32, y + 15], tips[2], [x + 27, y + 21]], w1);
-    paint(l, w1, (xx, yy) => (yy - y < 7 && xx - x < 30 ? w2 : (xx * 2 + yy) % 9 === 0 ? w0 : null));
-    // (pale finger spars, as on the Ember Drake itself: dark on dark, the wing was a brown blot)
+    l.poly([[x - 2, y], wrist, tips[0], [x + 13, y - 16], tips[1], [x + 12, y - 7], tips[2], [x + 6, y + 1]], w1);
+    // lighter near the arm, darker toward the trailing edge, a few veins
+    paint(l, w1, (xx, yy) => (xx - x < 6 && yy - y < -8 ? w2 : (xx * 2 + yy) % 9 === 0 ? w0 : null));
     for (const [tx, ty] of tips) l.line(wrist[0], wrist[1], tx, ty, B1);
-    l.line(x + 17, y + 18, wrist[0], wrist[1], DRAKE_LIT);
-    l.line(x + 18, y + 18, wrist[0] + 1, wrist[1], b3);
+    l.line(x - 2, y, wrist[0], wrist[1], DRAKE_LIT);
+    l.line(x - 1, y, wrist[0] + 1, wrist[1], b3);
     l.set(wrist[0], wrist[1], BN);
+    l.set(wrist[0], wrist[1] - 1, W);
   });
-  // the tail hanging over the platform's edge, a bone barb at its end
+  // the tail curling over the platform's edge, a bone barb at its end
   layer(p, (l) => {
     for (const d of [0, 1]) {
-      l.line(x + 28, y + 23 + d, x + 34, y + 26 + d, d ? b1 : b2);
-      l.line(x + 34 + d, y + 26, x + 36 + d, y + 33, d ? b1 : b2);
+      l.line(x + 7, y + 6 + d, x + 13, y + 8 + d, d ? b1 : b2);
+      l.line(x + 13 + d, y + 8, x + 15 + d, y + 15, d ? b1 : b2);
     }
-    l.poly([[x + 34, y + 33], [x + 39, y + 33], [x + 37, y + 37]], BN);
+    l.poly([[x + 13, y + 15], [x + 18, y + 15], [x + 16, y + 19]], BN);
   });
-  // body, crouched on the nest
+  // the body crouched on the nest: dark hide, a banked-coal belly, a lit back
   layer(p, (l) => {
-    l.ellipse(x + 21, y + 22, 10, 6, (_x, _y, nx, ny) => (ny > 0.3 && nx < 0.4 ? DRAKE.belly[0] : ny < -0.75 && nx < 0.3 ? DRAKE_LIT : ny < -0.45 || (nx < -0.5 && ny < 0.2) ? b3 : nx > 0.55 ? b1 : b2));
-    // the near leg, claws gripping the twigs
-    l.rect(x + 14, y + 25, 4, 4, b1);
-    l.set(x + 14, y + 25, b3);
-    for (const cx of [13, 15, 17]) l.set(x + cx, y + 29, BN);
+    l.ellipse(x, y + 5, 9, 5, (_x, _y, nx, ny) => (ny > 0.35 && nx < 0.5 ? DRAKE.belly[0] : ny < -0.7 && nx < 0.4 ? DRAKE_LIT : ny < -0.35 || nx < -0.6 ? b3 : nx > 0.5 ? b0 : b1));
+    // the near foreleg, claws gripping the twigs
+    l.rect(x - 7, y + 7, 3, 4, b1);
+    l.set(x - 7, y + 7, b3);
+    for (const cx of [-8, -6, -4]) l.set(x + cx, y + 11, BN);
   });
-  // the neck rising forward, the horned head
-  hornCurve(p, x + 15, y + 21, x + 8, y + 16, x + 9, y + 6, 7, 0, [b2, DRAKE_LIT, b1]);
-  hornCurve(p, x + 11, y + 4, x + 14, y + 1, x + 18, y - 1, 3, 0);
+  // the neck rearing up and forward, thick to the jaw, its throat plated in banked-coal scales
   layer(p, (l) => {
-    l.poly([[x - 1, y + 6], [x + 4, y + 3], [x + 11, y + 2], [x + 13, y + 6], [x + 11, y + 9], [x, y + 9]], b2);
-    l.rect(x + 2, y + 3, 8, 1, DRAKE_LIT);
-    l.rect(x + 1, y + 4, 9, 1, b3);
-    l.rect(x, y + 8, 9, 1, b1);
-    l.rect(x - 1, y + 7, 7, 1, K);
-    l.set(x + 7, y + 5, DRAKE.belly[1]);
-    l.set(x + 8, y + 5, DRAKE.belly[0]);
-    l.set(x + 1, y + 5, K);
+    for (let t = 0; t <= 1; t += 0.04) {
+      const cx = (1 - t) * (1 - t) * (x - 4) + 2 * (1 - t) * t * (x - 12) + t * t * (x - 13),
+        cy = (1 - t) * (1 - t) * (y + 4) + 2 * (1 - t) * t * (y - 4) + t * t * (y - 19),
+        r = 3.8 - 1.3 * t;
+      l.ellipse(cx, cy, r, r, (_x, _y, nx) => (nx < -0.5 ? (t < 0.75 ? DRAKE.belly[0] : DRAKE_LIT) : nx > 0.4 ? b0 : nx < -0.1 ? b2 : b1));
+    }
   });
-  // embers smouldering at the jaw
-  p.set(x - 2, y + 7, FLAME[0]);
-  p.set(x - 3, y + 6, FLAME[1]);
+  // the horned head, jaws parted on an ember glow
+  hornCurve(p, x - 11, y - 23, x - 7, y - 26, x - 2, y - 27, 3, 0);
+  layer(p, (l) => {
+    l.poly([[x - 23, y - 19], [x - 18, y - 23], [x - 11, y - 24], [x - 8, y - 21], [x - 9, y - 17], [x - 22, y - 16]], b1);
+    l.rect(x - 18, y - 23, 8, 1, DRAKE_LIT);
+    l.rect(x - 20, y - 22, 11, 1, b3);
+    l.rect(x - 21, y - 21, 12, 1, b2);
+    l.rect(x - 23, y - 18, 8, 1, K);
+    l.rect(x - 22, y - 17, 12, 1, b0);
+    l.set(x - 13, y - 21, DRAKE.belly[1]);
+    l.set(x - 12, y - 21, DRAKE.belly[0]);
+    l.set(x - 22, y - 20, K);
+  });
+  p.set(x - 24, y - 18, FLAME[0]);
+  p.set(x - 25, y - 19, FLAME[1]);
+  p.set(x - 23, y - 17, FLAME[1]);
 }
 
 function drakeRoost(): Pix {
   const T = 20,
     S = 48;
   const p = new Pix(S, S + T);
-  // a rock spur on the left, the roost's timber platform cantilevered off its flank
-  crag(p, [[0, 67], [0, 48], [2, 36], [3, 24], [6, 14], [9, 9], [12, 13], [15, 22], [18, 30], [23, 38], [28, 46], [32, 55], [36, 67]], 9, 16);
-  // a step darker than a crag's usual stone, so the spur sits under the drake instead of outshining it
-  const darker = new Map([[BN, B1], [B1, B8], [B8, B5]]);
-  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.has(x, y) && darker.has(p.col(x, y)) && hash2(x >> 1, y >> 1, 4) < 0.7) p.set(x, y, darker.get(p.col(x, y))!);
+  // a low rock spur on the left, the roost's timber platform cantilevered off its flank
+  crag(p, [[0, 67], [0, 48], [1, 38], [3, 30], [6, 24], [9, 22], [12, 26], [16, 33], [21, 40], [27, 47], [31, 55], [34, 67]], 9, 14);
   // the stilt and braces carrying the platform's far end
   layer(p, (l) => {
-    pole(l, 42, 33, 41, 66);
-    l.line(41, 54, 30, 36, T3);
-    l.line(42, 54, 31, 36, T2);
-    l.line(16, 42, 25, 36, T3);
+    pole(l, 43, 40, 42, 66);
+    l.line(42, 58, 32, 42, T3);
+    l.line(43, 58, 33, 42, T2);
   });
-  layer(p, (l) => ladder(l, 35, 36, 31));
+  layer(p, (l) => ladder(l, 35, 42, 25));
   // the platform: lashed planks, log ends showing
   layer(p, (l) => {
-    planks(l, 12, 31, 36, 5);
-    logEnd(l, 46, 33.5, 2.2);
+    planks(l, 13, 37, 35, 5);
+    logEnd(l, 46, 39.5, 2.2);
   });
   // the nest: a heap of branches and bones
   layer(p, (l) => {
-    l.ellipse(29, 30, 13, 4, T3);
+    l.ellipse(30, 36, 13, 3.5, T3);
     for (let i = 0; i < 28; i++) {
-      const xx = 17 + ((i * 13) % 25),
-        yy = 27 + ((i * 7) % 6);
+      const xx = 18 + ((i * 13) % 25),
+        yy = 33 + ((i * 7) % 5);
       l.line(xx, yy, xx + 4, yy + (i % 2 ? 1 : -1), i % 3 === 0 ? T1 : i % 3 === 1 ? T2 : T5);
     }
-    l.line(15, 30, 20, 27, BN);
-    l.line(38, 27, 43, 30, BN);
+    l.line(16, 36, 21, 33, BN);
+    l.line(39, 33, 44, 36, BN);
   });
-  perchedDrake(p, 10, 2);
+  rearingDrake(p, 31, 27);
   // bones and a skull hung beneath the platform, gnawed bones on the ground
   layer(p, (l) => {
-    l.rect(24, 36, 1, 6, B8);
-    l.rect(30, 36, 1, 4, B8);
+    l.rect(24, 42, 1, 5, B8);
+    l.rect(29, 42, 1, 4, B8);
   });
-  smallSkull(p, 24, 42);
-  smallSkull(p, 42, 62);
+  smallSkull(p, 24, 47);
+  smallSkull(p, 40, 63);
   layer(p, (l) => {
-    l.line(31, 40, 30, 45, BN);
-    l.line(32, 40, 33, 45, BN);
-    l.set(30, 40, W);
-    l.line(23, 63, 29, 61, BN);
-    l.set(23, 62, W);
-    l.set(29, 60, W);
+    l.line(30, 46, 29, 50, BN);
+    l.line(31, 46, 32, 50, BN);
+    l.set(29, 46, W);
+    l.line(22, 64, 28, 62, BN);
+    l.set(22, 63, W);
+    l.set(28, 61, W);
   });
   // a team hide hung from the platform's edge (small enough to keep its paint through weathering)
   layer(p, (l) => {
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (!(j === 6 && i % 2)) l.set(14 + i, 36 + j, j === 0 ? RL : i === 4 ? RD : R);
-    l.set(16, 38, W);
-    l.set(16, 39, W);
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (!(j === 6 && i % 2)) l.set(15 + i, 42 + j, j === 0 ? RL : i === 4 ? RD : R);
+    l.set(17, 44, W);
+    l.set(17, 45, W);
   });
   return p;
 }
@@ -1929,7 +2104,7 @@ function ironworks(): Pix {
 }
 
 export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: { top: 20, draw: greatHall, emitters: [{ x: 31, y: -4, kind: 'smoke' }] },
+  hall: { top: 20, draw: greatHall, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
   keep: { top: 24, draw: stronghold, emitters: [{ x: 35, y: -17, kind: 'smoke' }] },
   castle: { top: 24, draw: citadel, emitters: [{ x: 27, y: -22, kind: 'smoke' }, { x: 55, y: -22, kind: 'smoke' }] },
   barracks: { top: 16, draw: warCamp },

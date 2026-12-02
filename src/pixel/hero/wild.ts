@@ -11,6 +11,7 @@ import { FLAME, feedsFour, goldSlot, sporePuff } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2, vnoise } from '../Pix';
+import { briar } from './hedge';
 
 const INK = 0x171717;
 // bark, dark → light
@@ -72,18 +73,18 @@ function shade(q: Pix, ramp: number[], seed: number, rough = 0.35) {
 }
 
 /** A tree trunk with root flares, from the ground line `gy` up to `topY`. */
-function trunk(p: Pix, cx: number, gy: number, topY: number, w: number, seed: number) {
+function trunk(p: Pix, cx: number, gy: number, topY: number, w: number, seed: number, ramp = B) {
   layer(p, (q) => {
     for (let y = topY; y <= gy; y++) {
       const t = (y - topY) / Math.max(1, gy - topY);
       const flare = t > 0.75 ? Math.round((t - 0.75) * 4 * w * 0.6) : 0;
       const lean = Math.round(Math.sin(y * 0.15 + seed) * 0.8);
-      q.rect(cx - Math.floor(w / 2) - flare + lean, y, w + flare * 2, 1, B[2]);
+      q.rect(cx - Math.floor(w / 2) - flare + lean, y, w + flare * 2, 1, ramp[2]);
     }
-    shade(q, B, seed);
+    shade(q, ramp, seed);
     // furrows in the bark
     for (let y = topY + 1; y < gy; y++)
-      for (let x = cx - w; x <= cx + w; x++) if (q.has(x, y) && q.has(x - 1, y) && q.has(x + 1, y) && (x * 7 + seed) % 4 === 0 && hash2(x, y >> 2, seed) < 0.7) q.set(x, y, B[0]);
+      for (let x = cx - w; x <= cx + w; x++) if (q.has(x, y) && q.has(x - 1, y) && q.has(x + 1, y) && (x * 7 + seed) % 4 === 0 && hash2(x, y >> 2, seed) < 0.7) q.set(x, y, ramp[0]);
   });
 }
 
@@ -223,8 +224,11 @@ function hoop(q: Pix, cx: number, base: number, rx: number, ry: number, t: numbe
   });
 }
 
+/** Dressed stone for the sacred circles: cleaner and a step lighter, or under the grade it went to mud. */
+const HOLY = [0x44463f, 0x62655c, 0x82857a, 0xa2a498];
+
 /** A standing stone, lichened, from the ground line `gy`. */
-function menhir(p: Pix, x: number, gy: number, w: number, h: number, seed: number) {
+function menhir(p: Pix, x: number, gy: number, w: number, h: number, seed: number, ramp = STONE, moss = 0.12) {
   layer(p, (q) => {
     q.poly(
       [
@@ -234,10 +238,10 @@ function menhir(p: Pix, x: number, gy: number, w: number, h: number, seed: numbe
         [x + w - 1, gy - h + 3],
         [x + w, gy],
       ],
-      STONE[1],
+      ramp[1],
     );
-    shade(q, STONE, seed, 0.4);
-    for (let y = gy - h; y < gy; y++) for (let xx = x; xx <= x + w; xx++) if (q.has(xx, y) && hash2(xx, y, seed + 3) < 0.12) q.set(xx, y, MOSS[1]);
+    shade(q, ramp, seed, 0.4);
+    for (let y = gy - h; y < gy; y++) for (let xx = x; xx <= x + w; xx++) if (q.has(xx, y) && hash2(xx, y, seed + 3) < moss) q.set(xx, y, MOSS[1]);
   });
 }
 
@@ -382,17 +386,6 @@ function berries(p: Pix, x: number, y: number) {
 /** Low growth (bushes, turf) a step lighter than tree crowns: at the leaf ramp they read as black blobs on the meadow. */
 const LOW = [0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a, 0x7e9058];
 
-/** A berry bush, its foot on `base`: a small leaf crown studded with bilberries. */
-function bush(p: Pix, cx: number, base: number, r: number, seed: number) {
-  canopy(p, cx, base - r, r + 2, r + 1, seed, LOW);
-  for (let i = 0; i < r * 2; i++) {
-    const x = Math.round(cx + (hash2(i, seed, 21) - 0.5) * r * 1.6),
-      y = Math.round(base - r + (hash2(i, seed, 22) - 0.4) * r * 1.3);
-    if (!p.has(x, y) || !p.has(x + 1, y + 1)) continue;
-    berries(p, x, y);
-  }
-}
-
 /** A withy basket heaped with the pick, standing on `y`. */
 function basket(p: Pix, x: number, y: number, seed: number) {
   layer(p, (q) => {
@@ -407,22 +400,25 @@ function basket(p: Pix, x: number, y: number, seed: number) {
   });
 }
 
+/** The lodge's turf roof, a step above the bower's leaf: it is the building's whole lit face, and went near-black. */
+const TURF = [0x4a5e38, 0x627a48, 0x7e965a, 0x9ab070, 0xb6c88a];
+
 function lodge(p: Pix, F: number, S: number) {
   mat(p, F, S, 61);
   // (the crown sat right on the ridge with its trunk hidden behind the roof, and floated: now a
   // stretch of trunk stands clear of the turf)
   trunk(p, S - 10, F + 14, F - 18, 7, 7);
-  canopy(p, S - 12, F - 17, 13, 8, 63);
+  canopy(p, S - 12, F - 17, 13, 8, 63, TREE);
   // a longhouse of split logs under a steep turf roof, seen from its long side
   const eave = F + 20,
     ground = F + S - 6;
   layer(p, (q) => {
     for (let x = 5; x < S - 5; x++) {
       const k = (x - 5) % 4;
-      for (let y = eave; y < ground; y++) q.set(x, y, y > ground - 3 ? B[1] : k === 0 ? B[0] : k === 1 ? B[3] : B[2]);
+      for (let y = eave; y < ground; y++) q.set(x, y, y > ground - 3 ? B[2] : k === 0 ? B[1] : k === 1 ? B[4] : B[3]);
     }
     // the eave's shadow on the logs
-    q.rect(5, eave, S - 10, 2, B[0]);
+    q.rect(5, eave, S - 10, 2, B[1]);
   });
   layer(p, (q) => {
     q.poly(
@@ -445,10 +441,10 @@ function lodge(p: Pix, F: number, S: number) {
         if (!m.has(x + 1, y)) i = Math.max(0, i - 2);
         if ((x * 2 + (y >> 1)) % 7 === 0) i = Math.max(0, i - 1);
         if (vnoise(x * 0.5, y * 0.7, 66) < 0.25) i = Math.max(0, i - 1);
-        q.set(x, y, t > 0.3 && hash2(x, y, 67) < 0.08 ? EARTH[1] : LOW[i]);
+        q.set(x, y, t > 0.3 && hash2(x, y, 67) < 0.08 ? EARTH[2] : TURF[i]);
       }
     // a ragged fringe of turf hanging over the eave
-    for (let x = 1; x < S; x++) if (hash2(x, 1, 68) < 0.5) q.set(x, eave + 2, LOW[0]);
+    for (let x = 1; x < S; x++) if (hash2(x, 1, 68) < 0.5) q.set(x, eave + 2, TURF[0]);
     // the smoke hole on the ridge
     q.rect(S / 2 - 2, F - 3, 4, 2, INK);
     q.set(S / 2 - 1, F - 2, HEARTH[0]);
@@ -463,9 +459,9 @@ function lodge(p: Pix, F: number, S: number) {
   }, false);
   layer(p, (q) => {
     // door posts
-    q.rect(S / 2 - 6, ground - 14, 2, 14, B[3]);
-    q.rect(S / 2 + 4, ground - 14, 2, 14, B[1]);
-    q.rect(S / 2 - 6, ground - 15, 12, 2, B[3]);
+    q.rect(S / 2 - 6, ground - 14, 2, 14, B[4]);
+    q.rect(S / 2 + 4, ground - 14, 2, 14, B[2]);
+    q.rect(S / 2 - 6, ground - 15, 12, 2, B[4]);
     // an elk skull and antlers over the door
     const y = ground - 18,
       x = S / 2;
@@ -504,30 +500,46 @@ function lodge(p: Pix, F: number, S: number) {
   ribbon(p, 4, eave - 1, 7);
 }
 
+/** A small tree's crown by a building: the Heart Oak's lighter leaf, or under the grade it was a black blob. */
+const TREE = [0x46583a, 0x62784a, 0x7e985c, 0x9cb672, 0xbad08e];
+
 function bowyer(p: Pix, F: number, S: number) {
   mat(p, F, S, 71);
   trunk(p, 9, F + 18, F - 6, 6, 9);
-  canopy(p, 10, F - 8, 12, 10, 73);
-  // an open shed of poles under a bark-shingle roof, bows hung beneath to season
-  const ground = F + 32;
+  canopy(p, 10, F - 8, 12, 10, 73, TREE);
+  // a plank shed under a bark-shingle roof, strung bows hung on pegs along its front wall to season, a
+  // rack of staves and a target before it (bows racked in a dark bay read as a row of teeth)
+  const ground = F + 32,
+    wy = F + 10;
   layer(p, (q) => {
-    q.rect(14, F + 10, S - 17, ground - F - 10, B[0]);
-    // the back wall's planks, barely lit
-    for (let x = 15; x < S - 3; x += 4) q.rect(x, F + 10, 1, ground - F - 10, B[1]);
-  }, false);
-  // bows: a pale stave bent in an arc, its string straight
+    for (let x = 14; x < S - 3; x++) {
+      const k = (x - 14) % 4;
+      // plain dark boards, so the pale bows hung on them stand out
+      for (let y = wy; y < ground; y++) q.set(x, y, k === 0 ? B[0] : k === 1 ? B[2] : B[1]);
+    }
+    q.rect(14, wy, S - 17, 2, B[1]);
+    // the doorway at the right end, dim inside
+    q.rect(S - 12, wy + 7, 7, ground - wy - 7, INK);
+    q.rect(S - 11, ground - 3, 5, 1, B[0]);
+  });
+  // bows: a pale stave bent in an arc from its peg, the string drawn straight across it
+  const bows: [number, number][] = [[17, wy + 3], [23, wy + 4], [29, wy + 3]];
   layer(p, (q) => {
-    for (let i = 0; i < 5; i++) {
-      const x = 18 + i * 5,
-        y0 = F + 12 + (i & 1) * 2;
-      for (let j = 0; j <= 13; j++) q.set(x + Math.round(2.2 * Math.sin((Math.PI * j) / 13)), y0 + j, WEAVE[4]);
-      q.line(x, y0, x, y0 + 13, BONE[0]);
+    for (const [x, y0] of bows) {
+      for (let j = 0; j <= 16; j++) q.set(x - Math.round(3 * Math.sin((Math.PI * j) / 16)), y0 + j, j < 8 ? WEAVE[4] : WEAVE[3]);
+      q.set(x, y0 - 1, B[0]);
+    }
+  });
+  layer(p, (q) => {
+    for (const [x, y0] of bows) {
+      q.line(x, y0 + 1, x, y0 + 15, BONE[2]);
+      q.set(x - 2, y0 + 8, B[1]);
     }
   }, false);
   // posts and roof
   layer(p, (q) => {
-    q.rect(13, F + 8, 2, ground - F - 7, B[3]);
-    q.rect(S - 4, F + 8, 2, ground - F - 7, B[2]);
+    q.rect(13, F + 8, 2, ground - F - 7, B[4]);
+    q.rect(S - 4, F + 8, 2, ground - F - 7, B[3]);
     q.poly(
       [
         [10, F + 10],
@@ -543,31 +555,34 @@ function bowyer(p: Pix, F: number, S: number) {
       for (let x = 10; x <= S; x++) {
         if (!m.has(x, y) || y >= F + 8) continue;
         const row = (y - F + 2) % 4;
-        const v = row === 3 ? B[1] : (x + (((y - F + 2) >> 2) & 1) * 3) % 6 === 0 ? B[2] : row === 0 ? B[4] : B[3];
+        const v = row === 3 ? B[2] : (x + (((y - F + 2) >> 2) & 1) * 3) % 6 === 0 ? B[2] : row === 0 ? B[4] : B[3];
         q.set(x, y, v);
       }
     q.rect(10, F + 8, S - 9, 2, B[1]);
   });
-  // staves leaned to dry against the right post
+  // a rack of staves: a rail on two posts, staves leaned on it to dry
   layer(p, (q) => {
-    for (let i = 0; i < 4; i++) q.line(S - 8 + i, ground + 1, S - 11 + i * 2, F + 4, i & 1 ? WEAVE[3] : WEAVE[2]);
+    q.rect(24, ground - 1, 1, 6, B[3]);
+    q.rect(37, ground - 1, 1, 6, B[3]);
+    q.rect(23, ground, 16, 1, B[4]);
+    for (let i = 0; i < 6; i++) q.line(25 + i * 2, ground + 9, 27 + i * 2, ground - 3, i & 1 ? WEAVE[3] : WEAVE[4]);
   });
   // a straw target on a tripod, two arrows in it
   layer(p, (q) => {
-    const cx = 11,
+    const cx = 9,
       cy = F + S - 13;
-    q.line(cx - 4, cy + 10, cx, cy, B[2]);
-    q.line(cx + 4, cy + 10, cx, cy, B[2]);
-    q.ellipse(cx, cy, 6, 6, WEAVE[3]);
-    q.ellipse(cx, cy, 4, 4, WEAVE[1]);
-    q.ellipse(cx, cy, 2.5, 2.5, WEAVE[3]);
+    q.line(cx - 4, cy + 10, cx, cy, B[3]);
+    q.line(cx + 4, cy + 10, cx, cy, B[3]);
+    q.ellipse(cx, cy, 6, 6, WEAVE[4]);
+    q.ellipse(cx, cy, 4, 4, WEAVE[2]);
+    q.ellipse(cx, cy, 2.5, 2.5, WEAVE[4]);
     q.rect(cx - 1, cy - 1, 2, 2, TK[2]);
     q.line(cx + 2, cy - 2, cx + 6, cy - 5, B[4]);
     q.set(cx + 6, cy - 6, BONE[2]);
     q.line(cx - 2, cy + 1, cx - 6, cy - 1, B[4]);
     q.set(cx - 7, cy - 2, BONE[2]);
   });
-  ribbon(p, 15, F + 9, 6);
+  ribbon(p, S - 11, F + 9, 4);
 }
 
 function thornwright(p: Pix, F: number, S: number) {
@@ -575,8 +590,7 @@ function thornwright(p: Pix, F: number, S: number) {
   // great thorns, thorn-blades racked in its dark bay, and out front a stone hearth burning bright beside
   // a stump anvil with a blade glowing on it (a turf shed on posts had the Hunting Lodge's outline)
   const gy = F + 32;
-  trunk(p, 8, gy, F - 14, 9, 81);
-  canopy(p, 9, F - 14, 10, 8, 82);
+  trunk(p, 8, gy, F - 8, 9, 81);
   const roofY = (x: number) => Math.round(F - 4 + (x - 8) * (18 / (S - 9)));
   // the bay's dark under the lean-to, blades racked on its back wall
   layer(p, (q) => {
@@ -612,6 +626,8 @@ function thornwright(p: Pix, F: number, S: number) {
       q.set(x - 4, y0 - 7, THORN);
     }
   });
+  // the tree's crown over the roof's high end (behind it, the roof hid all but a dark strip)
+  canopy(p, 10, F - 7, 10, 7, 82, TREE);
   // the hearth: a ring of stones, coals and a tall fire
   const hx = 31,
     hy = F + 41;
@@ -746,132 +762,137 @@ function paddock(p: Pix, F: number, S: number) {
 }
 
 /** Dead wood gone grey and soft: the rot hall's log, told apart from the living bark of what grows in front of it. */
-const ROT = [0x2a2620, 0x3e382e, 0x544c3e, 0x6c6250, 0x847a64];
+const ROT = [0x2a2620, 0x3e382e, 0x544c3e, 0x6c6250, 0x8a806a, 0xa49a82];
+/** A treant's living bark: warmer and a good step lighter than the dead log behind it. */
+const LIVE = [0x3a2c1e, 0x5a4430, 0x7a5e40, 0x9a7a54, 0xb4966a];
 
 /** A bracket fungus shelved on bark at (x,y): a tan half-disc, lit on its lip, dark beneath. */
 function shelf(q: Pix, x: number, y: number, w: number) {
   q.ellipse(x, y, w, 1.6, (xx, yy) => (yy > y ? null : 0x8a7650));
-  q.rect(x - w + 1, y - 1, w * 2 - 1, 1, 0xa89268);
+  q.rect(x - w + 1, y - 1, w * 2 - 1, 1, 0xb09a70);
   q.rect(x - w + 1, y + 1, w * 2 - 1, 1, ROT[0]);
 }
 
-function rotGarden(p: Pix, F: number, S: number) {
+function rotGarden(p: Pix, F: number) {
   // the rot-wrights' hall: a great fallen trunk, hollowed, rotted soft and grey, its door and a knot-hole
-  // lit from inside and fungus shelved up its bark; in front, a treant half grown out of a bed of fungus,
-  // arms already raised and eyes lit (a domed bower beside a log read as a beehive)
-  const top = F - 4,
-    bot = F + 20;
+  // lit from inside and fungus shelved up its bark; beside it a treant half grown out of a bed of fungus,
+  // a crown of leaf on its head, arms raised, eyes lit (with the treant in front of the log the two
+  // merged into one murky stump)
+  const top = F - 2,
+    bot = F + 20,
+    end = 30;
   // the root plate torn up at its left end
   layer(p, (q) => {
-    q.ellipse(6, F + 8, 6, 15, EARTH[1]);
+    q.ellipse(6, F + 9, 6, 14, EARTH[1]);
     shade(q, [0x2e2418, EARTH[0], EARTH[1], EARTH[2]], 130, 0.6);
     for (let i = 0; i < 9; i++) {
       const a = Math.PI * (0.6 + i * 0.12);
-      q.line(6, F + 8, Math.round(6 + Math.cos(a) * 9), Math.round(F + 8 - Math.sin(a) * 18), B[i & 1 ? 1 : 2]);
+      q.line(6, F + 9, Math.round(6 + Math.cos(a) * 9), Math.round(F + 9 - Math.sin(a) * 17), B[i & 1 ? 2 : 3]);
     }
   });
   // the log, a grey cylinder lit along its top
   layer(p, (q) => {
-    for (let x = 8; x <= 42; x++) {
+    for (let x = 8; x <= end; x++) {
       const sag = Math.round(Math.sin(x * 0.09) * 1);
       for (let y = top + sag; y <= bot; y++) {
         const t = (y - top - sag) / (bot - top - sag);
-        let i = t < 0.1 ? 4 : t < 0.35 ? 3 : t < 0.7 ? 2 : t < 0.9 ? 1 : 0;
+        let i = t < 0.12 ? 5 : t < 0.3 ? 4 : t < 0.55 ? 3 : t < 0.8 ? 2 : t < 0.92 ? 1 : 0;
         // the grain runs its length, split and furrowed
         if ((y * 3 + (x >> 3)) % 5 === 0 && hash2(x >> 1, y, 131) < 0.75) i = Math.max(0, i - 2);
         q.set(x, y, ROT[i]);
       }
     }
     // moss along its back
-    for (let x = 8; x <= 42; x++) for (let y = top - 1; y < top + 2 + Math.floor(vnoise(x * 0.3, 1, 132) * 3); y++) if (hash2(x, y, 133) < 0.75) q.set(x, y, MOSS[hash2(x, y, 134) < 0.5 ? 0 : 1]);
+    for (let x = 8; x <= end; x++) for (let y = top - 1; y < top + 1 + Math.floor(vnoise(x * 0.3, 1, 132) * 3); y++) if (hash2(x, y, 133) < 0.6) q.set(x, y, VINE[hash2(x, y, 134) < 0.5 ? 2 : 3]);
   });
-  // the sawn right end: rings round a hollow lit deep inside
+  // the sawn end: rings round a hollow lit deep inside
   layer(p, (q) => {
-    q.ellipse(42, F + 8, 5, 12.5, ROT[4]);
-    q.ellipse(42, F + 8, 3.6, 10.5, ROT[3]);
-    q.ellipse(42, F + 8, 2.4, 8.5, INK);
-    q.rect(41, F + 13, 2, 3, HEARTH[1]);
-    q.set(41, F + 14, HEARTH[2]);
+    q.ellipse(end, F + 9, 5, 11.5, ROT[5]);
+    q.ellipse(end, F + 9, 3.6, 9.5, ROT[3]);
+    q.ellipse(end, F + 9, 2.4, 7.5, INK);
+    q.rect(end - 1, F + 13, 2, 3, HEARTH[1]);
+    q.set(end - 1, F + 14, HEARTH[2]);
   });
   // a door cut in its side and a knot-hole window, both lit
   layer(p, (q) => {
-    q.ellipse(16, F + 13, 3.5, 6, INK);
+    q.ellipse(16, F + 14, 3.5, 6, INK);
     for (let y = bot + 1; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
-    q.rect(14, F + 17, 5, 2, HEARTH[1]);
-    q.set(16, F + 16, HEARTH[2]);
-    q.ellipse(27, F + 4, 1.6, 1.6, INK);
-    q.set(27, F + 4, HEARTH[2]);
+    q.rect(14, F + 18, 5, 2, HEARTH[1]);
+    q.set(16, F + 17, HEARTH[2]);
+    q.ellipse(23, F + 5, 1.6, 1.6, INK);
+    q.set(23, F + 5, HEARTH[2]);
   }, false);
   // fungus shelved up the bark
   layer(p, (q) => {
-    for (const [x, y, w] of [[11, F + 3, 2], [22, F + 9, 3], [36, F + 3, 3], [33, F + 8, 2]] as const) shelf(q, x, y, w);
+    for (const [x, y, w] of [[11, F + 4, 2], [22, F + 11, 3], [26, F + 2, 2]] as const) shelf(q, x, y, w);
   });
-  // the bed in front: dark turned rot, furred with moss
-  const cx = 33,
+  // the bed: dark turned rot, furred with moss
+  const cx = 38,
     gy = F + 42;
   layer(p, (q) => {
-    q.ellipse(cx - 6, gy + 1, 20, 4.5, (x, y) => (hash2(x >> 1, y, 135) < 0.3 ? MOSS[0] : vnoise(x * 0.5, y, 136) < 0.4 ? EARTH[0] : 0x2e2418));
-    for (let x = 0; x < q.w; x++) if (q.has(x, gy - 3) || q.has(x, gy - 2)) q.set(x, q.has(x, gy - 3) ? gy - 3 : gy - 2, EARTH[1]);
+    q.ellipse(cx - 12, gy + 1, 22, 4.5, (x, y) => (hash2(x >> 1, y, 135) < 0.3 ? MOSS[1] : vnoise(x * 0.5, y, 136) < 0.4 ? EARTH[0] : EARTH[1]));
+    for (let x = 0; x < q.w; x++) if (q.has(x, gy - 3) || q.has(x, gy - 2)) q.set(x, q.has(x, gy - 3) ? gy - 3 : gy - 2, EARTH[2]);
   });
-  // the treant: arms first, then the trunk over their roots
+  // the treant: arms raised either side, twig fingers budding leaf
   layer(p, (q) => {
     const arms: [number, number][][] = [
-      [[cx - 4, F + 27], [cx - 9, F + 23], [cx - 10, F + 14]],
-      [[cx + 4, F + 28], [cx + 9, F + 25], [cx + 11, F + 16]],
+      [[cx - 4, F + 30], [cx - 9, F + 24], [cx - 11, F + 15]],
+      [[cx + 4, F + 30], [cx + 7, F + 24], [cx + 8, F + 14]],
     ];
     for (const a of arms)
       for (let i = 0; i + 1 < a.length; i++)
-        for (let k = -1; k <= 1; k++) q.line(a[i][0], a[i][1] + k, a[i + 1][0] + (k > 0 ? 1 : 0), a[i + 1][1] + k, k < 0 ? B[4] : k > 0 ? B[1] : B[3]);
-    // twig fingers, a leaf or two budding on them
-    for (const [hx, hy, sd] of [[cx - 10, F + 14, -1], [cx + 11, F + 16, 1]] as const) {
-      q.line(hx, hy, hx - sd, hy - 4, B[3]);
-      q.line(hx, hy, hx + sd * 3, hy - 3, B[3]);
-      q.line(hx, hy, hx - sd * 3, hy - 2, B[3]);
-      q.set(hx - sd, hy - 5, LOW[3]);
-      q.set(hx + sd * 3, hy - 4, LOW[3]);
+        for (let k = -1; k <= 1; k++) q.line(a[i][0] + k, a[i][1], a[i + 1][0] + k, a[i + 1][1], k < 0 ? LIVE[4] : k > 0 ? LIVE[1] : LIVE[3]);
+    for (const [hx, hy, sd] of [[cx - 11, F + 15, -1], [cx + 8, F + 14, 1]] as const) {
+      q.line(hx, hy, hx - sd, hy - 4, LIVE[3]);
+      q.line(hx, hy, hx + sd * 2, hy - 3, LIVE[3]);
+      q.line(hx, hy, hx - sd * 3, hy - 2, LIVE[3]);
+      q.rect(hx - sd - 1, hy - 6, 2, 2, VINE[3]);
+      q.set(hx + sd * 2, hy - 4, VINE[4]);
+      q.set(hx - sd * 3 - (sd > 0 ? 1 : 0), hy - 3, VINE[3]);
     }
   });
-  trunk(p, cx, gy, F + 20, 10, 137);
+  trunk(p, cx, gy, F + 22, 9, 137, LIVE);
+  // its head the broken top of a trunk, twigs sprouting off it in leaf (a round cap read as a helmet)
   layer(p, (q) => {
-    // the broken crown of the stump, a shoot of new leaf from it
-    for (let x = cx - 5; x <= cx + 5; x++) {
-      const h = Math.floor(hash2(x, 1, 139) * 4);
-      for (let y = F + 20 - h; y < F + 21; y++) q.set(x, y, x < cx - 1 ? B[4] : B[3]);
+    for (let x = cx - 4; x <= cx + 4; x++) {
+      const h = Math.floor(hash2(x, 1, 139) * 3);
+      for (let y = F + 22 - h; y < F + 23; y++) q.set(x, y, x < cx ? LIVE[4] : LIVE[3]);
     }
-    q.line(cx + 2, F + 18, cx + 4, F + 13, LOW[2]);
-    q.rect(cx + 3, F + 12, 3, 2, LOW[3]);
-    q.set(cx + 5, F + 11, LOW[4]);
+    for (const [x0, x1, y1] of [[cx - 3, cx - 5, F + 15], [cx, cx + 1, F + 14], [cx + 3, cx + 5, F + 16]] as const) {
+      q.line(x0, F + 21, x1, y1, LIVE[3]);
+      q.rect(x1 - 1, y1 - 1, 3, 2, VINE[3]);
+      q.set(x1 - 1, y1 - 1, VINE[4]);
+    }
   });
   // the face: a heavy brow, two cold lit eyes, a knot of a nose, a mouth split in the bark
   layer(p, (q) => {
     const fy = F + 26;
-    q.rect(cx - 4, fy, 3, 1, B[0]);
-    q.rect(cx + 2, fy, 3, 1, B[0]);
-    for (const ex of [cx - 4, cx + 2]) {
+    q.rect(cx - 4, fy, 3, 1, LIVE[0]);
+    q.rect(cx + 1, fy, 3, 1, LIVE[0]);
+    for (const ex of [cx - 4, cx + 1]) {
       q.rect(ex, fy + 1, 3, 2, INK);
-      q.set(ex + 1, fy + 1, WISP[2]);
+      q.rect(ex + 1, fy + 1, 2, 1, WISP[2]);
       q.set(ex + 1, fy + 2, WISP[1]);
     }
-    q.rect(cx, fy + 1, 1, 4, B[4]);
-    q.set(cx + 1, fy + 4, B[1]);
-    q.ellipse(cx + 0.5, fy + 8, 2.6, 1.5, INK);
-    // moss on its shoulders
-    for (let x = cx - 5; x <= cx + 5; x++) if (hash2(x, 3, 141) < 0.6) q.set(x, F + 21 + (x & 1), MOSS[x & 1]);
+    q.rect(cx - 1, fy + 1, 2, 4, LIVE[4]);
+    q.set(cx, fy + 4, LIVE[1]);
+    q.ellipse(cx, fy + 8, 2.6, 1.5, INK);
+    q.set(cx - 1, fy + 8, LIVE[1]);
   }, false);
-  // fungus fruiting round its feet, a pale cap or two glowing
+  // fungus fruiting round its feet and the log's, a pale cap or two
   layer(p, (q) => {
-    for (const [x, base, h, c] of [[11, gy + 1, 4, 0x7a5a78], [16, gy + 4, 2, BONE[1]], [22, gy + 3, 5, 0x8a6a86], [42, gy + 1, 3, BONE[1]], [27, gy + 4, 2, 0x7a5a78]] as const) {
+    for (const [x, base, h, c] of [[11, gy - 6, 4, 0x8a6a86], [17, gy - 1, 2, BONE[1]], [24, gy, 5, 0x8a6a86], [46, gy + 1, 3, BONE[1]], [29, gy + 3, 2, 0x8a6a86]] as const) {
       q.rect(x, base - h, 1, h, BONE[0]);
       q.ellipse(x + 0.5, base - h, 2.5, 1.5, c);
       q.set(x - 1, base - h - 1, c === BONE[1] ? BONE[2] : 0xa888a4);
     }
   });
-  for (const [x, y] of [[9, gy + 1], [44, gy + 3], [19, gy + 4]]) {
+  for (const [x, y] of [[9, gy - 4], [44, gy + 3], [20, gy + 2]]) {
     p.set(x, y, WISP[2]);
     p.set(x + 1, y, WISP[1]);
   }
-  ribbon(p, 22, F - 1, 6);
-  sporePuff(p, 14, gy - 4);
+  ribbon(p, 19, F, 6);
+  sporePuff(p, 14, gy - 6);
 }
 
 /** Moonlight pooled in the well: the wisp ramp run up to a near-white core. */
@@ -893,7 +914,7 @@ function moonwell(p: Pix, F: number, S: number) {
   const back: [number, number][] = [];
   for (const [deg, h] of [[180, 20], [225, 25], [270, 27], [315, 25], [0, 20]] as const) {
     const [x, gy] = at(deg);
-    menhir(p, x - 3, gy, 6, h, 160 + deg);
+    menhir(p, x - 3, gy, 6, h, 160 + deg, HOLY, 0.04);
     back.push([x, gy - h + 2]);
   }
   // garlands sagging from stone to stone
@@ -906,8 +927,8 @@ function moonwell(p: Pix, F: number, S: number) {
         const y = Math.round(y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * 5);
         q.set(x, y, WEAVE[3]);
         q.set(x, y + 1, WEAVE[1]);
-        if (hash2(x, i, 165) < 0.55) q.set(x, y - 1, L[3]);
-        if (hash2(x, i, 166) < 0.3) q.set(x, y + 2, L[2]);
+        if (hash2(x, i, 165) < 0.55) q.set(x, y - 1, VINE[3]);
+        if (hash2(x, i, 166) < 0.3) q.set(x, y + 2, VINE[2]);
       }
     }
   });
@@ -919,19 +940,21 @@ function moonwell(p: Pix, F: number, S: number) {
   // the well-head: a drum of coursed stone under a pale coping, brimming with light
   const wy = cy - 1;
   layer(p, (q) => {
-    q.rect(cx - 9, wy, 19, 7, STONE[1]);
-    q.ellipse(cx + 0.5, wy + 7, 9.5, 3, STONE[1]);
-    shade(q, STONE, 167, 0.3);
+    q.rect(cx - 9, wy, 19, 7, HOLY[2]);
+    q.ellipse(cx + 0.5, wy + 7, 9.5, 3, HOLY[2]);
+    shade(q, HOLY, 167, 0.2);
     for (let y = wy; y < wy + 9; y++)
-      for (let x = cx - 9; x <= cx + 10; x++) if (q.has(x, y) && ((y - wy) % 3 === 2 || (x + ((y - wy) / 3 | 0) * 3) % 6 === 0)) q.set(x, y, STONE[0]);
-    q.ellipse(cx + 0.5, wy, 10, 3.6, STONE[3]);
+      for (let x = cx - 9; x <= cx + 10; x++) if (q.has(x, y) && ((y - wy) % 3 === 2 || (x + ((y - wy) / 3 | 0) * 3) % 6 === 0)) q.set(x, y, HOLY[0]);
+    // the light spilling down the near face of the drum
+    for (let x = cx - 6; x <= cx + 7; x++) if (q.has(x, wy + 1) && hash2(x, 1, 168) < 0.5) q.set(x, wy + 1, MOON[1]);
+    q.ellipse(cx + 0.5, wy, 10, 3.6, HOLY[3]);
     q.ellipse(cx + 0.5, wy, 8.5, 2.8, (x, y, nx, ny) => {
       const d = nx * nx + ny * ny;
-      return d < 0.35 ? MOON[4] : d < 0.7 ? MOON[3] : MOON[2];
+      return d < 0.5 ? MOON[4] : d < 0.85 ? MOON[3] : MOON[2];
     });
   });
   // the light rising off it, thinning as it climbs
-  for (const [x, len, gap] of [[cx - 4, 10, 3], [cx - 1, 18, 4], [cx + 2, 22, 5], [cx + 5, 12, 3]] as const)
+  for (const [x, len, gap] of [[cx - 6, 8, 3], [cx - 4, 12, 3], [cx - 1, 20, 4], [cx + 1, 14, 4], [cx + 3, 24, 5], [cx + 6, 12, 3]] as const)
     for (let k = 0; k < len; k++) {
       const y = wy - 3 - k;
       // broken into dashes that thin out as they climb
@@ -941,13 +964,13 @@ function moonwell(p: Pix, F: number, S: number) {
   // the near stones, shorter, so the well stays in view
   for (const [deg, h] of [[140, 11], [40, 11]] as const) {
     const [x, gy] = at(deg);
-    menhir(p, x - 3, gy, 6, h, 160 + deg);
+    menhir(p, x - 3, gy, 6, h, 160 + deg, HOLY, 0.04);
   }
   ribbon(p, back[1][0] + 2, back[1][1] + 6, 6);
 }
 
-/** The Moss Drake's hide (flyers.ts), a step lighter so it stands off the stump's bark. */
-const DRAKE = [0x34442a, 0x4e6238, 0x6a7e4a, 0x8a9a60];
+/** The Moss Drake's hide (flyers.ts), well lighter: the grade takes a third off greens, and it sank into the stump. */
+const DRAKE = [0x4a5e3a, 0x6a824c, 0x8ea664, 0xb2c684];
 
 function drakeHollow(p: Pix, F: number, S: number) {
   mat(p, F, S, 111);
@@ -965,61 +988,72 @@ function drakeHollow(p: Pix, F: number, S: number) {
     q.ellipse(cx, F + S - 9, 5, 7, INK);
     for (let y = F + S - 6; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
   }, false);
-  // the tail, hanging over the rim down the left of the bark to a leaf at its tip
+  // curled in the hollow: a moss-green back heaped above the rim, a ridge of pale spines along it
   layer(p, (q) => {
-    q.line(cx - 8, F - 5, cx - 13, F + 2, DRAKE[2]);
-    q.line(cx - 9, F - 5, cx - 14, F + 2, DRAKE[1]);
-    q.line(cx - 13, F + 2, cx - 12, F + 10, DRAKE[2]);
-    q.line(cx - 14, F + 2, cx - 13, F + 10, DRAKE[1]);
-    q.ellipse(cx - 12, F + 13, 2, 3.5, DRAKE[3]);
-    q.set(cx - 12, F + 13, BONE[0]);
+    q.ellipse(cx + 2, F - 6, 11, 7, (x, y) => (y > F - 3 ? null : DRAKE[2]));
+    shade(q, DRAKE, 118, 0.2);
+    for (let x = cx - 2; x <= cx + 10; x += 3) {
+      let y = F - 14;
+      while (y < F && !q.has(x, y)) y++;
+      q.set(x, y - 1, BONE[1]);
+      q.set(x, y - 2, BONE[2]);
+    }
   });
-  // the near wing: a great leaf from the shoulder down over the rim, its pale midrib and veins
-  layer(p, (q) => {
-    q.poly(
-      [
-        [cx, F - 8],
-        [cx + 9, F - 13],
-        [cx + 17, F - 9],
-        [cx + 22, F + 5],
-        [cx + 13, F + 1],
-        [cx + 4, F - 3],
-      ],
-      DRAKE[2],
-    );
-    shade(q, DRAKE, 117, 0.25);
-    q.line(cx + 2, F - 7, cx + 21, F + 4, BONE[1]);
-    q.line(cx + 8, F - 4, cx + 10, F - 11, DRAKE[3]);
-    q.line(cx + 14, F - 1, cx + 16, F - 9, DRAKE[3]);
-  });
-  // neck and head reared up out of the hollow, looking out to the left
-  layer(p, (q) => {
-    const neck: [number, number][] = [
-      [cx - 1, F - 4],
-      [cx - 1, F - 12],
-      [cx - 4, F - 18],
-      [cx - 7, F - 20],
-    ];
-    for (let i = 0; i + 1 < neck.length; i++)
-      for (let k = -2; k <= 1; k++) q.line(neck[i][0] + k, neck[i][1], neck[i + 1][0] + k, neck[i + 1][1] + (k < 0 ? 1 : 0), k === -2 ? 0xa6aa88 : k === -1 ? 0x8a9070 : k === 0 ? DRAKE[2] : DRAKE[1]);
-    // crest of leaves down the back of the neck
-    for (const [x, y] of [[cx + 1, F - 8], [cx + 1, F - 12], [cx - 1, F - 16]]) q.rect(x, y, 2, 1, DRAKE[3]);
-    // the head: a long pale bill, a lit eye, antlers swept back
-    q.ellipse(cx - 8, F - 21, 3.5, 2.2, DRAKE[2]);
-    q.rect(cx - 10, F - 23, 4, 1, DRAKE[3]);
-    q.line(cx - 11, F - 21, cx - 15, F - 20, BONE[1]);
-    q.line(cx - 11, F - 20, cx - 14, F - 19, BONE[0]);
-    q.line(cx - 6, F - 23, cx - 2, F - 27, BONE[1]);
-    q.line(cx - 4, F - 25, cx - 5, F - 28, BONE[1]);
-    q.line(cx - 7, F - 23, cx - 6, F - 26, BONE[0]);
-  });
-  p.set(cx - 9, F - 22, WISP[2]);
-  // the rim's near lip over the neck's root
+  // the rim's near lip over the coil
   layer(p, (q) => {
     q.ellipse(cx, F - 4, 13, 4, (x, y) => (y < F - 3 ? null : B[2]));
-    for (let x = cx - 12; x <= cx + 12; x++) if (q.has(x, F - 3)) q.set(x, F - 3, x < cx ? B[3] : B[2]);
+    for (let x = cx - 12; x <= cx + 12; x++) if (q.has(x, F - 3)) q.set(x, F - 3, x < cx ? B[4] : B[3]);
   });
-  ribbon(p, cx + 5, F + 9, 7);
+  // the near wing folded down over the rim onto the bark: a lit arm-bone along the rim, three finger
+  // spars fanning down, the dark membrane between them hanging in deep scallops
+  layer(p, (q) => {
+    const wx = cx + 15,
+      wy = F - 8;
+    const tips: [number, number][] = [[cx + 6, F + 12], [cx + 12, F + 11], [cx + 18, F + 6]];
+    q.poly([[cx + 2, F - 6], [cx + 1, F + 4], tips[0], [cx + 9, F + 6], tips[1], [cx + 16, F + 3], tips[2], [cx + 20, F - 4], [wx, wy]], DRAKE[1]);
+    shade(q, [DRAKE[0], DRAKE[0], DRAKE[1], DRAKE[2]], 119, 0.1);
+    q.line(cx + 2, F - 6, wx, wy, DRAKE[3]);
+    q.line(cx + 2, F - 5, wx, wy + 1, BONE[0]);
+    for (const [x, y] of tips) {
+      q.line(wx, wy + 1, x, y, BONE[1]);
+      q.line(wx + 1, wy + 1, x + 1, y, BONE[0]);
+    }
+    q.set(wx, wy - 1, BONE[2]);
+    q.set(wx + 1, wy - 2, BONE[2]);
+  });
+  // the head laid low over the left of the rim, looking out: a blunt snout, a heavy lit brow over a
+  // cold eye, two horns swept back, fangs over the lip (a long neck reared up read as a giraffe)
+  layer(p, (q) => {
+    q.stamp(cx - 18, F - 11, [
+      '.............',
+      '.............',
+      '.............',
+      '..LLLLLLLLLN.',
+      '.HHHHEEHHHHNN',
+      'HnHHHHHHHHNNN',
+      'MMMMMMMHHHNNN',
+      '.jjjjjjjjNNN.',
+      '..t..t.......',
+    ], { b: BONE[1], L: DRAKE[3], H: DRAKE[2], E: WISP[2], n: INK, M: DRAKE[0], j: DRAKE[1], N: DRAKE[1], t: BONE[2] });
+    // horns swept up and back off the brow
+    for (const [x0, x1, y1] of [[cx - 13, cx - 11, F - 16], [cx - 9, cx - 5, F - 13]]) {
+      q.line(x0, F - 9, x1, y1 + 1, BONE[1]);
+      q.set(x1 + 1, y1, BONE[2]);
+    }
+    // the neck back along the rim into the coil
+    for (let k = 0; k < 3; k++) q.line(cx - 7, F - 7 + k, cx - 3, F - 8 + k, k === 0 ? DRAKE[3] : k === 1 ? DRAKE[2] : DRAKE[1]);
+  });
+  p.set(cx - 12, F - 7, WISP[1]);
+  // the tail hanging over the rim down the left of the bark, a leaf at its tip
+  layer(p, (q) => {
+    q.line(cx - 4, F - 2, cx - 6, F + 6, DRAKE[2]);
+    q.line(cx - 3, F - 2, cx - 5, F + 6, DRAKE[1]);
+    q.line(cx - 6, F + 6, cx - 4, F + 13, DRAKE[2]);
+    q.line(cx - 5, F + 6, cx - 3, F + 13, DRAKE[1]);
+    q.ellipse(cx - 3, F + 16, 2, 3, DRAKE[3]);
+    q.line(cx - 3, F + 14, cx - 3, F + 18, DRAKE[1]);
+  });
+  ribbon(p, cx - 12, F + 9, 7);
 }
 
 function briarWard(p: Pix, F: number, S: number) {
@@ -1092,166 +1126,210 @@ function briarWard(p: Pix, F: number, S: number) {
 }
 
 function stoneCircle(p: Pix, F: number, S: number) {
-  // a henge: two trilithons side by side at the back, a ring of lesser stones round the altar, the
-  // altar's rune lit (one small dolmen read as a prop)
-  for (const x0 of [2, S / 2 + 1]) {
-    menhir(p, x0 + 1, F + 14, 6, 24, 143 + x0);
-    menhir(p, x0 + 14, F + 14, 6, 24, 145 + x0);
-    layer(p, (q) => {
-      q.rect(x0, F - 13, 21, 5, STONE[1]);
-      shade(q, STONE, 147 + x0, 0.4);
-    });
+  // a henge seen in depth: a ring of standing stones round a stone altar, a trilithon at the back as
+  // its gate, cold runes lit on the stones and the altar, its light rising (four stones in a line
+  // read as a fence or a table)
+  const cx = S / 2,
+    cy = F + 20,
+    rx = 20,
+    ry = 11;
+  const at = (deg: number): [number, number] => {
+    const a = (deg * Math.PI) / 180;
+    return [Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry)];
+  };
+  const rune = (x: number, y: number) => {
+    p.set(x, y, WISP[2]);
+    p.set(x, y + 1, WISP[1]);
+    p.set(x + 1, y + 2, WISP[1]);
+  };
+  // the back of the ring, tallest at the back
+  for (const [deg, h] of [[200, 17], [228, 21], [312, 21], [340, 17]] as const) {
+    const [x, gy] = at(deg);
+    menhir(p, x - 3, gy, 6, h, 150 + deg, HOLY, 0.05);
+    if (deg === 228 || deg === 312) rune(x, gy - h + 6);
   }
-  for (const [x, gy, h] of [[0, F + 36, 12], [S - 6, F + 36, 13], [10, F + 42, 9], [S - 16, F + 42, 9]] as const) menhir(p, x, gy, 5, h, 150 + x);
+  // the trilithon: two uprights and a lintel across them
+  const ty = cy - ry + 1;
+  menhir(p, cx - 8, ty, 6, 25, 143, HOLY, 0.05);
+  menhir(p, cx + 3, ty, 6, 25, 144, HOLY, 0.05);
   layer(p, (q) => {
-    q.rect(S / 2 - 7, F + 28, 14, 6, STONE[2]);
-    shade(q, STONE, 149, 0.3);
+    q.rect(cx - 10, ty - 29, 21, 5, HOLY[2]);
+    shade(q, HOLY, 147, 0.3);
+    q.rect(cx - 9, ty - 29, 19, 1, HOLY[3]);
   });
-  p.rect(S / 2 - 2, F + 29, 4, 1, WISP[2]);
-  p.rect(S / 2 - 1, F + 30, 2, 1, WISP[1]);
-  ribbon(p, S / 2 - 2, F - 8, 7);
+  // the altar: a slab on two footstones, its rune lit, the light rising off it
+  layer(p, (q) => {
+    q.rect(cx - 5, cy - 1, 3, 4, HOLY[1]);
+    q.rect(cx + 3, cy - 1, 3, 4, HOLY[0]);
+    q.rect(cx - 7, cy - 4, 15, 4, HOLY[2]);
+    shade(q, HOLY, 149, 0.2);
+    q.rect(cx - 7, cy - 4, 15, 1, HOLY[3]);
+  });
+  p.rect(cx - 2, cy - 3, 5, 1, WISP[2]);
+  p.rect(cx - 1, cy - 2, 3, 1, WISP[1]);
+  for (const [x, len] of [[cx - 2, 7], [cx, 12], [cx + 2, 8]] as const)
+    for (let k = 0; k < len; k++) if (k % 3 !== 2) p.set(x, cy - 6 - k, k < len / 2 ? WISP[2] : WISP[1]);
+  // the sides and the near stones, shorter, so the altar stays in view
+  for (const [deg, h] of [[165, 14], [15, 14], [125, 9], [55, 9], [90, 6]] as const) {
+    const [x, gy] = at(deg);
+    menhir(p, x - 3, gy, deg === 90 ? 5 : 6, h, 150 + deg, HOLY, 0.05);
+    if (deg === 165) rune(x - 1, gy - h + 5);
+  }
+  ribbon(p, cx - 2, ty - 24, 5);
+}
+
+/** The bower's leaf: lighter again than low growth, or under the grade the arbour sank to a dark mound. */
+const VINE = [0x3a4c2c, 0x50663a, 0x6a824a, 0x86a05c, 0xa2b874];
+
+/** A hanging bunch of bilberries, its top at (x,y). */
+function bunch(p: Pix, x: number, y: number) {
+  berries(p, x, y);
+  berries(p, x + 1, y + 2);
+  p.set(x - 1, y + 2, BERRY[2]);
+  p.set(x, y + 3, BERRY[1]);
 }
 
 function berryBower(p: Pix, F: number, S: number) {
-  // an arbour of woven withies the width of the plot, bilberry canes grown over it and hanging heavy
-  // inside, the pick in baskets at its foot (a hut among bushes was a dark mound read as a rock pile)
-  const cx = S / 2,
-    base = F + 28,
-    rx = 15,
-    ry = 34;
-  // the arbour's shade, a trellis at its back
+  // a garden arbour of woven withies: a pale near hoop lit on its left, a second behind it for depth,
+  // a roof of bilberry leaf along its crown, canes hanging into the open middle heavy with fruit, the
+  // pick in baskets at its foot (filled with lattice and leaf, it read as a dark dome)
+  const fx = 15,
+    fb = F + 29,
+    frx = 13,
+    fry = 25;
+  const crownY = (x: number, cx: number, base: number) => base - Math.round(fry * Math.sqrt(Math.max(0, 1 - ((x - cx) / frx) ** 2)));
+  // the far hoop, a step up and over, in its own shade
   layer(p, (q) => {
-    q.ellipse(cx, base, rx - 2, ry - 2, (x, y) => (y > base ? null : (x + y) % 4 === 0 || (x - y + 64) % 4 === 0 ? WEAVE[0] : B[0]));
-  }, false);
-  // canes hanging from the crown of the arch, fruiting at their tips
+    hoop(q, fx + 3, fb - 4, frx, fry, 2, WEAVE[2]);
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && (x + y * 2) % 4 === 0) q.set(x, y, WEAVE[1]);
+  });
+  // the leaf roof between the hoops
+  for (const [x, y, r] of [[7, F + 3, 5], [16, F - 3, 5], [25, F + 2, 5]] as const) canopy(p, x, y, r + 2, r, 154 + x, VINE);
+  canopy(p, 3, F + 17, 3, 4, 160, VINE);
+  canopy(p, 29, F + 14, 3, 4, 161, VINE);
+  // canes hanging from the crown into the opening, fruiting
+  const hang: [number, number][] = [[8, 9], [12, 13], [17, 9], [21, 12]];
   layer(p, (q) => {
-    for (const [x, len] of [[8, 10], [12, 14], [16, 9], [20, 13], [24, 8]] as const) {
-      const y0 = base - Math.round(ry * Math.sqrt(1 - ((x - cx) / rx) * ((x - cx) / rx))) + 2;
-      for (let k = 0; k < len; k++) q.set(x + (k % 4 === 3 ? 1 : 0), y0 + k, k & 1 ? LOW[2] : LOW[3]);
+    for (const [x, len] of hang) {
+      const y0 = crownY(x, fx, fb) + 2;
+      for (let k = 0; k < len; k++) q.set(x + (k % 4 === 3 ? 1 : 0), y0 + k, k & 1 ? VINE[2] : VINE[3]);
+      q.set(x - 1, y0 + 3, VINE[4]);
+      q.set(x + 1, y0 + 6, VINE[3]);
     }
   }, false);
-  for (const [x, len] of [[8, 10], [12, 14], [16, 9], [20, 13], [24, 8]] as const) {
-    const y0 = base - Math.round(ry * Math.sqrt(1 - ((x - cx) / rx) * ((x - cx) / rx))) + 2;
-    berries(p, x, y0 + len - 1);
-    if (len > 10) berries(p, x - 1, y0 + 5);
-  }
+  for (const [x, len] of hang) bunch(p, x, crownY(x, fx, fb) + len);
+  // the near hoop, plaited, lit on its left
   layer(p, (q) => {
-    hoop(q, cx, base + 3, rx + 1, ry + 1, 3, WEAVE[2]);
-    shade(q, WEAVE, 153, 0.2);
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && (x + y * 2) % 5 === 0) q.set(x, y, WEAVE[1]);
-  });
-  // the canes climbing the arch: leaf clumps all along it, studded with fruit
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (0.06 + (i / 8) * 0.88);
-    const x = Math.round(cx - Math.cos(a) * rx),
-      y = Math.round(base + 2 - Math.sin(a) * ry);
-    canopy(p, x, y, i === 0 || i === 8 ? 6 : 5, 4 + (i & 1), 154 + i, LOW);
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (0.06 + (i / 8) * 0.88);
-    const x = Math.round(cx - Math.cos(a) * rx),
-      y = Math.round(base + 2 - Math.sin(a) * ry);
-    berries(p, x - 2 + (i % 3), y - 1 + (i & 1));
-    if (i % 2 === 0) berries(p, x + 1, y + 2);
-  }
-  // berry canes at the arch's feet and the baskets of the pick
-  bush(p, 4, F + 32, 4, 160);
-  bush(p, S - 5, F + 32, 4, 161);
-  basket(p, 8, F + 31, 1);
-  basket(p, 17, F + 32, 2);
-  ribbon(p, cx - 2, base - ry + 6, 6);
-  feedsFour(p, S - 10, F + 22);
-}
-
-/** A sacred tree's leaf: paler and warmer than a wood's, so a grove is told from the forest. */
-const SACRED = [0x4e5c3c, 0x6c7c50, 0x8c9c68, 0xaab884, 0xc6d0a0];
-
-function grove(p: Pix, F: number, S: number) {
-  // a pale sacred tree with a broad, spreading crown hung with wisp-lanterns, a shrine glowing in the
-  // hollow between its roots, a ring of small stones round them (a round crown on a straight stem over
-  // a domed hut read as a lollipop on a beehive)
-  const cx = S / 2,
-    gy = F + 24;
-  layer(p, (q) => {
-    for (const sd of [-1, 1])
-      for (const [dx, dy] of [[12, 2], [8, 4]] as const) {
-        q.line(cx + sd * 3, gy - 4, cx + sd * dx, gy + dy, B[2]);
-        q.line(cx + sd * 3, gy - 3, cx + sd * dx, gy + dy + 1, B[1]);
+    hoop(q, fx, fb + 1, frx, fry, 3, WEAVE[3]);
+    const m = q.clone();
+    for (let y = 0; y < q.h; y++)
+      for (let x = 0; x < q.w; x++) {
+        if (!m.has(x, y)) continue;
+        const outer = !m.has(x - 1, y) || !m.has(x, y - 1);
+        let c = x < fx ? (outer ? WEAVE[4] : WEAVE[3]) : outer ? WEAVE[3] : WEAVE[2];
+        if ((x + y * 2) % 5 === 0) c = WEAVE[1];
+        q.set(x, y, c);
       }
   });
-  trunk(p, cx, gy, F - 12, 7, 171);
+  // fruit on the roof, leaf climbing the legs
+  for (const [x, y] of [[6, F], [13, F - 4], [19, F - 1], [25, F + 1]]) bunch(p, x, y);
+  bunch(p, 1, F + 15);
+  bunch(p, 29, F + 12);
+  basket(p, 7, F + 31, 1);
+  basket(p, 16, F + 31, 2);
+  ribbon(p, 23, F + 8, 4);
+  feedsFour(p, S - 9, F + 30);
+}
+
+/** A sacred tree's leaf, silvered and pale, and its silver bark, so a grove is never taken for a tree of the wood. */
+const SACRED = [0x64764e, 0x849a68, 0xa6ba84, 0xc4d4a2, 0xdee8c0];
+const SILVER = [0x3a3a34, 0x56564c, 0x747264, 0x928e7c, 0xaca892];
+
+function grove(p: Pix, F: number, S: number) {
+  // a pale silver-barked sacred tree, its broad crown in blossom and hung with wisp-lanterns, and at its
+  // roots a shrine: a ring of small standing stones round a hollow brimming with cold light (a pale
+  // crown on a trunk over a few pebbles was taken for a tree of the wood)
+  const cx = S / 2,
+    gy = F + 22;
+  const ring = (front: boolean) => {
+    for (const deg of [200, 240, 300, 340, 20, 60, 120, 160]) {
+      const a = (deg * Math.PI) / 180;
+      if (Math.sin(a) > 0 !== front) continue;
+      const x = Math.round(cx + Math.cos(a) * 13),
+        y = Math.round(gy + 1 + Math.sin(a) * 5);
+      menhir(p, x - 2, y, 4, front ? 6 : 8, 176 + deg, HOLY, 0.04);
+      if (!front) p.set(x, y - 5, WISP[2]);
+    }
+  };
+  ring(false);
+  // the light pooled inside the ring
+  layer(p, (q) => q.ellipse(cx, gy + 1, 10, 3.5, (x, y, nx, ny) => (nx * nx + ny * ny < 0.4 ? MOON[2] : hash2(x, y, 170) < 0.5 ? MOON[1] : MOON[0])), false);
+  layer(p, (q) => {
+    for (const sd of [-1, 1])
+      for (const [dx, dy] of [[9, 2], [6, 3]] as const) {
+        q.line(cx + sd * 3, gy - 4, cx + sd * dx, gy + dy, SILVER[2]);
+        q.line(cx + sd * 3, gy - 3, cx + sd * dx, gy + dy + 1, SILVER[1]);
+      }
+  });
+  trunk(p, cx, gy, F - 12, 7, 171, SILVER);
   // boughs spreading under the crown's flanks
   layer(p, (q) => {
     for (const sd of [-1, 1])
-      for (let k = 0; k < 2; k++) q.line(cx + sd * (1 + k), F - 4 + k, cx + sd * 13, F - 13 + k, k ? B[1] : B[3]);
+      for (let k = 0; k < 2; k++) q.line(cx + sd * (1 + k), F - 4 + k, cx + sd * 13, F - 13 + k, k ? SILVER[1] : SILVER[3]);
   });
   canopy(p, cx - 9, F - 13, 8, 6, 173, SACRED);
   canopy(p, cx + 9, F - 14, 8, 6, 174, SACRED);
   canopy(p, cx + 1, F - 19, 11, 6, 172, SACRED);
   canopy(p, cx - 5, F - 23, 6, 4, 175, SACRED);
   canopy(p, cx + 7, F - 22, 5, 4, 176, SACRED);
+  // blossom all through the crown
+  for (let y = 0; y < F - 6; y++)
+    for (let x = 0; x < S; x++) {
+      if (!SACRED.includes(p.col(x, y)) || !SACRED.includes(p.col(x + 1, y + 1))) continue;
+      if (hash2(x, y, 177) < 0.06) {
+        p.set(x, y, 0xe8e4d4);
+        p.set(x + 1, y + 1, SACRED[1]);
+      }
+    }
   // tendrils hanging from the crown's edge
   layer(p, (q) => {
     for (const [x, y, n] of [[3, F - 12, 6], [8, F - 10, 4], [S - 4, F - 13, 7], [S - 9, F - 10, 4]] as const) for (let k = 0; k < n; k++) q.set(x + (k % 3 === 2 ? 1 : 0), y + k, SACRED[k & 1 ? 2 : 3]);
   }, false);
-  wisp(p, 3, F - 5);
-  wisp(p, S - 4, F - 5);
-  wisp(p, cx - 6, F - 7);
-  // the shrine in the hollow between the roots, lit
+  wisp(p, 3, F - 5, true);
+  wisp(p, S - 4, F - 5, true);
+  wisp(p, cx - 7, F - 7);
+  wisp(p, cx + 7, F - 8);
+  // the shrine in the hollow between the roots, brimming with light
   layer(p, (q) => {
-    q.ellipse(cx, gy - 2, 3, 6, INK);
+    q.ellipse(cx, gy - 3, 3.5, 7, INK);
     for (let y = gy; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
-    q.rect(cx - 1, gy - 5, 2, 4, WISP[1]);
-    q.set(cx - 1, gy - 4, WISP[2]);
-    q.set(cx, gy - 3, WISP[2]);
+    q.ellipse(cx, gy - 3, 2, 5, (x, y) => (y > gy - 1 ? null : WISP[1]));
+    q.rect(cx - 1, gy - 6, 2, 5, WISP[2]);
+    q.set(cx - 1, gy - 7, MOON[4]);
   }, false);
-  for (const [x, gy2] of [[0, F + 22], [S - 5, F + 22], [4, F + 29], [S - 9, F + 29]] as const) menhir(p, x, gy2, 4, 7, 176 + x);
-  ribbon(p, cx + 5, F - 6, 5);
+  ring(true);
+  ribbon(p, cx + 4, F - 6, 5);
 }
 
-function thicket(p: Pix, F: number, S: number) {
-  // a heaped mound of living thorn filling its tile: dark canes arched over one another, lit on the
-  // upper left, hooked thorns curling off its edge (pale sticks on a tuft read as an onion or candles)
-  const cx = S / 2,
-    cy = F + 9,
-    rx = 8,
-    ry = 10;
-  // (a step lighter than the hedge-dark it should be: through the screen grade it sank to a black tuft)
-  const CANE = [0x2a3420, 0x3c4a2c, 0x56663c, 0x707e4c, 0x8c9862];
+function thicket(p: Pix, F: number) {
+  // a heap of living thorn filling its tile, the Bramble Hedge's canes piled in tiers: arched over one
+  // another, lit on the upper left, pale thorns bristling off its crown (a dark ellipse under a few
+  // canes read as a potato with sprouts; canes standing clear of it read as ears)
   layer(p, (q) => {
-    q.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
-      if (y > F + 14) return null;
-      const v = -nx * 0.6 - ny * 0.8 + (vnoise(x * 0.7, y * 0.7, 185) - 0.5) * 0.5;
-      return CANE[v > 0.7 ? 4 : v > 0.25 ? 3 : v > -0.2 ? 2 : v > -0.6 ? 1 : 0];
-    });
-    // the canes: low arches of bark heaped over one another in tiers, each lit along its back
-    for (const [x0, y0, w, h] of [[-1, F + 14, 10, 4], [6, F + 15, 10, 5], [0, F + 9, 9, 4], [7, F + 10, 9, 4], [2, F + 5, 11, 5], [5, F + 1, 7, 3]] as const)
-      for (let t = 0; t <= 1; t += 0.04) {
-        const x = Math.round(x0 + t * w),
-          y = Math.round(y0 - Math.sin(t * Math.PI) * h);
-        if (!q.has(x, y)) continue;
-        q.set(x, y, B[1]);
-        if (q.has(x, y - 1) && q.col(x, y - 1) !== B[1]) q.set(x, y - 1, x < cx && y < cy + 2 ? B[4] : B[3]);
+    briar(q, [[3, F + 6, 10, 6], [-1, F + 11, 9, 6], [6, F + 11, 10, 7], [-2, F + 15, 9, 4], [4, F + 15, 9, 5], [10, F + 15, 8, 4]], 3, (x, y) => ((x - 7.5) / 8.5) ** 2 + ((y - F - 16) / 16) ** 2 <= 1);
+    // thorns hooked off its flanks and shoulders
+    const m = q.clone();
+    for (let y = F + 1; y < F + 14; y += 2)
+      for (const sd of [-1, 1]) {
+        let x = sd < 0 ? 0 : 15;
+        while (x >= 0 && x < 16 && !m.has(x, y)) x -= sd;
+        if (x >= 0 && x < 16 && (y + (sd > 0 ? 1 : 0)) % 4 < 2) q.set(x + sd, y - 1, THORN);
       }
   });
-  // hooked thorns curling off its edge and a few canes arching clear of it
-  layer(p, (q) => {
-    for (const [pts, c] of [
-      [[[3, F - 1], [2, F - 4], [0, F - 5], [0, F - 3]], B[3]],
-      [[[8, F - 3], [8, F - 6], [10, F - 8], [12, F - 7]], B[3]],
-      [[[13, F + 1], [15, F - 1], [15, F + 2]], B[2]],
-      [[[1, F + 8], [0, F + 6]], B[2]],
-      [[[14, F + 9], [15, F + 7]], B[2]],
-    ] as [number[][], number][])
-      for (let i = 0; i + 1 < pts.length; i++) q.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], c);
-  });
-  // thorns on its face: small dark hooks
-  for (let i = 0; i < 10; i++) {
-    const x = 2 + Math.floor(hash2(i, 1, 186) * 12),
-      y = F - 2 + Math.floor(hash2(i, 2, 186) * 14);
-    if (!p.has(x, y) || !p.has(x + 1, y - 1)) continue;
-    p.set(x, y, B[0]);
-    p.set(x + 1, y - 1, y < cy ? B[4] : B[2]);
+  // leaf sprigs and a few fruit on its lit side
+  for (const [x, y] of [[4, F + 8], [8, F + 3], [3, F + 12]]) {
+    p.set(x, y, BERRY[2]);
+    p.set(x + 1, y, BERRY[0]);
   }
 }
 
@@ -1328,8 +1406,8 @@ export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
   arcane: hero(3, 24, moonwell, [{ x: 24, y: 44, kind: 'magic' }]),
   aviary: hero(3, 30, drakeHollow),
   tower: hero(2, 36, briarWard, [{ x: 16, y: 8, kind: 'magic' }]),
-  workshop: hero(3, 18, rotGarden),
+  workshop: hero(3, 18, (p, F) => rotGarden(p, F)),
   chapel: hero(3, 30, stoneCircle, [{ x: 24, y: 48, kind: 'magic' }]),
   grove: hero(2, 28, grove, [{ x: 16, y: 48, kind: 'magic' }]),
-  thicket: hero(1, 12, thicket),
+  thicket: hero(1, 12, (p, F) => thicket(p, F)),
 };
