@@ -446,11 +446,13 @@ export const MARAUDER: FigureSpec = {
 // ---------------------------------------------------------------------------
 // Crown
 
+/** Burlap, pale and coarse: the Serf's sack. */
+const SACKCLOTH = [0x6a5a40, 0x8a7856, 0xa8966e, 0xc2b088];
 export const SERF: FigureSpec = {
   squat: true,
   // a team-dyed hood over an undyed tunic and a leather apron: the worker's own read, not a soldier's
   // tabard (in the team tunic he was the same grey-blue figure as the halberdier and the bowman)
-  mats: { h: R.team, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold },
+  mats: { h: R.team, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, q: SACKCLOTH },
   head: {
     down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
@@ -464,6 +466,8 @@ export const SERF: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: pick,
   carry,
+  // a burlap sack humped on his back (with only a pick over the shoulder, five peoples' workers were one doll)
+  pack: { down: P(-2, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.'), side: P(10, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.'), up: P(3, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.') },
 };
 
 export const LONGBOWMAN: FigureSpec = {

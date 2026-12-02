@@ -696,7 +696,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller)
-  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' ? 1.6 : 4 / 3);
+  if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
