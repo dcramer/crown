@@ -735,9 +735,22 @@ function mossbackFrame(view: View, act: 'walk' | 'attack', frame: number, away =
     g.line(cx + side * 2, 22 + bob, cx + side * 4 - s, 28, 'r', 3, 2);
   }
   // the stump: a wide, ridged trunk, cut flat and mossy on top
+  // (bark furrowed unevenly, a ragged snapped crown sprouting twigs, the foot flared into the roots: ridges
+  // every third pixel under a flat moss lid read as planks, and the Stoneroot as a crate on legs)
   g.ellipse(cx, 16 + bob, 8, 7, 'r', 0.8, 4);
-  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 0.8, 6);
-  for (let x = cx - 6; x <= cx + 6; x += 3) g.line(x, 12 + bob, x + (x > cx ? 1 : -1), 21 + bob, 'R', 1, 1);
+  g.ellipse(cx, 20 + bob, 9.5, 2.6, 'r', 0.6, 9);
+  for (const sd of [-1, 1]) {
+    g.line(cx + sd * 6, 11 + bob, cx + sd * 10, 5 + bob, 'r', 1.6, 1);
+    g.line(cx + sd * 9, 7 + bob, cx + sd * 12, 6 + bob, 'r', 1, 1);
+    g.set(cx + sd * 10, 4 + bob, 'l');
+    g.set(cx + sd * 12, 5 + bob, 'l');
+  }
+  g.ellipse(cx, 10 + bob, 8, 2.5, 'm', 1.8, 6);
+  for (const [x, y0, y1, b] of [[cx - 5, 13, 19, -1], [cx - 2, 12, 17, 1], [cx + 2, 14, 21, -1], [cx + 5, 12, 18, 1]]) {
+    const ym = Math.round((y0 + y1) / 2);
+    g.line(x, y0 + bob, x + b, ym + bob, 'R', 1, 1);
+    g.line(x + b, ym + bob, x, y1 + bob, 'R', 1, 1);
+  }
   // a knot face, a split mouth (its ember eyes go on after shading, below); from behind, moss
   // creeping down the bark instead
   // (`away`: a profile turned from the camera shows bark and moss, no face)
