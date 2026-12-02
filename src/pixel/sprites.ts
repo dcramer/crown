@@ -527,8 +527,9 @@ export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Factio
 export const INK = P.ink;
 
 const objTex = new Map<string, THREE.Texture>();
-/** World units a living flyer's sprite is drawn over its sim height (view only). */
-const FLY_LIFT = 1.6;
+/** World units a living flyer's sprite is drawn over its sim height (view only). At 1.6 a flyer still sat inside
+ * the melee under it, and two flyers over a packed fight were one pile in every night battle review. */
+const FLY_LIFT = 3;
 
 /** A flat sprite quad cut from a MiniWorld sheet (projectiles, small props). */
 export function objectSprite(name: string, x: number, y: number, w = 16, h = 16, frames = 1): THREE.Mesh {
