@@ -26,8 +26,6 @@ export type WireOrder =
   | { type: 'standGround' }
   | { type: 'attack'; target: number }
   | { type: 'attackGround'; x: number; z: number }
-  | { type: 'gather'; res: 'gold' | 'lumber' | 'oil'; source?: number; tile?: number }
-  | { type: 'return' }
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: number }
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
@@ -131,9 +129,6 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   board: (o) => int(o.transport),
-  // only a tanker's oil: workers staff works now, and lumber is retired
-  gather: (o) => o.res === 'oil' && opt(int)(o.source) && opt(int)(o.tile),
-  return: () => true,
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
   cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
@@ -165,8 +160,6 @@ export function toWire(o: Order): WireOrder {
     case 'mend':
     case 'follow':
       return { ...o, target: o.target.id };
-    case 'gather':
-      return { type: 'gather', res: o.res, source: o.source?.id, tile: o.tile };
     case 'cast':
       return { type: 'cast', spell: o.spell, target: o.target?.id, x: o.x, z: o.z };
     case 'board':
@@ -201,10 +194,6 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'staff': {
       const t = ent(o.target);
       return t instanceof Building && !t.dead ? { type: o.type, target: t } : null;
-    }
-    case 'gather': {
-      const s = ent(o.source);
-      return { type: 'gather', res: o.res, source: s instanceof Building ? s : undefined, tile: o.tile };
     }
     case 'cast': {
       const t = ent(o.target);
@@ -243,7 +232,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'order': {
       const o = fromWire(g, c.o);
       if (!o) return null;
-      // each unit gets its own copy: a unit edits its order as it works (a patrol's leg, a gather's source)
+      // each unit gets its own copy: a unit edits its order as it works (a patrol's leg)
       for (const u of units(c.u)) {
         if (c.q) u.enqueueOrder({ ...o });
         else u.command({ ...o });

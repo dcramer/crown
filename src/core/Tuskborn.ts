@@ -98,9 +98,9 @@ export function stormStrike(b: Building, t: Entity): boolean {
 // The Great Tusker
 
 /** Self-repair below half health once left alone; the drum's reach and lift; the trample. */
-export const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
+const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
 /** The howdah's spears: reach (tiles), rhythm (s), and the blow (thrown, so Pierce). */
-export const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
+const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
 const trampled = new WeakMap<Unit, number>();
 const throws = new WeakMap<Unit, number>();
 const howdah = new THREE.Vector3();
@@ -169,7 +169,7 @@ export const drummed = (u: Unit) => (u.drummedUntil > u.game.time ? TUSKER.drumL
 // Necromancy: Kesk's Loan
 
 /** How long the fallen lie ready to be borrowed (s), and how many one loan raises. */
-export const LOAN = { lasts: 40, max: 4 };
+const LOAN = { lasts: 40, max: 4 };
 interface Corpse {
   id: number;
   x: number;

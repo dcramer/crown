@@ -7,7 +7,6 @@
 import { R, part, type Part } from './doll';
 import { ASH, FIRE, carry, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
-import { Pix, hash2 } from './Pix';
 
 const P = part;
 
@@ -321,32 +320,3 @@ export const ELK_RIDER: FigureSpec = {
 // ---------------------------------------------------------------------------
 // Woken trees: the troll's hunched frame repainted in bark, with leaves on its shoulders
 
-/** The hill troll's hide ramp (monsters.ts TROLL_MATS.s) and its dark hair (m). */
-const TROLL_SKIN = [0x2e2f28, 0x47483c, 0x646654, 0x84866e];
-const TROLL_HAIR = [0x1c1c18, 0x2c2c26, 0x3e3e34, 0x52524a];
-
-/** Recolour a troll frame into a tree: hide → bark (or stone-grey bark for the Stoneroot), hair → leaves. */
-export function treeFrom(src: Pix, stone = false): Pix {
-  const p = src.clone();
-  const bark = stone ? [0x2e302c, 0x4a4c44, 0x66685c, 0x828476] : BARK;
-  // leaves grow from the head and shoulders: the topmost rows of hide (the club is wood, not hide)
-  let top = p.h;
-  for (let i = 0; i < p.px.length; i++) if (p.px[i] && TROLL_SKIN.includes(p.px[i] & 0xffffff)) top = Math.min(top, Math.floor(i / p.w));
-  for (let i = 0; i < p.px.length; i++) {
-    const v = p.px[i];
-    if (!v) continue;
-    const c = v & 0xffffff;
-    const x = i % p.w,
-      y = Math.floor(i / p.w);
-    let k = TROLL_SKIN.indexOf(c);
-    if (k >= 0) {
-      // the upper body sprouts leaves; bark furrows run down the rest
-      const leafy = y < top + 8 && hash2(x, y, stone ? 9 : 7) < (stone ? 0.35 : 0.6);
-      p.px[i] = 0x1000000 | (leafy ? (stone ? MOSSY : LEAF)[k] : (x + (y >> 1)) % 4 === 0 ? bark[Math.max(0, k - 1)] : bark[k]);
-      continue;
-    }
-    k = TROLL_HAIR.indexOf(c);
-    if (k >= 0) p.px[i] = 0x1000000 | LEAF[k];
-  }
-  return p;
-}

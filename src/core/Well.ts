@@ -265,7 +265,7 @@ export function mend(u: Unit, dt: number) {
   s.work = 0;
   const p = g.players[u.team as Team];
   const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024));
-  const cost = { gold: Math.ceil(t.def.cost.gold * (hp / t.maxHp) * 0.3), lumber: 0, oil: 0 };
+  const cost = { gold: Math.ceil(t.def.cost.gold * (hp / t.maxHp) * 0.3), oil: 0 };
   if (!p.canAfford(cost)) {
     g.notify(p.team, 'Not enough gold to mend', 'warn');
     return u.idle();
@@ -372,7 +372,7 @@ export function sluiceLine(g: Game, caster: Unit, ux: number, uz: number, len = 
 const tickT = new WeakMap<Unit, number>();
 /** The golem's aether store, which tops up the Undrunk around it. */
 const stores = new WeakMap<Unit, number>();
-export const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
+const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
 
 /** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Undrunk and refills on the grid. */
 export function wroughtTick(u: Unit, dt: number) {
@@ -454,7 +454,7 @@ export function undertow(g: Game, caster: Unit, x: number, z: number, r: number)
 
 /** When each side last called the storm (Call the Storm works once every eight minutes). */
 const calls = new WeakMap<Game, number[]>();
-export const STORM_CALL = { every: 480, lead: 20 };
+const STORM_CALL = { every: 480, lead: 20 };
 
 export function stormCallReady(g: Game, team: Team) {
   return g.time - (calls.get(g)?.[team] ?? -1e9) >= STORM_CALL.every;

@@ -19,7 +19,6 @@ const COLOR: Partial<Record<Order['type'], string>> = {
   follow: '110,180,255',
   build: '255,210,90',
   repair: '255,210,90',
-  gather: '255,210,90',
   cast: '190,140,255',
 };
 

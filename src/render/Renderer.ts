@@ -42,7 +42,7 @@ export class PixelCamera extends THREE.OrthographicCamera {
 }
 
 /** The grim stage of the screen grade: how much saturation the world keeps, the midtone power, the vignette. */
-export const GRIM = { keep: 0.68, mid: 1.04, vignette: 0.22 };
+const GRIM = { keep: 0.68, mid: 1.04, vignette: 0.22 };
 
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;

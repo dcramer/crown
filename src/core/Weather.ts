@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Game } from './Game';
-import { NEUTRAL, type Team } from './defs';
+import { NEUTRAL } from './defs';
 import { TILE } from '../world/GameMap';
 import { LIGHT_N } from '../render/Renderer';
 import { GLOW, SHADE, type BuildingLight } from '../pixel/lighting';
@@ -31,7 +31,7 @@ export function phaseAt(t: number): Phase {
 }
 
 /** Daylight 0 (deep night) … 1 (full day). */
-export function daylightAt(t: number) {
+function daylightAt(t: number) {
   const p = dayPos(t);
   if (p < DAY.day) return 1;
   if (p < DAY.day + DAY.dusk) return 1 - (p - DAY.day) / DAY.dusk;

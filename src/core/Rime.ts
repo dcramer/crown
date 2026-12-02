@@ -169,7 +169,6 @@ export class Rime {
   add(e: Building | Unit) {
     if (!this.active) return;
     if (e instanceof Building) {
-      if (e.def.placement === 'oil') return;
       const s: Source = { b: e, u: null, team: e.team as Team, r: -1, cx: e.tx, cz: e.tz };
       this.sources.push(s);
       // the starting hall stands in its rime from the first moment
@@ -265,7 +264,7 @@ export class Rime {
       if (p.faction !== 'rime') continue;
       const mine = p.team + 1;
       for (const u of p.units) {
-        if (u.dead || u.hidden || u.domain === 'sea') continue;
+        if (u.dead || u.hidden) continue;
         const o = this.under(u);
         // the Hand stands only on rime, and a storm burns it anywhere
         if (u.key === 'hand') u.damage(((o === mine ? 0 : RIME.hand.offRime) + (storm ? RIME.hand.storm : 0)) * dt, null);

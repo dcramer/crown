@@ -5,7 +5,7 @@
  * - the halls stand on a ring near the edge, each with its home vein, a second vein and a ley stone;
  * - a mountain ridge splits each pair of neighbours, broken by a pass halfway along;
  * - in each gap between neighbours, nearer the middle: a village, then a lair guarding a rich vein;
- * - a lake fills the heart of the realm, ringed with marsh: the shipyards' water, and the long way round;
+ * - a lake fills the heart of the realm, ringed with marsh: open water, and the long way round;
  * - roads run from every hall to the lake shore, woods fill what's left.
  * Noise is read in a sector's own mirrored angle, so every side gets the same ground.
  */

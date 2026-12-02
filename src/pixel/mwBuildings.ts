@@ -24,7 +24,7 @@ export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent';
 export function BUILDING_STAGES(k: BuildingKey): Stage[] {
   if (k === 'goldmine') return ['built', 'thin', 'spent'];
   if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
-  return k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
+  return ['site', 'frame', 'built'];
 }
 
 /** [sheet, sx, sy, w, h, dx, dy, flip?] — dx/dy relative to the footprint's top-left. */
@@ -71,15 +71,11 @@ const CROWN: Partial<Record<BuildingKey, Recipe>> = {
     emitters: [{ x: 24, y: -14, kind: 'magic' }],
   },
   aviary: { top: 12, pieces: [c16('$-taverns', 0, 2, 0, -2), c16('$-tower', 0, 1, 16, -12), c16('$-tower', 1, 4, 16, 4), c16('$-taverns', 2, 2, 32, -2), ['dragon-yellow', 0, 0, 32, 32, 8, 16], c16('$-barracks', 1, 2, 0, 30), c16('$-barracks', 1, 2, 32, 30, true)] },
-  shipyard: { top: 4, pieces: [c16('$-docks', 0, 0, 0, -4), c16('$-docks', 2, 0, 16, -4), c16('$-docks', 0, 1, 32, -4), c16('$-docks', 1, 0, 0, 12), c16('$-docks', 1, 0, 16, 12), c16('$-docks', 1, 1, 32, 12), c16('$-docks', 3, 0, 0, 28), c16('$-docks', 3, 1, 32, 28), ['$-ship', 0, 0, 32, 32, 8, 18]] },
-  oilrig: { top: 14, pieces: [c16('$-docks', 1, 0, 0, 16), c16('$-docks', 1, 1, 16, 16), c16('$-docks', 1, 0, 32, 16), c16('$-docks', 3, 0, 0, 0), c16('$-docks', 3, 1, 32, 0), c16('tower2-wood', 0, 0, 16, -14), c16('tower2-wood', 0, 1, 16, 2), c16('$-resources', 0, 3, 8, 30), c16('$-resources', 2, 3, 26, 30)], emitters: [{ x: 24, y: 30, kind: 'steam' }] },
   tower: { top: 14, pieces: [c16('tower2-wood', 0, 0, 8, -14), c16('tower2-wood', 0, 1, 8, 2), c16('signs', 1, 0, 0, 16), c16('chests', 0, 0, 20, 18)] },
   guardtower: { top: 16, pieces: [c16('$-tower', 0, 1, 8, -16), c16('$-tower', 1, 4, 8, 0), c16('$-tower', 1, 5, 8, 14)] },
   cannontower: { top: 16, pieces: [c16('$-tower', 1, 1, 8, -16), c16('$-tower', 1, 4, 8, 0), c16('$-tower', 1, 5, 8, 14), c16('$-resources', 0, 3, 0, 18)] },
   workshop: { top: 6, pieces: [c16('$-workshops', 0, 2, 0, -4), c16('$-workshops', 1, 2, 16, -4), c16('$-workshops', 2, 2, 32, -4), c16('$-workshops', 2, 1, 0, 14), c16('$-resources', 1, 3, 16, 14), c16('$-workshops', 1, 0, 32, 14), c16('chests', 0, 0, 6, 32), c16('signs', 2, 0, 22, 32)], emitters: [{ x: 22, y: -4, kind: 'smoke' }] },
   chapel: { top: 8, pieces: [c16('$-chapels', 0, 1, 0, -6), c16('$-chapels', 1, 1, 16, -8), c16('$-chapels', 2, 1, 32, -6), c16('$-chapels', 0, 0, 0, 10), c16('$-chapels', 1, 0, 16, 10), c16('$-chapels', 2, 0, 32, 10), c16('tombstones', 0, 0, 4, 30), c16('$-well', 2, 1, 16, 30), c16('tombstones', 1, 0, 30, 30)] },
-  refinery: { top: 6, pieces: [c16('$-resources', 0, 3, 0, -2), c16('$-resources', 1, 3, 16, -4), c16('$-resources', 0, 3, 32, -2), c16('$-docks', 2, 0, 0, 14), c16('$-workshops', 2, 2, 16, 14), c16('$-docks', 2, 1, 32, 14), c16('$-docks', 1, 0, 0, 30), c16('$-docks', 1, 1, 16, 30), c16('$-docks', 1, 0, 32, 30)], emitters: [{ x: 24, y: -2, kind: 'smoke' }] },
-  foundry: { top: 6, pieces: [c16('$-resources', 2, 3, 0, -4), c16('$-workshops', 0, 1, 16, -4), c16('$-resources', 1, 3, 32, -4), c16('$-workshops', 1, 2, 0, 14), c16('$-barracks', 3, 4, 16, 14), c16('$-workshops', 2, 2, 32, 14), c16('$-docks', 1, 0, 0, 30), c16('$-docks', 1, 1, 16, 30), c16('$-docks', 1, 0, 32, 30)], emitters: [{ x: 8, y: -2, kind: 'fire' }, { x: 40, y: -4, kind: 'smoke' }] },
 };
 
 const HORN: Partial<Record<BuildingKey, Recipe>> = {
@@ -92,15 +88,11 @@ const HORN: Partial<Record<BuildingKey, Recipe>> = {
   stables: { top: 4, pieces: [o16(1, 4, 0, -4), o16(5, 7, 16, -4), o16(1, 4, 32, -4, true), o16(2, 10, 0, 14), o16(3, 10, 16, 14), o16(2, 10, 32, 14, true), ['mammoth', 0, 32, 16, 16, 8, 18], ['mammoth', 0, 48, 16, 16, 26, 24]] },
   arcane: { top: 6, pieces: [o16(5, 10, 0, -4), o16(6, 10, 16, -6), o16(7, 10, 32, -4), o16(0, 7, 0, 14), o16(1, 7, 16, 14), o16(0, 7, 32, 14), o16(6, 6, 16, 30)], emitters: [{ x: 24, y: 16, kind: 'magic' }] },
   aviary: { top: 8, pieces: [o16(0, 8, 0, -6), o16(4, 7, 16, 0), o16(0, 8, 32, -6, true), ['dragon-red', 0, 0, 32, 32, 8, 6], o16(7, 8, 0, 32), o16(7, 8, 32, 32)] },
-  shipyard: { top: 4, pieces: [o16(1, 9, 0, -4), o16(5, 7, 16, -4), o16(2, 9, 32, -4), c16('red-docks', 1, 0, 0, 12), c16('red-docks', 1, 1, 16, 12), c16('red-docks', 1, 0, 32, 12), c16('red-docks', 3, 0, 0, 28), c16('red-docks', 3, 1, 32, 28), ['$-ship', 0, 0, 32, 32, 8, 18]] },
-  oilrig: { top: 12, pieces: [c16('red-docks', 1, 0, 0, 16), c16('red-docks', 1, 1, 16, 16), c16('red-docks', 1, 0, 32, 16), o16(4, 10, 16, -12), o16(4, 11, 16, 2), o16(1, 7, 4, 30), o16(2, 7, 28, 30)] },
   tower: { top: 14, pieces: [o16(4, 10, 8, -14), o16(4, 11, 8, 2)] },
   guardtower: { top: 16, pieces: [o16(2, 8, 8, -16), o16(4, 6, 8, 0), o16(6, 5, 8, 14)] },
   cannontower: { top: 16, pieces: [o16(4, 8, 8, -16), o16(3, 6, 8, 0), o16(0, 7, 8, 14)] },
   workshop: { top: 4, pieces: [o16(0, 9, 0, -4), o16(1, 9, 16, -4), o16(3, 9, 32, -4), o16(0, 7, 0, 14), o16(1, 7, 16, 14), o16(3, 7, 32, 14), o16(7, 8, 0, 32), o16(7, 8, 32, 32)], emitters: [{ x: 8, y: 16, kind: 'steam' }, { x: 24, y: 16, kind: 'smoke' }] },
   chapel: { top: 6, pieces: [o16(5, 11, 0, -4), o16(7, 10, 16, -6), o16(6, 11, 32, -4), o16(6, 6, 16, 12), o16(5, 10, 0, 14), o16(5, 10, 32, 14, true), o16(7, 6, 16, 30)] },
-  refinery: { top: 4, pieces: [o16(1, 7, 0, -2), o16(5, 7, 16, -4), o16(2, 7, 32, -2), o16(4, 7, 0, 14), o16(3, 7, 16, 14), o16(4, 7, 32, 14), c16('red-docks', 1, 0, 0, 30), c16('red-docks', 1, 1, 16, 30), c16('red-docks', 1, 0, 32, 30)], emitters: [{ x: 24, y: 16, kind: 'smoke' }] },
-  foundry: { top: 6, pieces: [o16(5, 4, 0, -4), o16(0, 9, 16, -4), o16(6, 4, 32, -4), o16(7, 4, 0, 14), o16(2, 9, 16, 14), o16(5, 4, 32, 14), c16('red-docks', 1, 0, 0, 30), c16('red-docks', 1, 1, 16, 30), c16('red-docks', 1, 0, 32, 30)], emitters: [{ x: 8, y: -2, kind: 'fire' }, { x: 40, y: -2, kind: 'smoke' }] },
 };
 
 const NEUTRAL: Partial<Record<BuildingKey, Recipe>> = {
@@ -111,7 +103,7 @@ const NEUTRAL: Partial<Record<BuildingKey, Recipe>> = {
 };
 
 export function recipe(f: Faction, k: BuildingKey): Recipe | null {
-  if (k === 'oilpatch' || k === 'wall') return null;
+  if (k === 'wall') return null;
   return NEUTRAL[k] ?? (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
 }
 
@@ -137,7 +129,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
   }
   const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
-  if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
+  if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 
@@ -145,7 +137,6 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   const size = BUILDINGS[k].size;
   const S = size * 16;
   if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: WALL_TOP };
-  if (k === 'oilpatch') return { pix: oilSlick(), top: 0 };
   // Thornwild: a planted seed, then a half-grown shape, then the grown thing (no scaffolds)
   const grown = f === 'wild' ? WILD_HERO[k] : undefined;
   if (grown) {
@@ -170,7 +161,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   const r: Recipe = k === 'farm' ? { top: FARM_TOP, pieces: [] } : (recipe(f, k) ?? { top: 0, pieces: [] });
   if (stage === 'site') return { pix: siteSprite(f, size, r.top), top: r.top };
   const pix = new Pix(S, S + r.top);
-  if (k !== 'farm' && k !== 'goldmine' && k !== 'oilrig') plinth(pix, f, S, r.top);
+  if (k !== 'farm' && k !== 'goldmine') plinth(pix, f, S, r.top);
   r.pieces.forEach((p, i) => {
     // back-row pieces step up and down a few pixels so a row of roofs isn't a flat repeat
     const back = p[6] < 2 && p[3] === 16;
@@ -238,26 +229,8 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
   return stage === 'built' ? out : tint(out, 0.75);
 }
 
-function oilSlick(): Pix {
-  // an oil seep: irregular dark slicks with a rainbow sheen, rising bubbles and stained water around them
-  const p = new Pix(48, 48);
-  p.ellipse(24, 25, 17, 11, 0x2a4a6a);
-  for (const [x, y, rx, ry] of [[22, 24, 9, 5], [30, 27, 6, 4], [17, 28, 5, 3], [26, 20, 5, 3]]) p.ellipse(x, y, rx, ry, 0x2b2420);
-  for (const [x, y, rx, ry] of [[21, 23, 5, 3], [30, 26, 3, 2]]) p.ellipse(x, y, rx, ry, 0x15110e);
-  const sheen = [0x8a5ab8, 0x4e88c8, 0x5ab878, 0xd8b850];
-  for (let i = 0; i < 4; i++) {
-    p.set(18 + i * 2, 21 + (i & 1), sheen[i]);
-    p.set(19 + i * 2, 21 + (i & 1), sheen[(i + 1) % 4]);
-    p.set(28 + i, 25, sheen[(i + 2) % 4]);
-  }
-  for (const [x, y] of [[24, 22], [27, 26], [19, 27], [31, 24], [23, 26]]) {
-    p.set(x, y, 0xd8d8d8);
-    p.set(x + 1, y - 1, 0x818181);
-  }
-  return p;
-}
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : k === 'oilpatch' ? 0 : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);

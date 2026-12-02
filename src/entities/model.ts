@@ -12,7 +12,6 @@ export interface Anim {
   attack: number;
   /** Looping work phase 0..1, or -1. */
   work: number;
-  carry: 'gold' | 'lumber' | 'oil' | null;
   /** Death progress 0..1. */
   dead: number;
   cargo: number;
@@ -36,4 +35,4 @@ export interface Model {
   sprite?: UnitSprite;
 }
 
-export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, carry: null, dead: 0, cargo: 0 });
+export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0, cargo: 0 });

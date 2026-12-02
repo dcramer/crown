@@ -33,8 +33,3 @@ export function announce(g: Game, a: Announcement) {
   g.alerts.push({ x: a.x, z: a.z, t: g.time });
   g.fx.ping(new THREE.Vector3(a.x, g.map.heightAt(a.x, a.z) + 0.2, a.z), a.color ?? 0xe0e8ff);
 }
-
-/** The same line to every side, pinged at (x,z). */
-export function announceToAll(g: Game, text: string, x: number, z: number, color: THREE.ColorRepresentation = 0xe0e8ff) {
-  announce(g, { x, z, text, color });
-}

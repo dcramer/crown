@@ -20,7 +20,7 @@ const pol = (r: number, deg: number): P => {
 /** The pit's radius, the crater wall's, and the half-sector the ridges stand on (degrees). */
 export const HEARTH = { pit: 10, wall: 38, edge: 22.5 };
 
-export const HEARTHMOUTH: ManySpec = {
+const HEARTHMOUTH: ManySpec = {
   k: 8,
   angle: Math.PI / 2,
   seats: [{ hall: pol(98, 0), vein: pol(106, -9), ley: pol(94, 10) }],

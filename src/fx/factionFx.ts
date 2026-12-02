@@ -56,15 +56,6 @@ function cross(p: Pix, cx: number, cy: number, len: number, cols: number[], diag
   }
 }
 
-/** A small plus-shaped glint. */
-function glint(p: Pix, x: number, y: number, c: number, core = c) {
-  p.set(x, y, core);
-  p.set(x + 1, y, c);
-  p.set(x - 1, y, c);
-  p.set(x, y + 1, c);
-  p.set(x, y - 1, c);
-}
-
 /** A ragged burst: spikes of random length around a hot heart. */
 function burst(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u: number) => number) {
   const spikes = 7;
@@ -457,63 +448,28 @@ export class FactionSprites {
   }
 }
 
-let shotTex: THREE.Texture | null = null;
 /**
  * A thrown stone (column 0, 8×8) and an iron shot (column 1, 6×6): solid, lit from the upper left,
- * ink-outlined, so a siege volley reads as weight in the air, not a hollow ring.
+ * ink-outlined, so a siege volley reads as weight in the air, not a hollow ring. Drawn in flight by Shots.ts.
  */
-export function shotSprite(kind: 'boulder' | 'cannon'): THREE.Mesh {
-  if (!shotTex) {
-    const p = new Pix(16, 8);
-    // (rimmed in dark stone, not ink: at night a black-ringed grey disc read as a UI glyph over the melee)
-    p.ellipse(3.5, 3.5, 3.5, 3.3, 0x3a342c);
-    // (the stone a step paler: in mid-grey the night grade took it to a black disc, a hole in the picture)
-    p.ellipse(3.5, 3.5, 2.6, 2.4, 0x8a8172);
-    p.ellipse(3, 3, 1.8, 1.6, 0xa69d8c);
-    p.set(2, 2, 0xcec5b2);
-    p.set(3, 2, 0xbcb3a0);
-    p.set(5, 4, 0x4a433a);
-    p.set(4, 5, 0x4a433a);
-    p.set(4, 3, 0x5a5248); // a crack
-    p.ellipse(11.5, 3.5, 2.6, 2.6, 0x0c0c0e);
-    p.ellipse(11.5, 3.5, 1.8, 1.8, 0x34363c);
-    p.set(11, 3, 0x7a7e88);
-    p.set(10, 2, 0x9aa0aa);
-    const t = new THREE.CanvasTexture(p.toCanvas());
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.NearestFilter;
-    t.generateMipmaps = false;
-    t.colorSpace = THREE.NoColorSpace;
-    shotTex = t;
-  }
-  const map = shotTex.clone();
-  map.repeat.set(0.5, 1);
-  map.offset.set(kind === 'boulder' ? 0 : 0.5, 0);
-  const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
-  m.scale.set(8 / PPU, 8 / PPU, 1);
-  m.renderOrder = 25;
-  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
-  // not as a stone lying in the grass
-  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
-  sh.scale.set(8 / PPU, 4 / PPU, 1);
-  sh.renderOrder = -3;
-  const g = new THREE.Group();
-  g.add(m, sh);
-  g.userData.frames = 1;
-  g.userData.shadow = sh;
-  return g as unknown as THREE.Mesh;
+export function shotPix(): Pix {
+  const p = new Pix(16, 8);
+  // (rimmed in dark stone, not ink: at night a black-ringed grey disc read as a UI glyph over the melee)
+  p.ellipse(3.5, 3.5, 3.5, 3.3, 0x3a342c);
+  // (the stone a step paler: in mid-grey the night grade took it to a black disc, a hole in the picture)
+  p.ellipse(3.5, 3.5, 2.6, 2.4, 0x8a8172);
+  p.ellipse(3, 3, 1.8, 1.6, 0xa69d8c);
+  p.set(2, 2, 0xcec5b2);
+  p.set(3, 2, 0xbcb3a0);
+  p.set(5, 4, 0x4a433a);
+  p.set(4, 5, 0x4a433a);
+  p.set(4, 3, 0x5a5248); // a crack
+  p.ellipse(11.5, 3.5, 2.6, 2.6, 0x0c0c0e);
+  p.ellipse(11.5, 3.5, 1.8, 1.8, 0x34363c);
+  p.set(11, 3, 0x7a7e88);
+  p.set(10, 2, 0x9aa0aa);
+  return p;
 }
-// a dithered oval, not the bare quad (a dark rectangle on the grass read as a pixel error)
-const shotShadowMat = (() => {
-  const p = new Pix(8, 4);
-  p.ellipse(3.5, 1.5, 3.5, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.55 || (x + y) % 2 ? 0x0a0c0a : null));
-  const t = new THREE.CanvasTexture(p.toCanvas());
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.5, alphaTest: 0.5, depthTest: false, depthWrite: false });
-})();
-const shotGeo = new THREE.PlaneGeometry(1, 1);
 
 /**
  * A caster's missile (and a ley tower's, a councillor's): a 7 px mote, white-hot at the heart and
@@ -528,40 +484,17 @@ const MOTE: Record<Faction, [number, number, number, number]> = {
   rime: [0xf4f0ff, 0xc4caff, 0x7078d8, 0x26285e],
   coin: [0xfff4d0, 0xffd070, 0xc88020, 0x4e300e],
 };
-const MOTE_ORDER = Object.keys(MOTE) as Faction[];
-let moteTex: THREE.Texture | null = null;
-export function boltSprite(faction: Faction): THREE.Mesh {
-  if (!moteTex) {
-    const p = new Pix(8 * MOTE_ORDER.length, 8);
-    MOTE_ORDER.forEach((f, i) => {
-      const [core, hi, mid, rim] = MOTE[f];
-      const x = i * 8 + 3.5;
-      p.ellipse(x, 3.5, 3.2, 3.2, rim);
-      p.ellipse(x, 3.5, 2.4, 2.4, mid);
-      p.ellipse(x - 0.4, 3.1, 1.5, 1.5, hi);
-      p.set(i * 8 + 3, 3, core);
-    });
-    const t = new THREE.CanvasTexture(p.toCanvas());
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.NearestFilter;
-    t.generateMipmaps = false;
-    t.colorSpace = THREE.NoColorSpace;
-    moteTex = t;
-  }
-  const map = moteTex.clone();
-  map.repeat.set(1 / MOTE_ORDER.length, 1);
-  map.offset.set(Math.max(0, MOTE_ORDER.indexOf(faction)) / MOTE_ORDER.length, 0);
-  const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
-  m.scale.set(8 / PPU, 8 / PPU, 1);
-  m.renderOrder = 25;
-  // its shadow on the ground under it (Combat keeps it there), so a shot reads as in the air and
-  // not as a stone lying in the grass
-  const sh = new THREE.Mesh(shotGeo, shotShadowMat);
-  sh.scale.set(8 / PPU, 4 / PPU, 1);
-  sh.renderOrder = -3;
-  const g = new THREE.Group();
-  g.add(m, sh);
-  g.userData.frames = 1;
-  g.userData.shadow = sh;
-  return g as unknown as THREE.Mesh;
+export const MOTE_ORDER = Object.keys(MOTE) as Faction[];
+/** A mote per people, 8×8 each in MOTE_ORDER, drawn in flight by Shots.ts. */
+export function motePix(): Pix {
+  const p = new Pix(8 * MOTE_ORDER.length, 8);
+  MOTE_ORDER.forEach((f, i) => {
+    const [core, hi, mid, rim] = MOTE[f];
+    const x = i * 8 + 3.5;
+    p.ellipse(x, 3.5, 3.2, 3.2, rim);
+    p.ellipse(x, 3.5, 2.4, 2.4, mid);
+    p.ellipse(x - 0.4, 3.1, 1.5, 1.5, hi);
+    p.set(i * 8 + 3, 3, core);
+  });
+  return p;
 }

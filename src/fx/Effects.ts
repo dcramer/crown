@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { explosionSprite, fireGlowSprite, flameSprite, objectSprite, objectFrame, puffSprite, wakeSprite } from '../pixel/sprites';
+import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
@@ -56,7 +56,6 @@ const SPARK: Record<Faction, readonly [readonly [number, number, number], readon
   rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
   coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
 };
-
 
 /**
  * A blood splat on the ground (docs/ART-DIRECTION.md: blood is one of the few things allowed
@@ -622,11 +621,6 @@ export class Effects {
     for (let i = 0; i < 4; i++) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2, 2), vy: rand(1.5, 3.5), vz: rand(-2, 2), life: rand(0.4, 0.7), size: 0.18, r: 0.7, g: 0.5, b: 0.28, a: 0.95, gravity: 9 });
   }
 
-  coin(b: Building, kind: 'gold' | 'lumber' | 'oil') {
-    const c = kind === 'gold' ? [5, 3.6, 0.8] : kind === 'lumber' ? [2.2, 1.4, 0.6] : [0.6, 0.6, 0.7];
-    for (let i = 0; i < 6; i++) this.glow.spawn({ x: b.cx + rand(-0.6, 0.6), y: b.baseY + b.model.height * 0.6, z: b.cz + rand(-0.6, 0.6), vx: rand(-1, 1), vy: rand(2, 4), vz: rand(-1, 1), life: 0.6, size: 0.25, r: c[0], g: c[1], b: c[2], gravity: 6 });
-  }
-
   explosion(pos: THREE.Vector3, scale: number, faction?: Faction) {
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
@@ -664,16 +658,6 @@ export class Effects {
   }
 
   /** Churned white water behind a moving ship: pixel foam patches that fade where they fell. */
-  wake(pos: THREE.Vector3) {
-    if (this.sfx.length > 260) return;
-    const m = wakeSprite();
-    m.userData.sharedMap = true;
-    m.position.set(Math.round((pos.x + rand(-0.3, 0.3)) * 8) / 8, 0.2, pos.z + rand(-0.3, 0.3));
-    if (Math.random() < 0.5) m.scale.x *= -1;
-    this.scene.add(m);
-    this.sfx.push({ m, t: 0, life: rand(1.2, 1.8), fps: 0, vy: 0, loop: false } as never);
-  }
-
   private spawnDebris(pos: THREE.Vector3, scale: number) {
     return void pos, void scale;
     const d = this.debris[this.di++ % this.debris.length];
@@ -710,12 +694,6 @@ export class Effects {
     // thin and short-lived: two or three fuller wisps drifting at roof height stacked into a
     // see-through "figure" over the workers standing behind the hall
     if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(0.8, 1.1), 1, 0.75);
-  }
-
-
-  /** A licking flame tongue: yellow core fading to deep red, kept under the bloom threshold. */
-  private tongue(x: number, y: number, z: number, s: number) {
-    this.flames.spawn({ x, y: y + 0.25 * s, z, vx: rand(-0.15, 0.15), vy: rand(0.8, 1.6) * s, vz: rand(-0.15, 0.15), life: rand(0.4, 0.7), size: rand(0.6, 0.95) * s, sizeEnd: rand(0.12, 0.25) * s, r: 1.2, g: 1.05, b: 0.9, r2: 0.85, g2: 0.42, b2: 0.3, a: 1, rot: rand(-0.15, 0.15), drag: 1.2 });
   }
 
   flame(pos: THREE.Vector3, s = 1) {

@@ -187,7 +187,6 @@ export class WarTable {
       const r = Math.max(3, (e.size * v.k) / 2);
       if (e.key === 'goldmine') this.diamond(s.x, s.y, r * 0.8, '#d8a830', INK);
       else if (e.key === 'leystone') this.diamond(s.x, s.y, r * 0.7, '#9c70b8', INK);
-      else if (e.key === 'oilpatch') continue;
       else if (e.key === 'village') this.cottage(s.x, s.y, r, e.team);
       else {
         ctx.fillStyle = TEAM(e.team);

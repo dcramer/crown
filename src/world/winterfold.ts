@@ -11,7 +11,7 @@
 import type { GameMap } from './GameMap';
 import { generateDuel, type DuelSpec } from './duel';
 
-export const WINTERFOLD: DuelSpec = {
+const WINTERFOLD: DuelSpec = {
   river: null,
   mere: 15,
   massifs: [

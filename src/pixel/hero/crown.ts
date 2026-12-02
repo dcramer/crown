@@ -8,7 +8,7 @@
 import { AETHER, FLAME, goldSlot } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { box, roof, windowPx } from '../hero';
+import { box, windowPx } from '../hero';
 import { Pix, hash2 } from '../Pix';
 
 // hero.ts imports this module, so its constants are still uninitialised while this
@@ -131,11 +131,6 @@ function timber(p: Pix, x: number, y: number, w: number, h: number, bay = 8) {
     if (xx + bay < x + w - 1) p.line(xx, mid + 1, Math.min(x + w - 2, xx + bay - 1), y + h - 3, K.woodDeep);
   }
   p.rect(x + w - 2, y + 1, 1, h - 2, K.woodDeep);
-}
-
-/** Pitched roof (the kit's), isolated on its own layer. */
-function pitched(p: Pix, x: number, y: number, w: number, h: number) {
-  layer(p, (q) => roof(q, x, y, w, h), false);
 }
 
 /** Conical tower roof with shingle courses, lit left, shaded right; gold finial. */
@@ -334,30 +329,6 @@ function awning(p: Pix, x: number, y: number, w: number, h = 4) {
   });
 }
 
-
-function gear(p: Pix, cx: number, cy: number, r: number, teeth: number, metal: 'iron' | 'brass') {
-  const [lit, mid, dk] = metal === 'iron' ? [C.stoneLit, K.l, K.m] : [K.gold, K.wood, K.bark];
-  layer(p, (q) => {
-    q.ellipse(cx, cy, r, r, (_x, _y, nx, ny) => {
-      const d = Math.hypot(nx, ny);
-      const a = Math.atan2(ny, nx) / (Math.PI * 2);
-      if (d > 0.72) {
-        const t = a * teeth;
-        if (t - Math.floor(t) > 0.5) return null;
-      }
-      if (d < 0.2) return null;
-      // spoke windows between the hub and the rim
-      if (r >= 7 && d > 0.3 && d < 0.55) {
-        const s = a * 4 + 0.125;
-        if (s - Math.floor(s) > 0.3) return null;
-      }
-      return nx + ny < -0.5 ? lit : nx + ny > 0.5 ? dk : mid;
-    });
-  });
-  if (r >= 7) layer(p, (q) => q.ellipse(cx, cy, r * 0.2 + 1, r * 0.2 + 1, dk));
-  p.set(Math.floor(cx), Math.floor(cy), INK);
-}
-
 /** A log seen end-on: bark ring, pale heart, growth ring. */
 function logEnd(p: Pix, cx: number, cy: number, r = 3) {
   layer(p, (q) => {
@@ -439,20 +410,6 @@ function flags(p: Pix, x: number, y: number, w: number, h: number) {
       else if ((yy - y) % 3 === 0) c = C.stoneLit;
       p.set(xx, yy, c);
     }
-}
-
-function fence(p: Pix, x: number, y: number, w: number) {
-  p.rect(x, y + 1, w, 1, K.woodDk);
-  p.rect(x, y + 3, w, 1, K.woodDk);
-  p.rect(x, y + 2, w, 1, K.woodDeep);
-  for (let xx = x; xx < x + w; xx += 5) {
-    p.rect(xx, y, 2, 6, K.wood);
-    p.rect(xx + 1, y + 1, 1, 5, K.woodDeep);
-    p.set(xx, y, INK);
-    p.set(xx + 1, y, INK);
-    p.set(xx, y + 6, INK);
-    p.set(xx + 1, y + 6, INK);
-  }
 }
 
 /** Chimney stack with a dark mouth. */
@@ -1468,121 +1425,6 @@ function aviary(p: Pix, F: number) {
   griffon(p, 24, F - 11);
 }
 
-function shipyard(p: Pix, F: number) {
-  // Shipyard: a hull on the slipway under a crane, with a boat shed.
-  // slipway deck
-  layer(p, (q) => {
-    q.rect(0, F + 28, 48, 16, K.wood);
-    for (let x = 0; x < 48; x += 4) q.rect(x, F + 28, 1, 16, K.woodDk);
-    q.rect(0, F + 42, 48, 2, K.woodDeep);
-    for (const x of [2, 22, 44]) q.rect(x, F + 44, 2, 4, K.woodDeep);
-  });
-  // shed, back right
-  tiles(p, 26, F - 10, 22, 16);
-  planks(p, 28, F + 4, 18, 24);
-  box(p, 31, F + 12, 12, 16, INK);
-  p.rect(32, F + 13, 10, 1, K.dirt);
-  // crane: A-frame with a boom and hook
-  layer(p, (q) => {
-    q.line(4, F + 28, 9, 2, K.woodDk);
-    q.line(5, F + 28, 10, 2, K.woodDk);
-    q.line(14, F + 28, 10, 2, K.woodDk);
-    q.line(15, F + 28, 11, 2, K.woodDk);
-    q.line(9, 3, 26, 6, K.woodDeep);
-    q.line(9, 4, 26, 7, K.woodDeep);
-  });
-  p.line(6, F + 16, 13, F + 16, K.woodDeep);
-  flag(p, 9, 0, 2, true);
-  // the hull on its cradle: planked from the bow, bare ribs still showing aft
-  layer(p, (q) => {
-    q.poly(
-      [
-        [0, F + 7],
-        [7, F + 11],
-        [44, F + 11],
-        [43, F + 24],
-        [14, F + 28],
-        [4, F + 20],
-      ],
-      (x, y) => {
-        const r = y - F;
-        if (x > 32 && r < 19) return (x - 33) % 3 === 0 ? K.woodDeep : null;
-        if (r < 12) return K.wood;
-        if (r === 12) return C.roofLit;
-        if (r === 13) return C.roof;
-        if (r === 14) return C.roofDk;
-        return r % 3 === 0 ? K.woodDeep : r % 3 === 1 ? K.wood : K.woodDk;
-      },
-    );
-  });
-  p.line(14, F + 27, 42, F + 23, K.woodDeep);
-  // bow stem and a figurehead nub
-  p.line(0, F + 8, 3, F + 6, K.bark);
-  p.set(3, F + 5, K.gold);
-  // crane line and hook down to the hull
-  p.rect(24, 8, 1, F + 1, K.woodDeep);
-  p.rect(23, F + 9, 3, 1, K.d);
-  p.set(23, F + 8, K.d);
-  // cradle blocks
-  for (const x of [12, 22, 32]) box(p, x, F + 26, 5, 4, K.m);
-  // planks waiting
-  layer(p, (q) => {
-    q.rect(4, F + 34, 18, 2, K.wood);
-    q.rect(5, F + 36, 18, 2, K.woodDk);
-  });
-  barrel(p, 38, F + 32);
-  crate(p, 30, F + 34);
-}
-
-function oilrig(p: Pix, F: number) {
-  // Oil rig: a lattice derrick and pump house on a deck standing on pilings in the water.
-  // pilings
-  for (const x of [3, 15, 31, 43]) {
-    box(p, x, F + 32, 3, 15, K.woodDeep);
-    p.rect(x + 1, F + 33, 1, 13, K.bark);
-  }
-  p.line(5, F + 35, 15, F + 44, K.woodDeep);
-  p.line(33, F + 44, 43, F + 35, K.woodDeep);
-  // deck
-  layer(p, (q) => {
-    q.rect(0, F + 22, 48, 10, K.wood);
-    for (let x = 0; x < 48; x += 4) q.rect(x, F + 22, 1, 8, K.woodDk);
-    q.rect(0, F + 30, 48, 2, K.woodDeep);
-  });
-  // derrick
-  layer(p, (q) => {
-    q.line(14, F + 24, 22, 4, K.woodDk);
-    q.line(15, F + 24, 23, 4, K.woodDk);
-    q.line(34, F + 24, 26, 4, K.woodDk);
-    q.line(33, F + 24, 25, 4, K.woodDk);
-    for (let y = 8; y < F + 24; y += 7) {
-      const t = (y - 4) / (F + 20);
-      const a = Math.round(22 - t * 8),
-        b = Math.round(26 + t * 8);
-      q.rect(a, y, b - a + 1, 1, K.woodDeep);
-    }
-    q.rect(20, 2, 9, 3, K.woodDk);
-  });
-  for (let y = 8; y + 7 < F + 24; y += 7) {
-    const t0 = (y - 4) / (F + 20),
-      t1 = (y + 3) / (F + 20);
-    p.line(Math.round(22 - t0 * 8), y, Math.round(26 + t1 * 8), y + 7, K.woodDeep);
-  }
-  // pipe and black oil running out of the well head
-  box(p, 21, F + 16, 7, 8, K.d);
-  p.rect(22, F + 17, 2, 6, K.m);
-  flag(p, 24, 0, 1);
-  // pump house
-  tiles(p, 0, F + 2, 18, 12);
-  planks(p, 2, F + 12, 14, 12);
-  box(p, 6, F + 16, 5, 7, INK);
-  chimney(p, 12, F - 2, 3, 8);
-  // oil barrels and tank
-  barrel(p, 36, F + 15, true);
-  barrel(p, 41, F + 16, true);
-  barrel(p, 38, F + 19, true);
-}
-
 function workshop(p: Pix, F: number) {
   // Siege Workshop: a long plank barn with great double doors open on a siege frame half raised inside,
   // a stone forge at its end with a tall chimney, and out front a finished catapult, loaded.
@@ -1745,151 +1587,6 @@ function chapel(p: Pix, F: number) {
   bush(p, 44, F + 42, 3);
 }
 
-function refinery(p: Pix, F: number) {
-  // Oil refinery: a great riveted storage tank, a distilling column and a pump house.
-  yard(p, 0, F + 34, 48, 14, 7);
-  // the store: a great timber vat of staves bound in iron hoops, pitch-stained, a plank lid
-  // (a polished steel cylinder looked a world away from the rest of the kingdom)
-  layer(p, (q) => {
-    for (let x = 22; x < 46; x++) {
-      const u = (x - 22) / 24;
-      // staves: two tones alternating, lit on the left of the barrel, shaded on the right
-      const stave = Math.floor((x - 22) / 3) & 1;
-      const base = u < 0.3 ? K.wood : u > 0.7 ? K.woodDeep : stave ? K.woodDk : K.wood;
-      for (let y = F - 1; y < F + 36; y++) q.set(x, y, (x - 22) % 3 === 0 && u > 0.08 ? K.woodDeep : base);
-    }
-    q.ellipse(34, F - 2, 12, 4, K.woodDk);
-  });
-  // the lid: planks across the top, lit at the back rim
-  for (let x = 24; x < 45; x++) p.set(x, F - 4, K.wood);
-  for (let x = 25; x < 44; x += 4) p.rect(x, F - 4, 1, 4, K.woodDeep);
-  // iron hoops, and pitch running down from the lid
-  for (const y of [F + 2, F + 18, F + 31]) {
-    p.rect(22, y, 24, 2, K.d);
-    p.rect(22, y, 24, 1, K.m);
-  }
-  for (const [x, len] of [
-    [27, 9],
-    [31, 5],
-    [38, 12],
-  ])
-    for (let k = 0; k < len; k++) p.set(x + (k > len / 2 ? 1 : 0), F - 1 + k, 0x2a2018);
-  // the owner's colours painted round the vat between the hoops
-  p.rect(22, F + 9, 24, 4, C.roof);
-  p.rect(22, F + 9, 24, 1, C.roofLit);
-  p.rect(22, F + 12, 24, 1, C.roofDk);
-  p.rect(33, F + 10, 2, 2, K.gold);
-  // ladder up the tank
-  for (let y = F; y < F + 34; y += 3) p.rect(41, y, 3, 1, K.d);
-  p.rect(41, F, 1, 34, K.d);
-  p.rect(43, F, 1, 34, K.d);
-  // distilling column
-  layer(p, (q) => {
-    q.rect(13, 2, 7, F + 24, K.m);
-    q.rect(12, 0, 9, 3, K.d);
-  });
-  p.rect(14, 3, 1, F + 22, K.l);
-  for (let y = 8; y < F + 24; y += 6) p.rect(13, y, 7, 1, K.d);
-  // pump house
-  tiles(p, 0, F + 6, 18, 14);
-  stone(p, 2, F + 18, 14, 18);
-  box(p, 6, F + 26, 6, 10, K.woodDk);
-  // pipes
-  layer(p, (q) => {
-    q.rect(16, F + 28, 7, 3, K.m);
-    q.rect(19, F + 22, 3, 7, K.m);
-  });
-  p.rect(16, F + 28, 7, 1, K.l);
-  // barrels and an oil slick
-  layer(p, (q) => q.ellipse(14, F + 44, 8, 2, K.dirt), false);
-  p.ellipse(14, F + 44, 6, 1, INK);
-  barrel(p, 26, F + 38, true);
-  barrel(p, 33, F + 39, true);
-  barrel(p, 40, F + 38, true);
-}
-
-function foundry(p: Pix, F: number) {
-  // Foundry: a tapering blast furnace glowing at crown and mouth, beside a casting shed.
-  yard(p, 0, F + 34, 48, 14, 8);
-  // casting shed
-  tiles(p, 20, F - 2, 28, 18);
-  stone(p, 22, F + 14, 24, 24);
-  box(p, 30, F + 22, 12, 16, INK);
-  layer(p, (q) => q.rect(31, F + 30, 10, 8, K.bark), false);
-  p.rect(31, F + 33, 10, 1, K.gold);
-  p.rect(32, F + 35, 3, 1, K.gold);
-  p.rect(37, F + 35, 3, 1, K.gold);
-  archWin(p, 24, F + 20, 4, 6, true);
-  banner(p, 42, F + 17, 4, 9);
-  // blast furnace
-  layer(p, (q) =>
-    q.poly(
-      [
-        [0, F + 38],
-        [9, 3],
-        [19, 3],
-        [28, F + 38],
-      ],
-      (x, y) => {
-        const row = Math.floor((y - 3) / 4);
-        const ly = (y - 3) % 4;
-        if (ly === 3 || (x + (row & 1) * 3) % 6 === 0) return C.stoneDeep;
-        return ly === 0 ? C.stone : C.stoneDk;
-      },
-    ),
-  );
-  cylinder(p, 0, 3, 28, F + 35, 0.3);
-  // iron hoops
-  for (const y of [10, F - 2, F + 12]) {
-    const t = (y - 3) / (F + 35);
-    const a = Math.round(9 - t * 9) + 1,
-      b = Math.round(19 + t * 9) - 1;
-    p.rect(a, y, b - a + 1, 2, K.d);
-    p.rect(a, y, b - a + 1, 1, K.m);
-  }
-  // glowing crown
-  box(p, 7, 0, 15, 4, C.stoneDk);
-  p.rect(9, 1, 11, 2, K.gold);
-  p.rect(12, 1, 5, 1, K.white);
-  // team band
-  {
-    const t = (F + 4 - 3) / (F + 35);
-    const a = Math.round(9 - t * 9) + 1,
-      b = Math.round(19 + t * 9) - 1;
-    p.rect(a, F + 4, b - a + 1, 3, C.roof);
-    p.rect(a, F + 4, b - a + 1, 1, C.roofLit);
-    p.rect(a, F + 6, b - a + 1, 1, C.roofDk);
-  }
-  // furnace mouth
-  layer(p, (q) => {
-    q.rect(6, F + 20, 16, 18, C.stone);
-    q.ellipse(14, F + 21, 8, 4, C.stone);
-  });
-  layer(p, (q) => {
-    q.rect(9, F + 23, 10, 15, INK);
-    q.ellipse(14, F + 24, 5, 3, INK);
-  }, false);
-  layer(p, (q) => q.ellipse(14, F + 31, 5, 5, K.gold), false);
-  p.ellipse(14, F + 31, 2.5, 2.5, K.white);
-  // molten pour into the moulds
-  p.rect(13, F + 36, 3, 4, K.gold);
-  p.rect(14, F + 36, 1, 3, K.white);
-  layer(p, (q) => q.rect(6, F + 40, 22, 3, K.d));
-  p.rect(7, F + 41, 20, 1, K.gold);
-  for (const x of [11, 18, 23]) p.set(x, F + 41, K.d);
-  // anchor and cannon barrels in the yard
-  const A = ['..kyk..', '..kyk..', '.kkykk.', '..kyk..', '..kyk..', 'k.kyk.k', 'kykykyk', '.kyyyk.', '..kkk..'];
-  p.stamp(38, F + 38, A, { k: INK, y: K.d });
-  layer(p, (q) => {
-    q.rect(29, F + 44, 8, 3, K.d);
-    q.rect(1, F + 44, 9, 3, K.d);
-  });
-  p.rect(29, F + 44, 8, 1, K.m);
-  p.rect(1, F + 44, 9, 1, K.m);
-  p.set(29, F + 45, INK);
-  p.set(1, F + 45, INK);
-}
-
 export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: hero(4, 18, hall, [{ x: 57, y: 1, kind: 'smoke' }]),
   keep: hero(4, 22, keep),
@@ -1901,8 +1598,6 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   stables: hero(3, 12, stables),
   arcane: hero(3, 36, arcane, [{ x: 31, y: -30, kind: 'magic' }]),
   aviary: hero(3, 44, aviary),
-  shipyard: hero(3, 12, shipyard),
-  oilrig: hero(3, 20, oilrig, [{ x: 13, y: -2, kind: 'smoke' }, { x: 24, y: 16, kind: 'steam' }]),
   tower: hero(2, 30, tower),
   guardtower: hero(2, 24, guardtower),
   cannontower: hero(2, 24, cannontower),
@@ -1910,10 +1605,4 @@ export const CROWN_HERO: Partial<Record<BuildingKey, Hero>> = {
   colossus: hero(3, 24, colossusSite),
   workshop: hero(3, 16, workshop, [{ x: 41, y: -16, kind: 'smoke' }]),
   chapel: hero(3, 24, chapel, [{ x: 8, y: -22, kind: 'magic' }]),
-  refinery: hero(3, 16, refinery, [{ x: 16, y: -16, kind: 'smoke' }]),
-  foundry: hero(3, 20, foundry, [
-    { x: 14, y: -20, kind: 'fire' },
-    { x: 14, y: -22, kind: 'smoke' },
-    { x: 14, y: 30, kind: 'fire' },
-  ]),
 };

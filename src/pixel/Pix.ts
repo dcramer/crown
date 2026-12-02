@@ -1,4 +1,4 @@
-import { P, TEAM_KEY, TEAM_RAMPS, rgb, type Ramp } from './palette';
+import { P, TEAM_KEY, TEAM_RAMPS, rgb } from './palette';
 import { NEUTRAL } from '../core/defs';
 
 /** A tiny indexed-free pixel canvas: 0 = transparent, otherwise 0x1rrggbb. */
@@ -227,23 +227,4 @@ export function vnoise(x: number, y: number, seed = 0) {
     c = hash2(xi, yi + 1, seed),
     d = hash2(xi + 1, yi + 1, seed);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-export function fbm(x: number, y: number, seed = 0, oct = 3) {
-  let s = 0,
-    a = 0.5,
-    f = 1,
-    n = 0;
-  for (let i = 0; i < oct; i++) {
-    s += vnoise(x * f, y * f, seed + i * 17) * a;
-    n += a;
-    a *= 0.5;
-    f *= 2;
-  }
-  return s / n;
-}
-
-/** Index of a colour within a ramp, or -1. */
-export function rampIndex(r: Ramp, c: number) {
-  return r.indexOf(c & 0xffffff);
 }

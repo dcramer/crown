@@ -29,11 +29,6 @@ export function veinGolds(m: GameMap): number[] {
   return m.mines.map((v, i) => (home.has(i) ? VEIN.home : Math.round(v.gold * VEIN.scale)));
 }
 
-/** The gold a vein (or the works on it) holds, or null for anything that isn't one. */
-export function veinGold(b: Building): number | null {
-  return b.key === 'goldmine' || b.key === 'mineworks' ? Math.max(0, b.gold) : null;
-}
-
 /**
  * How a vein or its works looks (view only, src/pixel/mwBuildings.ts stages): thin from the moment its owner is
  * told it is running thin, spent when empty.

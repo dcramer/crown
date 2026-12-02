@@ -69,7 +69,7 @@ const ULTIMATES = new Set(['tusker', 'colossus', 'rowan', 'hand']);
 
 /** Units that aren't soldiers for this report: workers, wagons, critters, Drawers, summons. */
 const NOT_SOLDIER = new Set(['wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand', 'scout']);
-export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key) && u.domain !== 'sea';
+export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key);
 
 export class IdleSampler {
   private idleSince = new Map<Unit, number>();

@@ -13,7 +13,7 @@ import { tc } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
 
-export const VENT = {
+const VENT = {
   /** Seconds between bursts: at least `every`, up to `every + spread`. */
   every: 55,
   spread: 35,

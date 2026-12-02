@@ -25,7 +25,7 @@ const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [numbe
 const WEST = { start: [18, 140] as P, vein: [20, 128] as P, ley: [6, 154] as P };
 const C = M / 2;
 
-export const MOOT: DuelSpec = {
+const MOOT: DuelSpec = {
   river: null,
   wildfire: true,
   // the field round the hill, open but for a few stands

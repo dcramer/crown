@@ -21,7 +21,7 @@ import { N } from '../world/GameMap';
 const tmp = new THREE.Vector3();
 
 /** Gold for a kill: a share of the victim's price, flat sums for the wilds and a foe's tribute. */
-export const BOUNTY = { share: 0.12, monster: 60, lair: 600, wagon: TRIBUTE };
+const BOUNTY = { share: 0.12, monster: 60, lair: 600, wagon: TRIBUTE };
 
 /** Shares: a soldier's rank by kills, on the metal ladder. Gold rank is the captain's alone. */
 export const RANKS = [
@@ -35,14 +35,14 @@ const IRON = 1,
   GOLD_RANK = 4;
 
 /** Packing a camp takes a few seconds; setting it up again takes ten. */
-export const PACK = { pack: 5, unpack: 10 };
+const PACK = { pack: 5, unpack: 10 };
 /** Buildings that stay where they are dug in. */
 const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket', 'grove']);
 
 /** The Second Bridge Company: its price, how often, how long the road, and who marches. */
 export const CALLIN = { cost: 2400, every: 360, warn: 30, melee: 8, ranged: 2 };
 
-export const SPELL = { appraise: 15, appraiseMul: 1.25, pay: 150, payHeal: 50, writHp: 0.3, doublePay: 15, haste: 1.3, caltropsCost: 100, caltropsFor: 60, slow: 0.6 };
+const SPELL = { appraise: 15, appraiseMul: 1.25, pay: 150, payHeal: 50, writHp: 0.3, doublePay: 15, haste: 1.3, caltropsCost: 100, caltropsFor: 60, slow: 0.6 };
 
 interface Packed {
   key: BuildingKey;

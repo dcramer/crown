@@ -33,12 +33,12 @@ let compactRings = false;
 export function setCompactRings(on: boolean) {
   compactRings = on;
 }
-export function unitRingGeometry() {
+function unitRingGeometry() {
   return compactRings ? footGeo : ringGeo;
 }
 const ringMats = new Map<string, THREE.LineBasicMaterial>();
 
-export function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
+function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
   let m = ringMats.get(kind);
   if (!m) {
     // own green, allies teal, foes red, the neutral world gold

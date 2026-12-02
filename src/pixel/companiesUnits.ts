@@ -60,7 +60,7 @@ const petard: [Part, Part, Part] = [
   P(0, 2, '....mmm..', '..dmmmmff', 'ddmmvmm..', '....mmm..'),
 ];
 
-export const CAMP_HAND: FigureSpec = {
+const CAMP_HAND: FigureSpec = {
   squat: true,
   // a wide felt hat over a leather jerkin: the worker's silhouette
   mats: { h: FELT, c: R.leather, t: R.team, b: OCHRE, l: R.leather, s: R.skin, w: R.iron, d: R.wood, g: R.gold },
@@ -82,7 +82,7 @@ export const CAMP_HAND: FigureSpec = {
   pack: { down: P(4, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd'), side: P(7, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd'), up: P(4, 11, '.bbbbbb.', 'bbbbbbbb', '.bbbbbb.', 'd......d', 'dddddddd', 'd......d', 'd......d', 'dddddddd') },
 };
 
-export const SELLSWORD: FigureSpec = {
+const SELLSWORD: FigureSpec = {
   // a kettle hat and mismatched sleeves (one ochre, one slate), a buckler: patched motley
   mats: { h: R.iron, i: R.steel, t: R.team, o: OCHRE, q: SLATE, b: R.leather, l: SLATE, s: R.skin, w: R.steel, d: R.wood, g: R.gold, n: R.bone },
   // a wide slashed mercenary's hat with a plume (under an iron dome like the Arbalest's, the two were twins
@@ -108,7 +108,7 @@ export const SELLSWORD: FigureSpec = {
 // a planked board rimmed in steel with the company's stripe down it and a bone boss (all in team paint, it read
 // as a banner, and side on as a floating red bar)
 const PAVISE = ['.wwwwwwwwww.', 'wddddttddddw', 'wdkddttddkdw', 'wddddttddddw', 'wdddnttndddw', 'wdddnttndddw', 'wddddttddddw', 'wdkddttddkdw', 'wddddttddddw', 'wddddttddddw', '.wwwwwwwwww.'];
-export const ARBALEST: FigureSpec = {
+const ARBALEST: FigureSpec = {
   build: 'stout',
   // a brimmed iron sallet and a padded gambeson; the heavy crossbow is the silhouette
   mats: { h: R.iron, t: R.team, b: R.cloth, c: OCHRE, l: R.leather, s: R.skin, w: R.steel, d: R.wood, n: R.bone, g: R.gold },
@@ -132,7 +132,7 @@ export const ARBALEST: FigureSpec = {
   },
 };
 
-export const TALLYMAN: FigureSpec = {
+const TALLYMAN: FigureSpec = {
   // Orm's tallyman: a tall black cap, a dark robe trimmed in ochre, a staff topped with a coin
   mats: { h: R.dark, t: R.team, g: R.gold, o: OCHRE, s: R.skin, d: R.wood, n: R.bone, e: R.gold },
   head: {
@@ -155,7 +155,7 @@ export const TALLYMAN: FigureSpec = {
   ],
 };
 
-export const PETARDIER: FigureSpec = {
+const PETARDIER: FigureSpec = {
   build: 'stout',
   squat: true,
   mats: { h: FELT, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, i: R.iron, c: OCHRE, g: R.gold, v: ASH, m: [0x5e4a2e, 0x7e6640, 0x9a8258, 0xb49c70], f: [0x8a3a10, 0xd06a20, 0xf0a040, 0xffd870] },
@@ -174,7 +174,7 @@ export const PETARDIER: FigureSpec = {
   weapon: petard,
 };
 
-export const LAIRBREAKER: FigureSpec = {
+const LAIRBREAKER: FigureSpec = {
   build: 'stout',
   handX: -5,
   // a troll's skull for a helm, a mantle of warg fur, a cleaver for hide: a monster hunter by silhouette
@@ -193,7 +193,7 @@ export const LAIRBREAKER: FigureSpec = {
   weapon: cleaver,
 };
 
-export const OUTRIDER: FigureSpec = {
+const OUTRIDER: FigureSpec = {
   // a light horse archer: a felt cap with an ochre band, a quilted coat, a short recurve, on a dun horse
   mats: { h: FELT, t: R.team, o: OCHRE, b: R.cloth, l: R.leather, s: R.skin, w: R.bone, d: R.wood, v: ASH, y: R.bone, c: DUN, m: R.dark, f: R.dark, n: R.bone, g: R.gold, i: R.iron },
   head: {
@@ -211,7 +211,7 @@ export const OUTRIDER: FigureSpec = {
   mount: HORSE,
 };
 
-export const CAPTAIN: FigureSpec = {
+const CAPTAIN: FigureSpec = {
   // Captain Nell Fourteen-Shares: a broad hat with a pale plume, a long ochre coat over a steel breastplate,
   // a sabre, on a dark horse with an ochre caparison
   mats: { h: FELT, p: R.bone, t: R.team, o: OCHRE, i: R.steel, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, c: [0x2a2420, 0x3e3630, 0x564c44, 0x6e6258], m: R.dark, f: R.dark, n: R.bone },

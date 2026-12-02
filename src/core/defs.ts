@@ -13,18 +13,17 @@ export type Side = Team | typeof NEUTRAL;
 export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild' | 'well' | 'rime' | 'coin';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
-export type Domain = 'land' | 'air' | 'sea';
+export type Domain = 'land' | 'air';
 
 /**
- * Gold flows from mine works, taxes and village tribute; `oil` is the aether resource (from ley wells:
- * the navy's oil economy is parked). Lumber is retired: legacy lumber prices fold into gold at half rate.
+ * Gold flows from mine works, taxes and village tribute; `oil` is the aether resource (from ley wells; the
+ * navy and its oil are retired). Lumber is retired too: `C` folds a legacy lumber price into gold at half rate.
  */
 export interface Cost {
   gold: number;
-  lumber: number;
   oil: number;
 }
-const C = (gold: number, lumber = 0, oil = 0): Cost => ({ gold: gold + Math.round((lumber * 0.5) / 25) * 25, lumber: 0, oil });
+const C = (gold: number, lumber = 0, oil = 0): Cost => ({ gold: gold + Math.round((lumber * 0.5) / 25) * 25, oil });
 
 export type UnitKey =
   | 'worker'
@@ -34,13 +33,8 @@ export type UnitKey =
   | 'siege'
   | 'caster'
   | 'air'
-  | 'tanker'
-  | 'destroyer'
-  | 'transport'
-  | 'battleship'
   | 'sapper'
   | 'scout'
-  | 'submarine'
   | 'critter'
   | 'wagon'
   | 'troll'
@@ -98,18 +92,13 @@ export type BuildingKey =
   | 'stables'
   | 'arcane'
   | 'aviary'
-  | 'shipyard'
-  | 'oilrig'
   | 'tower'
   | 'guardtower'
   | 'cannontower'
   | 'wall'
   | 'workshop'
   | 'chapel'
-  | 'refinery'
-  | 'foundry'
   | 'goldmine'
-  | 'oilpatch'
   | 'mineworks'
   | 'leywell'
   | 'leystone'
@@ -145,10 +134,6 @@ export type ResearchKey =
   | 'ranger'
   | 'siege1'
   | 'siege2'
-  | 'ship1'
-  | 'ship2'
-  | 'hull1'
-  | 'hull2'
   | 'spell2'
   | 'spell3'
   | 'paladin'
@@ -187,11 +172,6 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   air: ['light', 'ley'],
   sapper: ['light', 'siege'],
   scout: ['light', 'pierce'],
-  tanker: ['fortified', 'siege'],
-  destroyer: ['fortified', 'siege'],
-  transport: ['fortified', 'siege'],
-  battleship: ['fortified', 'siege'],
-  submarine: ['fortified', 'siege'],
   critter: ['light', 'blade'],
   wagon: ['mail', 'blade'],
   troll: ['plate', 'blade'],
@@ -248,19 +228,6 @@ export function counterValue(d: UnitDef, seen: Census) {
   }
   return (nA ? dealt / nA : 1) / (nD ? taken / nD : 1);
 }
-/** Of the unit keys a people can train, the one that best answers what was seen. */
-export function bestAgainst(f: Faction, keys: UnitKey[], seen: Census): UnitKey {
-  let best = keys[0],
-    bv = -1;
-  for (const k of keys) {
-    const v = counterValue(unitDef(f, k), seen);
-    if (v > bv) {
-      bv = v;
-      best = k;
-    }
-  }
-  return best;
-}
 /** "strong against Light and Mail, weak against Plate": what a damage kind is good and bad for. */
 export function againstText(kind: DamageKind) {
   const row = COUNTER[kind];
@@ -300,15 +267,12 @@ export interface UnitDef {
   mana?: number;
   spells?: SpellKey[];
   worker?: boolean;
-  tanker?: boolean;
   capacity?: number;
   minRange?: number;
   /** Suicide unit: explodes for `basic` damage in `splash` tiles. */
   explodes?: boolean;
   /** Neutral monster: hostile to every player (lair guards). */
   monster?: boolean;
-  /** Can only be seen by enemy scouts/towers. */
-  stealth?: boolean;
   /** Sees stealthed units. */
   detector?: boolean;
   /** Only one may live (or be in training) at a time. */
@@ -341,9 +305,8 @@ export interface BuildingDef {
   trains?: UnitKey[];
   researches?: ResearchKey[];
   upgradesTo?: BuildingKey[];
-  accepts?: ('gold' | 'lumber' | 'oil')[];
   /** land/coast: open ground; oil: on a seep; mine: on a gold vein; ley: on ley stones. */
-  placement: 'land' | 'coast' | 'oil' | 'mine' | 'ley';
+  placement: 'land' | 'mine' | 'ley';
   /** Income while standing and complete, per second. */
   yields?: { gold?: number; oil?: number };
   /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
@@ -394,13 +357,8 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   siege: { key: 'siege', domain: 'land', hp: 110, armor: 0, basic: 80, piercing: 0, range: 8, minRange: 1, sight: 9, speed: 0.75, cooldown: 4.5, cost: C(700, 300, 60), time: 38 * T, food: 1, producer: 'barracks', requires: ['smith'], projectile: 'boulder', splash: 1.2, hitsAir: false, hitsGround: true, radius: 0.9 },
   caster: { key: 'caster', domain: 'land', hp: 60, armor: 0, basic: 0, piercing: 9, range: 2, sight: 9, speed: 1.3, cooldown: 1.3, cost: C(900, 0, 150), time: 36 * T, food: 1, producer: 'arcane', requires: [], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.42, mana: 255 },
   air: { key: 'air', domain: 'air', hp: 100, armor: 5, basic: 16, piercing: 0, range: 4, sight: 6, speed: 2.3, cooldown: 1.6, cost: C(1800, 0, 250), time: 45 * T, food: 1, producer: 'aviary', requires: [], projectile: 'fire', hitsAir: true, hitsGround: true, radius: 1.3 },
-  tanker: { key: 'tanker', domain: 'sea', hp: 90, armor: 10, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.4, cooldown: 1, cost: C(400, 200), time: 20 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.3, tanker: true },
-  destroyer: { key: 'destroyer', domain: 'sea', hp: 100, armor: 10, basic: 35, piercing: 0, range: 4, sight: 8, speed: 1.8, cooldown: 2.2, cost: C(700, 350, 700), time: 30 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'cannon', hitsAir: true, hitsGround: true, radius: 1.5 },
-  transport: { key: 'transport', domain: 'sea', hp: 150, armor: 0, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.5, cooldown: 1, cost: C(600, 200, 500), time: 25 * T, food: 1, producer: 'shipyard', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.6, capacity: 6 },
-  battleship: { key: 'battleship', domain: 'sea', hp: 150, armor: 15, basic: 130, piercing: 0, range: 6, sight: 8, speed: 1.1, cooldown: 4.5, cost: C(1000, 500, 1000), time: 45 * T, food: 1, producer: 'shipyard', requires: ['keep', 'foundry'], projectile: 'cannon', splash: 1, hitsAir: false, hitsGround: true, radius: 2.0 },
   sapper: { key: 'sapper', domain: 'land', hp: 40, armor: 0, basic: 400, piercing: 0, range: 1, sight: 4, speed: 1.6, cooldown: 1, cost: C(700, 250), time: 25 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', splash: 1.3, hitsAir: false, hitsGround: true, radius: 0.42, explodes: true },
   scout: { key: 'scout', domain: 'air', hp: 150, armor: 2, basic: 0, piercing: 0, range: 0, sight: 9, speed: 3.0, cooldown: 1, cost: C(500, 100), time: 20 * T, food: 1, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 1.2, detector: true },
-  submarine: { key: 'submarine', domain: 'sea', hp: 60, armor: 0, basic: 50, piercing: 0, range: 4, sight: 5, speed: 1.3, cooldown: 3.2, cost: C(800, 150, 800), time: 35 * T, food: 1, producer: 'shipyard', requires: ['workshop'], projectile: 'cannon', hitsAir: false, hitsGround: true, radius: 1.3, stealth: true },
   troll: { key: 'troll', domain: 'land', hp: 240, armor: 4, basic: 15, piercing: 3, range: 1, sight: 5, speed: 1.2, cooldown: 1.6, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.8, monster: true },
   warg: { key: 'warg', domain: 'land', hp: 75, armor: 1, basic: 7, piercing: 2, range: 1, sight: 6, speed: 2.4, cooldown: 0.9, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.6, monster: true },
   wagon: { key: 'wagon', domain: 'land', hp: 160, armor: 4, basic: 0, piercing: 0, range: 0, sight: 3, speed: 1.1, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.7 },
@@ -441,28 +399,23 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
 const W = (basic: number, piercing: number, range: number, cooldown: number, projectile: ProjectileKind, hitsAir: boolean, splash?: number, kind: DamageKind = 'pierce') => ({ basic, piercing, range, cooldown, projectile, hitsAir, splash, kind });
 
 export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  hall: { key: 'hall', size: 4, seat: true, tax: 8, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 1, buildable: true },
-  keep: { key: 'keep', size: 4, seat: true, tax: 8, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 2, buildable: false },
-  castle: { key: 'castle', size: 4, seat: true, tax: 8, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], accepts: ['gold', 'lumber', 'oil'], placement: 'land', tier: 3, buildable: false },
+  hall: { key: 'hall', size: 4, seat: true, tax: 8, hp: 1200, armor: 20, cost: C(1200, 800), time: 70 * T, sight: 10, food: 4, requires: [], trains: ['worker'], upgradesTo: ['keep'], placement: 'land', tier: 1, buildable: true },
+  keep: { key: 'keep', size: 4, seat: true, tax: 8, hp: 1400, armor: 20, cost: C(2000, 1000, 200), time: 80 * T, sight: 11, food: 4, requires: ['barracks'], trains: ['worker'], upgradesTo: ['castle'], placement: 'land', tier: 2, buildable: false },
+  castle: { key: 'castle', size: 4, seat: true, tax: 8, hp: 1600, armor: 20, cost: C(2500, 1200, 500), time: 100 * T, sight: 12, food: 4, requires: ['stables', 'smith', 'mill'], trains: ['worker'], placement: 'land', tier: 3, buildable: false },
   farm: { key: 'farm', size: 2, hp: 400, armor: 20, cost: C(500, 250), time: 25 * T, sight: 3, food: 4, requires: [], placement: 'land', buildable: true },
   barracks: { key: 'barracks', size: 3, hp: 800, armor: 20, cost: C(700, 450), time: 40 * T, sight: 3, requires: [], trains: ['melee', 'ranged', 'cavalry', 'siege'], placement: 'land', buildable: true },
-  mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], accepts: ['lumber'], placement: 'land', buildable: true },
+  mill: { key: 'mill', size: 3, hp: 600, armor: 20, cost: C(600, 450), time: 35 * T, sight: 3, requires: [], researches: ['ranged1', 'ranged2', 'ranger'], placement: 'land', buildable: true },
   smith: { key: 'smith', size: 3, hp: 775, armor: 20, cost: C(800, 450), time: 40 * T, sight: 3, requires: [], researches: ['melee1', 'melee2', 'armor1', 'armor2', 'siege1', 'siege2'], placement: 'land', buildable: true },
   stables: { key: 'stables', size: 3, hp: 500, armor: 20, cost: C(1000, 300), time: 40 * T, sight: 3, requires: ['keep'], placement: 'land', buildable: true },
   arcane: { key: 'arcane', size: 3, hp: 500, armor: 20, cost: C(1000, 200), time: 45 * T, sight: 3, requires: ['castle'], trains: ['caster'], researches: ['spell2', 'spell3'], placement: 'land', buildable: true },
   aviary: { key: 'aviary', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 45 * T, sight: 3, requires: ['castle'], trains: ['air'], placement: 'land', buildable: true },
-  shipyard: { key: 'shipyard', size: 3, hp: 1100, armor: 20, cost: C(800, 450), time: 40 * T, sight: 3, requires: [], trains: ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'], accepts: ['oil', 'lumber'], placement: 'coast', buildable: true },
-  oilrig: { key: 'oilrig', size: 3, hp: 650, armor: 20, cost: C(700, 450), time: 35 * T, sight: 3, requires: ['shipyard'], placement: 'oil', buildable: true },
   tower: { key: 'tower', size: 2, hp: 100, armor: 20, cost: C(550, 200), time: 25 * T, sight: 9, requires: [], upgradesTo: ['guardtower', 'cannontower'], placement: 'land', buildable: true },
   guardtower: { key: 'guardtower', size: 2, hp: 130, armor: 20, cost: C(500, 150), time: 25 * T, sight: 9, requires: ['mill'], placement: 'land', buildable: false, weapon: W(4, 12, 6, 1.0, 'arrow', true) },
   cannontower: { key: 'cannontower', size: 2, hp: 160, armor: 20, cost: C(1000, 300), time: 30 * T, sight: 9, requires: ['smith'], placement: 'land', buildable: false, weapon: W(50, 0, 7, 4.0, 'cannon', false, 0.8, 'siege') },
   wall: { key: 'wall', size: 1, hp: 60, armor: 20, cost: C(100, 10), time: 6 * T, sight: 1, requires: ['barracks'], placement: 'land', buildable: true },
   workshop: { key: 'workshop', size: 3, hp: 500, armor: 20, cost: C(1000, 400), time: 40 * T, sight: 3, requires: ['keep'], trains: ['scout', 'sapper'], placement: 'land', buildable: true },
   chapel: { key: 'chapel', size: 3, hp: 700, armor: 20, cost: C(900, 500), time: 45 * T, sight: 3, requires: ['castle'], researches: ['paladin'], placement: 'land', buildable: true },
-  refinery: { key: 'refinery', size: 3, hp: 600, armor: 20, cost: C(800, 350, 200), time: 40 * T, sight: 3, requires: ['shipyard'], accepts: ['oil'], placement: 'coast', buildable: true },
-  foundry: { key: 'foundry', size: 3, hp: 750, armor: 20, cost: C(700, 400, 400), time: 45 * T, sight: 3, requires: ['shipyard'], researches: ['ship1', 'ship2', 'hull1', 'hull2'], placement: 'coast', buildable: true },
   goldmine: { key: 'goldmine', size: 3, hp: 25500, armor: 20, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
-  oilpatch: { key: 'oilpatch', size: 3, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'oil', buildable: false },
   mineworks: { key: 'mineworks', size: 3, hp: 900, armor: 20, cost: C(700), time: 30, sight: 4, requires: [], placement: 'mine', buildable: true, yields: { gold: 7 }, crew: 4, crewYield: { gold: 4 } },
   leywell: { key: 'leywell', size: 2, hp: 500, armor: 20, cost: C(500), time: 25, sight: 3, requires: [], placement: 'ley', buildable: true, yields: { oil: 0.6 }, crew: 2, crewYield: { oil: 0.4 } },
   leystone: { key: 'leystone', size: 2, hp: 1, armor: 0, cost: C(0), time: 1, sight: 1, requires: [], placement: 'ley', buildable: false },
@@ -488,7 +441,7 @@ export const RUINS: BuildingKey[] = ['pumphouse', 'watchfire', 'mendinghouse'];
 export const MENDING = { reach: 5, hp: 2 };
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
-for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'oilpatch', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'puddle', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
+for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'puddle', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
 /** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
 function paceUnit<U extends Partial<UnitDef>>(u: U): U {
   if (u.speed !== undefined) u.speed *= 1.15;
@@ -511,7 +464,7 @@ BUILDINGS.tower.trains = undefined;
 type UnitOverride = Partial<Omit<UnitDef, 'key'>>;
 type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 
-export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
+const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
   // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
@@ -567,7 +520,7 @@ export const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, Unit
   },
 };
 
-export const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
+const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
   // The Lionguard build in stone (docs/factions/lionguard.md)
   crown: {
     barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege', 'herald'] },
@@ -706,10 +659,6 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   ranged1: { key: 'ranged1', cost: C(300, 300), time: 40, at: 'mill', requires: [] },
   ranged2: { key: 'ranged2', cost: C(900, 500, 200), time: 50, at: 'mill', requires: ['ranged1'] },
   ranger: { key: 'ranger', cost: C(1500), time: 50, at: 'mill', requires: ['keep'] },
-  ship1: { key: 'ship1', cost: C(700, 100, 1000), time: 50, at: 'foundry', requires: [] },
-  ship2: { key: 'ship2', cost: C(2000, 250, 3000), time: 60, at: 'foundry', requires: ['ship1', 'keep'] },
-  hull1: { key: 'hull1', cost: C(500, 500), time: 50, at: 'foundry', requires: [] },
-  hull2: { key: 'hull2', cost: C(1500, 900), time: 60, at: 'foundry', requires: ['hull1', 'keep'] },
   spell2: { key: 'spell2', cost: C(1600, 0, 300), time: 50, at: 'arcane', requires: [] },
   spell3: { key: 'spell3', cost: C(2000, 0, 400), time: 60, at: 'arcane', requires: [] },
   paladin: { key: 'paladin', cost: C(800, 0, 200), time: 60, at: 'chapel', requires: ['stables'] },
@@ -781,12 +730,12 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Powder Sapper', scout: 'Ornithopter', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', tanker: 'Oil Hauler', destroyer: 'Longship', transport: 'War Raft', battleship: 'Dreadhulk', sapper: 'Blastkin', scout: 'Skull Balloon', submarine: 'Snapjaw Turtle', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', tanker: 'Reed Barge', destroyer: 'Pike Skiff', transport: 'Raft', battleship: 'Bark Hulk', sapper: 'Rotbloom', scout: 'Night Owl', submarine: 'Pike', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', tanker: 'Sluice Barge', destroyer: 'Ram Lock', transport: 'Ferry Lock', battleship: 'Dry Dock', sapper: 'Burst Cistern', scout: 'Sounding Kite', submarine: 'Diving Bell', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Cold Seed', scout: 'White Crow', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', tanker: 'Oil Barge', destroyer: 'Cutter', transport: 'Cog', battleship: 'Galleon', sapper: 'Petardier', scout: 'Spyglass Balloon', submarine: 'Nautilus', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  crown: { worker: 'Serf', melee: 'Halberdier', ranged: 'Longbowman', cavalry: 'Knight', siege: 'Mangonel', caster: 'Magus', air: 'Skyhawk Rider', sapper: 'Powder Sapper', scout: 'Ornithopter', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  horn: { worker: 'Drudge', melee: 'Marauder', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', sapper: 'Blastkin', scout: 'Skull Balloon', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', sapper: 'Rotbloom', scout: 'Night Owl', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  well: { worker: 'Tender', melee: 'Pier Guard', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', sapper: 'Burst Cistern', scout: 'Sounding Kite', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  rime: { worker: 'Pale Hand', melee: 'Frostbitten', ranged: 'Rime Archer', cavalry: 'Barrow Hounds', siege: 'Cold Maw', caster: 'Whitesinger', air: 'Rime Wraith', sapper: 'Cold Seed', scout: 'White Crow', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Wearer', hild: 'Hild Who Gave the Sun', lionknight: 'The Lion Knight', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Colossus of Saint Oswy', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Mouth's Hand", pedlar: "Pedlar's Wagon", golem: 'Cistern Golem', councillor: 'Councillor Ashlar', drawer: 'Drawer' },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Wick Ranger', horn: 'Trapper', wild: 'Glade Stalker', well: 'High Spout', rime: 'Stair Watcher', coin: 'Arbalest' };
@@ -799,21 +748,21 @@ export const TRIBUTE = 400;
 export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
-  horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', refinery: 'Tar Pits', foundry: 'Ironworks', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', shipyard: 'Dockyard', oilrig: 'Oil Derrick', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Storm Totem', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
-  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', refinery: 'Tar Bog', foundry: 'Root Works', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', shipyard: 'Reed Landing', oilrig: 'Oil Seep Tap', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
-  well: { hall: 'Wellhouse', keep: 'Undercroft', castle: 'Council Seat', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Sluice Works', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
-  rime: { hall: 'Barrow', keep: 'Deep Barrow', castle: 'Throne of Rime', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cairn', barracks: 'Long Hall', mill: 'Shard Cutter', smith: 'Cold Forge', stables: 'Hound Barrow', arcane: 'Choir Stair', aviary: 'Wraith Roost', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Rime Spire', guardtower: 'Rime Spire', cannontower: 'Rime Spire', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
-  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', refinery: 'Oil Refinery', foundry: 'Foundry', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', shipyard: 'Shipyard', oilrig: 'Oil Rig', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', oilpatch: 'Oil Seep', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  crown: { hall: "Marshal's Hall", keep: 'Keep', castle: 'Castle', wall: 'Stone Wall', workshop: "Tinker's Workshop", chapel: 'Chapel of Light', farm: 'Farm', barracks: 'Barracks', mill: 'Fletchery', smith: 'Smithy', stables: 'Stables', arcane: 'Arcanum', aviary: 'Eyrie', tower: 'Watchtower', guardtower: 'Bow Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', mineworks: 'Mine Works', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  horn: { hall: 'Drum Hall', keep: 'Tusk Hold', castle: 'Citadel', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', farm: 'Goat Pen', barracks: 'War Camp', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', tower: 'Lookout', guardtower: 'Spear Tower', cannontower: 'Storm Totem', goldmine: 'Gold Vein', mineworks: 'Gold Pit', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  well: { hall: 'Wellhouse', keep: 'Undercroft', castle: 'Council Seat', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', mineworks: 'Sluice Works', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  rime: { hall: 'Barrow', keep: 'Deep Barrow', castle: 'Throne of Rime', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', farm: 'Cairn', barracks: 'Long Hall', mill: 'Shard Cutter', smith: 'Cold Forge', stables: 'Hound Barrow', arcane: 'Choir Stair', aviary: 'Wraith Roost', tower: 'Rime Spire', guardtower: 'Rime Spire', cannontower: 'Rime Spire', goldmine: 'Gold Vein', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
+  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Colossus of Saint Oswy' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
-  crown: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
-  horn: { brood: 'Hired Brood', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', ship1: 'Heavy Rams', ship2: 'Fire Throwers', hull1: 'Tarred Hulls', hull2: 'Iron Hulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
-  wild: { brood: 'Hired Brood', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', ship1: 'Pike Teeth', ship2: 'Sting Barbs', hull1: 'Woven Hulls', hull2: 'Bark Hulls', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
-  well: { brood: 'Hired Brood', melee1: 'Bronze Fists', melee2: 'Ashlar Fists', armor1: 'Dressed Stone', armor2: 'Bonded Stone', ranged1: 'Hotter Spouts', ranged2: 'Scalding Spouts', ranger: 'High Pressure', siege1: 'Ground Lenses', siege2: 'True Lenses', ship1: 'Ram Locks', ship2: 'Iron Rams', hull1: 'Stone Hulls', hull2: 'Bronze Hulls', spell2: 'Siphon', spell3: 'Undertow', paladin: 'Strider Gantry' },
-  rime: { brood: 'Hired Brood', melee1: 'Rimed Edges', melee2: 'Black Ice Edges', armor1: 'Hoarfrost Hides', armor2: 'Glacier Plate', ranged1: 'Ice-Tipped Arrows', ranged2: 'Shard Arrows', ranger: 'Stair Watchers', siege1: 'Deeper Maws', siege2: 'Hungering Maws', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt' },
-  coin: { brood: 'Hired Brood', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', ship1: 'Bronze Cannons', ship2: 'Iron Cannons', hull1: 'Oak Hulls', hull2: 'Iron Plating', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order' },
+  crown: { brood: 'Hired Brood', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: "The Wick's Watch", siege1: 'Iron-Shod Stones', siege2: 'Firepots', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order' },
+  horn: { brood: 'Hired Brood', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Blood Oath' },
+  wild: { brood: 'Hired Brood', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt' },
+  well: { brood: 'Hired Brood', melee1: 'Bronze Fists', melee2: 'Ashlar Fists', armor1: 'Dressed Stone', armor2: 'Bonded Stone', ranged1: 'Hotter Spouts', ranged2: 'Scalding Spouts', ranger: 'High Pressure', siege1: 'Ground Lenses', siege2: 'True Lenses', spell2: 'Siphon', spell3: 'Undertow', paladin: 'Strider Gantry' },
+  rime: { brood: 'Hired Brood', melee1: 'Rimed Edges', melee2: 'Black Ice Edges', armor1: 'Hoarfrost Hides', armor2: 'Glacier Plate', ranged1: 'Ice-Tipped Arrows', ranged2: 'Shard Arrows', ranger: 'Stair Watchers', siege1: 'Deeper Maws', siege2: 'Hungering Maws', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt' },
+  coin: { brood: 'Hired Brood', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order' },
 };
 
 export const SPELL_NAMES: Record<SpellKey, string> = {
@@ -898,13 +847,8 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
   caster: 'Spends aether on battle-spells. Fragile. Always just short of the aether for the good one.',
   air: 'Flies over everything. Breathes fire. Ignores walls, which the masons take personally.',
-  tanker: 'Builds oil platforms and hauls oil.',
-  destroyer: 'Fast warship. Can hit flying units.',
-  transport: 'Carries up to six land units across water.',
-  battleship: 'Heavily armoured ship with long-range guns. Needs a Foundry.',
   sapper: 'Bursts against the enemy, wrecking walls and buildings. Single use.',
   scout: 'Fast unarmed flier. Sees what hides. Does not fight; do not ask it to.',
-  submarine: 'Hidden beneath the waves. Only scouts and towers can see it.',
   critter: 'Baa.',
   wagon: "Carries a village's tribute to the nearest hall. Easy prey for raiders.",
   troll: 'Hill earth and old blood, risen to guard a lair. Hits hard, heals nothing.',
@@ -991,7 +935,6 @@ export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) 
 export function costString(c: Cost) {
   const parts: string[] = [];
   if (c.gold) parts.push(`${c.gold} gold`);
-  if (c.lumber) parts.push(`${c.lumber} lumber`);
   if (c.oil) parts.push(`${c.oil} aether`);
   return parts.join(', ');
 }

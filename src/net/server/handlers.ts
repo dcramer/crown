@@ -29,7 +29,7 @@ import {
   type SignalReply,
 } from '../signal-protocol.js';
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(
     readonly code: SignalErrorCode,
     readonly status: number,
@@ -66,7 +66,7 @@ async function live(store: Store, room: string): Promise<MemberInfo[]> {
   return all.filter((m, i) => alive[i] === String(m.order));
 }
 
-export async function handleOp(op: SignalOp, body: unknown, ctx: Ctx): Promise<unknown> {
+async function handleOp(op: SignalOp, body: unknown, ctx: Ctx): Promise<unknown> {
   const { store } = ctx;
   const room = field(body, 'room', ROOM_RE);
   const peer = field(body, 'peer', PEER_RE);

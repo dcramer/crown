@@ -13,10 +13,10 @@ const sheets = new Map<string, Pix>();
 let redToCyan: Map<number, number> | null = null;
 
 const FILES = [
-  'grass', 'grass-tex', 'shore', 'cliff', 'cliff-water', 'deadgrass', 'trees', 'pines', 'rocks', 'wheat', 'deadtrees', 'bridge', 'boat', 'warship', 'transport', 'pirateship', 'well', 'chests', 'signs', 'tombstones', 'marine', 'horse',
+  'grass', 'grass-tex', 'shore', 'cliff', 'cliff-water', 'deadgrass', 'trees', 'pines', 'rocks', 'wheat', 'deadtrees', 'bridge', 'well', 'chests', 'signs', 'tombstones', 'horse',
   'arrow', 'spear', 'axe', 'fireball', 'bolt', 'bullet', 'orc-buildings', 'spearwall', 'cave', 'tower2-wood', 'ballista', 'orc', 'goblin-worker', 'goblin-spear', 'goblin-archer', 'goblin-bomber', 'goblin-club', 'orc-shaman', 'orc-mage', 'minotaur', 'mammoth',
   'dragon-red', 'dragon-blue', 'dragon-black', 'dragon-white', 'dragon-yellow',
-  ...['red', 'cyan'].flatMap((c) => ['barracks', 'chapels', 'docks', 'houses', 'huts', 'keep', 'market', 'resources', 'ship', 'taverns', 'tower', 'well', 'workshops', 'worker', 'sword', 'spear', 'axe', 'bow', 'mage', 'musket', 'knight'].map((k) => `${c}-${k}`)),
+  ...['red', 'cyan'].flatMap((c) => ['barracks', 'chapels', 'docks', 'houses', 'huts', 'keep', 'market', 'resources', 'taverns', 'tower', 'well', 'workshops', 'worker', 'sword', 'spear', 'axe', 'bow', 'mage', 'musket', 'knight'].map((k) => `${c}-${k}`)),
 ];
 
 function toPix(img: HTMLImageElement): Pix {
@@ -106,7 +106,7 @@ export function flipX(src: Pix): Pix {
 }
 
 /** Rotate 90° clockwise (lossless: used for fallen bodies). */
-export function rot90(src: Pix): Pix {
+function rot90(src: Pix): Pix {
   const p = new Pix(src.h, src.w);
   for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) p.px[x * p.w + (src.h - 1 - y)] = src.px[y * src.w + x];
   return p;
@@ -202,30 +202,6 @@ export function fallen(src: Pix, foot = src.h - 2, pool = false): Pix {
   return out;
 }
 
-/**
- * Repaint art onto one ramp by brightness (dark→light), keeping ink and small vivid details (eyes):
- * how the art pack's candy dragons become dull-scaled wyrms (docs/ART-DIRECTION.md).
- */
-export function regrade(src: Pix, ramp: number[], ink = 0x171717): Pix {
-  const p = src.clone();
-  for (let i = 0; i < p.px.length; i++) {
-    const v = p.px[i];
-    if (!v) continue;
-    const c = v & 0xffffff;
-    if (c === ink) continue;
-    const r = (c >> 16) & 255,
-      g = (c >> 8) & 255,
-      b = c & 255;
-    const mx = Math.max(r, g, b),
-      mn = Math.min(r, g, b);
-    // eyes and gems: tiny, very saturated red pixels stay
-    if (mx > 150 && (mx - mn) / mx > 0.7 && r === mx && g < 80) continue;
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    p.px[i] = 0x1000000 | ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(lum * ramp.length * 1.08)))];
-  }
-  return p;
-}
-
 /** Swap the red team colours for cyan ones. */
 export function toCyan(src: Pix): Pix {
   const p = src.clone();
@@ -301,15 +277,6 @@ export function tint(src: Pix, k: number, add = 0): Pix {
     p.px[i] = 0x1000000 | (r << 16) | (g << 8) | b;
   }
   return p;
-}
-
-/** Paste src onto dst at (x,y), optionally mirrored. */
-export function paste(dst: Pix, src: Pix, x: number, y: number, flip = false) {
-  dst.blit(src, x, y, flip);
-}
-
-export function isLoaded() {
-  return sheets.size > 0;
 }
 
 /**

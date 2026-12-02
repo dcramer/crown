@@ -76,14 +76,13 @@ export class Building extends Entity {
     this.size = def.size;
     this.cx = (tx + def.size / 2) * TILE;
     this.cz = (tz + def.size / 2) * TILE;
-    this.baseY = def.placement === 'land' || def.placement === 'coast' ? this.footprintHeight() : -0.12;
+    this.baseY = def.placement === 'land' ? this.footprintHeight() : -0.12;
     this.pos.set(this.cx, this.baseY, this.cz);
     this.maxHp = def.hp;
     this.hp = built ? def.hp : Math.max(1, def.hp * 0.1);
     this.built = built;
     this.progress = built ? 1 : 0;
-    if (key === 'shipyard') this.facing = this.waterFacing();
-    else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
+    if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
     // fire points on the drawn sprite: on the south face (z only shifts screen height in this
     // projection, so a point behind the centre floated above the roof), across the footprint,
@@ -136,21 +135,6 @@ export class Building extends Entity {
         n++;
       }
     return s / n;
-  }
-
-  private waterFacing() {
-    // rotate so the pier (+z) faces the nearest water
-    let bx = 0,
-      bz = 0;
-    for (let z = this.tz - 3; z <= this.tz + this.size + 3; z++)
-      for (let x = this.tx - 3; x <= this.tx + this.size + 3; x++) {
-        if (this.game.map.seaFree(x, z) || this.game.map.groundAt(x, z) >= 2) {
-          bx += x + 0.5 - (this.tx + this.size / 2);
-          bz += z + 0.5 - (this.tz + this.size / 2);
-        }
-      }
-    const a = datan2(bx, bz);
-    return Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
   }
 
   private placeModel() {
@@ -230,10 +214,6 @@ export class Building extends Entity {
   override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
     const S = this.size * TILE;
     return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
-  }
-
-  accepts(kind: 'gold' | 'lumber' | 'oil') {
-    return this.built && !this.dead && !!this.def.accepts?.includes(kind);
   }
 
   private get sprite() {
@@ -424,7 +404,6 @@ export class Building extends Entity {
     // and once grown they mend themselves when left alone
     if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
-    if (this.key === 'oilrig') this.anim.work = 0;
     // a Wellwrought building off the grid pauses its work and its weapon falls silent
     const live = this.faction !== 'well' || powered(this);
     if (this.packAt < 0 && live) this.updateQueue(dt);
@@ -544,16 +523,16 @@ export class Building extends Entity {
     const g = this.game;
     this.dying -= dt;
     this.boomT -= dt;
-    if (this.boomT <= 0 && this.key !== 'oilpatch') {
+    if (this.boomT <= 0) {
       this.boomT = 0.25;
       tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.model.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3);
     }
     // the sprite crumbles: flicker out during the blasts
-    if (this.dying < 0.9) this.model.body.visible = this.key === 'oilpatch' ? false : Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
+    if (this.dying < 0.9) this.model.body.visible = Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
     if (this.dying <= 0) {
-      if (this.key !== 'oilpatch' && this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
-      if (this.key !== 'oilpatch') g.sound.play('collapse', this.pos);
+      if (this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
+      g.sound.play('collapse', this.pos);
       this.dispose();
     }
   }

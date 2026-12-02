@@ -28,7 +28,6 @@ const G4 = 0x515151;
 const TH = [0x50462e, 0x6a6048, 0x948a6c, 0xc4b68e];
 const PLASTER = 0xe8dcc0;
 const PLASTER_DK = 0xc4b494;
-const WIN = 0x3a3a52;
 const GLOW = 0xe8c560;
 const MOSS = 0x5d9c56;
 // team placeholder ramp (swapped for the owner's colours at bake time)

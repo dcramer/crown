@@ -146,7 +146,7 @@ export function colossusRise(b: Building) {
 }
 
 /** Longbowmen it carries (its gallery), the reach they gain up there, and their shooting rhythm. */
-export const GALLERY = { seats: 6, reach: 1, every: 1.25 };
+const GALLERY = { seats: 6, reach: 1, every: 1.25 };
 const volleys = new WeakMap<Unit, number>();
 const loose = new THREE.Vector3();
 
@@ -198,7 +198,7 @@ export function heraldDeed(h: Unit, b: Building) {
  * A Herald walks into a foe's building and is spent: from a seat it robs the treasury, a tower it blinds, and
  * anything else it reports on (the ground around it stays seen for a while).
  */
-export function infiltrate(h: Unit, b: Building) {
+function infiltrate(h: Unit, b: Building) {
   const g = h.game;
   if (b.dead || b.team === NEUTRAL || g.allied(b.team, h.team)) return;
   const me = g.players[h.team as Team],
@@ -222,7 +222,7 @@ export function infiltrate(h: Unit, b: Building) {
 // The Chapel Friar
 
 /** The hymn's length, and how far the singer and the foe may drift apart before it breaks (tiles). */
-export const HYMN = { time: 6, reach: 7 };
+const HYMN = { time: 6, reach: 7 };
 
 /** Who can be sung over: soldiers and workers on the ground; not champions, beasts, machines or the summoned. */
 export function hearsHymn(t: Unit) {

@@ -14,14 +14,14 @@ import { Ground, type GameMap } from './GameMap';
 import { generateMany, type ManySpec, type P } from './many';
 
 /** The mere's radius, the pier's at its heart, and the Wheel's half-width (tiles). */
-export const WHEEL = { mere: 25, pier: 4, half: 1.6 };
+const WHEEL = { mere: 25, pier: 4, half: 1.6 };
 
 /** A corner's two halls are mirror images across its diagonal: the south-west seat's point, and its twin's. */
 const m = ([x, z]: P): P => [256 - z, 256 - x];
 const twin = (p: P): P[] => [p, m(p)];
 const twins = (r: [number, number, number]): [number, number, number][] => [r, [...m([r[0], r[1]]), r[2]]];
 
-export const WHEELFEN: ManySpec = {
+const WHEELFEN: ManySpec = {
   k: 4,
   angle: (Math.PI * 3) / 4,
   // corners in seat order: south-west and north-east are one team, north-west and south-east the other

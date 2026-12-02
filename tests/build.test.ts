@@ -76,7 +76,7 @@ test('the sim keeps the build rules, not just the menu: soldiers, foreign and lo
   const tries: [typeof w, Parameters<typeof s.site>[1]][] = [
     [soldier, 'farm'], // not a worker
     [w, 'goldmine'], // nobody builds a vein
-    [w, 'shipyard'], // not in any people's menu (the parked navy)
+    [w, 'castle'], // not in any people's menu (it is upgraded to)
     [w, 'stables'], // needs a keep
   ];
   for (const [u, key] of tries) {
