@@ -156,9 +156,11 @@ export const DRUID: FigureSpec = {
     // an antlered hood over a pale, bearded face
     // (branched tines, two pixels apart: single-pixel antlers vanished at three-quarters)
     // (a sprig of leaf at the hood's peak, not bone antlers: antlered, the Druid was the Green Warden's double)
-    down: P(4, 6, '...yy...', '..y..y..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
-    up: P(4, 6, '...yy...', '..y..y..', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
-    side: P(4, 6, '..yy....', '.y..y...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
+    // (leaf tufts sprouting either side of the hood: a three-pixel sprig at its peak was missed in every
+    // blind test, and he was a hood with a crook)
+    down: P(4, 7, 'y.y..y.y', 'yyy..yyy', '.yyhhyy.', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.nssssn.', '.nnnnnn.', '..nnnn..'),
+    up: P(4, 7, 'y.y..y.y', 'yyy..yyy', '.yyhhyy.', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.'),
+    side: P(4, 7, '.y.y.y..', '.yyyyy..', '..yhhyy.', '.hhhhhh.', 'hhhhhhhh', '.hhssks.', '.hhnsss.', '..hnnnn.', '...nnn..'),
   },
   torso: {
     // a mantle of leaves jutting past the shoulders, points down: the Druid's own shoulder line
@@ -205,7 +207,7 @@ export const ROTBLOOM: FigureSpec = {
   build: 'stout',
   squat: true,
   // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x4a5222, 0x687432, 0x889646, 0xa8b45c], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
+  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x5a6426, 0x7a8a34, 0x9cae48, 0xbccc62], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
@@ -219,14 +221,16 @@ export const ROTBLOOM: FigureSpec = {
   },
   arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
   weapon: [
-    P(2, 6, '..p..', '.ppp.', 'pwpwp', 'ppppp', 'pwppp', '.ppp.', '..s..'),
+    // at rest a small spore in the hand, so the pod on his back is the one big shape
+    P(1, 3, '.p.', 'pwp', '.p.', '.s.'),
     P(2, 6, '..p..', '.pwp.', 'ppppp', 'pwpwp', 'ppppp', '.ppp.', '..s..'),
     P(1, 2, '.ppp...', 'ppwpp..', 'pwpppww', 'ppppp..', '.ppp...'),
   ],
-  // the swollen spore-pod carried on his back over his head, spotted, its vent plowinp (mapic may plow):
-  // held low it read as a small shield or an orb, and he was found by elimination
+  // the swollen spore-pod carried on his back, spotted, its vent glowing: held low it read as a small shield
+  // or an orb, and he was found by elimination
   // (down on the back, below the hood: at head height the big pod ringed his head like a wreath)
-  pack: { down: P(-1, 7, ...POD), side: P(9, 7, ...POD), up: P(4, 7, ...POD) },
+  // (risen high over the hood: down at one side, beside the spore in his hand, he carried two green pads)
+  pack: { down: P(4, 13, ...POD), side: P(8, 13, ...POD), up: P(4, 13, ...POD) },
 };
 
 // ---------------------------------------------------------------------------

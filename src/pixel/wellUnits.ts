@@ -99,7 +99,9 @@ export const PIER_GUARD: FigureSpec = {
     // (full height, shoulder to shin: shorter, beside the arm it read as a hammer head)
     front: P(4, 2, 'DDDDDDDDD', 'DpppppppD', 'DppptpppD', 'DpptttppD', 'DppptpppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', 'DpppppppD', '.DDDDDDD.'),
     // (rimmed in dark bronze, so the pale slab parts from his pale stone body)
-    side: P(2, 2, 'DDDD', 'pppD', 'pppD', 'pppD', 'ptpD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', 'pppD', '.DD.'),
+    // (side on, turned a little to the camera so its face and cross show: edge-on, a 3px pale strip read as
+    // a pack on his front)
+    side: P(2, 2, 'DDDDDD', 'DppppD', 'DpptpD', 'DptttD', 'DpptpD', 'DppppD', 'DppppD', 'DppppD', 'DppppD', 'DppppD', 'DppppD', 'DppppD', '.DDDD.'),
   },
 };
 
