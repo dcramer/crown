@@ -105,7 +105,9 @@ export const SELLSWORD: FigureSpec = {
   },
 };
 
-const PAVISE = ['.wwwwwwwwww.', 'wttttttttttw', 'wttttnnttttw', 'wttnnnnnnttw', 'wttttnnttttw', 'wttttnnttttw', 'wttttttttttw', 'wttttttttttw', 'wttttttttttw', 'wttttttttttw', '.wwwwwwwwww.'];
+// a planked board rimmed in steel with the company's stripe down it and a bone boss (all in team paint, it read
+// as a banner, and side on as a floating red bar)
+const PAVISE = ['.wwwwwwwwww.', 'wddddttddddw', 'wdkddttddkdw', 'wddddttddddw', 'wdddnttndddw', 'wdddnttndddw', 'wddddttddddw', 'wdkddttddkdw', 'wddddttddddw', 'wddddttddddw', '.wwwwwwwwww.'];
 export const ARBALEST: FigureSpec = {
   build: 'stout',
   // a brimmed iron sallet and a padded gambeson; the heavy crossbow is the silhouette

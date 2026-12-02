@@ -388,12 +388,21 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     // the mouth: the whole front end splits open, a dark gullet between rows of ice teeth
     const mx = 19 + lunge,
       my = by + 1;
+    // (bone lips round the gape and fangs pointing into it: ice teeth on the silhouette's own edge read as a
+    // dark smear, and the Maw as a boar or a badger)
     for (let x = mx; x <= 28 + lunge; x++) {
-      const open = Math.min(1 + gape, Math.round(((x - mx) / 9) * (2 + gape)));
+      const open = Math.min(2 + gape, Math.round(((x - mx) / 8) * (3 + gape)));
       for (let y = my - open; y <= my + open; y++) g.set(x, y, 'q');
-      if (open > 0 && (x - mx) % 2 === 0) {
+      if (open < 1) continue;
+      g.set(x, my - open - 1, 'n');
+      g.set(x, my + open + 1, 'n');
+      if ((x - mx) % 2 === 1 && open >= 2) {
         g.set(x, my - open, 'i');
         g.set(x, my + open, 'i');
+        if (open >= 4) {
+          g.set(x, my - open + 1, 'i');
+          g.set(x, my + open - 1, 'i');
+        }
       }
     }
     g.set(mx - 1, my - 4, 'e');

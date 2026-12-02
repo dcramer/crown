@@ -376,7 +376,8 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const g = new Grid(W, W);
   // the crown of thin branches first (behind the head), berries and ribbons at their ends
   // (clear of the cell's top row by two: the berries and the overhead slam were cut flat)
-  const tips: [number, number][] = side ? [[cx - 6, 5], [cx - 2, 3], [cx + 3, 4], [cx + 6, 7]] : [[cx - 9, 6], [cx - 4, 3], [cx + 1, 2], [cx + 5, 4], [cx + 9, 7]];
+  // (low and spread, not a tall crown: a ring of berries over the trunk read as a gold crown on a pillar)
+  const tips: [number, number][] = side ? [[cx - 8, 9], [cx - 3, 7], [cx + 3, 8], [cx + 8, 10]] : [[cx - 12, 10], [cx - 6, 7], [cx, 7], [cx + 6, 7], [cx + 12, 10]];
   for (const [x, y] of tips) g.line(cx + (x < cx ? -1 : 1), 11 + bob, x, y + bob, 'r', 1.4, 1);
   for (const [i, [x, y]] of tips.entries()) {
     g.rect(x - 2, y + bob - 1, 4, 4, 'b');
@@ -389,8 +390,11 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   for (const [x0, x1] of roots) g.line(cx + x0, 29 + bob, cx + x1, F - (Math.abs(x1) > 7 ? 1 : 0), 'r', 3.4, 1.4);
   // the trunk: broad, ridged, a little wider at the foot
   // (broad as a giant: narrower, he read as a thin stump or a pillar in every blind test)
-  const hw = side ? 6 : 7.5;
-  g.line(cx, 11 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
+  // (broader still and his shoulders lower: at 7.5 he was a tall brown trunk, a dead tree or a tower, in
+  // three more blind tests)
+  // (as broad side on: a round trunk is, and the diagonals units stand on show the profile, a pillar at 7.5)
+  const hw = side ? 9 : 9.5;
+  g.line(cx, 13 + bob, cx, 30 + bob, 'r', hw * 2 - 1, hw * 2 + 3);
   for (const x of side ? [-2, 1] : [-4, -1, 2, 4]) g.line(cx + x, 14 + bob, cx + x + (x > 0 ? 1 : -1), 29 + bob, 'R', 1, 1);
   // moss and ferns over the shoulders (heavier down the back), saplings rising from them
   g.ellipse(cx, 12 + bob, hw + 2, 2, 'm', 1.2, 3);
@@ -409,6 +413,12 @@ function rowanFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
     if (!side) g.set(fx + 2, 16 + bob, 'e');
     g.rect(fx - (side ? -1 : 1), 19 + bob, side ? 2 : 3, 2, 'k');
     g.ellipse(fx + (side ? 1 : 0), 22.5 + bob, side ? 1.6 : 2, 1.6, 'm', 0.8, 9);
+  }
+  // berry clusters heavy on both shoulders (at the crown's tips alone they were a gold rim on a stump)
+  for (const sd of side ? [-1] : [-1, 1]) {
+    const bx = cx + sd * (hw - 1);
+    g.rect(bx - 2, 11 + bob, 4, 3, 'b');
+    g.rect(bx - 1 + sd, 14 + bob, 3, 2, 'b');
   }
   // team ribbons tied round the trunk
   g.rect(cx - hw, 26 + bob, hw * 2, 1, 't');

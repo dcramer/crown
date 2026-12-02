@@ -261,8 +261,12 @@ void main() {
     // flyers moonlit a step more, saturated hide too: lifted like the ground, a drake over a siege engine at
     // night merged with it into one tan post-and-disc, and the Ember Drake lost its orange
     float lift = 0.5 + 0.35 * uAir;
-    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.6);
+    float keep = mix(1.0 - smoothstep(0.12, 0.24, sat0), 1.0, uAir * 0.3);
     diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
+    // each people's own hue pushed against the grade's drain (orc green, Thornwild tan and Lionguard blue went to
+    // one grey at night, and a battle review told the sides apart only by their rings)
+    float yn = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, 1.0 + 0.45 * uNightW), 0.0, 1.0);
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
@@ -277,8 +281,9 @@ void main() {
     // (keyed tight, saturated cloth only, and drawn toward the capped team colour, never past it: a loose
     // key caught brown boar hide and a max() lift flooded whole Tuskborn bodies to clipped orange)
     if (sat > 0.14 && dot(normalize(cc), normalize(tcc)) > 0.96)
-      // (a quarter of the way, not half: at 0.55 the red cloth came out brighter at night than by day, salmon)
-      diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.25 * uNightW * smoothstep(0.14, 0.24, sat));
+      // (a third of the way, not half: at 0.55 the red cloth came out brighter at night than by day, salmon; at a
+      // quarter the sides still went grey)
+      diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.35 * uNightW * smoothstep(0.14, 0.24, sat));
     // (the top edge only: round the whole figure it was a sticker, and on the left too a packed army
     // became a mesh of team-coloured lines with no unit picked out)
     bool edge = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;

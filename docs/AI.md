@@ -135,7 +135,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 ### Tuskborn: the night raiders
 
 - **Opening:** Barracks first, Marauders out by minute 2, then the home vein and a Mill. The first push goes before the first night, as an early harass.
-- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength. A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
+- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength, and only as a real warband (about 4,000 gold of fighters at least): small pushes into a defended line bled them, and the Rimebound took them 3–16 until the floor went up (10–11 after). A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
 - **Mechanic:** cheap bodies that heal on kills, so they keep fighting, and the raid group never stops. Hexers raise the fallen in big fights.
 - **Champion and ultimate:** the Old Tusk drums in the thick of every push. The Great Tusker comes at the Citadel and walks with the army.
 - **Fears:** daylight, Wardstones and walls, and fire on the Tusker.
