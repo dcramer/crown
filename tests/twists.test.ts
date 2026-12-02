@@ -9,6 +9,7 @@ import { GameMap, Ground } from '../src/world/GameMap';
 import { MAPS, type MapId } from '../src/world/maps';
 import { DAY } from '../src/core/Weather';
 import { RUN } from '../src/core/Wargs';
+import { Unit } from '../src/entities/Unit';
 
 const TWISTS: { map: MapId; id: string; sides: number; gone: (m: GameMap) => boolean }[] = [
   { map: 'winter', id: 'mere', sides: 2, gone: (m) => !m.shifts.some((s) => s.kind === 'mere') },
@@ -47,7 +48,7 @@ test('the warg packs come out on time when on, and never when off', () => {
     const s = scenario({ map: 'crown', featuresOff: [...off] });
     s.game.time = RUN.first - 1;
     s.step(3);
-    const wargs = s.game.entities.filter((e) => e.key === 'warg' && !e.dead).length;
+    const wargs = s.game.entities.filter((e) => e instanceof Unit && e.key === 'warg' && !e.dead).length;
     assert.equal(wargs > 0, packs);
     s.dispose();
   }
