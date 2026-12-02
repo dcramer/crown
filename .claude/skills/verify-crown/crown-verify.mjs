@@ -510,15 +510,15 @@ const JOURNEYS = {
     const host = await (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     try {
       await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
-      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-slot="1"]:not([hidden])'), null, { timeout: 60_000 });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-i="1"]'), null, { timeout: 60_000 });
       await page.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
-      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers span')?.textContent ?? ''), null, { timeout: 60_000 });
-      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers span')?.textContent }));
+      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers .names')?.textContent ?? ''), null, { timeout: 60_000 });
+      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers .names')?.textContent }));
       await j.step('the room, watching', s);
       j.expect(!!s.note && !s.seatButton, 'the phone watches, with a note and no way to take a seat');
       j.expect(await fitsWidth(page), 'the room fits the screen sideways');
       // the host seats the computer in seat 2 and starts
-      const who = '.fe-seat[data-slot="1"] .fe-cycle[data-k=who]';
+      const who = '.fe-seat[data-i="1"] .fe-cycle[data-k=who]';
       for (let i = 0; i < 6 && (await host.textContent(`${who} .val`))?.trim() !== 'Normal AI'; i++) await host.click(`${who} .next`);
       await host.waitForSelector('.start:not([disabled])', { timeout: 15_000 });
       await host.click('.start');

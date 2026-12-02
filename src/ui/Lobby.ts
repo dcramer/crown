@@ -1,17 +1,20 @@
 /**
- * The room screen for a networked match (`/?room=<CODE>`): the second half of the home screen's War Council
- * (src/ui/title.ts), in its board, seat rows, ‹ › selectors and parchment map, which it borrows rather than
- * copies. The seats are the session's slots (src/net/session.ts): the host seats the computer, opens or
- * closes seats and rerolls the layout; each player picks their own people and team; up to four watch.
- * Everyone who opens the same link is in the same room, as in slag; the first to arrive hosts.
+ * The room screen for a networked match (`/?room=<CODE>`): the War Council (./council.ts, as the home screen
+ * lays it out) for a room. The seats are the session's slots (src/net/session.ts) in their team boxes: the host
+ * sets the mode, map, seat count and options, seats the computer, opens or closes seats and rerolls the layout;
+ * each player picks their own people (and, in a custom split, their team), takes an open seat with Sit, and says
+ * when they're ready; whoever finds no seat watches, up to MAX_OBSERVERS. Everyone who opens the same link is in
+ * the same room, as in slag; the first to arrive hosts. docs/LOBBY.md has the design.
  */
-import { ALL_FACTIONS, FACTIONS, type Faction } from '../core/defs';
-import { MAX_OBSERVERS, TEAM_BASE, type LobbyState, type NetSession, type Slot } from '../net/session';
+import { ALL_FACTIONS, FACTIONS } from '../core/defs';
+import { SPEEDS } from '../core/tempo';
+import { DELAYS, MAX_OBSERVERS, TEAM_BASE, type LobbyState, type NetSession, type RoomSettings, type Slot } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
-import { TEAM_CSS } from '../pixel/palette';
-import { mapFor } from '../world/maps';
+import { mapById } from '../world/maps';
 import { mapLayout } from '../world/GameMap';
-import { MAP, cycler, drawSeats, getArt, scales, setCycler, valeBase, type CycleKey } from './title';
+import { MAX_TEAMS, MODES, mapsFor, modeById, numbered, seatRange } from '../world/modes';
+import { drawSeats, getArt, scales, valeBase } from './title';
+import { boxesOf, councilBody, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 import { touchOnly, WATCH_ONLY } from './touch';
@@ -60,26 +63,10 @@ export class Lobby {
     this.el.innerHTML = `<div class="fe-shade"></div>
       <main class="fe-board">
         <header class="fe-head"><h2>War Council</h2><span class="fe-status">Room <b class="code">${esc(session.room)}</b> · Finding the room…</span></header>
-        <div class="fe-body">
-          <div class="fe-left">
-            <div class="fe-well">
-              <div class="fe-grid fe-cols"><span></span><span>Who</span><span>People</span><span>Team</span></div>
-              ${Array.from({ length: 8 }, (_, i) => `<div class="fe-grid fe-seat" data-slot="${i}" hidden><i class="chip"></i>${cycler('who', `Who sits in seat ${i + 1}`)}${cycler('f', `Seat ${i + 1}'s people`)}${cycler('team', `Seat ${i + 1}'s team`)}</div>`).join('')}
-            </div>
-            <p class="fe-watchers"><span></span><button class="sec" data-a="watch">Watch instead</button></p>
-            <p class="fe-watchnote" hidden></p>
-          </div>
-          <div class="fe-mapcol">
-            <h4 class="fe-maptitle"></h4>
-            <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
-            <p class="fe-cap"></p>
-            <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
-          </div>
-        </div>
+        ${councilBody(`<section class="fe-watchers"><header class="fe-box-head"><span></span><button class="sec" data-a="watch">Watch instead</button></header><p class="names"></p></section><p class="fe-watchnote" hidden></p>`)}
         <footer class="fe-foot fe-room-foot">
           <span class="lbl">Your name</span><input data-a="name" maxlength="24" spellcheck="false" aria-label="Your name"/>
-          <span class="lbl">Invite</span><input data-a="link" readonly aria-label="Invite link"/><button class="sec" data-a="copy">Copy</button>
-          <button class="sec" data-a="leave">Leave</button><button class="go start" disabled>Start Battle</button>
+          <button class="sec" data-a="copy">Copy Invite</button><button class="sec" data-a="leave">Leave</button><button class="go ready" hidden>Ready</button><button class="go start" disabled>Start Battle</button>
         </footer>
       </main>`;
     document.body.appendChild(this.el);
@@ -91,9 +78,17 @@ export class Lobby {
     rescale();
     addEventListener('resize', rescale, { signal: this.life.signal });
     this.$('[data-a=leave]').onclick = () => this.leave();
-    this.$('[data-a=copy]').onclick = () => void navigator.clipboard?.writeText(this.$<HTMLInputElement>('[data-a=link]').value);
+    this.$('[data-a=copy]').onclick = () => {
+      const link = this.$('[data-a=copy]').title;
+      if (navigator.clipboard) void navigator.clipboard.writeText(link);
+      else prompt('Send your friends this link', link);
+    };
     this.$('[data-a=watch]').onclick = () => this.state && session.watch(!this.state.watching);
     this.$('.start').onclick = () => session.start();
+    this.$('.ready').onclick = () => {
+      const me = this.mine();
+      if (me) session.ready(!me.ready);
+    };
     this.$('.reroll').onclick = () => session.setLayout(1 + Math.floor(Math.random() * 9999));
     const name = this.$<HTMLInputElement>('[data-a=name]');
     name.value = playerName();
@@ -103,11 +98,14 @@ export class Lobby {
       localStorage.setItem('crown.name', n);
       session.rename(n);
     };
-    this.$('.fe-well').addEventListener('click', (e) => {
+    this.$('.fe-body').addEventListener('click', (e) => {
       const t = e.target as Element;
+      const sit = t.closest<HTMLElement>('[data-sit]');
+      if (sit) return session.sit(Number(sit.dataset.sit));
       const c = t.closest<HTMLElement>('.fe-cycle');
-      const row = t.closest<HTMLElement>('.fe-seat[data-slot]');
-      if (c && row && !c.classList.contains('fixed')) this.step(Number(row.dataset.slot), c.dataset.k as CycleKey, t.closest('.prev') ? -1 : 1);
+      if (!c || c.classList.contains('fixed')) return;
+      const row = c.closest<HTMLElement>('.fe-seat[data-i]');
+      this.step(row ? Number(row.dataset.i) : -1, c.dataset.k as CycleKey, t.closest('.prev') ? -1 : 1);
     });
     this.pop = pushLayer({ el: this.el, back: () => this.leave(), dismiss: () => this.close() });
     session.onLobby = (s) => this.render(s);
@@ -117,13 +115,37 @@ export class Lobby {
     return this.el.querySelector<T>(sel)!;
   }
 
-  /** The ‹ › selectors: who sits in a seat (the host's call), their people and their team. */
+  private mine() {
+    const s = this.state;
+    return s?.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === s.self);
+  }
+
+  /** The ‹ › selectors: the host's settings and who sits in a seat; anyone's own people and (custom) team. */
   private step(i: number, k: CycleKey, d: number) {
     const s = this.state;
-    const sl = s?.slots[i];
-    if (!s || !sl) return;
-    const mine = sl.kind === 'human' && sl.peer === s.self;
+    if (!s) return;
     const cycle = <T>(list: readonly T[], at: T) => list[(list.indexOf(at) + d + list.length) % list.length];
+    const set = s.settings;
+    if (i < 0) {
+      if (!s.isHost) return;
+      const change: Partial<RoomSettings> =
+        k === 'mode' ? { mode: cycle(MODES, modeById(set.mode)).id }
+        : k === 'map' ? { map: cycle(mapsFor(modeById(set.mode)).map((m) => m.id), set.map) }
+        : k === 'n' ? { n: set.n + d }
+        : k === 'speed' ? { speed: (set.speed + d + SPEEDS.length) % SPEEDS.length }
+        : k === 'together' ? { together: !set.together }
+        : k === 'lock' ? { lock: !set.lock }
+        : k === 'delay' ? { delay: cycle(DELAYS, set.delay) }
+        : {};
+      if (k === 'n') {
+        const [lo, hi] = seatRange(modeById(set.mode), mapById(set.map)!);
+        change.n = lo + ((set.n - lo + d + (hi - lo + 1)) % (hi - lo + 1));
+      }
+      return this.session.setSettings(change);
+    }
+    const sl = s.slots[i];
+    if (!sl) return;
+    const mine = sl.kind === 'human' && sl.peer === s.self;
     if (k === 'who' && s.isHost && sl.kind !== 'human') {
       const next = cycle(WHO, sl.kind === 'ai' ? sl.ai : sl.kind);
       this.session.setSlot(i, next === 'open' || next === 'closed' ? { kind: next } : { kind: 'ai', ai: next });
@@ -131,11 +153,11 @@ export class Lobby {
       const f = cycle(ALL_FACTIONS, sl.faction);
       if (mine) this.session.pick(f);
       else if (s.isHost && sl.kind === 'ai') this.session.setSlot(i, { faction: f });
-    } else if (k === 'team' && (sl.kind === 'human' || sl.kind === 'ai') && (mine || s.isHost)) {
-      const team = cycle([0, 1, 2, 3, 4], sl.alliance >= TEAM_BASE ? sl.alliance - TEAM_BASE : 0);
-      const alliance = team ? TEAM_BASE + team : i;
-      if (mine) this.session.pick({ alliance });
-      else this.session.setSlot(i, { alliance });
+    } else if (k === 'team') {
+      const team = cycle(TEAMS, teamNo(sl.alliance));
+      const alliance = TEAM_BASE + team;
+      if (mine && !s.isHost) this.session.pick({ alliance });
+      else if (s.isHost) this.session.setSlot(i, { alliance });
     }
   }
 
@@ -158,53 +180,81 @@ export class Lobby {
     }
     const why = s.refused ?? (s.status === 'unavailable' ? `${STATUS.unavailable}${s.detail === 'unconfigured' ? ': this server has no signaling store set up' : s.detail ? ` (${s.detail})` : ''}` : '');
     const link = `${location.origin}${location.pathname}?room=${s.room}${new URLSearchParams(location.search).get('net') === 'bc' ? '&net=bc' : ''}`;
-    this.$<HTMLInputElement>('[data-a=link]').value = link;
-    // the seats: every filled slot, then (for the host) one closed slot after them to add another
-    const lastFilled = s.slots.reduce((m, sl, i) => (sl.kind !== 'closed' ? i : m), 0);
-    let side = 0;
-    this.el.querySelectorAll<HTMLElement>('.fe-seat[data-slot]').forEach((row) => {
-      const i = Number(row.dataset.slot);
-      const sl: Slot | undefined = s.slots[i];
-      row.hidden = !sl || (sl.kind === 'closed' && !(s.isHost && i === lastFilled + 1));
-      if (!sl) return;
+    this.$('[data-a=copy]').title = link;
+    const set = s.settings;
+    const md = modeById(set.mode);
+    const map = mapById(set.map) ?? mapsFor(md)[0];
+    const [lo, hi] = seatRange(md, map);
+    const host = s.isHost;
+    // the settings: the host's to change, everyone's to see
+    setCycler(this.$('.fe-mapsel'), 'mode', numbered(md.name), host);
+    setCycler(this.$('.fe-mapsel'), 'n', `<span class="num">${set.n}</span>`, host && lo < hi);
+    const col = this.$('.fe-mapcol');
+    setCycler(col, 'map', map.name, host && mapsFor(md).length > 1);
+    const teams = (md.per ?? 2) > 1 && md.id !== 'ffa';
+    setOpt(col, 'speed', SPEEDS[set.speed]?.name ?? 'Normal', host);
+    setOpt(col, 'together', set.together ? 'Yes' : 'Apart', host, teams && !map.sides);
+    setOpt(col, 'lock', set.lock ? 'Yes' : 'No', host, teams);
+    setOpt(col, 'delay', set.delay ? `${set.delay / 60} min` : 'None', host);
+    // the seats, in their boxes: side colours in the order the halls are taken
+    const order = s.seats.map((x) => s.slots.findIndex((sl) => (sl.kind === 'human' || sl.kind === 'ai') && sl.peer === x.peer));
+    const me = this.mine();
+    const seated = !!me || s.watching;
+    const custom = md.id === 'teams';
+    const seat = (i: number): SeatView => {
+      const sl = s.slots[i];
       const filled = sl.kind === 'human' || sl.kind === 'ai';
       const mine = sl.kind === 'human' && sl.peer === s.self;
-      row.classList.toggle('closed', sl.kind === 'closed');
-      row.classList.toggle('me', mine);
-      row.querySelector<HTMLElement>('.chip')!.style.background = filled ? TEAM_CSS[side++] : 'transparent';
-      // a person's seat shows their name (the column is narrow); who hosts and who you are go in the tooltip
-      const who = sl.kind === 'human' ? esc(sl.name) : sl.kind === 'ai' ? WHO_NAME[sl.ai] : sl.kind === 'closed' ? '+ Add a seat' : WHO_NAME.open;
-      setCycler(row, 'who', who, s.isHost && sl.kind !== 'human');
-      row.title = sl.kind === 'human' ? [sl.name, i === 0 ? 'the host' : '', mine ? 'you' : ''].filter(Boolean).join(', ') : '';
-      setCycler(row, 'f', filled ? FACTIONS[sl.faction].short : sl.kind === 'open' ? 'Their choice' : '', mine || (s.isHost && sl.kind === 'ai'));
-      setCycler(row, 'team', filled ? (sl.alliance >= TEAM_BASE ? `Team <span class="num">${sl.alliance - TEAM_BASE}</span>` : 'No team') : '', filled && (mine || s.isHost));
-    });
-    this.$('.fe-watchers span').textContent = s.observers.length
-      ? `Watching (${s.observers.length} of ${MAX_OBSERVERS}): ${s.observers.map((o) => (o.peer === s.self ? `${o.name} (you)` : o.name)).join(', ')}`
-      : `Up to ${MAX_OBSERVERS} may watch`;
+      const team = teamNo(sl.alliance);
+      // an open seat offers itself to anyone in the room not in it (locked teams: only on their own team)
+      const canSit = sl.kind === 'open' && seated && !this.watchOnly && (!set.lock || host || !me || md.id === 'ffa' || teamNo(me.alliance) === team);
+      const state = sl.kind === 'human' ? (sl.peer === hostPeer(s) ? '<span class="host">Host</span>' : sl.ready ? '<span class="ok">Ready</span>' : '<span class="wait">Not ready</span>') : canSit ? `<button class="sec sit" data-sit="${i}">Sit</button>` : '';
+      return {
+        i,
+        side: order.indexOf(i),
+        who: sl.kind === 'human' ? esc(sl.name) : sl.kind === 'ai' ? WHO_NAME[sl.ai] : WHO_NAME[sl.kind],
+        whoLive: host && sl.kind !== 'human',
+        f: filled ? FACTIONS[sl.faction].short : sl.kind === 'open' ? 'Their choice' : '',
+        fLive: mine || (host && sl.kind === 'ai'),
+        team: `Team <span class="num">${team || 1}</span>`,
+        teamLive: host || (mine && !set.lock),
+        state,
+        me: mine,
+        tip: sl.kind === 'human' ? [sl.name, mine ? 'you' : ''].filter(Boolean).join(', ') : '',
+      };
+    };
+    const boxes = boxesOf(md.per, md.id === 'ffa', set.n, (i) => teamNo(s.slots[i]?.alliance) || 1).map((b) => ({ ...b, seats: b.seats.filter((i) => s.slots[i]).map(seat) }));
+    renderBoxes(this.$('.fe-well'), boxes, { team: custom, state: true });
+    // the watchers
+    const w = this.$('.fe-watchers');
+    w.querySelector('.fe-box-head span')!.textContent = `Watching · ${s.observers.length} of ${MAX_OBSERVERS}${set.delay ? ` · ${set.delay / 60} min behind` : ''}`;
+    w.querySelector('.names')!.innerHTML = s.observers.length ? s.observers.map((o) => `<span class="${o.peer === s.self ? 'me' : ''}">${esc(o.name)}${o.peer === s.self ? ' (you)' : ''}</span>`).join('') : '<i>No one yet: whoever finds no seat watches</i>';
     this.$('[data-a=watch]').textContent = s.watching ? 'Take a seat' : 'Watch instead';
-    // the host's map if it holds the seats, else the one they call for, with the host's layout
-    const n = s.seats.length;
-    const map = mapFor(Math.max(2, n), s.map);
-    this.$('.fe-maptitle').textContent = map.name;
+    // the map with the host's layout, a shield on every hall taken
     this.$('.fe-cap').textContent = map.blurb;
+    this.$('.fe-map').title = map.blurb;
     this.$('.fe-layout b').textContent = `#${s.layout}`;
-    this.$('.reroll').hidden = !s.isHost;
+    this.$('.reroll').hidden = !host;
+    const n = Math.max(map.min, Math.min(map.max, s.seats.length));
     const key = `${map.id}:${n}:${s.layout}`;
     if (key !== this.mapKey) {
       this.mapKey = key;
-      const m = mapLayout(s.layout, Math.max(2, n), map.id);
+      const m = mapLayout(s.layout, n, map.id);
       this.starts = m.starts;
       this.mapBase = valeBase(m);
     }
-    drawSeats(this.$<HTMLCanvasElement>('.fe-map canvas'), this.mapBase!, this.starts, n);
-    // the head says where the room stands; Start is the host's
+    drawSeats(this.$<HTMLCanvasElement>('.fe-map canvas'), this.mapBase!, this.starts, s.seats.length);
+    // the head says where the room stands; Start is the host's, Ready each seated guest's
     const ready = s.ready === true;
-    const where = why || (s.status !== 'open' ? STATUS[s.status] : s.isHost ? (ready ? `${n} sides on ${map.name}` : String(s.ready)) : s.watching ? 'You are watching: the host will start the battle' : 'The host will start the battle');
+    const where = why || (s.status !== 'open' ? STATUS[s.status] : host ? (ready ? `${md.name} on ${map.name}: ready to start` : String(s.ready)) : s.watching ? 'You are watching: the host will start the battle' : me?.ready ? 'Ready: the host will start the battle' : 'Say when you are ready');
     this.$('.fe-status').innerHTML = `Room <b class="code">${esc(s.room)}</b> · ${esc(where)}`;
     const go = this.$<HTMLButtonElement>('.start');
-    go.hidden = !s.isHost;
+    go.hidden = !host;
     go.disabled = !ready;
+    const r = this.$<HTMLButtonElement>('.ready');
+    r.hidden = host || !me;
+    r.textContent = me?.ready ? 'Not Ready' : 'Ready';
+    r.classList.toggle('on', !!me?.ready);
   }
 
   close() {
@@ -213,6 +263,11 @@ export class Lobby {
     this.pop();
   }
 }
+
+const TEAMS = Array.from({ length: MAX_TEAMS }, (_, t) => t + 1);
+/** A custom split's team from an alliance id (0 on its own). */
+const teamNo = (a: number | undefined) => (a !== undefined && a > TEAM_BASE && a <= TEAM_BASE + MAX_TEAMS ? a - TEAM_BASE : 0);
+const hostPeer = (s: LobbyState) => (s.isHost ? s.self : s.host);
 
 /** Who may sit in a slot that isn't a person's, in the order the host's ‹ › walks them. */
 const WHO = ['open', 'closed', 'easy', 'normal', 'hard'] as const;

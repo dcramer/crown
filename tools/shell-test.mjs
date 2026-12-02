@@ -120,7 +120,8 @@ const beginByKeys = async () => {
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowDown');
   const down = await focused();
-  check('left and right change your people; down walks to the next control', f1 !== f0 && (await seats())[0].f === f0 && down === '0:team', `${f0} → ${f1}, focus ${down}`);
+  // (a 1 v 1 has no team column: down goes on to seat 2's who)
+  check('left and right change your people; down walks to the next control', f1 !== f0 && (await seats())[0].f === f0 && down === '1:who', `${f0} → ${f1}, focus ${down}`);
   await page.keyboard.press('Enter');
 };
 /** Home → Start Battle. */
