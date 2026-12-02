@@ -71,6 +71,10 @@ Severity:
 - **Observing.** The desktop observer board and the phone's compact console (portrait and landscape) fit and read; the mobile journeys pass.
 - **The codex.** It fits at 720p and 1080p.
 
+## Measured
+
+- **Perf.** Round 2, `perf-scene --night --uncapped` A/B against main (0d5749f), 3 runs each on a loaded box (load about 50): main 117.2 fps, this branch 116.4 fps. HUD and minimap took 0.27 ms against 0.28 ms per frame, with at most 131 draws. Round 1 measured 103.8 → 128.4 fps against its own base.
+
 ## Not verified
 
 - **Safari (WebKit).** Playwright's WebKit build is installed but won't launch on the dev box: it is missing system libraries, and `npx playwright install-deps` needs sudo. Firefox was covered: every new journey, plus `watch`, `replays` and `menu-codex`, passes with `--engine firefox`, and its 1080p captures match Chromium's. Firefox's Playwright fires a `load` for the new tab's `about:blank`, which the helper now ignores.
