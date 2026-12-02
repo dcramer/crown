@@ -517,22 +517,15 @@ export const MAGUS: FigureSpec = {
 // a tall powder keg on his back, standing a head over his own with a team hoop and a lit fuse: the
 // sapper's outline from every side (a keg at the shoulder kept the Serf's outline, and the two were one unit)
 // (a cord with a small spark off to one side: a three-pronged flare read as a gold crown)
-// (no team band round the keg: with its bright hoops it read as a blue and white bundle)
-const KEG = ['....ff.', '....k..', '.vvvkv.', 'vuuuuuv', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', 'vuuuuuv', '.vvvvv.'];
-const KEG_PACK: Record<View, Part> = {
-  // (over one shoulder, not centred: a flare straight over the head read as a gold crown)
-  down: P(-1, 10, ...KEG),
-  side: P(8, 10, ...KEG),
-  up: P(7, 10, ...KEG),
-};
+
 export const SAPPER: FigureSpec = {
   build: 'stout',
   squat: true,
   // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
   // leather vanished, and he read as a serf
-  // (the keg now dark charcoal-black, its steel hoops bright: pale, with the team band, it read as a blue and
-  // white bundle in a blind test)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x2e2c2a, 0x484440, 0x625c56, 0x7c746c], f: FIRE, u: R.steel },
+  // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
+  // charcoal-grey a rock)
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x3e2c1e, 0x5a4230, 0x765a42, 0x927456], f: FIRE, u: R.steel },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -553,9 +546,7 @@ export const SAPPER: FigureSpec = {
     P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
     P(1, 3, '.vvvvv...', 'uvuvuvu..', 'vvvvvvvff', 'uvuvuvu..', '.vvvvv...'),
   ],
-  // a powder keg slung on the back, its lit fuse over the shoulder: the sapper's tell from every side
-  // (the keg at his hip hid his chest and read as a beard)
-  pack: KEG_PACK,
+  // (one keg, in hand: with a second slung on his back, the two grey lumps read as axe heads or pauldrons)
 };
 
 // ---------------------------------------------------------------------------
@@ -909,8 +900,10 @@ const handbell: [Part, Part, Part] = [
   // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
   // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
   // (rung up clear of him on a short handle, the hand below: held at his shoulder it read as a sack)
-  P(2, 10, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..'),
-  P(2, 12, '..g..', '.ggg.', '.ggg.', '.ggg.', 'ggggg', '.gkg.', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  // (rung high on a long handle, above his head: level with his face it read as a torch or a ladle)
+  // (a bell seven wide, flaring to a dark mouth: five wide on its handle it read as a torch or a mace)
+  P(3, 13, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
+  P(3, 15, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
   P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
 ];
 

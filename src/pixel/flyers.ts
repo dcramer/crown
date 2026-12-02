@@ -321,12 +321,13 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     p.line(cx - 1, cy + 6, cx - 4, cy + 9, k.wing[3]);
     p.line(cx + 1, cy + 6, cx + 4, cy + 9, k.wing[3]);
   } else {
-    // a neck reaching forward, a horned head with a bony snout
-    p.rect(cx - 1, cy + 4, 2, 3, k.body[2]);
-    p.ellipse(cx, cy + 8, 2.5, 1.8, k.head[2]);
-    p.set(cx - 1, cy + 7, INK);
-    p.set(cx + 1, cy + 7, INK);
-    p.rect(cx - 1, cy + 9, 2, 2, k.head[1]);
+    // a long neck reaching forward and a big horned head with a bony snout (a short neck and small head left
+    // the drakes a bat's or a moth's outline)
+    p.rect(cx - 1, cy + 4, 3, 4, k.body[2]);
+    p.ellipse(cx, cy + 9, 3.2, 2.4, k.head[2]);
+    p.set(cx - 1, cy + 8, INK);
+    p.set(cx + 1, cy + 8, INK);
+    p.rect(cx - 1, cy + 11, 3, 2, k.head[1]);
     p.line(cx - 2, cy + 7, cx - 5, cy + 4, R.bone[1]);
     p.line(cx + 2, cy + 7, cx + 5, cy + 4, R.bone[1]);
     if (k.style === 'leaf') {
@@ -519,7 +520,9 @@ export function flyerFrames(f: Faction, team: number): MWFrames {
       // the diagonals: 1 and 7 come toward the camera, 3 and 5 go away. They are the head-on (or
       // from-behind) view leaning into the turn: the profile sheared onto a diagonal put the far wing over the
       // body, and every drake was a tangle at a glance on the facing units hold until they first turn
-      const diag = dir % 4 !== 0 && dir % 4 !== 2;
+      // (beasts show their profile on the diagonals, unsheared: neck, horned head and tail are what make a
+      // drake, and head-on every drake was one moth; the kite and the wraith keep their head-on shapes)
+      const diag = dir % 4 !== 0 && dir % 4 !== 2 && (k.style === 'kite' || k.style === 'wraith');
       const ud = D === 'down' || D === 'up' || diag;
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'kite' ? kite(k, beat, ud ? 'front' : 'side', away) : k.style === 'wraith' ? wraith(k, beat, ud ? 'front' : 'side', away) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);

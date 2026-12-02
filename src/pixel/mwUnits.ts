@@ -187,10 +187,11 @@ const SCOUT_KEY: Record<string, number> = { W: 0xd2d4dc, V: 0xa6a9b6, U: 0x7c7f8
 // beat level and the stripe goes thin)
 // (a pale canvas hull, not dark timber: at 1:1 the dark one was a box)
 // (a pilot's capped head between the wing roots: a canvas tub with wings read as a beetle or a box)
+// (broad canvas sails with a rib, not thin V-lines: head-on it read as a saucer or a stool)
 // (no landing skids in flight: on the diagonals the shear tore them off the hull into a dark stub)
 const ORNITHOPTER = [
-  ['................', '.k............k.', 'kck..........kck', 'kcck........kcck', '.kcck......kcck.', '..kTTTkkkkTTTk..', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
-  ['................', '................', '................', '................', '................', 'kkkk...kk...kkkk', 'kTTTTkkTTkkTTTTk', 'kcccTTknnkTTccck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
+  ['................', 'kk............kk', 'kcck........kcck', 'kcCck......kcCck', 'kccCck....kcCcck', '.kcccTkkkkTccck.', '...kkTkTTkTkk...', '.....knnnnk.....', '...kkcwwccckk...', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
+  ['................', '................', '................', '................', '................', 'kkkkk..kk..kkkkk', 'kccccTkTTkTcccck', 'kcCcTTknnkTTcCck', '.kkkkcwwccckkkk.', '..kccTTTTTTcck..', '.kCccccccccccCk.', '..kCCCCCCCCCCk..', '...kkkkkkkkkk...', '................', '................', '................'],
 ];
 // in profile (facing right): a boat hull with a glazed nose and the pilot's head, a tail fin aft, the
 // canvas wing swept up and back on a pale spar, then beaten level; landing skids on a runner, not legs
@@ -285,10 +286,10 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     // (a balloon looks alike from every side: squashed and sheared on the diagonals, where units stand
-    // until they first turn, it was a barrel leaning over)
+    // until they first turn, it was a barrel leaning over; the ornithopter's profile is kept unsheared too)
     const tilt = round ? 0 : dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    // (the crow and the ornithopter show their spread wings on the diagonals, head-on or from behind: their
-    // profiles at a slant read as a pillow and as wreckage in blind tests)
+    // (the crow shows its spread wings on the diagonals, head-on or from behind: its profile read as a pillow;
+    // the ornithopter keeps its profile unsheared, a hull under a canvas sail, since head-on it was a tray)
     const diag = dir % 2 === 1;
     const [a, b, mid] = diagFront && diag ? (dir > 2 && dir < 6 && back ? pair(back) : pair(rows)) : side && dir % 4 ? pair(side, dir > 4, tilt) : dir === 4 && back ? pair(back) : pair(rows);
     const c = mid ?? a;
@@ -702,7 +703,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the ornithopter a step larger: at the scouts' 4/3 a flying machine was a wedge smaller than a footman)
-    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS, grid === CROW || grid === ORNITHOPTER), grid === ORNITHOPTER ? 1.6 : 4 / 3);
+    return grow(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW), grid === ORNITHOPTER ? 1.6 : 4 / 3);
   }
   const d = mwDesc(f, k);
   if (!d) return null;

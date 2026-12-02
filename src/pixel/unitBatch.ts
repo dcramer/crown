@@ -19,6 +19,8 @@ import { QuadBatch as Batch } from '../render/QuadBatch';
 /** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
 export interface BatchSheet {
   tex: THREE.Texture;
+  /** The sheet's pixels (ui/hitbox.ts reads a cell's alpha to know where a unit was clicked). */
+  canvas: HTMLCanvasElement;
   fw: number;
   fh: number;
   cols: number;
@@ -236,7 +238,10 @@ void main() {
   // canopy alone missed every unit on a woodland path, and they stood on the treetops)
   float cv = texture2D(uCanopy, uvG).r * 255.0;
   float px = ${WORLD.toFixed(1)} / (2.0 * float(textureSize(uCanopy, 0).x));
-  if (uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+  // seen through the crown as a solid silhouette shaded into the foliage's dark (a one-pixel checker of
+  // discards read at 3x as corrupt pixels on every unit in the woods' edge, a battle review's worst defect)
+  bool underCrown = uXray > 0.5 && cv > 0.5 && vGround.y + (cv - 1.0) * px > vFoot.y + px;
+  if (underCrown) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.14, 0.09), 0.6);
   // hit confirm: the whole silhouette in bone-white for a frame
   // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
   // panel for a frame, which read as a rendering fault at night)
