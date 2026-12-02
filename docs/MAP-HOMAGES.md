@@ -1,6 +1,6 @@
 # Map homages
 
-**Status:** design only, for the user to approve. Nothing here is built. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
+**Status:** approved by the user (2026-12-01), with the decisions in section 4. Nothing is built yet: building starts after the faction redesign lands, one lean at a time. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
 
 The user: "some maps maybe should lean more towards a specific game. Various things on the map should parody various features from games. Some maps could be a medley."
 
@@ -199,9 +199,16 @@ The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits
   - A short ranked map: the Vale's river, the Winterfold's gates, the Moot's open field, one of each, in a row from hall to hall.
   - Twist: none of its own; it's the sampler.
 
-## 4. Open questions for the user
+## 4. The user's decisions (2026-12-01)
 
-1. **Muster Stones:** should they be a new optional win on a few maps (the Tithefields, the Board), or a lobby mode on any map?
-2. **Wild Bitterium:** may every people gather it by hand, so the Gnash's harvesters only make them faster? (Our recommendation: yes. That keeps the "no people depends on a map feature" rule.)
-3. **Market Road and Stray Flocks:** these pay gold, which runs dry. Is that welcome on every map, or only on AoE-lean maps?
-4. **The order:** build the S re-skins across all maps first (quick, visible), or one lean at a time, starting with the Winterfold as StarCraft?
+1. **Muster Stones: on a few maps first.**
+   - They're an optional win built into the Tithefields and the Many-Fingered's Board.
+   - A lobby mode for any map can come later.
+2. **Wild Bitterium: only on the maps that lean toward Command & Conquer.**
+   - That means the Cinderwaste, the Wheelfen and the Board's C&C corner.
+   - Every people may gather it by hand; the Gnash's Hogvesters gather it faster.
+   - Why not every map: it would wear down each map's identity, put an infantry hazard everywhere, and blunt the veins running dry. The Gnash already make Bitterium from veins on every map.
+3. **Stray Flocks and the Market Road: only on the maps that lean toward Age of Empires** (the Moot and the medleys).
+4. **Order:**
+   - Building starts after the faction redesign lands, one lean at a time, beginning with the Winterfold as StarCraft.
+   - The large maps' leans go to whoever owns those maps then.
