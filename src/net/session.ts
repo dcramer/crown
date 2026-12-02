@@ -17,6 +17,7 @@
  *   for a minute has lost the match: there is no host migration yet.
  */
 import { Game, type GameOptions, type Lockstep } from '../core/Game';
+import { TEMPO } from '../core/tempo';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
 import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
 import { MAX_PLAYERS } from './signal-protocol';
@@ -115,7 +116,7 @@ const SILENT_MS = 2500;
 const DROP_MS = 60_000;
 /** Steps a machine may take in one update while catching up. */
 const MAX_STEPS = 8;
-/** The host stops this many frames ahead of the slowest guest's ack (3 s). */
+/** The host stops this many frames ahead of the slowest guest's ack (about 2 s at `TEMPO`). */
 const MAX_LEAD = 180;
 const HASH_EVERY = 60;
 
@@ -578,7 +579,8 @@ export class NetSession implements Lockstep {
     // don't run away from a guest that's falling behind (a slow machine, a stalled tab)
     let slowest = g.frameNo;
     for (const s of this.seats) if (s.peer !== this.t.self && !s.ai && !this.dropped.has(s.peer)) slowest = Math.min(slowest, this.acks.get(s.peer) ?? 0);
-    this.acc = Math.min(this.acc + dt, MAX_STEPS * Game.STEP);
+    // every machine at Normal: the host's clock paces the match, and the speed menu is closed online
+    this.acc = Math.min(this.acc + dt * TEMPO, MAX_STEPS * Game.STEP);
     const out: Stamped[] = [];
     let n = 0;
     while (this.acc >= Game.STEP && n < MAX_STEPS && g.frameNo - slowest < MAX_LEAD && g.state === 'playing') {
@@ -608,7 +610,7 @@ export class NetSession implements Lockstep {
       this.post({ t: 'c', c: this.outbox.splice(0, 64) });
     }
     if (this.stopped()) return;
-    this.acc = Math.min(this.acc + dt, MAX_STEPS * Game.STEP);
+    this.acc = Math.min(this.acc + dt * TEMPO, MAX_STEPS * Game.STEP);
     let steps = Math.floor(this.acc / Game.STEP);
     const behind = this.confirmed - g.frameNo;
     // keep a frame or two of slack; catch up faster when further behind

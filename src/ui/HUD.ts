@@ -8,6 +8,7 @@ import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
 import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
+import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
@@ -1331,8 +1332,8 @@ export class HUD {
         this.input.jumpToAlert();
         return;
       }
-      if (pressed(e, 'faster')) return this.setSpeed(Math.min(2, g.speed + 0.5));
-      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0.5, g.speed - 0.5));
+      if (pressed(e, 'faster')) return this.setSpeed(Math.min(SPEEDS.length - 1, speedIndex(g.speed) + 1));
+      if (pressed(e, 'slower')) return this.setSpeed(Math.max(0, speedIndex(g.speed) - 1));
       const up = k.toUpperCase();
       this.cmds = applyGrid(this.buildCmds());
       const slot = slotPressed(e);
@@ -1344,10 +1345,11 @@ export class HUD {
     }, { signal: this.game.life.signal });
   }
 
-  private setSpeed(s: number) {
+  /** Set the menu speed `i` (`SPEEDS`). */
+  private setSpeed(i: number) {
     if (this.game.opts.online) return; // a networked match runs at one speed for everyone
-    this.game.speed = s;
-    this.message(`Game speed ${s === 1 ? 'normal' : s < 1 ? 'slow' : s === 1.5 ? 'fast' : 'fastest'}`, 'info');
+    this.game.speed = SPEEDS[i].x * TEMPO;
+    this.message(`Game speed ${SPEEDS[i].name.toLowerCase()}`, 'info');
   }
 
   /** The war table, when the game has one: Esc folds it before it clears the selection. */
@@ -1412,7 +1414,7 @@ export class HUD {
     el.innerHTML = `<div class="panel game-menu"><h2>Game Menu</h2>
       <button data-a="resume" class="primary">Return to Game</button>
       <div class="menu-group">
-      ${online ? '' : '<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">Normal</span></button>'}
+      ${online ? '' : `<button data-a="speed" class="toggle"><span>Game Speed</span><span class="sp">${SPEEDS[speedIndex(this.game.speed)].name}</span></button>`}
       <button data-a="music" class="toggle"><span>Music</span><span class="mu">On</span></button>
       <button data-a="voice" class="toggle"><span>Voices</span><span class="vo">On</span></button>
       <button data-a="settings">Settings</button>
@@ -1433,9 +1435,10 @@ export class HUD {
             this.closeMenu();
             break;
           case 'speed': {
-            const sp = g.speed === 1 ? 1.5 : g.speed === 1.5 ? 2 : g.speed === 2 ? 0.5 : 1;
-            g.speed = sp;
-            el.querySelector('.sp')!.textContent = sp === 1 ? 'Normal' : sp < 1 ? 'Slow' : sp === 1.5 ? 'Fast' : 'Fastest';
+            // Normal, Fast, Fastest, then round to Slow
+            const sp = SPEEDS[(speedIndex(g.speed) + 1) % SPEEDS.length];
+            g.speed = sp.x * TEMPO;
+            el.querySelector('.sp')!.textContent = sp.name;
             break;
           }
           case 'music':

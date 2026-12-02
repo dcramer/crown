@@ -256,6 +256,9 @@ const lengthOf = (games) => {
     games: games.length,
     mean: r2(mean(decided)),
     median: r2(median(decided)),
+    // what a player sits through at Normal (src/core/tempo.ts): the sim counts game minutes
+    realMean: r2(mean(decided) / sim.TEMPO),
+    realMedian: r2(median(decided) / sim.TEMPO),
     in20to35: r2(games.length ? decided.filter((m) => m >= 20 && m <= 35).length / games.length : null),
     over50: decided.filter((m) => m > 50).length,
     timeouts: games.length - decided.length,
@@ -277,6 +280,7 @@ const summary = {
   time: new Date().toISOString(),
   commit,
   hash: pool.hash,
+  tempo: sim.TEMPO,
   gate,
   settings: { ...S, fixed: fixed !== null },
   setups: SETUPS.map((setup) => {
@@ -315,7 +319,7 @@ const tty = process.stderr.isTTY;
 const paint = (v, s) => (!tty ? s : `\x1b[${{ fine: 32, ok: 32, lean: 33, broken: 31 }[v] ?? 0}m${s}\x1b[0m`);
 const mark = { fine: '✓', ok: ' ', lean: '!', broken: '✗' };
 for (const st of summary.setups) {
-  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} min · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 · ${st.length.over50} past 50 · ${st.length.timeouts} timeouts`);
+  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} game min (${st.length.realMean ?? '-'} · ${st.length.realMedian ?? '-'} real) · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 · ${st.length.over50} past 50 · ${st.length.timeouts} timeouts`);
   if (st.cells) {
     const fs = [...new Set(st.cells.flatMap((c) => [c.a, c.b]))];
     const prev = trendFor(history, st.id, summary);

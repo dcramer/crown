@@ -40,7 +40,8 @@ After an intended change, `--gate --update-baseline` rewrites the baseline: ever
 
 **Reading the numbers:**
 - **Noise:** a 24-game set swings about ±2.5 wins on noise alone, and 48 games about ±3.5. The matrix's intervals say the same thing more precisely.
-- **Target:** every pairing within about 15–9 of 24 (62/38), and games of 20–35 minutes.
+- **Target:** every pairing within about 15–9 of 24 (62/38), and games of 20–35 game minutes.
+- **Game and real minutes:** the sim, the AI and every tool count game minutes. A player at Normal sits through fewer: Normal runs 1.4 game seconds each real second (`TEMPO`, `src/core/tempo.ts`, docs/TEMPO.md), so 20–35 game minutes is 14–25 real minutes, and a 34-minute game takes about 24. The matrix prints both.
 - **Seats:** seat win rates are pooled over every pairing on a map; OFF means a seat's 95% interval excludes its fair share.
 
 ## Current table
@@ -65,7 +66,7 @@ Every pairing is within about 15–9 of 24, or its 48-game equivalent. The two c
 - **Thornwild–Rimebound:** 36% Thornwild on 48 games.
 - **Thornwild–Wellwrought:** 65% Thornwild.
 
-Mean game length is 33–39 minutes. In 38–71% of each pairing's games the game finishes inside 20–35 minutes.
+Mean game length is 33–39 game minutes (24–28 real at Normal). In 38–71% of each pairing's games the game finishes inside 20–35 minutes.
 
 ## Open
 
