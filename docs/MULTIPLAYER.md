@@ -27,7 +27,7 @@ Crown's multiplayer copies the architecture of slag (`~/src/slag`, `docs/NETCODE
 | Tick | 60 Hz, worker timer when hidden | 60 Hz (`Game.STEP`), worker timer when hidden |
 | Desync | hashes every 60 frames → snapshot resync | hashes every 60 frames → the match ends for everyone. Crown can't snapshot its Three.js-backed entities yet |
 | Disconnect | grace, away, drop; host migration | silence pauses everyone, a minute later the player surrenders and the rest play on; losing the host ends the match (no migration yet) |
-| Players | up to 8 plus watchers | 2 to 8, every player their own side (free for all) |
+| Players | up to 8 plus watchers | 2 to 8 in a mode (1 v 1, 2 v 2, 3 v 3, 4 v 4, custom teams, free for all; `LOBBY.md`), plus up to 16 watchers |
 
 ### The pieces
 
@@ -61,17 +61,45 @@ tools/online-test.mjs    a whole match between headless browsers over real WebRT
 
 ### The lockstep, concretely
 
-- The host runs at real time in fixed steps, catching up at most 8 steps per frame. For each step it applies the commands that arrived since the last one, stamped with that frame, then steps. After each update it sends every guest `{t:'b', f, c}`: "frames up to `f` are final, with these commands".
+- The host runs at real time in fixed steps at the room's speed (Normal unless the host picks another; every machine paces by it), catching up at most 8 steps per frame. For each step it applies the commands that arrived since the last one, stamped with that frame, then steps. After each update it sends every guest `{t:'b', f, c}`: "frames up to `f` are final, with these commands".
 - A guest simulates frame `f` only once a bundle has covered it. It keeps a frame or two of slack, catches up faster when it's further behind, and acks its frame ten times a second. The host stops if it gets 3 s ahead of the slowest guest.
 - A guest's commands go to the host as soon as they're given (`{t:'c'}`). The host stamps them for that guest's own side, whatever they claim. `validCommand` is the trust boundary: nothing a peer sends can throw. `applyCommand` ignores commands naming another side's entities.
 - Every 60 frames each guest sends its state hash (`{t:'h'}`). The host compares it with its own; a mismatch ends the match for everyone and logs both hashes.
 - Everyone pings every 500 ms. A player silent for 2.5 s pauses the match (a banner says who and for how long). After 60 s the host sequences a `surrender` for that side, so every machine drops it at the same frame. A guest that hears nothing from the host for 60 s declares the match over.
 - Surrender (game menu) is a command like any other. Quitting surrenders first.
-- **Observers.** Up to four people per room (`MAX_OBSERVERS`) can watch instead of play: someone joining a room with no open seat watches, and anyone can switch in the lobby (`session.watch(on)`).
+- **Observers.** Up to sixteen people per room (`MAX_OBSERVERS` in `signal-protocol.ts`) can watch instead of play: someone joining a room with no open seat watches, and anyone can switch in the lobby (`session.watch(on)`), or take an open seat back (`session.sit(i)`).
   - The start message names them. An observer runs the whole game from the seed and the host's bundles, as a spectator with every side revealed, and gives no orders (`send` drops them).
   - The host never waits on an observer: not for its acks (the lead limit counts seats only), nor its silence. An observer that falls out of step is told alone, and the players play on.
+  - **The watch delay.** The room can hold the watchers 1, 2 or 5 minutes behind the battle, so nobody can scout for a friend. The host enforces it: the players get each bundle as it's played; the watchers get bundles only up to `frameNo − delay`, with the commands stamped before that, so a watcher's machine never holds what it may not see yet. Hashes are kept the delay longer, so a watcher's late hashes are still checked.
   - Joining a match already under way isn't supported yet. It would mean replaying the whole command log from frame 0.
-  - `tools/online-test.mjs --observers 1 [--drop]` checks it: the observer's hashes match the players', and when it leaves the players never pause.
+  - `tools/online-test.mjs --observers N [--delay S] [--drop]` checks it: the observers' hashes match the players', with a delay they run that far behind, and when one leaves the players never pause.
+  - **What one host carries** (the cap): see "Observers: the measured limit" below.
+
+### Observers: the measured limit
+
+`MAX_OBSERVERS` was 4, a cautious guess, and the signalling store held only `MAX_PLAYERS + 2` peers a room, so an
+eight-player match took two watchers at most. Each watcher is one more data channel from the host carrying the
+command stream, and the host never waits on one, so its cost is one small send per update per watcher.
+
+Measured on the dev box (`tools/online-test.mjs --players 8 --observers 16 --minutes 2`, a production build under
+`vite preview`, every page in headless Chromium with software GL, the box at load average ~45 from other work):
+
+| | 2 v 2: 2 players, 2 computers, 2 watchers | free for all: 8 players, 16 watchers |
+|---|---|---|
+| Links from the host | 3 | 23 |
+| Sent by the host | 1 KB/s, 40 messages/s | 2.7 KB/s, 112 messages/s |
+| Host time spent sending | not measured | 0.22% |
+| Most bytes ever waiting in a channel | 175 | 270 |
+| Result | pass: 1 min, 63 hashes compared | **pass**: 2 min of game time, 87 hashes compared, no desync |
+
+(The host steps slower than 60 a second on a machine this loaded, so it sends fewer messages than a real host would; the per-send cost and the backlog are what carry over.)
+
+What that means for a real host: a bundle is about 30 bytes of JSON, sent once per update to every link; at 60
+updates a second and ~70 bytes of UDP, DTLS and SCTP framing on each, a link costs about 6 KB/s. Eight players and
+sixteen watchers is ~150 KB/s (1.2 Mbit/s) of upload and about 1,400 sends a second, a few percent of one core
+at the 25 µs a send measured above. The cap is set at **16**, what was measured end to end; the arithmetic leaves
+room for more on a good uplink, and past that the relay in `LOBBY.md` is the way, not a bigger star. The test
+machine, not the host, was the limit: twenty-four browsers each simulating the whole match.
 
 ## Up to eight sides
 
@@ -82,11 +110,12 @@ A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each playe
 - **The end.** The match ends when one side (or none) stands. A side beaten earlier sees its defeat screen with **Watch the Battle**, and the map is revealed. Its machine keeps simulating, because a lockstep peer can't stop while others play on.
 - **The map.** Two sides play the Vale (`mapgen.ts`). Three to eight play the Crowned Ring (`src/world/realm.ts`), which is n-fold symmetric so every seat is alike. Halls sit on a ring near the edge, each with a home vein, a second vein and a ley stone. A ridge with a pass splits each pair of neighbours. Each gap holds a village, then a lair beside a rich vein. A lake at the heart gives the shipyards water. Noise is read in each sector's own mirrored angle.
 - **Colours.** Sides 0 and 1 keep the art pack's blue and red. Sides 2–7 (gold, green, violet, orange, pink, black) wear side 0's sprites with the cyan team paint turned to their hue (`toTeamHue` in `src/pixel/mw.ts`). Hero art's magenta placeholders take `TEAM_RAMPS[side]` as before. `TEAM_CSS` and `TEAM_RAMPS` in `src/pixel/palette.ts` list the eight sides, then neutral at index 8.
-- **Single player** is still one against one AI. The AI only knows one foe, so more sides are for online play.
+- **Teams.** Alliances (`GameOptions.alliances`): allies never fight, share sight, take villages together and win together. The lobby's mode sets them (`src/world/modes.ts`, `LOBBY.md`).
+- **Single player** holds up to eight sides too: a skirmish fills any seat with the computer, ally or foe. The AI picks the nearest foe that isn't an ally (`Game.pickFoe`).
 
 ## Maps, player counts and layouts
 
-- **Which map.** `src/world/maps.ts` lists the maps and the players each holds: the Sundered Vale (2) and the Crowned Ring (3–8). `mapFor(players)` picks one, and `GameMap` generates through it. A new map is a generator `(map, seed, sides, layout)` plus an entry in `MAPS`. The lobby names the map for its current seat count.
+- **Which map.** `src/world/maps.ts` lists the maps and the players each holds (`min`, `max`, a team map's `sides`), and `GameMap` generates through it. A new map is a generator `(map, seed, sides, layout)` plus an entry in `MAPS`. The lobby offers the maps the room's mode plays (`mapsFor` in `src/world/modes.ts`).
 - **Layouts.** The land keeps its tuned seed (`TERRAIN_SEED`). Where the expansions lie (veins and their richness, villages, ley stones, lairs) comes from `GameOptions.layout`, which defaults to the match seed, so every battle draws its own. Layout 0 is the classic hand-placed map.
   - On the Vale, each start always keeps its home vein and ley stone. A drawn layout then picks:
     - a natural vein, two lane veins, and three lairs, one of them guarding a rich vein;
@@ -106,7 +135,7 @@ A match holds two to eight sides (`MAX_SIDES` in `src/core/defs.ts`), each playe
 ## Testing
 
 - `node tools/determinism.mjs [--minutes 5] [--seed N] [--engines chromium,firefox,webkit]` needs a server on `:5206`. With several engines, every check's hash sequence must also match across them. It plays a game with two scripted players acting only through commands, records the command log, and replays the log alone on the same seed. It does the same with four sides on the ring map. It also plays AI against AI twice for twice as long. It compares state hashes every second. Putting `Math.random()` back into the damage roll makes it fail (checked).
-- `node tools/online-test.mjs [--minutes 5] [--players N] [--drop] [--shots dir] [--engines chromium,firefox]` runs a real networked match between headless Chromium pages over WebRTC, through the dev server's signaling API. Each side is a scripted player. The host's own hash check runs throughout, and at the end the script compares every per-second hash the pages share. `--drop` closes a guest a minute in, and checks the rest wait for it and then play on.
+- `node tools/online-test.mjs [--minutes 5] [--players N] [--ai normal,hard] [--mode 4v4] [--teams 1,1,2,2] [--observers N] [--delay S] [--drop] [--shots dir] [--engines chromium,firefox]` runs a real networked match between headless Chromium pages over WebRTC, through the dev server's signaling API. Each side is a scripted player. The host's own hash check runs throughout, and at the end the script compares every per-second hash the pages share. `--drop` closes a guest a minute in, and checks the rest wait for it and then play on. It logs the host's load: bytes and messages sent a second over every link, the share of its time spent sending, its update time, and the most bytes left waiting in any data channel.
 
 ## Deploying
 
@@ -122,8 +151,7 @@ Keys: `crown:<ROOM>:n` (join counter), `crown:<ROOM>:m` (members by join order),
 
 ## Next steps
 
-- **Teams and alliances** for more than two sides (2v2, 4v4): today every side is alone.
-- **An AI for more than two sides**, so single player and short-handed rooms can fill seats.
+- **More watchers than one host carries:** a relay (watchers feeding watchers, or a delayed broadcast through the signalling store), designed in `LOBBY.md`.
 - **Balance the ring map**: it is laid out, symmetric and walkable everywhere, but untuned.
 
 - **Rejoin mid-match:** the host keeps the whole command log, so a refreshed guest could be sent the seed and the log and fast-forward. That is cheaper than snapshots, but takes seconds for a long match.

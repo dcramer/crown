@@ -1,0 +1,70 @@
+/**
+ * The top bar's resource cells. Every people shows gold, aether and supply by default; a people whose
+ * economy differs renames a cell, swaps its icon, or adds its own, through `peopleCells`:
+ *
+ *   peopleCells.well = (base) => [...base, { id: 'power', icon: POWER_SVG, title: 'Power: …', value: (p) => `${p.power}` }];
+ *   peopleCells.coin = (base) => base.map((c) => (c.id === 'oil' ? { ...c, title: 'Coin: …' } : c));
+ *
+ * A cell's `value` is read every frame and written only when it changes, so keep it a cheap read of
+ * the player (no scans). `warn` lights the value red (supply at the cap), `blocked` pulses the whole
+ * cell (something is waiting on it). The cells are rebuilt when the side shown changes people.
+ */
+import type { Game } from '../core/Game';
+import type { Player } from '../core/Player';
+import type { Faction } from '../core/defs';
+
+export const RES_ICON = {
+  gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
+  lumber: `<svg viewBox="0 0 32 32"><g stroke="#3a2210"><rect x="3" y="17" width="26" height="8" rx="4" fill="#a8713c"/><rect x="5" y="9" width="22" height="8" rx="4" fill="#bd8448"/></g><circle cx="27" cy="21" r="3.5" fill="#e8c890" stroke="#3a2210"/><circle cx="25" cy="13" r="3.5" fill="#e8c890" stroke="#3a2210"/></svg>`,
+  // the oil slot carries aether: a violet ley crystal
+  oil: `<svg viewBox="0 0 32 32"><path d="M16 2l7 11-7 17-7-17z" fill="#7c529b" stroke="#2e1a42" stroke-width="1.5"/><path d="M16 2l7 11-7 3z" fill="#c8a8ff"/><path d="M16 2l-7 11 7 3z" fill="#9c70b8"/><path d="M16 16l7-3-7 17z" fill="#5f3a7c"/><circle cx="14" cy="9" r="1.3" fill="#fff"/></svg>`,
+  food: `<svg viewBox="0 0 32 32"><path d="M6 14h20l-2 12H8z" fill="#8a5a2a" stroke="#3a2210"/><circle cx="12" cy="12" r="4" fill="#d8402a"/><circle cx="19" cy="11" r="4.5" fill="#e6b830"/><path d="M15 10c2-4 6-5 8-4" stroke="#4a8a2a" stroke-width="2" fill="none"/></svg>`,
+};
+
+/** The Thinning: a split in a pale sky. */
+const THIN_ICON = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#c8ccdc" stroke="#2a2838" stroke-width="2"/><path d="M14 5l4 7-3 4 4 6-3 6" fill="none" stroke="#5a3a9a" stroke-width="3" stroke-linejoin="round"/></svg>`;
+
+export interface ResCell {
+  /** A stable id: the cell's class is `res res-<id>`, and tests find it by that. */
+  id: string;
+  /** Inline SVG (or an <img>) drawn 18 px square. */
+  icon: string;
+  /** The hover title: what it is and where it comes from. */
+  title: string;
+  value(p: Player, g: Game): string;
+  /** The value in red (out of it, at the cap). */
+  warn?(p: Player, g: Game): boolean;
+}
+
+const amount = (n: number, per: number) => `${Math.floor(n).toLocaleString()} +${Math.round(per)}`;
+
+/** What every people shows unless it says otherwise. */
+export const BASE_CELLS: readonly ResCell[] = [
+  { id: 'gold', icon: RES_ICON.gold, title: 'Gold, from mine works, hall tolls and village tribute (per second)', value: (p) => amount(p.gold, p.income.gold) },
+  { id: 'oil', icon: RES_ICON.oil, title: 'Aether, raw magic drawn from ley wells (per second)', value: (p) => amount(p.oil, p.income.oil) },
+  { id: 'food', icon: RES_ICON.food, title: 'Supply: soldiers fed, out of soldiers you can feed', value: (p) => `${p.foodUsed} / ${p.foodCap}`, warn: (p) => p.foodUsed >= p.foodCap },
+];
+
+/** A people's own cells, given the base ones (faction-homages owns these entries). */
+export const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
+
+/** Cells every player sees while some side plays a people (the Rimebound's Thinning). */
+const sharedCells = (g: Game): ResCell[] =>
+  g.rime.active
+    ? [
+        {
+          id: 'thin',
+          icon: THIN_ICON,
+          title: "The Thinning: the Rimebound's favour, fed by every spell cast and every death on their rime. At 100 they can call the Mouth's Hand.",
+          value: (_p, g) =>
+            g.players
+              .filter((q) => q.faction === 'rime')
+              .map((q) => `${Math.floor(g.rime.favour[q.team])}/100`)
+              .join(' · '),
+        },
+      ]
+    : [];
+
+export function resourceCells(f: Faction, g: Game): ResCell[] {
+  return [...(peopleCells[f]?.(BASE_CELLS) ?? BASE_CELLS), ...sharedCells(g)];
+}

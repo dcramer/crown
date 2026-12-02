@@ -348,7 +348,7 @@ export interface BuildingDef {
   yields?: { gold?: number; oil?: number };
   /** A seat of power (town hall and its upgrades): the economy's tax and the tribute's destination. */
   seat?: boolean;
-  /** Gold per second it levies while standing. */
+  /** Gold per second it levies while standing: once per side, from its best seat (Game.economy). */
   tax?: number;
   /** Workers who can staff it, and what each adds to the yield. */
   crew?: number;
@@ -688,6 +688,14 @@ export const REFINE = { gold: 4, aether: 1 };
 // gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
 export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
 
+/**
+ * Veins run dry (Veins.ts, DESIGN-v2 "Veins run dry"). A hall's own vein holds `home` gold: a full works (23 a
+ * game second) empties it in about 22 game minutes, 15 real ones at Normal (tempo.ts). Every other vein holds its
+ * map richness times `scale`, so a natural (35-45k) holds 27-35k and a rich, guarded one (55-70k) 42-54k: the
+ * prizes are out there. `warn` is the gold left when the owner hears the works is running thin (two minutes).
+ */
+export const VEIN = { home: 30000, scale: 0.77, warn: 2800 };
+
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   melee1: { key: 'melee1', cost: C(800), time: 40, at: 'smith', requires: [] },
   melee2: { key: 'melee2', cost: C(1800, 0, 250), time: 50, at: 'smith', requires: ['melee1'] },
@@ -885,11 +893,11 @@ export const SPELL_DESC: Record<SpellKey, string> = {
 export const UNIT_DESC: Record<UnitKey, string> = {
   worker: 'Builds and repairs, and staffs mine works and ley wells to raise their yield. Answers every order. Every one.',
   melee: 'Sturdy front-line infantry. Comes in dozens; leaves in dozens.',
-  ranged: 'Strikes from afar, and can hit fliers.',
+  ranged: 'Strikes from afar, and can hit fliers. Will walk backwards all day if asked.',
   cavalry: 'Fast, heavily armoured riders. They decide fights by arriving in them.',
   siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone standing right next to it.',
-  caster: 'Spends aether on battle-spells. Fragile.',
-  air: 'Flies over everything. Breathes fire.',
+  caster: 'Spends aether on battle-spells. Fragile. Always just short of the aether for the good one.',
+  air: 'Flies over everything. Breathes fire. Ignores walls, which the masons take personally.',
   tanker: 'Builds oil platforms and hauls oil.',
   destroyer: 'Fast warship. Can hit flying units.',
   transport: 'Carries up to six land units across water.',

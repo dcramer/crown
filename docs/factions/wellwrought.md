@@ -6,6 +6,41 @@ Owner: the Wellwrought builder session. Status: **built and playable**, with the
 
 **Play style:** tech and magic. A handful of very tough constructs, an aether-heavy economy, and a base that only works where its power reaches.
 
+## The redesign: the Supreme Council, a Supreme Commander homage (approved 2026-12-01)
+
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Wellwrought become **the Supreme Council**: what's left of the Wellwright council, whose one waking member, Ashlar, does all the work. They measure the world in Mass and Energy. Built together with the Empire of Ages, because the Colossus and the Wardstone move here from the Lionguard in one change. Until this is built, everything after this section describes the game as it plays today.
+
+**Core rules**
+1. **The Councillor** (built). Supreme Councillor Ashlar starts on the field, builds at 4×, fires the Sluice Lance, and shatters in a 600-damage blast when she falls; her grid goes dark for 90 s.
+2. **Assist.** Right-click any friendly site, factory or Ingeneer to assist it: a site builds faster with each helper, a factory's queue speeds up, a helper copies the Ingeneer's task. Thin aether **build beams** run from each builder to its work. This generalises today's Colossus assist.
+3. **Spend as you earn.** Their builds and training don't pay up front: each drains Mass and Energy per second while it runs. When drains outrun income plus store, everything slows evenly (stalling). The HUD shows income and drain per second.
+4. **Mass Exactors and shields.** Mine works need no crew and upgrade to Mark II (faster, same vein total). The Wardstone becomes the **Ward Generator**: a dome with its own pool that soaks every blow to anything inside until it pops, recharges unhit, and draws Energy.
+5. **The Galvanic Colossus.** The experimental moves here: one Ingeneer lays it, streams of assisting builders raise it, every side is told, and walls are pebbles to it (built). New: **tractor claws** lift one unit under 300 hp every 4 s and crush it.
+
+**Keeps:** the grid and conduits (a parody of StarCraft's pylons inside the people), wrought that never heal on their own, Overcharge in ley storms, Refine (renamed **Fabricate**), the Cistern Golem (renamed **Fat Golem**).
+**Drops:** the Drawer (harvesters belong to the Gnash), so Cisterns pay more again; crews at mine works.
+**Shared view work in this step:** the strategic zoom draws units as type icons on the war table, for every people.
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Wellwrought | **The Supreme Council** | the supreme commander |
+| Resources | gold · aether | **Mass · Energy** (their HUD's words) | |
+| Worker | Tender | **Ingeneer** | the engineer, medieval spelling |
+| Melee | Pier Guard | **Mech Mason** | the light assault bot |
+| Seat and tiers | Wellhouse → Undercroft → Council Seat | **Wellhouse → Mark II → Mark III** | tech 1, 2, 3 |
+| Mine works | Sluice Works | **Mass Exactor** | the extractor |
+| Shield | (Lionguard's Wardstone) | **Ward Generator** | the shield generator |
+| Golem | Cistern Golem | **Fat Golem** | the fat mobile factory |
+| Champion | Councillor Ashlar | **Supreme Councillor Ashlar** | the armoured commander |
+| Ultimate | (Lionguard's Colossus of Saint Oswy) | **Galvanic Colossus** | the galactic colossus |
+
+**Economy:** Mass Exactors (no crew, dry); Energy from Cisterns and Fabricate; supply from the seat (6) and Cisterns (8); spend as you earn.
+**Counters:** cut the grid; raid unmanned Exactors; kill Ashlar from beyond 5 tiles; pop shields with burst; rush the Colossus scaffold.
+**AI plan:** idle Ingeneers assist the busiest factory; never stall below 90%; Ward Generators over the core and the front; lay the Colossus at about 18:00 with every Ingeneer on it; Ashlar builds forward and stays out of fights.
+**Art:** build beams; the Ingeneer; the Mech Mason; the Ward Generator dome; the Colossus recut from cathedral stone to verdigris bronze with a ley core; Mass and Energy on the HUD.
+
 ## Inspiration
 
 ### Lore

@@ -55,8 +55,10 @@ let settingsOpen: (() => void) | null = null;
  */
 let drawnScale = 1;
 export const uiScale = () => drawnScale;
+/** Auto (the setting's 0): the chrome grows with the screen, as SC2's does, in quarter steps of its height over 1080. */
+const autoScale = () => Math.max(1, Math.floor((window.innerHeight / 1080) * 4) / 4);
 const scaleUi = () => {
-  drawnScale = Math.max(UI_SIZES[0], Math.min(settings.uiScale, window.innerWidth / 1280));
+  drawnScale = Math.max(UI_SIZES[0], Math.min(settings.uiScale || autoScale(), window.innerWidth / 1280));
   document.documentElement.style.setProperty('--ui-scale', String(drawnScale));
 };
 
@@ -91,7 +93,7 @@ export function openSettings(onClose?: () => void) {
       ${check('edgeScroll', 'Scroll at the screen edge')}
     </div>
     <div class="set-group"><h3>Interface</h3>
-      ${choice('uiScale', 'Interface size', UI_SIZES.map((v) => [String(v), pct(v)]), String(UI_SIZES.reduce((a, b) => (Math.abs(b - settings.uiScale) < Math.abs(a - settings.uiScale) ? b : a))))}
+      ${choice('uiScale', 'Interface size', [['0', 'Auto'], ...UI_SIZES.map((v): [string, string] => [String(v), pct(v)])], settings.uiScale ? String(UI_SIZES.reduce((a, b) => (Math.abs(b - settings.uiScale) < Math.abs(a - settings.uiScale) ? b : a))) : '0')}
       <p class="set-note size-note hidden"></p>
       ${choice('healthBars', 'Health bars', [['selected', 'Selected'], ['damaged', 'Wounded'], ['always', 'Always']], settings.healthBars)}
       ${check('colourBlind', 'Colour-blind side colours')}
@@ -140,7 +142,7 @@ export function openSettings(onClose?: () => void) {
   const sizeNote = () => {
     const n = el.querySelector<HTMLElement>('.size-note')!;
     n.textContent = `Held at ${pct(uiScale())} on a screen this narrow.`;
-    n.classList.toggle('hidden', uiScale() >= settings.uiScale - 0.001);
+    n.classList.toggle('hidden', !settings.uiScale || uiScale() >= settings.uiScale - 0.001);
   };
   sizeNote();
   seg('uiScale', (v) => {
@@ -211,7 +213,10 @@ export function openSettings(onClose?: () => void) {
 
 /** A yes / no question before something that can't be undone. */
 export function confirmDialog(text: string, yes: string, onYes: () => void) {
-  const el = modal(`<h2>${text}</h2><div class="confirm-actions"><button class="danger yes">${yes}</button><button class="close back">Cancel</button></div>`, 'confirm');
+  // the question is the title, what follows it the small print: "Leave the battle? Your side surrenders."
+  const q = text.indexOf('?') + 1;
+  const [title, body] = q > 0 ? [text.slice(0, q), text.slice(q).trim()] : [text, ''];
+  const el = modal(`<h2>${title}</h2>${body ? `<p class="confirm-body">${body}</p>` : ''}<div class="confirm-actions"><button class="danger yes">${yes}</button><button class="close back">Cancel</button></div>`, 'confirm');
   const close = () => {
     el.remove();
     pop();

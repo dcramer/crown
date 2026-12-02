@@ -10,6 +10,40 @@ Owner: the Free Companies builder session. Status: **playable, with both ultimat
 
 **Play style:** mobile raiders and mercenaries. A base that packs into wagons, gold from every kill, and soldiers who get better with every fight they survive.
 
+## The redesign: the Company of Zeroes, a Company of Heroes homage (approved 2026-12-01; built last)
+
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Free Companies become **the Company of Zeroes**: lairbreakers call a day-hire a zero, which is what the ledger shows when he doesn't come back. Until this is built, everything after this section describes the game as it plays today.
+
+**Core rules**
+1. **Squads.** Pikeneers, Triflemen, Arbalest teams and Ribald Gun teams train as squads of 3–5 that move and fight as one selection. A squad near any camp building, or near Nell, buys back each man it lost for gold. A wiped squad is gone.
+2. **Stakes.** No mine works or ley wells. A squad that stands 10 s at a gold vein, ley stone, village or ruin plants a stake (a flag). A stake pays only while it links home through a chain of their stakes, each within 24 tiles of the next; a cut-off stake pays nothing until relinked. Veins still run dry. A foe standing on a stake pulls the flag down.
+3. **Cover and suppression.** A squad beside trees, a wall, a building or a **Pavise** (planted by Pikeneers) takes 40% less from range and shows a green shield. The Ribald Gun's volleys suppress infantry (half speed, half damage); kept up, they're **pinned** for 2 s.
+4. **Retreat.** One button sends the squad home at +40% speed, taking half damage on the way, where it reinforces.
+5. **Veterancy and Contracts.** Shares become three chevrons. At the Fortified Camp they sign one Contract for the game: **Lairbreaker** (hired brood, the Second Bridge Company), **Siege** (a Powder Battery barrage on a marked point, 10 s warning) or **Riders** (Outrider squads, a recon run). Call-ins cost **Renown**, earned by kills.
+
+**Keeps:** Pack Up (a nod to the field HQ trucks); Captain Nell with her levels and items (now an officer, the Warcraft joke kept inside); bounty (smaller, and it feeds Renown); the Lairbreaker; the Tallyman.
+**Drops:** Claims and Ley Taps (stakes replace them); the "weaker mines and tax" penalty; Caltrops (Pavises take their place).
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Free Companies | **The Company of Zeroes** | the company |
+| Resources | gold · aether | **Manpower · Munitions** (their HUD's words) | |
+| Worker | Camp Hand | **Pikeneer** | the pioneer squad |
+| Melee | Sellsword | **Triflemen** (paid a trifle) | the rifle squad |
+| Ranged | Arbalest | **Arbalest team → Ribald Gun team** | the machine-gun team |
+| Seat | Company Camp | **HQ Camp** | the HQ |
+| Points | Claim, Ley Tap | **Stakes** | the strategic points |
+| Cover | Caltrops | **Pavise** | sandbags |
+| Command points | — | **Renown** | |
+| Doctrines | — | **Contracts** | |
+
+**Economy:** staked veins, villages and ruins pay Manpower (gold, veins dry); staked ley stones pay Munitions (aether); a smaller bounty; supply from Cook Tents.
+**Counters:** cut the stake chain at its narrowest link; splash kills squads (Skullflingers, the Spout, Starfell); hold the map to starve them; ambush the reinforcing camp and the call-in.
+**AI plan:** stake outward in a chain and relink cut stakes first; pull foe flags with Outriders; retreat any squad under a third of its men and reinforce; sign the Contract by the foe (Siege against turtles, Riders against slow peoples, Lairbreaker otherwise).
+**Art:** team-coloured stake flags, held sectors tinted on the minimap; squad formations and chevrons; the Pavise; the Ribald Gun (a multi-barrel cart) and a pinned pose; a retreat flag.
+
 ## Inspiration
 
 ### Lore

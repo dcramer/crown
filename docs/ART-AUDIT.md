@@ -467,4 +467,84 @@ the same six captures after the night-separation fix. Both gave a minimum of 4 /
 - **Pixel errors at 3:** one reviewer named a charging knight caught mid-flash under dust (a capture moment),
   and one named a boulder's 50% ground shadow, a deliberate in-the-air cue.
 
+**Then a view-only lift for flyers** (`FLY_LIFT` in `sprites.ts`): living flyers are drawn 1.6 world units over
+the sim's flying height, with their shadow and ring left on the ground. The sim's `AIR_Y` is untouched, and
+the hit box follows the sprite's `dy`. verify-crown `click-units` selects the Skyhawk and the Ornithopter by
+head, both sides and the middle. `box-select` passes.
+- **A failure that is not from the lift:** `click-units` fails on the Halberdier's left and middle with or
+  without it (checked with the lift set to 0). The staged Halberdier stands behind the barracks tower, and the
+  picker correctly takes the building drawn in front, so the journey's staging needs to move him clear.
+- **Re-scored by two reviewers:** a minimum of 4 / 3 / 3 / 4 / 3 / 4 and 4 / 3 / 2 / 3 / 3 / 4. Day battles
+  scored 4 on every criterion in both reviews. Night with flyers over the melee is still the open item.
+- **Two further night notes:** the Moss Drake's faint concealment veil (a real cue for its own player, a forest
+  walker over woods) now shows over open ground, because the sprite is drawn above its root. The thrown stone
+  still reads to one reviewer as a dark ring.
+
+**Last fixes, then reviews 13 and 14** (two reviewers each):
+- **Flyer halo:** a dark band two pixels round every living flyer, drawn under it over the ground fight and
+  stronger at night. It is one instanced pass per flyer sheet. The night fight measured 57 fps, GPU 0.84 ms,
+  186 draws.
+- **Woods veil:** flyers no longer wear it.
+- **Downed flyers:** squashed without stripes and inked round again.
+- **Moss Drake:** the membrane is a grey lichen the grass can't match.
+- **Stoneroot's boulder:** now a rock rather than a cream box.
+
+Review minimums after the halo: 4/3/2/4/2/4 and 4/3/2/4/3/4. After the veil and corpse fixes: 4/3/3/4/3/4 and
+4/3/2/4/3/4. Scale holds at 4, and the day battles score 4 on fidelity and contrast. Night with two flyers over a
+packed melee is still 2–3 on fidelity and 3 on contrast. The cause is the battle capture itself: 18 units
+spawned 2.2 apart, with both flyers in the middle of their formation. Reading that pile any better needs a
+gameplay change (flyers holding apart from the melee) or a different camera, not more sprite work.
+
+**Then (at the user's "continue"):**
+- **Halo per flyer:** each flyer draws its own halo in its own quad, so overlapping flyers ring off each other
+  too. The night fight measured 57.5 fps, GPU 0.77 ms, 167 draws.
+- **Fallen infantry:** laid out without the standing figure's ink seams. Turned on their side, the seams were
+  rows of ink, read as a barcode.
+- **Lantern warm rim:** lights only the outer silhouette, since a spoked wheel's gaps glowed as a hoop.
+
+Reviews 15 and 16 (two reviewers each): 4/3/2/3/3/4, 4/3/3/4/3/3, 4/3/2/4/3/4 and 4/3/2/4/3/4. Well-coin by day
+scores 4 everywhere, and every reviewer found the infantry, palette, style and the 3-pixel grid on brief. The 2
+is always the same scene: crown-horn at night, with the Skyhawk and the Ember Drake over a packed melee.
+
+**Last view-only steps for flyers:**
+- **Lift:** drawn 3 world units over their sim height (`FLY_LIFT`).
+- **Spread:** flyers overlapping on screen ease apart sideways (`UnitBatch.spread`); the hit box follows `dx`.
+- **Halo:** each flyer's halo leans to its side's colour.
+- **Night:** no extra saturation on flyers, and the ground's darks lifted a step.
+
+Picking hits all 12 flyers and scouts, and verify-crown `click-units` and `box-select` pass.
+
+**Final battle scores (review 19, two reviewers):** 4 / 3 / 3 / 4 / 3 / 4 in both, as the minimum across the six
+captures. No image scored 2. The day battles scored 4 on every criterion in five of six reviews: crown-horn,
+wild-rime and well-coin from one reviewer, crown-horn from the other.
+
+**Accepted as a known limit (the coordinator's decision, 2026-12-02).** Night, two flyers of opposite sides over a
+packed melee, holds at 3 on fidelity, contrast and pixel errors, and reached 2 in earlier reviews. Flyers going
+over a fight is the game working as intended, and the art doesn't dictate positioning. What would move it if we
+revisit:
+- isolating the hovered or selected unit (dim everything else under the pointer);
+- a flyer outline on hover;
+- the night list the last reviews agreed on: a dark-value floor for the darkest palettes (the Rimebound's hood,
+  the strider's underbody), a warm and soft edge on the light pool, and a lit rim on the thrown stone so it stops
+  reading as a glyph.
+
+**After the close, at the user's "continue":**
+- **Night floor:** the darkest painted values of living units now have a floor at night.
+- **Thrown stone:** rimmed in dark stone rather than ink.
+- **The fallen:** drawn under every living unit, a downed flyer too, and writing no depth.
+
+**Final scores (review 21, two reviewers):** 4 / 3 / 3 / 4 / 3 / 4 in both, as the minimum across the six
+captures. All three day battles scored 4 on every criterion in one review, and two of the three in the other. The
+3s are the night battles only.
+
+What would still move it:
+- **The fallen at night:** they read as a dark smear with red flecks and loose team-ring pieces. Give them a lit
+  rim and lift their values above the ground at night, and hide the team ring under a corpse.
+- **Night flyers:** they read as flat, pale cut-outs against the grade. Grade them with the night (darker and
+  cooler, keeping the rim), and give overlapping flyers a stronger separating outline.
+- **A dark outlined box behind a red unit** at the bottom edge of well-coin at night, seen once and not traced.
+- **The Cold Maw:** still reads as a toothed grey box. It needs a head, jaw and legs.
+- **Earlier items:** the Moss Drake reads as a shark, and the hover or selection isolation and flyer outline on
+  hover listed above.
+
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).

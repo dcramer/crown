@@ -268,9 +268,10 @@ if (want('walls')) {
     g.simulate(0.3);
     g.setPaused(true);
     g.rig.jumpTo((x0 + 4) * 2, (z0 + 9) * 2);
+    g.hud.root?.style && (g.hud.root.style.display = 'none');
   });
   await p.waitForTimeout(900);
-  await p.screenshot({ path: `${out}/walls.png`, clip: { x: 560, y: 160, width: 800, height: 640 } });
+  await p.screenshot({ path: `${out}/walls.png`, clip: { x: 480, y: 40, width: 960, height: 1020 } });
   console.log(`${out}/walls.png`);
   await p.close();
 }

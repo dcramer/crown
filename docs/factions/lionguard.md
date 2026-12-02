@@ -6,6 +6,44 @@ Owner: the asymmetry session. Status: playable; every part of this design is bui
 
 **Play style:** turtle, then a day push. Fewer, dearer, better-armoured soldiers behind the best stone in the Vale. Push while the Sun watches, and dig in after dark.
 
+## The redesign: the Empire of Ages, an Age of Empires homage (approved 2026-12-01)
+
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Lionguard become **the Empire of Ages**: Wendmere counts its history in Ages and is sure it's due another. Built together with the Supreme Council, which takes the Colossus and the Wardstone in the same change. Until this is built, everything after this section describes the game as it plays today.
+
+**Core rules**
+1. **Four Ages.** The Town Sentry advances Dim → Feudal → Castle → Imperious. Each advance needs two buildings of the current Age, takes 60–90 s, and the Sentry keeps training meanwhile. Every side hears the fanfare, and the whole base redraws for the new Age (thatch, timber, stone, then white stone and gold). The unit lines rename and step up with it.
+2. **The Town Sentry and the bell.** Up to 10 Villeins garrison the Sentry, which looses an extra arrow for each. **Ring the Bell** sends every Villein within 12 tiles inside; ring again and they go back to work.
+3. **Monks and relics.** The Monk heals and converts (the Hymn of Turning, built). Relics (from lairs, plus two mirrored ones on any map with an Empire side) are carried by a Monk at a walk to the Monastery, where each pays a small gold trickle for good. A slain Monk drops its relic.
+4. **Trebuchets, walls and the Castle.** The Trebuchet unpacks to fire (4 s) and packs to move; it outranges every tower and is poor against units. Stone walls get gates. The Castle (a fortress building) shoots and trains Longbowmen.
+5. **The Wonder** (the user's decision, 2026-12-01: the Empire's own win; the shared Crown Well stays parked). In the Imperious Age: 4×4, very dear, raised by many Villeins, announced to every side when laid. Complete, it starts a 5:00 countdown on every HUD; if it stands at zero, the Empire wins.
+
+**Keeps:** the tower line; stone walls at 1.5×; the Paladin and Sun's Mercy; Dame Isolde's cleave and Breaching Charge; the Friar's conversion (now the Monk's).
+**Drops:** Sun's Watch and Lanterns; the Herald; the Magus and its spells (casters are Monks); the Chapel of Light (now the Monastery). The Colossus and the Wardstone go to the Supreme Council.
+
+**Names**
+
+| Slot | Was | Now | The nod |
+|---|---|---|---|
+| People | The Lionguard | **The Empire of Ages** | |
+| Worker | Serf | **Villein** | the villager |
+| Seat and tiers | Marshal's Hall → Keep → Castle | **Town Sentry**: Dim → Feudal → Castle → Imperious Age | the town centre and the ages |
+| Melee | Halberdier | **Militia → Man-at-Arms → Long Swordsman** (by Age) | the infantry line |
+| Ranged | Longbowman → Wick Ranger | **Archer → Crossbowman**; Longbowmen at the Castle | |
+| Cavalry | Knight → Paladin | **Scout Cavalry → Knight → Cavalier → Paladin** | the cavalry line |
+| Siege | Mangonel | **Mangonel, Trebuchet** | |
+| Caster | Magus, Chapel Friar | **Monk** | |
+| Supply | Farm | **House** (feeds five) | |
+| Buildings | Fletchery · Smithy · Arcanum · Tinker's Workshop · Mine Works | **Archery Range · Blacksmith · Monastery · Siege Workshop · Mining Camp** | |
+| Towers | Watchtower → Bow / Bombard Tower | **Watch Tower → Guard Tower → Keep**; the Castle; gates | |
+| Research | (new) | **Gloom** (Villeins +15 hp) and kin | loom |
+| Champion | The Lion Knight | **Dame Isolde, the Maid of Wendmere** | the campaign heroine |
+| Ultimate | Colossus of Saint Oswy | **The Wonder** | the wonder victory |
+
+**Economy:** Mining Camps (crewed, dry) and ley wells as today; Houses supply five; relics pay a small trickle that never runs dry.
+**Counters:** rush before Feudal; cavalry on Monks and Trebuchets; the Wonder is public and razeable; slow tech.
+**AI plan:** Feudal by about 2:30, Castle by 8:00, Imperious by 16:00; ring the bell when Villeins are raided; two Monks fetch relics; Trebuchets unpack just outside tower range; lay a Wonder only when ahead, or level at 24:00; every other AI drops everything to raze a Wonder.
+**Art:** four looks per building, one per Age; the Town Sentry with a bell; brown-robed Monks; a gold reliquary; the Trebuchet packed and unpacked; the Wonder climbing out of its scaffold.
+
 ## Inspiration
 
 ### Lore

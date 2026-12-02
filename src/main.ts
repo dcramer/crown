@@ -16,6 +16,7 @@ import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
 import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
+import { SPEEDS, TEMPO } from './core/tempo';
 import { buildTag } from './build';
 import { NetSession } from './net/session';
 import { BroadcastTransport, WebRtcTransport } from './net/transport';
@@ -27,8 +28,10 @@ import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
 import { mapById } from './world/maps';
+import { installTouch } from './ui/touch';
 
 const app = document.getElementById('app')!;
+installTouch();
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------------------
@@ -278,6 +281,8 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   const input = new Input(game);
   const hud = new HUD(game, input);
   game.hud = hud;
+  // (the room's watch delay: the battle stands still for a watcher until it catches up)
+  if (session?.observer && session.delayFrames) hud.message(`You watch ${session.settings.delay / 60} min behind the battle: it reaches you then`, 'info');
   const table = new WarTable(game, input);
   hud.warTable = table;
   const gone = () => {
@@ -376,11 +381,11 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       if (preset && s.isHost && s.slots.length) {
         const p = preset;
         preset = undefined;
+        if (p.settings) session.setSettings(p.settings);
         session.pick(p.me);
         p.slots.forEach((c, i) => i && i < s.slots.length && session.setSlot(i, c));
         // the layout the home screen showed is the one the room plays
         if (p.layout) session.setLayout(p.layout);
-        if (p.map) session.setMap(p.map);
         return;
       }
       render(s);
@@ -407,6 +412,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       layout: s.layout,
       map: s.map,
       localTeam: session.team,
+      speed: (SPEEDS[s.speed ?? 1] ?? SPEEDS[1]).x * TEMPO,
     };
     void show({ to: 'play', opts, session }, 'replace');
   };

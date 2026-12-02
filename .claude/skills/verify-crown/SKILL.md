@@ -44,7 +44,7 @@ Run it first, and again whenever a journey fails strangely.
 ## Drive
 
 ```bash
-node $V drive "$RUN" <journey> [--gpu]   # exit 0 = proved, 1 = failed (reasons printed)
+node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]   # exit 0 = proved, 1 = failed
 ```
 
 Journeys walk real player paths by clicking real controls:
@@ -55,18 +55,30 @@ Journeys walk real player paths by clicking real controls:
 | `start-battle` | Title → Start Battle → a running battle |
 | `menu-codex` | Battle → F10 → Codex → Esc |
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
-| `watch` | Title → Watch a Battle → spectating two computers |
+| `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
 | `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
 | `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
+| `pick-mode` | Title → walk the Mode cycler through 1 v 1, 2 v 2, 3 v 3, 4 v 4, Custom teams and Free for all: each offers only its maps, its seats in team boxes; a custom seat changes box with its team |
+| `start-4v4` | Title → Mode 4 v 4 → Start Battle → eight sides, four against four, every computer side building three minutes in |
 | `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
 | `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
-| `room` | Title → seat 2 to Open seat → Open the Room → browser Back → title |
+| `room` | Title → seat 2 to Open seat → Open the Room (the room keeps the title's mode and map) → browser Back → title |
 | `click-units` | Battle (staged) → click every kind of unit on its head, sides and middle |
 | `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
+| `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons, one notice counting ×2) → Ctrl+1 and the tray's group tab |
+| `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
+| `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
+| `end-screen` | Battle (a minute) → surrender → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
+| `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |
+| `mobile-watch` | Phone: Watch a Battle → touch pan, pinch, minimap tap and drag, tap a unit, double-tap to follow, next side, fold the board |
+| `mobile-replay` | Phone: watch a battle a minute → Menu → quit → Replays → Watch → play, pause, speed and scrub by touch |
+| `mobile-room` | A desktop host's room → the phone opens its link and watches → the host starts → the phone pans the online battle |
+| `mobile-many` | Phone: an eight-side battle's observer board fits, every row readable, the side button visits all eight |
+| `mobile-perf` | Phone: a mid-game battle watched at 4× CPU throttle: fps and where a frame goes (gates 30 fps with `--gpu`) |
 
 Stable handles they use:
 - `.go.start` (Start Battle);
@@ -75,7 +87,8 @@ Stable handles they use:
 - `.modal.confirm .yes` (confirm buttons);
 - `.modal.codex`;
 - `.ar-row [data-a=watch]` (a replay's Watch button);
-- `.build-tag`.
+- `.build-tag`;
+- `.card .cmd[data-cmd="Train Serf"]` (a command button by its title), `.status` (the tooltip), `.res-<id>` (a top-bar cell: `res-gold`, `res-oil`, `res-food`), `.tray .tray-idle`, `.tray .tray-group[data-g=N]`, `.messages .msg[data-n]` (a notice said N times).
 
 Game state is read from `window.game` while a battle runs (`game.time`, `game.players[i].units/buildings`). Read it only; never drive the game through it. Battles are driven with clicks and keys. To add a journey, add a function to `JOURNEYS` in the helper and a recipe in `features/`.
 
@@ -83,7 +96,7 @@ Default rendering is software GL (`--use-angle=swiftshader`), like CI. Pass `--g
 
 ## Evidence
 
-Each journey writes to `$RUN/artifacts/<journey>/`:
+Each journey writes to `$RUN/artifacts/<journey>/` (a mobile journey to `<journey>@<device>/`):
 - numbered screenshots, one per step plus a `failure` shot on error;
 - `journey.json`, holding every step's label, the game state read at that moment, the page-load count and the URL, plus the list of failures.
 

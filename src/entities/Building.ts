@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { buildingDef, unitDef, RESEARCH, UNITS, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
+import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
 import { patchFog } from '../render/FogView';
@@ -13,6 +14,7 @@ import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
+import { veinLook } from '../core/Veins';
 
 export interface QueueItem {
   kind: 'unit' | 'research' | 'upgrade';
@@ -64,6 +66,8 @@ export class Building extends Entity {
   queue: QueueItem[] = [];
   rally: THREE.Vector3 | null = null;
   gold = 0;
+  /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
+  private shownVein: Stage = 'built';
   inside = 0;
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
@@ -379,6 +383,9 @@ export class Building extends Entity {
     const p = this.game.players[this.team as Team];
     if (!p || !this.canQueue()) return 'Queue full';
     let cost: Cost, time: number;
+    // only what this building offers (a forged command could name anything)
+    const offers = kind === 'unit' ? this.def.trains : kind === 'research' ? this.def.researches : this.def.upgradesTo;
+    if (!offers?.includes(key as never)) return 'Not here';
     if (kind === 'unit') {
       const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
@@ -430,7 +437,7 @@ export class Building extends Entity {
     if (!it) return;
     const p = this.game.players[this.team as Team];
     if (it.kind === 'unit' && !it.started) {
-      const food = UNITS[it.key as UnitKey].food;
+      const food = unitDef(p.faction, it.key as UnitKey).food;
       if (p.foodUsed + food > p.foodCap) {
         this.game.warnFood(p.team);
         return;
@@ -526,6 +533,7 @@ export class Building extends Entity {
       }
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
+      if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
@@ -537,6 +545,19 @@ export class Building extends Entity {
       }
     }
     if (!this.game.opts.headless) this.model.animate(dt, this.anim);
+  }
+
+  /**
+   * A vein's look follows what is left in it, as last seen (view only: reads gold, changes nothing the sim sees):
+   * thin from the moment its owner is told it runs thin, spent when empty (Veins.ts `veinLook`). A works keeps
+   * its site and frame stages until it is built.
+   */
+  private updateVeinLook() {
+    if (this.key === 'mineworks' && !this.built) return;
+    const st = veinLook(this.gold);
+    if (st === this.shownVein) return;
+    this.shownVein = st;
+    this.sprite.setStage(st);
   }
 
   /** Broken timbers and stones pile up as the building takes damage. */
@@ -636,6 +657,9 @@ export class Building extends Entity {
       this.scaffold = null;
     }
     if (this.builder && !this.builder.dead) this.builder.ejectFrom(this);
+    // a site cancelled or razed is given up: its builders don't lay it again (and pay again) where it stood
+    if (!this.built && this.team !== NEUTRAL)
+      for (const u of this.game.players[this.team].units) if (u.order.type === 'build' && u.order.key === this.key && u.order.tx === this.tx && u.order.tz === this.tz) u.idle();
     this.queue.length = 0;
   }
 

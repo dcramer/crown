@@ -6,10 +6,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "node tools/test/run.mjs",
     "smoke": "node tools/smoke/smoke.mjs",
     "ai-gate": "node tools/ai-report.mjs --quick",
-    "ci": "tsc --noEmit -p . && npm run determinism:ban && npm run build && npm run smoke && npm run ai-gate",
+    "ci": "npm run typecheck && npm run determinism:ban && npm test && npm run build && npm run smoke && npm run ai-gate",
     "determinism:ban": "node tools/determinism-ban.mjs",
     "mapcheck": "node tools/mapcheck.mjs",
     "balance:gate": "node tools/matrix.mjs --gate"
@@ -22,6 +23,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "@types/three": "^0.187.0",
     "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
