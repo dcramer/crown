@@ -1,17 +1,19 @@
 /**
- * The Rimebound's figures, on the paper-doll kit (doll.ts, dollUnits.ts): tall, thin, spiked folk
- * in bone-white wool and frost-violet plate, with black hollows where faces should be and a pin of
- * violet light for eyes. Team colour is a solid block on the chest. Their beasts are redrawn from the
- * lair monsters (monsters.ts): the Barrow Hound from the warg, the Wearer from the hill troll; the
- * Cold Maw, a crawling mouth, is drawn here. Grim and cold per docs/ART-DIRECTION.md: the violet
+ * The Rimeswarm's figures. The few still folk are on the paper-doll kit (doll.ts, dollUnits.ts): tall,
+ * thin, spiked, in bone-white wool and frost-violet plate, with black hollows where faces should be and a
+ * pin of violet light for eyes; team colour is a solid block on the chest. The rest are beasts hatched
+ * from a Maw's larvae: the Lurcher redrawn from the warg and the Glacialisk from the hill troll
+ * (monsters.ts); the Rimeling, the Hydrolisk, the Cold Maw, the Overmaw's Hand and the Overlorn (a
+ * floating sac, the scout) drawn here. A Maw's larvae and the morphs' cocoons are fx/Brood.ts. Grim and cold per docs/ART-DIRECTION.md: the violet
  * is magic, the only saturated thing on them besides team colour.
  *
  * Violets sit past hue 250° and the ice stays under 30% saturation: sides 2–7 repaint any
  * cyan-to-blue (165–245°, saturated) pixel as team colour (mw.ts toTeamHue).
  */
 import { Doll, R, part, type Part, type Mats, type View } from './doll';
-import { bow, carry, staff, type FigureSpec } from './dollUnits';
+import { carry, staff, type FigureSpec } from './dollUnits';
 import { Grid, monsterFrame } from './monsters';
+import { downed } from './flyers';
 import { fallen, flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -21,8 +23,6 @@ const P = part;
 /** Ramps, dark → light. */
 /** Bone-white wool and hide: cool, never pure white. */
 const BONEW = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
-/** The archer's pale bow: a step lighter, so the arc reads off the body. */
-const PALE = [0x7c7b86, 0xa6a5b0, 0xcac9d2, 0xdedde4];
 /** Frost-violet plate and mantles. */
 const FROST = [0x302842, 0x4a3e66, 0x6a5c8e, 0x8e84b8];
 /** Ice: blue-white crust and blades. */
@@ -39,12 +39,6 @@ const COLD = [0x6a5ab0, 0x9a8ae0, 0xd0c8f8, 0xf0ecff];
 // ---------------------------------------------------------------------------
 // Weapons
 
-/** The Frostbitten's greataxe: a crescent of ice on a long black bone haft, carried up over the shoulder. */
-const iceAxe: [Part, Part, Part] = [
-  P(5, 11, '..www..', '.wwwww.', 'wwww.d.', 'www..d.', '.ww..d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....d.', '.....g.'),
-  P(1, 6, '.....www', '....wwww', '...dwww.', '...d.ww.', '..d.....', '.d......', 'g.......'),
-  P(0, 2, '........ww.', '........www', 'gddddddd.ww', '.........w.'),
-];
 /** The Pale Hand's ice-cutter's pick, taller than they are, its head a long blade of ice. */
 const cutterPick: [Part, Part, Part] = [
   P(3, 11, 'www....', '.wwwwww', '...h..w', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...'),
@@ -87,46 +81,6 @@ export const PALE_HAND: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: cutterPick,
   carry,
-};
-
-/** Melee: a spiked frost-violet helm with a hollow visor, spiked pauldrons, rime on the rags, an ice blade. */
-export const FROSTBITTEN: FigureSpec = {
-  // (stout under broad ice pauldrons: at a hooded worker's build only the helm told him apart)
-  build: 'stout',
-  // (a lighter violet than the shared frost: violet on the dark ground, his pauldrons and helm were lost)
-  mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], i: ICE, t: R.team, p: BONEW, b: HOLLOW, l: FROST, s: DEAD, w: ICE, g: FROST, d: HOLLOW, q: HOLLOW, e: [0x5aa8c0, 0x7cc8dc, 0xa8e4f0, 0xd8f6fc] },
-  head: {
-    // a tall crest of ice spikes down the helm (a row of studs left him the hooded archer's twin)
-    down: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hqqqqqqh', 'hqeqqeqh', '.hqqqqh.'),
-    up: P(4, 8, '...ii...', '...ii...', '..iiii..', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(3, 8, '.ii.....', '.ii.....', '.iiii...', '.iiiiii.', '.ihhhhi.', 'hhhhhhhh', 'hhhhqqqh', 'hhhhqeqh', '.hhhqqq.'),
-  },
-  torso: {
-    down: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
-    up: P(7, 0, 'iii.hhhhhh.iii', 'iiihhtttthhiii', '.iiipttttpiii.', '...ppttttpp...', '...ipttttpi...', '...sspbbpss...'),
-    side: P(3, 0, '.ihhi..', 'ihtttt.', 'hhtttt.', '.ptttt.', '.ptttb.', '.ppppp.'),
-  },
-  arm: P(1, 4, 'ihh', 'hhh', '.pp', '.pp', '.ss'),
-  weapon: iceAxe,
-};
-
-/** Ranged: a lean, hooded archer in bone wool over frost-violet, a pale bow. */
-export const RIME_ARCHER: FigureSpec = {
-  build: 'lean',
-  mats: { h: BONEW, t: R.team, b: FROST, l: FROST, s: DEAD, w: ICE, d: HOLLOW, c: BONEW, n: ICE, v: PALE, y: ICE, q: HOLLOW, e: GLOW },
-  head: {
-    // a tall hood peaked to a point (a round hood was the worker's and the singer's)
-    down: P(3, 6, '...h..', '..hh..', '.hhhh.', 'hhhhhh', 'hqqqqh', 'heqqeh', '.hqqh.'),
-    up: P(3, 6, '..h...', '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, 'h......', 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhhqqq', 'hhhhqeq', '.hhhqq.'),
-  },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhhtttthhb', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..cccccc..'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhhttttbhh', 'bbdttttdbb', 'bbdttttdbb', 'ssdttttdss', '..cccccc..'),
-    side: P(3, 0, 'nhhh...', 'bhttth.', 'bbtttt.', '.btttt.', '.btttb.', '.cccc..'),
-  },
-  arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),
-  weapon: bow,
 };
 
 /** Caster: a tall bone-white robe and headdress, a hollow face, a bone fork holding violet light. */
@@ -521,6 +475,222 @@ function pack(lead: Pix, second: Pix, v: View): Pix {
   return out;
 }
 
+/** Rimeling palette: grey-violet hide, a frost-violet carapace, ice blades and claws, violet eyes, the dark maw, team strap. */
+const LING_MATS: Mats = { f: CORPSE, c: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
+export const LING_CELL = 24;
+
+/**
+ * A Rimeling: a small, low, quick beast on four short legs, hunched under a frost-violet carapace with a
+ * ridge of spikes, two long ice sickles arched up off its shoulders and a low head that is mostly jaw.
+ * It lunges and brings the sickles down to strike.
+ */
+function rimelingFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = LING_CELL;
+  const d = new Doll(W, W);
+  const g = new Grid(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  const lunge = swing === 1 ? 1 : swing === 2 ? 2 : 0;
+  const crouch = swing === 0 ? 1 : 0;
+  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
+  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const foot = 21;
+  const by = 15 + crouch + bob;
+  // the sickles: raised and swept back at rest, cocked further on the crouch, slashed down and forward on the strike
+  const sick = swing === 0 ? -1 : swing === 2 ? 2 : swing === 1 ? 1 : 0;
+  if (view === 'side') {
+    const dx = lunge - 1;
+    // drawn in layers, far to near, so the doll inks a seam between them: far legs and sickle, body, head, near
+    // legs and sickle (in one layer the side view was a grey slab with no head)
+    const far = new Grid(W, W),
+      head = new Grid(W, W),
+      near = new Grid(W, W);
+    // four thin legs, the hind pair bent back like a hound's, the fore pair straight with ice claws; near and far
+    // out of step, a scuttle
+    const leg = (q: Grid, hx: number, s: number, hind: boolean) => {
+      const kx = hind ? hx - 2 + s : hx + s * 0.5,
+        ky = by + 3;
+      q.line(hx + dx, by + 1, kx + dx, ky, 'f', 2, 1.4);
+      q.line(kx + dx, ky, hx + (hind ? -1 : 1) + s + dx, foot, 'f', 1.4, 1.2);
+      q.set(hx + (hind ? 0 : 2) + s + dx, foot, 'i');
+    };
+    leg(far, 9, -step, true);
+    leg(far, 15, step, false);
+    leg(near, 7, step, true);
+    leg(near, 13, -step, false);
+    // the sickles off the shoulders: tall, curved up and hooked forward at the tip
+    const sickle = (q: Grid, sx: number, ch: string) => {
+      const sy = by - 3;
+      // a crescent: swept back off the shoulder, over, and down to a forward point
+      const s = Math.max(0, sick);
+      const bx = sx - 1 + sick * 2,
+        bY = sy - 4 + s;
+      const tx = sx + 1 + sick * 3,
+        tY = sy - 7 + s * 3;
+      q.line(sx + dx, sy, bx + dx, bY, ch, 2, 1.6);
+      q.line(bx + dx, bY, tx + dx, tY, ch, 1.6, 1.4);
+      q.line(tx + dx, tY, tx + 3 + s + dx, tY + 1 + s * 2, ch, 1.4, 1);
+    };
+    sickle(far, 11, 'C');
+    // a short whip of a tail
+    g.line(5 + dx, by, 2 + dx, by + 2 - bob, 'f', 2, 1);
+    // the body: low, hunched, the shoulders over the rump
+    g.ellipse(9 + dx, by + 0.5, 4.5, 2.5, 'f');
+    g.ellipse(13 + dx, by - 0.5, 3.5, 3, 'f');
+    // the carapace over the back, a ridge of three swept-back spikes on it
+    g.ellipse(11 + dx, by - 2, 5, 1.8, 'c');
+    for (const [x, h] of [[8, 2], [11, 3], [14, 2]] as const) g.line(x + dx, by - 3, x - 2 + dx, by - 3 - h, 'c', 2, 1);
+    g.rect(12 + dx, by - 1, 1, 3, 't');
+    // the head: thrust low and forward off the shoulders, mostly jaw, a violet eye
+    const hy = by + 1 + (swing === 2 ? 1 : 0);
+    head.ellipse(17.5 + dx, hy - 0.5, 2.6, 2.2, 'f');
+    head.rect(18 + dx, hy, 4, 2, 'f');
+    head.rect(19 + dx, hy + (swing >= 1 ? 1 : 0), 3, 1, 'q');
+    if (swing >= 1) head.rect(19 + dx, hy + 2, 3, 1, 'f');
+    head.set(18 + dx, hy - 1, 'e');
+    sickle(near, 13, 'i');
+    d.put(far.part(), 0, 0, LING_MATS, 0);
+    d.put(g.part(), 0, 0, LING_MATS, 1);
+    d.put(head.part(), 0, 0, LING_MATS, 2);
+    d.put(near.part(), 0, 0, LING_MATS, 3);
+    return d.render({ volume: true });
+  } else {
+    const front = view === 'down';
+    const cx = 12;
+    // legs splayed out either side, scuttling
+    for (const sd of [-1, 1]) {
+      g.line(cx + sd * 3, by + 1, cx + sd * 5 + step * sd, foot, 'f', 1.8, 1.2);
+      g.line(cx + sd * 5, by, cx + sd * 7 - step * sd, foot - 1, 'f', 1.6, 1.2);
+      g.set(cx + sd * 5 + step * sd, foot, front ? 'i' : 'f');
+    }
+    g.ellipse(cx, by, 5.5, 3.2, 'f');
+    // the carapace, its ridge of spikes down the middle
+    g.ellipse(cx, by - 2, 4.5, 2, 'c');
+    for (const [x, h] of [[-3, 2], [0, 3], [3, 2]] as const) g.line(cx + x, by - 3, cx + x * 1.3, by - 3 - h, 'c', 2, 1);
+    // the sickles rising off either shoulder in a V, tips hooked in
+    for (const sd of [-1, 1]) {
+      const sx = cx + sd * 4,
+        sy = by - 2;
+      const tx = cx + sd * (7 - sick),
+        ty = sy - 6 + Math.max(0, sick) * 3;
+      g.line(sx, sy, tx, ty, 'i', 1.6, 1.2);
+      g.line(tx, ty, tx - sd * 2, ty + 1 + Math.max(0, sick), 'i', 1.2, 1);
+    }
+    if (front) {
+      // the head low between the shoulders, two violet eyes over a wide dark jaw
+      g.ellipse(cx, by + 1.5, 3.2, 2.4, 'f');
+      g.rect(cx - 2, by + 2 + (swing >= 1 ? 0 : 1), 4, swing >= 1 ? 2 : 1, 'q');
+      g.set(cx - 2, by, 'e');
+      g.set(cx + 1, by, 'e');
+      g.rect(cx - 5, by - 1, 1, 3, 't');
+    } else {
+      g.line(cx, by + 2, cx + 1 - bob, by + 5, 'f', 2, 1);
+      g.rect(cx + 4, by - 1, 1, 3, 't');
+    }
+  }
+  d.put(g.part(), 0, 0, LING_MATS, 1);
+  return d.render({ volume: true });
+}
+
+/** Hydrolisk palette: grey-violet hide (pale, it was a white ghost with a tail), bone belly plates (b), the frost hood (h) edged in ice, spines, eyes, team band. */
+const HYDRA_MATS: Mats = { f: CORPSE, b: BONEW, h: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
+export const HYDRA_CELL = 32;
+
+/**
+ * The Hydrolisk: a grey serpent reared up off its coiled tail, a hood of frost-violet plates flared round a
+ * small head like a cobra's, spines of ice down its back and two short scythes at its chest. To spit it
+ * draws its head back with the hood flared wide, then throws it forward, mouth open.
+ */
+function hydroliskFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = HYDRA_CELL;
+  const d = new Doll(W, W);
+  const g = new Grid(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  const sway = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
+  const foot = 29;
+  // the head drawn back to spit, then thrown forward
+  const reach = swing === 0 ? -1 : swing === 1 ? 2 : swing === 2 ? 1 : 0;
+  const flare = swing === 0 || swing === 1 ? 1 : 0;
+  // drawn in layers so the doll inks the seams: the hood behind, the body, then the head and scythes in front
+  const hood = new Grid(W, W),
+    head = new Grid(W, W);
+  /** The hood: a fan of frost plates radiating from (x, y) between angles a0 and a1, each tipped in ice. */
+  const fan = (x: number, y: number, a0: number, a1: number, n: number, len: number, w = 3.2) => {
+    for (let i = 0; i < n; i++) {
+      const a = a0 + ((a1 - a0) * i) / (n - 1);
+      const l = len - Math.abs(i - (n - 1) / 2) * 0.6;
+      const tx = x + Math.cos(a) * l,
+        ty = y + Math.sin(a) * l;
+      hood.line(x, y, tx, ty, 'h', w, 1);
+      hood.set(tx, ty, 'i');
+    }
+  };
+  if (view === 'side') {
+    // the coil on the ground behind, rippling as it slides
+    g.line(16, foot - 1, 9, foot - (sway > 0 ? 1 : 0), 'f', 5, 4);
+    g.line(9, foot - (sway > 0 ? 1 : 0), 4, foot - 2 + sway, 'f', 4, 2);
+    g.line(4, foot - 2 + sway, 3, foot - 5 + sway, 'f', 2, 1);
+    // the body reared up in an S: back from the coil, then forward into the neck
+    const nx = 17 + reach,
+      ny = 10;
+    g.line(15, foot - 1, 13 + sway * 0.5, 19, 'f', 6, 5);
+    g.line(13 + sway * 0.5, 19, nx - 1, ny + 2, 'f', 5, 3.5);
+    // belly plates down its front, spines of ice down its back
+    for (let y = 14; y < foot - 1; y += 2) {
+      const t = y < 19 ? (19 - y) / (19 - ny - 2) : (y - 19) / (foot - 20);
+      const fx = y < 19 ? 13 + sway * 0.5 + (nx - 14 - sway * 0.5) * t + 2 : 13 + sway * 0.5 + 2 * t + 2;
+      g.set(fx, y, 'b');
+      if (y % 4 === 0) g.line(fx - 4, y, fx - 6, y + 1, 'i', 1.4, 1);
+    }
+    g.rect(11 + sway * 0.5, 21, 6, 1, 't');
+    // the hood in profile: three blades swept back off the head (fanned upward it was a cockscomb, broad a flag,
+    // four of them a hand)
+    fan(nx, ny, Math.PI * (0.94 - flare * 0.04), Math.PI * 1.2, 3, 10 + flare, 3);
+    // the head out in front of the hood, a dark slit of a mouth, opening to spit; the scythes at the chest
+    head.ellipse(nx + 2, ny + 0.5, 3, 2.4, 'f');
+    head.rect(nx + 3, ny, 3, 2, 'f');
+    head.rect(nx + 3, ny + 1, 3, 1 + (swing === 1 ? 1 : 0), 'q');
+    head.set(nx + 2, ny - 1, 'e');
+    head.line(nx, 16, nx + 3, 18, 'i', 1.4, 1.2);
+    head.line(nx + 3, 18, nx + 4, 15, 'i', 1.2, 1);
+  } else {
+    const front = view === 'down';
+    const cx = 16 + sway;
+    // the coil spread wide on the ground
+    g.ellipse(16, foot - 1, 7, 2.6, 'f');
+    g.ellipse(16 - sway, foot - 2, 4, 2, 'b');
+    // the body rising out of it, broad at the chest, narrowing into the neck
+    g.line(16, foot - 2, cx, 18, 'f', 6, 6);
+    g.line(cx, 18, cx, 11, 'f', 6, 3.5);
+    if (front) for (let y = 15; y < foot - 3; y += 2) g.rect(cx - 1, y, 2, 1, 'b');
+    else for (let y = 14; y < foot - 3; y += 3) g.set(cx, y, 'i');
+    g.rect(cx - 3, 20, 6, 1, 't');
+    // the hood: a cobra's frill of frost plates fanned out round the head, ice at every tip
+    const hy = 9 + (swing === 0 ? -1 : 0);
+    fan(cx, hy + 1, Math.PI * (0.92 + flare * 0.04), Math.PI * (2.08 - flare * 0.04), 7, 8 + flare);
+    hood.ellipse(cx, hy, 4.5, 4, 'h');
+    if (front) {
+      // the head in the hood's hollow, two violet eyes, the mouth open to spit; the scythes either side of the chest
+      head.ellipse(cx, hy + 1, 2.4, 2.8, 'f');
+      head.set(cx - 1, hy, 'e');
+      head.set(cx + 1, hy, 'e');
+      head.rect(cx - 1, hy + 2, 3, swing === 1 ? 2 : 1, 'q');
+      for (const sd of [-1, 1]) {
+        head.line(cx + sd * 3, 16, cx + sd * 6, 18, 'i', 1.4, 1.2);
+        head.line(cx + sd * 6, 18, cx + sd * 6, 15, 'i', 1.2, 1);
+      }
+    } else {
+      // the back of the hood: a ridge of ice down its middle
+      hood.line(cx, hy - 5, cx, hy + 4, 'i', 1, 1);
+    }
+  }
+  // (from behind, the hood is the near thing)
+  if (view === 'up') d.put(g.part(), 0, 0, HYDRA_MATS, 0);
+  d.put(hood.part(), 0, 0, HYDRA_MATS, view === 'up' ? 1 : 0);
+  if (view !== 'up') d.put(g.part(), 0, 0, HYDRA_MATS, 1);
+  d.put(head.part(), 0, 0, HYDRA_MATS, 2);
+  return d.render({ volume: true });
+}
+
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
 const VIEW8: ('down' | 'side' | 'up')[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
 const SETS: FrameSet[] = [
@@ -532,12 +702,13 @@ const SETS: FrameSet[] = [
 
 /**
  * Frames for the Rimebound beasts in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings):
- * the Barrow Hound (cavalry), the Cold Maw (siege), the Wearer and the Mouth's Hand. Null for anything else.
+ * the Lurcher (cavalry, the old Barrow Hound pack), the Rimeling (melee), the Hydrolisk (ranged), the Cold Maw (siege), the
+ * Glacialisk (wearer) and the Overmaw's Hand. Null for anything else.
  */
 export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => pack(houndFrom(monsterFrame('warg', v, a, i), v), houndFrom(monsterFrame('warg', v, a, (i + 2) % 4), v), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : null;
+  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => pack(houndFrom(monsterFrame('warg', v, a, i), v), houndFrom(monsterFrame('warg', v, a, (i + 2) % 4), v), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : k === 'melee' ? rimelingFrame : k === 'ranged' ? hydroliskFrame : null;
   if (!draw) return null;
-  const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : MAW_CELL;
+  const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : k === 'melee' ? LING_CELL : k === 'ranged' ? HYDRA_CELL : MAW_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     // (the Mouth's Hand shows its back on the diagonals, the dome over fanned fingers: in profile a hand on its
@@ -553,22 +724,91 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
   return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...SETS] };
 }
 
-/** The White Crow (scout), head-on with its wings beating; drawn in mwUnits' scout key (k ink, w/n pale, c grey, T team). */
-// cold white, its far wing in shadow (drawn in the scouts' warm canvas tans, the White Crow was tan)
-// head-on, wings spread wide with dark grey primaries at the tips, a grey beak and a fanned tail (a black
-// beak under the white head read as the Rime Wraith's hollow hood) (a
-// white blob with no wing shape read as a fish or a cloud in a blind test)
-// (a dark beak under a widened head (ink eyes there ran into it as a hollow, the Wraith's hood), the primaries and tail a dark grey: a white arrowhead with no head
-// read as a paper plane or a manta)
-export const CROW = [
-  ['................', '................', '.......kk.......', '......kWWk......', '.....kWWWWk.....', '......kggk......', 'kk....kggk....kk', 'kgk..kWWWWk..kgk', 'kggkkWWWWWWkkggk', '.kVWWWWWWWWWWVk.', '..kVVWWTTWWVVk..', '....kkVWWVkk....', '......kVVk......', '.....kgkkgk.....', '......k..k......', '................'],
-  ['................', '................', 'k......kk......k', 'kgk...kWWk...kgk', '.kgk..kWWk..kgk.', '..kVk.kggk.kVk..', '...kVkkWWkkVk...', '....kWWWWWWk....', '....kWWWWWWk....', '.....kWTTWk.....', '.....kVWWVk.....', '......kVVk......', '.....kgkkgk.....', '......k..k......', '................', '................'],
-];
-// the White Crow in profile (facing right): a pointed black beak, a wedge tail, the wing raised, down,
-// then level (one head-on cross for all eight facings read as a plane)
-export const CROW_SIDE = [
-  ['................', '................', '.kk.............', 'kWWkk...........', 'kVWWWkk...kkk...', '.kVWWWWk.kWkWk..', '..kVWTTWkWWWWkkk', '...kVWWWWWWWWk..', 'kk..kWWWWWWVk...', 'kWkkWWWWWVVk....', '.kWWWWVVVk......', '..kkkkkkk.......', '................', '................', '................', '................'],
-  ['................', '................', '................', '................', '..........kkk...', '.........kWkWk..', '...kkkkkkWWWWkkk', '..kWWWWWWWWWWk..', 'kk.kWWTTWWWVk...', 'kWkkVWWWWVVk....', '.kWWkVWWVk......', '..kkkVVVk.......', '....kVVk........', '.....kk.........', '................', '................'],
-  ['................', '................', '................', '................', '..........kkk...', '.........kWkWk..', 'kkkkkk..kWWWWkkk', 'kVVWWWkkWWWWWk..', 'kk.kWWTTWWWVk...', 'kWkkWWWWWVVk....', '.kWWWWVVVk......', '..kkkkkkk.......', '................', '................', '................', '................'],
-];
+/** Overlorn palette: a bone-white sac (f), its dead-grey tendrils (d), frost-violet plates and flaps (c), ice, the hollow, eyes, team. */
+const LORN_MATS: Mats = { f: BONEW, d: DEAD, c: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
+const LORN_CELL = 40;
+/** A slow bob over the eight hover frames (air units turn their walk over six a second), and the tendrils' sway. */
+const LORN_BOB = [0, 0, 1, 1, 1, 1, 0, 0];
 
+/**
+ * The Overlorn: a great floating sac, wide and bulbous, capped with frost-violet plates and two stubby flaps,
+ * a dark hollow low on its face with two violet points of light in it, and tendrils hanging below that sway
+ * as it drifts. Head-on, side on, and from behind (no face).
+ */
+function overlornFrame(view: View, i: number): Pix {
+  const W = LORN_CELL;
+  const d = new Doll(W, W);
+  const back = new Grid(W, W),
+    sac = new Grid(W, W),
+    cap = new Grid(W, W);
+  const by = 14 + LORN_BOB[i % 8];
+  const sw = (k: number) => Math.round(Math.sin(((i + k * 1.7) / 8) * Math.PI * 2) * 1.2);
+  const eyes: [number, number][] = [];
+  // a tendril: down, kinked one way at the middle and back the other at the tip (straight, they were table legs)
+  const tendril = (x: number, y: number, l: number, drift: number, s: number) => {
+    const mx = x + drift / 2 - s,
+      my = y + l * 0.55;
+    back.line(x, y, mx, my, 'd', 2.4, 1.6);
+    back.line(mx, my, x + drift + s, y + l, 'd', 1.6, 1);
+  };
+  if (view === 'side') {
+    // tendrils trailing back and down
+    for (const [x, l] of [[11, 8], [16, 12], [21, 9], [25, 6]] as const) tendril(x, by + 8, l, -2, sw(x));
+    // the sac, its lobes swollen low
+    sac.ellipse(17, by + 2, 11.5, 8.5, 'f');
+    sac.ellipse(23, by + 5, 7, 6.5, 'f');
+    sac.ellipse(11, by + 5, 6.5, 6, 'f');
+    sac.rect(12, by + 1, 2, 3, 't');
+    // the face at the front: a dark hollow with a violet eye in it
+    sac.ellipse(28, by + 5, 2.6, 2.8, 'q');
+    eyes.push([28, by + 4]);
+    // the plates over the back, a stubby flap off the shoulder
+    cap.ellipse(17, by - 4, 9.5, 3.4, 'c');
+    for (const x of [11, 16, 21]) cap.line(x, by - 7, x - 1, by - 2, 'C', 1, 1);
+    cap.line(13, by - 3, 6, by - 6 - LORN_BOB[(i + 2) % 8], 'c', 3.5, 1.6);
+  } else {
+    const front = view === 'down';
+    const cx = 20;
+    for (const [x, l] of [[-7, 7], [-3, 12], [2, 9], [6, 11]] as const) tendril(cx + x, by + 9, l, 0, sw(x + 9));
+    // the sac: a broad dome over two swollen low lobes
+    sac.ellipse(cx, by + 2, 12.5, 8.5, 'f');
+    sac.ellipse(cx - 7, by + 6, 7, 6, 'f');
+    sac.ellipse(cx + 7, by + 6, 7, 6, 'f');
+    sac.rect(cx - 12, by + 3, 2, 3, 't');
+    sac.rect(cx + 11, by + 3, 2, 3, 't');
+    if (front) {
+      // the hollow on its face, two violet points in it
+      sac.ellipse(cx, by + 4, 4.5, 3, 'q');
+      eyes.push([cx - 2, by + 3], [cx + 1, by + 3]);
+    }
+    // the plates over the crown, a stubby flap either side
+    cap.ellipse(cx, by - 4, front ? 9 : 10, 3.4, 'c');
+    for (const x of [-4, 0, 4]) cap.line(cx + x, by - 7, cx + x * 1.4, by - 2, 'C', 1, 1);
+    for (const sd of [-1, 1]) cap.line(cx + sd * 10, by - 2, cx + sd * 16, by - 5 - LORN_BOB[(i + 2) % 8], 'c', 3.5, 1.6);
+  }
+  d.put(back.part(), 0, 0, LORN_MATS, 0);
+  d.put(sac.part(), 0, 0, LORN_MATS, 1);
+  d.put(cap.part(), 0, 0, LORN_MATS, 2);
+  const p = d.render({ volume: true });
+  // the eyes at full glow (the doll's shading dims a lone pixel)
+  for (const [x, y] of eyes) p.set(x, y, GLOW[2]);
+  return p;
+}
+
+/** The Overlorn's frames (idle, hover ×8, a still attack, die ×3; 8 facings): a slow drift, and it sags to the ground. */
+export function overlornFrames(team: number): MWFrames {
+  const sets: FrameSet[] = [
+    { action: 'idle', n: 1 },
+    { action: 'walk', n: 8 },
+    { action: 'attack', n: 1 },
+    { action: 'die', n: 3 },
+  ];
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const fx = (p: Pix) => teamed(dir > 4 ? flipX(p) : p, team);
+    const walk = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => fx(overlornFrame(VIEW8[dir], i)));
+    const hover = walk[0];
+    frames.push([hover, ...walk, hover, tint(hover, 0.92, 14), downed(hover, false, false, LORN_CELL - 4), tint(downed(hover, false, false, LORN_CELL - 4), 0.85)]);
+  }
+  return { frames, w: LORN_CELL, h: LORN_CELL, ax: LORN_CELL / 2, ay: LORN_CELL - 6, sets };
+}

@@ -3,7 +3,7 @@
  * Presentation only: these read game state and never write it, and variants are picked with
  * Math.random, never srand(), so a line one player sees can't change the other's sim.
  */
-import { BUILDING_NAMES, type Faction } from '../core/defs';
+import { BUILDING_NAMES, UNIT_NAMES, type Faction } from '../core/defs';
 
 const pick = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 
@@ -27,7 +27,7 @@ export function lowSupply(f: Faction) {
     horn: `The pens are empty. Dig more ${b.farm}s.`,
     wild: `The bowers are bare. Plant more ${b.farm}s.`,
     well: `The grid can keep no more. Raise a ${b.leywell} or a ${b.hall}.`,
-    rime: `The Mouth can keep no more of us. Raise a ${b.farm}.`,
+    rime: `The Overmaw can carry no more of us. Hatch more ${UNIT_NAMES.rime.scout}s.`,
     coin: `No more stew, boss. Pitch another ${b.farm}.`,
   };
   return `Not enough supply. ${line[f]}`;

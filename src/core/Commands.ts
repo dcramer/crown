@@ -64,6 +64,9 @@ export type Command =
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
+  /** Rimeswarm: spin these units into their morphs; burrow them, or bring them up (Swarm.ts). */
+  | { k: 'morph'; u: number[] }
+  | { k: 'burrow'; u: number[]; on: 0 | 1 }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
@@ -80,7 +83,7 @@ export interface Stamped {
 }
 
 /** What a peer may send. */
-const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'autocast', 'ping']);
+const KINDS = new Set(['order', 'move', 'stop', 'explode', 'rally', 'queue', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'unpack', 'skill', 'callin', 'surrender', 'buy', 'pester', 'callHand', 'slap', 'morph', 'burrow', 'autocast', 'ping']);
 const ORDERS = new Set(['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'follow', 'mend', 'draw']);
 
 /**
@@ -100,7 +103,7 @@ export function validCommand(v: unknown): v is Command {
   if (c.k === 'autocast' && (typeof c.s !== 'string' || !Object.hasOwn(SPELLS, c.s) || (c.on !== 0 && c.on !== 1))) return false;
   if ((c.k === 'move' || c.k === 'rally') && !nums(c.x, c.z)) return false;
   if (c.k === 'unqueue' && !Number.isSafeInteger(c.i)) return false;
-  if (c.k === 'refine' && c.on !== 0 && c.on !== 1) return false;
+  if ((c.k === 'refine' || c.k === 'burrow') && c.on !== 0 && c.on !== 1) return false;
   if (c.k === 'pester' && !Number.isSafeInteger(c.s)) return false;
   if (c.k === 'buy' && (!Number.isSafeInteger(c.p) || typeof c.w !== 'string' || !Object.hasOwn(WARES, c.w) || (('x' in c || 'z' in c) && !nums(c.x, c.z)))) return false;
   if (c.k === 'unpack' && !(Number.isSafeInteger(c.tx) && Number.isSafeInteger(c.tz))) return false;
@@ -273,6 +276,17 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     }
     case 'slap':
       for (const u of units(c.u)) g.rime.slap(u);
+      return null;
+    case 'morph': {
+      let err: string | null = null;
+      for (const u of units(c.u)) err = g.swarm.morph(u) ?? err;
+      return err;
+    }
+    case 'burrow':
+      for (const u of units(c.u)) {
+        if (c.on) g.swarm.burrow(u);
+        else g.swarm.unburrow(u);
+      }
       return null;
     case 'surrender':
       g.surrender(team);

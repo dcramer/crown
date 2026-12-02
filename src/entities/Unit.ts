@@ -155,6 +155,9 @@ export class Unit extends Entity {
   frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Rimeswarm: dug in (Swarm.ts); an Overlorn morphed into an Oversneer, which sees the hidden. */
+  burrowed = false;
+  seer = false;
   /** Wellwrought Ward: damage soaked before health, until spent or this time passes. */
   ward = 0;
   wardUntil = -1;
@@ -185,6 +188,7 @@ export class Unit extends Entity {
   }
 
   get name() {
+    if (this.seer) return 'Oversneer';
     return unitName(this.faction, this.key, this.team === NEUTRAL ? undefined : this.game.players[this.team as Team].researched);
   }
   get radius() {
@@ -212,7 +216,7 @@ export class Unit extends Entity {
   }
   /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Tuskborn in the dark. */
   get concealed() {
-    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || nightCloaked(this));
+    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || nightCloaked(this));
   }
   get rooted() {
     return this.rootedUntil > this.game.time;
@@ -268,6 +272,8 @@ export class Unit extends Entity {
   command(o: Order, fromQueue = false) {
     // a routed soldier hears no orders until it stops running
     if (this.dead || this.hidden || this.routUntil > this.game.time) return;
+    // a burrowed unit comes up for anything but standing, or a Lurcher's strike
+    if (this.burrowed && o.type !== 'idle' && o.type !== 'standGround' && !(o.type === 'attack' && this.def.burrowStrike)) this.game.swarm.unburrow(this);
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
     // a group move hands the field over just before commanding; any other order (or a queued one) drops it
@@ -529,8 +535,8 @@ export class Unit extends Entity {
     this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
-    // frozen solid: no step, no blow
-    if (this.frozenUntil > this.game.time) {
+    // frozen solid (or a cocoon, or dug in with no spines): no step, no blow
+    if (this.frozenUntil > this.game.time || (this.burrowed && !this.def.burrowStrike)) {
       this.attackT = -1;
       this.sync(dt);
       return;
@@ -700,6 +706,11 @@ export class Unit extends Entity {
     if (this.inRange(t)) {
       this.path = [];
       this.face(t.pos.x, t.pos.z, dt);
+      // a Lurcher digs in before its spines can reach
+      if (this.def.burrowStrike && !this.burrowed) {
+        this.game.swarm.burrow(this, true);
+        return true;
+      }
       // a powder cart must unlimber before it fires
       if (this.def.unlimber && this.game.time - this.stillAt < this.def.unlimber) return true;
       if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, datan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
@@ -707,6 +718,14 @@ export class Unit extends Entity {
         this.attackFor = t;
       }
       return true;
+    }
+    // dug in, it can't follow: a Lurcher sent after this foe comes up for it
+    if (this.burrowed) {
+      if (this.order.type === 'attack' && this.order.target === t) this.game.swarm.unburrow(this);
+      else {
+        this.target = null;
+        return false;
+      }
     }
     if (!chase) {
       this.target = null;
@@ -801,6 +820,11 @@ export class Unit extends Entity {
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
+      return;
+    }
+    // a Lurcher's spines run on through its target
+    if (this.def.burrowStrike) {
+      if (t && !t.dead && this.burrowed) g.swarm.spines(this, t, s.basic * rage, s.piercing * rage);
       return;
     }
     if (this.def.projectile === 'none') {
@@ -1123,6 +1147,9 @@ export class Unit extends Entity {
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
     }
+    // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
+    // An Ice Wall is only frost: the Drain shapes it and walks on.
+    if (this.faction === 'rime') return site || o.key === 'wall' ? this.idle() : g.swarm.consume(this, b);
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
       this.anim.work = 0;

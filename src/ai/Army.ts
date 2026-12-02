@@ -17,7 +17,7 @@ import { TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { heraldHidden } from '../core/Lionguard';
-import type { Core, Plan, Pt } from './People';
+import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 
 /** What the army needs from the AI beyond the plan's view of the core. */
@@ -744,7 +744,8 @@ export class Army {
     let first = true;
     for (const b of econ.producers()) {
       const depth = p.gold - econ.reserve.gold > 1500 ? this.ai.level.depth : 1;
-      if (b.queue.length >= depth) continue;
+      // a Maw takes another as soon as its last cocoon is on a larva
+      if (b.game.swarm.isMaw(b) ? !free(b) : b.queue.length >= depth) continue;
       if (p.foodUsed >= p.foodCap) return;
       let total = 0;
       const opts: [UnitKey, number][] = [];

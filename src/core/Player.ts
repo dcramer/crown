@@ -1,4 +1,4 @@
-import { BUILDINGS, RESEARCH, UNITS, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
@@ -54,9 +54,14 @@ export class Player {
       for (const b of this.buildings) {
         if (b.dead) continue;
         if (b.built && b.def.food) cap += b.def.food;
-        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += UNITS[q.key as UnitKey].food;
+        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += unitDef(this.faction, q.key as UnitKey).food;
       }
-      for (const u of this.units) if (!u.dead && !u.removed) used += u.def.food;
+      for (const u of this.units) {
+        if (u.dead || u.removed) continue;
+        used += u.def.food;
+        // an Overlorn carries the Rimeswarm's supply
+        if (u.def.feeds) cap += u.def.feeds;
+      }
       this.foodCache = { cap: Math.min(200, cap), used };
       this.foodAt = this.game.time;
       this.foodStale = false;

@@ -38,7 +38,7 @@ import { chained } from './core/Well';
 import type { Unit } from './entities/Unit';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
-import { ALL_FACTIONS, type Faction } from './core/defs';
+import { ALL_FACTIONS, isSeat, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 import { fireStage, shiftStage, thinStage, ventStage, wargStage, wispStage } from './determinismMaps';
@@ -273,6 +273,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // a spire to call the Mouth's Hand down over, with the favour already full
     g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
     g.rime.favour[0] = 100;
+    // the swarm (Swarm.ts): the dens its morphs ask for, and Burrow known
+    g.spawnBuilding('barracks', 0, 'rime', hall.tx - 5, hall.tz + 6, true);
+    g.spawnBuilding('stables', 0, 'rime', hall.tx + 6, hall.tz - 5, true);
+    g.players[0].researched.add('burrow');
+    g.players[0].gold += 5000;
     for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ux * 26 + ((i % 5) - 2) * 2, z + uz * 26 + Math.floor(i / 5) * 2);
   };
   const thaw = (g: Game) => {
@@ -287,6 +292,18 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 90 && spire) g.apply(0, { k: 'callHand', b: spire.id });
     if (g.frameNo === 150) g.apply(0, { k: 'slap', u: own.filter((u) => u.key === 'melee').map((u) => u.id) });
     if (g.frameNo === 540 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'longwinter', x: hild.pos.x, z: hild.pos.z }));
+    // the swarm: cocoons hatching side by side from larvae, a Drain spent on a building, morphs, burrowing, more larvae
+    const maw = g.players[0].buildings.find((b) => !b.dead && isSeat(b.key));
+    if (maw && g.frameNo === 20) for (const k of ['melee', 'scout', 'worker', 'melee'] as const) g.apply(0, { k: 'queue', b: maw.id, kind: 'unit', key: k });
+    if (g.frameNo === 45) {
+      g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'ranged').slice(0, 2).map((u) => u.id) });
+      g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'melee').slice(0, 1).map((u) => u.id) });
+    }
+    if (maw && g.frameNo === 70 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz }));
+    const drain = g.players[0].units.find((u) => !u.dead && u.isWorker);
+    if (maw && drain && g.frameNo === 100) g.apply(0, orderCmd([drain], { type: 'build', key: 'mill', tx: maw.tx - 5, tz: maw.tz - 5 }));
+    if (g.frameNo === 200) g.apply(0, { k: 'burrow', u: own.filter((u) => u.key === 'melee').map((u) => u.id), on: 1 });
+    if (g.frameNo === 330) g.apply(0, moveCmd(own.filter((u) => u.key === 'melee'), own[0].pos.x + 3, own[0].pos.z, 'move'));
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
@@ -430,7 +447,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Thornwild ambush, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

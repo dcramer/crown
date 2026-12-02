@@ -31,6 +31,7 @@ import { seedSim, simRngState, srand, srange } from './rng';
 import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -171,6 +172,7 @@ export class Game {
   readonly sites = new Sites(this);
   /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
   readonly rime: Rime;
+  readonly swarm: Swarm;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
@@ -258,6 +260,7 @@ export class Game {
     };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
+    this.swarm = new Swarm(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -413,15 +416,16 @@ export class Game {
     this.econT = 0;
     for (const p of this.players) {
       let g = 0,
-        a = 0;
+        a = 0,
+        taxed = 0;
       // a raging ley storm floods the wells (and the Wellwrought draw more from them)
       const ley = leyPay(this, p.faction);
       for (const b of p.buildings) {
         if (b.dead || !b.built) continue;
         // a ley well under the Rimebound's rime is iced
         if (b.key === 'leywell' && this.rime.iced(b)) continue;
-        // every seat of power levies a small tax
-        g += b.def.tax ?? 0;
+        // every seat of power levies a small tax (a Rimeswarm Maw is a factory: only one of theirs levies)
+        if (b.def.tax && (p.faction !== 'rime' || !taxed++)) g += b.def.tax;
         // a Thornwild grove draws a little from the vein or stones beside it
         const y = b.key === 'grove' ? groveYield(b) : b.def.yields;
         if (y) {
@@ -495,6 +499,7 @@ export class Game {
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
+    this.swarm.hatched(u, b);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -508,8 +513,8 @@ export class Game {
       this.speak('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
-    // Barrow Hounds come two to a training
-    if (twin && p.faction === 'rime' && key === 'cavalry') this.spawnTrained(b, key, false);
+    // Rimelings hatch two to a larva
+    if (twin && p.faction === 'rime' && key === 'melee') this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
@@ -539,11 +544,11 @@ export class Game {
     const near = (u.inWoods ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
-      const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
       // someone hiding is found by a foe who walks up to them
-      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
+      if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
   }
@@ -1068,6 +1073,7 @@ export class Game {
     int(this.frameNo);
     int(simRngState());
     int(this.rime.hash());
+    int(this.swarm.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1287,6 +1293,7 @@ export class Game {
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     this.rime.tick(dt);
+    this.swarm.tick(dt);
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);

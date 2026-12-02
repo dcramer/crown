@@ -299,7 +299,7 @@ export class Rime {
     return this.active && u.chillUntil > this.game.time ? 1 - RIME.chill.per * u.chill : 1;
   }
 
-  /** Every blow passes through here: Frozen halves it; a Rimebound blow chills; a Cold Maw eats. */
+  /** Every blow passes through here: Frozen halves it; a Rimeswarm blow chills (not a Rimeling's); a Cold Maw eats. */
   hit(target: Entity, amount: number, from: Entity | null) {
     if (!this.active) return amount;
     const t = this.game.time;
@@ -312,7 +312,8 @@ export class Rime {
     }
     if (target instanceof Unit) {
       if (target.frozenUntil > t) amount *= 0.5;
-      if (cold && !(from instanceof Unit && from.isWorker)) {
+      // Rimelings come too quick and too many to chill as well: the cold is in the spines and the bolts
+      if (cold && !(from instanceof Unit && (from.isWorker || from.key === 'melee'))) {
         if (from instanceof Unit && from.key === 'siege') amount *= RIME.mawOnUnits;
         this.chill(target);
       }
@@ -375,7 +376,7 @@ export class Rime {
   private addFavour(team: Team, n: number) {
     const was = this.favour[team];
     this.favour[team] = Math.min(RIME.hand.favour, was + n);
-    if (was < RIME.hand.favour && this.favour[team] >= RIME.hand.favour) this.game.notify(team, "The sky is thin enough: call the Mouth's Hand over a Rime Spire", 'good');
+    if (was < RIME.hand.favour && this.favour[team] >= RIME.hand.favour) this.game.notify(team, "The sky is thin enough: call the Overmaw's Hand over a Shrunken Colony", 'good');
   }
 
   // ---------------------------------------------------------------------------
@@ -389,7 +390,7 @@ export class Rime {
     this.favour[team] = 0;
     this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
     // every side sees the split sky, and the ground under it, until the Hand is through
-    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Mouth's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
+    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Overmaw's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
     return null;
   }
 
@@ -408,13 +409,14 @@ export class Rime {
 
   /** Rimebound buildings other than mine works stand only on their own rime. */
   canPlace(team: Team, key: string, tx: number, tz: number, size: number) {
-    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks') return true;
+    // a new Maw may go down anywhere and spread its own
+    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall') return true;
     for (let z = tz; z < tz + size; z++) for (let x = tx; x < tx + size; x++) if (this.at(x, z) !== team + 1) return false;
     return true;
   }
   /** Placement preview, tile by tile. */
   tileOk(team: Team, key: string, tx: number, tz: number) {
-    return !this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || this.at(tx, tz) === team + 1;
+    return !this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall' || this.at(tx, tz) === team + 1;
   }
 
   /** A ley well under rime is iced and pays no one. */

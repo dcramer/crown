@@ -35,6 +35,7 @@ import {
   type SpellKey,
   SPELLS,
   UNIT_DESC,
+  unitDesc,
   UNIT_NAMES,
   ARMOUR_NAMES,
   DAMAGE_NAMES,
@@ -194,7 +195,7 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
     art: () => cmdIcon('unit', k, owner, team, 'xl'),
     body: () =>
       flav(fl) +
-      rule(UNIT_DESC[k], fl) +
+      rule(f ? unitDesc(f, k) : UNIT_DESC[k], fl) +
       variants.join('') +
       stats([
         ['Health', d.hp],
