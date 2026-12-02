@@ -178,8 +178,6 @@ const enum Mode {
   /** A ship's hull silhouette as a dark patch on the water, and its foam at the waterline. */
   Wet,
   Foam,
-  /** A living flyer's dark halo, two pixels round its silhouette, drawn under it over the ground fight. */
-  Halo,
 }
 
 const VERT = /* glsl */ `
@@ -229,9 +227,10 @@ varying float vDead;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
   // a flyer's halo: a dark band just outside its silhouette, so over a melee its outline holds against what is
-  // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night
-  if (uMode > 2.5) {
-    if (texel.a > 0.5) discard;
+  // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night.
+  // Drawn by the flyer's own quad, so a flyer in front rings itself off the one behind it too (in a pass under
+  // every flyer, two overlapping flyers fused under one outline)
+  if (uAir > 0.5 && vDead == 0.0 && texel.a < 0.5) {
     vec2 t = 1.0 / vec2(textureSize(map, 0));
     float a = 0.0;
     for (int i = -2; i <= 2; i++)
@@ -382,13 +381,13 @@ export class UnitSprites {
 
   private body(s: UnitSprite, mode: Mode): Batch {
     let modes = this.bodies.get(s.sheet.tex);
-    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null, null]));
+    if (!modes) this.bodies.set(s.sheet.tex, (modes = [null, null, null, null, null, null]));
     let b = modes[mode];
     if (!b) {
       const tc = teamNight(s.team);
       const living = mode === Mode.Living || mode === Mode.Air;
       const air = mode === Mode.Air || mode === Mode.AirDead;
-      const extra = mode === Mode.Wet || mode === Mode.Foam || mode === Mode.Halo;
+      const extra = mode === Mode.Wet || mode === Mode.Foam;
       const sh = s.sheet;
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
@@ -403,7 +402,7 @@ export class UnitSprites {
           uXray: { value: s.domain === 'land' ? 1 : 0 },
           uTeam: { value: tc ?? new THREE.Color(0) },
           uTeamOn: { value: tc ? 1 : 0 },
-          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : mode === Mode.Halo ? 3 : 0 },
+          uMode: { value: mode === Mode.Wet ? 1 : mode === Mode.Foam ? 2 : 0 },
           uAir: { value: mode === Mode.Air ? 1 : 0 },
           uLarge: { value: sh.fw >= 34 ? 1 : 0 },
         },
@@ -421,7 +420,7 @@ export class UnitSprites {
         ['aCell', 4],
         ['aDead', 1],
       ]);
-      b.mesh.renderOrder = air ? 30 : mode === Mode.Halo ? 29 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
+      b.mesh.renderOrder = air ? 30 : mode === Mode.Wet ? -2 : mode === Mode.Foam ? -1 : 1;
       modes[mode] = b;
       this.used.push(b);
     }
@@ -494,7 +493,6 @@ export class UnitSprites {
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
       this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x, s.y, s.z);
-      if (s.air && !dead) this.put(this.body(s, Mode.Halo), s, s.x, s.y, s.z);
       if (s.sea) {
         this.put(this.body(s, Mode.Wet), s, s.x, s.y, s.z);
         this.put(this.body(s, Mode.Foam), s, s.x, s.y, s.z);

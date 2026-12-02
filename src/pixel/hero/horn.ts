@@ -1898,72 +1898,82 @@ function keg(p: Pix, x: number, y: number, w = 10, h = 12) {
   for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]] as const) p.set(cx + dx, cy + dy, K);
 }
 
+/** The brew, lit → deep: magic green, so it glows at night (pixel/lighting.ts). */
+const BREW = [0xd8ffa8, 0x9cf060, 0x6cc048, 0x4a8a34];
+
 /**
- * Alchemist Den: a crude blasting-powder works. A pyramid of powder kegs and a heap of round bombs, one
- * fuse lit, before a log lean-to where a small vat bubbles on the hearth by its flue.
- * (PARODY.md: the roof is always a little on fire.)
+ * Alchemist Den: a crude blasting-powder works. One plank shack under a hide lean-to roof, and before its
+ * door the den's great iron vat on a fire, a green brew bubbling over its lip; two powder kegs by the wall,
+ * a few round bombs, one fuse lit. (PARODY.md: the roof is always a little on fire.)
+ * (a heap of bombs, a kettle, a keg pyramid and a stone flue on the roof had no main shape)
  */
 function alchemistDen(): Pix {
   const T = 14,
     S = 48;
   const p = new Pix(S, S + T);
-  yard(p, 0, 42, 48, 20, 8);
-  // the stone flue at the back of the shed
-  rubbleIn(p, [[13, 6], [21, 6], [22, 24], [12, 24]], 52, true);
+  yard(p, 0, 40, 48, 22, 8);
+  // the shack: a plank wall between log posts, a dark door and a shuttered hatch
   layer(p, (l) => {
-    l.rect(12, 5, 11, 2, B5);
-    l.rect(12, 5, 11, 1, B8);
-  });
-  // the lean-to: a dark plank back wall, log posts, a hide roof sloping off to the right
-  layer(p, (l) => {
-    planks(l, 2, 22, 24, 24);
-    paint(l, T1, () => T3);
-    paint(l, GL, () => T2);
-    paint(l, T2, () => T5);
+    planks(l, 3, 22, 36, 22);
   });
   layer(p, (l) => {
-    for (const x of [1, 24]) {
-      l.rect(x, 18, 3, 29, T2);
-      l.rect(x + 2, 18, 1, 29, T3);
+    for (const x of [1, 37]) {
+      l.rect(x, 18, 3, 27, T2);
+      l.rect(x + 2, 18, 1, 27, T3);
       l.set(x, 18, GL);
     }
   });
-  leanRoof(p, -1, 15, 29, 23, 6, 5);
-  // the roof catching from the flue, as it always is
-  roofFire(p, 21, 23);
-  // a small vat on the hearth under the roof, bubbling green
-  rubbleIn(p, [[6, 41], [20, 41], [21, 47], [5, 47]], 53, true);
-  layer(p, (l) => l.rect(10, 43, 6, 4, K));
+  doorway(p, 6, 30, 8, 14);
   layer(p, (l) => {
-    l.rect(11, 44, 4, 3, FLAME[0]);
-    l.rect(12, 45, 2, 2, FLAME[1]);
-  }, false);
+    l.rect(28, 28, 6, 5, T5);
+    l.rect(28, 28, 6, 1, K);
+    l.rect(34, 27, 2, 7, T3);
+  });
+  leanRoof(p, -1, 12, 42, 22, 7, 5);
+  // the roof catching from the vat's fumes, as it always is
+  roofFire(p, 30, 20);
+  // a team pennant at the roof's high end
   layer(p, (l) => {
-    l.ellipse(13, 38.5, 4.5, 3, (_x, _y, nx, ny) => (ny < -0.5 ? null : nx < -0.55 ? B8 : nx > 0.5 ? K : B5));
-    l.rect(8, 36, 10, 2, B5);
-    l.rect(8, 36, 10, 1, B8);
+    l.rect(4, 2, 1, 11, T3);
+    for (let j = 0; j < 5; j++) for (let i = 1; i <= 5 - (j >> 1); i++) l.set(4 + i, 3 + j, j === 0 ? RL : i === 5 - (j >> 1) ? RD : R);
+  });
+  // the vat: a squat iron cauldron, banded, on stones over a fire, its brew bubbling over the lip
+  rubbleIn(p, [[12, 50], [30, 50], [31, 55], [11, 55]], 53, true);
+  layer(p, (l) => {
+    l.rect(15, 50, 12, 4, K);
   });
   layer(p, (l) => {
-    l.ellipse(13, 35.5, 4, 1, (x) => ((x * 5) % 7 < 2 ? T5 : G3));
-    l.set(12, 34, G2);
-    l.set(14, 33, G1);
+    l.rect(16, 52, 10, 2, 0x946a26);
+    for (const x of [16, 18, 21, 24]) l.rect(x, 51, 2, 2, FLAME[0]);
+    l.set(21, 52, FLAME[1]);
   }, false);
-  // the powder kegs stacked in a pyramid, the yard's pride
-  keg(p, 25, 44, 11, 13);
-  keg(p, 36, 44, 11, 13);
-  keg(p, 30, 32, 11, 13);
-  // a team pennant stuck in the top keg
   layer(p, (l) => {
-    l.rect(35, 22, 1, 11, T3);
-    for (let j = 0; j < 5; j++) for (let i = 1; i <= 5 - (j >> 1); i++) l.set(35 + i, 23 + j, j === 0 ? RL : i === 5 - (j >> 1) ? RD : R);
+    l.ellipse(21, 43, 9, 8, (_x, _y, nx, ny) => (ny < -0.45 ? null : nx < -0.6 ? B8 : nx > 0.45 ? K : B5));
+    // a lit rim and an iron band
+    l.rect(11, 38, 21, 3, B5);
+    l.rect(11, 38, 21, 1, B8);
+    l.rect(12, 38, 3, 1, B1);
+    for (let x = 13; x < 30; x++) if (l.has(x, 45)) l.set(x, 45, B8);
   });
-  // a heap of round bombs, one fuse lit
-  bomb(p, 5, 57);
-  bomb(p, 12, 57);
-  bomb(p, 19, 57);
-  bomb(p, 8, 51, true);
-  bomb(p, 15, 51);
-  bomb(p, 26, 59, false, 2.6);
+  // the brew: a lit surface, bubbles, a run down the side
+  layer(p, (l) => {
+    l.ellipse(21.5, 38, 9.5, 2.5, (_x, _y, nx) => (nx < -0.3 ? BREW[1] : nx > 0.5 ? BREW[3] : BREW[2]));
+  }, false);
+  // bubbles swelling out of it: a lit dome, a dark rim where it meets the brew
+  for (const [x, y, r] of [[17, 37, 1.5], [23, 36, 2], [27, 37, 1.5]] as const) {
+    layer(p, (l) => l.ellipse(x, y, r, r, (_x, _y, nx, ny) => (ny > 0.4 ? BREW[3] : nx + ny < -0.4 ? BREW[0] : BREW[1])), false);
+  }
+  layer(p, (l) => {
+    l.rect(26, 39, 2, 4, BREW[2]);
+    l.set(26, 39, BREW[1]);
+    l.set(27, 43, BREW[3]);
+  }, false);
+  // two powder kegs by the wall, a few bombs before them
+  keg(p, 33, 44, 10, 12);
+  keg(p, 38, 49, 10, 12);
+  bomb(p, 5, 55);
+  bomb(p, 11, 57);
+  bomb(p, 7, 49, true);
   return p;
 }
 
@@ -2136,7 +2146,7 @@ export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   tower: { top: 24, draw: lookout },
   guardtower: { top: 24, draw: spearTower },
   cannontower: { top: 24, draw: stormTotem, emitters: [{ x: 16, y: -23, kind: 'magic' }] },
-  workshop: { top: 14, draw: alchemistDen, emitters: [{ x: 13, y: 19, kind: 'steam' }, { x: 17, y: -10, kind: 'smoke' }] },
+  workshop: { top: 14, draw: alchemistDen, emitters: [{ x: 22, y: 20, kind: 'steam' }, { x: 30, y: -1, kind: 'smoke' }] },
   chapel: { top: 18, draw: altarOfBlood, emitters: [{ x: 5, y: 12, kind: 'fire' }, { x: 24, y: 2, kind: 'magic' }] },
   refinery: { top: 12, draw: tarPits, emitters: [{ x: 32, y: -8, kind: 'smoke' }, { x: 16, y: 38, kind: 'steam' }] },
   foundry: { top: 22, draw: ironworks, emitters: [{ x: 21, y: -12, kind: 'fire' }, { x: 21, y: 38, kind: 'fire' }] },
