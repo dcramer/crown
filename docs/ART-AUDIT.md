@@ -457,8 +457,8 @@ reviewer maps names to numbers in JSON, and a grader checks every answer against
 **Battle review (thematic, pixel errors, fidelity, scale, contrast, style).** Two independent reviewers scored
 the same six captures after the night-separation fix. Both gave a minimum of 4 / 3 / 2 / 3 / 3 / 4.
 - **Better than before:** well-coin by day scores 4 on every criterion in every review, and wild-rime and
-  crown-horn by day reach 4 in most. The first seven reviews of this pass had 3 for pixel errors; the last three
-  gave 4 until the two final ones.
+  crown-horn by day reach 4 in most. Pixel errors went 3, 3, then 4 in reviews 7 to 9, then 3 in the last
+  three.
 - **Still open, and the one real item:** large units over a melee at night. In crown-horn at night, the Skyhawk
   and the Ember Drake hover straight over the middle of the fight and, with the siege engines under them, make
   one tan-and-orange pile. Both reviewers' top fix is to separate flyers from the ground fight (more visible
