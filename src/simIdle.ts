@@ -20,7 +20,7 @@ export interface IdleReport {
   heldShare: number;
   /** Share of soldier-samples that had stood idle more than 20 s. */
   idleLong: number;
-  /** Mean banked gold after minute 8. */
+  /** Mean banked gold after minute 8, beyond what the AI is saving for something planned (a tier, a champion). */
   goldLate: number;
   /** Share of samples from minute 2 on spent at the supply cap (below the 200 ceiling). */
   capped: number;
@@ -184,8 +184,10 @@ export class IdleSampler {
         } else if (u.order.type === 'idle' && !u.hidden) s.held++;
       }
       s.soldierN += soldiers;
+      // (gold the AI holds back for something planned, a tier or a champion, isn't idle: the target excepts it)
       if (g.time >= 8 * 60) {
-        s.gold += p.gold;
+        const saved = g.ais.find((a) => a.player === p)?.econ.reserve.gold ?? 0;
+        s.gold += Math.max(0, p.gold - saved);
         s.goldN++;
       }
       // (every side starts capped: four workers on a hall's four supply, until the first farm stands)

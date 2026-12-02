@@ -77,7 +77,7 @@ jobs:
       - name: Rules tests
         run: npm test
 
-  # The AI's idle gate (docs/AI.md, "Measuring it"): AI against AI, a turtle and a rush, two short games
+  # The AI's idle gate (docs/AI.md, "Measuring it"): AI against AI, a turtle, a rush, a 2v2 and a free-for-all, two short games
   # each in the Node sim, judged on idle workers and soldiers, the first soldier, banked gold and the supply cap.
   ai-gate:
     runs-on: ubuntu-latest

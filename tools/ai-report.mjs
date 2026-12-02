@@ -11,7 +11,7 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, turtle and rush, 2 games each, 12 minutes,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, turtle, rush, the 2v2 and the free-for-all, 2 games each, 12 minutes,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  */
 import { writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,turtle,rush' : 'all');
+const want = flag('--scenario', quick ? 'duel,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 const games = Number(flag('--games', quick ? 2 : 6));
 const max = Number(flag('--max', quick ? 12 : 30));
