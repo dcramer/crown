@@ -11,6 +11,7 @@ A phone or tablet with no mouse (`src/ui/touch.ts`: a coarse pointer and no fine
 - `mobile-side`, `mobile-fold`: the watched side's button cycles sides; the board folds and unfolds.
 - `mobile-replay`: play and pause, speed and timeline scrubbing by touch.
 - `mobile-room`: a room joined from a phone watches, and its battle gets the same controls.
+- `mobile-many`: an eight-side battle's board: every side's row, none cut off, upright (a taller bar) and on its side (two halves); the side button visits all eight.
 - `mobile-perf`: frame rate watching mid-game at 4× CPU throttle.
 - `observer-drag` (desktop): a left drag pans a watched battle and selects nothing.
 
@@ -29,6 +30,7 @@ Preconditions: a server launched by this run, and `doctor` OK. The mobile journe
 - **Watch.** `node $V drive "$RUN" mobile-watch --device <d>`. Steps: `one finger dragged the view` (camera before and after), `pinched apart` and `pinched together` (scale), `tapped the minimap` and `dragged along the minimap` (camera target as a share of 512), `tapped a unit: its info` (selection and the panel's name, no command buttons), `double-tapped: following the unit`, `next side`, `board folded`.
 - **Replay.** `node $V drive "$RUN" mobile-replay --device <d>`. Watches a battle, fast-forwards 65 s (scaffolding), leaves through Menu, opens it from Replays; steps `play, pause and speed by taps`, `scrubbed forward by touch`, `scrubbed back by touch` (the frame against the timeline's end).
 - **Room.** `node $V drive "$RUN" mobile-room --device <d>`. A second, desktop context hosts `/?room=<code>` over the dev server's signaling; the phone opens the link and `the room, watching` shows it among the watchers; the host seats a Normal AI and starts; `watching the online battle` shows the compact HUD and a pan.
+- **Many sides.** `node $V drive "$RUN" mobile-many --device <d>`. A watched eight-side Hearthmouth (`?map=hearth&n=8`) run two minutes (scaffolding); the step `8 sides watched` records the rows, the shortest row's height (at least 18 px) and how many fall outside the board (none), and the sides the button visited. Run it on `iphone` and `iphone-landscape`: the two lay the board out differently.
 - **Frame rate.** `node $V drive "$RUN" mobile-perf --device <d> --gpu`. A Hard AI battle on seed 4242 is run eight minutes without drawing and the terrain painted (scaffolding), the camera put on the biggest army, then 8 s measured at 4× CPU throttle (CDP `Emulation.setCPUThrottlingRate`): fps, p50/p95 frame times, and the per-frame split (sim, AI, HUD, render…). It gates 30 fps only with `--gpu`: software GL rasterises on the throttled CPU too.
 - **Desktop drag.** `node $V drive "$RUN" watch`: the step `click-dragged the view`.
 

@@ -232,6 +232,8 @@ export class HUD {
   /** Watching: a button that cycles the watched side, and one that folds the board away on a small screen. */
   private observerChrome(top: HTMLElement, con: HTMLElement) {
     this.root.classList.add('spectate');
+    // five sides or more: a phone's board needs a taller bar (portrait) or two halves (landscape)
+    this.root.classList.toggle('many', this.game.players.length > 4);
     const side = (this.sideBtn = h('button', 'obs-side'));
     side.title = 'Watch the next side';
     side.onclick = () => this.nextSide();
