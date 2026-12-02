@@ -165,7 +165,9 @@ export const ASHLAR: FigureSpec = {
 /** Burst Cistern: a squat wrought hauling a big pale stone jar of raw ley, aether at the stopper. */
 /** Fired clay, dark and warm: the Burst Cistern's jar (in pale stone it was the Pier Guard's slab at a glance). */
 const CLAY = [0x4a3424, 0x6a4a32, 0x8a6444, 0xa47e5a];
-const CISTERN_JAR = ['..fff..', '..vvv..', '.vvvvv.', 'vvvvvvv', 'vfffffv', 'vvvvvvv', 'vvvvvvv', '.vvvvv.', '..vvv..'];
+// (bigger, and cracked through with aether about to burst: a plain jar with a glowing band was a Spout's or a
+// Drawer's variant in blind tests at both zooms)
+const CISTERN_JAR = ['...fff...', '...vvv...', '..vvvvv..', '.vvvfvvv.', 'vvvvvfvvv', 'vvfvvfvvv', 'vvvfvvvfv', 'vvvvfvvfv', '.vvvvvfv.', '..vvvvv..', '...vvv...'];
 export const BURST_CISTERN: FigureSpec = {
   ...SAPPER,
   // (a plain stone jar, its hoops in the jar's own stone: banded, it was the Lionguard's powder keg)
@@ -181,7 +183,7 @@ export const BURST_CISTERN: FigureSpec = {
   weapon: undefined,
   // its own stone jar on the back, a seam of raw aether glowing round it (it carried the sapper's banded keg:
   // a blind test read it as the Pier Guard and the Drawer)
-  pack: { down: P(-1, 10, ...CISTERN_JAR), side: P(8, 10, ...CISTERN_JAR), up: P(7, 10, ...CISTERN_JAR) },
+  pack: { down: P(-1, 12, ...CISTERN_JAR), side: P(9, 12, ...CISTERN_JAR), up: P(8, 12, ...CISTERN_JAR) },
 };
 
 /**

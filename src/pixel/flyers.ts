@@ -92,7 +92,10 @@ const KIND: Partial<Record<Faction, Kind>> = {
   // each (as a moth it read as a bat or a hedgehog, and its name said drake); the leaves a dark moss
   // with bark-brown edges, so they don't sink into the grass
   // (a step lighter than the pines it flies over: in their own dark green it vanished over the woods)
-  wild: { style: 'leaf', body: [0x2c3824, 0x405034, 0x566844, 0x6e8256], wing: [0x2a2a18, 0x3c4226, 0x526036, 0x9a9a72], head: [0x2c3622, 0x3a4630, 0x4c5a3c, 0x627048], beak: R.bone, belly: [0x8a9070, 0xa6aa88] },
+  // (lichen-pale, its veins glowing a wisp's yellow-green: in moss greens it was debris on the grass by day and
+  // gone over the pines, in three battle reviews; its membrane a grey lichen, not a green the grass shares, or
+  // over a field only the veins showed and it read as a see-through wireframe)
+  wild: { style: 'leaf', body: [0x40463a, 0x5e6656, 0x7e8874, 0x9ea892], wing: [0x45473c, 0x6a6c5c, 0x929480, 0xd8e48a], head: [0x40463a, 0x566050, 0x6e7a66, 0x8a967e], beak: R.bone, belly: [0xbcbc9c, 0xd6d4b6] },
   // the Wellwrought's Kite Engine: limestone-cream canvas on bronze spars (body), a wrought pilot slung beneath
   well: { style: 'kite', body: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], wing: [0x5e5848, 0x7e7662, 0x9e957c, 0xbab094], head: [0x4a3420, 0x6e4e2c, 0x94703c, 0xb8925a], beak: R.bone, belly: [0x948a72, 0xb8ad90] },
   // the Free Companies' Hired Drake: a dun-grey drake on a bat's wing, its saddle patched with the cloth of
@@ -151,8 +154,9 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
     p.poly(edge.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]), dark ? w[0] : w[1]);
     // the leading spar in bone, the fingers a shade of the hide (all in bone they read as bare sticks)
     for (const f of [f2, f3]) p.line(root[0], root[1], Math.round(f[0]), Math.round(f[1]), dark ? w[2] : w[3]);
-    // (the Ember Drake's leading spar glows amber from every side: in bone, side on it was a brown lizard)
-    p.line(root[0], root[1], tip[0], tip[1], k.edge ?? (dark ? w[3] : R.bone[1]));
+    // (the Ember Drake's leading spar glows amber from every side, the near wing's only: in bone, side on it was
+    // a brown lizard; on every spar and a second glow line besides, a campfire)
+    p.line(root[0], root[1], tip[0], tip[1], k.edge && !dark ? k.edge : dark ? w[3] : R.bone[1]);
     // a clawed thumb at the wrist
     if (!dark) p.set(Math.round(L(root, tip, 0.45)[0]), Math.round(L(root, tip, 0.45)[1]) - 1, R.bone[2]);
     // team colour on the membrane by the body
@@ -175,7 +179,8 @@ function wingPoly(p: Pix, root: [number, number], tip: [number, number], back: [
       for (const t of [0.35, 0.6]) {
         const a = at(t, 0),
           b = at(t + 0.15, wd - 1);
-        p.line(a[0], a[1], b[0], b[1], w[3]);
+        // (veins a shade over the leaf, only the midrib glowing: every vein in the glow read as dither)
+        p.line(a[0], a[1], b[0], b[1], w[2]);
       }
       const tb = at(0.2, 1);
       p.rect(tb[0], tb[1], 3, 2, R.team[2]);
@@ -352,9 +357,6 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   // (the drake's trailing root sits far out and low, so the membrane has depth to scallop)
   const lea = k.style === 'leather';
   for (const s of [-1, 1]) wingPoly(p, [cx + s * 3, cy - 1], [cx + s * 13, cy - 3 + Math.round(t * 0.7)], [cx + s * (lea ? 8 : 5), cy + (lea ? 6 : 3)], k);
-  // the Ember Drake's wings glow along their leading edge like a banked fire (in hide colours alone, the three
-  // drakes were one winged blob in three colours)
-  if (f === 'horn') for (const s of [-1, 1]) p.line(cx + s * 4, cy - 2, cx + s * 12, cy - 4 + Math.round(t * 0.7), k.belly[1]);
   p.ellipse(cx, cy + 1, 4, 4.5, k.body[2]);
   p.ellipse(cx - 1, cy - 1, 2.5, 2.5, k.body[3]);
   // from behind, the tail; head-on, the head comes toward the camera, so it sits below the body
@@ -525,7 +527,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     // the robe, narrowing to wisps
     p.poly([[cx - 5, 11], [cx + 5, 11], [cx + 4, 21], [cx, 23], [cx - 4, 21]], k.body[2]);
     p.poly([[cx - 5, 11], [cx - 1, 11], [cx - 2, 21], [cx - 4, 21]], k.body[3]);
-    for (let i = -3; i <= 3; i += 2) p.line(cx + i, 21, cx + i + (i < 0 ? -1 : 1) + ((i + wv) & 1 ? wv : 0), 27 - Math.abs(i), k.body[1]);
+    // tattered: wisps of uneven length, tapering (four even 1px lines drawn fine read as a rake)
+    for (const [i, l] of [[-3, 4], [-1, 7], [1, 5], [3, 3]] as const) p.poly([[cx + i - 1, 20], [cx + i + 1, 20], [cx + i + (i < 0 ? -1 : 1) + (l & 1 ? wv : 0), 21 + l]], k.body[l > 4 ? 1 : 2]);
     // folds down the robe, and the team a sash across it (a 9x2 slab of team colour on a flat robe was the
     // most cartoon-like thing in a battle review)
     for (const fx of [-2, 1, 3]) p.line(cx + fx, 15, cx + fx + (fx > 0 ? 1 : -1), 21, k.body[1]);
@@ -542,7 +545,8 @@ function wraith(k: Kind, beat: number, view: 'front' | 'side', back: boolean): P
     for (let i = 0; i < 3; i++) p.set(27 + (i & 1), 18 + arm + i, k.head[3]);
     p.poly([[14, 11], [22, 11], [20, 19], [12, 23], [10, 21]], k.body[2]);
     p.poly([[14, 11], [17, 11], [13, 21], [10, 21]], k.body[3]);
-    for (let i = 0; i < 3; i++) p.line(12 - i * 2, 21 + i, 3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0), k.body[1]);
+    // (tapered tatters: three 1px lines trailing at a slant broke into rows of dashes, a torn sprite)
+    for (let i = 0; i < 3; i++) p.poly([[12 - i * 2, 19 + i], [13 - i * 2, 22 + i], [3 - i + wv, 23 + i * 2 + (i === 1 ? wv : 0)]], k.body[i === 1 ? 2 : 1]);
     for (const [x0, x1] of [[16, 13], [19, 16]]) p.line(x0, 14, x1, 20, k.body[1]);
     p.line(14, 13, 20, 14, R.team[2]);
     p.ellipse(19, 8, 4, 4, k.wing[1]);
@@ -565,13 +569,23 @@ export function downed(src: Pix, pool: boolean, bellyUp = false, foot = src.h - 
   // drake looked like a live one landed)
   let y0 = src.h;
   for (let i = 0; i < src.px.length && y0 === src.h; i++) if (src.px[i]) y0 = Math.floor(i / src.w);
+  // each squashed pixel keeps a body colour from the rows folded into it, ink only where there is nothing else,
+  // and the heap is inked round again (the last row in won, and alternate ink rows striped a fallen flyer into
+  // a grey and red bar that battle reviews took for a render glitch)
+  const body = new Pix(src.w, src.h);
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (!v) continue;
       const ny = bellyUp ? foot - 1 - Math.round((y - y0) * 0.35) : foot - Math.round((src.h - 1 - y) * 0.35);
-      out.set(x, ny, v & 0xffffff);
+      if (ny < 0 || ny >= src.h) continue;
+      const c = v & 0xffffff,
+        at = ny * src.w + x;
+      if (c !== INK || !body.px[at]) body.px[at] = c | 0x1000000;
     }
+  for (let i = 0; i < body.px.length; i++) if ((body.px[i] & 0xffffff) === INK) body.px[i] = 0;
+  body.outline(INK);
+  for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return tint(out, pool ? 0.76 : 0.85);
 }
 

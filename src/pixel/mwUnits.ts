@@ -247,11 +247,12 @@ const OWL = [
 // (talons tucked up in flight: legs hanging read as a bird perched in mid-air)
 // a big wing beating over the body, a round head with a pale facial disc, an amber eye and a hooked
 // beak, talons tucked (with no wing showing in profile it was a squirrel on the diagonals)
+// (ear tufts over the round head: without them, side on it was a brown bird, a hawk as likely as an owl)
 const OWL_SIDE = [
-  ['................', '................', '.kkk............', 'kBBBkk....kkkk..', 'kBbbBBk..kbbbbk.', '.kBbbbBkkbwwybk.', '..kBTTbBkbwwbbkn', '...kBbbbbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbkbTTbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
-  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', '........kbwwbbkn', '...kkkkkbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbBBTTBBbwk....', '.kkBbbbbBkk.....', '...kBbbBk.gk....', '....kBBk........', '.....kk.........', '................'],
+  ['................', '................', '.kkk......k..k..', 'kBBBkk...kBkkBk.', 'kBbbBBk..kbbbbk.', '.kBbbbBkkbwwybk.', '..kBTTbBkbwwbbkn', '...kBbbbbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbkbTTbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
+  ['................', '................', '..........k..k..', '.........kBkkBk.', '.........kbbbbk.', '........kbwwybk.', '........kbwwbbkn', '...kkkkkbbbbbk..', '..kbbbbbbbwwbk..', '.kbbbbbbbwwwk...', 'kbbBBTTBBbwk....', '.kkBbbbbBkk.....', '...kBbbBk.gk....', '....kBBk........', '.....kk.........', '................'],
   // the wing level and swept back: the third pose of the beat
-  ['................', '................', '................', '..........kkkk..', '.........kbbbbk.', '........kbwwybk.', 'kkkk....kbwwbbkn', 'kBBBkkkkbbbbbk..', '..kBTTBbbbwwbk..', '.kbBBBbbbwwwk...', 'kbbkbbbbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
+  ['................', '................', '..........k..k..', '.........kBkkBk.', '.........kbbbbk.', '........kbwwybk.', 'kkkk....kbwwbbkn', 'kBBBkkkkbbbbbk..', '..kBTTBbbbwwbk..', '.kbBBBbbbwwwk...', 'kbbkbbbbbwwk....', '.kk.kbbbbbk.....', '.....kgk.gk.....', '................', '................', '................'],
 ];
 // the ornithopter's mid-beat: the raised wings with their top rows clipped, between the V and the flat
 // stroke (two poses snapped back and forth and strobed like an insect's)
@@ -750,9 +751,11 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
+    // (the owl, like the crow, faces the camera on the diagonals units stand on: its profile was any brown bird,
+    // a hawk or a duck, and the face with its two eyes is the owl)
     // (scouts twice their drawn size: at 4/3 their marks were two or three pixels; the user chose larger
     // in an A/B, and twice keeps every pixel even)
-    return epx2(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW));
+    return epx2(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW || grid === OWL));
   }
   const d = mwDesc(f, k);
   if (!d) return null;

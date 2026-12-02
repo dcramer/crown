@@ -1,5 +1,7 @@
 # Every building, ranked (fresh review, 2026-12-01)
 
+> The first ranking, kept for history. Where every building stands now is in [BASELINE.md](BASELINE.md).
+
 After the user said "some of the buildings also look really stupid still", an independent reviewer
 ranked every building of all six peoples, worst first. It judged in-game crops at 3× (sheets at
 2× more, in the scratch captures from `tools/audit/world.mjs --only <people> --crop`).

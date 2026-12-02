@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isSeat, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
+import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
 import { newAnim, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
@@ -1115,7 +1116,7 @@ export class Unit extends Entity {
       }
       const lack = p.lacking(def.cost);
       if (lack) {
-        g.notify(this.team as Team, `Not enough ${lack === 'oil' ? 'aether' : lack}`, 'warn');
+        g.notify(this.team as Team, notEnough(p.faction, lack), 'warn');
         return this.idle();
       }
       p.spend(def.cost);
@@ -1521,7 +1522,8 @@ export class Unit extends Entity {
     this.model.animate(dt, this.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
-    const veil = this.concealed && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.8 : 1;
+    // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
+    const veil = this.concealed && this.def.domain !== 'air' && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.8 : 1;
     this.model.sprite!.opacity = veil;
     if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
     if ((this.frozenUntil > this.game.time ? 8 : this.chillUntil > this.game.time ? this.chill : 0) * dt > Math.random() && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'rime');

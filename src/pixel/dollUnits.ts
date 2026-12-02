@@ -211,14 +211,16 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (inked like the rest, a ring this small closed into a striped cap: the Whitesinger's halo read as a hat)
   if (s.halo) {
     // three rows over the head's outline: a full bar, the two ends with the sky between, a full bar
-    const y0 = neck - headP.ay - 4,
+    // (a row of sky between ring and head, and in the ramp's violet, not its white: close and pale, the ring read
+    // as a hat brim)
+    const y0 = neck - headP.ay - 5,
       r = view === 'side' ? 2 : 3;
     for (let x = -r; x < r; x++) {
-      out.set(cx + x, y0, s.halo[2]);
-      out.set(cx + x, y0 + 2, s.halo[1]);
+      out.set(cx + x, y0, s.halo[1]);
+      out.set(cx + x, y0 + 2, s.halo[0]);
     }
-    out.set(cx - r - 1, y0 + 1, s.halo[3]);
-    out.set(cx + r, y0 + 1, s.halo[3]);
+    out.set(cx - r - 1, y0 + 1, s.halo[2]);
+    out.set(cx + r, y0 + 1, s.halo[2]);
   }
   return out;
 }
@@ -541,7 +543,7 @@ export const SAPPER: FigureSpec = {
   // leather vanished, and he read as a serf
   // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
   // charcoal-grey a rock)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x3e2c1e, 0x5a4230, 0x765a42, 0x927456], f: FIRE, u: R.steel },
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
@@ -558,9 +560,12 @@ export const SAPPER: FigureSpec = {
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)
     // (team-painted hoops: 0.7% of him was team colour, and the keg itself is the thing to see)
     // (bright steel hoops on the black keg, not team paint: in team colour on the dark wood it read as a rock)
-    P(3, 8, '...f...', '...f...', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
-    P(3, 8, '....f..', '...ff..', '...g...', '.vvvvv.', 'uuuuuuu', 'vvvvvvv', 'uuuuuuu', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvv...', 'uvuvuvu..', 'vvvvvvvff', 'uvuvuvu..', '.vvvvv...'),
+    // (held out at his side, clear of the body: hugged to the chest it read as a sack)
+    // (a barrel's outline: bulging between two dark iron hoops near its ends, on lighter oak; steel hoops on dark
+    // oak in alternate rows shaded to one grey lump, a bowl or an anvil in blind tests)
+    P(5, 9, '...f...', '...f...', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(5, 9, '....f..', '...ff..', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
+    P(1, 3, '.vvvvvv..', 'vuvvvuv..', 'vuvvvuvff', 'vuvvvuv..', '.vvvvvv..'),
   ],
   // (one keg, in hand: with a second slung on his back, the two grey lumps read as axe heads or pauldrons)
 };

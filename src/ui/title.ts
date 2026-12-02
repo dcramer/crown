@@ -31,6 +31,7 @@ import { chunkFailed, chunks, noteStale } from './chunks';
 import { paintVellum } from './WarTable';
 import { BANNER, banner, crest, panelTile, pip, rule, seatShield, toCanvas, wordmark } from './heraldry';
 import { plateFrame, slotFrame } from './hudArt';
+import { touchOnly, WATCH_ONLY } from './touch';
 
 type Diff = GameOptions['difficulty'];
 /** Who sits in a seat: this player, the computer at a difficulty, a friend online, or nobody. */
@@ -109,8 +110,12 @@ export function getArt(): Art {
   return art;
 }
 
-/** Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. */
+/**
+ * Layout units (the screen as 640×360) and whole art pixels, finer than the battle's 2×. A phone or tablet
+ * stacks its screens rather than filling a 640×360 frame, at a fixed, finger-sized scale.
+ */
 export function scales() {
+  if (touchOnly()) return { u: 2, px: innerHeight < 560 ? 1 : 2 };
   const u = Math.min(innerWidth / 640, innerHeight / 360);
   return { u, px: Math.max(1, Math.round((u * 2) / 3)) };
 }
@@ -189,6 +194,16 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
   const life = new AbortController();
   const on = { signal: life.signal };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
+  // a phone or tablet watches: the council's seats give way to a note, and joining a room means watching it
+  const watchOnly = touchOnly();
+  if (watchOnly) {
+    el.classList.add('watch-only');
+    const note = document.createElement('p');
+    note.className = 'fe-watchnote';
+    note.textContent = WATCH_ONLY;
+    $('.fe-board').prepend(note);
+    $('.mp-join').textContent = 'Watch';
+  }
 
   // ---- scale
   const rescale = () => {
@@ -306,7 +321,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
 
   // ---- start
   const begin = () => {
-    if (why()) return;
+    if (why() || watchOnly) return;
     const f = (p: Pick): Faction => (p === 'any' ? randomOf(ALL_FACTIONS) : p);
     const used = playing();
     if (anyOpen()) {

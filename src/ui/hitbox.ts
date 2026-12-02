@@ -87,7 +87,7 @@ export class UnitHit {
     const p = u.model.root.position;
     const k = this.game.renderer.scale;
     // as drawn (render/Renderer.ts PixelCamera): screen x is world x, screen y is z less height
-    this.fx = (p.x - sh.ax / PPU - (cam.cx - cam.viewW / 2)) * PPU * k;
+    this.fx = (p.x + s.dx - sh.ax / PPU - (cam.cx - cam.viewW / 2)) * PPU * k;
     this.fy = (p.z - p.y - s.dy - sh.ay / PPU - (cam.cz - cam.viewH / 2)) * PPU * k;
     this.k = k;
     this.fw = sh.fw;

@@ -4,7 +4,7 @@
  *
  *   node .claude/skills/verify-crown/crown-verify.mjs launch [run-id]   # start a dev server for this run
  *   node .claude/skills/verify-crown/crown-verify.mjs doctor  <run-dir>  # is it worth driving?
- *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu]
+ *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad]
  *   node .claude/skills/verify-crown/crown-verify.mjs stop    <run-dir>  # kill only what launch started
  *
  * A run dir holds url, vite.pid, vite.log and artifacts/<journey>/ (screenshots + journey.json).
@@ -74,13 +74,14 @@ async function launch(id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${
   die(`server not serving the page after 90 s; see ${join(dir, 'vite.log')}`);
 }
 
-async function browserPage(gpu) {
-  const { chromium } = await import('playwright-core');
+async function browserPage(gpu, device) {
+  const { chromium, devices } = await import('playwright-core');
   const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
   if (!existsSync(exe)) die(`no Chromium at ${exe} (set CHROME)`);
   const flags = gpu ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] : ['--use-angle=swiftshader'];
   const browser = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...flags, '--autoplay-policy=no-user-gesture-required'] });
-  const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+  // a phone or tablet (--device): its viewport, touch and pixel ratio, from Playwright's descriptors
+  const page = await (await browser.newContext(device ? { ...devices[DEVICES[device]] } : { viewport: { width: 1600, height: 900 } })).newPage();
   const errors = [];
   let loads = 0;
   page.on('pageerror', (e) => errors.push(e.message));
@@ -135,7 +136,8 @@ async function battleAs(j, short) {
 }
 
 /** Scaffolding: a deep purse, a finished barracks, and `units` ([key, dx, dz, neutral?]) spawned east of the hall, the camera on them. */
-const stage = (page, units, dx = 16, dz = 8) =>
+// (dz 20: south of the barracks this spawns, so no staged unit stands behind its tower and loses the pick to it)
+const stage = (page, units, dx = 16, dz = 20) =>
   page.evaluate(([units, dx, dz]) => {
     const g = window.game;
     const p = g.players[g.localTeam];
@@ -266,7 +268,371 @@ async function wallLine(j, [short, name, menu]) {
 }
 
 /** A journey is a list of named steps; each records what was done and what state followed. */
+// ---------------------------------------------------------------------------
+// Mobile observer journeys (features/mobile-observer.md). A phone or tablet watches; these drive it with real
+// touches (Chrome's touch input over CDP: one finger to drag, two to pinch) on Playwright's device descriptors.
+
+/** `--device` names: the descriptor each emulates (viewport, touch, mobile, device pixel ratio). */
+const DEVICES = { iphone: 'iPhone 13', 'iphone-landscape': 'iPhone 13 landscape', pixel: 'Pixel 7', ipad: 'iPad Pro 11' };
+
+/** Real touches: tap, a one-finger drag and a two-finger pinch, each sent as the browser's own touch input. */
+async function touchscreen(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    tap: (x, y) => page.touchscreen.tap(x, y),
+    async drag(x0, y0, x1, y1, steps = 10) {
+      await send('touchStart', [{ x: x0, y: y0, id: 1 }]);
+      const at = (i) => [{ x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, id: 1 }];
+      for (let i = 1; i < steps; i++) {
+        await send('touchMove', at(i));
+        await frames(page, 1);
+      }
+      // a flick lets go at once after its last move: both sent together, so no frame falls between them
+      await Promise.all([send('touchMove', at(steps)), send('touchEnd', [])]);
+    },
+    /** Two fingers either side of (cx, cy), from `d0` apart to `d1`. */
+    async pinch(cx, cy, d0, d1, steps = 10) {
+      const at = (d) => [{ x: cx - d / 2, y: cy, id: 1 }, { x: cx + d / 2, y: cy, id: 2 }];
+      await send('touchStart', at(d0));
+      for (let i = 1; i <= steps; i++) {
+        await send('touchMove', at(d0 + ((d1 - d0) * i) / steps));
+        await frames(page, 1);
+      }
+      await send('touchEnd', []);
+    },
+  };
+}
+
+/** The camera (where it is headed and where it is) and the zoom. */
+const cam = (page) => page.evaluate(() => { const r = window.game.rig; return { x: +r.focus.x.toFixed(2), z: +r.focus.z.toFixed(2), tx: +r.target.x.toFixed(2), tz: +r.target.z.toFixed(2), scale: window.game.renderer.scale }; });
+
+/** Elements under `sel` that are on screen but smaller than a fingertip (about 44 px) either way. */
+const smallTargets = (page, sel) =>
+  page.$$eval(sel, (els) => els.filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width < 43 || r.height < 39).map(({ e, r }) => `${e.className || e.tagName}:${e.textContent.trim().slice(0, 16)} ${Math.round(r.width)}x${Math.round(r.height)}`));
+
+/** Nothing sticks out of the screen sideways (a phone would scroll the page). */
+const fitsWidth = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+
+/** Title (a phone or tablet) → Watch a Battle → spectating, by taps. */
+async function mobileWatch(j) {
+  await JOURNEYS['mobile-title'](j);
+  await j.page.tap('.fe-more [data-m=watch]');
+  await j.page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 90_000 });
+  await frames(j.page, 6);
+  const s = await j.page.evaluate(() => ({ url: location.search, compact: document.querySelector('.hud')?.classList.contains('compact'), card: !!document.querySelector('.hud .card')?.offsetParent, board: !!document.querySelector('.info .obs') }));
+  await j.step('watching a battle', s);
+  j.expect(s.url.includes('spectate=1'), 'the URL marks a watched battle');
+  j.expect(s.compact && !s.card, 'the observer console is compact, with no command card');
+  j.expect(s.board, 'the observer board shows every side');
+  const small = await smallTargets(j.page, '.hud .menu-btn, .hud .obs-side, .hud .obs-fold');
+  j.expect(!small.length, `the HUD's buttons are a fingertip wide (${small.join(', ')})`);
+  j.expect(await fitsWidth(j.page), 'the HUD fits the screen sideways');
+}
+
 const JOURNEYS = {
+  async 'mobile-title'(j) {
+    await j.page.goto(`${j.url}/`, { waitUntil: 'commit' });
+    await titleReady(j.page);
+    await frames(j.page, 4);
+    const s = await j.page.evaluate(() => ({
+      touch: document.documentElement.classList.contains('touch'),
+      watchOnly: !!document.querySelector('.fe.watch-only'),
+      note: document.querySelector('.fe-watchnote')?.textContent ?? '',
+      start: !!document.querySelector('.go.start')?.offsetParent,
+      seats: !!document.querySelector('.fe-seat')?.offsetParent,
+      entries: [...document.querySelectorAll('.fe-more [data-m]')].filter((b) => b.offsetParent).map((b) => b.dataset.m),
+      join: !!document.querySelector('.mp-code')?.offsetParent && document.querySelector('.mp-join')?.textContent,
+      viewport: document.querySelector('meta[name=viewport]')?.content,
+    }));
+    await j.step(`title on ${j.device}`, s);
+    j.expect(s.touch && s.watchOnly, 'a touchscreen gets the watch-only title');
+    j.expect(/mouse and keyboard/.test(s.note), 'a note says why a seat cannot be taken');
+    j.expect(!s.start && !s.seats, 'no seats and no Start Battle on a touchscreen');
+    j.expect(['watch', 'replays'].every((m) => s.entries.includes(m)), 'Watch a Battle and Replays are offered');
+    j.expect(s.join === 'Watch', "a room's code can be entered, to watch it");
+    j.expect(/viewport-fit=cover/.test(s.viewport ?? '') && /user-scalable=no/.test(s.viewport ?? ''), 'the viewport covers the notch and the page does not zoom');
+    const small = await smallTargets(j.page, '.fe-more button, .mp-join, .mp-code');
+    j.expect(!small.length, `every control is a fingertip wide (${small.join(', ')})`);
+    j.expect(await fitsWidth(j.page), 'the title fits the screen sideways');
+  },
+  async 'mobile-watch'(j) {
+    const { page } = j;
+    await mobileWatch(j);
+    const t = await touchscreen(page);
+    const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    // pan: a finger dragged left and up moves the view right and down, by as much ground as it crossed
+    const c0 = await cam(page);
+    await t.drag(w * 0.7, h * 0.45, w * 0.3, h * 0.3);
+    await frames(page, 4);
+    const c1 = await cam(page);
+    await j.step('one finger dragged the view', { before: c0, after: c1 });
+    j.expect(c1.x > c0.x + 3 && c1.z > c0.z + 1, `a drag pans the camera (${c0.x},${c0.z} → ${c1.x},${c1.z})`);
+    // the glide: let go mid-flick and the view runs on a little
+    await page.waitForTimeout(400);
+    const c2 = await cam(page);
+    j.expect(c2.tx > c1.tx, `the view glides on after the flick (${c1.tx} → ${c2.tx})`);
+    // pinch: fingers apart zoom in, together zoom out, within the zoom's range
+    await t.pinch(w / 2, h * 0.4, 80, Math.min(w - 20, 260));
+    await frames(page, 3);
+    const z1 = await cam(page);
+    await j.step('pinched apart', { scale: [c2.scale, z1.scale] });
+    j.expect(z1.scale > c2.scale && z1.scale <= 5, `pinching apart zooms in (${c2.scale} → ${z1.scale})`);
+    await t.pinch(w / 2, h * 0.4, Math.min(w - 20, 260), 60);
+    await frames(page, 3);
+    const z2 = await cam(page);
+    await j.step('pinched together', { scale: [z1.scale, z2.scale] });
+    j.expect(z2.scale < z1.scale && z2.scale >= 1, `pinching together zooms out (${z1.scale} → ${z2.scale})`);
+    // the minimap: a tap jumps there, a drag scrubs along
+    const mm = await page.$eval('.minimap', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    j.expect(mm.w >= 88, `the minimap is big enough to aim at (${Math.round(mm.w)} px)`);
+    await t.tap(mm.x + mm.w * 0.8, mm.y + mm.h * 0.25);
+    await frames(page, 30);
+    const m1 = await cam(page);
+    await j.step('tapped the minimap', { cam: m1 });
+    j.expect(Math.abs(m1.tx / 512 - 0.8) < 0.08, `a minimap tap jumps the view there (x ${m1.tx} of 512)`);
+    await t.drag(mm.x + mm.w * 0.8, mm.y + mm.h * 0.25, mm.x + mm.w * 0.3, mm.y + mm.h * 0.6);
+    await frames(page, 30);
+    const m2 = await cam(page);
+    await j.step('dragged along the minimap', { cam: m2 });
+    j.expect(Math.abs(m2.tx / 512 - 0.3) < 0.08, `a drag on the minimap scrubs the view along (x ${m2.tx} of 512)`);
+    // a unit: the minimap to a side's people, then a tap on one shows it (read-only), a double tap follows it
+    // (workers duck into mines and sites, so the one aimed at is chosen afresh on each try)
+    const onScreen = () => page.evaluate(() => {
+      const g = window.game, i = window.input;
+      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !u.model.root.visible) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
+      return u?.id;
+    });
+    let id, sel = [];
+    for (let i = 0; i < 5 && !(sel.length === 1 && sel[0] === id); i++) {
+      id = await onScreen();
+      if (!id) {
+        const at = await page.evaluate(() => { const u = window.game.players[0].units.find((u) => !u.dead && !u.hidden); return { x: u.pos.x / 512, z: u.pos.z / 512 }; });
+        await t.tap(mm.x + mm.w * at.x, mm.y + mm.h * at.z);
+        await frames(page, 40);
+        id = await onScreen();
+      }
+      if (!id) continue;
+      const d = await drawn(page, id);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      await frames(page, 2);
+      sel = await selected(page);
+    }
+    await frames(page, 6);
+    const info = await page.evaluate(() => ({ name: document.querySelector('.hud .info .name')?.textContent ?? '', cmds: [...document.querySelectorAll('.hud .card .cmd[data-cmd]')].filter((b) => b.offsetParent).length }));
+    await j.step('tapped a unit: its info', { selected: sel, ...info });
+    j.expect(sel.length === 1 && sel[0] === id, `a tap on a unit shows it (selected ${sel.join(',') || 'nothing'})`);
+    j.expect(!!info.name && info.cmds === 0, `its info shows, with nothing to command (${info.name})`);
+    // (a busy software-GL frame can hold a tap back past the double tap's 400 ms: up to three tries)
+    let first;
+    for (let i = 0; i < 3 && first !== id; i++) {
+      const d = await drawn(page, id);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      await t.tap(d.pts.middle.x, d.pts.middle.y);
+      first = await page.evaluate(() => window.input.observer.following?.id);
+    }
+    await page.waitForTimeout(1500);
+    // (a worker that ducks into a mine or a site meanwhile ends the follow: then only the start is checked)
+    const f = await page.evaluate((id) => { const u = window.game.entityById(id), r = window.game.rig; return { first: null, following: window.input.observer.following?.id, hidden: u.hidden, dist: Math.hypot(u.pos.x - r.target.x, u.pos.z - r.target.z) }; }, id);
+    f.first = first;
+    await j.step('double-tapped: following the unit', f);
+    j.expect(first === id, `a double tap follows the unit (following ${first})`);
+    j.expect(f.following === id ? f.dist < 1 : f.hidden, `the camera stays on it while it is out (${f.dist.toFixed(2)} away, following ${f.following})`);
+    await t.drag(w * 0.5, h * 0.4, w * 0.4, h * 0.35);
+    j.expect(!(await page.evaluate(() => window.input.observer.following)), 'a drag stops following');
+    // the side: the watched side cycles, and the camera goes to its seat
+    const side0 = await page.textContent('.obs-side');
+    await page.tap('.obs-side');
+    await frames(page, 10);
+    const side1 = await page.textContent('.obs-side');
+    await j.step('next side', { sides: [side0, side1] });
+    j.expect(side0 !== side1, `the side button moves to the next side (${side0} → ${side1})`);
+    // the board folds away and back
+    await page.tap('.obs-fold');
+    await frames(page, 2);
+    const folded = await page.evaluate(() => !document.querySelector('.hud .info')?.offsetParent);
+    await j.step('board folded', { folded });
+    await page.tap('.obs-fold');
+    await frames(page, 2);
+    j.expect(folded && (await page.evaluate(() => !!document.querySelector('.hud .info')?.offsetParent)), 'the board folds away and comes back');
+  },
+  async 'mobile-replay'(j) {
+    const { page } = j;
+    await mobileWatch(j);
+    // scaffolding: a battle is kept as a replay once it has run a minute (game.step: the real fixed step)
+    await page.evaluate(() => { const g = window.game; for (let i = 0, n = Math.round(65 / g.constructor.STEP); i < n; i++) g.step(); });
+    await j.step('watched battle fast-forwarded past one minute (scaffolding)');
+    await page.tap('.hud .menu-btn');
+    await page.tap('[data-a=quit]');
+    await page.tap('.modal.confirm .yes');
+    await titleReady(page);
+    await page.tap('.fe-more [data-m=replays]');
+    await page.waitForSelector('.ar-row', { timeout: 15_000 });
+    await j.step('replay list');
+    await page.tap('.ar-row [data-a=watch]');
+    await page.waitForFunction(() => location.search.includes('replay=') && window.game && window.game.time > 0.5 && document.querySelector('.replay-bar'), null, { timeout: 60_000 });
+    await frames(page, 6);
+    const bar = await page.$eval('.replay-bar', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await j.step('replay playing', { bar });
+    const small = await smallTargets(page, '.replay-bar button, .replay-bar select, .replay-bar .rp-tl');
+    j.expect(!small.length, `the replay's controls are a fingertip wide (${small.join(', ')})`);
+    j.expect(bar.x >= 0 && bar.x + bar.w <= (await page.evaluate(() => innerWidth)) + 1 && (await fitsWidth(page)), 'the replay bar fits the screen');
+    await page.tap('.rp-play');
+    const paused = await page.evaluate(() => window.game.lockstep.paused);
+    await page.tap('.rp-play');
+    const resumed = !(await page.evaluate(() => window.game.lockstep.paused));
+    await page.tap('.rp-speeds [data-s="4"]');
+    const speed = await page.evaluate(() => window.game.lockstep.speed);
+    await j.step('play, pause and speed by taps', { paused, resumed, speed });
+    j.expect(paused && resumed, 'a tap pauses and another plays on');
+    j.expect(speed === 4, 'a tap sets the speed (4×)');
+    // scrub: a finger along the timeline seeks forward, then back
+    const tl = await page.$eval('.rp-tl', (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+    const end = await page.evaluate(() => Number(document.querySelector('.rp-seek').max));
+    const t = await touchscreen(page);
+    await t.drag(tl.x + tl.w * 0.1, tl.y, tl.x + tl.w * 0.75, tl.y);
+    await page.waitForFunction((f) => window.game.frameNo >= f && !document.querySelector('.replay-bar.seeking'), end * 0.7, { timeout: 60_000 });
+    const fwd = await page.evaluate(() => window.game.frameNo);
+    await j.step('scrubbed forward by touch', { frame: fwd, end });
+    j.expect(fwd >= end * 0.7, `a drag along the timeline seeks forward (${fwd} of ${end})`);
+    await t.drag(tl.x + tl.w * 0.75, tl.y, tl.x + tl.w * 0.25, tl.y);
+    await page.waitForFunction((f) => window.game && window.game.frameNo < f && document.querySelector('.replay-bar'), end * 0.5, { timeout: 60_000 });
+    // (going back rebuilds the replay at that frame, under the curtain: let it lift)
+    await page.waitForTimeout(1500);
+    const back = await page.evaluate(() => ({ frame: window.game.frameNo, url: location.search }));
+    await j.step('scrubbed back by touch', back);
+    j.expect(Math.abs(back.frame - end * 0.25) < end * 0.1, `a drag back seeks back (${back.frame} of ${end})`);
+  },
+  async 'mobile-room'(j) {
+    // A friend hosts a room on a desktop; the phone opens the room's link, takes a watcher's place, and watches the battle.
+    const { page } = j;
+    const code = 'M' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const host = await (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    try {
+      await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-slot="1"]:not([hidden])'), null, { timeout: 60_000 });
+      await page.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => document.querySelector('.fe.room.watch-only') && /\(you\)/.test(document.querySelector('.fe-watchers span')?.textContent ?? ''), null, { timeout: 60_000 });
+      const s = await page.evaluate(() => ({ note: document.querySelector('.fe-watchnote')?.textContent, seatButton: !!document.querySelector('[data-a=watch]')?.offsetParent, watchers: document.querySelector('.fe-watchers span')?.textContent }));
+      await j.step('the room, watching', s);
+      j.expect(!!s.note && !s.seatButton, 'the phone watches, with a note and no way to take a seat');
+      j.expect(await fitsWidth(page), 'the room fits the screen sideways');
+      // the host seats the computer in seat 2 and starts
+      const who = '.fe-seat[data-slot="1"] .fe-cycle[data-k=who]';
+      for (let i = 0; i < 6 && (await host.textContent(`${who} .val`))?.trim() !== 'Normal AI'; i++) await host.click(`${who} .next`);
+      await host.waitForSelector('.start:not([disabled])', { timeout: 15_000 });
+      await host.click('.start');
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.opts.spectate && window.game.opts.online && window.game.hud, null, { timeout: 90_000 });
+      await frames(page, 6);
+      const t = await touchscreen(page);
+      const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+      const c0 = await cam(page);
+      await t.drag(w * 0.7, h * 0.4, w * 0.3, h * 0.3);
+      await frames(page, 4);
+      const c1 = await cam(page);
+      const hud = await page.evaluate(() => ({ url: location.search, compact: document.querySelector('.hud')?.classList.contains('compact'), board: !!document.querySelector('.info .obs') }));
+      await j.step('watching the online battle', { ...hud, before: c0, after: c1 });
+      j.expect(hud.compact && hud.board, 'the online observer gets the compact console and the board');
+      j.expect(c1.x > c0.x + 3, `a drag pans the online observer's view (${c0.x} → ${c1.x})`);
+    } finally {
+      await host.context().close();
+    }
+  },
+  async 'mobile-many'(j) {
+    // Eight sides watched on the device (the Hearthmouth): every side's row on the board, none cut off, and the side button
+    // visits each. (One map per journey: a second would be a second page load.)
+    const { page } = j;
+    for (const [q, n] of [['map=hearth&n=8', 8]]) {
+      await page.goto(`${j.url}/?play=1&spectate=1&d=normal&seed=77&${q}`, { waitUntil: 'commit' });
+      await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 120_000 });
+      await page.evaluate(() => window.game.simulate(120)); // scaffolding: two minutes in, so every row has numbers
+      await frames(page, 20);
+      const s = await page.evaluate(() => {
+        const info = document.querySelector('.hud .info').getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.obs-r')].map((e) => e.getBoundingClientRect());
+        return {
+          sides: window.game.players.length,
+          rows: rows.length,
+          rowH: Math.min(...rows.map((r) => Math.round(r.height))),
+          cut: rows.filter((r) => r.bottom > info.bottom + 1 || r.top < info.top - 1 || r.right > info.right + 1).length,
+        };
+      });
+      const seen = new Set();
+      for (let i = 0; i <= n; i++) {
+        seen.add(await page.evaluate(() => window.game.hud.watchedTeam));
+        await page.tap('.obs-side');
+        await page.waitForTimeout(120);
+      }
+      await j.step(`${n} sides watched (${q})`, { ...s, sidesVisited: seen.size });
+      j.expect(s.sides === n && s.rows === n, `the board has a row for each of the ${n} sides (${s.rows})`);
+      j.expect(!s.cut, `no row is cut off the board (${s.cut})`);
+      j.expect(s.rowH >= 18, `rows stay readable (${s.rowH} px)`);
+      j.expect(seen.size === n, `the side button visits every side (${seen.size} of ${n})`);
+      j.expect(await fitsWidth(page), 'the HUD fits the screen sideways');
+    }
+  },
+  async 'mobile-perf'(j) {
+    // A mid-game battle watched on the device, with the CPU slowed 4× (a phone's CPU next to the dev box).
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=crown&e=horn&d=hard&spectate=1&seed=4242`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1 && window.game.hud, null, { timeout: 90_000 });
+    // scaffolding: eight minutes of the match run without drawing, the terrain painted, then the camera to the biggest fight
+    const st = await page.evaluate(() => {
+      const g = window.game;
+      for (let i = 0, n = Math.round(480 / g.constructor.STEP); i < n; i++) g.step();
+      // (the background painter has long finished eight minutes into a match; fast-forwarding drew no frames for it)
+      g.terrain.paintAll();
+      const army = g.players.flatMap((p) => p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker));
+      let best = null, most = -1;
+      for (const u of army) {
+        const n = army.filter((v) => Math.hypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) < 20).length;
+        if (n > most) [best, most] = [u, n];
+      }
+      if (best) g.rig.jumpTo(best.pos.x, best.pos.z);
+      return { time: Math.round(g.time), units: g.players.reduce((s, p) => s + p.units.filter((u) => !u.dead).length, 0), nearCamera: most };
+    });
+    await frames(page, 30);
+    await j.step('mid-game, camera on the biggest army (scaffolding)', st);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const r = await page.evaluate(
+      () =>
+        new Promise((res) => {
+          // where a frame's time goes (as tools/perf-scene.mjs splits it), averaged over the frames drawn
+          const g = window.game, acc = {};
+          const wrap = (o, k, name) => {
+            if (!o || typeof o[k] !== 'function') return;
+            const f = o[k];
+            acc[name] = 0;
+            o[k] = function (...a) { const s = performance.now(); const v = f.apply(this, a); acc[name] += performance.now() - s; return v; };
+          };
+          wrap(g, 'tick', 'sim');
+          for (const ai of g.ais) wrap(ai, 'update', 'ai');
+          wrap(g.fog, 'update', 'fog');
+          wrap(g.fx, 'update', 'effects');
+          wrap(g.terrain, 'update', 'terrain');
+          wrap(g.hud, 'update', 'hud');
+          wrap(g.sprites, 'build', 'sprites');
+          wrap(g.renderer, 'render', 'render');
+          const ts = [];
+          const t0 = performance.now();
+          const f = (t) => {
+            ts.push(t);
+            if (t - t0 < 8000) requestAnimationFrame(f);
+            else {
+              const d = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
+              const ms = Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, +(v / (ts.length - 1)).toFixed(2)]));
+              res({ ms, fps: +((ts.length - 1) / ((ts[ts.length - 1] - ts[0]) / 1000)).toFixed(1), p50: +d[d.length >> 1].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), scale: window.game.renderer.scale, time: Math.round(window.game.time) });
+            }
+          };
+          requestAnimationFrame(f);
+        }),
+    );
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await j.step('frame rate at 4× CPU throttle', { ...r, gpu: j.gpu });
+    // software GL rasterises on the CPU too, and the throttle slows it: the 30 fps bar is for the real GPU (--gpu)
+    if (j.gpu) j.expect(r.fps >= 30, `30 fps or more watching mid-game at 4× CPU throttle (${r.fps})`);
+  },
   async title(j) {
     await j.page.goto(`${j.url}/`, { waitUntil: 'commit' });
     await j.shot('boot');
@@ -518,6 +884,16 @@ const JOURNEYS = {
     const s = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length }));
     await j.step('spectating two computers', s);
     j.expect(s.url.includes('spectate=1'), 'URL marks a watched battle');
+    // a watcher has nothing to box-select: a left drag pans the field instead
+    const c0 = await cam(j.page);
+    await j.page.mouse.move(900, 400);
+    await j.page.mouse.down();
+    await j.page.mouse.move(600, 300, { steps: 8 });
+    await j.page.mouse.up();
+    await frames(j.page, 4);
+    const c1 = await cam(j.page);
+    await j.step('click-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
+    j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a left drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
   },
   async grid(j) {
     // The Wellwrought's grid (docs/factions/wellwrought.md): lay a conduit chain, build at the edge of
@@ -705,9 +1081,13 @@ async function drive(d, name, flags) {
   const { dir, url } = runDir(d);
   const journey = JOURNEYS[name];
   if (!journey) die(`unknown journey "${name}"; one of: ${Object.keys(JOURNEYS).join(', ')}`);
-  const out = join(dir, 'artifacts', name);
+  // the mobile journeys run on a device (--device, default the iPhone upright); each device keeps its own proof
+  const device = name.startsWith('mobile-') ? (flags.includes('--device') ? flags[flags.indexOf('--device') + 1] : 'iphone') : null;
+  if (device && !DEVICES[device]) die(`unknown device "${device}"; one of: ${Object.keys(DEVICES).join(', ')}`);
+  const out = join(dir, 'artifacts', device ? `${name}@${device}` : name);
   mkdirSync(out, { recursive: true });
-  const { browser, page, errors, loads } = await browserPage(flags.includes('--gpu'));
+  const gpu = flags.includes('--gpu');
+  const { browser, page, errors, loads } = await browserPage(gpu, device);
   const log = { journey: name, url, started: new Date().toISOString(), steps: [], failures: [] };
   let n = 0;
   const shot = async (label) => {
@@ -718,6 +1098,8 @@ async function drive(d, name, flags) {
   const j = {
     page,
     url,
+    device,
+    gpu,
     shot,
     async step(label, state = {}) {
       log.steps.push({ label, state, pageLoads: loads(), at: page.url(), screenshot: await shot(label) });

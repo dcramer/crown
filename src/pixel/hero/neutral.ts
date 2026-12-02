@@ -408,13 +408,23 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
     return;
   }
   if (worked || thin) return;
-  // spilled ore by the mouth, shadowed on the apron, and a pick left in the rock
-  p.rect(33, F + 45, 9, 1, EARTH[0]);
-  orePile(p, 36, F + 45, 4, 3, 12);
+  // the ore by the mouth already comes out in neat loads: bars stacked three and two, shadowed on the apron
+  p.rect(30, F + 46, 16, 1, EARTH[0]);
+  for (const [x, y] of [[31, 44], [36, 44], [41, 44], [33, 41], [38, 41], [36, 38]]) ingot(p, x, F + y);
   layer(p, (q) => {
     q.line(11, F + 44, 14, F + 39, TIMBER[2]);
     q.rect(12, F + 38, 4, 1, IRON[2]);
     q.set(11, F + 39, IRON[1]);
+  });
+}
+
+/** One gold bar, 4×2, its top lit, inked on its own so a stack reads bar by bar. */
+function ingot(p: Pix, x: number, y: number) {
+  layer(p, (q) => {
+    q.rect(x, y, 4, 1, ORE[3]);
+    q.rect(x, y + 1, 4, 1, ORE[2]);
+    q.set(x, y, ORE[4]);
+    q.set(x + 3, y + 1, ORE[1]);
   });
 }
 
