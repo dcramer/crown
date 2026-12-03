@@ -106,10 +106,16 @@ export class WarTable {
     this.game.rig.mouse.inside = false;
     if (on) {
       const rig = this.game.rig;
-      this.back = { x: rig.target.x, z: rig.target.z, zoom: rig.zoom };
+      // the view before the wheel-out began (it passed through every step down to 1x on the way here)
+      this.back = { ...rig.restView() };
       this.fogT = 0;
       this.game.sound.play('parchment');
-    } else this.game.sound.play('uiBack');
+    } else {
+      // back to the field as it was: the spot and the zoom (descend then moves to the cursor over known ground)
+      this.game.rig.setZoom(this.back.zoom);
+      this.game.rig.jumpTo(this.back.x, this.back.z);
+      this.game.sound.play('uiBack');
+    }
   }
 
   /**
@@ -122,7 +128,6 @@ export class WarTable {
     const known = w.x >= 0 && w.z >= 0 && w.x < N * TILE && w.z < N * TILE && (g.fog.revealAll || g.fog.isExplored(w.x, w.z));
     const to = known ? w : this.back;
     this.toggle(false);
-    g.rig.setZoom(this.back.zoom);
     g.rig.jumpTo(to.x, to.z);
   }
 

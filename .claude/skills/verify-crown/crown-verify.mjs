@@ -2082,18 +2082,24 @@ const JOURNEYS = {
   async 'war-table'(j) {
     // the war table: the wheel rolled out past the widest view opens it; its parchment shows the lie of the land
     // even unexplored; a wheel back in over unknown ground returns to where the camera was, over known ground it
-    // descends there
+    // descends there; either way, and on Esc, at the zoom the player held before wheeling out (the battle's
+    // default, 3x at 1600x900 and 4x at 1920x1080), not at 1x
     const { page } = j;
     await JOURNEYS['start-battle'](j);
     const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    const zoom0 = Math.max(2, Math.min(5, Math.round(Math.min(h / 270, w / 480))));
     await page.mouse.move(w / 2, h / 3);
+    await page.waitForTimeout(1200);
     const open = () => page.evaluate(() => !!window.game.hud.warTable?.open);
-    let at = null;
-    for (let i = 0; i < 12 && !(await open()); i++) {
-      if ((await cam(page)).scale === 1 && !at) at = await cam(page);
-      await page.mouse.wheel(0, 120);
-      await page.waitForTimeout(150);
-    }
+    const wheelOut = async () => {
+      for (let i = 0; i < 12 && !(await open()); i++) {
+        await page.mouse.wheel(0, 120);
+        await page.waitForTimeout(150);
+      }
+    };
+    const at = await cam(page);
+    j.expect(at.scale === zoom0, `the battle opens at its default zoom (${at.scale}, want ${zoom0} at ${w}x${h})`);
+    await wheelOut();
     await frames(page, 6);
     // a block of the sheet far from home: blank vellum was one flat colour
     const sheet = await page.evaluate(() => {
@@ -2106,7 +2112,7 @@ const JOURNEYS = {
       for (let i = 0; i < d.length; i += 4) tones.add((d[i] >> 3) * 1024 + (d[i + 1] >> 3) * 32 + (d[i + 2] >> 3));
       return { tones: tones.size, far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
     });
-    await j.step('zoomed out past the widest view: the war table', { from: at, tones: sheet.tones });
+    await j.step('zoomed out past the widest view: the war table', { from: at, scale: (await cam(page)).scale, tones: sheet.tones });
     j.expect(await open(), 'rolling the wheel out past the widest view opens the war table');
     j.expect(sheet.tones > 12, `unexplored land shows its rivers, woods and hills faintly (${sheet.tones} tones in a block far from home)`);
     j.expect(!sheet.explored, 'the block sampled is unexplored');
@@ -2116,7 +2122,8 @@ const JOURNEYS = {
     const back = await cam(page);
     await j.step('wheeled back in over unexplored ground', { back, was: at });
     j.expect(!(await open()), 'the wheel back in closes the table');
-    j.expect(at && Math.abs(back.tx - at.tx) < 2 && Math.abs(back.tz - at.tz) < 2, `the camera returns to where it was (${at?.tx},${at?.tz} → ${back.tx},${back.tz}), not into the black`);
+    j.expect(Math.abs(back.tx - at.tx) < 2 && Math.abs(back.tz - at.tz) < 2, `the camera returns to where it was (${at.tx},${at.tz} → ${back.tx},${back.tz}), not into the black`);
+    j.expect(back.scale === zoom0, `at the zoom it had before the wheel-out (${back.scale}, want ${zoom0}), not 1x`);
     // over known ground: it descends where the cursor points
     const home = await page.evaluate(() => {
       const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
@@ -2126,10 +2133,8 @@ const JOURNEYS = {
     // (scaffolding: the camera looks at the middle of the map first, so a descent home is told apart from a return)
     await page.evaluate(() => window.game.rig.jumpTo(256, 256));
     await frames(page, 4);
-    for (let i = 0; i < 4 && !(await open()); i++) {
-      await page.mouse.wheel(0, 120);
-      await page.waitForTimeout(150);
-    }
+    await page.waitForTimeout(1200);
+    await wheelOut();
     const p = await page.evaluate(({ x, z }) => {
       const c = document.querySelector('canvas.war-table').getBoundingClientRect();
       const s = Math.min((c.width - 40) / 256, (c.height - 40) / 256), ox = (c.width - s * 256) / 2, oy = (c.height - s * 256) / 2;
@@ -2146,6 +2151,17 @@ const JOURNEYS = {
     }, home);
     await j.step('wheeled back in over our own ground', { to: home, fit, cam: down });
     j.expect(p.explored && Math.abs(down.tx - fit.x) < 2 && down.tz > fit.z0 - 2 && down.tz < fit.z1 + 2, `over known ground it descends where the cursor points (${home.x},${home.z} → ${down.tx},${down.tz}, as near as the map's edge lets it: ${fit.x},${fit.z0}–${fit.z1})`);
+    j.expect(down.scale === zoom0, `the descent lands at the zoom held before the wheel-out (${down.scale}, want ${zoom0})`);
+    // Esc folds the table back to the field as it was: the spot and the zoom
+    await page.mouse.move(w / 2, h / 3);
+    await page.waitForTimeout(1200);
+    await wheelOut();
+    const out = await cam(page);
+    await page.keyboard.press('Escape');
+    await frames(page, 6);
+    const esc = await cam(page);
+    await j.step('wheeled out, then Esc', { out: out.scale, esc });
+    j.expect(out.scale === 1 && !(await open()) && esc.scale === zoom0 && Math.abs(esc.tx - down.tx) < 2 && Math.abs(esc.tz - down.tz) < 2, `Esc closes the table back to the view and zoom before the wheel-out (${esc.tx},${esc.tz} at ${esc.scale}, want ${down.tx},${down.tz} at ${zoom0})`);
   },
   async 'classic-keys'(j) {
     // the Classic preset (Settings): A attacks, S stops, H holds, P patrols; WASD no longer pan, the arrows still do;
