@@ -122,8 +122,10 @@ interface Channel {
   kind: ChannelKind;
   id: number;
   until: number;
-  /** When its ring next pulses (and the coins' next shower). */
+  /** When its ring next pulses. */
   next: number;
+  /** Its marks on the ones it covers are shown (once, as it is called). */
+  marked?: boolean;
 }
 
 export class UltimateFx {
@@ -378,9 +380,12 @@ export class UltimateFx {
         continue;
       }
       if (this.now >= c.next) {
-        c.next = this.now + (c.kind === 'last' ? 0.8 : 1.1);
-        this.host.spellRing(u.pos.x, u.pos.z, 5 * TILE, 'coin', 'gold', 1);
-        // everyone she covers marked: a seal over each (Last Contract), coin raining on each (Double Pay)
+        // her reach pulses while it holds, slowly: a ring a second and a glint over every man stacked into confetti
+        c.next = this.now + 2.4;
+        this.host.spellRing(u.pos.x, u.pos.z, 5 * TILE, 'coin', 'gold', 1.6);
+        if (c.marked) continue;
+        c.marked = true;
+        // everyone she covers marked as she calls it: a seal over each (Last Contract), coin raining on each (Double Pay)
         for (const e of g.spatial.query(u.pos.x, u.pos.z, 5 * TILE)) {
           if (e.kind !== 'unit' || e.dead || (e as Unit).hidden || e.team !== u.team || e.distTo(u.pos.x, u.pos.z) > 5 * TILE) continue;
           const y = e.pos.y + (e as Unit).height;
