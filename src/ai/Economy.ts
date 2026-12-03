@@ -297,6 +297,7 @@ export class Economy {
       this.reserve = { gold: c.gold, oil: c.oil };
     }
     this.reserve.gold += this.ai.plan.reserve();
+    this.reserve.oil += this.ai.plan.reserveAether();
     // a building is paid for when its site is laid: whatever a builder is walking to lay, the gold stays for it
     // (once a site, however many builders; nothing once it's laid)
     const p = this.p;

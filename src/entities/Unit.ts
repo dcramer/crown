@@ -16,6 +16,7 @@ import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTic
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
+import { foundryTick } from '../core/Foundry';
 import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -240,7 +241,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.def.spells) return this.def.spells;
-    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    const rider = RIDER_SPELL[this.faction];
+    if (this.maxMana && this.key === 'cavalry' && rider) return [rider];
     return [];
   }
 
@@ -360,6 +362,7 @@ export class Unit extends Entity {
     this.aimPoint(tmp);
     g.fx.explosion(tmp, 2.2);
     g.sound.play('boom', this.pos);
+    g.swarm.burst(this);
     for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
       if (e === this || e.dead || g.allied(e.team, this.team)) continue;
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
@@ -525,6 +528,7 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.key === 'golem') foundryTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
     // (the Empire's Monks sing the Friar's hymn)
@@ -793,6 +797,8 @@ export class Unit extends Entity {
     const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a pinned man is flat on the ground: he doesn't fire till the suppression lifts (Company.ts)
+    if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
     this.revealUntil = g.time + 3;
@@ -975,19 +981,26 @@ export class Unit extends Entity {
     this.face(b.cx, b.cz, dt);
     this.workT += dt;
     this.anim.work = (this.workT % 0.8) / 0.8;
+    const p = g.players[this.team as Team];
+    // Lionguard serfs are the Vale's best masons
+    const pulse = Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1);
+    // the Council pays every step as it mends, and mends only as fast as the flow pays (Flow.ts)
+    if (flows(p.faction, this.team)) {
+      const hp = Math.min(b.maxHp - b.hp, pulse * (dt / 0.5));
+      b.hp += hp * g.flow.pay(p.team, { gold: b.def.cost.gold, oil: 0 }, (hp / b.maxHp) * 0.3);
+    }
     if (this.workT >= 0.5) {
       this.workT = 0;
-      const p = g.players[this.team as Team];
-      // Lionguard serfs are the Vale's best masons
-      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1));
-      const k = (hp / b.maxHp) * 0.3;
-      const cost = { gold: Math.ceil(b.def.cost.gold * k), oil: 0 };
-      if (!p.canAfford(cost)) {
-        g.notify(p.team, 'Not enough gold to repair', 'warn');
-        return this.idle();
+      if (!flows(p.faction, this.team)) {
+        const hp = Math.min(b.maxHp - b.hp, pulse);
+        const cost = { gold: Math.ceil(b.def.cost.gold * (hp / b.maxHp) * 0.3), oil: 0 };
+        if (!p.canAfford(cost)) {
+          g.notify(p.team, 'Not enough gold to repair', 'warn');
+          return this.idle();
+        }
+        p.spend(cost);
+        b.hp += hp;
       }
-      p.spend(cost);
-      b.hp += hp;
       if (g.isVisible(b)) {
         b.aimPoint(tmp);
         g.fx.sparks(tmp, 3);

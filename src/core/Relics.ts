@@ -58,6 +58,11 @@ export function seedRelics(g: Game) {
   }
 }
 
+/** May this unit lift a relic? Where an Empire plays, only a Monk may: anyone else would spend it as a prize. */
+export function canLift(g: Game, u: Unit) {
+  return isMonk(u) || !g.players.some((p) => p.faction === 'crown');
+}
+
 /** A Monk takes the relic he reached (Sites' pickups call in first); anyone else gets its boon as before. */
 export function takeRelic(g: Game, u: Unit) {
   if (!isMonk(u) || of(g).carried.has(u)) return false;

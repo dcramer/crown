@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILDINGS, FACTION_SPELLS, NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, unitName } from '../src/core/defs';
+import { BUILDINGS, BUILD_MENU, FACTION_SPELLS, NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, unitName } from '../src/core/defs';
 import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
-import { WONDER } from '../src/core/Wonder';
+import { WONDER, wonderHold } from '../src/core/Wonder';
+import { knowsSpell } from '../src/core/Autocast';
 
 /** An Empire side with its Dim Age buildings up and gold to spare. */
 function empire() {
@@ -79,6 +80,23 @@ test('a Monk sings a foe over to the Empire', () => {
   s.order(1, [foe], { type: 'standGround' });
   s.order(0, [monk], { type: 'cast', spell: 'convert', target: foe });
   s.until(() => s.units(0, 'melee').length > 0, 15, 'the convert');
+  s.dispose();
+});
+
+test('a hymned worker joins the Empire’s people and builds from its menu', () => {
+  const { s, hall } = empire();
+  const monk = s.spawn('caster', 0, hall.cx + 14, hall.cz);
+  monk.mana = 200;
+  const drudge = s.spawn('worker', 1, monk.pos.x + 8, monk.pos.z);
+  s.order(1, [drudge], { type: 'standGround' });
+  s.order(0, [monk], { type: 'cast', spell: 'convert', target: drudge });
+  s.until(() => drudge.dead, 15, 'the convert');
+  const turned = s.units(0, 'worker').find((u) => u.distTo(drudge.pos.x, drudge.pos.z) < 1);
+  assert.ok(turned, 'nobody came over');
+  assert.equal(turned!.faction, 'crown');
+  const c = s.site(0, 'farm', turned!.pos.x + 6, turned!.pos.z);
+  s.order(0, [turned!], { type: 'build', key: 'farm', tx: c.tx, tz: c.tz });
+  s.until(() => s.buildings(0, 'farm').some((b) => b.tx === c.tx && b.tz === c.tz), 15, 'the House laid out');
   s.dispose();
 });
 
@@ -181,4 +199,53 @@ test('the Monastery teaches what its Monks cast: Shepherding, and no research th
   for (const r of monk) assert.ok(offered.has(r), `the Monk's spell needs ${r}, which the Empire can't research`);
   for (const r of buildingDef('crown', 'arcane').researches ?? []) assert.ok(monk.includes(r), `the Monastery sells ${r}, which unlocks nothing for a Monk`);
   assert.deepEqual(buildingDef('crown', 'arcane').researches, ['spell3']);
+});
+
+test('where an Empire plays, only a Monk lifts a relic: a foe soldier walks over it and it stays', () => {
+  const { s, hall } = empire();
+  const g = s.game;
+  const rc = s.site(0, 'wall', hall.cx + 40, hall.cz + 10);
+  const relic = g.spawnBuilding('relic', NEUTRAL, 'crown', rc.tx, rc.tz, true);
+  const foe = s.spawn('melee', 1, relic.cx - 6, relic.cz);
+  s.order(1, [foe], { type: 'move', x: relic.cx, z: relic.cz });
+  s.step(10);
+  assert.ok(!relic.dead, 'a Gnash soldier spent the relic');
+  s.dispose();
+});
+
+test('the Empire’s decided roster: no air, Scout Cavalry from Feudal, Monks mend unresearched, Houses feed five, a Wonder of four hands', () => {
+  const { s } = empire();
+  assert.ok(!BUILD_MENU.crown.advanced.includes('aviary') && !BUILD_MENU.crown.basic.includes('aviary'), 'an Eyrie in the menu');
+  for (const b of Object.values(BUILDINGS)) assert.ok(!(buildingDef('crown', b.key).trains ?? []).some((k) => unitDef('crown', k).domain === 'air'), `the ${b.key} trains a flier`);
+  assert.deepEqual(unitDef('crown', 'cavalry').requires, ['feudal']);
+  assert.equal(buildingDef('crown', 'farm').food, 5);
+  const monk = s.spawn('caster', 0, s.home(0).x + 10, s.home(0).z);
+  assert.ok(knowsSpell(monk, 'heal'), 'a Monk needs the Paladin Order to mend');
+  const paladin = s.spawn('cavalry', 0, s.home(0).x + 12, s.home(0).z);
+  assert.ok(!knowsSpell(paladin, 'heal'), 'a rider mends without the Paladin Order');
+  assert.equal(wonderHold(s.game), WONDER.hold, 'a duel holds the short clock');
+  const wide = scenario({ sides: ['crown', 'horn', 'wild'] });
+  assert.equal(wonderHold(wide.game), WONDER.wide, 'three sides hold the long clock');
+  wide.dispose();
+  s.dispose();
+});
+
+test('no more than four Villeins raise a Wonder at once', () => {
+  const rate = (n: number) => {
+    const { s, p } = empire();
+    p.researched.add('castleage');
+    const c = s.site(0, 'wonder', s.home(0).x - 30, s.home(0).z - 20);
+    const site = s.building('wonder', 0, c.tx, c.tz, false);
+    s.order(0, s.units(0, 'worker').filter((u) => !u.hidden).slice(0, n), { type: 'build', key: 'wonder', tx: site.tx, tz: site.tz });
+    s.step(20);
+    const before = site.progress;
+    s.step(10);
+    const r = site.progress - before;
+    s.dispose();
+    return r;
+  };
+  const four = rate(4),
+    six = rate(6);
+  assert.ok(four > 0, 'four raised nothing');
+  assert.ok(Math.abs(six - four) < four * 0.05, `six raised it faster than four (${six} vs ${four})`);
 });

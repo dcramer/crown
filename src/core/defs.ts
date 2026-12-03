@@ -58,7 +58,7 @@ export type UnitKey =
   | 'captain'
   /** Free Companies: a building packed up into a camp wagon (see Companies.ts). */
   | 'camp'
-  /** Rimebound: an Unfired wearing a dead troll; rime forms where it walks. */
+  /** The Rimeswarm's Glacialisk: an Unfired wearing a dead troll. */
   | 'wearer'
   /** The Rimeswarm's queen, Hild, Queen of Shards. */
   | 'hild'
@@ -419,7 +419,7 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   lairbreaker: { key: 'lairbreaker', domain: 'land', hp: 160, armor: 3, basic: 11, piercing: 4, range: 1, sight: 6, speed: 1.5, cooldown: 1.1, cost: C(850, 0, 50), time: 32 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, hunter: true },
   captain: { key: 'captain', domain: 'land', hp: 340, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
   camp: { key: 'camp', domain: 'land', hp: 300, armor: 5, basic: 0, piercing: 0, range: 0, sight: 4, speed: 0.9, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.85 },
-  // the Rimebound's walking rime source and their hero (Rime.ts)
+  // the Rimeswarm's Glacialisk and their champion
   wearer: { key: 'wearer', domain: 'land', hp: 500, armor: 4, basic: 14, piercing: 4, range: 1, sight: 5, speed: 0.85, cooldown: 1.6, cost: C(900), time: 40 * T, food: 2, producer: 'workshop', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
   // its grasp is its blow: every 5 s it takes a foe whole (150 hp or less) or tears 80 from it (Rime.hit)
   hand: { key: 'hand', domain: 'land', hp: 1400, armor: 4, basic: 1, piercing: 0, range: 1, sight: 6, speed: 0.9, cooldown: 5, cost: C(0), time: 1, food: 0, producer: 'tower', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.1 },
@@ -525,7 +525,8 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
     melee: { hp: 72, speed: 1.3 },
-    cavalry: { speed: 1.95 },
+    // Scout Cavalry ride from the Feudal Age
+    cavalry: { speed: 1.95, requires: ['feudal'] },
     // the Trebuchet: unpacks before it throws, outranges every tower, and wants the Castle Age
     siege: { speed: 0.65, range: 11, minRange: 3, unlimber: 4, requires: ['keep', 'smith'] },
     // the Empire has no air (decision 17): its towers are its eyes
@@ -559,19 +560,23 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
     siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
     caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
   },
-  // The Company of Zeroes: squads bought whole and refilled man by man (Company.ts); they get better by killing
-  // (Companies.ts). A squad's price is the whole squad's; supply is a man's.
+  // The Company of Zeroes: squads bought whole and refilled man by man (Company.ts); they earn chevrons by killing
+  // (Companies.ts). A squad's price is the whole squad's; supply is a man's. As in Company of Heroes: infantry
+  // come as squads (the Pikeneers the melee squad, the Triflemen a handgun squad), crewed weapons as teams of two
+  // or three, mounted men in pairs, and vehicles, flyers and officers alone.
   coin: {
     worker: { speed: 1.6, cost: C(450), squad: 3 },
-    melee: { hp: 45, basic: 5, cost: C(700), squad: 4 },
+    melee: { hp: 45, basic: 2, piercing: 5, range: 4.5, cooldown: 1.4, projectile: 'arrow', hitsAir: true, damageKind: 'pierce', cost: C(875), squad: 5 },
     ranged: { hp: 35, basic: 2, piercing: 12, range: 5, cooldown: 2.2, cost: C(750), pierceArmor: 3, squad: 3 },
     ribald: { squad: 3 },
     cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(900, 0, 40), mobileFire: true, armourClass: 'light', damageKind: 'pierce', squad: 2 },
-    siege: { speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7 },
+    // (a gun and its crew: two men, each half the old cart's weight and toughness, one barrage between them)
+    siege: { hp: 60, basic: 40, speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7, squad: 2 },
     // the Hired Drake strafes: its blows keep heads down; the Petardier lights a petard and runs (Company.ts)
     air: { suppresses: true },
-    sapper: { explodes: false, petard: true, cooldown: 20 },
-    // the brood, for hire once a lair has fallen
+    // (a sapper team of two, each with half the old petard)
+    sapper: { explodes: false, petard: true, cooldown: 20, basic: 200, squad: 2 },
+    // the brood, hired with the Lairbreaker Contract
     troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
     warg: { monster: false, cost: C(350), time: 16 * T, food: 1, producer: 'barracks', requires: ['brood'] },
   },
@@ -582,7 +587,9 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
     worker: { speed: 1.3 },
     // Rimelings hatch two to a larva: the price is the pair's
     melee: { hatch: 2, hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
-    // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts)
+    // the Hydrolisk: the longest reach on the ground, and frail
+    ranged: { hp: 30, range: 6, sight: 7 },
+    // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts); upgraded as a shooter
     cavalry: { hp: 120, armor: 1, basic: 7, piercing: 7, range: 5, sight: 7, speed: 2.0, cooldown: 2.0, radius: 0.55, cost: C(700, 0, 50), requires: ['stables'], burrowStrike: true, armourClass: 'mail', damageKind: 'pierce' },
     caster: { cost: C(900, 0, 60), requires: ['arcane'] },
     // the Mutelisk: a blow that leaps on to two more foes, a third as hard each time (Swarm.ts)
@@ -608,8 +615,13 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     keep: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true), requires: ['barracks', 'feudal'] },
     castle: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true) },
     mill: { requires: ['feudal'] },
-    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (Sun's Mercy is the Paladin Order's)
+    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (they mend without it)
     arcane: { requires: ['keep'], researches: ['spell3'] },
+    // no air (the Watch Tower watches the sky): the Siege Workshop makes Powder Sappers only, and there is no Eyrie
+    workshop: { trains: ['sapper'] },
+    aviary: { trains: undefined, buildable: false },
+    // a House feeds five
+    farm: { food: 5 },
     smith: { requires: ['feudal'] },
     // the Watch, Guard and Bombard towers see what hides: the Empire's detectors
     tower: { requires: ['feudal'], detector: true },
@@ -682,7 +694,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     barracks: { trains: undefined },
     stables: { trains: undefined },
     arcane: { trains: undefined },
-    aviary: { trains: undefined },
+    // the Mute Spire comes with the Lairmaw, as the spire with the lair
+    aviary: { trains: undefined, requires: ['keep'] },
     workshop: { trains: undefined },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
     // the Shrunken Colony sees what hides while rooted
@@ -726,7 +739,7 @@ export function walksWoods(f: Make, k: UnitKey) {
 /** Structures a worker of this faction can raise (basic, then advanced). */
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
   // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
-  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'fortress', 'wonder'] },
+  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'workshop', 'chapel', 'fortress', 'wonder'] },
   horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   // the Supreme Council: the Ward Generator and the Galvanic Colossus came over from the Lionguard (docs/factions/wellwrought.md)
@@ -830,8 +843,9 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
 };
 
 /** Spells cavalry learn from the chapel research. */
-// `rime` and `coin` borrow Lionguard spells until their own are built; the Wellwrought have no rider spell (no chapel)
-export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'ward', rime: 'heal', coin: 'heal' };
+// `rime` borrows a Lionguard spell until its own is built; the Wellwrought have no rider spell (no chapel), and the
+// Company's Outriders none at all
+export const RIDER_SPELL: Record<Faction, SpellKey | null> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'ward', rime: 'heal', coin: null };
 export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Stealth Boar', wild: 'Wild Hunter', well: 'Strider', rime: 'Lurcher', coin: 'Outrider' };
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
@@ -991,12 +1005,12 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
   golem: 'A walking cistern of stone and bronze. Buildings near it count as powered, and it tops up the Undrunk around it.',
   councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
-  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
+  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained with a chevron.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
   camp: 'A building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
-  wearer: 'An Unfired wearing a dead troll, grown huge on the Overmaw\'s cold. Rime forms under it wherever it walks, so the Rimeswarm can build forward.',
+  wearer: 'An Unfired wearing a dead troll, grown huge on the Overmaw\'s cold. Slow, vast, and hard to put down.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
-  hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
+  hild: 'Champion. Lays Rime Tumours and spawns larvae at a Maw; Long Winter freezes every foe around her. Only one may walk the land.',
   lionknight: "Champion. Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. Only one may ride.",
   ancient: 'An ancient uprooted to walk and fight. Slow, and fire takes it twice as fast. It roots again anywhere, and its work picks up where it stopped.',
   priestess: 'Champion. The Priestess of the Gloam rides a pale great-cat and shoots from the saddle. She calls Starfell. Only one may ride at a time.',
@@ -1015,13 +1029,13 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
   coin: {
     worker: 'A squad of three. Builds, plants Pavises, and stakes a vein, ley stones, a village or a ruin by standing there ten seconds.',
-    melee: 'A squad of four, paid a trifle each. Bought back man by man beside any camp building or Nell.',
+    melee: 'A squad of five handguns, paid a trifle each. Bought back man by man beside any camp building, Nell or a Tallyman.',
     ranged: 'A squad of three heavy crossbows that punch through armour.',
-    cavalry: 'A pair of horse archers who shoot on the move, and stake a site or pull a foe\'s flag in a fraction of the time.',
-    siege: 'Unlimbers to fire. Its Barrage lobs four shells round any spot fourteen tiles off, seen or not: 60 Munitions, every 45 seconds.',
+    cavalry: 'A pair of horse archers who shoot on the move, and stake a site or pull a foe\'s flag in a fraction of the time. No rider spell.',
+    siege: 'A team of two. Unlimbers to fire. Its Barrage lobs four shells round any spot fourteen tiles off, seen or not: 60 Munitions, every 45 seconds.',
     caster: 'Prices foes, pays the wounded and seizes broken buildings. A squad beside one buys back its men there.',
     air: 'Strafes: its blows keep infantry\'s heads down, half pace and half a blow.',
-    sapper: 'Lights a petard on a building, four seconds on the fuse, and runs home. Hits buildings half again as hard. Each petard is 40 Munitions.',
+    sapper: 'A team of two. Each lights a petard on a building, four seconds on the fuse, and runs home. Hits buildings half again as hard. Each petard is 40 Munitions.',
     scout: 'Floats. Hung over a stake that links home, it makes an observation post: the stake pays half again as much.',
   },
   wild: {

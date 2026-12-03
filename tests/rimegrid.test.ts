@@ -15,15 +15,15 @@ test("where two sides' rime overlaps, a tile passes to the other side when its o
   const g = s.game;
   const home = s.home(0);
   const c = s.clearing(16, 6, home.x + 30, home.z);
-  const A = s.building('barracks', 0, c.tx, c.tz + 1);
-  // one tile apart: A's rime (out to 3 tiles) runs under B's footprint before B's own is laid
-  const B = s.building('barracks', 1, c.tx + A.size + 1, c.tz + 1);
+  // two Shrunken Colonies one tile apart: A's rime runs under B's footprint before B's own is laid
+  const A = s.building('tower', 0, c.tx, c.tz + 1);
+  const B = s.building('tower', 1, c.tx + A.size + 1, c.tz + 1);
   s.step(1);
   const shared = B.tz * N + B.tx;
   assert.equal(g.rime.owner[shared], 1, "side 0's rime isn't under side 1's barracks");
   assert.deepEqual(counted(g), g.rime.tiles);
   A.damage(A.hp + 1, null);
-  s.step((RIME.reachOther + 2) * RIME.step + 2);
+  s.step((RIME.reach.tower! + 2) * RIME.step + 2);
   assert.equal(g.rime.owner[shared], 2, 'the tile stayed side 0 with its source gone');
   assert.deepEqual(counted(g), g.rime.tiles, 'tile counts drifted from the grid');
   s.dispose();
