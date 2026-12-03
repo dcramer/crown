@@ -283,13 +283,16 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   // near wing over the body
   if (moth) mothWing(true);
   else wingPoly(p, [18, cy - 2], PROFILE_NEAR[beat](cy), [12, cy], k);
-  // the sellsword's kit: a bedroll behind the saddle, a crossbow slung across him, saddlebags hanging under
-  // the belly
+  // the sellsword's kit: a bedroll behind the saddle, a long handgun levelled past the neck, a kettle hat's
+  // brim, saddlebags hanging under the belly (a crossbow and a bare helm made him any drake rider)
   if (f === 'coin') {
     p.rect(10, cy - 5, 3, 2, R.cloth[2]);
     p.set(10, cy - 5, R.cloth[3]);
-    p.line(13, cy - 9, 18, cy - 5, R.wood[2]);
-    p.line(15, cy - 8, 17, cy - 9, R.steel[2]);
+    p.rect(13, cy - 7, 5, 1, R.steel[2]);
+    p.set(13, cy - 7, R.steel[3]);
+    p.line(14, cy - 5, 18, cy - 5, R.wood[2]);
+    p.line(19, cy - 5, 23, cy - 6, R.steel[2]);
+    p.set(23, cy - 6, R.steel[3]);
     p.rect(12, cy + 3, 3, 3, R.leather[1]);
     p.rect(16, cy + 3, 2, 3, R.leather[2]);
     // (the old sides' cloth patched onto the bedroll: on a pole of pennants, behind wings risen over the back,
@@ -358,16 +361,22 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
     PATCHES.forEach((c, i) => p.set(cx - 2 + i * 2, cy + (back ? 0 : 2), c));
     // saddlebags slung either flank, the hired beast's own outline (with the Ember Drake's leather wings and
     // nothing else, the two drakes differed only in colour)
+    // (bags the size of the rider buried him: they're half that, and his kettle hat's brim and handgun show)
     for (const s of [-1, 1]) {
-      p.rect(cx + s * 5 - 2, cy + 2, 4, 6, 0x6a5030);
-      p.rect(cx + s * 5 - 2, cy + 2, 4, 1, 0x9a7a44);
-      p.set(cx + s * 5 - (s < 0 ? 1 : 0), cy + 4, 0x2a2018);
+      p.rect(cx + s * 5 - 1, cy + 2, 3, 4, 0x6a5030);
+      p.rect(cx + s * 5 - 1, cy + 2, 3, 1, 0x9a7a44);
     }
   }
   p.rect(cx - 1, cy - (back ? 5 : 4), 3, 2, R.team[2]);
   p.rect(cx - 1, cy - (back ? 7 : 6), 3, 2, R.steel[1]);
   p.set(cx - 1, cy - (back ? 7 : 6), R.steel[3]);
   p.set(cx, cy - (back ? 8 : 7), R.team[2]);
+  if (f === 'coin') {
+    const hy = cy - (back ? 6 : 5);
+    p.rect(cx - 2, hy, 5, 1, R.steel[2]);
+    p.set(cx - 2, hy, R.steel[3]);
+    if (!back) p.line(cx - 4, cy - 2, cx + 4, cy - 4, R.wood[2]);
+  }
   p.outline(INK);
   return p;
 }

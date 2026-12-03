@@ -14,7 +14,7 @@ import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
 import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
-import { COIN_DOLLS, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames } from './companiesUnits';
+import { COIN_DOLLS, balloonFrames, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames, risingFrames } from './companiesUnits';
 import { campWagonFrames, type CampLoad } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
@@ -725,7 +725,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     const gun = (k === 'ribald' || k === 'siege') && (!variant || variant.startsWith('gun'));
     if (gun) return litHats(outlined(k === 'ribald' ? ribaldFrames(team) : powderGunFrames(team, variant === 'gun1'), team));
     const man = coinDoll(k, variant);
-    if (man) return litHats(variant.endsWith('p') ? outlined(proneFrames(man, team), team) : dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain'));
+    if (man && variant.endsWith('p')) return litHats(outlined(proneFrames(man, team), team));
+    const up = man && dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain');
+    if (up) return litHats(variant.endsWith('k') ? risingFrames(up) : up);
   }
   // the Supreme Council's wrought (councilUnits.ts); the Colossus and the Fat Golem are theirs whoever holds them
   const cu = f === 'well' || k === 'colossus' || k === 'golem' ? councilFrames(k) : null;
@@ -766,6 +768,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // (the Defroster digs in like the rest of the swarm: rimeUnits.ts withBurrow)
   if (doll && f === 'rime') return withBurrow(dollFrames(doll, team, false, SEATS[f], false, 4 / 3));
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || (CHAMPIONS.has(k) && k !== 'priestess'), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
+  // the Spyglass Balloon, drawn at full size (companiesUnits.ts)
+  if (k === 'scout' && f === 'coin') return outlined(balloonFrames(team), team);
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
