@@ -23,7 +23,7 @@ import { ObserverControls } from './ObserverControls';
 const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.pos.z > b.pos.z;
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'ping' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'barrage' | 'ping' }
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
@@ -579,6 +579,12 @@ export class Input {
         g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0xff4433);
         break;
+      case 'barrage': {
+        const err = g.issue({ k: 'barrage', u: units.map((u) => u.id), x: p.x, z: p.z });
+        if (err) g.notify(this.local, err, 'warn');
+        else this.ack(units, p, 0xff4433);
+        break;
+      }
       case 'callin': {
         const err = g.issue({ k: 'callin', x: p.x, z: p.z });
         if (err) g.notify(this.local, err, 'warn');
@@ -968,7 +974,7 @@ export class Input {
     this.power.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
-    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
+    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'barrage' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
     else if (this.hovered && !this.game.allied(this.hovered.team, this.local) && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
     else if (units.some((u) => u.isWorker) && this.hovered instanceof Building && (this.hovered.key === 'goldmine' || this.hovered.key === 'leystone')) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';

@@ -13,6 +13,7 @@ import { Unit, type Order } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { datan2, dhypot } from './dmath';
+import { count, defineUsage } from './usage';
 
 const tmp = new Vec3();
 /** Aether cyan, for bursts and sparks. */
@@ -492,4 +493,14 @@ export function refine(g: Game, step: number) {
       p.stats.oil += REFINE.aether * step;
     }
   }
+}
+
+/** A Mass Exactor's Mark II: half again as fast, from the same vein (it drains as fast as it pays: Veins.drawGold). */
+export const MARK2 = { yield: 1.5 };
+const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised to Mark II', people: 'well', min: 1, after: 20 });
+
+/** A finished Mark II, on the one Exactor that ran it. */
+export function markExactor(b: Building) {
+  b.mark2 = true;
+  count(b.game, b.team, MARKED);
 }
