@@ -49,6 +49,13 @@ export interface Scenario {
   peoples?: (i: number, seat: number) => Faction;
   /** Seats given a finished Wonder at a game minute (GameSpec.wonders). */
   wonders?: { seats: number[]; at: number };
+  /**
+   * This scenario is where a people's late counters (`after` past the quick gate's 12 minutes) are judged, and only
+   * here, in its games that last `after` minutes: a staged start stands in for the minutes, and an unstaged scenario
+   * plays enough games that most reach it. No other scenario judges them, so how long a `long` game happens to run
+   * can't flip them (docs/AI.md, "Measuring it").
+   */
+  home?: { people: Faction; after: number };
   /** A situation staged for these seats at a game minute (GameSpec.stage, src/stages.ts): only the setup; the AI's answer is its own. */
   stage?: { key: StageKey; seats: number[]; at: number };
   /** The CI gate's games and length for this scenario (default two of 12 minutes). */
@@ -65,7 +72,7 @@ export const SCENARIOS: Scenario[] = [
   { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
   {
     name: 'long',
-    about: 'every people played 30 minutes against another AI, twice (six duels, each people once on either seat): a bank (gold or aether), a cap or idling that only shows late fails here, and a rare late counter is judged over two games',
+    about: 'every people played 30 minutes against another AI, twice (six duels, each people once on either seat): a bank (gold or aether), a cap or idling that only shows late fails here (late counters are judged in each people\'s home scenario, not here)',
     seats: [null, null],
     peoples: (i, seat) => ALL_FACTIONS[(i + seat * 3) % ALL_FACTIONS.length],
     quick: { games: 6, max: 30 },
@@ -88,6 +95,7 @@ export const SCENARIOS: Scenario[] = [
     seats: ['wall', null],
     peoples: (_i, seat) => (seat === 0 ? 'crown' : 'horn'),
     quick: { games: 8, max: 22 },
+    home: { people: 'horn', after: 20 },
     outcome: null,
   },
   {
@@ -106,6 +114,7 @@ export const SCENARIOS: Scenario[] = [
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'rime' : ALL_FACTIONS.filter((f) => f !== 'rime')[i % 5]),
     quick: { games: 5, max: 16 },
+    home: { people: 'rime', after: 12 },
     outcome: null,
   },
   {
@@ -115,6 +124,7 @@ export const SCENARIOS: Scenario[] = [
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'well' : ALL_FACTIONS.filter((f) => f !== 'well')[i % 5]),
     quick: { games: 5, max: 16 },
+    home: { people: 'well', after: 12 },
     outcome: null,
   },
   {
@@ -123,6 +133,28 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     peoples: (i, seat) => (seat === 0 ? 'crown' : ALL_FACTIONS.filter((f) => f !== 'crown')[i % 5]),
     quick: { games: 10, max: 30 },
+    // (seven of the ten last 25 minutes; few reach 30, which a win a minute early would take from the count)
+    home: { people: 'crown', after: 25 },
+    outcome: null,
+  },
+  {
+    name: 'company',
+    about: 'the Company of Zeroes starts late, its top tier up and a purse in hand at minute 3: its Contract, call-ins, guns, petards, drakes and Nell come within a short game, judged here',
+    seats: [null, null],
+    stage: { key: 'late', seats: [0], at: 3 },
+    peoples: (i, seat) => (seat === 0 ? 'coin' : ALL_FACTIONS.filter((f) => f !== 'coin')[i % 5]),
+    quick: { games: 4, max: 16 },
+    home: { people: 'coin', after: 12 },
+    outcome: null,
+  },
+  {
+    name: 'elms',
+    about: 'the Night Elms start late, their top tier up and a purse in hand at minute 3: ancients, bears, Detonate, the Priestess and Starfell come within a short game, judged here',
+    seats: [null, null],
+    stage: { key: 'late', seats: [0], at: 3 },
+    peoples: (i, seat) => (seat === 0 ? 'wild' : ALL_FACTIONS.filter((f) => f !== 'wild')[i % 5]),
+    quick: { games: 4, max: 16 },
+    home: { people: 'wild', after: 12 },
     outcome: null,
   },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
@@ -135,6 +167,17 @@ export const SCENARIOS: Scenario[] = [
 ];
 
 export const scenario = (name: string) => SCENARIOS.find((s) => s.name === name) ?? null;
+
+/** Counters judged in every game long enough; past this many minutes, a people's counter is judged in its home scenario. */
+export const LATE = 12;
+
+/** Where a counter is judged, if only in one scenario: its own, or its people's home for a late one (and from what minute). */
+export function homeOf(d: { people?: Faction; after?: number; scenario?: string }): { name: string; after: number } | null {
+  if (d.scenario) return { name: d.scenario, after: d.after ?? 0 };
+  if (!d.people || (d.after ?? 0) <= LATE) return null;
+  const h = SCENARIOS.find((s) => s.home?.people === d.people);
+  return h ? { name: h.name, after: h.home!.after } : null;
+}
 
 /** The seats the AI plays in a scenario. */
 export const aiSeats = (s: Scenario) => s.seats.flatMap((b, i) => (b ? [] : [i]));

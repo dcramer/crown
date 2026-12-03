@@ -11,7 +11,7 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls), hivemaw and council (the Rimeswarm's and the Council's late starts) and empire (the Empire 30 minutes against each people, twice), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls), company and elms (staged homes for their late counters), hivemaw and council (the Rimeswarm's and the Council's late starts) and empire (the Empire 30 minutes against each people, twice), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  *
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
@@ -30,7 +30,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,council,empire,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,council,empire,company,elms,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 // the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
 const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));
@@ -67,7 +67,9 @@ await Promise.all(
     await Promise.all(
       Array.from({ length: games }, async (_, i) => {
         const r = await pool.run(sim.scenarioSpec(sc, i, seed0, max, diff, { timeline, trace, ...(map ? { map } : {}) }));
-        const problems = ai.flatMap((t) => sim.judge(r, t).map((p) => `${r.sides[t].faction}: ${p}`));
+        // (a staged seat's purse is the stage's, not banked income: its bank isn't judged)
+        const targets = (t) => (sc.stage?.seats.includes(t) ? { ...sim.TARGETS, goldLate: Infinity, aetherLate: Infinity } : sim.TARGETS);
+        const problems = ai.flatMap((t) => sim.judge(r, t, targets(t)).map((p) => `${r.sides[t].faction}: ${p}`));
         // the outcome counts in a full-length game, and in the gate for a scenario built for it
         // (a scenario built for the gate, with its own quick length, is judged there too)
         const bad = (!quick || sc.quick) && sc.outcome ? sc.outcome(r, ai) : null;
@@ -76,8 +78,12 @@ await Promise.all(
         for (const t of ai)
           for (const [id, n] of Object.entries(r.sides[t].usage ?? {})) {
             const def = sim.USAGE.find((d) => d.id === id);
-            if (!def || r.minutes < (def.after ?? 0) - 0.01) continue; // a game cut at its limit ends a step short of it
-            if (def.scenario && def.scenario !== name) continue;
+            if (!def) continue;
+            // a counter with a home (its own scenario, or its people's for a late one) is judged there alone, from
+            // the home's minute; any other from its own (a game cut at its limit ends a step short of it)
+            const home = sim.homeOf(def);
+            if (home && home.name !== name) continue;
+            if (r.minutes < (home ? home.after : (def.after ?? 0)) - 0.01) continue;
             const u = used.get(id) ?? used.set(id, { n: 0, games: 0 }).get(id);
             u.n += n;
             u.games++;
@@ -109,7 +115,14 @@ for (const d of sim.USAGE) {
     process.stderr.write(`FAIL usage ${d.id}: floor ${min} judges nothing (give it a floor above 0, or a scenario that shows it) · ${d.about}\n`);
     continue;
   }
-  const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`, d.scenario && `the ${d.scenario} scenario`].filter(Boolean).join(', ') || 'every side';
+  const home = sim.homeOf(d);
+  const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`, home && `judged in ${home.name}`].filter(Boolean).join(', ') || 'every side';
+  // a counter whose home played and gave it no game is a fail: silent passes hid a dozen once
+  if (!u?.games && home && names.includes(home.name)) {
+    unused++;
+    process.stderr.write(`FAIL usage ${d.id}: its home scenario ${home.name} gave it no AI side-game of ${home.after}+ minutes (${where}) · ${d.about}\n`);
+    continue;
+  }
   if (!u?.games) {
     process.stderr.write(`  -   usage ${d.id}: not judged (no AI side here${d.after ? ` in a game of ${d.after}+ minutes` : ''}; ${where}) · ${d.about}\n`);
     continue;
