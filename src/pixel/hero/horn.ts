@@ -887,8 +887,8 @@ function lashRoof(p: Pix, roof: Pix, y: number, h: number, bands: number[], seed
 function greatHall(): Pix {
   const T = 20,
     S = 64;
+  // (no yard: the Construction Yurt, its one user, stands it on its own footing, hero/gnash.ts)
   const p = new Pix(S, S + T);
-  yard(p, 0, 74, 64, 10, 3);
   // main hall walls: a ring of logs, tall enough to show under the eave, the right-hand logs in shade
   layer(p, (l) => {
     logs(l, 5, 44, 54, 37, false);
@@ -921,10 +921,9 @@ function greatHall(): Pix {
   doorway(p, 25, 64, 13, 17);
   tuskArch(p, 22, 40, 81, 22, 4);
   skull(p, 31, 48, true);
-  banner(p, 2, 50, 31);
-  // the war drum that names the hall, by the door
+  // the war drum that names the hall, by the door (a banner pole and a torch beside it were two more bits on a hall
+  // already carrying the side's two hides and the Yurt's lamps)
   warDrum(p, 13, 83);
-  torch(p, 47, 82);
   goldSlot(p, 46, 70);
   return p;
 }
@@ -1074,22 +1073,14 @@ function citadel(): Pix {
     logEnd(l, 18, 60.5, 2);
     logEnd(l, 44, 60.5, 2);
   });
-  // team war-hides hung on the wall either side (small enough to keep their paint)
-  for (const x0 of [9, 49])
-    layer(p, (l) => {
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) if (!(j === 7 && i % 2)) l.set(x0 + i, 67 + j, j === 0 ? RL : i === 4 ? RD : R);
-      l.set(x0 + 1, 69, W);
-      l.set(x0 + 3, 69, W);
-      l.set(x0 + 2, 71, W);
-    });
+  // (the side's colour is the Temple's two great hides on the towers, hero/gnash.ts, its one user: two more small hides
+  // on the wall and a torch either side of the steps were specks round the gate)
   // a tusked trophy skull over the lintel, great tusks flanking the gate
   tusk(p, 26, 57, 7, -1, 2);
   tusk(p, 37, 57, 7, 1, 2);
   p.stamp(24, 46, TROPHY, BONE_KEY);
   tusk(p, 20, 82, 13, -1, 4);
   tusk(p, 43, 82, 13, 1, 4);
-  torch(p, 16, 86);
-  torch(p, 47, 86);
   return p;
 }
 
