@@ -6,11 +6,16 @@
  * the same single draw as one; drawn under the sprites, which cover its far arc as they would on the ground.
  * Its line is tagged as team paint for the screen grade (render/Renderer.ts), so the grade keeps its colour:
  * a sage line went the sward's own green and vanished on grass.
+ *
+ * A selected unit also wears brackets, the top corners of its box, in a second batch drawn over every body: in a
+ * packed army the ring lies under the neighbours in front, and most of a 12-man selection showed no mark at all.
+ * The ring alone stays for a building and a right-clicked target's blink.
  */
 import * as THREE from 'three';
 import { PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import type { RingKind } from './model';
+import type { BatchSheet } from '../pixel/unitBatch';
 
 /** A mark's colour: a side as this machine sees it, or a cue's (a spell sent). */
 export type MarkKind = RingKind | 'spell';
@@ -68,6 +73,74 @@ void main() {
   else gl_FragColor = vec4(0.05, 0.06, 0.04, 1.0);
 }`;
 
+// A selected unit's brackets: the top two corners of its box, drawn over every body, so a unit packed in a crowd
+// still shows that it is selected where its ring lies hidden under its neighbours (WC2's box, only its corners).
+const TICK_VERT = /* glsl */ `
+attribute vec4 aMark; // the box's top centre x, y, z; kind
+attribute vec3 aR;    // half width in world units; an arm's length and the line's width, in art pixels
+varying vec2 vP;
+varying vec3 vR;
+varying float vKind;
+void main() {
+  float rim = ${(2 / PPU).toFixed(4)};
+  // x across the box and its rim; y from the rim over the top down past the arms
+  vec2 p = vec2(position.x * 2.0 * (aR.x + rim), (position.y - 0.5) * (aR.y / ${PPU.toFixed(1)} + 2.0 * rim) + rim);
+  vP = p;
+  vR = aR;
+  vKind = aMark.w;
+  gl_Position = projectionMatrix * viewMatrix * vec4(aMark.x + p.x, aMark.y + p.y, aMark.z, 1.0);
+}`;
+
+const TICK_FRAG = /* glsl */ `
+uniform vec3 uLit[5];
+varying vec2 vP;
+varying vec3 vR;
+varying float vKind;
+// in a corner's L: the arm along the top, or the arm down the side (a = |x| and y, both in art pixels from the top
+// corner's centre line)
+bool inL(float a, float y, float H, float A, float w) {
+  return a <= H && y <= 0.0 && ((a > H - A && y > -w) || (a > H - w && y > -A));
+}
+void main() {
+  vec2 px = floor(vP * ${PPU.toFixed(1)}) + 0.5;
+  float a = abs(px.x), y = px.y;
+  float H = vR.x * ${PPU.toFixed(1)}, A = vR.y, w = vR.z;
+  bool line = inL(a, y, H, A, w);
+  bool rim = false;
+  for (int i = -1; i <= 1; i++)
+    for (int j = -1; j <= 1; j++)
+      if (i * j == 0) rim = rim || inL(a + float(i), y + float(j), H, A, w);
+  if (!line && !rim) discard;
+  int k = int(vKind + 0.5);
+  vec3 lit = k == 0 ? uLit[0] : k == 1 ? uLit[1] : k == 2 ? uLit[2] : k == 3 ? uLit[3] : uLit[4];
+  gl_FragColor = line ? vec4(lit, 0.95) : vec4(0.05, 0.06, 0.04, 1.0);
+}`;
+
+/** A sheet's drawn box per facing (its idle frame's opaque pixels, in the cell's art pixels), read once. */
+const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
+export function drawnBox(sh: BatchSheet, row: number) {
+  let rows = boxes.get(sh);
+  if (!rows) boxes.set(sh, (rows = []));
+  let b = rows[row];
+  if (b) return b;
+  const { fw, fh } = sh;
+  const a = sh.canvas.getContext('2d')!.getImageData(0, row * fh, fw, fh).data;
+  let x0 = fw,
+    x1 = 0,
+    y0 = fh;
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++)
+      if (a[(y * fw + x) * 4 + 3] >= 128) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x + 1);
+        y0 = Math.min(y0, y);
+      }
+  // (an empty cell: a man's box on the anchor)
+  b = x1 > x0 ? { x0, x1, y0 } : { x0: sh.ax - 6, x1: sh.ax + 6, y0: sh.ay - 20 };
+  rows[row] = b;
+  return b;
+}
+
 /** How long an order's ring takes to shrink onto the spot, in seconds. */
 const CUE = 0.5;
 /** How long a right-clicked target blinks, and how fast. */
@@ -76,6 +149,7 @@ const BLINK_STEP = 0.1;
 
 export class SelectMarks {
   private batch: QuadBatch;
+  private ticks: QuadBatch;
   /** Order rings shrinking where they were sent (a fixed ring buffer: a click allocates nothing). */
   private cues = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, kind: 0, t: -1 }));
   private ci = 0;
@@ -102,11 +176,22 @@ export class SelectMarks {
     ]);
     // over the shadows and the team rings (-2), under every sprite (1)
     this.batch.mesh.renderOrder = -1;
+    const tick = new THREE.ShaderMaterial({ vertexShader: TICK_VERT, fragmentShader: TICK_FRAG, uniforms: { uLit: mat.uniforms.uLit }, transparent: true, depthTest: false, depthWrite: false });
+    tick.blending = THREE.CustomBlending;
+    tick.blendSrcAlpha = THREE.OneMinusSrcAlphaFactor;
+    tick.blendDstAlpha = THREE.ZeroFactor;
+    this.ticks = new QuadBatch(scene, tick, [
+      ['aMark', 4],
+      ['aR', 3],
+    ]);
+    // over every body, a flyer's too (30); under the status marks over heads (31) and the fog (50)
+    this.ticks.mesh.renderOrder = 30.5;
   }
 
   /** Start the frame's marks, the order rings still shrinking first (`dt` real seconds: the game's speed and a pause leave a click's answer alone). */
   begin(dt: number) {
     this.batch.begin();
+    this.ticks.begin();
     for (const c of this.cues) {
       if (c.t < 0) continue;
       c.t += dt;
@@ -149,7 +234,26 @@ export class SelectMarks {
     b.d[o + 6] = w;
   }
 
+  /**
+   * A selected unit's brackets: the top corners of a box `hw` world units either side of x, its top edge at y. In a
+   * crowd (`short`: past 24 selected) the arms go two pixels, as the bars over them go thin (ui/fieldBars.ts): forty
+   * pairs of full corners speckled the army green.
+   */
+  brackets(x: number, y: number, z: number, hw: number, kind: MarkKind, short = false) {
+    const b = this.ticks;
+    const o = b.next() * 7;
+    b.d[o] = x;
+    b.d[o + 1] = y;
+    b.d[o + 2] = z;
+    b.d[o + 3] = KINDS.indexOf(kind);
+    b.d[o + 4] = hw;
+    // (a titan's a little longer, or they read as specks on its breadth; at 1× the line is two wide, so three long)
+    b.d[o + 5] = (hw * PPU > 14 ? 2 : 0) + (short && !this.wide ? 2 : 3);
+    b.d[o + 6] = this.wide ? 2 : 1;
+  }
+
   finish() {
     this.batch.finish();
+    this.ticks.finish();
   }
 }

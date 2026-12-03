@@ -106,10 +106,16 @@ export class WarTable {
     this.game.rig.mouse.inside = false;
     if (on) {
       const rig = this.game.rig;
-      this.back = { x: rig.target.x, z: rig.target.z, zoom: rig.zoom };
+      // the view before the wheel-out began (it passed through every step down to 1x on the way here)
+      this.back = { ...rig.restView() };
       this.fogT = 0;
       this.game.sound.play('parchment');
-    } else this.game.sound.play('uiBack');
+    } else {
+      // back to the field as it was: the spot and the zoom (descend then moves to the cursor over known ground)
+      this.game.rig.setZoom(this.back.zoom);
+      this.game.rig.jumpTo(this.back.x, this.back.z);
+      this.game.sound.play('uiBack');
+    }
   }
 
   /**
@@ -122,7 +128,6 @@ export class WarTable {
     const known = w.x >= 0 && w.z >= 0 && w.x < N * TILE && w.z < N * TILE && (g.fog.revealAll || g.fog.isExplored(w.x, w.z));
     const to = known ? w : this.back;
     this.toggle(false);
-    g.rig.setZoom(this.back.zoom);
     g.rig.jumpTo(to.x, to.z);
   }
 
@@ -143,13 +148,13 @@ export class WarTable {
     this.baseVer = m.version;
   }
 
-  /** Unexplored land is washed-out vellum: the lie of the land shows (rivers, woods, hills), what stands on it does not. */
+  /** Unexplored land is blank vellum, as on the field and the minimap: only the faintest lie of the land shows through. */
   private paintFog() {
     const f = this.game.fog;
     const ctx = this.fogged.getContext('2d')!;
     ctx.drawImage(this.base, 0, 0);
     if (f.revealAll) return;
-    ctx.fillStyle = 'rgba(239,229,198,0.6)';
+    ctx.fillStyle = 'rgba(239,229,198,0.96)';
     for (let tz = 0; tz < N; tz++)
       for (let tx = 0; tx < N; tx++) if (!f.isExplored(tx * TILE + 1, tz * TILE + 1)) ctx.fillRect(tx * PX, tz * PX, PX, PX);
   }
@@ -204,7 +209,8 @@ export class WarTable {
     ctx.drawImage(this.fogged, v.ox, v.oy, v.k * N, v.k * N);
 
     const me = g.localTeam;
-    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (e.team === NEUTRAL || g.fog.isExplored(e.cx, e.cz)));
+    // a building is remembered once its ground is explored; a vein or village out in the blank is not yet known
+    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
     // seals: buildings and sites
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || e.removed || !seen(e)) continue;

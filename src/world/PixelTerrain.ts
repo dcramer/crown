@@ -138,6 +138,28 @@ const stampOf = (p: Pix): Stamp => ({ pix: p, ax: 8, ay: 15 });
 
 // ---------------------------------------------------------------------------
 
+/** A peat cutting's ricks of drying turves (three courses, then two), the spade left by it, and their colours. */
+const PEAT_RICK = ['   ABb    ', '   CCdS   ', ' ABbABb   ', ' CCdCCdS  ', 'ABbABbABb ', 'CCdCCdCCdS', ' SSSSSSSSS'];
+const PEAT_RICK_LOW = ['', '', ' ABb      ', ' CCdS     ', 'ABbABb    ', 'CCdCCdS   ', ' SSSSSS   '];
+const PEAT_SPADE = ['GGG', ' H ', ' H ', ' H ', ' H ', ' K ', 'KkS', 'kS '];
+const PEAT_INK: Record<string, number> = {
+  A: 0xb08e60,
+  B: 0xa0805a,
+  b: 0x7e6040,
+  C: 0x76563a,
+  d: 0x4e3822,
+  G: 0x7a6040,
+  H: 0x6a5034,
+  K: 0x9a9a92,
+  k: 0x6e6e68,
+};
+/** The meadow's wildflowers: pale yellow, white, and a dull lilac. */
+const FLOWERS = [0xc8bc78, 0xccc8b4, 0x9a88a4];
+/** How far each row of a cutting stands in from its ends: the lip, then stepping in to the water and the near rim. */
+/** How far round each start, in tiles, its opening is dressed (`opening`, the sward's patches). */
+const OPEN_R = 28;
+const PEAT_INSET = [1, 0, 0, 1, 1, 2, 3, 3, 4, 2];
+
 export class PixelTerrain {
   readonly mesh: THREE.Mesh;
   readonly group = new THREE.Group();
@@ -156,6 +178,20 @@ export class PixelTerrain {
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
+  /** The boulders lifted toward the sward's middle values, for stones lying in grass: dark, they read as bodies. */
+  private fieldStones: Stamp[] = [];
+  /** Bushes lifted the same way, and tufts in flower: the low things of an opening's clumps. */
+  private shrubs: Stamp[] = [];
+  private blooms: Stamp[] = [];
+  /**
+   * Each start's frame for the dressing round it: its hall's centre in tiles and the turn from the map's middle out
+   * to it. Placed in that frame, every seat's opening is the same, turned to face the middle.
+   */
+  private seats: { cx: number; cz: number; c: number; s: number }[] = [];
+  /** The nearest start within OPEN_R tiles of each tile, or -1. */
+  private seatAt = new Int8Array(N * N).fill(-1);
+  /** Where a worn path from a hall meets a road: a place for a waymark. */
+  private junctions: { tx: number; tz: number; seat: number; key: number }[] = [];
   private logs: Stamp[] = [];
   private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
@@ -296,10 +332,33 @@ export class PixelTerrain {
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
     this.boulders = boulderStamps().map(stampOf);
+    this.fieldStones = boulderStamps().map((p) => {
+      const q = tint(p, 0.8, 40);
+      for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
+      return stampOf(q);
+    });
     this.logs = logStamps().map(stampOf);
     {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
+      this.shrubs = bushStamps().map((p) => {
+        const q = tint(p, 0.85, 26);
+        for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
+        return stampOf(q);
+      });
+      // a tuft in flower: a head on a few of its tallest blades
+      this.blooms = d.tufts.flatMap((t, j) =>
+        (map.theme === 'swamp' ? [0xc4c4b4, 0xd0ccb8, 0xb4b8a4] : FLOWERS).map((fc, h) => {
+          const q = t.clone();
+          for (let x = 0; x < q.w; x++)
+            for (let y = 0; y < q.h; y++)
+              if (q.has(x, y)) {
+                if (hash2(x, j * 3 + h, 600) < 0.55) q.set(x, y, fc);
+                break;
+              }
+          return stampOf(q);
+        }),
+      );
     }
 
     // mountain height: breadth-first distance from the foot of each massif
@@ -373,6 +432,8 @@ export class PixelTerrain {
         }
     }
     this.wearRamps();
+    this.seatFrames();
+    this.wearTracks();
     this.buildSoft();
     this.buildNear();
     this.placeDecor();
@@ -1048,6 +1109,24 @@ export class PixelTerrain {
         const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + fj * 0.08;
         if (dry > 0.655) c = SW.dry[k];
         else if (dry > 0.62) c = half(c, SW.dry[k]);
+        // round each start, meadow patches a few tiles across, laid out in the start's own frame so every seat opens
+        // on the same field: darker clover, dry straw, a damp hollow, thinning out toward the middle
+        const st = this.heath ? this.seatAt[(y >> 4) * N + (x >> 4)] : -1;
+        if (st >= 0) {
+          const S = this.seats[st];
+          const dx = x + 0.5 - S.cx * 16,
+            dy = y + 0.5 - S.cz * 16;
+          const u = S.c * dx + S.s * dy + 2000,
+            v = S.c * dy - S.s * dx + 2000;
+          const near = Math.min(1, (OPEN_R * 16 - Math.sqrt(dx * dx + dy * dy)) / 160);
+          const pf = this.noise(this.noiseB, u * 0.45, v * 0.45) + fj * 0.05 - (1 - near) * 0.3;
+          if (pf > 0.54) {
+            const kind = this.noise(this.noiseA, u * 0.05 + 300, v * 0.05 + 800);
+            // (each a step in value as well as hue: under a theme's tone, which maps by value, a hue alone vanished)
+            const pc = kind < 0.44 ? scale(SW.lush[k], 0.88) : kind > 0.56 ? scale(SW.dry[k], 1.1) : scale(SW.grass[0][k], 0.84);
+            c = pf > 0.57 ? pc : half(c, pc);
+          }
+        }
 
         // patches of tall grass: denser, longer blades lit at the tip, so the sward has places in it
         const tall = this.noise(this.noiseA, x * 0.16 + 410, y * 0.16 + 230);
@@ -1305,10 +1384,10 @@ export class PixelTerrain {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
               continue;
             }
-            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
+            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.fieldStones[Math.floor(hash2(tx, tz, 56) * this.fieldStones.length)], cx, cy, R, ht < 0.012);
             // (sparser than before: evenly scattered dark lumps read as noise across a field)
             else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
-            else if (ht < 0.026) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.023);
+            else if (ht < 0.026) this.stamp(this.fieldStones[Math.floor(hash2(tx, tz, 59) * this.fieldStones.length)], cx, cy, R, ht < 0.023);
             // (no decorative trees here: this ground is walkable, and a man crossing it stood on the crown;
             // trees in the open are real tree tiles, which block movement)
             else if (ht < 0.032) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 60) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.028);
@@ -1367,34 +1446,85 @@ export class PixelTerrain {
         if (r < 1.3) return scale(c, 0.86);
         return hash2(x >> 1, y >> 1, 442) < 0.12 ? scale(c, 1.14) : scale(c, 1.06);
       }
+      // low rises a few tiles across, their lee a step darker and the face to the sun a little lit (the difference
+      // toward the sun, dithered at its edges in 2px blocks: one even crust from hall to hall read as a sheet)
+      const z = this.wasteZones(x, y);
+      // (the dither moves the edge at most 0.45: on the flat between, skip its hash)
+      if (z[0] > 0.05 || z[0] < -0.25) {
+        const rise = z[0] + (hash2(x >> 1, y >> 1, 467) - 0.5) * 0.9;
+        if (rise > 0.5) c = scale(c, rise > 1.4 ? 0.87 : 0.93);
+        else if (rise < -0.7) c = scale(c, 1.06);
+      }
+      const wash = this.wash(x, y, c);
+      if (wash >= 0) return wash;
+      // gravel pavement: wind has blown the fines away and left a skin of stones lying in clusters, each a couple of
+      // pixels across, lit on top with its shadow cast down to the right; the ground between them a step darker
+      // (each zone's ragged edge, a second read, only near its threshold: the grain runs on every pixel of the crust)
+      let gp = z[1];
+      if (gp > 0.635) gp += (this.noise(this.noiseA, x * 0.5 + 40, y * 0.5) - 0.5) * 0.05;
+      if (gp > 0.66) {
+        const cx = Math.floor(x / 8),
+          cy = Math.floor(y / 6);
+        if (
+          hash2(cx, cy, 458) <
+          (0.035 + (gp - 0.66) * 2.8) * (this.noise(this.noiseA, cx * 3.2 + 700, cy * 2.4 + 900) * 3 - 1.05)
+        ) {
+          for (let k = 0; k < 3; k++) {
+            if (k && hash2(cx, cy, 470 + k) < 0.4) continue;
+            const sx = cx * 8 + Math.floor(hash2(cx, cy, 459 + k * 3) * 5),
+              sy = cy * 6 + Math.floor(hash2(cx, cy, 460 + k * 3) * 4),
+              w = hash2(cx, cy, 461 + k * 3) < 0.45 ? 3 : 2;
+            const dx = x - sx,
+              dy = y - sy;
+            // (a step under the crust, in its own colours like the bedrock: scaled off the crust, the tone flattened it to a
+            // pale speck; darker, the stones competed with units)
+            if (dy === 0 && dx >= 0 && dx < w) return dx === 0 ? 0xb4a080 : 0x96846a;
+            if (dy === 1 && dx >= 0 && dx < w) return dx === 0 ? 0x88765c : 0x7c6a52;
+            if (dy === 2 && dx >= 1 && dx <= w) return scale(c, 0.8);
+          }
+        }
+        c = scale(c, gp > 0.69 ? 0.9 : 0.94);
+      }
       // burnt scars a few tiles across: the crust scorched dark (never tar-black: the waste's tar pools are water),
       // charred and cracked at the heart, soot flecked round it
-      const sc = this.noise(this.noiseA, x * 0.12 + 2500, y * 0.14 + 700) + (this.noise(this.noiseA, x * 0.6 + 11, y * 0.6) - 0.5) * 0.06;
-      if (sc > 0.76) {
+      let sc = z[2];
+      if (sc > 0.71) sc += (this.noise(this.noiseA, x * 0.6 + 11, y * 0.6) - 0.5) * 0.06;
+      if (sc > 0.74) {
         // (darkened in the crust's own hue, cracked: near-black char read as a hole in the map)
-        if (sc > 0.8) return seam(x * 0.9, y * 1.1) < 0.6 ? scale(c, 0.42) : scale(c, hash2(x >> 1, y >> 1, 441) < 0.2 ? 0.5 : 0.58);
-        return scale(c, sc > 0.78 ? 0.68 : 0.8);
+        if (sc > 0.78) return seam(x * 0.9, y * 1.1) < 0.6 ? scale(c, 0.42) : scale(c, hash2(x >> 1, y >> 1, 441) < 0.2 ? 0.5 : 0.58);
+        return scale(c, sc > 0.76 ? 0.68 : 0.8);
       }
       // ash blown into long drifts along the wind, rippled, ragged where they thin out
-      const ad = this.noise(this.noiseB, x * 0.07 + 800, y * 0.26 + 400) + (this.noise(this.noiseA, x * 0.6, y * 0.6) - 0.5) * 0.06;
-      if (ad > 0.73 && (ad > 0.745 || hash2(x >> 1, y >> 1, 444) < (ad - 0.73) * 60)) {
+      let ad = z[3];
+      if (ad > 0.685) ad += (this.noise(this.noiseA, x * 0.6, y * 0.6) - 0.5) * 0.06;
+      if (ad > 0.715 && (ad > 0.73 || hash2(x >> 1, y >> 1, 444) < (ad - 0.715) * 60)) {
         const f1 = this.ripple(x, y - 1),
           f2 = this.ripple(x, y - 2);
         if (Math.floor(f1) !== Math.floor(f2) && f1 > f2) return 0x786a58;
-        return ad > 0.76 ? 0x948470 : 0x8a7a66;
+        return ad > 0.745 ? 0x948470 : 0x8a7a66;
       }
       // bare bedrock breaking through the crust: flat slabs jointed dark, each lit along its upper edge
-      const rk = this.noise(this.noiseA, x * 0.11 + 3100, y * 0.13 + 900);
+      const rk = z[4];
       if (rk > 0.77) {
         if (seam(x * 0.55, y * 0.75) < 0.55) return 0x4e4436;
         if (seam(x * 0.55, (y + 1) * 0.75) < 0.55) return 0x9a8a72;
         return hash2(x >> 1, y >> 1, 445) < 0.5 ? 0x7a6c5a : 0x84755f;
       }
       // pale pans where water stood once, cracked in broad plates
-      const pan = this.noise(this.noiseB, x * 0.12 + 1700, y * 0.12 + 2300);
+      const pan = z[5];
       if (pan > 0.72) {
         if (seam(x * 0.5, y * 0.7) < 0.5) return scale(c, 0.82);
         return scale(c, pan > 0.75 ? 1.1 : 1.05);
+      }
+      // wind-scoured streaks, long and thin along the wind in patches, each a pale scour with grit banked in its lee
+      const ws = z[6];
+      if (ws > -0.018 && ws < 0.018 && this.noise(this.noiseB, x * 0.2 + 500, y * 0.2 + 2200) > 0.5)
+        return scale(c, ws > 0 ? 1.1 : 0.9);
+      // patches of darker grit where the crust has broken down, edged with a few grains
+      const gr = z[7] > 0.665 ? z[7] + (hash2(x >> 1, y >> 1, 468) - 0.5) * 0.03 : 0;
+      if (gr > 0.68) {
+        c = scale(c, gr > 0.7 ? 0.9 : 0.95);
+        if (hash2(x >> 1, y, 469) < 0.06) return scale(c, 0.84);
       }
       // the baked crust cracked into plates where it is driest: the seams of a jittered cell field, each plate's
       // edge lit a row above its crack
@@ -1439,22 +1569,8 @@ export class PixelTerrain {
         if (r < 1.3) return half(c, 0x5a4c36);
         return scale(c, hash2(x >> 1, y >> 1, 443) < 0.15 ? 1.12 : 1.05);
       }
-      if (this.noise(this.noiseA, x * 0.06 + 2900, y * 0.06 + 500) > 0.72) {
-        // peat banks: a few cuttings, each row of cells staggered, a dark face under a lit turf lip, water at its foot
-        const cy = Math.floor(y / 16),
-          cx = Math.floor((x + cy * 13) / 36);
-        const h = hash2(cx, cy, 446);
-        if (h < 0.3) {
-          const w = 10 + Math.floor(hash2(cx, cy, 447) * 12),
-            lx = x + cy * 13 - cx * 36 - 3 - Math.floor(hash2(cx, cy, 448) * (30 - w)),
-            ly = y - cy * 16 - 5 - Math.floor(hash2(cx, cy, 449) * 4);
-          if (lx >= 0 && lx < w && ly >= -1 && ly < 5) {
-            if (ly === -1) return scale(c, 1.12);
-            if (ly < 3) return lx === 0 || lx === w - 1 ? 0x3e3226 : ly === 0 ? 0x54442f : 0x4a3c2c;
-            return ly === 3 ? 0x4e5c58 : 0x5c6c68;
-          }
-        }
-      }
+      const peat = this.peatCut(x, y, c);
+      if (peat >= 0) return peat;
       // damp hollows: the sward darker and lusher
       const dh = this.noise(this.noiseA, x * 0.09 + 3700, y * 0.09 + 1300);
       if (dh > 0.72) c = scale(c, 0.9);
@@ -1476,6 +1592,27 @@ export class PixelTerrain {
     if (nf & F.trees) {
       const w = this.sf(this.soft.wood, x, y + 2);
       if (w > 0.3) k = 1 - Math.min(0.12, (w - 0.3) * 0.5);
+    }
+    // wildflowers in loose patches over the open sward (bog cotton on the fen): a pale head over a shaded stalk, a few
+    // to a patch, muted (saturation is for team colour, blood, fire and magic)
+    if (!(nf & F.trees)) {
+      const fx = Math.floor(x / 4),
+        fy = Math.floor(y / 4);
+      const fh = hash2(fx, fy, 487);
+      if (fh < 0.2) {
+        const fp = this.noise(this.noiseB, x * 0.8 + 3900, y * 0.8 + 1100);
+        if (fp > 0.6 && fh < (fp - 0.6) * 2) {
+          const ax = fx * 4 + Math.floor(hash2(fx, fy, 488) * 3),
+            ay = fy * 4 + 1 + Math.floor(hash2(fx, fy, 489) * 2);
+          if (x === ax && y === ay)
+            return theme === 'swamp'
+              ? 0xc4c4b4
+              : theme === 'autumn'
+                ? 0xc4a060
+                : FLOWERS[Math.floor(hash2(fx, fy, 490) * 3)];
+          if (x === ax && y === ay + 1) return scale(c, k * 0.8);
+        }
+      }
     }
     // a tuft: three blades fanned from one root, the middle tallest, lit at the tip, its root in shade; in the
     // bog a round tussock, lit on top
@@ -1521,6 +1658,168 @@ export class PixelTerrain {
    * A cart track wandering across the open ground, along a contour of a slow field and faded in and out by another:
    * the distance in pixels from the middle of its nearer rut (two ruts 3px either side of the contour), or 99 off it.
    */
+  /**
+   * A peat cutting's pixel on the fen, or -1. Each is a bank dug into the moss, seen from the south: under a fibrous
+   * brown turf edge its far wall steps down twice (a root mat, the upper face sliced a spade wide, a lit bench, the
+   * wet lower face) to brown water in the bottom, with a bruised near rim. Its ends are ragged row by row and its line
+   * tilts and bends, so no two are alike; beside it the cut turves dry in small ricks, and now and then a spade is
+   * left standing at the far end. Never near a hall. (Ruler-straight banks of one depth, cut black, read at night as a
+   * row of coffins.) A whole cutting per cell where the peat zone lies, tested at the cell.
+   */
+  private peatCut(x: number, y: number, c: number): number {
+    // (each cutting, its ricks and its spade lie inside their 64×24 cell: a pixel reads only its own cell)
+    const cy = Math.floor(y / 24),
+      cx = Math.floor((x + cy * 23) / 64);
+    if (hash2(cx, cy, 446) > 0.5) return -1;
+    const x0 = cx * 64 - cy * 23,
+      y0 = cy * 24;
+    if (this.noise(this.noiseA, (x0 + 32) * 0.06 + 2900, (y0 + 10) * 0.06 + 500) <= 0.72) return -1;
+    const m = this.map;
+    for (const st of m.starts)
+      if (Math.abs(st.tx * 16 - x0 - 32) < 320 && Math.abs(st.tz * 16 - y0 - 10) < 288) return -1;
+    const w = 16 + Math.floor(hash2(cx, cy, 447) * 19),
+      east = hash2(cx, cy, 450) < 0.5;
+    const ox = (east ? 4 : 23) + Math.floor(hash2(cx, cy, 448) * (38 - w)),
+      oy = y0 + 6 + Math.floor(hash2(cx, cy, 449) * 3);
+    // whole on open sward, clear of the cart tracks (a track or a marsh edge cut through a bank left a stub)
+    for (let k = 0; k <= 4; k++) {
+      const px = x0 + ox - (east ? 4 : 23) + Math.round(((w + 27) * k) / 4),
+        py = oy + 5;
+      if (m.groundAt(px >> 4, py >> 4) !== Ground.Grass || this.track(px, py) < 9) return -1;
+    }
+    const lx = x - x0 - ox;
+    // the ricks: courses of turves stacked to dry, each lit on top, beside one end
+    const rx = east ? lx - w - 3 : lx + 23,
+      ry = y - oy + 4;
+    if (rx >= 0 && rx < 20 && ry >= 0 && ry < 7) {
+      const n = rx < 10 ? 0 : 1;
+      if (n === 0 || hash2(cx, cy, 481) < 0.6) {
+        const ch = (n ? PEAT_RICK_LOW : PEAT_RICK)[ry][rx - n * 10];
+        if (ch && ch !== ' ') return ch === 'S' ? scale(c, 0.7) : PEAT_INK[ch];
+      }
+    }
+    // a spade left standing in the turf at the other end
+    if (hash2(cx, cy, 482) < 0.3) {
+      const sx = east ? lx + 4 : lx - w - 2,
+        sy = y - oy + 6;
+      const ch = sx >= 0 && sy >= 0 && sy < PEAT_SPADE.length ? PEAT_SPADE[sy][sx] : undefined;
+      if (ch && ch !== ' ') return ch === 'S' ? scale(c, 0.72) : PEAT_INK[ch];
+    }
+    if (lx < -1 || lx > w) return -1;
+    // the bank tilts and bends a pixel or two along its length
+    const tilt = (hash2(cx, cy, 483) - 0.5) * 0.16;
+    const wob = Math.round((this.noise(this.noiseB, x * 0.5 + cx * 90, cy * 13 + 700) - 0.5) * 4 + lx * tilt);
+    const ly = y - oy - wob;
+    if (ly < 0 || ly > 9) return -1;
+    // ragged ends: each row its own, stepping in as the cut deepens
+    const inset = PEAT_INSET[ly];
+    const L = inset + (hash2(cx, ly, 484 + cy) < 0.5 ? 1 : 0),
+      R = w - 1 - inset - (hash2(cx, ly, 485 + cy) < 0.5 ? 1 : 0);
+    if (lx < L || lx > R) {
+      // the end walls: the west end in shade, the east lit
+      if (ly >= 2 && ly <= 8 && lx === L - 1) return 0x5e4630;
+      if (ly >= 2 && ly <= 8 && lx === R + 1) return 0x8e6e48;
+      return -1;
+    }
+    const f = hash2(x, cy, 451);
+    // the turf's cut edge, bitten back a row where a turf was taken whole: brown fibre, the moss hanging over it
+    const bite = hash2(Math.floor(x / 3), cy, 486) < 0.35;
+    if (ly === 0 && bite) return -1;
+    if (ly === 0 || (ly === 1 && bite)) return f < 0.25 ? scale(c, 1.12) : f < 0.6 ? 0x8a6a42 : 0x7c5c38;
+    if (ly === 1) return f < 0.35 ? 0x5e4c30 : 0x6c5636;
+    // the upper face, cut in slices a spade wide: a seam every few pixels
+    if (ly < 4) return hash2(x >> 2, cy, 457) < 0.3 && (x & 3) === 0 ? 0x5e4228 : ly === 2 ? 0x8a643e : 0x7a5836;
+    if (ly === 4) return f < 0.12 ? 0x8a6a46 : 0xa4825a;
+    // the lower face, wet and a darker brown (never black: at night that went to a hole), the odd seep shining
+    if (ly < 7) return ly === 5 && f < 0.06 ? 0x9a9c96 : ly === 5 ? 0x664a30 : 0x58402a;
+    // brown water in the bottom, the sky in it toward the near side, mud at its ends
+    if (ly < 9 && (lx <= L + 1 || lx >= R - 1)) return 0x5a4630;
+    if (ly === 7) return 0x4c5258;
+    if (ly === 8) return hash2(x >> 2, cy, 455) < 0.25 ? 0x9aa6aa : 0x6c7880;
+    // the near rim: the moss bruised dark, bare mud only here and there
+    return f < 0.4 ? 0x6a5236 : scale(c, 0.8);
+  }
+
+  /** The Waste's zone fields for a pixel, read once for each pair of pixels along a row: they change over tiles, and
+   * the grain runs on every pixel of the crust. 0 the rise's facing, then gravel, scars, ash, bedrock, pans, the wind
+   * streaks, grit, and the dry washes' reach and unwarped course. */
+  private wz = new Float64Array(10);
+  private wzKey = -1;
+  private wasteZones(x: number, y: number) {
+    const k = y * SIZE + (x >> 1);
+    if (k === this.wzKey) return this.wz;
+    this.wzKey = k;
+    const z = this.wz,
+      a = this.noiseA,
+      b = this.noiseB;
+    x &= ~1;
+    z[0] =
+      (this.noise(b, x * 0.5 + 3300, y * 0.5 + 2700) - this.noise(b, (x + 4) * 0.5 + 3300, (y - 4) * 0.5 + 2700)) * 30;
+    z[1] = this.noise(b, x * 0.09 + 2600, y * 0.09 + 1900);
+    z[2] = this.noise(a, x * 0.12 + 2500, y * 0.14 + 700);
+    z[3] = this.noise(b, x * 0.07 + 800, y * 0.26 + 400);
+    z[4] = this.noise(a, x * 0.11 + 3100, y * 0.13 + 900);
+    z[5] = this.noise(b, x * 0.12 + 1700, y * 0.12 + 2300);
+    z[6] = this.noise(a, x * 0.035 + 1200, y * 0.55 + 3900) - 0.5;
+    z[7] = this.noise(b, x * 0.3 + 1500, y * 0.3 + 3500);
+    z[8] = this.noise(a, x * 0.03 + 2000, y * 0.03 + 3600) - 0.42;
+    z[9] = this.noise(b, x * 0.1 + 600, y * 0.1 + 3100) - 0.5;
+    return z;
+  }
+
+  /**
+   * A dry wash's pixel on the waste, or -1: a winding watercourse dry for years, a few pixels wide, along an isoline
+   * of a slow field (so washes meander for tens of tiles and fade out). Its bed is pale sand strewn with stones; its
+   * far bank is a cut face under a lit lip, its near bank a dark edge. View only, like all the grain.
+   */
+  private wash(x: number, y: number, c: number): number {
+    // the slow field read through a warp a tile or so across, so no reach of a wash runs ruler-straight (bilinear
+    // noise drew some isolines as straight strokes)
+    const field = (px: number, py: number) =>
+      this.noise(this.noiseB, (px + (this.noise(this.noiseA, px * 0.35 + 90, py * 0.35 + 1700) - 0.5) * 28) * 0.1 + 600, (py + (this.noise(this.noiseA, px * 0.35 + 2900, py * 0.35 + 40) - 0.5) * 28) * 0.1 + 3100) - 0.5;
+    // (where the washes reach first, then the unwarped field: both read once for a pair of pixels)
+    const z = this.wasteZones(x, y);
+    const f = z[8];
+    if (f < 0) return -1;
+    // (the warp moves a sample at most ~16px and the field climbs at most ~0.0024 a pixel, so the unwarped field rules
+    // out most of the crust before the warped one's three reads)
+    const u = z[9];
+    if (u > 0.083 || u < -0.083) return -1;
+    const v = field(x, y);
+    // (the field climbs a few thousandths a pixel at most: past this the wash is out of reach)
+    if (v > 0.03 || v < -0.03) return -1;
+    const gx = field(x + 1, y) - v,
+      gy = field(x, y + 1) - v;
+    const g = Math.sqrt(gx * gx + gy * gy);
+    if (g < 1e-5) return -1;
+    // the bed narrows to nothing where the wash fades out
+    const W = 1.5 + 5 * Math.min(1, f * 10);
+    const bed = (k: number) => Math.abs((v + gy * k) / g) < W;
+    if (bed(0)) {
+      // stones washed down and left in the sand
+      const cx = Math.floor(x / 4),
+        cy = Math.floor(y / 3);
+      if (hash2(cx, cy, 462) < 0.3) {
+        const ax = cx * 4 + Math.floor(hash2(cx, cy, 463) * 3),
+          ay = cy * 3 + Math.floor(hash2(cx, cy, 464) * 2);
+        if (y === ay && (x === ax || (x === ax + 1 && hash2(cx, cy, 465) < 0.5))) return scale(c, 1.32);
+        if (y === ay + 1 && x >= ax && x <= ax + 1) return scale(c, 0.8);
+      }
+      // the sand rippled by the last flood, darker in the bed's shade under the far bank
+      if (!bed(-1)) return scale(c, 0.82);
+      const f1 = this.ripple(x, y - 1),
+        f2 = this.ripple(x, y);
+      return Math.floor(f1) !== Math.floor(f2) ? scale(c, 1.04) : scale(c, 1.16);
+    }
+    // the near bank's edge, and the far bank: a cut face a couple of pixels tall, the crust's lip lit above it
+    if (bed(-1)) return scale(c, 0.84);
+    if (bed(1)) return scale(c, 0.6);
+    if (bed(2)) return scale(c, 0.68);
+    if (bed(3)) return scale(c, hash2(x, y >> 2, 466) < 0.4 ? 0.68 : 0.78);
+    if (bed(4)) return scale(c, 1.14);
+    return -1;
+  }
+
   private track(x: number, y: number) {
     const v = this.noise(this.noiseB, x * 0.05 + 3000, y * 0.05 + 1200) - 0.5;
     // (the field climbs at most ~0.0016 a pixel: past this the ruts are out of reach, and the rest is skipped)
@@ -1544,6 +1843,89 @@ export class PixelTerrain {
   /** The snow's wind-ripple field at a pixel: its whole-number contours are the ripples. */
   private ripple(x: number, y: number) {
     return this.noise(this.noiseA, x * 0.06 + 500, y * 0.42 + 80) * 9 + this.noise(this.noiseB, x * 0.15, y * 0.2) * 2;
+  }
+
+  /**
+   * Footpaths the first workers and armies will wear, from the map alone: from each hall to the mines near it, and out
+   * from it toward the middle of the map. Each bends a tile or two off the straight line, the bend gone at its ends;
+   * only sward wears (a path stops at water, rock and woods and goes on beyond). View only, like all wear.
+   */
+  private wearTracks() {
+    const m = this.map,
+      mid = N / 2;
+    const walk = (seat: number, x1: number, z1: number, w: number) => {
+      const S = this.seats[seat],
+        x0 = S.cx,
+        z0 = S.cz;
+      const len = Math.hypot(x1 - x0, z1 - z0),
+        n = Math.ceil(len * 2);
+      if (!n) return;
+      // (the bend is seeded by the end's place in the start's frame, so a seat's mirror bends the same way)
+      const du = S.c * (x1 - x0) + S.s * (z1 - z0),
+        dv = S.c * (z1 - z0) - S.s * (x1 - x0);
+      const seed = (((Math.round(du) + 80) * 7 + Math.round(dv) + 80) % 211) + 1;
+      const px = (z0 - z1) / len,
+        pz = (x1 - x0) / len;
+      let met = false;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          bend =
+            (this.noise(this.noiseA, seed * 37 + t * len * 1.5, seed * 11 + 400) - 0.5) *
+            6 *
+            Math.min(1, t * 4, (1 - t) * 4);
+        const tx = Math.floor(x0 + (x1 - x0) * t + px * bend),
+          tz = Math.floor(z0 + (z1 - z0) * t + pz * bend);
+        if (!m.inBounds(tx, tz)) continue;
+        const k = tz * N + tx;
+        if (m.ground[k] !== Ground.Grass || m.trees[k]) continue;
+        this.wear[k] = Math.max(this.wear[k], w);
+        // where the path first meets a road, clear of the yard
+        if (!met && t * len > 6 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => m.groundAt(tx + a, tz + b) === Ground.Dirt)) {
+          met = true;
+          this.junctions.push({ tx, tz, seat, key: seed });
+        }
+      }
+    };
+    for (const [k, S] of this.seats.entries()) {
+      for (const g of m.mines) if (Math.hypot(g.tx + 1 - S.cx, g.tz + 1 - S.cz) < 22) walk(k, g.tx + 1, g.tz + 1, 0.58);
+      const d = Math.hypot(mid - S.cx, mid - S.cz);
+      if (d > 10) walk(k, S.cx + (mid - S.cx) * Math.min(1, 34 / d), S.cz + (mid - S.cz) * Math.min(1, 34 / d), 0.52);
+      // a fainter path to the nearest wood's edge, where the hall's people go for timber and kindling
+      let best = 1e9,
+        bx = 0,
+        bz = 0;
+      for (let v = -16; v <= 16; v++)
+        for (let u = -16; u <= 16; u++) {
+          const r = Math.hypot(u, v);
+          if (r < 7 || r > 16 || r >= best) continue;
+          const tx = Math.floor(S.cx + S.c * u - S.s * v),
+            tz = Math.floor(S.cz + S.s * u + S.c * v);
+          if (!m.inBounds(tx, tz) || !m.trees[tz * N + tx]) continue;
+          best = r;
+          bx = tx + 0.5;
+          bz = tz + 0.5;
+        }
+      if (best < 1e9) walk(k, bx, bz, 0.42);
+    }
+  }
+
+  /** Each start's frame (see `seats`), and which tiles lie in each start's opening. */
+  private seatFrames() {
+    const m = this.map;
+    this.seats = m.starts.map((p) => {
+      const cx = p.tx + 1.5,
+        cz = p.tz + 1.5;
+      const b = Math.atan2(cz - N / 2, cx - N / 2);
+      return { cx, cz, c: Math.cos(b), s: Math.sin(b) };
+    });
+    for (const [k, S] of this.seats.entries())
+      for (let tz = Math.max(0, Math.floor(S.cz - OPEN_R)); tz <= Math.min(N - 1, S.cz + OPEN_R); tz++)
+        for (let tx = Math.max(0, Math.floor(S.cx - OPEN_R)); tx <= Math.min(N - 1, S.cx + OPEN_R); tx++) {
+          const d = Math.hypot(tx + 0.5 - S.cx, tz + 0.5 - S.cz),
+            i = tz * N + tx,
+            o = this.seatAt[i];
+          if (d <= OPEN_R && (o < 0 || d < Math.hypot(tx + 0.5 - this.seats[o].cx, tz + 0.5 - this.seats[o].cz))) this.seatAt[i] = k;
+        }
   }
 
   /**
@@ -1655,7 +2037,152 @@ export class PixelTerrain {
         const r = ruinStamp(w, h, cx * 7 + cz);
         add(tx0 + (w >> 1), tz0 + h - 1, r, (w & 1) * 8, 16, hash2(cx, cz, 346) < 0.5, tiles);
       }
+    this.opening(open, add);
+    this.meadow(open, add);
     this.landmarks(open, add);
+  }
+
+  /**
+   * Each start's opening dressed as a lived-in meadow, the same for every seat (placed in the start's frame, `seats`):
+   * clumps of three to eight tufts, flowers and low shrubs along path verges, at the woods' edges and round rocks; a
+   * fallen log or a stump where a wood faces the hall; a waymark, a cairn or a broken fence where a path meets a road.
+   * Nothing raised within 8 tiles of the hall (its building ground), all of it low and in the sward's own values.
+   */
+  private opening(
+    open: (tx: number, tz: number) => boolean,
+    add: (tx: number, tz: number, d: Doodad, ox?: number, oy?: number, flip?: boolean, tiles?: number[]) => void,
+  ) {
+    const m = this.map;
+    if (!this.heath) return;
+    const D = this.detail,
+      mile = milestoneStamp(),
+      fences = fenceStamps();
+    const R = OPEN_R - 4;
+    const free = (tx: number, tz: number) => m.inBounds(tx, tz) && open(tx, tz) && m.ground[tz * N + tx] === Ground.Grass && this.wear[tz * N + tx] < 0.3;
+    for (const [k, S] of this.seats.entries()) {
+      const turn = S.c < 0;
+      /** Put a stamp with its foot at (u, v) tiles plus (ou, ov) pixels in the start's frame. */
+      const put = (u: number, v: number, ou: number, ov: number, d: Doodad, flip: boolean) => {
+        const fx = Math.floor((S.cx + S.c * u - S.s * v) * 16 + S.c * ou - S.s * ov),
+          fz = Math.floor((S.cz + S.s * u + S.c * v) * 16 + S.s * ou + S.c * ov);
+        const tx = fx >> 4,
+          tz = fz >> 4;
+        if (!free(tx, tz)) return false;
+        add(tx, tz, d, fx - tx * 16, fz - tz * 16, flip !== turn);
+        return true;
+      };
+      const pick = <T>(a: T[], h: number) => a[Math.floor(h * a.length)];
+      // clumps, one try in each 3-tile cell, thinning toward the edge of the opening
+      for (let v = -R; v <= R; v += 3)
+        for (let u = -R; u <= R; u += 3) {
+          const H = (j: number) => hash2(u + 64, v + 64, j);
+          if (H(503) > 0.9 * Math.min(1, (R - Math.hypot(u, v)) / 8)) continue;
+          // (a few tries in the cell for a place with a reason: a verge, a wood's edge, a rock)
+          let cu = 0,
+            cv = 0,
+            kind = 0;
+          for (let t = 0; t < 3 && !kind; t++) {
+            cu = u + Math.floor(H(501 + t * 7) * 3);
+            cv = v + Math.floor(H(502 + t * 7) * 3);
+            const tx = Math.floor(S.cx + S.c * cu - S.s * cv),
+              tz = Math.floor(S.cz + S.s * cu + S.c * cv);
+            if (Math.hypot(cu, cv) < 5 || !free(tx, tz)) continue;
+            const f = this.near[tz * N + tx];
+            kind = f & (F.rock | F.cliff) ? 1 : f & F.trees ? 2 : f & F.dirt ? 3 : H(505) < 0.45 ? 4 : 0;
+          }
+          if (!kind) continue;
+          const r = Math.hypot(cu, cv);
+          const n = 3 + Math.floor(H(504) * 6);
+          for (let j = 0; j < n; j++) {
+            const h = H(550 + j);
+            const shrub = r >= 8 && (kind === 2 ? h < 0.3 : kind === 1 ? h < 0.25 : kind === 3 ? h < 0.08 : false);
+            const d = shrub ? pick(this.shrubs, H(570 + j)) : h > (kind === 3 ? 0.5 : 0.65) ? pick(this.blooms, H(570 + j)) : pick(D.tufts, H(570 + j));
+            put(cu, cv, (H(510 + j) - 0.5) * 22, (H(530 + j) - 0.5) * 14, d, H(590 + j) < 0.5);
+          }
+        }
+      // a log or a stump where a wood faces the hall: grass toward the hall, trees behind
+      let logs = 0;
+      for (let v = -R; v <= R && logs < 5; v++)
+        for (let u = -R; u <= R && logs < 5; u++) {
+          const r = Math.hypot(u, v);
+          if (r < 9 || r > R || hash2(u + 64, v + 64, 560) > 0.3) continue;
+          const at = (q: number) => [Math.floor(S.cx + S.c * u * q - S.s * v * q), Math.floor(S.cz + S.s * u * q + S.c * v * q)];
+          const [tx, tz] = at(1),
+            [bx, bz] = at(1 + 1.5 / r),
+            [hx, hz] = at(1 - 1.5 / r);
+          if (!free(tx, tz) || !m.inBounds(bx, bz) || !m.trees[bz * N + bx] || !free(hx, hz)) continue;
+          const h = hash2(u + 64, v + 64, 561);
+          if (put(u, v, 0, 0, h < 0.6 ? pick(this.logs, hash2(u + 64, v + 64, 562)) : pick(this.stumps, hash2(u + 64, v + 64, 562)), h < 0.3)) logs++;
+        }
+      // where a path meets a road: a waymark, a cairn, or a short fence, broken
+      for (const J of this.junctions) {
+        if (J.seat !== k || Math.hypot(J.tx + 0.5 - S.cx, J.tz + 0.5 - S.cz) < 8) continue;
+        const ju = S.c * (J.tx + 0.5 - S.cx) + S.s * (J.tz + 0.5 - S.cz),
+          jv = S.c * (J.tz + 0.5 - S.cz) - S.s * (J.tx + 0.5 - S.cx);
+        const h = hash2(J.key, 7, 563);
+        for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1]]) {
+          const u = Math.round(ju) + a,
+            v = Math.round(jv) + b;
+          if (h < 0.4 ? put(u, v, 0, -1, mile, false) : h < 0.7 ? put(u, v, 0, -1, cairnStamp(J.key), false) : put(u, v, -6, -2, pick(fences, hash2(J.key, 1, 564)), false) && (put(u, v, 8, -2, pick(fences, hash2(J.key, 2, 564)), false), true))
+            break;
+        }
+      }
+    }
+  }
+
+  /**
+   * The green maps' fields given a little of a country's history, in small drifts where something put them: stones
+   * at the foot of a cliff or an outcrop, stumps and a log at a wood's edge or round a lone tree, a stone, a bush or a
+   * rare cairn on a track's verge. Large calm ground lies between, and the open middle, where the armies meet, is
+   * mostly left bare. All low, nothing a man could not step over, never on a path or a yard (round 9).
+   */
+  private meadow(
+    open: (tx: number, tz: number) => boolean,
+    add: (tx: number, tz: number, d: Doodad, ox?: number, oy?: number, flip?: boolean, tiles?: number[]) => void,
+  ) {
+    const m = this.map;
+    if (!this.heath) return;
+    const hall = (tx: number, tz: number) => Math.min(...m.starts.map((p) => Math.hypot(p.tx + 1.5 - tx, p.tz + 1.5 - tz)));
+    const free = (tx: number, tz: number) => {
+      const i = tz * N + tx;
+      return open(tx, tz) && m.ground[i] === Ground.Grass && this.wear[i] < 0.3 && !this.decor.has(i) && hall(tx, tz) >= 5;
+    };
+    const C = 12;
+    for (let cz = 0; cz < N / C; cz++)
+      for (let cx = 0; cx < N / C; cx++) {
+        if (hash2(cx, cz, 371) > 0.6) continue;
+        // (a drift needs a reason to lie where it does: things scattered evenly over open sward read as confetti)
+        let ax = -1,
+          az = -1,
+          kind = 0;
+        for (let t = 0; t < 12 && !kind; t++) {
+          ax = cx * C + Math.floor(hash2(cx, cz, 380 + t) * C);
+          az = cz * C + Math.floor(hash2(cx, cz, 400 + t) * C);
+          if (ax >= N || az >= N || !free(ax, az)) continue;
+          const f = this.near[az * N + ax];
+          kind = f & (F.cliff | F.rock | F.level) ? 1 : f & F.trees ? 2 : f & F.dirt ? 3 : 0;
+        }
+        if (!kind || (Math.hypot(ax - N / 2, az - N / 2) < N * 0.18 && hash2(cx, cz, 372) < 0.75)) continue;
+        const n = 2 + Math.floor(hash2(cx, cz, 373) * 3);
+        for (let j = 0, placed = 0; j < n * 3 && placed < n; j++) {
+          const tx = ax + Math.floor(hash2(cx, cz, 420 + j) * 5) - 2,
+            tz = az + Math.floor(hash2(cx, cz, 440 + j) * 5) - 2;
+          if (!m.inBounds(tx, tz) || !free(tx, tz)) continue;
+          placed++;
+          const pick = hash2(cx, cz, 374 + j * 17),
+            flip = hash2(cx, cz, 375 + j * 17) < 0.5,
+            ox = 4 + Math.floor(hash2(cx, cz, 376 + j * 17) * 9),
+            oy = 11 + Math.floor(hash2(cx, cz, 377 + j * 17) * 4);
+          const any = <T>(a: T[]) => a[Math.floor(hash2(tx, tz, 378) * a.length)];
+          const wood = this.near[tz * N + tx] & F.trees;
+          let d: Doodad;
+          if (kind === 3 && placed === 1 && pick < 0.2 && hall(tx, tz) > 14) d = cairnStamp(cx + cz);
+          else if (kind === 1) d = pick < 0.8 ? any(this.fieldStones) : any(this.bushes);
+          else if (kind === 2) d = pick < 0.4 ? any(this.stumps) : pick < 0.6 && wood ? any(this.logs) : pick < 0.85 ? any(this.bushes) : any(this.fieldStones);
+          else d = pick < 0.5 ? any(this.fieldStones) : pick < 0.8 ? any(this.bushes) : any(this.stumps);
+          add(tx, tz, d, ox, oy, flip);
+        }
+      }
   }
 
   /**
@@ -1815,7 +2342,12 @@ export class PixelTerrain {
     return w >= 4;
   }
 
-  /** Mountain height at a pixel, in art pixels: depth into the range, shaped by ridged noise into ridgelines. */
+  /**
+   * Mountain height at a pixel, in art pixels: depth into the range, raised into a few broad masses (high shoulders
+   * and saddles between them), shaped by ridged noise into ridgelines and spurs. (A ridged layer a few pixels across
+   * broke every slope into crumbs, so the shading read as noise; one even height everywhere made the massif a jumble
+   * of equal peaks.)
+   */
   private mountainH(px: number, py: number) {
     if (px < 0 || py < 0 || px >= SIZE || py >= SIZE || !(this.near[(py >> 4) * N + (px >> 4)] & F.rock)) return 0;
     // (from the range's very edge, so its foothills rise out of the grass)
@@ -1827,19 +2359,28 @@ export class PixelTerrain {
       wy = Math.max(0, Math.min(SIZE - 1, py + (this.noise(this.noiseB, px * 0.25, py * 0.25 + 1300) - 0.5) * 44));
     const e = Math.min(1, (this.sf(this.soft.rockDist, wx, wy) - 0.35) / 4, (SIZE - 1 - py) / 96);
     if (e <= 0) return 0;
-    // broad ridges carry the range; a finer ridged layer breaks them into spurs and gullies
     // (ridges about four tiles apart, cubed into peaks: broader ones made the range one smooth wall)
-    const r1 = 1 - Math.abs(this.noise(this.noiseB, px * 1.0 + 500, py * 1.0) * 2 - 1);
-    const r2 = 1 - Math.abs(this.noise(this.noiseA, px * 1.6, py * 1.6 + 300) * 2 - 1);
-    return e * e * (3 - 2 * e) * (10 + 52 * r1 * r1 * r1 + 14 * r2 * r2);
+    const mass = this.noise(this.noiseB, px * 0.45 + 2200, py * 0.45 + 800);
+    // the ridged layer read through a warp, so its ridges branch and run on as spurs (unwarped they closed into rings,
+    // and the massif read as a honeycomb of bowls)
+    // (the outline's own warp, stretched: two reads of its own cost the painter a tenth more on a map of ranges)
+    const qx = px + (wx - px) * 1.6,
+      qy = py + (wy - py) * 1.6;
+    const r1 = 1 - Math.abs(this.noise(this.noiseB, qx * 1.0 + 500, qy * 1.0) * 2 - 1);
+    const r2 = 1 - Math.abs(this.noise(this.noiseA, px * 1.1, py * 1.1 + 300) * 2 - 1);
+    const H = e * e * (3 - 2 * e) * (6 + 22 * mass + 46 * r1 * r1 * r1 * (0.45 + 0.8 * mass) + 10 * r2 * r2);
+    // the highest summits rounded off under the painter's reach
+    return H > 58 ? Math.min(MH - 2, 58 + (H - 58) * 0.4) : H;
   }
 
   /**
    * Mountains as a height field seen in the map's oblique view: each ground pixel of rock is lifted
    * up the screen by its height, column by column from the nearest (south) ground to the farthest, so
-   * a peak stands up and hides what lies behind it. Slopes are lit by a sun in the south-west, faces
-   * darken down toward their foot, and the high lit slopes hold snow. A stamp (tree, rock) whose foot
-   * stands south of a slope stays in front of it (`foot`, written by stamp()).
+   * a peak stands up and hides what lies behind it. Slopes are lit by a sun in the south-west in broad
+   * planes; a face turned to the camera (many screen pixels for one row of ground) is broken into crags
+   * (`crag`), so it never draws one colour down a column. Snow lies where the ground is high and gentle,
+   * in drifts fixed to the ground, on the crags' ledges and down the gullies, with a shadow under its lip.
+   * A stamp (tree, rock) whose foot stands south of a slope stays in front of it (`foot`, written by stamp()).
    */
   private mountains(R: Rect) {
     const m = this.map;
@@ -1894,38 +2435,70 @@ export class PixelTerrain {
         const slope = Math.sqrt(dx * dx + dy * dy);
         // curvature: crests catch the light, gullies fall into shade
         const curve = (hb[o - 2] + hb[o + 2] + hb[o - 2 * HW] + hb[o + 2 * HW] - 4 * h) * 0.12;
-        const snowLine = 42 + this.noise(this.noiseA, x * 0.6 + 900, y * 0.6) * 12;
+        // how much snow the ground holds: more up high, none down steep faces, in drifts fixed to the ground
+        // (on height alone it lay in contour bands across the range, and copied down a face it hung in drips)
+        // (one broad mottle, fixed to the ground, both wanders the snowline and greys the rock: a read of each cost a
+        // tenth of a map of ranges)
+        const mottle = this.noise(this.noiseA, x * 1.4 + 60, y * 1.4 + 2600);
+        const snowLine = 37 + mottle * 12;
+        const gully = curve > 1.1;
+        const snow = (h - snowLine) / 9 - (slope - 1.1) * 0.9 + (this.noise(this.noiseB, x * 2.2 + 1900, y * 2.2 + 400) - 0.5) * 1.8 + (gully ? 0.7 : 0);
+        // it holds on the lit side of a ridge and thins on the side turned from the sun, and lies in strips along
+        // the rock's strata (its ledges), widening into caps only where it is deep: one even fill read as a cream blob
+        const hold = snow + (litRaw - 0.6) * 1.8;
+        // (the strips broken by a broad wander, and whole on a summit: strips all the way up ringed each peak like a
+        // fingerprint)
+        const strata = (h * 0.09 + this.noise(this.noiseB, x * 0.4 + 4100, y * 0.4 + 300) * 0.8 + 10) % 1;
+        const cover = hold <= 0 ? 0 : 0.2 + hold * 0.26;
+        const snowy = strata < cover;
+        // its tone: brightest along a strip's middle, rolling to blue-grey at its edges and on the side away from the sun
+        const roll = snowy ? (cover >= 1 ? 1 : 1 - Math.abs((strata / cover) * 2 - 1)) : 0;
+        const tone = litRaw + (roll - 0.5) * 0.36 + (curve < -1.1 ? 0.12 : gully ? -0.2 : 0);
+        const span = ybuf - sy;
+        // a face turned to the camera, many screen pixels for each row of ground (by the averaged slope: by the span of
+        // one row it flickered on and off from row to row, a speckle)
+        const face = dy < -1.4 && span >= 2;
+        // (a broad mottle fixed to the ground for grain: a 2px hash crackled over every plane at 3×)
+        let base = lit * 5.4 + (h / MH) * 1.1 - 0.7 - Math.min(1, span / 12) + (mottle - 0.5) * 0.9;
+        if (curve < -1.1) base += 1.2;
+        else if (gully) base -= 1.4;
         const top = Math.max(sy, R.y0),
           bot = Math.min(ybuf, R.y1);
+        let under = false;
         for (let py = top; py < bot; py++) {
           const fo = (py - R.y0) * W + (x - R.x0);
           if (this.foot[fo] > y) continue;
-          // down a steep face the rock darkens toward its foot
-          const t = (py - sy) / Math.max(1, ybuf - sy);
-          let c: number;
-          const span = ybuf - sy;
-          // snow lies on the upward-facing high ground (not down steep faces): lit cream, a cool shade side
-          // (on height and slope only: per-row tests flipped snow on and off from row to row, a hatch)
-          if (h > snowLine && slope < 1.6 + (h - snowLine) / 15) c = SN[litRaw + (hash2(x >> 1, py >> 1, 97) - 0.5) * 0.12 > 0.78 ? 2 : litRaw > 0.55 ? 1 : 0];
-          else {
-            // (with a little 2px grain, so the planes read as rock and not as plastic)
-            let v = lit * 5.4 + (h / MH) * 1.1 - 1.2 + (hash2(x >> 1, py >> 1, 95) - 0.5) * 0.45;
-            // a long exposed face darkens row by row toward its foot (one colour copied down smeared)
-            v -= t * Math.min(2, span / 8);
-            // crests catch a line of light, creases fall into a dark line
-            if (curve < -1.1) v += 1.2;
-            else if (curve > 1.1) v -= 1.4;
-            c = MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v)))];
-            // the low slopes are scree: pebbles of 2-3px in clusters, a lit top and a dark underside
-            if (h < 16) {
-              const cx = Math.floor(x / 3),
-                cy = Math.floor(py / 3);
-              if (hash2(cx, cy, 96) < 0.4 * (1 - h / 16) * (this.noise(this.noiseB, x * 1.5 + 70, py * 1.5) + 0.3)) {
-                const ly = py - cy * 3;
-                c = ly === 0 ? MT[Math.min(MT.length - 1, Math.floor(v) + 2)] : ly === 2 ? MT[Math.max(0, Math.floor(v) - 2)] : MT[Math.max(0, Math.min(MT.length - 1, Math.floor(v) + 1))];
-              }
+          let v = base,
+            dark = gully,
+            white = false;
+          if (face) {
+            v += this.crag(x, py);
+            const ledge = snow > -0.4 + hash2(this.cragId, 0, 99) * 0.6;
+            if (this.cragSeam) dark = true;
+            // snow caught on the crags' ledges and packed down the gullies, up high
+            else if ((snowy && hold > 0.5) || (snow > -0.8 && (gully || (ledge && this.cragTop(x, py))))) white = true;
+          } else if (snowy) white = true;
+          else if (h < 16) {
+            // the low slopes are scree: loose stones a couple of pixels across, each lit on top and shaded under
+            // (a stone filling every 3px cell lined up in rows: terraces)
+            const cx = Math.floor(x / 4),
+              cy = Math.floor(py / 3);
+            if (hash2(cx, cy, 96) < 0.45 * (1 - h / 16) * (this.noise(this.noiseB, x * 1.5 + 70, py * 1.5) + 0.3)) {
+              const ax = cx * 4 + Math.floor(hash2(cx, cy, 97) * 3),
+                ay = cy * 3 + Math.floor(hash2(cx, cy, 98) * 2);
+              if (py === ay && (x === ax || x === ax + 1)) v += 1.6;
+              else if (py === ay + 1 && x >= ax && x <= ax + 2) v -= 1.6;
             }
           }
+          let c: number;
+          if (white) {
+            const t = tone + (this.noise(this.noiseA, x * 2 + 300, py * 2) - 0.5) * 0.16;
+            c = SN[t > 0.86 ? 3 : t > 0.66 ? 2 : t > 0.46 ? 1 : 0];
+          }
+          // the shadow under snow's lip, the seams and the gullies fall to the darkest rock; elsewhere the shade
+          // side keeps a little reflected light (it went to black voids at 1×)
+          else c = MT[Math.max(under || dark ? 0 : 1, Math.min(MT.length - 1, Math.floor(under ? v - 1.5 : v)))];
+          under = white;
           this.lift = 0;
           this.putRaw(x, py, c);
           this.canopy[(py >> 1) * CS + (x >> 1)] = 0;
@@ -1933,6 +2506,52 @@ export class PixelTerrain {
         ybuf = sy;
       }
     }
+  }
+
+  /** Whether `crag` last fell on a seam between slabs. */
+  private cragSeam = false;
+  private cragId = 0;
+  private cragGap = 0;
+  private cragOx = 0;
+  /**
+   * A mountain face's crags at a screen pixel: slabs from a jittered-grid Voronoi, taller than wide, each its own
+   * tone and rounded away from the sun (lit on its left); returns the tone's offset and sets `cragSeam`.
+   */
+  private crag(x: number, y: number) {
+    const id = (this.cragId = this.cragCell(x, y));
+    this.cragSeam = this.cragGap < 0.06;
+    return (hash2(id, 7, 47) - 0.5) * 1.4 - this.cragOx * 1.6;
+  }
+  /** Whether the pixel `crag` last read is the top of its slab: a ledge, where snow lies. */
+  private cragTop(x: number, y: number) {
+    return this.cragCell(x, y - 1) !== this.cragId;
+  }
+  private cragCell(x: number, y: number) {
+    const u = x / 5,
+      v = y / 7;
+    const cu = Math.floor(u),
+      cv = Math.floor(v);
+    let d1 = 9,
+      d2 = 9,
+      id = 0,
+      ox = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const gx = cu + i,
+          gy = cv + j;
+        const qx = gx + hash2(gx, gy, 45),
+          qy = gy + hash2(gx, gy, 46);
+        const dd = (u - qx) * (u - qx) + (v - qy) * (v - qy) * 0.5;
+        if (dd < d1) {
+          d2 = d1;
+          d1 = dd;
+          id = gx * 7919 + gy;
+          ox = u - qx;
+        } else if (dd < d2) d2 = dd;
+      }
+    this.cragGap = Math.sqrt(d2) - Math.sqrt(d1);
+    this.cragOx = ox;
+    return id;
   }
 
   /**

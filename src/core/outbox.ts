@@ -32,7 +32,10 @@ export class Outbox {
   presenter<T>(to: number): Presenter<T> {
     const made = new Map<string, (...a: unknown[]) => void>();
     return new Proxy({} as Presenter<T>, {
-      get: (_, name: string) => {
+      get: (_, name: string | symbol) => {
+        // only method calls are recorded: a symbol, or a serializer's or a promise check's probe, reads nothing,
+        // or the next drain would call a method the view doesn't have
+        if (typeof name !== 'string' || name === 'then' || name === 'toJSON') return undefined;
         let f = made.get(name);
         if (!f)
           made.set(

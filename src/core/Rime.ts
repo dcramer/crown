@@ -203,7 +203,9 @@ export class Rime {
       if (!g.opts.headless && Math.random() < dt * 25) g.fx.iceShard(h.x + (Math.random() - 0.5) * 4, h.z + (Math.random() - 0.5) * 4); // determinism: view (the sky splitting)
       if (h.at > g.time) continue;
       this.hands.splice(i, 1);
-      if (!g.players[h.team].defeated) g.spawnUnit('hand', h.team, 'rime', h.x, h.z);
+      if (g.players[h.team].defeated) continue;
+      const hand = g.spawnUnit('hand', h.team, 'rime', h.x, h.z);
+      if (g.isVisible(hand)) g.fx.handLands(hand.pos);
     }
     this.tickSkies(dt);
     this.effT -= dt;
@@ -261,6 +263,7 @@ export class Rime {
     if (cold && from instanceof Unit && from.key === 'hand') {
       const whole = target instanceof Unit && target.hp <= RIME.hand.take;
       if (whole) from.hp = Math.min(from.maxHp, from.hp + target.hp);
+      if (this.game.isVisible(target)) this.game.fx.handGrasp(target.pos, whole);
       return whole ? target.hp + 1 : RIME.hand.tear;
     }
     if (target instanceof Unit) {
@@ -357,6 +360,10 @@ export class Rime {
     u.hp = Math.max(1, u.hp - u.maxHp * RIME.slap.cost);
     this.slaps.set(u, { until: t + RIME.slap.dur, ready: t + RIME.slap.cooldown });
     count(this.game, u.team, SLAPPED);
+  }
+  /** Hurried by a slap right now (render/statusLook.ts). */
+  slapped(u: Unit) {
+    return this.slaps.size > 0 && (this.slaps.get(u)?.until ?? -1) > this.game.time;
   }
   /** Seconds till this one can be slapped again (the card's sweep). */
   slapLeft(u: Unit) {

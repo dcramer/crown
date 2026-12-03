@@ -63,6 +63,8 @@ export interface BotSpec {
   mat?: number[];
   /** Leave the slot and plate to `dress` (a cockpit, a core). */
   bare?: boolean;
+  /** Thighs plated in the side's enamel (the big plated wrought; the line's are verdigris). */
+  greaves?: boolean;
   /**
    * The strike's weight, frame by frame (wind-up, strike, impact, recovery): rows the body drops, and in profile
    * pixels it leans toward the foe (negative: a gun's recoil).
@@ -87,10 +89,11 @@ export const IDLE_DIM = [0, 0.5, 0.5, 0];
 /** A blow by default: rear back over the hips, come down through the strike, land low, rise. */
 const ATK = { bob: [-1, 0, 1, 0], lean: [-1, 1, 2, 0] };
 /**
- * The side's enamel as a block ramp: the team ramp's middle and light steps only. Its dark steps sat within ΔE 18 of
- * verdigris for a teal side (tools/audit/teamcheck.mjs), so a mass shaded down into them read as patina.
+ * The side's enamel as a block ramp: the team ramp's middle steps only. Its dark steps sat within ΔE 18 of verdigris
+ * for a teal side (tools/audit/teamcheck.mjs), so a mass shaded down into them read as patina; its light steps made
+ * the enamel the lightest thing on a wrought (round 9).
  */
-const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]];
+const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[3]];
 
 /** One frame of a walking wrought. */
 export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
@@ -115,10 +118,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const pose = s.pose(f);
   const step = act === 'walk' ? STEP[i % 4] : 0;
 
-  // the legs: a thigh cased in the side's enamel, a bronze knee, a dressed stone shin and a broad foot (verdigris
-  // thighs left the lid and pauldrons the only team colour, under a tenth of a wrought at 1×; the ramp's darkest
-  // steps are left out, where a teal side met the verdigris)
-  const THIGH = s.mat ? VERD : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]];
+  // the legs: a verdigris thigh, a bronze knee, a dressed stone shin and a broad foot (enamelled thighs ran on into
+  // the lid of the wrought in front, and a packed line read as one mass of its colour: round 9)
+  const THIGH = s.greaves ? [TEAM[2], TEAM[3], TEAM[3], TEAM[3]] : VERD;
   const leg = (l: Pix, x: number, lift: number, fwd: number, dark: boolean) => {
     const kneeY = hipY + Math.ceil(s.legs.len * 0.42) - lift;
     const lw = s.legs.w;
@@ -143,12 +145,18 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     block(l, h[0] - Math.floor(fs / 2), h[1] - 1, fs, fs, 1, dark ? LIME.slice(0, 4) : LIME);
   };
   const pauldron = (l: Pix, sh: XY, dark: boolean) => {
-    const w = side ? pa - 1 : pa;
+    const w = pa;
     const x = side ? sh[0] - Math.floor(w / 2) : sh[0] < cx ? sh[0] - pa + 2 : sh[0] - 1;
-    // enamelled in the side's colour: the chest plate alone was a few pixels, and in a crowd or side on the
-    // Council's wrought were the one people whose side could not be told at a glance
-    block(l, x, sh[1] - 2, w, w, 2, dark ? TEAM.slice(0, 4) : TEAM);
-    band(l, x, sh[1] + 1, w, 3);
+    // dressed stone capped pale, its face enamelled in the ramp's middle under the cap (the chest plate alone was a
+    // few pixels, and side on the Council's wrought were the one people whose side could not be told; enamelled
+    // whole, cap and all, the side's colour was the lightest thing on a wrought and a crowd's shoulders one mass)
+    if (s.mat) block(l, x, sh[1] - 2, w, w, 2, dark ? TEAM.slice(0, 4) : TEAM);
+    else {
+      block(l, x, sh[1] - 2, w, w, 2, dark ? LIME.slice(0, 5) : LIME);
+      // (three rows of it, so it holds a patch at 1×; a verdigris band under it on a big shoulder)
+      for (let j = 2; j < Math.min(w, 5); j++) for (let i = 0; i < w; i++) if (l.has(x + i, sh[1] - 2 + j)) l.set(x + i, sh[1] - 2 + j, TEAM[j < 4 && i < w - 1 ? 3 : 2]);
+    }
+    if (s.mat || w > 5) band(l, x, sh[1] + (s.mat ? 1 : 3), w, 3);
   };
 
   if (s.behind) layer(p, (l) => s.behind!(l, f, pose));
@@ -167,12 +175,11 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     const M = s.mat ?? LIME;
     l.rect(bx + 1, by + bh - 1, bw - 2, 2, BRONZE[1]);
     block(l, bx, by, bw, bh, s.body.top, M, 2);
-    // the lid enamelled in the side's colour, seen from every view: with only the pauldrons and a chest plate a
-    // Council army on snow or at night showed almost no side (round 5); the Colossus keeps its bronze. The lid's
-    // mass is the ramp's middle, lit only at its edges (the ramp's top, a pale steel, read as sheen on snow). Two rows
-    // of face under the top, not one: the head sits on the lid's first row, and at 1× what was left was a stripe two
-    // pixels deep that never made a patch (round 6, tools/audit/teamcheck.mjs)
-    if (!s.mat) block(l, bx, by, bw, s.body.top + 2, s.body.top, ENAMEL, 0);
+    // the lid's lip enamelled in the side's colour under its pale stone top, seen from every view (with only the
+    // pauldrons and a chest plate a Council army on snow or at night showed almost no side: round 5); the Colossus
+    // keeps its bronze. The top was enamelled too until round 9: the lightest thing on every wrought, and the backs
+    // of a packed line one band of it
+    if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < bw; i++) if (l.has(bx + i, by + s.body.top + j)) l.set(bx + i, by + s.body.top + j, TEAM[j || i === bw - 1 ? 2 : 3]);
     if (s.crown) {
       const cw = side ? s.crown.d : s.crown.w;
       block(l, bx + Math.floor((bw - cw) / 2) - (side ? 1 : 0), by - s.crown.h + 1 - (s.crown.up ?? 0), cw, s.crown.h, 1, M);
@@ -193,7 +200,8 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
       l.rect(bx + bw - 3, sy - 1, 4, 1, LIME[5]);
       slot(l, bx + bw - 3, sy, 3, s.slot.h, dim);
       l.set(bx + bw, sy - 1, LIME[4]);
-      l.rect(bx + bw - 1, by + s.plate.y, 1, s.plate.h, TEAM[2]);
+      // the plate turned to the flank, behind the arm
+      plate(l, bx + 1, by + s.body.top + 2, Math.min(bw - 4, s.plate.w), bh - s.body.top - 2);
     } else {
       // from behind: a vent grille, dimly lit, and the chest's plate repeated on the back
       grille(l, bx + 2, Math.max(by + 2, sy), bw - 4);
@@ -203,16 +211,17 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   });
   if (side) {
     layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
+    // (the pauldron over the arm's root: under it, the arm hid its enamelled face)
     layer(p, (l) => {
-      pauldron(l, sA, false);
       arm(l, sA, pose.hA, false);
+      pauldron(l, sA, false);
     });
   } else {
     layer(p, (l) => {
-      pauldron(l, sA, false);
-      pauldron(l, sB, false);
       arm(l, sA, pose.hA, false);
       arm(l, sB, pose.hB, false);
+      pauldron(l, sA, false);
+      pauldron(l, sB, false);
     });
   }
   if (s.front) layer(p, (l) => s.front!(l, f, pose));
@@ -309,10 +318,13 @@ function burst(src: Pix, away: number): Pix {
  * to its knees, still tipping; then it lies a heap of dressed stone. `away` is the way it falls (back from the foe).
  */
 function fall(body: Pix, away: number): Pix[] {
+  // (a titan tips as far for its height as a wrought does: by the wrought's pixels it barely leaned)
+  const { y0, y1 } = bounds(body);
+  const k = Math.max(1, (y1 - y0 + 1) / 46);
   return [
-    tint(burst(buckle(lean(body, away * 4), 0.9), away), 0.94, 10),
-    tint(wreck(lean(body, away * 7), 0.62, true), 0.9),
-    tint(wreck(lean(body, away * 8), 0.4, true), 0.8),
+    tint(burst(buckle(lean(body, away * 4 * k), 0.9), away), 0.94, 10),
+    tint(wreck(lean(body, away * 7 * k), 0.62, true), 0.9),
+    tint(wreck(lean(body, away * 8 * k), 0.4, true), 0.8),
   ];
 }
 
@@ -430,7 +442,7 @@ const MASON: BotSpec = {
   body: { w: 14, h: 11, top: 2, d: 12 },
   crown: { w: 8, h: 4, d: 7 },
   slot: { w: 10, y: 4, h: 2 },
-  plate: { w: 6, h: 5, y: 6 },
+  plate: { w: 8, h: 6, y: 6 },
   legs: { len: 11, w: 5, gap: 4 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
@@ -480,7 +492,7 @@ const LOBBER: BotSpec = {
   W: 30,
   body: { w: 18, h: 9, top: 2, d: 14 },
   slot: { w: 8, y: 3, h: 2 },
-  plate: { w: 6, h: 3, y: 5 },
+  plate: { w: 8, h: 5, y: 5 },
   legs: { len: 6, w: 5, gap: 6 },
   arm: { pauldron: 4, fist: 3, w: 2 },
   // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke
@@ -506,6 +518,17 @@ const LOBBER: BotSpec = {
       const x1 = bx + bw - 1 - kick,
         y1 = by - 9 + kick;
       barrel(l, x0, y0, x1, y1, 5, 2);
+      // the side's enamel ringing it between its bands (the squat Lobber's flank was too shallow for a plate that held a patch)
+      const len = Math.hypot(x1 - x0, y1 - y0),
+        ux = (x1 - x0) / len,
+        uy = (y1 - y0) / len;
+      for (let y = Math.min(y0, y1) - 3; y <= Math.max(y0, y1) + 3; y++)
+        for (let x = Math.min(x0, x1) - 3; x <= Math.max(x0, x1) + 3; x++) {
+          if (!l.has(x, y)) continue;
+          const a = (x + 0.5 - x0) * ux + (y + 0.5 - y0) * uy,
+            n = (x + 0.5 - x0) * -uy + (y + 0.5 - y0) * ux;
+          if (Math.abs(a - len * 0.5) < 1.1 && Math.abs(n) < 3) l.set(x, y, TEAM[n < 0 ? 3 : 2]);
+        }
       l.ellipse(x1 + 0.5, y1 - 0.5, 2.6, 1.8, BRONZE[3]);
       l.ellipse(x1 + 0.7, y1 - 0.7, 1.6, 1, fired ? LEY[4] : SLOT);
       if (fired) flash(l, x1 + 2, y1 - 4, 2);
@@ -520,6 +543,10 @@ const LOBBER: BotSpec = {
     const mx = bx + Math.floor(bw / 2);
     pipe(l, mx, by - 7 + kick, by + 2, 3.5, BRONZE);
     for (const y of [by - 4 + kick, by - 1]) l.rect(mx - 4, y, 8, 1, VERD[3]);
+    // (an enamel ring round it, as in profile)
+    l.rect(mx - 3, by - 3 + kick, 6, 1, TEAM[3]);
+    l.rect(mx + 3, by - 3 + kick, 1, 1, TEAM[2]);
+    l.rect(mx - 3, by - 2 + kick, 7, 1, TEAM[2]);
     l.ellipse(mx, by - 7 + kick, 4, 1.8, BRONZE[3]);
     if (view === 'down') l.ellipse(mx, by - 7 + kick, 2.6, 0.9, fired ? LEY[4] : SLOT);
     else l.ellipse(mx, by - 7 + kick, 2.6, 0.9, BRONZE[1]);
@@ -540,9 +567,10 @@ const PARCIVAL: BotSpec = {
   body: { w: 16, h: 13, top: 2, d: 13 },
   crown: { w: 10, h: 7, d: 9 },
   slot: { w: 8, y: -4, h: 2 },
-  plate: { w: 6, h: 5, y: 4 },
+  plate: { w: 8, h: 6, y: 4 },
   legs: { len: 16, w: 6, gap: 5 },
   arm: { pauldron: 7, fist: 4, w: 3 },
+  greaves: true,
   // it plants itself, leans into the charge, is thrown back a step by the shot, and lowers the cannon steaming
   atk: { bob: [1, 1, -1, 0], lean: [0, 1, -2, -1] },
   pose(f) {
@@ -555,7 +583,7 @@ const PARCIVAL: BotSpec = {
   dress(l, f) {
     // plating: grooves across the body, and a seam down one side of the chest
     const { bx, by, bw, bh, view } = f;
-    for (const y of [by + 3, by + bh - 6]) for (let x = bx + 1; x < bx + bw - 1; x++) if (l.has(x, y)) l.set(x, y, LIME[1]);
+    for (const y of [by + 3, by + bh - 6]) for (let x = bx + 1; x < bx + bw - 1; x++) if (l.has(x, y) && LIME.includes(l.col(x, y))) l.set(x, y, LIME[1]);
     if (view !== 'side') for (let y = by + 4; y < by + bh - 6; y++) l.set(bx + 2, y, LIME[2]);
   },
   front(l, f, p) {
@@ -670,8 +698,8 @@ const PARISHIELD: BotSpec = {
   dress(l, f) {
     const { view, act, i, bx, by, bw } = f;
     const k = act === 'attack' ? [1, 1.6, 1.8, 1.1][i] : 0.8 - f.dim * 0.5;
-    // (the brow and slot a row lower than the other wrought's, under the lid's three rows of enamel: at the row above
-    // they cut it to a two-pixel stripe)
+    // (the brow and slot a row lower than the other wrought's, under the lid's enamel: at the row above they cut it
+    // to a stripe)
     if (view === 'down') {
       const sx = bx + Math.floor((bw - 8) / 2);
       l.rect(sx - 1, by + 3, 10, 1, LIME[5]);
@@ -683,6 +711,8 @@ const PARISHIELD: BotSpec = {
       l.rect(bx + bw - 3, by + 3, 4, 1, LIME[5]);
       slot(l, bx + bw - 3, by + 4, 3, 2);
       l.rect(bx + bw - 1, by + 6, 1, 3, LEY[2]);
+      // the heart's plate turned to the flank, as the other wrought's
+      plate(l, bx + 1, by + 4, 5, f.bh - 4);
     } else {
       l.rect(bx + bw / 2 - 2, by + 4, 4, 3, SLOT);
       l.set(bx + bw / 2 - 1, by + 5, LEY[1]);
@@ -778,6 +808,7 @@ const ASHLAR_SUIT: BotSpec = {
   legs: { len: 11, w: 7, gap: 6 },
   arm: { pauldron: 7, fist: 4, w: 3.4 },
   bare: true,
+  greaves: true,
   // she raises the Lance, levels it, is rocked back by the sluice's discharge, and lowers it
   atk: { bob: [-1, 0, 1, 0], lean: [0, 1, -1, 0] },
   pose(f) {
@@ -907,81 +938,134 @@ const ASHLAR_SUIT: BotSpec = {
 };
 
 // ---------------------------------------------------------------------------
-// The Galvanic Colossus: the experimental. Verdigris bronze over a ley core, a domed crown with the slot in it, a
-// gallery of shooters on the shoulders, and tractor claws that close on what they lift.
+// The Galvanic Colossus: the experimental, a walking ley engine. Verdigris bronze over a ley core, a domed crown with
+// the slot in it, a gallery of shooters on the shoulders, two coil pylons on its back humming with ley, and tractor
+// claws that close on what they lift. One design at any size: the unit stands half again a wrought's scale (at the
+// scaffold's size it was a cavalryman and a half, and lost in a fight); its site shows it at 1 (hero/well.ts).
 
 /** A three-fingered tractor claw from the wrist at (x, y), opening down; `shut` closes it on its catch. */
-function claw(l: Pix, x: number, y: number, shut: boolean, spread = 1) {
-  const o = shut ? 0.8 : 2.4 * spread;
-  rod(l, x - 1, y, x - 1 - o * 1.4, y + 6, 2, BRONZE);
-  rod(l, x - 1 - o * 1.4, y + 6, x - 0.5 - o * 0.4, y + 9, 1.6, BRONZE);
-  rod(l, x + 1, y, x + 1 + o * 1.4, y + 6, 2, BRONZE);
-  rod(l, x + 1 + o * 1.4, y + 6, x + 0.5 + o * 0.4, y + 9, 1.6, BRONZE);
-  rod(l, x, y + 1, x, y + 7, 2, BRONZE);
-  if (!shut) l.set(x, y + 8, LEY[3]);
+function claw(l: Pix, x: number, y: number, shut: boolean, spread = 1, k = 1) {
+  const o = (shut ? 0.8 : 2.4 * spread) * k;
+  const w = 2 * k,
+    t = 1.6 * k;
+  rod(l, x - k, y, x - k - o * 1.4, y + 6 * k, w, BRONZE);
+  rod(l, x - k - o * 1.4, y + 6 * k, x - 0.5 * k - o * 0.4, y + 9 * k, t, BRONZE);
+  rod(l, x + k, y, x + k + o * 1.4, y + 6 * k, w, BRONZE);
+  rod(l, x + k + o * 1.4, y + 6 * k, x + 0.5 * k + o * 0.4, y + 9 * k, t, BRONZE);
+  rod(l, x, y + k, x, y + 7 * k, w, BRONZE);
+  if (!shut) l.ellipse(x, y + 8 * k, k * 0.7, k * 0.7, LEY[3]);
 }
 
-const COLOSSUS: BotSpec = {
-  W: 64,
-  body: { w: 28, h: 20, top: 3, d: 20 },
-  crown: { w: 14, h: 7, d: 11 },
-  slot: { w: 10, y: -4, h: 2 },
-  plate: { w: 6, h: 5, y: 3 },
-  legs: { len: 18, w: 10, gap: 8 },
-  arm: { pauldron: 10, fist: 6, w: 5 },
-  mat: VERD,
-  bare: true,
-  pose(f) {
-    const { view, act, i, sA, sB } = f;
-    const sw = act === 'walk' ? STEP[i % 4] : 0;
-    const reach = act === 'attack' ? [1, 6, 4, -1][i] : 0;
-    if (view === 'side') return { hA: [sA[0] + 5 + reach + sw, sA[1] + 15 - reach], hB: null };
-    const out = view === 'down' ? -1 : 1;
-    return { hA: [sA[0] + out * 3, sA[1] + 16 - reach - Math.max(0, sw)], hB: [sB[0] - out * 3, sB[1] + 16 - Math.max(0, -sw)] };
-  },
-  dress(l, f) {
-    const { view, bx, by, bw, act, i } = f;
-    const mx = bx + Math.floor(bw / 2);
-    // riveted seams, and the slot in the domed crown
-    for (let x = bx + 2; x < bx + bw - 1; x += 4) l.set(x, by + 4, BRONZE[3]);
-    if (view === 'down') {
-      const sy = by - 4;
-      l.rect(mx - 6, sy - 1, 12, 1, VERD[4]);
-      slot(l, mx - 5, sy, 10, 2);
-      const k = act === 'attack' ? [1.2, 1.6, 1.4, 1.1][i] : 1 - f.dim * 0.4;
-      l.ellipse(mx - 0.5, by + 10, 7, 6, BRONZE[1]);
-      l.ellipse(mx - 0.5, by + 10, 6, 5, BRONZE[3]);
-      core(l, mx - 0.5, by + 10, 5, 4.2, k);
-      // ribs over the core
-      for (const dx of [-3, 2]) for (let y = by + 6; y < by + 15; y++) if (l.has(mx + dx, y)) l.set(mx + dx, y, BRONZE[2]);
-      plate(l, mx - 3, by + 16, 6, 3);
-    } else if (view === 'side') {
-      l.rect(bx + bw - 3, by - 5, 3, 1, VERD[4]);
-      slot(l, bx + bw - 3, by - 4, 3, 2);
-      l.rect(bx + bw - 2, by + 6, 2, 8, LEY[3]);
-      l.rect(bx + bw - 1, by + 8, 1, 4, LEY[4]);
-      plate(l, bx + 4, by + 7, 6, 5);
-    } else {
-      grille(l, bx + 4, by + 8, bw - 8, 3);
-      plate(l, mx - 3, by + 1, 6, 4);
-    }
-  },
-  behind(l, f) {
-    // the gallery: a squat turret on each shoulder, a short barrel each
-    const { view, bx, by, bw } = f;
-    const xs = view === 'side' ? [bx + Math.floor(bw / 2) - 3] : [bx - 4, bx + bw - 3];
-    for (const x of xs) {
-      block(l, x, by - 4, 7, 5, 2, BRONZE);
-      rod(l, x + 3, by - 3, x + (view === 'up' ? 3 : 7), by - 6, 2, VERD);
-    }
-  },
-  front(l, f, p) {
-    const { view, act, i } = f;
-    const shut = act === 'attack' && (i === 1 || i === 2);
-    if (p.hA) claw(l, p.hA[0], p.hA[1] + 3, shut, view === 'side' ? 0.7 : 1);
-    if (p.hB) claw(l, p.hB[0], p.hB[1] + 3, false, 1);
-  },
-};
+/**
+ * A coil pylon rising from the Colossus's back at x, from `y0` up `h` rows: a bronze mast wound with ley-lit coils that
+ * climb it frame by frame, a lit bulb at its head. The silhouette no other unit has: two horns of light over the dome.
+ */
+function pylon(l: Pix, x: number, y0: number, h: number, k: number, phase: number, dim: number) {
+  const top = y0 - h;
+  rod(l, x, y0, x, top + 2 * k, 3 * k, BRONZE);
+  const n = 4;
+  for (let c = 0; c < n; c++) {
+    const y = Math.round(y0 - (h * (c + 0.7)) / (n + 0.8));
+    const hot = (c + phase) % n === 0;
+    const rx = 3.4 * k - c * 0.35 * k;
+    l.ellipse(x, y, rx, Math.max(1.2, 0.9 * k), (X, Y, nx, ny) => (ny < -0.2 ? (hot ? LEY[4] : LEY[dim > 0.4 ? 2 : 3]) : ny < 0.4 ? (hot ? LEY[3] : LEY[2]) : BRONZE[1]));
+  }
+  l.ellipse(x, top + 2 * k, 2.2 * k, 1.2 * k, BRONZE[2]);
+  core(l, x, top, 2.2 * k, 2.2 * k, (phase % 2 ? 1.2 : 1.5) * (1 - dim * 0.4));
+}
+
+/** The Colossus drawn at `k` times a wrought's scale; on its scaffold its engine isn't fitted yet (`engine` false). */
+function colossusSpec(k: number, engine = true): BotSpec {
+  const n = (v: number) => Math.round(v * k);
+  return {
+    W: 2 * n(32),
+    body: { w: n(28), h: n(20), top: n(3), d: n(20) },
+    crown: { w: n(14), h: n(7), d: n(11) },
+    slot: { w: n(10), y: -n(4), h: n(2) },
+    plate: { w: n(6), h: n(5), y: n(3) },
+    legs: { len: n(18), w: n(10), gap: n(8) },
+    arm: { pauldron: n(10), fist: n(6), w: n(5) },
+    bob: n(1),
+    // a titan's blow: a long rear back over its hips, and a heavy landing
+    atk: { bob: [-n(1), 0, n(1.5), 0], lean: [-n(1), n(1), n(2), 0] },
+    mat: VERD,
+    bare: true,
+    pose(f) {
+      const { view, act, i, sA, sB } = f;
+      const sw = act === 'walk' ? STEP[i % 4] * k : 0;
+      const reach = act === 'attack' ? [1, 6, 4, -1][i] * k : 0;
+      if (view === 'side') return { hA: [sA[0] + n(5) + reach + sw, sA[1] + n(15) - reach], hB: null };
+      const out = view === 'down' ? -1 : 1;
+      return { hA: [sA[0] + out * n(3), sA[1] + n(16) - reach - Math.max(0, sw)], hB: [sB[0] - out * n(3), sB[1] + n(16) - Math.max(0, -sw)] };
+    },
+    dress(l, f) {
+      const { view, bx, by, bw, act, i } = f;
+      const mx = bx + Math.floor(bw / 2);
+      // riveted seams, and the slot in the domed crown
+      for (let x = bx + n(2); x < bx + bw - 1; x += n(4)) l.set(x, by + n(4), BRONZE[3]);
+      if (view === 'down') {
+        const sy = by - n(4);
+        l.rect(mx - n(6), sy - 1, n(12), 1, VERD[4]);
+        slot(l, mx - n(5), sy, n(10), n(2));
+        const glow = act === 'attack' ? [1.2, 1.6, 1.4, 1.1][i] : 1 - f.dim * 0.4;
+        l.ellipse(mx - 0.5, by + n(10), n(7), n(6), BRONZE[1]);
+        l.ellipse(mx - 0.5, by + n(10), n(6), n(5), BRONZE[3]);
+        core(l, mx - 0.5, by + n(10), 5 * k, 4.2 * k, glow);
+        // ribs over the core
+        for (const dx of [-3, 2]) for (let y = by + n(6); y < by + n(15); y++) if (l.has(mx + n(dx), y)) l.set(mx + n(dx), y, BRONZE[2]);
+        plate(l, mx - n(3), by + n(16), n(6), n(3));
+      } else if (view === 'side') {
+        l.rect(bx + bw - n(3), by - n(5), n(3), 1, VERD[4]);
+        slot(l, bx + bw - n(3), by - n(4), n(3), n(2));
+        l.rect(bx + bw - n(2), by + n(6), n(2), n(8), LEY[3]);
+        l.rect(bx + bw - n(1), by + n(8), n(1), n(4), LEY[4]);
+        plate(l, bx + n(4), by + n(7), n(6), n(5));
+      } else {
+        grille(l, bx + n(4), by + n(8), bw - n(8), n(3));
+        plate(l, mx - n(3), by + n(1), n(6), n(4));
+      }
+    },
+    behind(l, f) {
+      const { view, bx, by, bw, act, i } = f;
+      // the pylons on its back, behind it head-on and in profile (from behind they are drawn in front)
+      const phase = act === 'walk' ? i : act === 'attack' ? i * 2 : i;
+      const ph = n(19);
+      if (engine && view === 'side') {
+        // in profile the engine on its back: a bronze drum hung behind the shoulders with its ley showing through a
+        // port, the pylon standing out of it (side on, the Colossus was a tall thin box, a soldier's outline grown)
+        const rx = bx - n(8);
+        block(l, rx, by + n(1), n(11), n(16), n(2), BRONZE);
+        band(l, rx, by + n(13), n(11), n(3), VERD);
+        l.ellipse(rx + n(5), by + n(8), 3.4 * k, 3.4 * k, BRONZE[1]);
+        core(l, rx + n(5), by + n(8), 2.6 * k, 2.6 * k, act === 'attack' ? 1.5 : 1.2 - f.dim * 0.4);
+        pylon(l, rx + n(5), by + n(2), ph, k, phase, f.dim);
+      } else if (engine && view === 'down') for (const x of [bx + n(6), bx + bw - n(7)]) pylon(l, x, by + n(2), ph, k, phase + (x > bx + bw / 2 ? 2 : 0), f.dim);
+      // the gallery: a squat turret on each shoulder, a short barrel each
+      const xs = view === 'side' ? [bx + Math.floor(bw / 2) - n(3)] : [bx - n(4), bx + bw - n(3)];
+      for (const x of xs) {
+        block(l, x, by - n(4), n(7), n(5), n(2), BRONZE);
+        rod(l, x + n(3), by - n(3), x + (view === 'up' ? n(3) : n(7)), by - n(6), n(2), VERD);
+      }
+    },
+    front(l, f, p) {
+      const { view, act, i, bx, by, bw } = f;
+      if (view === 'up' && engine) {
+        const phase = act === 'walk' ? i : act === 'attack' ? i * 2 : i;
+        for (const x of [bx + n(6), bx + bw - n(7)]) pylon(l, x, by + n(6), n(23), k, phase + (x > bx + bw / 2 ? 2 : 0), f.dim);
+      }
+      const shut = act === 'attack' && (i === 1 || i === 2);
+      if (p.hA) claw(l, p.hA[0], p.hA[1] + n(3), shut, view === 'side' ? 0.7 : 1, k);
+      if (p.hB) claw(l, p.hB[0], p.hB[1] + n(3), false, 1, k);
+    },
+  };
+}
+
+/**
+ * The Colossus in the field, and on its scaffold (hero/well.ts: the site is three tiles, a wrought's scale wide), its
+ * engine not yet fitted: the pylons' ley beside a teal side's banners read as its colour.
+ */
+const COLOSSUS = colossusSpec(1.45);
+const COLOSSUS_SITE = colossusSpec(1, false);
 
 // ---------------------------------------------------------------------------
 // The Mangoose: the fast bot. A narrow stone body high on two long reverse-jointed legs, a crank-fed bolt-thrower on
@@ -1154,11 +1238,12 @@ function beadle(view: View, act: Act, i: number): Pix {
     }
   });
   layer(p, (l) => {
-    // the shell: a low dome enamelled in the side's colour (in bronze it carried no side at all), its head at the
-    // front with a slot
+    // the shell: a low dome of patinated bronze, its skirt enamelled in the side's colour under it (in bronze it
+    // carried no side at all; enamelled whole, its lit crown was the lightest thing on it), its head at the front
+    // with a slot
     const rx = side ? 8 : 6.5;
-    l.ellipse(cx - 0.5, by + 1.5, rx, 3.5, (x, y, nx, ny) => TEAM[Math.max(2, Math.min(4, Math.floor((0.72 - (nx + ny) * 0.32) * 5)))]);
-    l.rect(cx - Math.floor(rx), by + 3, Math.floor(rx) * 2, 1, VERD[2]);
+    l.ellipse(cx - 0.5, by + 1.5, rx, 3.5, (x, y, nx, ny) => (y < by + 1 ? VERD[Math.max(1, Math.min(4, Math.floor((0.7 - (nx + ny) * 0.4) * 5)))] : TEAM[nx > 0.6 || y > by + 2 ? 2 : 3]));
+    l.rect(cx - Math.floor(rx), by + 4, Math.floor(rx) * 2, 1, VERD[2]);
     if (side) {
       block(l, cx + 6, by, 4, 4, 1, BRONZE);
       l.rect(cx + 8, by + 1, 2, 1, LEY[heat > 1 ? 4 : dim ? 2 : 3]);
@@ -1347,5 +1432,6 @@ export function councilFrames(k: string): MWFrames | null {
  * raise (hero/well.ts), so a gantry's walker is the Mangoose that walks out of it.
  */
 export function councilPose(k: string, view: View, act: 'walk' | 'attack' = 'walk', i = 0): Pix | null {
+  if (k === 'colossus') return bot(COLOSSUS_SITE, view, act, i);
   return DRAW[k]?.draw(view, act, i) ?? null;
 }

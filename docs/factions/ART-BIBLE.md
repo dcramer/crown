@@ -89,7 +89,7 @@ The older Rimebound ramps in `rimeUnits.ts` (`BONEW`, `FROST`, `ICE`, `GLOW`) ar
 - The Hand descends with violet ichor at the wrist.
 
 **Readability rules.**
-- **Team colour:** on beasts, the **back**: the upper half of the carapace in team paint, pale where it is lit and dark at its lower edge, parted by a few dark seams, with a crest deep at the root and pale at the points; a bone band under it and hide below (the art director's pass, 2026-12-03: a dorsal frill alone was 2–9% of a beast, and blue on violet vanished). On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
+- **Team colour:** on beasts, the **back**: the top of the carapace in team paint, in the ramp's middle steps (a step lighter where lit, deep at its lower edge), parted by a few dark seams, with a crest deep at the root and frosted at the points; a bone band under it, lit above the paint, and hide below (the art director's pass, 2026-12-03: a dorsal frill alone was 2–9% of a beast, and blue on violet vanished). The paint is never the lightest thing on a beast in the line: bone, frost and the lit hide carry the light (art round 9: pale paint over near-black hides read as one mass of its colour in a packed swarm). The Hydrolisk's hood is team webbing between bone struts; the Drain's abdomen and the Brineling's lower sac are their own stuff. Fliers and the lone great ones (the Mutelisk, the Overlorn, Hild, the Hand) keep the pale steps. On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
 - The beasts' hide is graphite (`HIDE` and `BONE` in `rimeUnits.ts`), not the chitin ramp, so no side's colour lands on its hue; violet is for eyes, throats and cores. Buildings, the Colony and effects keep the chitin ramp.
 - A burrowed unit keeps its team crest visible to its owner.
 
@@ -164,7 +164,7 @@ The Tuskborn's leftover slots are being recast as C&C sound-alikes by the Gnash'
 - Crystal underfoot gives off a faint green haze on infantry that stand in it.
 
 **Readability rules.**
-- **Team colour:** broad **hide drapes and banners**: the howdah's drapes, the hide at a coil's foot, the tent banners. Team colour is the largest flat colour area on any Gnash thing.
+- **Team colour:** broad **hide drapes and banners** on beasts and buildings: the howdah's drapes, the hide at a coil's foot, the tent banners. On a man it is **trim** (a tabard or cape strip, a wrap, a shield's face, a band on a tube or keg, about an eighth of him), and his own stuff (a pale wolf pelt, bone, bronze, hide) carries the rest. Painted head to foot, a packed Gnash army read as one red mass (art round 9).
 - **Bitterium must never be team green.** It's hue 90–100°, high value, small, faceted. Team green (side 3) is 120°, mid-value, cloth.
 - The screen grade pulls greens down (the leafy band). Crystal art should sit a step brighter than looks right raw; the frames' coil crystal came out dull after the grade.
 
@@ -237,7 +237,7 @@ We never copy the elves' armour, the ancients' carved faces or the Moon Well's s
 - Detonate is a white-lavender burst.
 
 **Readability rules.**
-- **Team colour:** the rider's **cloak and saddle cloth**, the **ribbons hung in the boughs**, and a cloth over a hollow's door.
+- **Team colour:** the rider's **cloak and saddle cloth**, the **ribbons hung in the boughs**, and a cloth over a hollow's door. On foot it is **trim** in the dye's middle steps (a tunic and apron, a stole, a dyed hem, a strip down the cloak's back, a band on the Sentinel's hood, a binding under the Clause's claw), and the cloak is their own stuff: dusk wool, bearskin, feathers. Dyed whole, the cloaks were the lightest thing on each figure and a packed army read as one red mass (art round 9).
 - **Night Elm crowns must never be the forest's olive**: blue-grey is how their buildings read apart from the trees they hide among.
 - Moonlight is small and pale (under 10% of a sprite).
 
@@ -314,7 +314,7 @@ The Wellwrought's leftover slots are recast as SupCom sound-alikes (decision 4, 
 - Ashlar's death blast is a ley-white ring.
 
 **Readability rules.**
-- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought and on a plinth's face, plus square hung cloths on big buildings. Never a flowing banner: everything they own is square.
+- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought (on its flank in profile, its back from behind) and on a plinth's face, plus square hung cloths on big buildings; on a wrought, too, an enamelled lip under its pale stone lid and enamel faces under its pauldrons' stone caps. Enamel is the ramp's middle, never the lightest thing on a wrought. Never a flowing banner: everything they own is square.
 - Ley light stays under 165° hue.
 - The verdigris stays desaturated, or it turns to team colour on sides 2–7.
 
@@ -407,7 +407,7 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 - The Trebuchet's stone, and fire.
 
 **Readability rules.**
-- **Team colour:** a broad mass in plain heraldic cuts: tabards, gambesons, surcoats, hoods, the Monk's scapular, caparisons that grow with each Age, banners and the crossbowman's pavise (the art director's pass, 2026-12-03: as upright strips it was 2–14% of a sprite, and the army read as beige). The Gnash wear theirs as hides and paint, so the cut, not the amount, keeps the two apart.
+- **Team colour:** plain heraldic cuts: on a man it is **trim**, a tabard strip down his middle, a pale on his shield or pavise, a cap band, a hood or hose, the Monk's scapular, about an eighth of him, in the dye's darker steps (`DYE` in `pixel/doll.ts`), with quilt, buff, mail, plate and linen round it, lighter than it; on a horse and an engine, caparisons that grow with each Age and banners. (The art director's pass, 2026-12-03, found upright strips at 2–14% read as beige; art round 9 found dyed coats from hood to hem, 15–22% and the lightest thing on each man, made a packed army one red mass. The strip is four pixels wide, so it holds a 3×3.) The Gnash wear theirs as hides and paint, so the cut, not the amount, keeps the two apart.
 - Gold stays small: bell, charge, finial.
 - Team side 2 is a gold hue (45°), so the Empire's gold must be a step browner and much smaller than any team area.
 
@@ -498,7 +498,7 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 - Barrage shells fall at an angle with a whistle.
 
 **Readability rules.**
-- **Team colour:** a **sash across every man's chest** (so a squad reads as one side even when spread), the **pennants on stakes and camps**, and the stripes on a tent's door flaps.
+- **Team colour:** a **sash across every man's chest**, knotted at the hip (so a squad reads as one side even when spread), and trim in a step deeper than the coats: a slashed sleeve, a plume, a crest or a comb, a cap's crown, the pale on a pavise. Never half a doublet or a whole hat: a packed company in those was one mass of its colour. The **pennants on stakes and camps**, and the stripes on a tent's door flaps.
 - Chevrons are a HUD mark, not painted on. The frames' first pass painted them on the corporal, and they read as a gold chest.
 - Ochre stays desaturated.
 
@@ -548,9 +548,9 @@ Rimeswarm violet and Night Elms lavender sit closest. They part by **value and s
 |---|---|
 | Rimeswarm | Dorsal frill; membranes between horns |
 | Gnash | Broad hide drapes and banners |
-| Night Elms | Cloak and saddle cloth; ribbons in the boughs |
+| Night Elms | A rider's cloak and saddle cloth; on foot, trim (tunic, stole, hem, a strip down the cloak); ribbons in the boughs |
 | Council | Squared enamel plates; square hung cloths |
-| Empire | Upright banners, pennants, surcoats, the Monk's stole |
+| Empire | Upright banners, pennants, tabard strips and shield pales, the Monk's scapular |
 | Zeroes | A sash on every man; pennants on stakes and tents |
 
 **The eight sides vs the six accents.** The team hues are blue 220°, red 2°, gold 45°, green 120°, purple 275°, orange 26°, pink 320° and near-black (`TEAM_HUES` in `palette.ts`). Three accents sit near a team hue: the Empire's gold, the Rimeswarm's violet and the Gnash's green. The rule that keeps them apart:

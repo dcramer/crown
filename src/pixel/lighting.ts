@@ -43,11 +43,13 @@ export interface BuildingLight {
 
 /** Night light's colour when nothing says otherwise: amber torchlight. */
 export const TORCH = 0xffcc8c;
+/** The Night Elms' moonlight (their MOON ramp, pale): they keep no fire, and their halls threw an amber pool. */
+const ELMS_LIGHT = 0xd8d0ff;
 /**
  * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
  * torchlight. Any people may add one: the light map holds a colour, at no cost per light.
  */
-export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT, rime: RIME_LIGHT };
+export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT, rime: RIME_LIGHT, wild: ELMS_LIGHT };
 /** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
 const TINTED = new Set<Faction>(['well', 'wild', 'rime', 'horn']);
 

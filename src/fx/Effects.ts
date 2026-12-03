@@ -27,7 +27,8 @@ import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
 import { Decals } from './Decals';
-import { SpellFx } from './spellFx';
+import { SpellFx, type Hit, type RampKey } from './spellFx';
+import { UltimateFx, type Titan } from './ultimateFx';
 import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_ROW, SALUTE_FRAMES, SALUTE_ROW, SPRAY, factionSprites } from './factionFx';
 import type { AtlasSprites } from './AtlasSprites';
 import type { Stuff } from '../core/stature';
@@ -143,6 +144,32 @@ function scorchTexture() {
 }
 
 /**
+ * Where a star came down (Starfell): a small crater of char, 16 px, with a broken rim of thrown earth and a few points
+ * of moonlight still in it. Smaller than a blast's mark, so a rain of them speckles the field rather than paving it.
+ */
+function starBurnTexture() {
+  const p = new Pix(16, 16);
+  const h = (n: number) => {
+    const v = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - 8,
+        dy = (y + 0.5 - 8) * 1.3;
+      const u = Math.hypot(dx, dy) / (5.2 + Math.sin(Math.atan2(dy, dx) * 5) * 0.8);
+      if (u < 0.5) p.set(x, y, 0x241e1c);
+      else if (u < 0.85) p.set(x, y, h(x * 7 + y) < 0.25 ? 0x241e1c : 0x342a24);
+      else if (u < 1.25 && h((x >> 1) * 5 + (y >> 1) * 11) < 0.6) p.set(x, y, h(x + y * 3) < 0.5 ? 0x6e5c46 : 0x5a4a38);
+    }
+  for (const [x, y, c] of [[7, 7, 0xb4a6ea], [9, 8, 0x8070c4], [6, 9, 0x8070c4], [8, 6, 0x4c3e82]] as const) p.set(x, y, c);
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  return t;
+}
+
+/**
  * What's left of a soldier, in a 16 px cell shown 1:1: a skull on its side and a few loose bones
  * scattered round it, in dirty bone (a cream skull-and-crossbones read as an icon, not a body).
  */
@@ -209,6 +236,7 @@ export class Effects {
   private fi = 0;
   private pi = 0;
   private scorchTex = scorchTexture();
+  private starBurnTex = starBurnTexture();
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
@@ -220,6 +248,8 @@ export class Effects {
   private council = new CouncilFx(this);
   /** Every spell's cast, impact and ring, and the shock rings (spellFx.ts). */
   private spells: SpellFx;
+  /** The Ultimates' moments: Starfell's stars, the columns of light, the captain's ledger (ultimateFx.ts). */
+  private ults: UltimateFx;
   /** The Galvanic Colossus's claws at work (clawLift.ts); Looks hangs the lifted bodies from it. */
   readonly lifts = new ClawLifts({
     crush: (at) => this.clawCrush(at),
@@ -244,7 +274,7 @@ export class Effects {
   private lightBudget = 8;
   /** 0 by day … 1 at night (Weather.light), refreshed in `view`. */
   private dark = 0;
-  private light(x: number, z: number, r: number, k: number, seconds: number) {
+  light(x: number, z: number, r: number, k: number, seconds: number) {
     if (k <= 0.02 || this.lightBudget < 1) return;
     this.lightBudget--;
     this.onLight(x, z, r, k, seconds);
@@ -280,6 +310,7 @@ export class Effects {
     }
     this.decals = new Decals(scene);
     this.spells = new SpellFx(scene);
+    this.ults = new UltimateFx(scene, this);
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const ringTex = this.pixelize(makeRingTexture(), 32);
     for (let i = 0; i < 8; i++) {
@@ -339,7 +370,7 @@ export class Effects {
     // shredded the bones into pale shards): soft canvas decals are re-drawn as pixel art at their own
     // size × PPU, the stamps (scorch, bones) are pixel art already
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.bonesTex) tex = this.pixelize(tex, px);
+    if (tex !== this.scorchTex && tex !== this.bonesTex && tex !== this.starBurnTex) tex = this.pixelize(tex, px);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
@@ -365,6 +396,66 @@ export class Effects {
    */
   spellCast(spell: SpellKey, from: XYZ, to: XYZ) {
     this.spells.cast(spell, from, to, this.ground);
+  }
+
+  /** A ring on the ground in a people's style and a ramp of the spells' light, `r` world units across (ultimateFx.ts). */
+  spellRing(x: number, z: number, r: number, f: Faction, ramp: RampKey, life: number) {
+    this.spells.ring(x, this.ground(x, z) + 0.05, z, r, f, ramp, life);
+  }
+
+  /** One of the spells' impacts (spellFx.ts) in a ramp, its middle at (x, y, z). */
+  spellImpact(hit: Hit, ramp: RampKey, x: number, y: number, z: number) {
+    this.spells.impact(hit, ramp, x, y, z);
+  }
+
+  /** Where a star came down: a small burn that stays a quarter of a minute. */
+  starBurn(x: number, z: number) {
+    this.decal(this.starBurnTex, x, z, 2, 15, 0.9);
+  }
+
+  /** The Priestess calls Starfell (Elms.ts): `id` is hers, `r` the reach, `seconds` the longest it can last. */
+  starfellCalled(id: number, at: XYZ, r: number, seconds: number) {
+    this.ults.starfellCalled(id, at, r, seconds);
+  }
+
+  /** A star onto a foe Starfell strikes. */
+  starOn(at: XYZ) {
+    this.ults.starOn(at, this.ground(at.x, at.z));
+  }
+
+  /** A Wonder stands (Wonder.ts): `size` is its half-width in world units. */
+  wonderStands(at: XYZ, size: number) {
+    this.ults.wonder(at, size);
+  }
+
+  /** The Overmaw's Hand comes through over its spot (Rime.ts). */
+  handLands(at: XYZ) {
+    this.ults.handLands(at);
+  }
+
+  /** The Hand takes a foe (Rime.ts `hit`): whole when it was small enough to swallow. */
+  handGrasp(at: XYZ, whole: boolean) {
+    this.ults.handGrasp(at, whole);
+  }
+
+  /** The Great Tusker's tusk sweep (Tuskborn.ts `sweep`). */
+  tuskSweep(from: XYZ, to: XYZ) {
+    this.ults.tuskSweep(from, to);
+  }
+
+  /** A titan is seen to fall (render/Looks.ts): a burst of its light now, the ground taking it a second later. */
+  titanFalls(at: XYZ, key: Titan) {
+    this.ults.titanFalls(at, key);
+  }
+
+  /** Ashlar calls the storm (Well.ts `callStorm`). */
+  stormCalled(at: XYZ) {
+    this.ults.callStorm(at);
+  }
+
+  /** Captain Nell's Last Contract or Double Pay (Nell.ts, Companies.ts): her reach marked for `seconds` while she lives. */
+  captainCalls(kind: 'last' | 'doublepay', id: number, at: XYZ, seconds: number) {
+    this.ults.captain(kind, id, at, seconds);
   }
 
   healSwirl(pos: XYZ) {
@@ -509,7 +600,9 @@ export class Effects {
     // after everything that marks the ground or flashes this frame (corpses settle into bones after update)
     this.decals.draw();
     this.fsprites.draw();
+    this.ults.view(g);
     this.spells.draw();
+    this.ults.draw();
   }
 
   /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
@@ -711,7 +804,8 @@ export class Effects {
 
   magicMote(pos: XYZ, make: Make) {
     const faction = fxOf(make);
-    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
+    // (the Rimebound's ice, not the Gnash's fel green they fell through to: a Frozen unit gave off green motes)
+    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : faction === 'rime' ? [2.6, 4, 5.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 
@@ -780,31 +874,11 @@ export class Effects {
   }
 
   /**
-   * A wave of Starfell (Elms.ts): falling stars streak down at slant onto random ground within `r`, each a
-   * line of pale moonlight that burns out from the top down, with a splash where it lands. All glow motes:
-   * no mesh, no draw call of its own.
+   * A wave of Starfell (Elms.ts): stars streak down on the slant onto open ground within `r` through the next second
+   * and a half, each landing in a flash and a burn (ultimateFx.ts); the reach's ring pulses with the wave.
    */
   starfall(x: number, z: number, r: number) {
-    this.onLight(x, z, r * 2, 0.7, 0.8);
-    const H = 9,
-      sx = -0.4 * H,
-      sz = -0.25 * H;
-    for (let s = 0; s < 7; s++) {
-      const a = Math.random() * Math.PI * 2,
-        d = Math.sqrt(Math.random()) * r;
-      const gx = x + Math.cos(a) * d,
-        gz = z + Math.sin(a) * d,
-        gy = this.map.heightAt(gx, gz) + 0.2;
-      // (motes closer than their size, a head brighter than any spark: spaced and small, through the dark
-      // grade the streaks were faint dotted lines)
-      const n = 36;
-      for (let i = 0; i < n; i++) {
-        // t: 0 where it lands … 1 at its tail in the sky
-        const t = i / n;
-        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4.6 - 3.2 * t, g: 4.2 - 3.3 * t, b: 6.5 - 4 * t });
-      }
-      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
-    }
+    this.ults.starWave(x, z, r, this.ground);
   }
 
   /** The Rimeswarm's ice motes: frost where it works, along a Lurcher's spines, off a Mutelisk's glaive. */
@@ -824,6 +898,7 @@ export class Effects {
   /** The Galvanic Colossus's claws take a foe (Well.ts `colossusTick`): its body is hauled up, crushed and dropped (clawLift.ts). */
   clawLift(foe: number, claw: number, at: XYZ) {
     this.lifts.add(foe, claw, at);
+    this.ults.clawGrab(at);
   }
 
   /**
@@ -842,7 +917,8 @@ export class Effects {
     this.chips(at);
     this.flash(at, 0x7cf0c0, 16, 0.35);
     this.light(at.x, at.z, 4, 1, 0.4);
-    this.onShake(at, 0.12);
+    this.ults.clawCrush(at, this.ground(at.x, at.z));
+    this.onShake(at, 0.25);
   }
 
   /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
@@ -1010,6 +1086,7 @@ export class Effects {
     this.ambience?.update(dt);
     this.fsprites.update(dt);
     this.spells.update(dt);
+    this.ults.update(dt);
     for (let i = this.sfx.length - 1; i >= 0; i--) {
       const f = this.sfx[i];
       f.t += dt;

@@ -41,7 +41,7 @@ export const GROUND = {
  *
  * - `mountain`: 7 steps dark→light, a drop-in for the height-field painter's MT ramp. Cold
  *   blue-grey granite, darker than the old neutral grey so peaks don't glare.
- * - `snow`: summit snow, 3 steps shade→lit (the old pure white is gone: no white in the world).
+ * - `snow`: summit snow, 4 steps, the blue-grey of its turn from the light up to lit (the old pure white is gone: no white in the world).
  * - `cliff`: a south-facing rock face, 4 steps dark→light (deep faces dark, the lip lit), plus
  *   `cliffCrack` for fissures and `cliffLip` for the pale rim stones.
  * - `timber`: bridge decks, palisades and docks, 4 steps dark→light (wet grey-brown, not orange),
@@ -50,7 +50,7 @@ export const GROUND = {
  */
 export const HIGH = {
   mountain: [0x2a2c30, 0x3a3c40, 0x4c4e52, 0x606262, 0x777870, 0x908e84, 0xa8a598],
-  snow: [0x7e8890, 0xa2aab0, 0xc4c8c8],
+  snow: [0x66707e, 0x7e8890, 0xa2aab0, 0xc4c8c8],
   // a step above the ground's darks: the screen grade crushes anything darker to a black slab
   cliff: [0x3c3934, 0x4e4a43, 0x625d54, 0x787166],
   cliffCrack: 0x2a2724,
